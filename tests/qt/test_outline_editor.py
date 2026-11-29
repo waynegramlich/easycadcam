@@ -2415,7 +2415,7 @@ class PolygonsTest(unittest.TestCase):
         deleted one leaves them, and [Undo] brings them back."""
         drawing: Drawing = Drawing()
         self.assertEqual(drawing.polygons[0].vertices, ["V1", "V2", "V3"])
-        other: Polygon = Polygon("cap", Role.SUPPORT, ["V3", "V2", "V1"])
+        other: Polygon = Polygon("cap", ["V3", "V2", "V1"])
         drawing.polygons.append(other)
         before: Snapshot = drawing.snapshot()
         self.assertEqual(drawing.insert((2.0, 0.0), (1, 2)), 3)
@@ -2438,9 +2438,7 @@ class PolygonsTest(unittest.TestCase):
             Drawing([(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])
         )
         drawing: Drawing = editor.drawing
-        drawing.polygons.append(
-            Polygon("cap", Role.SUPPORT, ["V1", "V2", "V3"])
-        )
+        drawing.polygons.append(Polygon("cap", ["V1", "V2", "V3"]))
         editor.view.delete(1)
         self.assertEqual(
             editor.view.message,
@@ -2453,8 +2451,8 @@ class PolygonsTest(unittest.TestCase):
         drawing.points.append((2.0, 6.0))
         drawing.fill_names()
         drawing.polygons[:] = [
-            Polygon("left", Role.SUPPORT, ["V1", "V2", "V3"]),
-            Polygon("top", Role.SUPPORT, ["V3", "V4", "V5"]),
+            Polygon("left", ["V1", "V2", "V3"]),
+            Polygon("top", ["V3", "V4", "V5"]),
         ]
         editor.view.delete(0)
         self.assertEqual(editor.view.message, "left needs at least 3 corners.")
@@ -2483,8 +2481,8 @@ class PolygonsTest(unittest.TestCase):
         )
         drawing: Drawing = editor.drawing
         drawing.polygons[:] = [
-            Polygon("box", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-            Polygon("roof", Role.OTHER, ["V4", "V3", "V5"]),
+            Polygon("box", ["V1", "V2", "V3", "V4"]),
+            Polygon("roof", ["V4", "V3", "V5"]),
         ]
         editor.view.make_squares()
         self.assertEqual(
@@ -2510,8 +2508,8 @@ class PolygonsTest(unittest.TestCase):
             [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (2.0, 6.0)]
         )
         drawing.polygons[:] = [
-            Polygon("box", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-            Polygon("roof", Role.OTHER, ["V4", "V3", "V5"]),
+            Polygon("box", ["V1", "V2", "V3", "V4"]),
+            Polygon("roof", ["V4", "V3", "V5"]),
         ]
         drawing.letters.append(Letter("A", "Pitch", "45 deg", ""))
         drawing.dimensions.append(
@@ -2537,8 +2535,8 @@ class PolygonsTest(unittest.TestCase):
         )
         drawing: Drawing = editor.drawing
         drawing.polygons[:] = [
-            Polygon("box", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-            Polygon("roof", Role.OTHER, ["V4", "V3", "V5"]),
+            Polygon("box", ["V1", "V2", "V3", "V4"]),
+            Polygon("roof", ["V4", "V3", "V5"]),
         ]
         editor.view.make_squares()
         editor.view.select_edge((4, 3))
@@ -2588,7 +2586,7 @@ class PolygonsTest(unittest.TestCase):
         self.assertEqual(view.message, "")
         self.assertEqual(
             editor.drawing.polygons[1],
-            Polygon("P2", Role.OTHER, ["V2", "V1", "V5"]),
+            Polygon("P2", ["V2", "V1", "V5"]),
         )
         x: float
         y: float
@@ -2640,8 +2638,8 @@ class PolygonsTest(unittest.TestCase):
             [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (2.0, 6.0)]
         )
         drawing.polygons[:] = [
-            Polygon("box", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-            Polygon("roof", Role.OTHER, ["V4", "V3", "V5"]),
+            Polygon("box", ["V1", "V2", "V3", "V4"]),
+            Polygon("roof", ["V4", "V3", "V5"]),
         ]
         drawing.letters.append(Letter("R", "Rise", "1 in", "", polygon="roof"))
         editor: OutlineEditor = OutlineEditor(drawing)
@@ -2661,7 +2659,7 @@ class PolygonsTest(unittest.TestCase):
         role: QWidget | None = table.cellWidget(1, 1)
         assert isinstance(role, QComboBox)
         role.setCurrentText("cutting")
-        self.assertEqual(drawing.polygons[1].role, Role.CUTTING)
+        self.assertEqual(drawing.role_of("roof"), Role.CUTTING)
         table.setItem(1, 0, QTableWidgetItem("box"))
         self.assertIn("'box' is not a name", editor.view.message)
         self.assertEqual(drawing.polygons[1].name, "roof")
@@ -2733,9 +2731,7 @@ class PolygonsTest(unittest.TestCase):
         )
         drawing: Drawing = editor.drawing
         drawing.letters.append(Letter("R", "Radius", "1 mm", ""))
-        drawing.polygons.append(
-            Polygon("cap", Role.SUPPORT, ["V1", "V2", "V3"])
-        )
+        drawing.polygons.append(Polygon("cap", ["V1", "V2", "V3"]))
         editor.view.set_fillets([0], "R")
         self.assertIn("V1: a corner of more than one", editor.view.message)
         self.assertFalse(

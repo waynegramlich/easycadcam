@@ -786,8 +786,8 @@ def _shapes(
             shapes.append(
                 Shape(
                     polygon.name,
-                    polygon.parent,
-                    evaluate(polygon.z, values),
+                    outline.parent_of(polygon.name),
+                    evaluate(outline.z_of(polygon.name), values),
                     ring_of(_rounded(outline.points, loop, fillets)),
                 )
             )
@@ -796,8 +796,8 @@ def _shapes(
             shapes.append(
                 Shape(
                     circle.name,
-                    circle.parent,
-                    evaluate(circle.z, values),
+                    outline.parent_of(circle.name),
+                    evaluate(outline.z_of(circle.name), values),
                     ring_of(
                         _circle(
                             outline.points[outline.names.index(circle.center)],

@@ -185,3 +185,35 @@ chunks, timed with `date`.
   (the vise block's slot and bores are one level).  Checkers clean.
   Live tests can not run: `solidcraft-cli` points at a missing
   `../solidcraft/solidcraft-linux-x86_64.AppImage` (#904).
+* #S8 started 09:43 (2026-11-29).  Format 7 layout proposed to the
+  user before coding: #905 `[[levels]]` (name, z once, regions each
+  `{ shape, on }`), #906 role on the region entry, #907 revolved
+  outlines' `[[revolved]]` (shape, role), #908 the converter groups
+  format 6 siblings by identical z text (the vise block's slot `H -
+  SD` and bores `H - CBD` stay two levels, though both are 1 in).
+* Agreed 2026-11-29: #905, #906 (role per region), #907, #908 (try
+  it).  #904: no `untracked/` directory exists and no SolidCraft
+  AppImage is under `~` (depth 5); the user thought it was in
+  `untracked/`.
+* #S8 progress (2026-11-29, 09:51-10:02): outline format 7.
+  `outline_file.py`: `Polygon(name, vertices)`, `Circle(name, center,
+  diameter)`; `RegionEntry(shape, on, role)`, `LevelEntry(name, z,
+  regions)`, `RevolvedEntry(shape, role)`; `Outline.levels`,
+  `.revolved`, accessors `region_of()`, `parent_of()`, `z_of()`,
+  `role_of()`, `set_role()`, `set_parent()`, `set_z()`, `place()`
+  (a height joins the level of the same text), `new_level_name()`
+  (`L1`...), `rename_shape()`, `drop_shape()`; reader `flat_only()`
+  refuses a shape's role/parent/z, `levels()`, `region()`,
+  `revolved()`, `tree()`; `outline_from_data()`; levels may have an
+  empty `z` (a new circle's).  `gui/outline_convert.py` (format 6 to
+  7, #908); the 8 shipped outlines converted.  Callers:
+  `outline_polygon.py` (heights once per level), `outline_diagram`,
+  `outline_values` (Polygons tab through the accessors),
+  `outline_editor` (new polygon/circle, `drop_shape()`, undo
+  snapshots carry levels, `drawing_from_text()` passes them: a test
+  had saved a shipped outline without them).  qt 416 tests: 3 errors
+  in `test_example_svgs` (#909: `KIND.kind.toml` taken as a tool, no
+  `.kind.svg`; looks older than this); fast 435 OK.  Pre-existing
+  mypy errors in `test_end_mill_outline`, `test_chamfer_mill_outline`,
+  `test_gui_machines` (#910).  Left in #S8: assembly version 2 and
+  attachments as data (#889, #897, #898).

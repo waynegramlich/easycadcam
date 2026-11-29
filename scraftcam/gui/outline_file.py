@@ -95,9 +95,11 @@ AXES: tuple[str, ...] = ("x", "y")
 
 # The file format's version: 2 since marks (#233), 3 since text sizes
 # (`T.sfoe~6.4` #280), 4 since holes (#290), 5 since named vertices
-# (`T.sa~6.11` #787), 6 since several polygons (#765).  Only the
-# latest is read: the shipped outlines are converted once (#773).
-VERSION: int = 6
+# (`T.sa~6.11` #787), 6 since several polygons (#765), 7 since levels
+# (#905: shapes are 2D, their heights and roles in `[[levels]]` and
+# `[[revolved]]`).  Only the latest is read: the shipped outlines are
+# converted once (#773, `outline_convert.py`).
+VERSION: int = 7
 
 # A vertex's name (#787): a letter, then letters, digits or `_`.
 VERTEX_NAME: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -181,60 +183,110 @@ class Role(StrEnum):
 class Polygon:
     """One named polygon of an outline (`T.sa~6.11` #765), drawn
     through vertices of the outline's one pool, which polygons may
-    share (#787).
-
-    Attributes:
-    * `name` (`str`): Its name, unique in its outline (#767).
-    * `role` (`Role`): What it is for (#767a).
-    * `vertices` (`list[str]`): Its corners' names, in order.
-    * `parent` (`str`): The polygon (or circle) it stands on, "" for
-      none (`T.sa~6.11` #766).
-    * `z` (`str`): The height it is extruded to, a formula in the
-      letters ("" in a revolved outline).
+    share (#787).  It is 2D only (#879): its height, the shape it
+    stands on and its role are its region's, in `Outline.levels`, or
+    in `Outline.revolved` (#905-#907).
 
     A polygon has no material or colour: whatever uses the outline
     gives one, as a tool its `material` (`T.sa~6.11` #838, #840).
 
+    Attributes:
+    * `name` (`str`): Its name, unique in its outline (#767).
+    * `vertices` (`list[str]`): Its corners' names, in order.
+
     Constructor:
-    * `Polygon(name, role, vertices, parent, z)`
+    * `Polygon(name, vertices)`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
-    role: Role = field(init=True)
     vertices: list[str] = field(init=True, default_factory=list)
-    parent: str = field(init=True, default="")
-    z: str = field(init=True, default="")
 
 
 # Class `Circle`:
 @dataclass(slots=True)
 class Circle:
-    """A round polygon of a flat outline, for a hole or a peg
-    (`T.sa~6.11` #789): a counterbore is two, nested.
+    """A round shape of a flat outline, for a hole or a peg
+    (`T.sa~6.11` #789): a counterbore is two, nested.  It is 2D only,
+    as a `Polygon` is.
 
     Attributes:
     * `name` (`str`): Its name, unique among the outline's polygons
       and circles.
-    * `role` (`Role`): What it is for.
     * `center` (`str`): Its center vertex's name (placed by the
       dimensions, as a corner is).
     * `diameter` (`str`): Its diameter, a formula in the letters.
-    * `parent` (`str`): The polygon (or circle) it stands on, "" for
-      none.
-    * `z` (`str`): The height it is extruded to, a formula.
 
     Constructor:
-    * `Circle(name, role, center, diameter, parent, z)`
+    * `Circle(name, center, diameter)`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
-    role: Role = field(init=True)
     center: str = field(init=True)
     diameter: str = field(init=True)
-    parent: str = field(init=True, default="")
-    z: str = field(init=True, default="")
+
+
+# Class `RegionEntry`:
+@dataclass(slots=True)
+class RegionEntry:
+    """One shape of a level (`T.sa~6.11` #905, #906).
+
+    Attributes:
+    * `shape` (`str`): The polygon's or circle's name.
+    * `on` (`str`): The shape it stands on, "" for a root.
+    * `role` (`Role`): What it is for.
+
+    Constructor:
+    * `RegionEntry(shape, on, role)`
+    """
+
+    # Constructor arguments:
+    shape: str = field(init=True)
+    on: str = field(init=True, default="")
+    role: Role = field(init=True, default=Role.OTHER)
+
+
+# Class `LevelEntry`:
+@dataclass(slots=True)
+class LevelEntry:
+    """A height of a flat outline, given once, and the shapes that
+    end at it (`T.sa~6.11` #905): each is extruded from the height of
+    the shape it stands on (0 for a root), up to add material, down to
+    cut it away.
+
+    Attributes:
+    * `name` (`str`): Its name, unique among the levels.
+    * `z` (`str`): Its height, a formula in the letters.
+    * `regions` (`list[RegionEntry]`): Its shapes.
+
+    Constructor:
+    * `LevelEntry(name, z, regions)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    z: str = field(init=True)
+    regions: list[RegionEntry] = field(init=True, default_factory=list)
+
+
+# Class `RevolvedEntry`:
+@dataclass(slots=True)
+class RevolvedEntry:
+    """One polygon of a revolved outline and its role (`T.sa~6.11`
+    #907).
+
+    Attributes:
+    * `shape` (`str`): The polygon's name.
+    * `role` (`Role`): What it is for.
+
+    Constructor:
+    * `RevolvedEntry(shape, role)`
+    """
+
+    # Constructor arguments:
+    shape: str = field(init=True)
+    role: Role = field(init=True, default=Role.OTHER)
 
 
 # Class `Cut`:
@@ -267,9 +319,10 @@ FIRST_POLYGON: str = "outline"
 
 
 # Class `Outline`:
-# One attribute per field of the file, which has thirteen.
+# One attribute per field of the file, which has fifteen; its methods
+# are the editor's and the levels' accessors (#905), each small.
 @dataclass(slots=True)
-class Outline:  # pylint: disable=too-many-instance-attributes
+class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """What an outline file holds.
 
     Attributes:
@@ -293,11 +346,15 @@ class Outline:  # pylint: disable=too-many-instance-attributes
     * `circles` (`list[Circle]`): The round polygons (`T.sa~6.11`
       #789).
     * `cuts` (`list[Cut]`): The cut lines (#776, #861).
+    * `levels` (`list[LevelEntry]`): A flat outline's heights and
+      the shapes ending at each (`T.sa~6.11` #905).
+    * `revolved` (`list[RevolvedEntry]`): A revolved outline's
+      polygons' roles (#907).
 
     Constructor:
     * `Outline(points, letters, dimensions, revolve, note_radius,
       hides, text_height, turns, holes, names, polygons, circles,
-      cuts)`
+      cuts, levels, revolved)`
     """
 
     # Constructor arguments:
@@ -314,6 +371,8 @@ class Outline:  # pylint: disable=too-many-instance-attributes
     polygons: list[Polygon] = field(init=True, default_factory=list)
     circles: list[Circle] = field(init=True, default_factory=list)
     cuts: list[Cut] = field(init=True, default_factory=list)
+    levels: list[LevelEntry] = field(init=True, default_factory=list)
+    revolved: list[RevolvedEntry] = field(init=True, default_factory=list)
 
     # Method `Outline.__post_init__()`:
     def __post_init__(self) -> None:
@@ -327,9 +386,7 @@ class Outline:  # pylint: disable=too-many-instance-attributes
         """With corners but no polygons, make one through them all,
         in order (#765)."""
         if self.points and not self.polygons:
-            self.polygons.append(
-                Polygon(FIRST_POLYGON, Role.OTHER, list(self.names))
-            )
+            self.polygons.append(Polygon(FIRST_POLYGON, list(self.names)))
 
     # Method `Outline.fill_names()`:
     def fill_names(self) -> None:
@@ -522,11 +579,215 @@ class Outline:  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`dict[str, str]`): The parent's name, by name.
         """
-        found: dict[str, str] = {
-            polygon.name: polygon.parent for polygon in self.polygons
+        return {
+            shape: self.parent_of(shape)
+            for shape in [
+                *(polygon.name for polygon in self.polygons),
+                *(circle.name for circle in self.circles),
+            ]
         }
-        found.update({circle.name: circle.parent for circle in self.circles})
-        return found
+
+    # Method `Outline.region_of()`:
+    def region_of(self, shape: str) -> tuple[LevelEntry, RegionEntry] | None:
+        """Return the level and region a shape ends at.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`tuple[LevelEntry, RegionEntry] | None`): Its level and
+          region, or `None` when it has none.
+        """
+        level: LevelEntry
+        region: RegionEntry
+        for level in self.levels:
+            for region in level.regions:
+                if region.shape == shape:
+                    return level, region
+        return None
+
+    # Method `Outline.parent_of()`:
+    def parent_of(self, shape: str) -> str:
+        """Return the shape one stands on ("" for a root or none).
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`str`): Its parent's name.
+        """
+        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
+        return found[1].on if found else ""
+
+    # Method `Outline.z_of()`:
+    def z_of(self, shape: str) -> str:
+        """Return the formula of the height a shape ends at.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`str`): Its level's `z`, "" when it has none.
+        """
+        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
+        return found[0].z if found else ""
+
+    # Method `Outline.role_of()`:
+    def role_of(self, shape: str) -> Role:
+        """Return a shape's role.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`Role`): Its region's (or revolved entry's) role,
+          `Role.OTHER` when it has none.
+        """
+        entry: RevolvedEntry
+        for entry in self.revolved:
+            if entry.shape == shape:
+                return entry.role
+        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
+        return found[1].role if found else Role.OTHER
+
+    # Method `Outline.set_role()`:
+    def set_role(self, shape: str, role: Role) -> None:
+        """Give a shape a role, making its entry if need be.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `role` (`Role`): Its role.
+        """
+        if self.revolve:
+            entry: RevolvedEntry
+            for entry in self.revolved:
+                if entry.shape == shape:
+                    entry.role = role
+                    return
+            self.revolved.append(RevolvedEntry(shape, role))
+            return
+        self.place(shape, role=role)
+
+    # Method `Outline.set_parent()`:
+    def set_parent(self, shape: str, parent: str) -> None:
+        """Stand a shape on another ("" for a root).
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `parent` (`str`): The shape it stands on.
+        """
+        self.place(shape, on=parent)
+
+    # Method `Outline.set_z()`:
+    def set_z(self, shape: str, z: str) -> None:
+        """Move a shape to the level of a height ("" for none).
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `z` (`str`): The height's formula.
+        """
+        self.place(shape, z=z)
+
+    # Method `Outline.place()`:
+    def place(
+        self,
+        shape: str,
+        *,
+        on: str | None = None,
+        z: str | None = None,
+        role: Role | None = None,
+    ) -> None:
+        """Change a shape's region: what it stands on, its height and
+        its role, each kept when `None`.
+
+        A height is a level's: a shape moved to a height joins the
+        level whose `z` is that text, or a new one; a level left with
+        no shapes goes (#905).  A shape with no height keeps its other
+        two in a level with an empty `z`.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `on` (`str | None`): The shape it stands on.
+        * `z` (`str | None`): Its height's formula.
+        * `role` (`Role | None`): Its role.
+        """
+        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
+        region: RegionEntry = found[1] if found else RegionEntry(shape)
+        if on is not None:
+            region.on = on
+        if role is not None:
+            region.role = role
+        height: str = z if z is not None else (found[0].z if found else "")
+        if found and found[0].z == height:
+            return
+        if found:
+            found[0].regions.remove(region)
+            if not found[0].regions:
+                self.levels.remove(found[0])
+        level: LevelEntry
+        for level in self.levels:
+            if level.z == height:
+                level.regions.append(region)
+                return
+        self.levels.append(LevelEntry(self.new_level_name(), height, [region]))
+
+    # Method `Outline.new_level_name()`:
+    def new_level_name(self) -> str:
+        """Return a level name not yet used: `L1`, `L2`, ...
+
+        Returns:
+        * (`str`): The name.
+        """
+        used: set[str] = {level.name for level in self.levels}
+        number: int = 1
+        while f"L{number}" in used:
+            number += 1
+        return f"L{number}"
+
+    # Method `Outline.rename_shape()`:
+    def rename_shape(self, old: str, new: str) -> None:
+        """Follow a shape's new name in the levels and revolved entries.
+
+        Arguments:
+        * `old` (`str`): Its name before.
+        * `new` (`str`): Its name now.
+        """
+        level: LevelEntry
+        region: RegionEntry
+        for level in self.levels:
+            for region in level.regions:
+                if region.shape == old:
+                    region.shape = new
+                if region.on == old:
+                    region.on = new
+        entry: RevolvedEntry
+        for entry in self.revolved:
+            if entry.shape == old:
+                entry.shape = new
+
+    # Method `Outline.drop_shape()`:
+    def drop_shape(self, shape: str) -> None:
+        """Forget a deleted shape's region: those standing on it stand
+        on its parent instead.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        """
+        parent: str = self.parent_of(shape)
+        level: LevelEntry
+        for level in list(self.levels):
+            level.regions = [
+                region for region in level.regions if region.shape != shape
+            ]
+            region: RegionEntry
+            for region in level.regions:
+                if region.on == shape:
+                    region.on = parent
+            if not level.regions:
+                self.levels.remove(level)
+        self.revolved = [
+            entry for entry in self.revolved if entry.shape != shape
+        ]
 
     # Method `Outline.neighbours()`:
     def neighbours(self, corner: int) -> tuple[int, int]:
@@ -711,25 +972,22 @@ def outline_text(outline: Outline) -> str:
             "",
             "[[polygons]]",
             f"name = {_string(polygon.name)}",
-            f"role = {_string(polygon.role.value)}",
         ]
         lines.append(
             "vertices = ["
             + ", ".join(_string(name) for name in polygon.vertices)
             + "]"
         )
-        lines += _tree_lines(polygon.parent, polygon.z)
     circle: Circle
     for circle in outline.circles:
         lines += [
             "",
             "[[circles]]",
             f"name = {_string(circle.name)}",
-            f"role = {_string(circle.role.value)}",
             f"center = {_string(circle.center)}",
             f"diameter = {_string(circle.diameter)}",
         ]
-        lines += _tree_lines(circle.parent, circle.z)
+    lines += _level_lines(outline)
     cut: Cut
     for cut in outline.cuts:
         lines += [
@@ -752,23 +1010,45 @@ def outline_text(outline: Outline) -> str:
     return "\n".join(lines) + "\n"
 
 
-# Function `_tree_lines()`:
-def _tree_lines(parent: str, z: str) -> list[str]:
-    """Return a polygon's or circle's `parent` and `z` lines, each
-    only when given.
+# Function `_level_lines()`:
+def _level_lines(outline: Outline) -> list[str]:
+    """Return the `[[levels]]` and `[[revolved]]` tables (#905, #907).
 
     Arguments:
-    * `parent` (`str`): Its parent's name, or "".
-    * `z` (`str`): Its height's formula, or "".
+    * `outline` (`Outline`): The outline.
 
     Returns:
-    * (`list[str]`): The lines.
+    * (`list[str]`): The lines: levels only for a flat outline,
+      revolved entries only for a revolved one; a region's `on` and
+      `role` only when not "" and `other`.
     """
     lines: list[str] = []
-    if parent:
-        lines.append(f"parent = {_string(parent)}")
-    if z:
-        lines.append(f"z = {_string(z)}")
+    level: LevelEntry
+    for level in [] if outline.revolve else outline.levels:
+        lines += [
+            "",
+            "[[levels]]",
+            f"name = {_string(level.name)}",
+            f"z = {_string(level.z)}",
+            "regions = [",
+        ]
+        region: RegionEntry
+        for region in level.regions:
+            parts: list[str] = [f"shape = {_string(region.shape)}"]
+            if region.on:
+                parts.append(f"on = {_string(region.on)}")
+            if region.role is not Role.OTHER:
+                parts.append(f"role = {_string(region.role.value)}")
+            lines.append("    { " + ", ".join(parts) + " },")
+        lines.append("]")
+    entry: RevolvedEntry
+    for entry in outline.revolved if outline.revolve else []:
+        lines += [
+            "",
+            "[[revolved]]",
+            f"shape = {_string(entry.shape)}",
+            f"role = {_string(entry.role.value)}",
+        ]
     return lines
 
 
@@ -929,8 +1209,25 @@ def outline_from_text(text: str, source: str = "") -> Outline:
       file and the entry.
     """
     data: dict[str, object]
-    reader: _Reader
-    data, reader = toml_reader(text, source)
+    data, _ = toml_reader(text, source)
+    return outline_from_data(data, source)
+
+
+# Function `outline_from_data()`:
+def outline_from_data(data: dict[str, object], source: str = "") -> Outline:
+    """Read an outline from the tables `tomllib` read.
+
+    Arguments:
+    * `data` (`dict[str, object]`): The file's tables.
+    * `source` (`str`): Where they came from, for messages.
+
+    Returns:
+    * (`Outline`): The outline.
+
+    Raises:
+    * `OutlineError`: As `outline_from_text()`.
+    """
+    reader: _Reader = _Reader(source)
     outline: Outline = reader.outline(data)
     if reader.problems:
         raise OutlineError("\n".join(reader.problems))
@@ -1060,6 +1357,8 @@ class _Reader:
         self.polygons(data.get("polygons"), outline)
         self.circles(data.get("circles", []), outline)
         self.cuts(data.get("cuts", []), outline)
+        self.levels(data.get("levels", []), outline)
+        self.revolved(data.get("revolved", []), outline)
         self.tree(outline)
         problem: str
         for problem in letter_scope_problems(outline):
@@ -1137,8 +1436,8 @@ class _Reader:
     # Method `_Reader.polygons()`:
     def polygons(self, found: object, outline: Outline) -> None:
         """Read the polygons (#765): at least one; each a unique
-        `name`, a `role`, and 3 or more of the
-        outline's vertices by name, none twice.
+        `name` and 3 or more of the outline's vertices by name, none
+        twice.
 
         Arguments:
         * `found` (`object`): The file's `polygons`.
@@ -1147,7 +1446,6 @@ class _Reader:
         if not isinstance(found, list) or not found:
             self.note("polygons", "needs at least one [[polygons]] table")
             return
-        roles: str = ", ".join(role.value for role in Role)
         index: int
         table: object
         for index, table in enumerate(found):
@@ -1156,7 +1454,6 @@ class _Reader:
                 self.note(where, "is not a table")
                 continue
             name: object = table.get("name")
-            role: object = table.get("role")
             vertices: object = table.get("vertices")
             if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
                 self.note(
@@ -1166,8 +1463,8 @@ class _Reader:
                 )
             elif any(each.name == name for each in outline.polygons):
                 self.note(where, f"name = {name!r}: is used twice")
-            elif not isinstance(role, str) or role not in tuple(Role):
-                self.note(where, f"role = {role!r}: not one of {roles}")
+            elif self.flat_only(where, table):
+                pass
             elif "material" in table or "color" in table:
                 self.note(
                     where,
@@ -1186,42 +1483,141 @@ class _Reader:
                     " vertices' names, none twice",
                 )
             else:
-                parent: str
-                z: str
-                parent, z = self.parent_z(where, table)
-                outline.polygons.append(
-                    Polygon(name, Role(role), list(vertices), parent, z)
-                )
+                outline.polygons.append(Polygon(name, list(vertices)))
 
-    # Method `_Reader.parent_z()`:
-    def parent_z(
-        self, where: str, table: dict[str, object]
-    ) -> tuple[str, str]:
-        """Read a polygon's or circle's `parent` and `z` (`T.sa~6.11`
-        #766), each a string when given.
+    # Method `_Reader.flat_only()`:
+    def flat_only(self, where: str, table: dict[str, object]) -> bool:
+        """Note a shape's `role`, `parent` or `z`, which are its
+        region's since format 7 (`T.sa~6.11` #879, #905).
 
         Arguments:
         * `where` (`str`): The entry, for messages.
         * `table` (`dict[str, object]`): Its table.
 
         Returns:
-        * (`tuple[str, str]`): Its parent and `z`, "" when not given
-          or bad.
+        * (`bool`): True when it has one (and was noted).
         """
-        found: list[str] = []
-        key: str
-        for key in ("parent", "z"):
-            value: object = table.get(key, "")
-            if not isinstance(value, str):
-                self.note(where, f"{key} = {value!r}: is not a string")
-                value = ""
-            found.append(value)
-        return found[0], found[1]
+        keys: list[str] = [
+            key for key in ("role", "parent", "z") if key in table
+        ]
+        if keys:
+            self.note(
+                where,
+                f"{', '.join(keys)}: a shape is 2D; its height, parent"
+                " and role go in [[levels]] or [[revolved]] (#905)",
+            )
+        return bool(keys)
+
+    # Method `_Reader.levels()`:
+    def levels(self, found: object, outline: Outline) -> None:
+        """Read the levels (#905): each a unique `name`, a `z` formula
+        ("" while a shape's height is not given yet) and `regions`,
+        each a table with a `shape` and an optional `on` and `role`.
+
+        Arguments:
+        * `found` (`object`): The file's `levels`.
+        * `outline` (`Outline`): Given the good ones.
+        """
+        if not isinstance(found, list):
+            self.note("levels", "is not a list of tables")
+            return
+        index: int
+        table: object
+        for index, table in enumerate(found):
+            where: str = f"levels[{index}]"
+            if not isinstance(table, dict):
+                self.note(where, "is not a table")
+                continue
+            name: object = table.get("name")
+            z: object = table.get("z")
+            regions: object = table.get("regions")
+            if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
+                self.note(
+                    where,
+                    f"name = {name!r}: not a letter, then"
+                    " letters, digits or _",
+                )
+            elif any(level.name == name for level in outline.levels):
+                self.note(where, f"name = {name!r}: is used twice")
+            elif not isinstance(z, str):
+                self.note(where, f"z = {z!r}: is not a formula")
+            elif not isinstance(regions, list) or not regions:
+                self.note(where, "needs regions: a list of tables")
+            else:
+                level: LevelEntry = LevelEntry(name, z)
+                spot: int
+                entry: object
+                for spot, entry in enumerate(regions):
+                    region: RegionEntry | None = self.region(
+                        f"{where}.regions[{spot}]", entry
+                    )
+                    if region is not None:
+                        level.regions.append(region)
+                outline.levels.append(level)
+
+    # Method `_Reader.region()`:
+    def region(self, where: str, entry: object) -> RegionEntry | None:
+        """Read one region of a level.
+
+        Arguments:
+        * `where` (`str`): The entry, for messages.
+        * `entry` (`object`): Its table.
+
+        Returns:
+        * (`RegionEntry | None`): The region, or `None` (noted).
+        """
+        roles: str = ", ".join(role.value for role in Role)
+        if not isinstance(entry, dict):
+            self.note(where, "is not a table")
+            return None
+        shape: object = entry.get("shape")
+        on: object = entry.get("on", "")
+        role: object = entry.get("role", Role.OTHER.value)
+        if not isinstance(shape, str) or not shape:
+            self.note(where, f"shape = {shape!r}: is not a shape's name")
+        elif not isinstance(on, str):
+            self.note(where, f"on = {on!r}: is not a shape's name")
+        elif not isinstance(role, str) or role not in tuple(Role):
+            self.note(where, f"role = {role!r}: not one of {roles}")
+        else:
+            return RegionEntry(shape, on, Role(role))
+        return None
+
+    # Method `_Reader.revolved()`:
+    def revolved(self, found: object, outline: Outline) -> None:
+        """Read a revolved outline's polygons' roles (#907): each a
+        `shape` and a `role`.
+
+        Arguments:
+        * `found` (`object`): The file's `revolved`.
+        * `outline` (`Outline`): Given the good ones.
+        """
+        if not isinstance(found, list):
+            self.note("revolved", "is not a list of tables")
+            return
+        roles: str = ", ".join(role.value for role in Role)
+        index: int
+        table: object
+        for index, table in enumerate(found):
+            where: str = f"revolved[{index}]"
+            if not isinstance(table, dict):
+                self.note(where, "is not a table")
+                continue
+            shape: object = table.get("shape")
+            role: object = table.get("role")
+            if not isinstance(shape, str) or not any(
+                polygon.name == shape for polygon in outline.polygons
+            ):
+                self.note(where, f"shape = {shape!r}: is not a polygon")
+            elif not isinstance(role, str) or role not in tuple(Role):
+                self.note(where, f"role = {role!r}: not one of {roles}")
+            else:
+                outline.revolved.append(RevolvedEntry(shape, Role(role)))
 
     # Method `_Reader.circles()`:
     def circles(self, found: object, outline: Outline) -> None:
         """Read the circles (`T.sa~6.11` #789): each a unique `name`,
-        a `role`, a `center` vertex and a `diameter`.
+        a `center` vertex and a `diameter`.
 
         Arguments:
         * `found` (`object`): The file's `circles`.
@@ -1230,7 +1626,6 @@ class _Reader:
         if not isinstance(found, list):
             self.note("circles", "is not a list of tables")
             return
-        roles: str = ", ".join(role.value for role in Role)
         index: int
         table: object
         for index, table in enumerate(found):
@@ -1239,7 +1634,6 @@ class _Reader:
                 self.note(where, "is not a table")
                 continue
             name: object = table.get("name")
-            role: object = table.get("role")
             center: object = table.get("center")
             diameter: object = table.get("diameter")
             if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
@@ -1250,19 +1644,14 @@ class _Reader:
                 )
             elif name in outline.shape_names():
                 self.note(where, f"name = {name!r}: is used twice")
-            elif not isinstance(role, str) or role not in tuple(Role):
-                self.note(where, f"role = {role!r}: not one of {roles}")
+            elif self.flat_only(where, table):
+                pass
             elif not isinstance(center, str) or center not in self.corners:
                 self.note(where, f"center = {center!r}: is not a vertex")
             elif not isinstance(diameter, str) or not diameter.strip():
                 self.note(where, f"diameter = {diameter!r}: is not a formula")
             else:
-                parent: str
-                z: str
-                parent, z = self.parent_z(where, table)
-                outline.circles.append(
-                    Circle(name, Role(role), center, diameter, parent, z)
-                )
+                outline.circles.append(Circle(name, center, diameter))
 
     # Method `_Reader.cuts()`:
     def cuts(self, found: object, outline: Outline) -> None:
@@ -1309,31 +1698,38 @@ class _Reader:
 
     # Method `_Reader.tree()`:
     def tree(self, outline: Outline) -> None:
-        """Check the polygons' and circles' tree (`T.sa~6.11` #766):
-        each parent is another of them and no chain of parents loops;
-        a revolved outline has neither parents, heights nor circles.
+        """Check the levels' tree (`T.sa~6.11` #766, #905): each
+        region a shape, each shape in at most one region, each `on`
+        another shape, and no chain of parents looping; a revolved
+        outline has neither levels nor circles.
 
         Arguments:
         * `outline` (`Outline`): The outline read so far.
         """
-        parents: dict[str, str] = outline.parents()
         if outline.revolve:
             if outline.circles:
                 self.note("circles", "a revolved outline has no circles")
-            if any(
-                polygon.parent or polygon.z for polygon in outline.polygons
-            ):
-                self.note(
-                    "polygons",
-                    "a revolved outline's polygons have no parent or z",
-                )
+            if outline.levels:
+                self.note("levels", "a revolved outline has no levels")
             return
+        shapes: set[str] = outline.shape_names()
+        seen_shapes: set[str] = set()
+        level: LevelEntry
+        region: RegionEntry
+        for level in outline.levels:
+            for region in level.regions:
+                where: str = f"levels {level.name}"
+                if region.shape not in shapes:
+                    self.note(where, f"{region.shape!r}: is not a shape")
+                elif region.shape in seen_shapes:
+                    self.note(where, f"{region.shape!r}: is in two levels")
+                elif region.on and region.on not in shapes:
+                    self.note(where, f"on = {region.on!r}: is not a shape")
+                seen_shapes.add(region.shape)
+        parents: dict[str, str] = outline.parents()
         name: str
         parent: str
         for name, parent in parents.items():
-            if parent and parent not in parents:
-                self.note(name, f"parent = {parent!r}: is not a polygon")
-                continue
             seen: set[str] = {name}
             while parent in parents and parent:
                 if parent in seen:

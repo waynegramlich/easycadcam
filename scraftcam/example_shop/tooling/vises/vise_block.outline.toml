@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = false
 
 [letters.L]
@@ -126,48 +126,61 @@ at = [30.0, 30.0]
 
 [[polygons]]
 name = "block"
-role = "support"
 vertices = ["V1", "V2", "V3", "V4"]
-z = "H"
 
 [[polygons]]
 name = "slot"
-role = "other"
 vertices = ["V5", "V6", "V7", "V8"]
-parent = "block"
-z = "H - SD"
 
 [[circles]]
 name = "bore1"
-role = "other"
 center = "V9"
 diameter = "CB"
-parent = "block"
-z = "H - CBD"
 
 [[circles]]
 name = "hole1"
-role = "other"
 center = "V9"
 diameter = "CH"
-parent = "bore1"
-z = "0 in"
 
 [[circles]]
 name = "bore2"
-role = "other"
 center = "V10"
 diameter = "CB"
-parent = "block"
-z = "H - CBD"
 
 [[circles]]
 name = "hole2"
-role = "other"
 center = "V10"
 diameter = "CH"
-parent = "bore2"
+
+[[levels]]
+name = "L1"
+z = "H"
+regions = [
+    { shape = "block", role = "support" },
+]
+
+[[levels]]
+name = "L2"
+z = "H - SD"
+regions = [
+    { shape = "slot", on = "block" },
+]
+
+[[levels]]
+name = "L3"
+z = "H - CBD"
+regions = [
+    { shape = "bore1", on = "block" },
+    { shape = "bore2", on = "block" },
+]
+
+[[levels]]
+name = "L4"
 z = "0 in"
+regions = [
+    { shape = "hole1", on = "bore1" },
+    { shape = "hole2", on = "bore2" },
+]
 
 [[cuts]]
 name = "A"

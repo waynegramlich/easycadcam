@@ -69,10 +69,8 @@ from ..solid import (
 from .letters import Letter
 from .outline_file import (
     VERTEX_NAME,
-    Circle,
     Outline,
     OutlineError,
-    Polygon,
     Role,
     _letter_lines,
     _Reader,
@@ -530,11 +528,6 @@ def keep_out_zones(
         if not isinstance(placed.solid, SolidRoundedPolygon):
             continue
         outline: Outline = part_outline(assembly, part, directory)
-        shapes: list[Polygon | Circle] = [
-            *outline.polygons,
-            *outline.circles,
-        ]
-        roles: dict[str, Role] = {each.name: each.role for each in shapes}
         prefix: str = f"{placed.solid.name}_"
         region: Region
         top: float
@@ -543,7 +536,7 @@ def keep_out_zones(
             placed.solid.base(), placed.solid.root.z.mm(), 0.0
         ):
             shape: str = region.polygon.name.removeprefix(prefix)
-            if roles.get(shape) is Role.KEEP_OUT:
+            if outline.role_of(shape) is Role.KEEP_OUT:
                 zones.append(
                     _zone(f"{part.name}_{shape}", region, (base, top), placed)
                 )
@@ -711,13 +704,9 @@ def _face_height(part: Part, parent: Outline) -> float:
     """
     if not part.face:
         return 0.0
-    heights: dict[str, str] = {
-        polygon.name: polygon.z for polygon in parent.polygons
-    }
-    heights.update({circle.name: circle.z for circle in parent.circles})
-    if part.face not in heights:
+    if part.face not in parent.shape_names():
         raise ValueError(f"{part.name}: face = {part.face!r}: no such shape")
-    return evaluate(heights[part.face], letter_values(parent.letters))
+    return evaluate(parent.z_of(part.face), letter_values(parent.letters))
 
 
 # Function `_mm()`:

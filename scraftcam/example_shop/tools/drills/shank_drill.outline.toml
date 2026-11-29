@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = true
 turns = 1
 
@@ -63,8 +63,11 @@ at = [0.0, 7.5]
 
 [[polygons]]
 name = "outline"
-role = "other"
 vertices = ["V1", "V2", "V3", "V4", "V5", "V6", "V7"]
+
+[[revolved]]
+shape = "outline"
+role = "other"
 
 [[dimensions]]
 letter = "OAL"

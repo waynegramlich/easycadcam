@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = true
 
 [letters.D]
@@ -52,8 +52,11 @@ at = [0.0, 63.5]
 
 [[polygons]]
 name = "outline"
-role = "other"
 vertices = ["V1", "V2", "V3", "V4", "V5", "V6"]
+
+[[revolved]]
+shape = "outline"
+role = "other"
 
 [[dimensions]]
 letter = ""

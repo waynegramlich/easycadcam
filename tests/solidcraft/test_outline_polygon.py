@@ -15,7 +15,6 @@ from scraftcam.gui.outline_file import (
     Hole,
     Outline,
     Polygon,
-    Role,
     outline_from_text,
     outline_text,
 )
@@ -55,9 +54,7 @@ def flat_drill() -> Outline:
     shank one polygon again (flat trees of polygons are #S5)."""
     outline: Outline = outline_from_text(DRILL.read_text(encoding="utf-8"))
     outline.revolve = False
-    outline.polygons = [
-        Polygon("outline", Role.OTHER, ["V1", "V2", "V3", "V4", "V5"])
-    ]
+    outline.polygons = [Polygon("outline", ["V1", "V2", "V3", "V4", "V5"])]
     return outline
 
 
@@ -123,9 +120,7 @@ class TestOutlinePolygon(unittest.TestCase):
 
         # Several flat polygons wait for `T.sa~6.11` #S5.
         outline = flat_drill()
-        outline.polygons.append(
-            Polygon("cap", Role.OTHER, list(outline.names[:3]))
-        )
+        outline.polygons.append(Polygon("cap", list(outline.names[:3])))
         with self.assertRaisesRegex(
             ValueError, "several polygons make a tree"
         ):

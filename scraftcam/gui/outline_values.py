@@ -317,17 +317,17 @@ class PolygonsTable(QTableWidget):
             self.setItem(row, NAME_COLUMN, QTableWidgetItem(shape.name))
             role: QComboBox = QComboBox()
             role.addItems([each.value for each in Role])
-            role.setCurrentText(shape.role.value)
+            role.setCurrentText(drawing.role_of(shape.name).value)
             role.setEnabled(not read_only)
             role.currentTextChanged.connect(self.role_chooser(row))
             self.setCellWidget(row, ROLE_COLUMN, role)
             parent: QComboBox = QComboBox()
             parent.addItems(["", *self.parent_choices(shape.name)])
-            parent.setCurrentText(shape.parent)
+            parent.setCurrentText(drawing.parent_of(shape.name))
             parent.setEnabled(flat and not read_only)
             parent.currentTextChanged.connect(self.parent_chooser(row))
             self.setCellWidget(row, PARENT_COLUMN, parent)
-            z: QTableWidgetItem = QTableWidgetItem(shape.z)
+            z: QTableWidgetItem = QTableWidgetItem(drawing.z_of(shape.name))
             if not flat:
                 z.setFlags(Qt.ItemFlag.ItemIsEnabled)
             self.setItem(row, Z_COLUMN, z)
@@ -401,7 +401,7 @@ class PolygonsTable(QTableWidget):
             Arguments:
             * `text` (`str`): The role chosen.
             """
-            self.shapes()[row].role = Role(text)
+            self.values.drawing.set_role(self.shapes()[row].name, Role(text))
             self.values.save()
 
         return chosen
@@ -424,7 +424,7 @@ class PolygonsTable(QTableWidget):
             Arguments:
             * `text` (`str`): The parent chosen.
             """
-            self.shapes()[row].parent = text
+            self.values.drawing.set_parent(self.shapes()[row].name, text)
             self.values.save()
 
         return chosen
@@ -448,7 +448,7 @@ class PolygonsTable(QTableWidget):
         elif column == Z_COLUMN:
             problem = _formula_check(text, drawing, empty=True)
             if not problem:
-                shape.z = text
+                drawing.set_z(shape.name, text)
         elif column == SHAPE_COLUMN and isinstance(shape, Circle):
             problem = _formula_check(text, drawing, empty=False)
             if not problem:
@@ -483,10 +483,7 @@ class PolygonsTable(QTableWidget):
         for letter in drawing.letters:
             if letter.polygon == shape.name:
                 letter.polygon = text
-        other: Polygon | Circle
-        for other in self.shapes():
-            if other.parent == shape.name:
-                other.parent = text
+        drawing.rename_shape(shape.name, text)
         shape.name = text
         return ""
 

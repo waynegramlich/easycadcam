@@ -60,7 +60,7 @@ class OutlineFileTest(unittest.TestCase):
         """What is written reads back the same, and writes the same."""
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(
-            text.startswith('kind = "outline"\nversion = 6\nrevolve = true')
+            text.startswith('kind = "outline"\nversion = 7\nrevolve = true')
         )
         self.assertIn('to = "y_axis"', text)
         self.assertIn('from = "origin"', text)
@@ -89,14 +89,14 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(outline_text(back), text)
 
     def test_old_version(self) -> None:
-        """Only version 6 is read; older files were converted once
-        (#773), and one without a version is refused too."""
+        """Only version 7 is read; older files were converted once
+        (#773, #883), and one without a version is refused too."""
         text: str = outline_text(HALF_DRILL)
         self.assertEqual(outline_from_text(text), HALF_DRILL)
         old: str
-        for old in ("version = 5", "version = 7", ""):
+        for old in ("version = 6", "version = 8", ""):
             with self.assertRaises(OutlineError) as caught:
-                outline_from_text(text.replace("version = 6", old))
+                outline_from_text(text.replace("version = 7", old))
             self.assertIn("version", str(caught.exception))
 
     def test_names(self) -> None:
@@ -129,13 +129,15 @@ class OutlineFileTest(unittest.TestCase):
         naming why."""
         self.assertEqual(
             HALF_DRILL.polygons,
-            [Polygon("outline", Role.OTHER, ["V1", "V2", "V3", "V4"])],
+            [Polygon("outline", ["V1", "V2", "V3", "V4"])],
         )
         split: Outline = outline_from_text(outline_text(HALF_DRILL))
         split.polygons = [
-            Polygon("flutes", Role.CUTTING, ["V1", "V2", "V3"]),
-            Polygon("shank", Role.SUPPORT, ["V3", "V2", "V1"]),
+            Polygon("flutes", ["V1", "V2", "V3"]),
+            Polygon("shank", ["V3", "V2", "V1"]),
         ]
+        split.set_role("flutes", Role.CUTTING)
+        split.set_role("shank", Role.SUPPORT)
         text: str = outline_text(split)
         self.assertNotIn("material", text)
         self.assertEqual(outline_from_text(text), split)
@@ -151,7 +153,7 @@ class OutlineFileTest(unittest.TestCase):
             (text.replace("[[polygons]]", "[[polygon]]"), "at least one"),
             (
                 text.replace(
-                    'role = "support"', 'role = "support"\nmaterial = "hss"'
+                    'name = "shank"', 'name = "shank"\nmaterial = "hss"'
                 ),
                 "has no material",
             ),
@@ -168,8 +170,8 @@ class OutlineFileTest(unittest.TestCase):
         (#783b)."""
         split: Outline = outline_from_text(outline_text(HALF_DRILL))
         split.polygons = [
-            Polygon("flutes", Role.CUTTING, ["V1", "V2", "V3"]),
-            Polygon("shank", Role.SUPPORT, ["V3", "V4", "V1"]),
+            Polygon("flutes", ["V1", "V2", "V3"]),
+            Polygon("shank", ["V3", "V4", "V1"]),
         ]
         split.letters += [
             Letter("F", "Flute", "1 in", "", polygon="flutes"),
@@ -304,7 +306,7 @@ class OutlineFileTest(unittest.TestCase):
             outline_from_text('kind = "tool"', "x")
         with self.assertRaises(OutlineError):
             outline_from_text(
-                'kind = "outline"\nversion = 6\n[[vertices]]\nat = [1]', "x"
+                'kind = "outline"\nversion = 7\n[[vertices]]\nat = [1]', "x"
             )
         lengthy: Outline = Outline(
             [(0.0, 0.0)], [], [Dimension("L", LENGTH, 0, 0)]
@@ -323,7 +325,7 @@ class OutlineFileTest(unittest.TestCase):
         (#93, #95)."""
         bad: str = (
             'kind = "outline"\n'
-            "version = 6\n"
+            "version = 7\n"
             "revolve = true\n"
             '[letters.A]\nname = "a"\ndefault = "1 in"\nhelp = ""\n'
             '[letters.B]\nname = "b"\n'

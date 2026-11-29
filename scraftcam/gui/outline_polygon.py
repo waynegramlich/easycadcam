@@ -40,7 +40,13 @@ from ..solid import (
 )
 from .dimensions import RADIUS, Dimension
 from .letters import Letter
-from .outline_file import Outline, Role, outline_from_text
+from .outline_file import (
+    LevelEntry,
+    Outline,
+    RegionEntry,
+    Role,
+    outline_from_text,
+)
 from .values import evaluate, letter_values, real_corners
 
 # A corner whose edges turn by less than this (the sine of the angle)
@@ -141,7 +147,9 @@ def outline_revolved(
                 SolidRevolved(
                     f"{name}_{polygon.name}",
                     profile,
-                    appearance=_appearance(color, polygon.role),
+                    appearance=_appearance(
+                        color, outline.role_of(polygon.name)
+                    ),
                 )
             )
             for polygon, profile in zip(
@@ -182,15 +190,10 @@ def outline_extruded(
     outline.fill_polygons()
     profiles: list[RoundedPolygon] = _polygons(outline, name)
     values: dict[str, float] = letter_values(outline.letters)
-    shapes: dict[str, tuple[RoundedPolygon, Length, str, Role]] = {}
-    polygon_index: int
-    for polygon_index, polygon in enumerate(outline.polygons):
-        shapes[polygon.name] = (
-            profiles[polygon_index].renamed(f"{name}_{polygon.name}"),
-            _height(polygon.z, values, f"{name}: {polygon.name}"),
-            polygon.parent,
-            polygon.role,
-        )
+    shapes: dict[str, RoundedPolygon] = {
+        polygon.name: profiles[index].renamed(f"{name}_{polygon.name}")
+        for index, polygon in enumerate(outline.polygons)
+    }
 
     # The circles, about their center vertices' real places.
     corners: list[tuple[float, float]] | None = real_corners(
@@ -203,65 +206,62 @@ def outline_extruded(
     if corners is None:  # Already refused by `_polygons()`.
         raise ValueError(f"{name}: a corner is not dimensioned")
     for circle in outline.circles:
-        label: str = f"{name}: {circle.name}"
-        shapes[circle.name] = (
-            _circle_polygon(
-                corners[outline.names.index(circle.center)],
-                _evaluated(circle.diameter, values, label),
-                f"{name}_{circle.name}",
-                outline_unit(outline),
-            ),
-            _height(circle.z, values, label),
-            circle.parent,
-            circle.role,
+        shapes[circle.name] = _circle_polygon(
+            corners[outline.names.index(circle.center)],
+            _evaluated(circle.diameter, values, f"{name}: {circle.name}"),
+            f"{name}_{circle.name}",
+            outline_unit(outline),
         )
+
+    # Each level's height, worked out once for all of its regions
+    # (`T.sa~6.11` #887); every shape needs one.
+    shape: str
+    for shape in shapes:
+        if not outline.z_of(shape).strip():
+            raise ValueError(
+                f"{name}: {shape}: has no z (the height it ends at)"
+            )
+    heights: dict[str, Length] = {
+        level.name: _height(level.z, values, f"{name}: level {level.name}")
+        for level in outline.levels
+        if level.z.strip()
+    }
 
     # Function `level()`:
     def level(shape: str) -> Level:
-        """Return the level of one polygon or circle, those on it too."""
-        return Level(shapes[shape][1], (region(shape),))
+        """Return the level of one root shape, those on it too."""
+        found: tuple[LevelEntry, RegionEntry] | None = outline.region_of(shape)
+        assert found is not None  # Every shape has one, checked above.
+        return Level(heights[found[0].name], (region(shape),))
 
     # Function `region()`:
     def region(shape: str) -> Region:
-        """Return a polygon's or circle's region, its levels on it.
-
-        Format 6 gives each child its own `z`, so children at equal
-        heights are put in one level here, until format 7 gives each
-        level its `z` once (`T.sa~6.11` #887).
-        """
-        children: list[str] = [
-            child
-            for child, (_, _, parent, _) in shapes.items()
-            if parent == shape
-        ]
-        heights: list[Length] = []
-        child: str
-        for child in children:
-            if shapes[child][1] not in heights:
-                heights.append(shapes[child][1])
+        """Return a shape's region, the levels standing on it on it:
+        one per file level that has shapes on it (#905)."""
         return Region(
-            shapes[shape][0],
+            shapes[shape],
             levels=[
                 Level(
-                    height,
+                    heights[entry.name],
                     [
-                        region(child)
-                        for child in children
-                        if shapes[child][1] == height
+                        region(child.shape)
+                        for child in entry.regions
+                        if child.on == shape
                     ],
                 )
-                for height in heights
+                for entry in outline.levels
+                if any(child.on == shape for child in entry.regions)
             ],
         )
 
     roots: list[str] = [
-        shape for shape, (_, _, parent, _) in shapes.items() if not parent
+        shape for shape in shapes if not outline.parent_of(shape)
     ]
     if len(roots) == 1:
         return SolidRoundedPolygon(
             name,
             level(roots[0]),
-            appearance=_appearance(color, shapes[roots[0]][3]),
+            appearance=_appearance(color, outline.role_of(roots[0])),
         )
     return SolidAssembly(
         name,
@@ -270,7 +270,7 @@ def outline_extruded(
                 SolidRoundedPolygon(
                     f"{name}_{root}",
                     level(root),
-                    appearance=_appearance(color, shapes[root][3]),
+                    appearance=_appearance(color, outline.role_of(root)),
                 )
             )
             for root in roots

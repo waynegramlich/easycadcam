@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = true
 
 [letters.D]
@@ -57,13 +57,19 @@ at = [0.0, 43.93697833405368]
 
 [[polygons]]
 name = "flutes"
-role = "cutting"
 vertices = ["V1", "V2", "V3", "V6"]
 
 [[polygons]]
 name = "shank"
-role = "support"
 vertices = ["V6", "V3", "V4", "V5"]
+
+[[revolved]]
+shape = "flutes"
+role = "cutting"
+
+[[revolved]]
+shape = "shank"
+role = "support"
 
 [[dimensions]]
 letter = ""

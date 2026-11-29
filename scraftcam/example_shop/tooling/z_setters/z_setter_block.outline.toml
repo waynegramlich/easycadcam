@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = false
 
 [letters.W]
@@ -39,9 +39,14 @@ at = [0.0, 0.0]
 
 [[polygons]]
 name = "body"
-role = "support"
 vertices = ["V1", "V2", "V3", "V4"]
+
+[[levels]]
+name = "L1"
 z = "BH"
+regions = [
+    { shape = "body", role = "support" },
+]
 
 [[dimensions]]
 letter = ""

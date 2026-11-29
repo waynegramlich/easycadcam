@@ -1,5 +1,5 @@
 kind = "outline"
-version = 6
+version = 7
 revolve = false
 
 [letters.JT]
@@ -35,9 +35,14 @@ at = [0.0, 12.5]
 
 [[polygons]]
 name = "jaw"
-role = "keep_out"
 vertices = ["V1", "V2", "V3", "V4"]
+
+[[levels]]
+name = "L1"
 z = "JH"
+regions = [
+    { shape = "jaw", role = "keep_out" },
+]
 
 [[dimensions]]
 letter = ""

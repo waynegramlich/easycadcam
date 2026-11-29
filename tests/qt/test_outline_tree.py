@@ -68,11 +68,17 @@ class FileTest(unittest.TestCase):
         outline: Outline = outline_from_text(text, "vise")
         self.assertEqual(outline_text(outline), text)
         self.assertEqual(
-            [(each.name, each.parent) for each in outline.polygons],
+            [
+                (each.name, outline.parent_of(each.name))
+                for each in outline.polygons
+            ],
             [("block", ""), ("slot", "block")],
         )
         self.assertEqual(
-            [(each.name, each.parent) for each in outline.circles],
+            [
+                (each.name, outline.parent_of(each.name))
+                for each in outline.circles
+            ],
             [
                 ("bore1", "block"),
                 ("hole1", "bore1"),
@@ -85,20 +91,23 @@ class FileTest(unittest.TestCase):
         self.assertFalse(outline.nested("hole1", "bore2"))
 
     def test_refused(self) -> None:
-        """A circle about no vertex, a parent that is no polygon, a
-        loop of parents and a cut line in a revolved outline are each
-        named."""
+        """A circle about no vertex, a region on no shape, a loop of
+        parents and a cut line in a revolved outline are each named."""
         text: str = VISE_BLOCK.read_text()
         bad: dict[str, str] = {
             'center = "V9"': "is not a vertex",
-            'parent = "bore1"': "is not a polygon",
-            'parent = "block"\nz = "H - SD"': "go round in a loop",
+            '{ shape = "hole1", on = "bore1" }': "is not a shape",
+            '{ shape = "block", role = "support" }': "go round in a loop",
             "revolve = false": "its own section",
         }
         broken: dict[str, str] = {
             'center = "V9"': 'center = "V99"',
-            'parent = "bore1"': 'parent = "nothing"',
-            'parent = "block"\nz = "H - SD"': 'parent = "slot"\nz = "H - SD"',
+            '{ shape = "hole1", on = "bore1" }': (
+                '{ shape = "hole1", on = "nothing" }'
+            ),
+            '{ shape = "block", role = "support" }': (
+                '{ shape = "block", on = "slot" }'
+            ),
             "revolve = false": "revolve = true",
         }
         old: str
@@ -121,15 +130,23 @@ class SolidTest(unittest.TestCase):
         solid: Solid = outline_extruded(vise_block(), "vise_block")
         assert isinstance(solid, SolidRoundedPolygon)
         self.assertAlmostEqual(solid.root.z.mm(), 38.1)
-        # The slot and the counterbores end at one height: one level.
+        # The slot and the counterbores are two levels, their formulas
+        # differing though both end at 1 in (#908).
         levels: tuple[Level, ...] = tuple(solid.base().levels)
-        self.assertEqual(len(levels), 1)
-        self.assertAlmostEqual(levels[0].z.mm(), 25.4)
         self.assertEqual(
-            [region.polygon.name for region in levels[0].regions],
-            ["vise_block_slot", "vise_block_bore1", "vise_block_bore2"],
+            [
+                (
+                    round(level.z.mm(), 6),
+                    [region.polygon.name for region in level.regions],
+                )
+                for level in levels
+            ],
+            [
+                (25.4, ["vise_block_slot"]),
+                (25.4, ["vise_block_bore1", "vise_block_bore2"]),
+            ],
         )
-        self.assertEqual(levels[0].regions[1].levels[0].z.mm(), 0.0)
+        self.assertEqual(levels[1].regions[1].levels[0].z.mm(), 0.0)
         shape: dict[str, object] = cast(
             dict[str, object], outline_cacheable(vise_block(), "vise").shape
         )
@@ -138,12 +155,11 @@ class SolidTest(unittest.TestCase):
     def test_roots_and_missing_z(self) -> None:
         """Two roots make an assembly; a shape with no `z` is named."""
         outline: Outline = vise_block()
-        outline.circles[0].parent = ""
-        outline.circles[0].z = "1 in"
+        outline.place(outline.circles[0].name, on="", z="1 in")
         self.assertIsInstance(
             outline_extruded(outline, "vise_block"), SolidAssembly
         )
-        outline.polygons[1].z = ""
+        outline.set_z(outline.polygons[1].name, "")
         with self.assertRaisesRegex(ValueError, "slot: has no z"):
             outline_extruded(outline, "vise_block")
 
@@ -242,7 +258,7 @@ class EditorTest(unittest.TestCase):
         standing on its parent instead."""
         drawing: Drawing = drawing_from_text(VISE_BLOCK.read_text(), "vise")
         self.assertEqual(drawing.new_circle(0), "C2")
-        self.assertEqual(drawing.circles[-1].parent, "block")
+        self.assertEqual(drawing.parent_of(drawing.circles[-1].name), "block")
         self.assertEqual(drawing.new_cut(0), "B")
         self.assertEqual(len(drawing.cuts[-1].vertices), 3)
         drawing.remove(drawing.names.index("V9"))

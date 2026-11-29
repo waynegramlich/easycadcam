@@ -162,9 +162,10 @@ from .outline_file import (  # noqa: E402
     Circle,
     Cut,
     Hole,
+    LevelEntry,
     Outline,
     Polygon,
-    Role,
+    RevolvedEntry,
     letter_scope_problems,
     outline_from_text,
     outline_text,
@@ -482,11 +483,15 @@ class Snapshot:  # pylint: disable=too-many-instance-attributes
     * `circles` (`tuple[Circle, ...]`): Copies of the circles
       (`T.sa~6.11` #789).
     * `cuts` (`tuple[Cut, ...]`): Copies of the cut lines (#861).
+    * `levels` (`tuple[LevelEntry, ...]`): Copies of the levels
+      (`T.sa~6.11` #905).
+    * `revolved` (`tuple[RevolvedEntry, ...]`): Copies of the
+      revolved entries (#907).
 
     Constructor:
     * `Snapshot(points, dimensions, letters, revolve, note_radius,
       hides, turns, text_height, holes, names, polygons, circles,
-      cuts)`
+      cuts, levels, revolved)`
     """
 
     # Constructor arguments:
@@ -503,6 +508,8 @@ class Snapshot:  # pylint: disable=too-many-instance-attributes
     polygons: tuple[Polygon, ...] = field(init=True, default=())
     circles: tuple[Circle, ...] = field(init=True, default=())
     cuts: tuple[Cut, ...] = field(init=True, default=())
+    levels: tuple[LevelEntry, ...] = field(init=True, default=())
+    revolved: tuple[RevolvedEntry, ...] = field(init=True, default=())
 
 
 # Function `_reached()`:
@@ -536,6 +543,21 @@ def _copied(polygon: Polygon) -> Polygon:
     return replace(polygon, vertices=list(polygon.vertices))
 
 
+# Function `_level_copy()`:
+def _level_copy(level: LevelEntry) -> LevelEntry:
+    """Return a copy of a level, its regions its own.
+
+    Arguments:
+    * `level` (`LevelEntry`): The level.
+
+    Returns:
+    * (`LevelEntry`): The copy.
+    """
+    return replace(
+        level, regions=[replace(region) for region in level.regions]
+    )
+
+
 # Class `Drawing`:
 @dataclass(slots=True)
 class Drawing(Outline):
@@ -563,7 +585,7 @@ class Drawing(Outline):
     Constructor:
     * `Drawing(points, letters, dimensions, revolve, note_radius,
       hides, text_height, turns, holes, names, polygons, circles,
-      cuts)`
+      cuts, levels, revolved)`
     """
 
     # Remaining attributes (alphabetized):
@@ -596,6 +618,8 @@ class Drawing(Outline):
             tuple(
                 replace(cut, vertices=list(cut.vertices)) for cut in self.cuts
             ),
+            tuple(_level_copy(level) for level in self.levels),
+            tuple(replace(entry) for entry in self.revolved),
         )
 
     # Method `Drawing.restore()`:
@@ -623,6 +647,8 @@ class Drawing(Outline):
         self.cuts[:] = [
             replace(cut, vertices=list(cut.vertices)) for cut in snapshot.cuts
         ]
+        self.levels[:] = [_level_copy(level) for level in snapshot.levels]
+        self.revolved[:] = [replace(entry) for entry in snapshot.revolved]
 
     # Method `Drawing.follow_angles()`:
     def follow_angles(self) -> None:
@@ -753,11 +779,7 @@ class Drawing(Outline):
         self.names.append(name)
         polygon: str = self.new_polygon_name()
         self.polygons.append(
-            Polygon(
-                polygon,
-                Role.OTHER,
-                [self.names[edge[1]], self.names[edge[0]], name],
-            )
+            Polygon(polygon, [self.names[edge[1]], self.names[edge[0]], name])
         )
         return polygon
 
@@ -796,15 +818,8 @@ class Drawing(Outline):
         size: float = span / self.scale if self.scale > 0.0 else span
         per: float = float(MM_PER[unit])
         name: str = self.new_circle_name()
-        self.circles.append(
-            Circle(
-                name,
-                Role.OTHER,
-                center,
-                f"{size / per:.4g} {unit}",
-                self.polygons[found[0]].name,
-            )
-        )
+        self.circles.append(Circle(name, center, f"{size / per:.4g} {unit}"))
+        self.set_parent(name, self.polygons[found[0]].name)
         return name
 
     # Method `Drawing.new_cut()`:
@@ -860,11 +875,7 @@ class Drawing(Outline):
         circle: Circle
         for circle in [each for each in self.circles if each.center == gone]:
             self.circles.remove(circle)
-            shapes: list[Polygon | Circle] = [*self.polygons, *self.circles]
-            shape: Polygon | Circle
-            for shape in shapes:
-                if shape.parent == circle.name:
-                    shape.parent = circle.parent
+            self.drop_shape(circle.name)
         self.cuts[:] = [cut for cut in self.cuts if gone not in cut.vertices]
 
     # Method `Drawing.explicit_angles()`:
@@ -5922,4 +5933,6 @@ def drawing_from_text(text: str, source: str = "") -> Drawing:
         outline.polygons,
         outline.circles,
         outline.cuts,
+        outline.levels,
+        outline.revolved,
     )

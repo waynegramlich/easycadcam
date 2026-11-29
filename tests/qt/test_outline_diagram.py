@@ -28,7 +28,6 @@ from scraftcam.gui.outline_file import (
     Hole,
     Outline,
     Polygon,
-    Role,
     outline_from_text,
 )
 from scraftcam.shops import EXAMPLE_SHOP
@@ -141,8 +140,8 @@ class TestOutlineDiagram(unittest.TestCase):  # pylint: disable=too-many-public-
         )
         outline.fill_polygons()
         outline.polygons[:] = [
-            Polygon("box", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-            Polygon("roof", Role.CUTTING, ["V4", "V3", "V5"]),
+            Polygon("box", ["V1", "V2", "V3", "V4"]),
+            Polygon("roof", ["V4", "V3", "V5"]),
         ]
         strokes: tuple[Stroke, ...] = outline_sheet(outline, 0.5).strokes
         thin: list[Stroke] = [
@@ -554,8 +553,8 @@ class PolygonStrokesTest(unittest.TestCase):
             [Letter("R", "Radius", "0.5 mm", "")],
             [Dimension("R", RADIUS, 4, 4)],
             polygons=[
-                Polygon("left", Role.SUPPORT, ["V1", "V2", "V3", "V4"]),
-                Polygon("right", Role.CUTTING, ["V4", "V3", "V6", "V5"]),
+                Polygon("left", ["V1", "V2", "V3", "V4"]),
+                Polygon("right", ["V4", "V3", "V6", "V5"]),
             ],
         )
         self.assertEqual(outline.loops(), [[0, 1, 2, 3], [3, 2, 5, 4]])
