@@ -20,7 +20,7 @@ from scraftcam.shops import (
     EXAMPLE_SHOP_FILE,
     read,
 )
-from scraftcam.solid import SolidRevolved
+from scraftcam.solid import Solid, SolidRevolved
 from scraftcam.tooling.cutter_models import (
     profile,
     shop_tools,
@@ -54,7 +54,9 @@ def outline_end_mill(tool: dict[str, object]) -> SolidRevolved:
     if "SD" not in values:
         values["SD"] = values["D"]
     set_letters(outline.letters, values)
-    return outline_revolved(outline, f"end_mill_{tool['unique_id']}")
+    solid: Solid = outline_revolved(outline, f"end_mill_{tool['unique_id']}")
+    assert isinstance(solid, SolidRevolved)  # One polygon: one solid.
+    return solid
 
 
 # Class `TestEndMillOutline`:

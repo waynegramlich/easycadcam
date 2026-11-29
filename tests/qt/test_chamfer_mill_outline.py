@@ -14,7 +14,7 @@ from scraftcam.gui.outline_file import Outline, outline_from_text
 from scraftcam.gui.outline_polygon import outline_revolved
 from scraftcam.gui.values import set_letters
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
-from scraftcam.solid import SolidRevolved
+from scraftcam.solid import Solid, SolidRevolved
 from scraftcam.tooling.cutter_models import (
     profile,
     shop_tools,
@@ -58,7 +58,11 @@ def outline_chamfer_mill(tool: dict[str, object]) -> SolidRevolved:
     values.setdefault("SD", values["D"])
     values.setdefault("TD", "0 in")
     set_letters(outline.letters, values)
-    return outline_revolved(outline, f"chamfer_mill_{tool['unique_id']}")
+    solid: Solid = outline_revolved(
+        outline, f"chamfer_mill_{tool['unique_id']}"
+    )
+    assert isinstance(solid, SolidRevolved)  # One polygon: one solid.
+    return solid
 
 
 # Class `TestChamferMillOutline`:

@@ -21,7 +21,12 @@ import tomllib
 from pathlib import Path
 
 from scraftcam.gui.outline_editor import tool_svg
-from scraftcam.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
+from scraftcam.shops import (
+    EXAMPLE_SHOP,
+    KIND_SUFFIX,
+    OUTLINE_SUFFIX,
+    is_read_only,
+)
 
 
 # Function `tool_values()`:
@@ -76,7 +81,9 @@ def kind_tools(outline: Path) -> list[Path]:
     tools: list[Path] = []
     tool: Path
     for tool in sorted(outline.parent.glob("*.toml")):
-        if tool.name.endswith(OUTLINE_SUFFIX):
+        if tool.name.endswith((OUTLINE_SUFFIX, KIND_SUFFIX)):
+            # An outline, or its kind's declaration, is no tool
+            # (`T.toasl~6.8` #726).
             continue
         with tool.open("rb") as file:
             item: dict[str, object] = tomllib.load(file)

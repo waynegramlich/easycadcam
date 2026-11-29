@@ -2655,11 +2655,15 @@ class PolygonsTest(unittest.TestCase):
         assert corners is not None
         self.assertEqual(corners.text(), "V4 V3 V5")
 
-        # The role chosen and the name typed.
-        role: QWidget | None = table.cellWidget(1, 1)
+        # The role chosen in [Levels] (#916), the name typed here.
+        values.tabs.setCurrentIndex(outline_values.LEVELS_TAB)
+        role: QWidget | None = values.level_table.cellWidget(
+            1, outline_values.LEVEL_ROLE_COLUMN
+        )
         assert isinstance(role, QComboBox)
         role.setCurrentText("cutting")
         self.assertEqual(drawing.role_of("roof"), Role.CUTTING)
+        values.tabs.setCurrentIndex(outline_values.POLYGONS_TAB)
         table.setItem(1, 0, QTableWidgetItem("box"))
         self.assertIn("'box' is not a name", editor.view.message)
         self.assertEqual(drawing.polygons[1].name, "roof")

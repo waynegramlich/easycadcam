@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel, QWidget
 
 from scraftcam.gui import machines, tree
 from scraftcam.gui.app import App
@@ -198,8 +198,8 @@ class SummaryTest(unittest.TestCase):
         )
         assert node is not None
         panel.show_node(node)
-        summary: machines.MachinesView | None = panel.summary
-        assert summary is not None
+        summary: QWidget | None = panel.summary
+        assert isinstance(summary, machines.MachinesView)
         self.assertIs(panel.own, summary)
         self.assertFalse(panel.tabs.isHidden(), "always a tab bar (#586)")
         self.assertEqual(panel.tabs.tabText(0), "Machines")
@@ -278,8 +278,8 @@ class NewMachineTest(unittest.TestCase):
             window.panels[0].show_node(
                 window.tree.nodes[str((top / "machines").resolve())]
             )
-            summary: machines.MachinesView | None = window.panels[0].summary
-            assert summary is not None
+            summary: QWidget | None = window.panels[0].summary
+            assert isinstance(summary, machines.MachinesView)
             self.assertIn(
                 "mill, LinuxCNC: not initialized yet", texts(summary)
             )

@@ -14,10 +14,14 @@ from pathlib import Path
 from typing import Any, cast
 
 from scraftcam import model_cache
-from scraftcam.pybind.scraftpybind import HeadlessTransport, PyBind
+from scraftcam.pybind.scraftpybind import (
+    SOLIDCRAFT_CLI,
+    HeadlessTransport,
+    PyBind,
+)
 
 HERE: Path = Path(__file__).resolve().parents[2]
-CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+CLI: Path = SOLIDCRAFT_CLI
 PROGRAM: str | None = shutil.which("solidcraft-cli") or (
     str(CLI) if CLI.exists() else None
 )

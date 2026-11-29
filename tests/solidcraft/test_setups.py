@@ -9,7 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from scraftcam import setups
-from scraftcam.pybind.scraftpybind import HeadlessTransport, PyBind
+from scraftcam.pybind.scraftpybind import (
+    SOLIDCRAFT_CLI,
+    HeadlessTransport,
+    PyBind,
+)
 from scraftcam.shops import grid_plates, read
 from scraftcam.tooling import tools
 from scraftcam.tooling.mount import MachineViseLayer, ParallelLayer
@@ -18,7 +22,7 @@ from tests.flat_plate import FLAT_PLATE, use_flat_plate
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
 HERE: Path = Path(__file__).resolve().parents[2]
-CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+CLI: Path = SOLIDCRAFT_CLI
 INCH = 25.4
 
 

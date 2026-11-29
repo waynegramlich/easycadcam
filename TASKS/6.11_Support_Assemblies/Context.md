@@ -299,3 +299,25 @@ chunks, timed with `date`.
   occurrences).  Still to do with SolidCraft back: try it, measure
   moves per second, see whether `occurrence.move` takes the
   inserted occurrence's id.
+* 2026-11-29: no #S11 was planned.  Claude's options for what next:
+  #911 (SolidCraft back, finish #S10 on screen), #912 (try #S5-#S10
+  GUI), #913 (#909/#910 cleanups), #914 (assembly editing in the
+  GUI as #S11), #915 (close the task, leftovers moved), #916
+  ([Polygons] drops Parent/Z/Role now [Levels] exists).
+* 2026-11-29 (the user): #914 waits (the task is Suspended before
+  assembly editing in the GUI); the next major task is Documentation;
+  aim: 6.11 in a clean Suspended state.  #911 done: SolidCraft
+  v0.52.0's AppImage downloaded with `gh release download` into
+  `untracked/solidcraft/` (SHA256 checked), extracted
+  (`--appimage-extract`, `squashfs-root/usr/bin/solidcraft-cli`);
+  `scraftpybind.SOLIDCRAFT_DIRECTORY`, `SOLIDCRAFT_APPIMAGE`,
+  `SOLIDCRAFT_CLI` used by `solid_viewer.py`, `show_demo.py` and five
+  `tests/solidcraft/` files; `~/.local/bin/solidcraft-cli` repointed
+  (old copy in the scratchpad).  The live tests of today's changes
+  pass (53, 15 s).  #913 done: #909 (`tool_svgs.kind_tools()` skips
+  `KIND.kind.toml`), #910 (mypy clean over `scraftcam/` and
+  `tests/`).  #916 done: [Polygons] is Name and Corners / Diameter;
+  [Levels] a row per shape (Shape, Level chosen or `(new)`, Z typed
+  once for its level, On, Role); `Outline.move_to_level()`.  All
+  four checkers clean; qt 432 OK, fast OK.  Next: #912, an MCP tour
+  pausing for the user.

@@ -762,6 +762,42 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
                 return
         self.levels.append(LevelEntry(self.new_level_name(), height, [region]))
 
+    # Method `Outline.move_to_level()`:
+    def move_to_level(
+        self, shape: str, level: str, *, new: bool = False
+    ) -> None:
+        """Move a shape's region to a level (`T.sa~6.11` #916), keeping
+        what it stands on and its role; a level left with no shapes
+        goes.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `level` (`str`): The level's name; "" for no height (a level
+          whose `z` is empty).
+        * `new` (`bool`): True for a new level of its own, its height
+          the old one's.
+        """
+        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
+        if found and found[0].name == level and not new:
+            return
+        region: RegionEntry = found[1] if found else RegionEntry(shape)
+        height: str = found[0].z if found else ""
+        if found:
+            found[0].regions.remove(region)
+            if not found[0].regions:
+                self.levels.remove(found[0])
+        target: list[LevelEntry] = [
+            each
+            for each in self.levels
+            if not new and (each.name == level or (not level and not each.z))
+        ]
+        if target:
+            target[0].regions.append(region)
+            return
+        self.levels.append(
+            LevelEntry(self.new_level_name(), height if new else "", [region])
+        )
+
     # Method `Outline.new_level_name()`:
     def new_level_name(self) -> str:
         """Return a level name not yet used: `L1`, `L2`, ...

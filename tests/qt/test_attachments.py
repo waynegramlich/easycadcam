@@ -238,8 +238,10 @@ class LevelsTest(unittest.TestCase):
     """The [Levels] tab (#905)."""
 
     def test_one_height(self) -> None:
-        """A level's height is typed once for all of its shapes; a bad
-        formula or a name used twice is refused."""
+        """A row per shape: its level chosen, the level's height typed
+        once for every shape in it, a bad formula refused; a shape put
+        in a new level keeps its height; what it stands on and its role
+        are chosen there too (#916)."""
         editor: OutlineEditor = OutlineEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
@@ -248,12 +250,8 @@ class LevelsTest(unittest.TestCase):
         values.tabs.setCurrentIndex(outline_values.LEVELS_TAB)
         table: LevelsTable = values.level_table
         self.assertTrue(table.isVisibleTo(values))
-        self.assertEqual(table.rowCount(), 4)
-        shapes: QTableWidgetItem | None = table.item(
-            2, outline_values.LEVEL_SHAPES_COLUMN
-        )
-        assert shapes is not None
-        self.assertEqual(shapes.text(), "bore1 on block, bore2 on block")
+        self.assertEqual(table.shapes()[2], "bore1")
+        self.assertEqual(table.rowCount(), 6)
         table.setItem(
             2, outline_values.LEVEL_Z_COLUMN, QTableWidgetItem("H - 1/4 in")
         )
@@ -261,10 +259,31 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual(drawing.z_of("bore2"), "H - 1/4 in")
         table.setItem(2, outline_values.LEVEL_Z_COLUMN, QTableWidgetItem("?"))
         self.assertIn("can not be worked out", editor.view.message)
-        table.setItem(2, 0, QTableWidgetItem("L1"))
-        self.assertIn("not a name for a level", editor.view.message)
-        table.setItem(2, 0, QTableWidgetItem("bores"))
-        self.assertEqual(drawing.levels[2].name, "bores")
+        level: QWidget | None = table.cellWidget(
+            2, outline_values.LEVEL_COLUMN
+        )
+        assert isinstance(level, QComboBox)
+        level.setCurrentText(outline_values.NEW_LEVEL)
+        self.assertEqual(drawing.z_of("bore1"), "H - 1/4 in")
+        self.assertNotEqual(
+            drawing.region_of("bore1"), drawing.region_of("bore2")
+        )
+        self.assertEqual(len(drawing.levels), 5)
+        level = table.cellWidget(2, outline_values.LEVEL_COLUMN)
+        assert isinstance(level, QComboBox)
+        level.setCurrentText("L2")
+        self.assertEqual(drawing.z_of("bore1"), "H - SD")
+        on: QWidget | None = table.cellWidget(
+            2, outline_values.LEVEL_ON_COLUMN
+        )
+        assert isinstance(on, QComboBox)
+        self.assertNotIn("hole1", [on.itemText(n) for n in range(on.count())])
+        role: QWidget | None = table.cellWidget(
+            2, outline_values.LEVEL_ROLE_COLUMN
+        )
+        assert isinstance(role, QComboBox)
+        role.setCurrentText("keep_out")
+        self.assertEqual(drawing.role_of("bore1"), Role.KEEP_OUT)
 
 
 # Class `MateTest`:

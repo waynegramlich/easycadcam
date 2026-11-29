@@ -8,7 +8,11 @@ from pathlib import Path
 from typing import cast
 
 from scraftcam import shops
-from scraftcam.pybind.scraftpybind import HeadlessTransport, PyBind
+from scraftcam.pybind.scraftpybind import (
+    SOLIDCRAFT_CLI,
+    HeadlessTransport,
+    PyBind,
+)
 from scraftcam.shops import read
 from scraftcam.tooling import cutter_models
 from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
@@ -18,7 +22,7 @@ from scraftcam.tooling.shop_registries import use_shop
 # uses) for the live test.
 HERE: Path = Path(__file__).resolve().parents[2]
 SHOP: Path = shops.EXAMPLE_SHOP_FILE
-CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+CLI: Path = SOLIDCRAFT_CLI
 
 
 # Function `setUpModule()`:

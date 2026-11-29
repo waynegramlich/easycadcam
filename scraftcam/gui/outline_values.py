@@ -65,6 +65,7 @@ from .outline_file import (  # noqa: E402
     Hole,
     LevelEntry,
     Polygon,
+    RegionEntry,
     Role,
 )
 from .values import (  # noqa: E402
@@ -88,11 +89,17 @@ POLYGONS_TAB: int = 2
 ATTACHMENTS_TAB: int = 3
 LEVELS_TAB: int = 4
 
-# The [Levels] table's columns (`T.sa~6.11` #905): a name and a height
-# typed, once for every shape ending at it; its shapes shown.
-LEVEL_COLUMNS: tuple[str, ...] = ("Name", "Z", "Shapes")
-LEVEL_Z_COLUMN: int = 1
-LEVEL_SHAPES_COLUMN: int = 2
+# The [Levels] table's columns (`T.sa~6.11` #905, #916): a row per
+# shape, its level chosen, the level's height typed once for every
+# shape in it, what it stands on and its role chosen.
+LEVEL_COLUMNS: tuple[str, ...] = ("Shape", "Level", "Z", "On", "Role")
+LEVEL_COLUMN: int = 1
+LEVEL_Z_COLUMN: int = 2
+LEVEL_ON_COLUMN: int = 3
+LEVEL_ROLE_COLUMN: int = 4
+
+# The [Levels] table's choice that puts a shape in a level of its own.
+NEW_LEVEL: str = "(new)"
 
 # The [Attachments] table's columns (`T.sa~6.11` #894): a name and an
 # angle typed, a vertex and the one it points at chosen.
@@ -101,21 +108,12 @@ AT_COLUMN: int = 1
 TOWARD_COLUMN: int = 2
 ANGLE_COLUMN: int = 3
 
-# The [Polygons] table's columns (`T.sa~6.11` #801): its name, role,
-# parent and `z` are typed or chosen (#766); its corners are only
-# shown, and a circle's diameter is typed there (#789).
-POLYGON_COLUMNS: tuple[str, ...] = (
-    "Name",
-    "Role",
-    "Parent",
-    "Z",
-    "Corners / Diameter",
-)
+# The [Polygons] table's columns (`T.sa~6.11` #801): its name typed;
+# its corners only shown, or a circle's diameter typed (#789).  What
+# it stands on, its height and its role are in [Levels] (#916).
+POLYGON_COLUMNS: tuple[str, ...] = ("Name", "Corners / Diameter")
 NAME_COLUMN: int = 0
-ROLE_COLUMN: int = 1
-PARENT_COLUMN: int = 2
-Z_COLUMN: int = 3
-SHAPE_COLUMN: int = 4
+SHAPE_COLUMN: int = 1
 
 # The table's first row, shown only in [Fillets]: "No fillet", a
 # fixed entry never edited, deleted or saved (#219, #222); the letters
@@ -323,7 +321,6 @@ class PolygonsTable(QTableWidget):
         """Show every polygon and circle, a row each."""
         drawing: Drawing = self.values.drawing
         read_only: bool = self.values.read_only
-        flat: bool = not drawing.revolve
         shapes: list[Polygon | Circle] = self.shapes()
         self.blockSignals(True)
         self.setRowCount(len(shapes))
@@ -332,22 +329,6 @@ class PolygonsTable(QTableWidget):
         shape: Polygon | Circle
         for row, shape in enumerate(shapes):
             self.setItem(row, NAME_COLUMN, QTableWidgetItem(shape.name))
-            role: QComboBox = QComboBox()
-            role.addItems([each.value for each in Role])
-            role.setCurrentText(drawing.role_of(shape.name).value)
-            role.setEnabled(not read_only)
-            role.currentTextChanged.connect(self.role_chooser(row))
-            self.setCellWidget(row, ROLE_COLUMN, role)
-            parent: QComboBox = QComboBox()
-            parent.addItems(["", *self.parent_choices(shape.name)])
-            parent.setCurrentText(drawing.parent_of(shape.name))
-            parent.setEnabled(flat and not read_only)
-            parent.currentTextChanged.connect(self.parent_chooser(row))
-            self.setCellWidget(row, PARENT_COLUMN, parent)
-            z: QTableWidgetItem = QTableWidgetItem(drawing.z_of(shape.name))
-            if not flat:
-                z.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            self.setItem(row, Z_COLUMN, z)
             last: QTableWidgetItem
             if isinstance(shape, Circle):
                 last = QTableWidgetItem(shape.diameter)
@@ -372,80 +353,6 @@ class PolygonsTable(QTableWidget):
         )
         self.blockSignals(False)
 
-    # Method `PolygonsTable.parent_choices()`:
-    def parent_choices(self, name: str) -> list[str]:
-        """Return the shapes a shape may stand on: any but itself and
-        those standing on it (#766).
-
-        Arguments:
-        * `name` (`str`): The shape's name.
-
-        Returns:
-        * (`list[str]`): Their names, in row order.
-        """
-        drawing: Drawing = self.values.drawing
-        parents: dict[str, str] = drawing.parents()
-
-        # Function `on()`:
-        def on(other: str) -> bool:
-            """Return whether `other` stands on `name`, at any depth."""
-            seen: set[str] = set()
-            here: str = other
-            while here and here not in seen:
-                if here == name:
-                    return True
-                seen.add(here)
-                here = parents.get(here, "")
-            return False
-
-        return [shape.name for shape in self.shapes() if not on(shape.name)]
-
-    # Method `PolygonsTable.role_chooser()`:
-    def role_chooser(self, row: int) -> Callable[[str], None]:
-        """Return what a role choice in a row does.
-
-        Arguments:
-        * `row` (`int`): The shape's row.
-
-        Returns:
-        * (`Callable[[str], None]`): Sets its shape's role and saves.
-        """
-
-        # Function `chosen()`:
-        def chosen(text: str) -> None:
-            """Set the shape's role.
-
-            Arguments:
-            * `text` (`str`): The role chosen.
-            """
-            self.values.drawing.set_role(self.shapes()[row].name, Role(text))
-            self.values.save()
-
-        return chosen
-
-    # Method `PolygonsTable.parent_chooser()`:
-    def parent_chooser(self, row: int) -> Callable[[str], None]:
-        """Return what a parent choice in a row does.
-
-        Arguments:
-        * `row` (`int`): The shape's row.
-
-        Returns:
-        * (`Callable[[str], None]`): Sets its shape's parent and saves.
-        """
-
-        # Function `chosen()`:
-        def chosen(text: str) -> None:
-            """Set the shape's parent ("" for none).
-
-            Arguments:
-            * `text` (`str`): The parent chosen.
-            """
-            self.values.drawing.set_parent(self.shapes()[row].name, text)
-            self.values.save()
-
-        return chosen
-
     # Method `PolygonsTable.edited()`:
     def edited(self, item: QTableWidgetItem) -> None:
         """Keep a typed cell: a name must be a name and not another
@@ -462,10 +369,6 @@ class PolygonsTable(QTableWidget):
         column: int = item.column()
         if column == NAME_COLUMN and text != shape.name:
             problem = self.rename(shape, text)
-        elif column == Z_COLUMN:
-            problem = _formula_check(text, drawing, empty=True)
-            if not problem:
-                drawing.set_z(shape.name, text)
         elif column == SHAPE_COLUMN and isinstance(shape, Circle):
             problem = _formula_check(text, drawing, empty=False)
             if not problem:
@@ -671,10 +574,11 @@ class AttachmentsTable(QTableWidget):
 
 # Class `LevelsTable`:
 class LevelsTable(QTableWidget):
-    """The Values table's [Levels] (`T.sa~6.11` #905): a row per level
-    of a flat outline, its name and height typed, the height given
-    once for every shape ending at it; its shapes shown, each with the
-    shape it stands on.
+    """The Values table's [Levels] (`T.sa~6.11` #905, #916): a row per
+    polygon and circle, its level chosen (or a new one), the level's
+    height typed (once for every shape in it), what it stands on and
+    its role chosen.  A revolved outline's shapes have only a role
+    (#907).
 
     Attributes:
     * `values` (`ValuesTable`): The Values table it is in, for its
@@ -695,68 +599,164 @@ class LevelsTable(QTableWidget):
         self.verticalHeader().setVisible(False)
         self.itemChanged.connect(self.edited)
 
+    # Method `LevelsTable.shapes()`:
+    def shapes(self) -> list[str]:
+        """Return the rows' shapes: the polygons, then the circles.
+
+        Returns:
+        * (`list[str]`): Their names.
+        """
+        drawing: Drawing = self.values.drawing
+        return [
+            *(polygon.name for polygon in drawing.polygons),
+            *(circle.name for circle in drawing.circles),
+        ]
+
     # Method `LevelsTable.fill()`:
     def fill(self) -> None:
-        """Show the levels; the shapes are only shown, and nothing is
-        typed while the outline is read only."""
+        """Show a row per shape; nothing changes while the outline is
+        read only."""
         drawing: Drawing = self.values.drawing
-        read_only: bool = self.values.view.read_only
+        read_only: bool = self.values.read_only
+        flat: bool = not drawing.revolve
+        names: list[str] = self.shapes()
         self.blockSignals(True)
-        self.setRowCount(len(drawing.levels))
+        self.setRowCount(len(names))
         row: int
-        level: LevelEntry
-        for row, level in enumerate(drawing.levels):
-            shapes: str = ", ".join(
-                f"{region.shape} on {region.on}" if region.on else region.shape
-                for region in level.regions
+        name: str
+        for row, name in enumerate(names):
+            found: tuple[LevelEntry, RegionEntry] | None = drawing.region_of(
+                name
             )
+            shape: QTableWidgetItem = QTableWidgetItem(name)
+            shape.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            self.setItem(row, NAME_COLUMN, shape)
             column: int
-            text: str
-            for column, text in (
-                (NAME_COLUMN, level.name),
-                (LEVEL_Z_COLUMN, level.z),
-                (LEVEL_SHAPES_COLUMN, shapes),
+            items: list[str]
+            chosen: str
+            for column, items, chosen in (
+                (
+                    LEVEL_COLUMN,
+                    ["", *(each.name for each in drawing.levels), NEW_LEVEL],
+                    found[0].name if found else "",
+                ),
+                (
+                    LEVEL_ON_COLUMN,
+                    ["", *self.parent_choices(name)],
+                    drawing.parent_of(name),
+                ),
+                (
+                    LEVEL_ROLE_COLUMN,
+                    [each.value for each in Role],
+                    drawing.role_of(name).value,
+                ),
             ):
-                item: QTableWidgetItem = QTableWidgetItem(text)
-                if read_only or column == LEVEL_SHAPES_COLUMN:
-                    item.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                self.setItem(row, column, item)
+                box: QComboBox = QComboBox()
+                box.addItems(items)
+                box.setCurrentText(chosen)
+                box.setEnabled(
+                    not read_only and (flat or column == LEVEL_ROLE_COLUMN)
+                )
+                box.currentTextChanged.connect(self.chooser(name, column))
+                self.setCellWidget(row, column, box)
+            z: QTableWidgetItem = QTableWidgetItem(found[0].z if found else "")
+            if read_only or not flat or found is None:
+                z.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            self.setItem(row, LEVEL_Z_COLUMN, z)
         self.blockSignals(False)
+
+    # Method `LevelsTable.parent_choices()`:
+    def parent_choices(self, name: str) -> list[str]:
+        """Return the shapes a shape may stand on: any but itself and
+        those standing on it (#766).
+
+        Arguments:
+        * `name` (`str`): The shape's name.
+
+        Returns:
+        * (`list[str]`): Their names, in row order.
+        """
+        parents: dict[str, str] = self.values.drawing.parents()
+
+        # Function `on()`:
+        def on(other: str) -> bool:
+            """Return whether `other` stands on `name`, at any depth."""
+            seen: set[str] = set()
+            here: str = other
+            while here and here not in seen:
+                if here == name:
+                    return True
+                seen.add(here)
+                here = parents.get(here, "")
+            return False
+
+        return [other for other in self.shapes() if not on(other)]
+
+    # Method `LevelsTable.chooser()`:
+    def chooser(self, name: str, column: int) -> Callable[[str], None]:
+        """Return what a choice in a shape's row does.
+
+        Arguments:
+        * `name` (`str`): The shape.
+        * `column` (`int`): `LEVEL_COLUMN`, `LEVEL_ON_COLUMN` or
+          `LEVEL_ROLE_COLUMN`.
+
+        Returns:
+        * (`Callable[[str], None]`): Changes the shape and saves.
+        """
+
+        # Function `chosen()`:
+        def chosen(text: str) -> None:
+            """Put the shape in a level, on a shape, or give it a role.
+
+            Arguments:
+            * `text` (`str`): What was chosen.
+            """
+            drawing: Drawing = self.values.drawing
+            if column == LEVEL_COLUMN:
+                drawing.move_to_level(
+                    name,
+                    "" if text == NEW_LEVEL else text,
+                    new=text == NEW_LEVEL,
+                )
+            elif column == LEVEL_ON_COLUMN:
+                drawing.set_parent(name, text)
+            else:
+                drawing.set_role(name, Role(text))
+            self.values.save()
+            self.fill()
+
+        return chosen
 
     # Method `LevelsTable.edited()`:
     def edited(self, item: QTableWidgetItem) -> None:
-        """Keep a typed cell: a name must be a name and not another
-        level's; a height must be a formula the letters work out.
+        """Keep a typed height: a formula the letters work out, made the
+        height of every shape in the row's level.
 
         Arguments:
         * `item` (`QTableWidgetItem`): The cell.
         """
+        if item.column() != LEVEL_Z_COLUMN:
+            return
         drawing: Drawing = self.values.drawing
-        level: LevelEntry = drawing.levels[item.row()]
+        found: tuple[LevelEntry, RegionEntry] | None = drawing.region_of(
+            self.shapes()[item.row()]
+        )
         text: str = item.text().strip()
-        problem: str = ""
-        if item.column() == NAME_COLUMN and text != level.name:
-            if not VERTEX_NAME.fullmatch(text) or any(
-                each.name == text for each in drawing.levels
-            ):
-                problem = (
-                    f"{text!r} is not a name for a level: a letter, then"
-                    " letters, digits or _, not another level's."
-                )
-            else:
-                level.name = text
-        elif item.column() == LEVEL_Z_COLUMN:
-            problem = _formula_check(text, drawing, empty=True)
-            if not problem:
-                level.z = text
+        problem: str = _formula_check(text, drawing, empty=True)
+        if found is None:
+            problem = "Choose the shape's level first."
         if problem:
             self.values.view.message = problem
             self.fill()
             self.values.show_message()
             return
+        assert found is not None  # A problem otherwise.
+        found[0].z = text
         self.values.view.message = ""
         self.values.save()
         self.values.show_message()
+        self.fill()
 
 
 # Class `ValuesTable`:

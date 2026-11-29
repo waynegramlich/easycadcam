@@ -73,11 +73,21 @@ REPLY_TIMEOUT: float = 3660.0
 # Where SolidCraft is downloaded, for the message when it is missing.
 RELEASES: str = "https://github.com/tangency-labs/solidcraft/releases"
 
-# A `solidcraft-cli` extracted from SolidCraft's AppImage, for
-# headless sessions (if it is there; it is not part of this project).
+# Where SolidCraft's AppImage is kept, unversioned, when `solidcraft`
+# is not on the `PATH`: the project's `untracked/solidcraft/`, as
+# `gh release download` puts it from `RELEASES` (`T.sa~6.11` #911).
+SOLIDCRAFT_DIRECTORY: Path = (
+    Path(__file__).resolve().parents[2] / "untracked" / "solidcraft"
+)
+SOLIDCRAFT_APPIMAGE: Path = (
+    SOLIDCRAFT_DIRECTORY / "solidcraft-linux-x86_64.AppImage"
+)
+
+# A `solidcraft-cli` extracted from SolidCraft's AppImage
+# (`--appimage-extract`), for headless sessions (if it is there; it
+# is not part of this project).
 SOLIDCRAFT_CLI: Path = (
-    Path(__file__).resolve().parents[2]
-    / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+    SOLIDCRAFT_DIRECTORY / "squashfs-root" / "usr" / "bin" / "solidcraft-cli"
 )
 
 # How long a headless session gets to exit, in seconds: after its

@@ -46,15 +46,13 @@ from typing import Any, cast
 from scraftcam.exposed import client
 from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT
 from scraftcam.lcnc.lcnc_client import BridgeClient, BridgeError
-from scraftcam.pybind.scraftpybind import PyBind, connect
+from scraftcam.pybind.scraftpybind import SOLIDCRAFT_APPIMAGE, PyBind, connect
 from scraftcam.shops import EXAMPLE_SHOP_FILE
 
 # Where everything is.
 PROJECT: Path = Path(__file__).resolve().parent.parent
 SERVER_PROJECT: Path = PROJECT
-SOLIDCRAFT_BESIDE: Path = (
-    PROJECT.parent / "solidcraft" / "solidcraft-linux-x86_64.AppImage"
-)
+SOLIDCRAFT_BESIDE: Path = SOLIDCRAFT_APPIMAGE
 WORK: Path = Path.home() / ".cache" / "scraftcam" / "show"
 SOLIDCRAFT_DATA: Path = Path.home() / ".local" / "share" / "solidcraft"
 

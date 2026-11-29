@@ -8,7 +8,12 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from scraftcam.pybind.scraftpybind import JSON, HeadlessTransport, PyBind
+from scraftcam.pybind.scraftpybind import (
+    JSON,
+    SOLIDCRAFT_CLI,
+    HeadlessTransport,
+    PyBind,
+)
 from scraftcam.shops import read
 from scraftcam.tooling import tools
 from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
@@ -17,7 +22,7 @@ from tests.solidcraft_checks import assert_apart
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
 HERE: Path = Path(__file__).resolve().parents[2]
-CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+CLI: Path = SOLIDCRAFT_CLI
 
 # Where the live test puts the vise's jaws (millimeters).
 VISE_OPENING: float = 50.0

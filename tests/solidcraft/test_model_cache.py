@@ -15,14 +15,19 @@ from unittest import mock
 
 from scraftcam import model_cache, setups
 from scraftcam.assembly import AssemblyItem
-from scraftcam.pybind.scraftpybind import JSON, HeadlessTransport, PyBind
+from scraftcam.pybind.scraftpybind import (
+    JSON,
+    SOLIDCRAFT_CLI,
+    HeadlessTransport,
+    PyBind,
+)
 from scraftcam.shops import read
 from scraftcam.tooling import cutter_models, mount, tools
 from scraftcam.tooling.shop_registries import use_shop
 from tests.flat_plate import use_flat_plate
 
 HERE: Path = Path(__file__).resolve().parents[2]
-CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
+CLI: Path = SOLIDCRAFT_CLI
 STACK: Path = HERE / "examples/setup/demo_stack.json"
 INCH = 25.4
 

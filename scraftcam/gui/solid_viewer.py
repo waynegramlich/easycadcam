@@ -20,21 +20,22 @@ from pathlib import Path
 from typing import cast
 
 from ..model_cache import Cacheable, InsertedModel, ModelCache
-from ..pybind.scraftpybind import JSON, PyBind, connect
+from ..pybind.scraftpybind import (
+    JSON,
+    SOLIDCRAFT_APPIMAGE,
+    PyBind,
+    connect,
+)
 
 # The control port it answers on (the demo's and the HMI's).
 SOLIDCRAFT_PORT: int = 8080
 
-# Where SolidCraft keeps its control files, and the AppImage beside
-# this project when `solidcraft` is not on the `PATH`.
+# Where SolidCraft keeps its control files, and its AppImage when
+# `solidcraft` is not on the `PATH` (`untracked/solidcraft/`, #911).
 CONTROL_DIRECTORY: Path = (
     Path.home() / ".local" / "share" / "solidcraft" / "control"
 )
-SOLIDCRAFT_BESIDE: Path = (
-    Path(__file__).resolve().parents[2].parent
-    / "solidcraft"
-    / "solidcraft-linux-x86_64.AppImage"
-)
+SOLIDCRAFT_BESIDE: Path = SOLIDCRAFT_APPIMAGE
 
 # How long it may take to come up, and how often to look (seconds).
 START_SECONDS: float = 120.0
