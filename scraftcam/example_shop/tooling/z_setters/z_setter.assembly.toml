@@ -1,5 +1,5 @@
 kind = "assembly"
-version = 1
+version = 2
 
 [letters.H]
 name = "Height"
@@ -31,5 +31,5 @@ name = "plunger"
 outline = "z_setter_plunger.outline.toml"
 letters = { D = "PD", R = "PR" }
 on = "block"
-at = "V5"
+at = "plunger_seat"
 face = "body"

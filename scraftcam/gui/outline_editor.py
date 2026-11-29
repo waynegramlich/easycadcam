@@ -159,6 +159,7 @@ from .outline_diagram import edge_arc as shared_arc  # noqa: E402
 from .outline_file import (  # noqa: E402
     ENDS,
     VERTEX_NAME,
+    Attachment,
     Circle,
     Cut,
     Hole,
@@ -487,11 +488,13 @@ class Snapshot:  # pylint: disable=too-many-instance-attributes
       (`T.sa~6.11` #905).
     * `revolved` (`tuple[RevolvedEntry, ...]`): Copies of the
       revolved entries (#907).
+    * `attachments` (`tuple[Attachment, ...]`): Copies of the
+      attachments (#889).
 
     Constructor:
     * `Snapshot(points, dimensions, letters, revolve, note_radius,
       hides, turns, text_height, holes, names, polygons, circles,
-      cuts, levels, revolved)`
+      cuts, levels, revolved, attachments)`
     """
 
     # Constructor arguments:
@@ -510,6 +513,7 @@ class Snapshot:  # pylint: disable=too-many-instance-attributes
     cuts: tuple[Cut, ...] = field(init=True, default=())
     levels: tuple[LevelEntry, ...] = field(init=True, default=())
     revolved: tuple[RevolvedEntry, ...] = field(init=True, default=())
+    attachments: tuple[Attachment, ...] = field(init=True, default=())
 
 
 # Function `_reached()`:
@@ -585,7 +589,7 @@ class Drawing(Outline):
     Constructor:
     * `Drawing(points, letters, dimensions, revolve, note_radius,
       hides, text_height, turns, holes, names, polygons, circles,
-      cuts, levels, revolved)`
+      cuts, levels, revolved, attachments)`
     """
 
     # Remaining attributes (alphabetized):
@@ -620,6 +624,7 @@ class Drawing(Outline):
             ),
             tuple(_level_copy(level) for level in self.levels),
             tuple(replace(entry) for entry in self.revolved),
+            tuple(replace(each) for each in self.attachments),
         )
 
     # Method `Drawing.restore()`:
@@ -649,6 +654,7 @@ class Drawing(Outline):
         ]
         self.levels[:] = [_level_copy(level) for level in snapshot.levels]
         self.revolved[:] = [replace(entry) for entry in snapshot.revolved]
+        self.attachments[:] = [replace(each) for each in snapshot.attachments]
 
     # Method `Drawing.follow_angles()`:
     def follow_angles(self) -> None:
@@ -877,6 +883,11 @@ class Drawing(Outline):
             self.circles.remove(circle)
             self.drop_shape(circle.name)
         self.cuts[:] = [cut for cut in self.cuts if gone not in cut.vertices]
+        self.attachments[:] = [
+            each
+            for each in self.attachments
+            if gone not in (each.at, each.toward)
+        ]
 
     # Method `Drawing.explicit_angles()`:
     def explicit_angles(self) -> None:
@@ -4126,11 +4137,7 @@ class OutlineView(QGraphicsView):
             self.history.remember(self.drawing.snapshot())
             old: str = self.drawing.names[corner]
             self.drawing.names[corner] = name
-            polygon: Polygon
-            for polygon in self.drawing.polygons:
-                polygon.vertices[:] = [
-                    name if each == old else each for each in polygon.vertices
-                ]
+            self.drawing.rename_vertex(old, name)
         self.scene().update()
         return not problem
 
@@ -5935,4 +5942,5 @@ def drawing_from_text(text: str, source: str = "") -> Drawing:
         outline.cuts,
         outline.levels,
         outline.revolved,
+        outline.attachments,
     )

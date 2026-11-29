@@ -1,5 +1,5 @@
 kind = "assembly"
-version = 1
+version = 2
 
 [letters.L]
 name = "Length"
@@ -56,7 +56,7 @@ name = "fixed_jaw"
 outline = "vise_jaw.outline.toml"
 letters = { JT = "JT", JW = "SW", JH = "JH" }
 on = "body"
-at = "V5"
+at = "slot_corner"
 face = "slot"
 
 [[parts]]
@@ -64,6 +64,6 @@ name = "moving_jaw"
 outline = "vise_jaw.outline.toml"
 letters = { JT = "JT", JW = "SW", JH = "JH" }
 on = "body"
-at = "V5"
+at = "slot_corner"
 face = "slot"
 slide = "JT + OPEN"

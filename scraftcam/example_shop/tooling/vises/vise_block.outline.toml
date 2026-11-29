@@ -186,6 +186,10 @@ regions = [
 name = "A"
 vertices = ["V11", "V12", "V13"]
 
+[[attachments]]
+name = "slot_corner"
+at = "V5"
+
 [[dimensions]]
 letter = ""
 kind = "horizontal"

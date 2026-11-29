@@ -54,7 +54,7 @@ class AssemblyTest(unittest.TestCase):
         )
         self.assertEqual(
             [(part.name, part.on, part.at) for part in assembly.parts],
-            [("block", "", ""), ("plunger", "block", "V5")],
+            [("block", "", ""), ("plunger", "block", "plunger_seat")],
         )
         self.assertEqual(assembly.parts[0].letters["BH"], "H - PR")
 
@@ -63,13 +63,13 @@ class AssemblyTest(unittest.TestCase):
         self.assertEqual(assembly_text(z_setter()), Z_SETTER.read_text())
 
     def test_refused(self) -> None:
-        """A part on no earlier part, or on one with no vertex, is
+        """A part on no earlier part, or on one with no attachment, is
         named."""
         text: str = Z_SETTER.read_text()
         with self.assertRaisesRegex(OutlineError, "not an earlier part"):
             assembly_from_text(text.replace('on = "block"', 'on = "x"'))
         with self.assertRaisesRegex(OutlineError, "needs at"):
-            assembly_from_text(text.replace('at = "V5"\n', ""))
+            assembly_from_text(text.replace('at = "plunger_seat"\n', ""))
 
     def test_placed(self) -> None:
         """The plunger stands on the block's top, 1-3/4 in up; changing
@@ -160,7 +160,7 @@ class AssemblyTest(unittest.TestCase):
         """A vertex or face its parent does not have is named."""
         assembly: Assembly = z_setter()
         assembly.parts[1].at = "V9"
-        with self.assertRaisesRegex(ValueError, "no such vertex"):
+        with self.assertRaisesRegex(ValueError, "no such attachment"):
             assembly_solid(assembly, "z", Z_SETTERS)
         assembly = z_setter()
         assembly.parts[1].face = "top"

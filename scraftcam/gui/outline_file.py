@@ -310,6 +310,34 @@ class Cut:
     vertices: list[str] = field(init=True, default_factory=list)
 
 
+# Class `Attachment`:
+@dataclass(slots=True)
+class Attachment:
+    """A point where another part may be attached (`T.sa~6.11` #889):
+    a vertex and a direction in the outline's plane, its X axis; the
+    height and the side it faces are the mate's.  In a revolved
+    outline it lies on the axis, and its direction is a turn about it
+    (#897).
+
+    Attributes:
+    * `name` (`str`): Its name, unique among the attachments.
+    * `at` (`str`): Its vertex's name.
+    * `toward` (`str`): The vertex its X axis points at, "" for the
+      outline's +X (always "" when revolved).
+    * `angle` (`str`): A turn of its X axis beyond that, a formula,
+      "" for none.
+
+    Constructor:
+    * `Attachment(name, at, toward, angle)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    at: str = field(init=True)
+    toward: str = field(init=True, default="")
+    angle: str = field(init=True, default="")
+
+
 # A cut line's name: capital letters (#776).
 CUT_NAME: re.Pattern[str] = re.compile(r"[A-Z]+")
 
@@ -319,7 +347,7 @@ FIRST_POLYGON: str = "outline"
 
 
 # Class `Outline`:
-# One attribute per field of the file, which has fifteen; its methods
+# One attribute per field of the file, which has sixteen; its methods
 # are the editor's and the levels' accessors (#905), each small.
 @dataclass(slots=True)
 class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
@@ -350,11 +378,13 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
       the shapes ending at each (`T.sa~6.11` #905).
     * `revolved` (`list[RevolvedEntry]`): A revolved outline's
       polygons' roles (#907).
+    * `attachments` (`list[Attachment]`): Where other parts may be
+      attached (#889).
 
     Constructor:
     * `Outline(points, letters, dimensions, revolve, note_radius,
       hides, text_height, turns, holes, names, polygons, circles,
-      cuts, levels, revolved)`
+      cuts, levels, revolved, attachments)`
     """
 
     # Constructor arguments:
@@ -373,6 +403,7 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
     cuts: list[Cut] = field(init=True, default_factory=list)
     levels: list[LevelEntry] = field(init=True, default_factory=list)
     revolved: list[RevolvedEntry] = field(init=True, default_factory=list)
+    attachments: list[Attachment] = field(init=True, default_factory=list)
 
     # Method `Outline.__post_init__()`:
     def __post_init__(self) -> None:
@@ -789,6 +820,36 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
             entry for entry in self.revolved if entry.shape != shape
         ]
 
+    # Method `Outline.rename_vertex()`:
+    def rename_vertex(self, old: str, new: str) -> None:
+        """Follow a vertex's new name in the polygons, circles, cut
+        lines and attachments.
+
+        Arguments:
+        * `old` (`str`): Its name before.
+        * `new` (`str`): Its name now.
+        """
+        polygon: Polygon
+        for polygon in self.polygons:
+            polygon.vertices[:] = [
+                new if each == old else each for each in polygon.vertices
+            ]
+        circle: Circle
+        for circle in self.circles:
+            if circle.center == old:
+                circle.center = new
+        cut: Cut
+        for cut in self.cuts:
+            cut.vertices[:] = [
+                new if each == old else each for each in cut.vertices
+            ]
+        attachment: Attachment
+        for attachment in self.attachments:
+            if attachment.at == old:
+                attachment.at = new
+            if attachment.toward == old:
+                attachment.toward = new
+
     # Method `Outline.neighbours()`:
     def neighbours(self, corner: int) -> tuple[int, int]:
         """Return the corners before and after one, in the first
@@ -998,6 +1059,9 @@ def outline_text(outline: Outline) -> str:
             + ", ".join(_string(name) for name in cut.vertices)
             + "]",
         ]
+    attachment: Attachment
+    for attachment in outline.attachments:
+        lines += _attachment_lines(attachment)
     dimension: Dimension
     for dimension in outline.dimensions:
         lines += _dimension_lines(dimension, outline)
@@ -1008,6 +1072,30 @@ def outline_text(outline: Outline) -> str:
     for hole in outline.holes:
         lines += _hole_lines(hole)
     return "\n".join(lines) + "\n"
+
+
+# Function `_attachment_lines()`:
+def _attachment_lines(attachment: Attachment) -> list[str]:
+    """Return an attachment's table (#889), `toward` and `angle` only
+    when given.
+
+    Arguments:
+    * `attachment` (`Attachment`): The attachment.
+
+    Returns:
+    * (`list[str]`): The lines.
+    """
+    lines: list[str] = [
+        "",
+        "[[attachments]]",
+        f"name = {_string(attachment.name)}",
+        f"at = {_string(attachment.at)}",
+    ]
+    if attachment.toward:
+        lines.append(f"toward = {_string(attachment.toward)}")
+    if attachment.angle:
+        lines.append(f"angle = {_string(attachment.angle)}")
+    return lines
 
 
 # Function `_level_lines()`:
@@ -1359,6 +1447,7 @@ class _Reader:
         self.cuts(data.get("cuts", []), outline)
         self.levels(data.get("levels", []), outline)
         self.revolved(data.get("revolved", []), outline)
+        self.attachments(data.get("attachments", []), outline)
         self.tree(outline)
         problem: str
         for problem in letter_scope_problems(outline):
@@ -1582,6 +1671,61 @@ class _Reader:
         else:
             return RegionEntry(shape, on, Role(role))
         return None
+
+    # Method `_Reader.attachments()`:
+    def attachments(self, found: object, outline: Outline) -> None:
+        """Read the attachments (#889): each a unique `name`, an `at`
+        vertex, an optional `toward` vertex (not `at`) and `angle`
+        formula; in a revolved outline, on the axis and with no
+        `toward` (#897).
+
+        Arguments:
+        * `found` (`object`): The file's `attachments`.
+        * `outline` (`Outline`): Given the good ones.
+        """
+        if not isinstance(found, list):
+            self.note("attachments", "is not a list of tables")
+            return
+        index: int
+        table: object
+        for index, table in enumerate(found):
+            where: str = f"attachments[{index}]"
+            if not isinstance(table, dict):
+                self.note(where, "is not a table")
+                continue
+            name: object = table.get("name")
+            at: object = table.get("at")
+            toward: object = table.get("toward", "")
+            angle: object = table.get("angle", "")
+            if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
+                self.note(
+                    where,
+                    f"name = {name!r}: not a letter, then"
+                    " letters, digits or _",
+                )
+            elif any(each.name == name for each in outline.attachments):
+                self.note(where, f"name = {name!r}: is used twice")
+            elif not isinstance(at, str) or at not in outline.names:
+                self.note(where, f"at = {at!r}: is not a vertex")
+            elif not isinstance(toward, str) or (
+                toward and (toward not in outline.names or toward == at)
+            ):
+                self.note(where, f"toward = {toward!r}: is not another vertex")
+            elif not isinstance(angle, str):
+                self.note(where, f"angle = {angle!r}: is not a formula")
+            elif outline.revolve and toward:
+                self.note(
+                    where,
+                    "a revolved outline's attachment turns about its"
+                    " axis by its angle alone: no toward (#897)",
+                )
+            elif (
+                outline.revolve
+                and outline.points[outline.names.index(at)][0] != 0.0
+            ):
+                self.note(where, f"at = {at!r}: is not on the revolved axis")
+            else:
+                outline.attachments.append(Attachment(name, at, toward, angle))
 
     # Method `_Reader.revolved()`:
     def revolved(self, found: object, outline: Outline) -> None:

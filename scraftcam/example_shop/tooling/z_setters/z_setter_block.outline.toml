@@ -48,6 +48,10 @@ regions = [
     { shape = "body", role = "support" },
 ]
 
+[[attachments]]
+name = "plunger_seat"
+at = "V5"
+
 [[dimensions]]
 letter = ""
 kind = "horizontal"

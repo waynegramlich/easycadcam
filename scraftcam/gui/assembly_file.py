@@ -8,7 +8,7 @@ in the assembly's, or a `.step` from elsewhere, as it is (#783f):
 
 ```
 kind = "assembly"
-version = 1
+version = 2
 
 [letters.H]
 name = "Height"
@@ -25,17 +25,19 @@ name = "plunger"
 outline = "z_setter_plunger.outline.toml"
 letters = { PR = "PR" }
 on = "block"
-at = "V5"
+at = "plunger_seat"
 face = "body"
 ```
 
 Parts form a tree of mates, placed in order with no solver (#783c).
-A part with `on` stands on that earlier part (#769b): its origin at
-the parent's vertex `at` (its real place), lifted to the `z` of the
-parent's polygon or circle `face` (absent: 0, its base), its +Z the
-parent's (`flip = true`: the parent's -Z), turned `turn` (a formula,
-an angle) about it, then slid `slide` (a formula) along its own X: a
-part that moves is moved by a letter (#783d).  `keep_out` polygons
+A part with `on` stands on that earlier part (#769b): its attachment
+`attach` (absent: its origin and +X) put on the parent's attachment
+`at` (`T.sa~6.11` #889, #898: a vertex and a direction in the
+outline), lifted to the `z` of the parent's polygon or circle `face`
+(absent: 0, its base), its +Z the parent's (`flip = true`: the
+parent's -Z), turned `turn` (a formula, an angle) about it, then slid
+`slide` (a formula) along its own X: a part that moves is moved by a
+letter (#783d; joints are to come, #890).  `keep_out` polygons
 and circles of flat parts are its keep-outs (`keep_out_zones()`,
 #783g).  An extruded outline's +Z is its extrusion; a
 revolved one's is its axis (#783k).  A part with no `on` sits at the
@@ -69,6 +71,7 @@ from ..solid import (
 from .letters import Letter
 from .outline_file import (
     VERTEX_NAME,
+    Attachment,
     Outline,
     OutlineError,
     Role,
@@ -81,8 +84,9 @@ from .outline_file import (
 from .outline_polygon import outline_solid, solid_cacheable
 from .values import evaluate, letter_values, real_corners, set_letters
 
-# The assembly file format's version; only it is read.
-ASSEMBLY_VERSION: int = 1
+# The assembly file format's version; only it is read: 2 since parts
+# are put on attachments, not vertices (`T.sa~6.11` #898).
+ASSEMBLY_VERSION: int = 2
 
 
 # Class `Part`:
@@ -97,7 +101,8 @@ class Part:  # pylint: disable=too-many-instance-attributes
     * `letters` (`dict[str, str]`): Its letters' formulas in the
       assembly's letters, by its letter; others keep their defaults.
     * `on` (`str`): The part it stands on, "" for the origin.
-    * `at` (`str`): The vertex of `on`'s outline its origin goes to.
+    * `at` (`str`): The attachment of `on`'s outline it goes to
+      (`T.sa~6.11` #889, #898).
     * `face` (`str`): The polygon or circle of `on` whose `z` it
       stands at ("" for 0).
     * `turn` (`str`): How far it is turned about its +Z, a formula
@@ -106,9 +111,12 @@ class Part:  # pylint: disable=too-many-instance-attributes
     * `slide` (`str`): How far it is moved along its own X once
       turned, a formula ("" for none): with `turn`, how a part moves
       (#783d), as a vise's jaw opening.
+    * `attach` (`str`): Its own attachment put on `at`, "" for its
+      origin and +X.
 
     Constructor:
-    * `Part(name, outline, letters, on, at, face, turn, flip, slide)`
+    * `Part(name, outline, letters, on, at, face, turn, flip, slide,
+      attach)`
     """
 
     # Constructor arguments:
@@ -121,6 +129,7 @@ class Part:  # pylint: disable=too-many-instance-attributes
     turn: str = field(init=True, default="")
     flip: bool = field(init=True, default=False)
     slide: str = field(init=True, default="")
+    attach: str = field(init=True, default="")
 
 
 # Class `Assembly`:
@@ -220,6 +229,7 @@ def assembly_text(assembly: Assembly) -> str:
         for key, value in (
             ("on", part.on),
             ("at", part.at),
+            ("attach", part.attach),
             ("face", part.face),
             ("turn", part.turn),
             ("slide", part.slide),
@@ -319,7 +329,16 @@ def _part(
         return None
     strings: dict[str, str] = {}
     key: str
-    for key in ("name", "outline", "on", "at", "face", "turn", "slide"):
+    for key in (
+        "name",
+        "outline",
+        "on",
+        "at",
+        "attach",
+        "face",
+        "turn",
+        "slide",
+    ):
         value: object = table.get(key, "")
         if not isinstance(value, str):
             reader.note(where, f"{key} = {value!r}: is not a string")
@@ -344,7 +363,7 @@ def _part(
     elif strings["on"] and strings["on"] not in names:
         problem = f"on = {strings['on']!r}: is not an earlier part"
     elif strings["on"] and not strings["at"]:
-        problem = "needs at, the vertex of its parent it stands on"
+        problem = "needs at, the attachment of its parent it goes on"
     if problem:
         reader.note(where, problem)
         return None
@@ -363,6 +382,7 @@ def _part(
         strings["turn"],
         bool(flip),
         strings["slide"],
+        strings["attach"],
     )
 
 
@@ -482,7 +502,14 @@ def assembly_solid(
                     " on one yet (#783f)"
                 )
             here = places[part.on].compose(
-                _mate(assembly, part, outlines[part.on])
+                _mate(
+                    assembly,
+                    part,
+                    outlines[part.on],
+                    None
+                    if part.outline.lower().endswith(STEP_SUFFIXES)
+                    else part_outline(assembly, part, directory),
+                )
             )
         places[part.name] = here
         solid: Solid
@@ -637,55 +664,152 @@ def assembly_cacheable(
 
 
 # Function `_mate()`:
-def _mate(assembly: Assembly, part: Part, parent: Outline) -> Placement:
-    """Return where a part sits on its parent, in the parent's frame.
+def _mate(
+    assembly: Assembly, part: Part, parent: Outline, child: Outline | None
+) -> Placement:
+    """Return where a part sits on its parent, in the parent's frame:
+    its own attachment put on the parent's (`T.sa~6.11` #889, #898).
+
+    In the parent's frame, the part goes to the attachment, lifted to
+    `face`'s height, turned to its direction; then it is flipped,
+    turned `turn` and slid `slide` along its X; last, its own
+    attachment is brought to that spot.
 
     Arguments:
     * `assembly` (`Assembly`): The assembly, for its letters.
     * `part` (`Part`): The part.
     * `parent` (`Outline`): Its parent's outline, letters set.
+    * `child` (`Outline | None`): Its own outline, letters set (`None`
+      for a `.step`, which has no attachments).
 
     Returns:
-    * (`Placement`): Its origin at the vertex and face's height, its
-      +Z the parent's (or down), turned.
+    * (`Placement`): Where it sits.
 
     Raises:
-    * `ValueError`: If the vertex or face is not the parent's, or a
-      value can not be worked out.
+    * `ValueError`: If an attachment or face is not there, or a value
+      can not be worked out.
     """
-    if part.at not in parent.names:
-        raise ValueError(f"{part.name}: at = {part.at!r}: no such vertex")
-    corners: list[tuple[float, float]] | None = real_corners(
-        parent.points,
-        parent.letters,
-        parent.dimensions,
-        parent.loops(),
-        needed=parent.solid_corners() | {parent.names.index(part.at)},
-    )
-    if corners is None:
-        raise ValueError(f"{part.name}: {part.at} is not dimensioned")
     x: float
     y: float
-    x, y = corners[parent.names.index(part.at)]
+    angle: float
+    x, y, angle = attachment_frame(parent, part.at, part.name)
     z: float = _face_height(part, parent)
     if parent.revolve:
         # A revolved parent's drawing Y is its axis, Z (#783k).
         y, z = 0.0, y
+    base: Placement = Placement((_mm(x), _mm(y), _mm(z)), _turned(angle))
     values: dict[str, float] = letter_values(assembly.letters)
     turn: float = evaluate(part.turn, values) if part.turn else 0.0
-    rotation: Rotation = Rotation.about(
-        (0.0, 0.0, 1.0), Angle(Fraction(math.degrees(turn)))
-    )
+    rotation: Rotation = _turned(turn)
     if part.flip:
         rotation = Rotation.about((1.0, 0.0, 0.0), Angle(Fraction(180))) * (
             rotation
         )
     slide: float = evaluate(part.slide, values) if part.slide else 0.0
-    dx: float
-    dy: float
-    dz: float
-    dx, dy, dz = rotation.apply((slide, 0.0, 0.0))
-    return Placement((_mm(x + dx), _mm(y + dy), _mm(z + dz)), rotation)
+    here: Placement = base.compose(Placement(rotation=rotation)).compose(
+        Placement((_mm(slide), _mm(0.0), _mm(0.0)))
+    )
+    if not part.attach:
+        return here
+    return here.compose(_own_frame(part, child).inverse())
+
+
+# Function `_own_frame()`:
+def _own_frame(part: Part, child: Outline | None) -> Placement:
+    """Return a part's own attachment as a frame in its coordinates.
+
+    Arguments:
+    * `part` (`Part`): The part, its `attach` given.
+    * `child` (`Outline | None`): Its outline, letters set (`None`
+      for a `.step`).
+
+    Returns:
+    * (`Placement`): The attachment's place and turn; a revolved
+      part's drawing Y is its axis, Z (#783k).
+
+    Raises:
+    * `ValueError`: If it is a `.step` or has no such attachment.
+    """
+    if child is None:
+        raise ValueError(
+            f"{part.name}: attach = {part.attach!r}: a .step has no"
+            " attachments"
+        )
+    x: float
+    y: float
+    angle: float
+    x, y, angle = attachment_frame(child, part.attach, part.name)
+    z: float = 0.0
+    if child.revolve:
+        y, z = 0.0, y
+    return Placement((_mm(x), _mm(y), _mm(z)), _turned(angle))
+
+
+# Function `_turned()`:
+def _turned(angle: float) -> Rotation:
+    """Return a turn about +Z.
+
+    Arguments:
+    * `angle` (`float`): The angle (radians), counter-clockwise.
+
+    Returns:
+    * (`Rotation`): The turn.
+    """
+    return Rotation.about(
+        (0.0, 0.0, 1.0), Angle(Fraction(math.degrees(angle)))
+    )
+
+
+# Function `attachment_frame()`:
+def attachment_frame(
+    outline: Outline, name: str, label: str = ""
+) -> tuple[float, float, float]:
+    """Return an attachment's place and direction (#889).
+
+    Arguments:
+    * `outline` (`Outline`): The outline, letters set.
+    * `name` (`str`): The attachment's name.
+    * `label` (`str`): Who asks, for messages.
+
+    Returns:
+    * (`tuple[float, float, float]`): Its vertex's real X and Y (mm)
+      and its X axis's angle (radians, counter-clockwise from +X):
+      toward its `toward` vertex, then turned by `angle`.
+
+    Raises:
+    * `ValueError`: If there is no such attachment, a vertex is not
+      dimensioned, or its angle can not be worked out.
+    """
+    found: list[Attachment] = [
+        each for each in outline.attachments if each.name == name
+    ]
+    if not found:
+        raise ValueError(f"{label}: {name!r}: no such attachment")
+    attachment: Attachment = found[0]
+    ends: set[int] = {outline.names.index(attachment.at)}
+    if attachment.toward:
+        ends.add(outline.names.index(attachment.toward))
+    corners: list[tuple[float, float]] | None = real_corners(
+        outline.points,
+        outline.letters,
+        outline.dimensions,
+        outline.loops(),
+        needed=outline.solid_corners() | ends,
+    )
+    if corners is None:
+        raise ValueError(f"{label}: attachment {name} is not dimensioned")
+    x: float
+    y: float
+    x, y = corners[outline.names.index(attachment.at)]
+    angle: float = 0.0
+    if attachment.toward:
+        tx: float
+        ty: float
+        tx, ty = corners[outline.names.index(attachment.toward)]
+        angle = math.atan2(ty - y, tx - x)
+    if attachment.angle:
+        angle += evaluate(attachment.angle, letter_values(outline.letters))
+    return x, y, angle
 
 
 # Function `_face_height()`:

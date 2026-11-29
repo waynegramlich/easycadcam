@@ -217,3 +217,20 @@ chunks, timed with `date`.
   mypy errors in `test_end_mill_outline`, `test_chamfer_mill_outline`,
   `test_gui_machines` (#910).  Left in #S8: assembly version 2 and
   attachments as data (#889, #897, #898).
+* #S8 done (2026-11-29, 10:17-10:24): attachments as data and
+  assembly version 2.  `outline_file.Attachment(name, at, toward,
+  angle)`, `Outline.attachments`, `[[attachments]]` read (revolved:
+  on the axis, no `toward`, #897) and written (`_attachment_lines()`);
+  `Outline.rename_vertex()` follows a vertex's name in polygons,
+  circles (was missed before), cuts and attachments; the editor's
+  delete, undo and `drawing_from_text()` carry attachments.
+  `assembly_file`: `ASSEMBLY_VERSION = 2`; `Part.at` is the parent's
+  attachment, `Part.attach` the part's own ("" its origin);
+  `attachment_frame(outline, name)` (real X, Y, angle: toward, then
+  `angle`); `_mate()` = parent frame at face height, flip, turn,
+  slide, then the own frame's inverse; `_own_frame()`.  Shipped:
+  `vise_block` `slot_corner`, `z_setter_block` `plunger_seat` (both
+  V5); both assemblies version 2, placements unchanged
+  (`test_placed`).  New `tests/qt/test_attachments.py` (6 tests).
+  qt 422: only #909's 3; fast 435 OK.  Next: #S9 (attachments GUI,
+  [Levels] tab, the drawing symbol).
