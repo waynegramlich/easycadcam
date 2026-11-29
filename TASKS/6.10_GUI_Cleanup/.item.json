@@ -1,7 +1,7 @@
 {
   "state": "Closed",
   "created": "2026-11-24T19:39:07Z",
-  "updated": "2026-11-24T23:04:26Z",
+  "updated": "2026-11-29T17:24:46Z",
   "history": [
     {
       "state": "Pending",
@@ -14,6 +14,14 @@
     {
       "state": "Closed",
       "time": "2026-11-24T23:04:26Z"
+    },
+    {
+      "state": "Open",
+      "time": "2026-11-29T15:46:39Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-11-29T17:24:46Z"
     }
   ],
   "tag": "gc"

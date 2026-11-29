@@ -106,3 +106,68 @@ chunks, timed with `date`.
   polygons.
 * #681/#690: `T.tfo~6.5` waits to convert the other round tools
   (end mills, chamfer mills) like the drill.
+
+## Direction (the user, 2026-11-29)
+
+* `Polygon`, `Circle`, cut lines, text (with a scale) and later
+  splines are subclasses of a `Shape2D`, which holds no Z: the
+  `parent`/`z` fields on `outline_file.Polygon`/`Circle` (#766) are
+  to be revisited (revolved outlines need none).  Tool bits as two
+  solids (cutting and support) stands.  Open: #879-#883 (Claude's
+  questions on where Z, parent and role go, and the format change).
+* #879 (the user): `Path2D`, a sequence of segments (lines, arcs,
+  later splines) each from a start to an end; closed when the last
+  end is the first start; Hershey letters are Path2Ds.  A
+  `RoundedPolygon` holds a Path2D of lines and arcs.  Solids: a
+  recursive tree of (Z, [RoundedPolygon, ...]), each Z given once
+  (no float equality).  Today: `_height()` (outline_polygon.py)
+  rounds each polygon's own `z` formula to a millionth mm
+  (`limit_denominator`); nothing compares z's explicitly.  Claude's
+  questions #884-#888.
+* Agreed 2026-11-29: #884 points stored once (a Path2D is points
+  plus segment kinds; closed is a flag); #885 arcs by bulge; #886a
+  `Level(z, [Region(polygon, children: [Level])])`; #887 Z
+  absolute.  #888 (Claude's call): a glyph is a list of open
+  Path2Ds; text is placed glyphs (anchor, scale, angle), for
+  drawings and engraving; not in #S7.
+* #S7 (proposed): `scraftcam/path2d.py`, `RoundedPolygon.path()`,
+  `Level`/`Region` in `solid.py` in place of `Layer`, and
+  `outline_extruded()` building levels from today's format 6
+  (siblings grouped by equal z, until format 7).  #880, #881, #883
+  (format 7, role on the level entry) are #S8.
+* #S7 agreed (not started).  #S8 thinking (the user, 2026-11-29):
+  attachment points (X, Y, orientation); rotations about and slides
+  along an axis; Qt sliders driving them; later user Python for
+  harder motions; very smooth movement in SolidCraft.  Today:
+  `SolidCraftLink.place()` (solidcraft_link.py:173) moves an
+  occurrence by a delta matrix with drift correction; assemblies
+  are cached as one `.step` (cannot move parts).  Claude's questions
+  #889-#893.
+* Agreed 2026-11-29: #889 attachments (`at`, `toward`, angle);
+  #890 joints (revolve/slide about/along an attachment axis,
+  letter-driven, min/max); #891 motion only, no resizing from the
+  assembly; #892 a component per moving part, coalesced moves,
+  measure moves/s first; #893 `NAME.motions.py` later.  #S8 =
+  format 7 + attachments (#880, #881, #883, #889) and their GUI;
+  #S9 = joints, sliders, smooth motion (#890-#892).  #0: URDF's
+  model is welcome, in TOML rather than XML.  Attachments stay 2D
+  (X, Y, orientation); the level and face are the mate's.  Open:
+  #894-#896.
+* Agreed 2026-11-29: #891; #894 ([New Attachment], [Attachments]
+  tab, `Attachment NAME` over MCP); #895b attachments are drawn in
+  drawings and `.svg`s; #896a `.urdf` export later.  Web search:
+  no ASME symbol for an attachment or mate point; nearest is
+  Y14.5-2009's labeled datum reference frame axes (upper case X,
+  Y, Z) and datum targets: our own symbol.  #0 URDF vocabulary in
+  TOML.  Claude's planning additions #897-#901.
+* Agreed 2026-11-29: #895b our own symbol (dot, thin X arrow,
+  shorter Y arrow, name); #897 attachments on a revolved part's
+  axis (try it); #898 assembly file version 2 (version 1 refused,
+  shipped ones converted); #899 moving keep-outs only for tooling,
+  only as needed (the sliding jaw now); #900 `.step` attachments
+  wait until worked out with SolidCraft (its origin and
+  orientation); #901 nesting needed; #S9 approved.  Open: #902
+  (split #S8), #903 (`T.gc~6.10` still Open).
+* #902 agreed: #S8 formats (outline 7, assembly 2, attachments as
+  data, converter, shipped files); #S9 attachments GUI and drawing
+  symbol; #S10 motion (was #S9: #890-#892, #899, #901).

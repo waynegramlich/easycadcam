@@ -1,7 +1,7 @@
 {
-  "state": "Suspended",
+  "state": "Closed",
   "created": "2026-11-07T14:47:28Z",
-  "updated": "2026-11-22T20:48:56Z",
+  "updated": "2026-11-29T15:45:50Z",
   "history": [
     {
       "state": "Pending",
@@ -38,6 +38,10 @@
     {
       "state": "Suspended",
       "time": "2026-11-21T03:26:22Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-11-29T15:45:50Z"
     }
   ],
   "tag": "c"
