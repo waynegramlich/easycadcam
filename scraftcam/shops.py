@@ -872,6 +872,115 @@ def _cutting_field() -> TableField:
     )
 
 
+# A kind's declaration, beside its outline: what its tools have
+# besides the outline's letters and what every tool has (#726).
+KIND_SUFFIX: str = ".kind.toml"
+
+# The keys a declared field may have, and the type of each.
+_DECLARED_KEYS: dict[str, type] = {
+    "key": str,
+    "form": str,
+    "meaning": str,
+    "required": bool,
+    "of": str,
+    "choices": list,
+    "open": bool,
+    "letter": str,
+    "needed": bool,
+    "how": str,
+}
+
+
+# Function `_declared_field()`:
+def _declared_field(table: object, where: str) -> TableField:
+    """Return one `[[fields]]` table of a kind's declaration.
+
+    Arguments:
+    * `table` (`object`): The table, as read.
+    * `where` (`str`): The file and entry, for errors.
+
+    Returns:
+    * (`TableField`): The field.
+
+    Raises:
+    * `ValueError`: If a key is unknown or its value of the wrong type.
+    """
+    if not isinstance(table, dict):
+        raise ValueError(f"{where}: not a table")  # noqa: TRY004
+    name: str
+    value: object
+    for name, value in table.items():
+        wanted: type | None = _DECLARED_KEYS.get(name)
+        if wanted is None or not isinstance(value, wanted):
+            raise ValueError(f"{where}: {name} = {value!r}")
+    choices: list[object] = table.get("choices", [])
+    if not all(isinstance(choice, str) for choice in choices):
+        raise ValueError(f"{where}: choices {choices!r}")
+    return TableField(
+        table["key"],
+        table["form"],
+        table["meaning"],
+        table.get("required", False),
+        of=table.get("of", ""),
+        choices=tuple(str(choice) for choice in choices),
+        open=table.get("open", False),
+        letter=table.get("letter", ""),
+        needed=table.get("needed", False),
+        how=table.get("how", ""),
+    )
+
+
+# Function `declared_kind()`:
+def declared_kind(kind: str) -> TableKind:
+    """Return a tool kind from its declaration (`T.toasl~6.8` #726).
+
+    The example shop's `tools/*/KIND.kind.toml`, beside the kind's
+    outline, gives its summary, an example and the fields only its
+    tools have (its sizes first); every tool's fields
+    (`_tool_fields()`) are put around them, and the outline's letters
+    (`outline_keys()`) are the keys written in files.
+
+    Arguments:
+    * `kind` (`str`): The kind (`drill`).
+
+    Returns:
+    * (`TableKind`): The kind.
+
+    Raises:
+    * `ValueError`: If there is not one declaration, or it is not
+      format 1 of this kind.
+    """
+    found: list[Path] = sorted(
+        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{KIND_SUFFIX}")
+    )
+    if len(found) != 1:
+        raise ValueError(f"{kind}: {len(found)} declarations, not 1")
+    with found[0].open("rb") as file:
+        data: dict[str, object] = tomllib.load(file)
+    summary: object = data.get("summary")
+    example: object = data.get("example")
+    tables: object = data.get("fields")
+    if (
+        data.get("format") != 1
+        or data.get("kind") != kind
+        or not isinstance(summary, str)
+        or not isinstance(example, str)
+        or not isinstance(tables, list)
+    ):
+        raise ValueError(f"{found[0]}: not a format 1 `{kind}` declaration")
+    special: tuple[TableField, ...] = tuple(
+        _declared_field(table, f"{found[0]}: fields[{index}]")
+        for index, table in enumerate(tables)
+    )
+    return TableKind(
+        kind,
+        summary,
+        _shorts(_tool_fields(*special), outline_keys(kind)),
+        True,
+        example,
+    )
+
+
 # Every kind, in the order `Shops.md` describes them.
 KINDS: dict[str, TableKind] = {
     kind.kind: kind
@@ -1445,121 +1554,8 @@ holder = ["r8", "er32", "1/4 in"]
 material = "HSS"
 """,
         ),
-        TableKind(
-            "end_mill",
-            "An end mill: square, ball or bull nose (a square end with "
-            "rounded corners), and perhaps a rougher, its sizes the "
-            "letters of `end_mill.outline.toml`.",
-            _shorts(
-                _tool_fields(
-                    *_size_fields(),
-                    TableField("flutes", "integer", "How many flutes.", True),
-                    TableField(
-                        "end",
-                        "choice",
-                        "The shape of its end.",
-                        required=True,
-                        choices=("square", "ball", "bull_nose"),
-                    ),
-                    TableField(
-                        "corner_radius",
-                        "length",
-                        "A bull nose's corners.",
-                        letter="C",
-                    ),
-                    TableField(
-                        "center_cutting",
-                        "boolean",
-                        "True if it can plunge straight down.",
-                    ),
-                    TableField(
-                        "roughing",
-                        "boolean",
-                        "True for a rougher (serrated flutes).",
-                    ),
-                    _cutting_field(),
-                ),
-                END_MILL_LETTERS,
-            ),
-            True,
-            """\
-name = "1/2 in 2 flute carbide end mill"
-unique_id = 2
-D = "1/2 in"
-LOC = "1 in"
-OAL = "3 in"
-flutes = 2
-end = "square"
-center_cutting = true
-material = "carbide"
-finish = "uncoated"
-vendor = "Shars Tool"
-vendor_pn = "415-0998"
-cost = "47.02 USD"
-acquired = 2026-10-27
-""",
-        ),
-        TableKind(
-            "drill",
-            "A twist drill, its sizes the letters of `drill.outline.toml`.",
-            _shorts(
-                _tool_fields(
-                    *_size_fields(),
-                    TableField(
-                        "flutes",
-                        "integer",
-                        "How many flutes (2 if not given).",
-                    ),
-                    TableField(
-                        "point_angle",
-                        "angle",
-                        "The included angle.",
-                        True,
-                        letter="P",
-                    ),
-                    TableField(
-                        "shank_length",
-                        "length",
-                        "How far its shank comes down from its top; if not "
-                        "given, a `shank` starts where its flutes stop.",
-                        letter="Sl",
-                    ),
-                    TableField(
-                        "split_point",
-                        "boolean",
-                        "True if it has a split point.",
-                    ),
-                    TableField(
-                        "peck_depth",
-                        "length",
-                        "How deep each peck goes (0 for none).",
-                    ),
-                    _cutting_field(),
-                ),
-                DRILL_LETTERS,
-            ),
-            True,
-            """\
-name = "1/8 in cobalt jobber drill"
-unique_id = 6
-D = "1/8 in"
-FL = "1-5/8 in"
-OAL = "2-3/4 in"
-PA = "135 deg"
-split_point = true
-holder = ["r8", "er32", "1/8 in"]
-material = "cobalt"
-grade = "M42"
-finish = "straw"
-vendor = "Shars Tool"
-vendor_pn = "415-8998"
-cost = "2.67 USD"
-
-[cutting."6061 aluminum"]
-rpm = "1200 rpm"
-feed = "4 in/min"
-""",
-        ),
+        declared_kind("end_mill"),
+        declared_kind("drill"),
         TableKind(
             "cutting",
             "A tool's own speed and feed for one material.",
@@ -1580,46 +1576,7 @@ rpm = "1200 rpm"
 feed = "4 in/min"
 """,
         ),
-        TableKind(
-            "chamfer_mill",
-            "A chamfer mill (a V-bit), which bevels top edges, its sizes "
-            "the letters of `chamfer_mill.outline.toml`.",
-            _shorts(
-                _tool_fields(
-                    *_size_fields(length_of_cut=False),
-                    TableField(
-                        "tip_diameter",
-                        "length",
-                        "The diameter at its tip.",
-                        True,
-                        letter="T",
-                    ),
-                    TableField(
-                        "angle",
-                        "angle",
-                        "The included angle (90 deg makes 45 deg bevels).",
-                        True,
-                        letter="A",
-                    ),
-                    TableField("flutes", "integer", "How many flutes."),
-                ),
-                CHAMFER_MILL_LETTERS,
-            ),
-            True,
-            """\
-name = "1/8 in 90 deg carbide chamfer mill"
-unique_id = 7
-D = "1/8 in"
-TD = "0.020 in"
-A = "90 deg"
-SD = "1/8 in"
-OAL = "1-1/2 in"
-flutes = 2
-material = "carbide"
-vendor = "Shars Tool"
-vendor_pn = "416-3509"
-""",
-        ),
+        declared_kind("chamfer_mill"),
         TableKind(
             "corner_rounding_mill",
             "A corner rounding mill, which rounds top edges over to its "
@@ -2909,8 +2866,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
                 for path in (self.directory / directory).glob(pattern)
             )
             for path in paths:
-                if path.name.endswith((OUTLINE_SUFFIX, ASSEMBLY_SUFFIX)):
-                    continue  # A drawing or an assembly, not an item.
+                if path.name.endswith(
+                    (OUTLINE_SUFFIX, ASSEMBLY_SUFFIX, KIND_SUFFIX)
+                ):
+                    continue  # A drawing, assembly or declaration: no item.
                 if directory == "tools" and not kind_directory(
                     path.parent, self.directory / directory
                 ):

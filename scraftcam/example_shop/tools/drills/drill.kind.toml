@@ -1,0 +1,77 @@
+# The drill kind: what its tools have besides the letters
+# of `drill.outline.toml` and what every tool has
+# (`shops._tool_fields()`), read by `shops.declared_kind()`
+# (`T.toasl~6.8` #726).
+
+format = 1
+kind = "drill"
+summary = "A twist drill, its sizes the letters of `drill.outline.toml`."
+example = '''
+name = "1/8 in cobalt jobber drill"
+unique_id = 6
+D = "1/8 in"
+FL = "1-5/8 in"
+OAL = "2-3/4 in"
+PA = "135 deg"
+split_point = true
+holder = ["r8", "er32", "1/8 in"]
+material = "cobalt"
+grade = "M42"
+finish = "straw"
+vendor = "Shars Tool"
+vendor_pn = "415-8998"
+cost = "2.67 USD"
+
+[cutting."6061 aluminum"]
+rpm = "1200 rpm"
+feed = "4 in/min"
+'''
+
+[[fields]]
+key = "diameter"
+form = "length"
+meaning = "The cutting diameter."
+required = true
+letter = "D"
+
+[[fields]]
+key = "length_of_cut"
+form = "length"
+meaning = "How deep it can cut (LOC)."
+required = true
+letter = "L"
+how = "The length of its flutes, from the tip, as the catalog gives it."
+
+[[fields]]
+key = "flutes"
+form = "integer"
+meaning = "How many flutes (2 if not given)."
+
+[[fields]]
+key = "point_angle"
+form = "angle"
+meaning = "The included angle."
+required = true
+letter = "P"
+
+[[fields]]
+key = "shank_length"
+form = "length"
+meaning = "How far its shank comes down from its top; if not given, a `shank` starts where its flutes stop."
+letter = "Sl"
+
+[[fields]]
+key = "split_point"
+form = "boolean"
+meaning = "True if it has a split point."
+
+[[fields]]
+key = "peck_depth"
+form = "length"
+meaning = "How deep each peck goes (0 for none)."
+
+[[fields]]
+key = "cutting"
+form = "by_material"
+meaning = "Its own speed and feed for a material, which win over those worked out from `materials` (and are needed for a tool that is not HSS, cobalt or carbide)."
+of = "cutting"

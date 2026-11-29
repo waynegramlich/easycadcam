@@ -110,3 +110,11 @@ the scratchpad (the editor saves every change).
 
 * Never `pkill -f` an editor (it matched its own shell); the client
   stops by PID.  `ls` is aliased to `ls -l`: use `\ls` in scripts.
+
+## From `T.toasl~6.8` (closed 2026-11-29)
+
+* #715/#764: a stray traceback at `machine_panel.py`
+  (`HMI.show_drawing()`), fired by a machine panel's timer that
+  outlives `test_machine_panel` into `test_outline_editor`; tests
+  pass.
+* #753: [Allow Changes] (a tool's panel) can not be pressed over MCP.

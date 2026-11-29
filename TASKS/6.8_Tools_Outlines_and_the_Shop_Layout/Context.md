@@ -17,6 +17,13 @@ live and the outline as template.  The user has
 
 ## Open
 
+* #726 done 2026-11-29 (hg `e8f6145`): `KIND.kind.toml` beside the
+  outline (`drill`, `end_mill`, `chamfer_mill`) holds the summary,
+  example and the kind's own fields; `shops.declared_kind()` puts
+  `_tool_fields()` around them and the outline's letters as keys.
+  The kinds came out identical.  The reader and tree skip the files
+  (#877: show them?); #878 sizes' meanings repeat the outline's
+  `help`.  #727 the four kinds with no outline stay in code.
 * #715/#764: a stray traceback at `machine_panel.py`
   (`HMI.show_drawing()`), fired by a machine panel's timer that
   outlives `test_machine_panel` into `test_outline_editor`; tests

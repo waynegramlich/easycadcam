@@ -119,3 +119,10 @@ Suspended while its children work; its own items resume after
 * #426 done 2026-11-23 in `T.og~6.9` #S1: all 10 pass.
 * `lcnc_hmi.py` goes once all of it is in the GUI (#57); later the
   GUI starts LinuxCNC itself (#64), one command port (#65).
+
+## From `T.toasl~6.8` (closed 2026-11-29)
+
+* #703/#708 (decided, not built): a second shop's tree shown read
+  only with checkboxes, [Copy Marked] into the open one.
+* #877: what nodes the tree has and what they show, decided later
+  (the user); `*.kind.toml` declarations are not shown yet.

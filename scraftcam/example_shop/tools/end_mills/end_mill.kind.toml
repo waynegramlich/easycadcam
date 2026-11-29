@@ -1,0 +1,74 @@
+# The end mill kind: what its tools have besides the letters
+# of `end_mill.outline.toml` and what every tool has
+# (`shops._tool_fields()`), read by `shops.declared_kind()`
+# (`T.toasl~6.8` #726).
+
+format = 1
+kind = "end_mill"
+summary = "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.outline.toml`."
+example = '''
+name = "1/2 in 2 flute carbide end mill"
+unique_id = 2
+D = "1/2 in"
+LOC = "1 in"
+OAL = "3 in"
+flutes = 2
+end = "square"
+center_cutting = true
+material = "carbide"
+finish = "uncoated"
+vendor = "Shars Tool"
+vendor_pn = "415-0998"
+cost = "47.02 USD"
+acquired = 2026-10-27
+'''
+
+[[fields]]
+key = "diameter"
+form = "length"
+meaning = "The cutting diameter."
+required = true
+letter = "D"
+
+[[fields]]
+key = "length_of_cut"
+form = "length"
+meaning = "How deep it can cut (LOC)."
+required = true
+letter = "L"
+how = "The length of its flutes, from the tip, as the catalog gives it."
+
+[[fields]]
+key = "flutes"
+form = "integer"
+meaning = "How many flutes."
+required = true
+
+[[fields]]
+key = "end"
+form = "choice"
+meaning = "The shape of its end."
+required = true
+choices = ["square", "ball", "bull_nose"]
+
+[[fields]]
+key = "corner_radius"
+form = "length"
+meaning = "A bull nose's corners."
+letter = "C"
+
+[[fields]]
+key = "center_cutting"
+form = "boolean"
+meaning = "True if it can plunge straight down."
+
+[[fields]]
+key = "roughing"
+form = "boolean"
+meaning = "True for a rougher (serrated flutes)."
+
+[[fields]]
+key = "cutting"
+form = "by_material"
+meaning = "Its own speed and feed for a material, which win over those worked out from `materials` (and are needed for a tool that is not HSS, cobalt or carbide)."
+of = "cutting"

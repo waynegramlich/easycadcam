@@ -1,0 +1,47 @@
+# The chamfer mill kind: what its tools have besides the letters
+# of `chamfer_mill.outline.toml` and what every tool has
+# (`shops._tool_fields()`), read by `shops.declared_kind()`
+# (`T.toasl~6.8` #726).
+
+format = 1
+kind = "chamfer_mill"
+summary = "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.outline.toml`."
+example = '''
+name = "1/8 in 90 deg carbide chamfer mill"
+unique_id = 7
+D = "1/8 in"
+TD = "0.020 in"
+A = "90 deg"
+SD = "1/8 in"
+OAL = "1-1/2 in"
+flutes = 2
+material = "carbide"
+vendor = "Shars Tool"
+vendor_pn = "416-3509"
+'''
+
+[[fields]]
+key = "diameter"
+form = "length"
+meaning = "The cutting diameter."
+required = true
+letter = "D"
+
+[[fields]]
+key = "tip_diameter"
+form = "length"
+meaning = "The diameter at its tip."
+required = true
+letter = "T"
+
+[[fields]]
+key = "angle"
+form = "angle"
+meaning = "The included angle (90 deg makes 45 deg bevels)."
+required = true
+letter = "A"
+
+[[fields]]
+key = "flutes"
+form = "integer"
+meaning = "How many flutes."

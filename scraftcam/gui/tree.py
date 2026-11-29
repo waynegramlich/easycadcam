@@ -34,6 +34,7 @@ from ..shops import (
     ASSEMBLY_SUFFIX,
     CATALOG,
     CATALOG_PAGES,
+    KIND_SUFFIX,
     KINDS,
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
@@ -600,6 +601,8 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             children.append(outline_node(path))
         elif path.name.endswith(ASSEMBLY_SUFFIX):
             children.append(assembly_node(path))
+        elif path.name.endswith(KIND_SUFFIX):
+            continue  # A kind's declaration, not shown yet (#726).
         elif path.suffix == ".toml" and path != skip:
             children.append(toml_node(path))
 

@@ -70,3 +70,8 @@ marking the whole catalog; `files/` (now `pages/`);
 * #623 deferred (the user): #606's in-panel prompts placed at the
   exact part, and [Pages] tried with a real PDF, once more tools use
   the catalog.
+
+## From `T.toasl~6.8` (closed 2026-11-29)
+
+* #654/#659: catalogs in a directory each; a tool names its
+  catalog, page and part number.

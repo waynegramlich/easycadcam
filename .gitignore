@@ -33,3 +33,5 @@ scraftcam/pybind/examples/*.step
 scratch/
 # Lets the GUI edit the example shop; never committed (T.toasl~6.8 #717).
 scraftcam/example_shop/.allow_edits
+# Files the user keeps but never versions.
+untracked/

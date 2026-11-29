@@ -66,3 +66,7 @@ numbers are shared by every task; the next is in
   `library:` outlines, keep-out zones; the vise assembly; an
   outline's "Used by" links and File field (move or rename); a
   child outside its parent named in red.
+* From `T.toasl~6.8` (closed 2026-11-29): #458 generated files
+  committed; #464 a generated `SHOP_DIR/README.md`; #461 per-tool
+  SVGs with values on the dimensions.  #726: a tool kind is its
+  outline plus `KIND.kind.toml` (summary, example, its own fields).

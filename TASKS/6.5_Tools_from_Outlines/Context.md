@@ -113,3 +113,15 @@ the next sticky number, never a fresh 1, 2, 3.
   `tooling/jaw_plate.py`, `tooling/setters.py`.
 * SolidCraft: send `"(3 + 7/8) in"`, never `"3-7/8 in"`; always a
   unit; a covered window is ~10x slower.
+
+## From `T.toasl~6.8` (closed 2026-11-29)
+
+* #727: the four kinds with no outline (corner rounding mill,
+  double angle cutter, single and double countersinks) keep their
+  fields in `shops.py`; each gets a `KIND.kind.toml` declaration
+  (#726, `shops.declared_kind()`) when its outline is drawn.
+* #878: a size field's `meaning` is written in the declaration and
+  again as its letter's `help` in the outline; make the outline
+  the one place.
+* #875 (the user, 2026-11-29): a tool from a vendor's `.step` under
+  a generic kind waits until `.step` files for tools are downloaded.
