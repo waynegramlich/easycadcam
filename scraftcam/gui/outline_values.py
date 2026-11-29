@@ -60,8 +60,10 @@ from .letters import (  # noqa: E402
 )
 from .outline_file import (  # noqa: E402
     VERTEX_NAME,
+    Attachment,
     Circle,
     Hole,
+    LevelEntry,
     Polygon,
     Role,
 )
@@ -83,6 +85,21 @@ if TYPE_CHECKING:
 DIMENSIONS_TAB: int = 0
 FILLETS_TAB: int = 1
 POLYGONS_TAB: int = 2
+ATTACHMENTS_TAB: int = 3
+LEVELS_TAB: int = 4
+
+# The [Levels] table's columns (`T.sa~6.11` #905): a name and a height
+# typed, once for every shape ending at it; its shapes shown.
+LEVEL_COLUMNS: tuple[str, ...] = ("Name", "Z", "Shapes")
+LEVEL_Z_COLUMN: int = 1
+LEVEL_SHAPES_COLUMN: int = 2
+
+# The [Attachments] table's columns (`T.sa~6.11` #894): a name and an
+# angle typed, a vertex and the one it points at chosen.
+ATTACHMENT_COLUMNS: tuple[str, ...] = ("Name", "At", "Toward", "Angle")
+AT_COLUMN: int = 1
+TOWARD_COLUMN: int = 2
+ANGLE_COLUMN: int = 3
 
 # The [Polygons] table's columns (`T.sa~6.11` #801): its name, role,
 # parent and `z` are typed or chosen (#766); its corners are only
@@ -509,6 +526,239 @@ def _formula_check(text: str, drawing: Drawing, *, empty: bool) -> str:
     return ""
 
 
+# Class `AttachmentsTable`:
+class AttachmentsTable(QTableWidget):
+    """The Values table's [Attachments] (`T.sa~6.11` #889, #894): a
+    row per attachment, its name and angle typed, its vertex and the
+    one it points at chosen (a revolved outline's points along its
+    axis, #897).
+
+    Attributes:
+    * `values` (`ValuesTable`): The Values table it is in, for its
+      drawing, view, saving and messages.
+    """
+
+    # Method `AttachmentsTable.__init__()`:
+    def __init__(self, values: ValuesTable) -> None:
+        """Make the empty table.
+
+        Arguments:
+        * `values` (`ValuesTable`): The Values table it is in.
+        """
+        super().__init__(0, len(ATTACHMENT_COLUMNS))
+        self.values: ValuesTable = values
+        self.setHorizontalHeaderLabels(list(ATTACHMENT_COLUMNS))
+        self.horizontalHeader().setStretchLastSection(True)
+        self.verticalHeader().setVisible(False)
+        self.itemChanged.connect(self.edited)
+
+    # Method `AttachmentsTable.fill()`:
+    def fill(self) -> None:
+        """Show the attachments, greyed while the outline is read
+        only."""
+        drawing: Drawing = self.values.drawing
+        read_only: bool = self.values.view.read_only
+        self.blockSignals(True)
+        self.setRowCount(len(drawing.attachments))
+        row: int
+        attachment: Attachment
+        for row, attachment in enumerate(drawing.attachments):
+            self.setItem(row, NAME_COLUMN, QTableWidgetItem(attachment.name))
+            column: int
+            chosen: str
+            for column, chosen in (
+                (AT_COLUMN, attachment.at),
+                (TOWARD_COLUMN, attachment.toward),
+            ):
+                box: QComboBox = QComboBox()
+                box.addItems(
+                    list(drawing.names)
+                    if column == AT_COLUMN
+                    else ["", *drawing.names]
+                )
+                box.setCurrentText(chosen)
+                box.setEnabled(
+                    not read_only
+                    and (column == AT_COLUMN or not drawing.revolve)
+                )
+                box.currentTextChanged.connect(self.chooser(row, column))
+                self.setCellWidget(row, column, box)
+            self.setItem(row, ANGLE_COLUMN, QTableWidgetItem(attachment.angle))
+            item: QTableWidgetItem | None
+            for item in (
+                self.item(row, NAME_COLUMN),
+                self.item(row, ANGLE_COLUMN),
+            ):
+                if item is not None and read_only:
+                    item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        self.blockSignals(False)
+
+    # Method `AttachmentsTable.chooser()`:
+    def chooser(self, row: int, column: int) -> Callable[[str], None]:
+        """Return what choosing a vertex in a row does.
+
+        Arguments:
+        * `row` (`int`): The attachment's row.
+        * `column` (`int`): `AT_COLUMN` or `TOWARD_COLUMN`.
+
+        Returns:
+        * (`Callable[[str], None]`): Sets it and saves; a `toward` that
+          is the attachment's own vertex is refused.
+        """
+
+        # Function `chosen()`:
+        def chosen(text: str) -> None:
+            """Set the attachment's vertex or the one it points at.
+
+            Arguments:
+            * `text` (`str`): The vertex chosen.
+            """
+            attachment: Attachment = self.values.drawing.attachments[row]
+            at: str = text if column == AT_COLUMN else attachment.at
+            toward: str = (
+                text if column == TOWARD_COLUMN else attachment.toward
+            )
+            if toward and toward == at:
+                self.values.view.message = (
+                    f"{attachment.name} can not point at its own vertex."
+                )
+                self.fill()
+                self.values.show_message()
+                return
+            attachment.at = at
+            attachment.toward = toward
+            self.values.view.message = ""
+            self.values.save()
+            self.values.show_message()
+
+        return chosen
+
+    # Method `AttachmentsTable.edited()`:
+    def edited(self, item: QTableWidgetItem) -> None:
+        """Keep a typed cell: a name must be a name and not another
+        attachment's; an angle must be a formula the letters work out.
+
+        Arguments:
+        * `item` (`QTableWidgetItem`): The cell.
+        """
+        drawing: Drawing = self.values.drawing
+        attachment: Attachment = drawing.attachments[item.row()]
+        text: str = item.text().strip()
+        problem: str = ""
+        if item.column() == NAME_COLUMN and text != attachment.name:
+            if not VERTEX_NAME.fullmatch(text) or any(
+                each.name == text for each in drawing.attachments
+            ):
+                problem = (
+                    f"{text!r} is not a name for an attachment: a letter,"
+                    " then letters, digits or _, not another's."
+                )
+            else:
+                attachment.name = text
+        elif item.column() == ANGLE_COLUMN:
+            problem = _formula_check(text, drawing, empty=True)
+            if not problem:
+                attachment.angle = text
+        if problem:
+            self.values.view.message = problem
+            self.fill()
+            self.values.show_message()
+            return
+        self.values.view.message = ""
+        self.values.save()
+        self.values.show_message()
+
+
+# Class `LevelsTable`:
+class LevelsTable(QTableWidget):
+    """The Values table's [Levels] (`T.sa~6.11` #905): a row per level
+    of a flat outline, its name and height typed, the height given
+    once for every shape ending at it; its shapes shown, each with the
+    shape it stands on.
+
+    Attributes:
+    * `values` (`ValuesTable`): The Values table it is in, for its
+      drawing, view, saving and messages.
+    """
+
+    # Method `LevelsTable.__init__()`:
+    def __init__(self, values: ValuesTable) -> None:
+        """Make the empty table.
+
+        Arguments:
+        * `values` (`ValuesTable`): The Values table it is in.
+        """
+        super().__init__(0, len(LEVEL_COLUMNS))
+        self.values: ValuesTable = values
+        self.setHorizontalHeaderLabels(list(LEVEL_COLUMNS))
+        self.horizontalHeader().setStretchLastSection(True)
+        self.verticalHeader().setVisible(False)
+        self.itemChanged.connect(self.edited)
+
+    # Method `LevelsTable.fill()`:
+    def fill(self) -> None:
+        """Show the levels; the shapes are only shown, and nothing is
+        typed while the outline is read only."""
+        drawing: Drawing = self.values.drawing
+        read_only: bool = self.values.view.read_only
+        self.blockSignals(True)
+        self.setRowCount(len(drawing.levels))
+        row: int
+        level: LevelEntry
+        for row, level in enumerate(drawing.levels):
+            shapes: str = ", ".join(
+                f"{region.shape} on {region.on}" if region.on else region.shape
+                for region in level.regions
+            )
+            column: int
+            text: str
+            for column, text in (
+                (NAME_COLUMN, level.name),
+                (LEVEL_Z_COLUMN, level.z),
+                (LEVEL_SHAPES_COLUMN, shapes),
+            ):
+                item: QTableWidgetItem = QTableWidgetItem(text)
+                if read_only or column == LEVEL_SHAPES_COLUMN:
+                    item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                self.setItem(row, column, item)
+        self.blockSignals(False)
+
+    # Method `LevelsTable.edited()`:
+    def edited(self, item: QTableWidgetItem) -> None:
+        """Keep a typed cell: a name must be a name and not another
+        level's; a height must be a formula the letters work out.
+
+        Arguments:
+        * `item` (`QTableWidgetItem`): The cell.
+        """
+        drawing: Drawing = self.values.drawing
+        level: LevelEntry = drawing.levels[item.row()]
+        text: str = item.text().strip()
+        problem: str = ""
+        if item.column() == NAME_COLUMN and text != level.name:
+            if not VERTEX_NAME.fullmatch(text) or any(
+                each.name == text for each in drawing.levels
+            ):
+                problem = (
+                    f"{text!r} is not a name for a level: a letter, then"
+                    " letters, digits or _, not another level's."
+                )
+            else:
+                level.name = text
+        elif item.column() == LEVEL_Z_COLUMN:
+            problem = _formula_check(text, drawing, empty=True)
+            if not problem:
+                level.z = text
+        if problem:
+            self.values.view.message = problem
+            self.fill()
+            self.values.show_message()
+            return
+        self.values.view.message = ""
+        self.values.save()
+        self.values.show_message()
+
+
 # Class `ValuesTable`:
 # The table's widgets and its state, each signal answered by a method.
 # pylint: disable-next=too-many-instance-attributes
@@ -531,6 +781,10 @@ class ValuesTable(QWidget):
     * `tabs` (`QTabBar`): [Dimensions] and [Fillets], over the table.
     * `new_fillet` (`QPushButton`): [New Fillet Dimension], shown
       in [Fillets] only (#214).
+    * `attachment_table` (`AttachmentsTable`): [Attachments], shown
+      in place of `table` (`T.sa~6.11` #894).
+    * `level_table` (`LevelsTable`): [Levels], shown in place of
+      `table` (`T.sa~6.11` #905).
     * `polygon_table` (`PolygonsTable`): [Polygons], shown in place
       of `table` (#801).
     * `problems` (`QLabel`): The problems, a line each, red, right
@@ -578,6 +832,8 @@ class ValuesTable(QWidget):
         self.tabs: QTabBar = QTabBar()
         self.new_fillet: QPushButton = QPushButton("New Fillet Dimension")
         self.polygon_table: PolygonsTable = PolygonsTable(self)
+        self.attachment_table: AttachmentsTable = AttachmentsTable(self)
+        self.level_table: LevelsTable = LevelsTable(self)
 
         # The tabs over the table, the problems under it (#141).
         self.table.setHorizontalHeaderLabels([title for title, _ in COLUMNS])
@@ -603,13 +859,22 @@ class ValuesTable(QWidget):
         self.tabs.addTab("Dimensions")
         self.tabs.addTab("Fillets")
         self.tabs.addTab("Polygons")
+        self.tabs.addTab("Attachments")
+        self.tabs.addTab("Levels")
         self.tabs.currentChanged.connect(self.show_rows)
         self.new_fillet.clicked.connect(self.add_fillet)
         self.new_fillet.setVisible(False)
-        self.polygon_table.setVisible(False)
         stack.addWidget(self.tabs)
         stack.addWidget(self.table)
-        stack.addWidget(self.polygon_table)
+        # The other tabs' own tables, each shown in place of `table`.
+        other: QTableWidget
+        for other in (
+            self.polygon_table,
+            self.attachment_table,
+            self.level_table,
+        ):
+            other.setVisible(False)
+            stack.addWidget(other)
         stack.addWidget(self.new_fillet, 0, Qt.AlignmentFlag.AlignLeft)
         stack.addWidget(self.problems)
 
@@ -748,10 +1013,22 @@ class ValuesTable(QWidget):
         polygons: bool = (
             self.tool is None and self.tabs.currentIndex() == POLYGONS_TAB
         )
-        self.table.setVisible(not polygons)
+        attachments: bool = (
+            self.tool is None and self.tabs.currentIndex() == ATTACHMENTS_TAB
+        )
+        levels: bool = (
+            self.tool is None and self.tabs.currentIndex() == LEVELS_TAB
+        )
+        self.table.setVisible(not (polygons or attachments or levels))
         self.polygon_table.setVisible(polygons)
+        self.attachment_table.setVisible(attachments)
+        self.level_table.setVisible(levels)
         if polygons:
             self.polygon_table.fill()
+        if attachments:
+            self.attachment_table.fill()
+        if levels:
+            self.level_table.fill()
 
     # Method `ValuesTable.add_fillet()`:
     def add_fillet(self) -> None:

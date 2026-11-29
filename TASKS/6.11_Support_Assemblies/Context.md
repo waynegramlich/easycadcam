@@ -234,3 +234,18 @@ chunks, timed with `date`.
   (`test_placed`).  New `tests/qt/test_attachments.py` (6 tests).
   qt 422: only #909's 3; fast 435 OK.  Next: #S9 (attachments GUI,
   [Levels] tab, the drawing symbol).
+* #S9 (2026-11-29, 10:25-10:33): `gui/outline_attachments.py`
+  (no Qt): `attachment_strokes()`, `drawn_angle()`,
+  `symbol_strokes()` (dot, thin X arrow 4 text heights, Y arrow
+  2.5, `X`/`Y`, the name under the X arrow); drawn by
+  `outline_sheet()` ([Drawing], SVG) and
+  `OutlineItem.paint_attachments()` ([Edit]).  The vise block's and
+  Z setter block's `.svg`s regenerated (and the shank drill's, stale
+  since 2026-11-24).  [New Attachment] (Draw tab; first chosen
+  corner `at`, second `toward`; `Drawing.new_attachment()`,
+  `attach1`...); Values tabs [Attachments] (`AttachmentsTable`:
+  name, at, toward, angle) and [Levels] (`LevelsTable`: name, z
+  once for its shapes, shapes shown).  [Polygons] keeps Role,
+  Parent, Z (through the levels).  Not done: an `Attachment NAME`
+  MCP click target (`button("New Attachment")` works).  Tests:
+  `test_attachments` 9.  Not tried on screen.

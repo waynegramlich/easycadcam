@@ -54,6 +54,7 @@ from .dimensions import (
     mark_edge,
 )
 from .letters import Letter
+from .outline_attachments import attachment_strokes
 from .outline_cuts import cut_strokes
 from .outline_file import COUNTERBORED, Circle, Cut, Hole, Outline
 from .outline_section import (
@@ -155,6 +156,8 @@ def outline_sheet(
     # Each circle's center mark (`T.sa~6.11` #789); the circles are
     # among the outline's own strokes.
     strokes.extend(_circle_marks(outline, scale, text_height))
+    # Each attachment's symbol (`T.sa~6.11` #889, #895b).
+    strokes.extend(attachment_strokes(outline, text_height))
 
     # Then each dimension, its letter grown or shrunk by its font
     # steps, and the fillets' note; marks are read from the drawing,

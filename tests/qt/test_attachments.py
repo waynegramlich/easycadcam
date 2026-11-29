@@ -7,14 +7,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtWidgets import QComboBox, QTableWidgetItem, QWidget
+
+from scraftcam.diagram import Stroke
+from scraftcam.geometry import ArcSegment, XYSegment
+from scraftcam.gui import outline_values
 from scraftcam.gui.assembly_file import (
     Assembly,
     Part,
     assembly_solid,
     attachment_frame,
 )
+from scraftcam.gui.outline_attachments import X_LENGTH, attachment_strokes
 from scraftcam.gui.outline_convert import convert_text
-from scraftcam.gui.outline_editor import Drawing, drawing_from_text
+from scraftcam.gui.outline_diagram import outline_sheet
+from scraftcam.gui.outline_editor import (
+    Drawing,
+    OutlineEditor,
+    drawing_from_text,
+)
 from scraftcam.gui.outline_file import (
     Attachment,
     Outline,
@@ -23,8 +34,14 @@ from scraftcam.gui.outline_file import (
     outline_from_text,
     outline_text,
 )
+from scraftcam.gui.outline_values import (
+    AttachmentsTable,
+    LevelsTable,
+    ValuesTable,
+)
 from scraftcam.shops import EXAMPLE_SHOP
 from scraftcam.solid import SolidAssembly
+from tests import qt_app
 
 # The shipped vise block and the Z setter's block, with attachments.
 VISES: Path = EXAMPLE_SHOP / "tooling" / "vises"
@@ -136,6 +153,118 @@ class FileTest(unittest.TestCase):
         self.assertEqual(drawing.cuts[0].vertices[0], "E")
         drawing.remove(drawing.names.index("V5"))
         self.assertEqual([each.name for each in drawing.attachments], ["side"])
+
+
+# Class `SymbolTest`:
+class SymbolTest(unittest.TestCase):
+    """The attachment symbol (#895b), in drawings and [Edit]."""
+
+    def test_symbol(self) -> None:
+        """A filled dot at the vertex; the X arrow toward `toward`,
+        `X_LENGTH` text heights long; the sheet draws it."""
+        outline: Outline = vise_block()
+        outline.attachments = [Attachment("side", "V2", "V3")]
+        strokes: list[Stroke] = attachment_strokes(outline, 2.0)
+        x: float
+        y: float
+        x, y = outline.points[outline.names.index("V2")]
+        dot: Stroke = strokes[0]
+        self.assertTrue(dot.filled)
+        arc: XYSegment = dot.segments[0]
+        assert isinstance(arc, ArcSegment)
+        self.assertEqual(arc.center, (x, y))
+        arrow: XYSegment = strokes[1].segments[-1]
+        self.assertAlmostEqual(arrow.end[0], x)
+        self.assertAlmostEqual(arrow.end[1], y + X_LENGTH * 2.0)
+        self.assertEqual(attachment_strokes(Outline(), 2.0), [])
+        sheet: int = len(outline_sheet(outline).strokes)
+        outline.attachments = []
+        self.assertGreater(sheet, len(outline_sheet(outline).strokes))
+
+
+# Class `EditorTest`:
+class EditorTest(unittest.TestCase):
+    """[New Attachment] and the [Attachments] tab (#894)."""
+
+    def test_new_and_edit(self) -> None:
+        """Two corners chosen make an attachment pointing from the
+        first to the second; its name, angle and vertices are changed
+        in [Attachments], a bad name or angle refused."""
+        editor: OutlineEditor = OutlineEditor(
+            drawing_from_text(VISE_BLOCK.read_text(), "vise")
+        )
+        drawing: Drawing = editor.view.drawing
+        editor.view.chosen_points = [
+            drawing.names.index("V2"),
+            drawing.names.index("V3"),
+        ]
+        editor.view.new_attachment()
+        self.assertEqual(editor.view.message, "")
+        self.assertEqual(
+            drawing.attachments[-1], Attachment("attach1", "V2", "V3")
+        )
+        editor.view.undo()
+        self.assertEqual(len(drawing.attachments), 1)
+        editor.view.redo()
+        qt_app.process_events()
+        values: ValuesTable = editor.values
+        values.tabs.setCurrentIndex(outline_values.ATTACHMENTS_TAB)
+        table: AttachmentsTable = values.attachment_table
+        self.assertTrue(table.isVisibleTo(values))
+        self.assertEqual(table.rowCount(), 2)
+        table.setItem(1, 0, QTableWidgetItem("slot_corner"))
+        self.assertIn("not a name for an attachment", editor.view.message)
+        table.setItem(1, 0, QTableWidgetItem("side"))
+        table.setItem(1, outline_values.ANGLE_COLUMN, QTableWidgetItem("Q"))
+        self.assertIn("can not be worked out", editor.view.message)
+        table.setItem(
+            1, outline_values.ANGLE_COLUMN, QTableWidgetItem("90 deg")
+        )
+        toward: QWidget | None = table.cellWidget(
+            1, outline_values.TOWARD_COLUMN
+        )
+        assert isinstance(toward, QComboBox)
+        toward.setCurrentText("V2")
+        self.assertIn("its own vertex", editor.view.message)
+        toward.setCurrentText("V4")
+        self.assertEqual(
+            drawing.attachments[-1],
+            Attachment("side", "V2", "V4", "90 deg"),
+        )
+
+
+# Class `LevelsTest`:
+class LevelsTest(unittest.TestCase):
+    """The [Levels] tab (#905)."""
+
+    def test_one_height(self) -> None:
+        """A level's height is typed once for all of its shapes; a bad
+        formula or a name used twice is refused."""
+        editor: OutlineEditor = OutlineEditor(
+            drawing_from_text(VISE_BLOCK.read_text(), "vise")
+        )
+        drawing: Drawing = editor.view.drawing
+        values: ValuesTable = editor.values
+        values.tabs.setCurrentIndex(outline_values.LEVELS_TAB)
+        table: LevelsTable = values.level_table
+        self.assertTrue(table.isVisibleTo(values))
+        self.assertEqual(table.rowCount(), 4)
+        shapes: QTableWidgetItem | None = table.item(
+            2, outline_values.LEVEL_SHAPES_COLUMN
+        )
+        assert shapes is not None
+        self.assertEqual(shapes.text(), "bore1 on block, bore2 on block")
+        table.setItem(
+            2, outline_values.LEVEL_Z_COLUMN, QTableWidgetItem("H - 1/4 in")
+        )
+        self.assertEqual(drawing.z_of("bore1"), "H - 1/4 in")
+        self.assertEqual(drawing.z_of("bore2"), "H - 1/4 in")
+        table.setItem(2, outline_values.LEVEL_Z_COLUMN, QTableWidgetItem("?"))
+        self.assertIn("can not be worked out", editor.view.message)
+        table.setItem(2, 0, QTableWidgetItem("L1"))
+        self.assertIn("not a name for a level", editor.view.message)
+        table.setItem(2, 0, QTableWidgetItem("bores"))
+        self.assertEqual(drawing.levels[2].name, "bores")
 
 
 # Class `MateTest`:

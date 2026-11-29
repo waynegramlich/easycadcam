@@ -143,6 +143,7 @@ from .letters import (  # noqa: E402
     Letter,
     next_letter,
 )
+from .outline_attachments import attachment_strokes  # noqa: E402
 from .outline_cuts import cut_pieces  # noqa: E402
 from .outline_diagram import (  # noqa: E402
     Fillet,
@@ -255,6 +256,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "New Polygon",
     "New Circle",
     "Cut Line",
+    "New Attachment",
     "Show Marks",
     "Show Names",
 )
@@ -269,6 +271,7 @@ CHANGE_WORDS: tuple[str, ...] = (
     "New Polygon",
     "New Circle",
     "Cut Line",
+    "New Attachment",
     "Revolve",
     "Hide",
     "Rotate Diagram",
@@ -321,6 +324,7 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "New Polygon",
             "New Circle",
             "Cut Line",
+            "New Attachment",
             "Revolve",
         ),
     ),
@@ -826,6 +830,32 @@ class Drawing(Outline):
         name: str = self.new_circle_name()
         self.circles.append(Circle(name, center, f"{size / per:.4g} {unit}"))
         self.set_parent(name, self.polygons[found[0]].name)
+        return name
+
+    # Method `Drawing.new_attachment()`:
+    def new_attachment(self, corner: int, toward: int = -1) -> str:
+        """Add an attachment (`T.sa~6.11` #889) at a corner, its X axis
+        toward another (-1: the outline's +X).
+
+        Arguments:
+        * `corner` (`int`): Its vertex's index.
+        * `toward` (`int`): The vertex it points at, or -1.
+
+        Returns:
+        * (`str`): Its name, `attach1`, `attach2`, ... unused.
+        """
+        used: set[str] = {each.name for each in self.attachments}
+        number: int = 1
+        while f"attach{number}" in used:
+            number += 1
+        name: str = f"attach{number}"
+        self.attachments.append(
+            Attachment(
+                name,
+                self.names[corner],
+                self.names[toward] if toward >= 0 else "",
+            )
+        )
         return name
 
     # Method `Drawing.new_cut()`:
@@ -1408,6 +1438,37 @@ class OutlineItem(QGraphicsItem):
                     arrowhead(
                         QPointF(*segment.start), QPointF(*segment.end), length
                     )
+                )
+        self.paint_attachments(painter, scale)
+
+    # Method `OutlineItem.paint_attachments()`:
+    def paint_attachments(self, painter: QPainter, scale: float) -> None:
+        """Draw each attachment's symbol (`T.sa~6.11` #889, #895b),
+        its letters `TEXT_PIXELS` high, upright when the view turns.
+
+        Arguments:
+        * `painter` (`QPainter`): What draws, in drawing steps.
+        * `scale` (`float`): Pixels per drawing step.
+        """
+        ink: QColor = QColor(theme.colors().ink)
+        pen: QPen = QPen(ink, THIN_PIXELS)
+        pen.setCosmetic(True)
+        letter: QPen = QPen(ink, max(THIN_PIXELS, TEXT_PEN_PIXELS))
+        letter.setCosmetic(True)
+        painter.setBrush(ink)
+        stroke: Stroke
+        for stroke in upright_text(
+            attachment_strokes(self.drawing, TEXT_PIXELS / max(scale, 1e-12)),
+            self.drawing.turns,
+        ):
+            path: QPainterPath = stroke_path(stroke)
+            if stroke.filled:
+                path.closeSubpath()
+                painter.setPen(pen)
+                painter.drawPath(path)
+            else:
+                painter.strokePath(
+                    path, letter if stroke.role == TEXT else pen
                 )
 
 
@@ -4509,6 +4570,40 @@ class OutlineView(QGraphicsView):
             self.restyle()
         self.scene().update()
 
+    # Method `OutlineView.new_attachment()`:
+    def new_attachment(self) -> None:
+        """[New Attachment] (`T.sa~6.11` #889, #894): an attachment at
+        the first corner chosen, its X axis toward the second when two
+        are chosen (else +X); one change.  A revolved outline's is on
+        its axis and points along it (#897)."""
+        corners: list[int] = [
+            real_point(code)
+            for code in self.chosen_points
+            if real_point(code) >= 0
+        ]
+        problem: str = ""
+        if self.read_only:
+            problem = self.read_only_message
+        elif not corners:
+            problem = (
+                "Choose a corner for [New Attachment], then (not when"
+                " revolved) the corner its X axis points at."
+            )
+        elif self.drawing.revolve and (
+            self.drawing.points[corners[0]][0] != 0.0
+        ):
+            problem = "A revolved outline's attachment is on its axis."
+        if not problem:
+            self.history.remember(self.drawing.snapshot())
+            toward: int = (
+                corners[1]
+                if len(corners) > 1 and not self.drawing.revolve
+                else -1
+            )
+            self.drawing.new_attachment(corners[0], toward)
+        self.message = problem
+        self.scene().update()
+
     # Method `OutlineView.toggle_names()`:
     def toggle_names(self) -> None:
         """[Show Names] (#796): write each corner's name beside it in
@@ -5163,6 +5258,7 @@ class OutlineEditor(QWidget):
             "New Polygon": self.view.new_polygon,
             "New Circle": self.view.new_circle,
             "Cut Line": self.view.new_cut,
+            "New Attachment": self.view.new_attachment,
         }
         does_it: Callable[[], None]
         for word, does_it in does.items():
