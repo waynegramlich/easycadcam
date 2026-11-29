@@ -159,3 +159,26 @@ are plain numbers (`T.rps~6.6`, #387).
 * #244 drags holding right angles; solver #83, #84.  #238 marks on
   the starting triangle (Claude: no).
 * Expected: many corner cases in the marks and solver (the user).
+
+## From `T.sa~6.11`'s tour (2026-11-29)
+
+Found by the user on an MCP tour of the outline editor:
+
+* #919 the "Choose the [Edit] tab to change the outline." message
+  stays after switching to [Edit]; it should clear with the tab.
+* #920 everything that can be dragged gets a drag circle, for a
+  consistent UX: a dimension's letter has none (HX's letter slides
+  along its line only when its text is grabbed).
+* #921 no two drag circles on top of each other (decide with #920:
+  a letter's circle often lands on a dimension's middle one).
+* #922 error messages explain the issue briefly and suggest a fix;
+  first the vise block's two (`T.sa~6.11` #917, `E` kept by
+  SolidCraft; #918, the cut line's vertices called floating).
+* #923 real text on drawings: a title block (title, date, authors,
+  description), after ASME Y14.1's sheet formats and title blocks;
+  drawn with #888's Hershey glyphs (`Path2D`s placed by anchor,
+  scale, angle) so screen, `.svg` and engraving agree; its contents
+  from the outline file (or the shop, for the authors).
+* #924 the button tabs' [Draw] (beside [Most Common], [View]) is
+  easily taken for the drawing tabs' [Drawing]: the user looked for
+  [New Attachment] under [Drawing].

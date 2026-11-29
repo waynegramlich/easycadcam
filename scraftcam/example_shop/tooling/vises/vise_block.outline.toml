@@ -17,7 +17,7 @@ name = "Height"
 default = "1-1/2 in"
 help = "The block's height."
 
-[letters.E]
+[letters.EN]
 name = "End"
 default = "1-1/4 in"
 help = "From each end of the block to its slot."
@@ -54,12 +54,12 @@ help = "From the block's side to its slot."
 
 [letters.SL]
 name = "Slot length"
-formula = "L - 2 * E"
+formula = "L - 2 * EN"
 help = "The slot's length."
 
 [letters.HX]
 name = "Hole in"
-formula = "E / 2"
+formula = "EN / 2"
 help = "From the block's end to a hole's center."
 
 [letters.HY]
@@ -69,7 +69,7 @@ help = "From the block's side to the holes' centers."
 
 [letters.HS]
 name = "Hole spacing"
-formula = "L - E"
+formula = "L - EN"
 help = "Between the holes' centers."
 
 [[vertices]]
@@ -255,7 +255,7 @@ offset = 0.0
 along = 0.5
 
 [[dimensions]]
-letter = "E"
+letter = "EN"
 kind = "horizontal"
 from = "V1"
 to = "V5"

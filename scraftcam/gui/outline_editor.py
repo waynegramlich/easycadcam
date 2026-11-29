@@ -5932,7 +5932,15 @@ class OutlineEditor(QWidget):
         drawing: Drawing = self.view.drawing
         lines: list[str] = list(self.values.letter_lines)
         placed: str = placement_problem(
-            drawing.points, drawing.dimensions, drawing.revolve
+            drawing.points,
+            drawing.dimensions,
+            drawing.revolve,
+            free=frozenset(
+                drawing.names.index(name)
+                for cut in drawing.cuts
+                for name in cut.vertices
+                if name in drawing.names
+            ),
         )
         if placed:
             lines.append(placed)

@@ -269,6 +269,15 @@ class EditorTest(unittest.TestCase):
         drawing.remove(drawing.names.index("V11"))
         self.assertEqual([cut.name for cut in drawing.cuts], ["B"])
 
+    def test_shipped_has_no_problems(self) -> None:
+        """The shipped vise block shows no problems: no letter SolidCraft
+        keeps (#917), and its cut line's vertices may float (#918)."""
+        editor: OutlineEditor = OutlineEditor(
+            drawing_from_text(VISE_BLOCK.read_text(), "vise")
+        )
+        editor.show_problems()
+        self.assertEqual(editor.values.problems.text(), "")
+
     def test_outside_parent(self) -> None:
         """A slot dragged past its block's edge, or a bore too big for
         it, is named in red until it is back inside (#868)."""

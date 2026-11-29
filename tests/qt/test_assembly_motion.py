@@ -4,6 +4,8 @@ in SolidCraft (`T.sa~6.11` #892), against a stand-in for SolidCraft."""
 import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
+from unittest import mock
 
 from scraftcam.gui.assembly_file import Assembly, assembly_from_text
 from scraftcam.gui.assembly_motion import (
@@ -12,6 +14,7 @@ from scraftcam.gui.assembly_motion import (
     moving_leaves,
 )
 from scraftcam.gui.assembly_panel import AssemblyView
+from scraftcam.gui.solid_viewer import SolidViewer, ViewerError
 from scraftcam.model_cache import Cacheable, InsertedModel
 from scraftcam.pybind.scraftpybind import JSON
 from scraftcam.shops import EXAMPLE_SHOP
@@ -172,6 +175,10 @@ class FakeViewer:
         """Make the cache, inserting into this connection."""
         self.cache = FakeCache(self.solidcraft)
 
+    # Method `FakeViewer.forget()`:
+    def forget(self) -> None:
+        """Forget the connection (nothing here)."""
+
     # Method `FakeViewer.start()`:
     def start(self) -> FakeSolidCraft:
         """Return the connection.
@@ -255,3 +262,61 @@ class MotionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Class `GoneTest`:
+class GoneTest(unittest.TestCase):
+    """A SolidCraft that went away (`T.sa~6.11` #925)."""
+
+    def test_viewer_starts_again(self) -> None:
+        """[Solid] after SolidCraft went away forgets it and tries once
+        more; failing twice is said, not raised as a crash."""
+        viewer: SolidViewer = SolidViewer()
+        tries: list[str] = []
+
+        # Function `put_in()`:
+        def put_in(_viewer: SolidViewer, model: Cacheable) -> None:
+            """Fail the first time, as a closed SolidCraft does."""
+            tries.append(model.name)
+            if len(tries) == 1:
+                raise ConnectionError("SolidCraft closed the port")
+
+        model: Cacheable = cast(Cacheable, mock.Mock())
+        cast(mock.Mock, model).configure_mock(name="block")
+        with mock.patch.object(
+            SolidViewer, "put_in", autospec=True, side_effect=put_in
+        ):
+            viewer.show(model)
+        self.assertEqual(tries, ["block", "block"])
+        with (
+            mock.patch.object(
+                SolidViewer,
+                "put_in",
+                autospec=True,
+                side_effect=ConnectionError("gone"),
+            ),
+            self.assertRaisesRegex(ViewerError, "press \\[Solid\\]"),
+        ):
+            viewer.show(model)
+
+    def test_motion_forgets(self) -> None:
+        """A move into a SolidCraft that went away says so and forgets
+        what was put in, so that [Solid] puts it in again."""
+        viewer: FakeViewer = FakeViewer()
+        assembly: Assembly = assembly_from_text(VISE.read_text())
+        motion: AssemblyMotion = AssemblyMotion(
+            viewer,  # type: ignore[arg-type]  # A stand-in.
+            assembly,
+            VISE.parent,
+            "vise",
+        )
+        motion.show()
+        assembly.letters[-1].default = "1 in"
+        with (
+            mock.patch.object(
+                Occurrences, "move", side_effect=ConnectionError("gone")
+            ),
+            self.assertRaisesRegex(ViewerError, "stopped answering"),
+        ):
+            motion.move()
+        self.assertEqual(motion.shown, {})

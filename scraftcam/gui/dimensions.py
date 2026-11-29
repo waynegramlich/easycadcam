@@ -466,6 +466,8 @@ def placement_problem(
     points: list[tuple[float, float]],
     dimensions: list[Dimension],
     revolve: bool,
+    *,
+    free: frozenset[int] = frozenset(),
 ) -> str:
     """Return what keeps the outline from its real sizes ("" if
     nothing): a revolved tool's tip off the origin (#448), or corners
@@ -475,6 +477,8 @@ def placement_problem(
     * `points` (`list[tuple[float, float]]`): The corners as drawn.
     * `dimensions` (`list[Dimension]`): The dimensions and marks.
     * `revolve` (`bool`): Whether the outline is revolved.
+    * `free` (`frozenset[int]`): Corners that need no dimensions:
+      cut lines' (`T.sa~6.11` #861, #918).
 
     Returns:
     * (`str`): The problem, as the user should read it.
@@ -491,7 +495,8 @@ def placement_problem(
     floating: list[int] = [
         corner
         for corner in range(len(points))
-        if corner not in solution.x or corner not in solution.y
+        if corner not in free
+        and (corner not in solution.x or corner not in solution.y)
     ]
     if not floating:
         return ""

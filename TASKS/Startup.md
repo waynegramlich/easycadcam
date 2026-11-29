@@ -10,7 +10,6 @@
 @6.6_Rounded_Polygon_Solids/Details.md
 @6.6_Rounded_Polygon_Solids/Context.md
 @6.11_Support_Assemblies/Details.md
-@6.11_Support_Assemblies/Context.md
 @7_MCP_Interface/Details.md
 @7_MCP_Interface/Context.md
 @8_Documentation/Details.md

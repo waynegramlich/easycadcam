@@ -15,7 +15,9 @@ import shutil
 import socket
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import cast
 
@@ -84,6 +86,45 @@ def find_solidcraft() -> str:
             f"(looked for {SOLIDCRAFT_BESIDE} too)."
         )
     return found
+
+
+# Function `twice()`:
+def twice(action: Callable[[], None], forget: Callable[[], None]) -> None:
+    """Do something with SolidCraft; when it has gone away (closed, or
+    stopped), forget it and do it once more, starting one again
+    (`T.sa~6.11` #925).
+
+    Arguments:
+    * `action` (`Callable[[], None]`): What to do.
+    * `forget` (`Callable[[], None]`): Forgets the SolidCraft that
+      went away.
+
+    Raises:
+    * `ViewerError`: If the second try fails too.
+    """
+    try:
+        action()
+    except (ConnectionError, OSError):
+        forget()
+        try:
+            action()
+        except (ConnectionError, OSError) as error:
+            raise ViewerError(stopped(error)) from error
+
+
+# Function `stopped()`:
+def stopped(error: Exception) -> str:
+    """Return what to say when SolidCraft stopped answering (#922).
+
+    Arguments:
+    * `error` (`Exception`): Why.
+
+    Returns:
+    * (`str`): The problem and what to do.
+    """
+    return (
+        f"SolidCraft stopped answering ({error}); press [Solid] to start it."
+    )
 
 
 # Class `SolidViewer`:
@@ -174,6 +215,30 @@ class SolidViewer:
 
         Raises:
         * `ViewerError`: If SolidCraft can not be reached, or the
+          solid can not be put in.
+        """
+        twice(partial(self.put_in, model), self.forget)
+
+    # Method `SolidViewer.forget()`:
+    def forget(self) -> None:
+        """Forget a SolidCraft that went away: its connection, what was
+        shown in it, and its process once it has ended (#925)."""
+        self.solidcraft = None
+        self.shown.clear()
+        if self.process is not None and self.process.poll() is not None:
+            self.process = None
+
+    # Method `SolidViewer.put_in()`:
+    def put_in(self, model: Cacheable) -> None:
+        """Show one solid, alone (see `show()`), on the connection as it
+        is.
+
+        Arguments:
+        * `model` (`Cacheable`): The solid.
+
+        Raises:
+        * `ConnectionError`: If SolidCraft went away.
+        * `ViewerError`: If SolidCraft can not be started, or the
           solid can not be put in.
         """
         solidcraft: PyBind = self.start()

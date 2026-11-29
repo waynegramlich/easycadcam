@@ -24,7 +24,7 @@ from .assembly_file import (
 )
 from .outline_file import Outline
 from .outline_polygon import outline_cacheable
-from .solid_viewer import SolidViewer, ViewerError
+from .solid_viewer import SolidViewer, ViewerError, stopped, twice
 
 
 # Class `MovingLeaf`:
@@ -143,6 +143,22 @@ class AssemblyMotion:
         * `ViewerError`: If SolidCraft can not be reached, or a part
           can not be put in.
         """
+        twice(self.put_in, self.forget)
+
+    # Method `AssemblyMotion.forget()`:
+    def forget(self) -> None:
+        """Forget a SolidCraft that went away, and what was put in it."""
+        self.viewer.forget()
+        self.shown.clear()
+
+    # Method `AssemblyMotion.put_in()`:
+    def put_in(self) -> None:
+        """Put each part in (see `show()`), on the connection as it is.
+
+        Raises:
+        * `ConnectionError`: If SolidCraft went away.
+        * `ViewerError`: If a part can not be put in.
+        """
         solidcraft: PyBind = self.viewer.start()
         others: list[str] = [
             body
@@ -174,7 +190,24 @@ class AssemblyMotion:
         * (`int`): How many were moved.
 
         Raises:
-        * `ViewerError`: If SolidCraft can not be reached.
+        * `ViewerError`: If SolidCraft can not be reached, or went
+          away (pressing [Solid] again starts one).
+        """
+        try:
+            return self.send_moves()
+        except (ConnectionError, OSError) as error:
+            self.forget()
+            raise ViewerError(stopped(error)) from error
+
+    # Method `AssemblyMotion.send_moves()`:
+    def send_moves(self) -> int:
+        """Move the changed parts (see `move()`).
+
+        Returns:
+        * (`int`): How many were moved.
+
+        Raises:
+        * `ConnectionError`: If SolidCraft went away.
         """
         solidcraft: PyBind = self.viewer.start()
         moved: int = 0

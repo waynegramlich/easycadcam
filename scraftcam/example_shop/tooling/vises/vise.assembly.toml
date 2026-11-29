@@ -16,7 +16,7 @@ name = "Height"
 default = "1-1/2 in"
 help = "The body's height."
 
-[letters.E]
+[letters.EN]
 name = "End"
 default = "1-1/4 in"
 help = "From each end of the body to its slot."
@@ -49,7 +49,7 @@ help = "Between the jaws."
 [[parts]]
 name = "body"
 outline = "vise_block.outline.toml"
-letters = { L = "L", W = "W", H = "H", E = "E", SW = "SW", SD = "SD" }
+letters = { L = "L", W = "W", H = "H", EN = "EN", SW = "SW", SD = "SD" }
 
 [[parts]]
 name = "fixed_jaw"
@@ -70,4 +70,4 @@ joint = "prismatic"
 axis = "x"
 value = "JT + OPEN"
 lower = "JT"
-upper = "L - 2 * E - JT"
+upper = "L - 2 * EN - JT"

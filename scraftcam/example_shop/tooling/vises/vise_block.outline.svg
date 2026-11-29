@@ -165,17 +165,20 @@
 </g>
 <path d="M 0 1 L 0 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 12.5 -12.75 L 12.5 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 0 4 L 4.3452 4" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 8.1548 4 L 12.5 4" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 4 L 3.2976 4" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 9.2024 4 L 12.5 4" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 0 4 L 2 3.6667 L 2 4.3333 L 0 4" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 12.5 4 L 10.5 4.3333 L 10.5 3.6667 L 12.5 4" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <g>
-<title>E: End = 1-1/4 in.  From each end of the block to its slot.</title>
-<rect x="3.7262" y="1" width="5.2381" height="6" fill="none" pointer-events="all"/>
-<path d="M 5.7262 3 L 5.7262 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 5.7262 3 L 6.9643 3" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 5.7262 3.9524 L 6.4881 3.9524" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 5.7262 5 L 6.9643 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<title>EN: End = 1-1/4 in.  From each end of the block to its slot.</title>
+<rect x="2.6786" y="1" width="7.1429" height="6" fill="none" pointer-events="all"/>
+<path d="M 4.6786 3 L 4.6786 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 4.6786 3 L 5.9167 3" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 4.6786 3.9524 L 5.4405 3.9524" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 4.6786 5 L 5.9167 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.4881 3 L 6.4881 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.4881 3 L 7.8214 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 7.8214 3 L 7.8214 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <path d="M 1 0 L 6 0" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 11.5 -13.75 L 4 -13.75" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -197,7 +200,7 @@
 <path d="M 12.5 4 L 14.5 3.6667 L 14.5 4.3333 L 12.5 4" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 47.5 4 L 45.5 4.3333 L 45.5 3.6667 L 47.5 4" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <g>
-<title>SL: Slot length = L - 2 * E.  The slot&#x27;s length.</title>
+<title>SL: Slot length = L - 2 * EN.  The slot&#x27;s length.</title>
 <rect x="26.5238" y="1" width="7.1429" height="6" fill="none" pointer-events="all"/>
 <path d="M 29.8571 3.2857 L 29.6667 3.0952 L 29.381 3 L 29 3 L 28.7143 3.0952 L 28.5238 3.2857 L 28.5238 3.4762 L 28.619 3.6667 L 28.7143 3.7619 L 28.9048 3.8571 L 29.4762 4.0476 L 29.6667 4.1429 L 29.7619 4.2381 L 29.8571 4.4286 L 29.8571 4.7143 L 29.6667 4.9048 L 29.381 5 L 29 5 L 28.7143 4.9048 L 28.5238 4.7143" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 30.5238 3 L 30.5238 5" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -225,7 +228,7 @@
 <path d="M 0 -46 L 2 -46.3333 L 2 -45.6667 L 0 -46" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 6.25 -46 L 4.25 -45.6667 L 4.25 -46.3333 L 6.25 -46" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <g>
-<title>HX: Hole in = E / 2.  From the block&#x27;s end to a hole&#x27;s center.</title>
+<title>HX: Hole in = EN / 2.  From the block&#x27;s end to a hole&#x27;s center.</title>
 <rect x="-0.494" y="-49" width="7.3333" height="6" fill="none" pointer-events="all"/>
 <path d="M 1.506 -47 L 1.506 -45" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 2.8393 -47 L 2.8393 -45" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -255,7 +258,7 @@
 <path d="M 6.25 -26 L 8.25 -26.3333 L 8.25 -25.6667 L 6.25 -26" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 53.75 -26 L 51.75 -25.6667 L 51.75 -26.3333 L 53.75 -26" class="ink solid" fill="black" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <g>
-<title>HS: Hole spacing = L - E.  Between the holes&#x27; centers.</title>
+<title>HS: Hole spacing = L - EN.  Between the holes&#x27; centers.</title>
 <rect x="26.381" y="-29" width="7.3333" height="6" fill="none" pointer-events="all"/>
 <path d="M 28.381 -27 L 28.381 -25" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 29.7143 -27 L 29.7143 -25" class="ink" fill="none" stroke="black" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round"/>
