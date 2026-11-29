@@ -249,3 +249,53 @@ chunks, timed with `date`.
   Parent, Z (through the levels).  Not done: an `Attachment NAME`
   MCP click target (`button("New Attachment")` works).  Tests:
   `test_attachments` 9.  Not tried on screen.
+* #S10 (2026-11-29, 10:34-10:40): `assembly_file.JointKind`
+  (fixed, revolute, prismatic), `Axis` (x, y, z), `Part.joint`,
+  `.axis`, `.value`, `.lower`, `.upper` (`slide` refused, pointing
+  at the joint; version stays 2, an hour old); `_joint_motion()`
+  after flip and turn, before the own attachment; `_joint_problem()`
+  (a table of checks).  `motion_letters()` (in a joint's value, in
+  no part's letters), `joint_range()`, `letter_range()` (search out
+  from the value, bisection), `assembly_placements(assembly,
+  directory, outlines)` (no solids; `assembly_solid()` uses it).
+  Vise: moving jaw `joint = "prismatic"`, `value = "JT + OPEN"`,
+  `lower = "JT"`, `upper = "L - 2 * E - JT"`; OPEN 0 to 2 in.
+  `assembly_panel.AssemblyView`: a slider per motion letter
+  (`SLIDER_STEPS` 1000), value label in the letter's unit, `place()`
+  and a `moved(placements)` hook for SolidCraft (#892), not saved.
+  Keep-outs follow the letters (`keep_out_zones()` uses the
+  placements).  Tests: `MotionTest` (3).  Left: #892 SolidCraft
+  side (a component per moving part, coalesced
+  `occurrence.move`s, moves per second), blocked by #904; #901
+  nesting (an assembly as a part, its attachments and motion
+  letters exported).
+* #S10 nesting (#901, 10:41-10:44): a part's `outline` may be an
+  `*.assembly.toml`; `Body = Outline | Nested` (`Nested(assembly,
+  directory, bodies, placements)`); `part_body()`,
+  `_place_nested()` (letters from the part's formulas, placed again
+  each call); `Assembly.attachments` (`Offered(name, part,
+  attachment, face)`, `[[attachments]]` read by `_offered()`,
+  written); `_frame_on(body, name, face, label)` replaces
+  `_own_frame()`; `_face_height(outline, face, label)`.
+  `assembly_solid()` nests a `SolidAssembly`; `keep_out_zones()`
+  takes a nested assembly's, moved (`_moved_zone()`);
+  `motion_letters(assembly, directory)` and `letter_range(...,
+  directory)` (`_limits_hold()`) look into assembly parts.  The
+  panel passes its directory.  Test `NestingTest` (a setup with the
+  vise as a part and a Z setter block on its offered `corner`).
+  Left: #892 (SolidCraft, #904).
+* #S10 #892 (10:48-10:51), against a stand-in (SolidCraft missing,
+  #904): `solidcraft_link.move_occurrence(solidcraft, occurrence,
+  old, new)` (delta move, drift put back; `SolidCraftLink.place()`
+  uses it).  `gui/assembly_motion.py`: `MovingLeaf`,
+  `moving_leaves()` (outline parts through nesting, placed in the
+  whole), `AssemblyMotion(viewer, assembly, directory, name)`:
+  `show()` inserts each leaf as its own component at its place
+  (`cache.insert(..., matrix=)`), hiding others; `move()` moves only
+  changed leaves.  `AssemblyView`: [Solid] with sliders calls
+  `show_moving()`; `move_soon()` merges slider moves into one
+  `QTimer.singleShot(0)` `send_move()`.  Tests:
+  `tests/qt/test_assembly_motion.py` (fake viewer, cache,
+  occurrences).  Still to do with SolidCraft back: try it, measure
+  moves per second, see whether `occurrence.move` takes the
+  inserted occurrence's id.

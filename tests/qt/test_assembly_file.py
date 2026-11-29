@@ -17,6 +17,8 @@ from scraftcam.gui.assembly_file import (
     assembly_solid,
     assembly_text,
     keep_out_zones,
+    letter_range,
+    motion_letters,
     move_outline,
     used_by,
 )
@@ -25,9 +27,10 @@ from scraftcam.gui.outline_editor import OutlineEditor, ViewTab, drawing_from
 from scraftcam.gui.outline_file import OutlineError
 from scraftcam.gui.tree import ASSEMBLY, Node, outline_node, shop_children
 from scraftcam.gui.views import Panel
+from scraftcam.model import Placement
 from scraftcam.model_cache import Cacheable
 from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import SolidAssembly
+from scraftcam.solid import Solid, SolidAssembly
 from tests import qt_app
 
 # The shipped Z setter: a block and a plunger standing on it.
@@ -101,7 +104,8 @@ class AssemblyTest(unittest.TestCase):
 
     def test_vise_slide(self) -> None:
         """The vise's jaws stand on its slot's floor; the moving one
-        slides along it as the opening changes (#783d)."""
+        slides along it, a prismatic joint, as the opening changes
+        (#783d, #890)."""
         vises: Path = EXAMPLE_SHOP / "tooling" / "vises"
         path: Path = vises / "vise.assembly.toml"
         assembly: Assembly = assembly_from_text(path.read_text(), str(path))
@@ -294,3 +298,148 @@ class PanelTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Class `MotionTest`:
+class MotionTest(unittest.TestCase):
+    """Joints, motion letters and sliders (`T.sa~6.11` #890, #891)."""
+
+    def test_joints_refused(self) -> None:
+        """The old `slide`, an unknown joint or axis, a moving joint with
+        no value, and a fixed one with limits are named."""
+        path: Path = EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+        text: str = path.read_text()
+        joint: str = 'joint = "prismatic"\n'
+        broken: dict[str, str] = {
+            'value = "JT + OPEN"': 'slide = "JT + OPEN"',
+            joint: 'joint = "hinge"\n',
+            'axis = "x"': 'axis = "w"',
+            'value = "JT + OPEN"\n': "",
+            'joint = "prismatic"\naxis = "x"\n': "",
+        }
+        said: dict[str, str] = {
+            'value = "JT + OPEN"': "slide is a joint now",
+            joint: "not one of fixed",
+            'axis = "x"': "not one of x",
+            'value = "JT + OPEN"\n': "needs value",
+            'joint = "prismatic"\naxis = "x"\n': "fixed part has no",
+        }
+        old: str
+        for old, new in broken.items():
+            with self.subTest(old=old):
+                self.assertIn(old, text)
+                with self.assertRaisesRegex(OutlineError, said[old]):
+                    assembly_from_text(text.replace(old, new, 1))
+
+    def test_motion_letters(self) -> None:
+        """OPEN moves the jaw and sizes nothing; JT sizes the jaws, so
+        it is no motion letter; OPEN runs 0 to 2 in, the jaw's
+        limits."""
+        path: Path = EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+        assembly: Assembly = assembly_from_text(path.read_text())
+        self.assertEqual(motion_letters(assembly), ["OPEN"])
+        low: float
+        high: float
+        low, high = letter_range(assembly, "OPEN")
+        self.assertAlmostEqual(low, 0.0, places=6)
+        self.assertAlmostEqual(high, 2 * 25.4, places=6)
+
+    def test_slider(self) -> None:
+        """The [Assembly] tab's OPEN slider moves the moving jaw without
+        making a solid, telling `moved`."""
+        view: AssemblyView = AssemblyView(
+            EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+        )
+        self.assertEqual(list(view.sliders), ["OPEN"])
+        slider = view.sliders["OPEN"]
+        self.assertEqual(slider.value(), slider.maximum())
+        told: list[list[Placement]] = []
+        view.moved = told.append
+        slider.setValue(slider.maximum() // 2)
+        self.assertEqual(len(told), 1)
+        self.assertAlmostEqual(told[0][2].mm()[0], (1.25 + 0.75 + 1.0) * 25.4)
+        self.assertEqual(view.letter("OPEN").default, "1 in")
+        qt_app.process_events()
+
+
+# The setup of `NestingTest`: the vise as a part, a Z setter block on
+# the corner of its slot, the opening a letter of the setup's.
+SETUP: str = """kind = "assembly"
+version = 2
+
+[letters.OPEN]
+name = "Opening"
+default = "1 in"
+help = "Between the vise's jaws."
+
+[[parts]]
+name = "vise"
+outline = "vise.assembly.toml"
+letters = { OPEN = "OPEN" }
+
+[[parts]]
+name = "setter"
+outline = "library:tooling/z_setters/z_setter_block.outline.toml"
+on = "vise"
+at = "corner"
+"""
+
+
+# Class `NestingTest`:
+class NestingTest(unittest.TestCase):
+    """An assembly as a part of another (`T.sa~6.11` #901)."""
+
+    def test_nested(self) -> None:
+        """The vise is one part, its own assembly in the solid; the
+        setter stands on the attachment it offers; the setup's OPEN
+        is a motion letter, limited by the vise's jaw, and moves the
+        vise's moving jaw and its keep-out."""
+        with tempfile.TemporaryDirectory() as scratch:
+            here: Path = Path(scratch)
+            vises: Path = EXAMPLE_SHOP / "tooling" / "vises"
+            name: str
+            for name in (
+                "vise_block.outline.toml",
+                "vise_jaw.outline.toml",
+            ):
+                shutil.copy(vises / name, here)
+            (here / "vise.assembly.toml").write_text(
+                (vises / "vise.assembly.toml").read_text()
+                + '\n[[attachments]]\nname = "corner"\npart = "body"\n'
+                + 'attachment = "slot_corner"\nface = "slot"\n'
+            )
+            vise: Assembly = assembly_from_text(
+                (here / "vise.assembly.toml").read_text()
+            )
+            self.assertEqual(
+                assembly_text(vise), (here / "vise.assembly.toml").read_text()
+            )
+            setup: Assembly = assembly_from_text(SETUP)
+            self.assertEqual(motion_letters(setup, here), ["OPEN"])
+            low: float
+            high: float
+            low, high = letter_range(setup, "OPEN", here)
+            self.assertAlmostEqual(low, 0.0, places=6)
+            self.assertAlmostEqual(high, 2 * 25.4, places=6)
+            solid: SolidAssembly = assembly_solid(setup, "s", here)
+            inner: Solid = solid.parts[0].solid
+            assert isinstance(inner, SolidAssembly)
+            self.assertEqual(len(inner.parts), 3)
+            self.assertEqual(
+                [round(v / 25.4, 6) for v in solid.parts[1].placement.mm()],
+                [1.25, 1.375, 1.0],
+            )
+            self.assertAlmostEqual(
+                inner.parts[2].placement.mm()[0], (1.25 + 0.75 + 1) * 25.4
+            )
+            zones: list[RoundedPolygon] = keep_out_zones(setup, here)
+            moving: RoundedPolygon = next(
+                zone for zone in zones if "moving_jaw" in zone.name
+            )
+            setup.letters[0].default = "2 in"
+            moved: RoundedPolygon = next(
+                zone
+                for zone in keep_out_zones(setup, here)
+                if zone.name == moving.name
+            )
+            self.assertAlmostEqual(moved.box[0] - moving.box[0], 25.4)

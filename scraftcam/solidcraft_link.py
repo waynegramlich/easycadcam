@@ -180,23 +180,11 @@ class SolidCraftLink:
         linked: LinkedModel = self.linked[name]
         if placement == linked.placement:
             return
-        delta: Placement = placement.delta(linked.placement)
-        moved: JSON = self.solidcraft.occurrence.move(
-            occurrence=f"{name}:1", matrix=_rows(delta.matrix())
+        off: float = move_occurrence(
+            self.solidcraft, f"{name}:1", linked.placement, placement
         )
         linked.placement = placement
-
-        # SolidCraft multiplies matrices; it is put back where we say
-        # once it drifts.
-        ours: Rows = _rows(placement.matrix())
-        theirs: Rows = _transform(moved)
-        off: float = _off(ours, theirs)
         self.drift = max(self.drift, off)
-        if off > DRIFT:
-            self.solidcraft.occurrence.move(
-                occurrence=f"{name}:1",
-                matrix=_compose(ours, _inverse(theirs)),
-            )
 
     # Method `SolidCraftLink.remove()`:
     def remove(self, name: str) -> None:
@@ -338,6 +326,42 @@ def shape_paths(model: SolidModel, prefix: str = "") -> list[str]:
         elif each.init and each.metadata.get("shape"):
             paths.append(f"{prefix}{each.name}")
     return paths
+
+
+# Function `move_occurrence()`:
+def move_occurrence(
+    solidcraft: PyBind,
+    occurrence: str | int,
+    old: Placement,
+    new: Placement,
+) -> float:
+    """Move an occurrence from one placement to another.
+
+    SolidCraft's `occurrence.move` is relative and multiplies
+    matrices, so the move is sent as a delta, and the occurrence is
+    put back where it belongs once it drifts (#892 moves often).
+
+    Arguments:
+    * `solidcraft` (`PyBind`): The connection.
+    * `occurrence` (`str | int`): The occurrence, by name (`NAME:1`)
+      or id.
+    * `old` (`Placement`): Where it is.
+    * `new` (`Placement`): Where it goes.
+
+    Returns:
+    * (`float`): How far SolidCraft's matrix was off ours.
+    """
+    moved: JSON = solidcraft.occurrence.move(
+        occurrence=occurrence, matrix=_rows(new.delta(old).matrix())
+    )
+    ours: Rows = _rows(new.matrix())
+    theirs: Rows = _transform(moved)
+    off: float = _off(ours, theirs)
+    if off > DRIFT:
+        solidcraft.occurrence.move(
+            occurrence=occurrence, matrix=_compose(ours, _inverse(theirs))
+        )
+    return off
 
 
 # Function `_rows()`:
