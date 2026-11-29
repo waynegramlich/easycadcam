@@ -26,11 +26,11 @@ from ..model import MM_PER, Length
 from ..model_cache import Cacheable, source_digest
 from ..pybind.scraftpybind import JSON
 from ..solid import (
-    ZERO,
     Appearance,
-    Layer,
     Leaf,
+    Level,
     Placed,
+    Region,
     RoundedPolygon,
     Solid,
     SolidAssembly,
@@ -216,18 +216,41 @@ def outline_extruded(
             circle.role,
         )
 
-    # Function `layer()`:
-    def layer(shape: str) -> Layer:
-        """Return a polygon's or circle's layer, its children on it."""
-        return Layer(
+    # Function `level()`:
+    def level(shape: str) -> Level:
+        """Return the level of one polygon or circle, those on it too."""
+        return Level(shapes[shape][1], (region(shape),))
+
+    # Function `region()`:
+    def region(shape: str) -> Region:
+        """Return a polygon's or circle's region, its levels on it.
+
+        Format 6 gives each child its own `z`, so children at equal
+        heights are put in one level here, until format 7 gives each
+        level its `z` once (`T.sa~6.11` #887).
+        """
+        children: list[str] = [
+            child
+            for child, (_, _, parent, _) in shapes.items()
+            if parent == shape
+        ]
+        heights: list[Length] = []
+        child: str
+        for child in children:
+            if shapes[child][1] not in heights:
+                heights.append(shapes[child][1])
+        return Region(
             shapes[shape][0],
-            ZERO,
-            ZERO,
-            shapes[shape][1],
-            [
-                layer(child)
-                for child, (_, _, parent, _) in shapes.items()
-                if parent == shape
+            levels=[
+                Level(
+                    height,
+                    [
+                        region(child)
+                        for child in children
+                        if shapes[child][1] == height
+                    ],
+                )
+                for height in heights
             ],
         )
 
@@ -237,7 +260,7 @@ def outline_extruded(
     if len(roots) == 1:
         return SolidRoundedPolygon(
             name,
-            layer(roots[0]),
+            level(roots[0]),
             appearance=_appearance(color, shapes[roots[0]][3]),
         )
     return SolidAssembly(
@@ -246,7 +269,7 @@ def outline_extruded(
             Placed(
                 SolidRoundedPolygon(
                     f"{name}_{root}",
-                    layer(root),
+                    level(root),
                     appearance=_appearance(color, shapes[root][3]),
                 )
             )
@@ -459,7 +482,10 @@ def _part_shape(part: Solid) -> JSON:
     * (`JSON`): Its name and corners (and, extruded, its tree).
     """
     if isinstance(part, SolidRoundedPolygon):
-        return {"name": part.name, "root": _layer_shape(part.root)}
+        return {
+            "name": part.name,
+            "root": _region_shape(part.base(), part.root.z),
+        }
     if isinstance(part, SolidStep):
         # A vendor's `.step`, by what is in it (`T.sa~6.11` #783f).
         return {"name": part.name, "step": source_digest([part.path])}
@@ -469,20 +495,26 @@ def _part_shape(part: Solid) -> JSON:
     }
 
 
-# Function `_layer_shape()`:
-def _layer_shape(layer: Layer) -> JSON:
-    """Return what shapes a layer and the layers on it.
+# Function `_region_shape()`:
+def _region_shape(region: Region, z: Length) -> JSON:
+    """Return what shapes a region and the regions on it.
 
     Arguments:
-    * `layer` (`Layer`): The layer.
+    * `region` (`Region`): The region.
+    * `z` (`Length`): Its level's `z`.
 
     Returns:
-    * (`JSON`): Its corners, height and children.
+    * (`JSON`): Its corners, height and children (as before levels,
+      so cached models keep their keys).
     """
     return {
-        "corners": _corner_list(layer.polygon),
-        "z": layer.z.mm(),
-        "children": [_layer_shape(child) for child in layer.children],
+        "corners": _corner_list(region.polygon),
+        "z": z.mm(),
+        "children": [
+            _region_shape(child, level.z)
+            for level in region.levels
+            for child in level.regions
+        ],
     }
 
 

@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, cast
 from . import geometry
 from .geometry import Corner, Point, XYSegment
 from .model import MM_PER, Angle, Length, Placement
+from .path2d import Path2D
 
 # A zero length, for defaults.
 ZERO: Length = Length(Fraction(0), "mm")
@@ -410,6 +411,16 @@ class RoundedPolygon:
         object.__setattr__(self, "segments", shape.segments)
         object.__setattr__(self, "signed_area", shape.signed_area)
 
+    # Method `RoundedPolygon.path()`:
+    def path(self) -> Path2D:
+        """Return the outline as a closed path of lines and arcs.
+
+        Returns:
+        * (`Path2D`): The path, in millimeters, starting with the edge
+          that leaves the first corner (#879).
+        """
+        return Path2D.of(self.segments, closed=True)
+
     # Method `RoundedPolygon.circle()`:
     @staticmethod
     def circle(
@@ -640,49 +651,80 @@ class RoundedPolygon:
         return geometry.draw_segments(solidcraft, self.segments, moved)
 
 
-# Class `Layer`:
+# Class `Region`:
 @dataclass(frozen=True, slots=True)
-class Layer:
-    """One node of a `SolidRoundedPolygon`'s tree.
+class Region:
+    """One polygon of a `Level`, with the levels that stand on it.
 
     The polygon is turned by `angle` (counter-clockwise) about
     `center` (in its own coordinates), then moved by (`dx`, `dy`) in
-    its parent's coordinates (the root's from the origin); its
-    children turn and move with it.  It spans from its parent's `z` (the
-    root's from 0) to its own `z`: higher adds material, lower cuts it
-    away.  `z` is absolute, so equal `z` means a matching level.  A
-    polygon may be used in more than one layer.
+    its parent's coordinates (the root's from the origin); the levels
+    on it turn and move with it.  A polygon may be used in more than
+    one region.
 
     Attributes:
     * `polygon` (`RoundedPolygon`): Its outline.
     * `dx` (`Length`): How far it is moved in X from its parent.
     * `dy` (`Length`): How far it is moved in Y from its parent.
-    * `z` (`Length`): The absolute height it ends at.
-    * `children` (`Sequence[Layer]`):
-      The layers that start on it (stored as a tuple).
+    * `levels` (`Sequence[Level]`):
+      The levels that start on it (stored as a tuple).
     * `angle` (`Angle`): How far it is turned (keyword only).
     * `center` (`tuple[Length, Length]`):
       The point it is turned about (keyword only).
 
     Constructor:
-    * `Layer(polygon, dx, dy, z, children, angle=0, center=(0, 0))`
+    * `Region(polygon, dx, dy, levels, angle=0, center=(0, 0))`
     """
 
     # Constructor arguments:
     polygon: RoundedPolygon = field(init=True)
-    dx: Length = field(init=True)
-    dy: Length = field(init=True)
-    z: Length = field(init=True)
-    children: Sequence["Layer"] = field(init=True, default=())
+    dx: Length = field(init=True, default=ZERO)
+    dy: Length = field(init=True, default=ZERO)
+    levels: Sequence["Level"] = field(init=True, default=())
     angle: Angle = field(init=True, default=Angle(Fraction(0)), kw_only=True)
     center: tuple[Length, Length] = field(
         init=True, default=(ZERO, ZERO), kw_only=True
     )
 
-    # Method `Layer.__post_init__()`:
+    # Method `Region.__post_init__()`:
     def __post_init__(self) -> None:
-        """Store the children as a tuple."""
-        object.__setattr__(self, "children", tuple(self.children))
+        """Store the levels as a tuple."""
+        object.__setattr__(self, "levels", tuple(self.levels))
+
+
+# Class `Level`:
+@dataclass(frozen=True, slots=True)
+class Level:
+    """Polygons that all end at one height (`T.sa~6.11` #886, #887).
+
+    Each region spans from the `z` of the level it stands on (the
+    root's from 0) to this level's `z`: higher adds material, lower
+    cuts it away.  `z` is absolute and given once for every region of
+    the level, so regions at one height are at exactly one height.
+
+    Attributes:
+    * `z` (`Length`): The absolute height its regions end at.
+    * `regions` (`Sequence[Region]`):
+      Its polygons, placed (stored as a tuple).
+
+    Constructor:
+    * `Level(z, regions)`
+    """
+
+    # Constructor arguments:
+    z: Length = field(init=True)
+    regions: Sequence[Region] = field(init=True, default=())
+
+    # Method `Level.__post_init__()`:
+    def __post_init__(self) -> None:
+        """Store the regions as a tuple, and check there is one.
+
+        Raises:
+        * `ValueError`: If it has no regions.
+        """
+        object.__setattr__(self, "regions", tuple(self.regions))
+        if not self.regions:
+            raise ValueError(f"the level at {self.z} has no regions")
 
 
 # Class `Frame`:
@@ -708,25 +750,25 @@ class Frame:
 
     # Method `Frame.of()`:
     @staticmethod
-    def of(layer: Layer) -> "Frame":
-        """Return a layer's frame within its parent.
+    def of(region: Region) -> "Frame":
+        """Return a region's frame within its parent.
 
         Turning about `center` is `p -> R (p - c) + c`, then the move.
 
         Arguments:
-        * `layer` (`Layer`): The layer.
+        * `region` (`Region`): The region.
 
         Returns:
-        * (`Frame`): Where the layer's coordinates go in its parent's.
+        * (`Frame`): Where the region's coordinates go in its parent's.
         """
-        angle: float = layer.angle.radians()
-        cx: float = layer.center[0].mm()
-        cy: float = layer.center[1].mm()
+        angle: float = region.angle.radians()
+        cx: float = region.center[0].mm()
+        cy: float = region.center[1].mm()
         turned: Frame = Frame(angle, 0.0, 0.0)
         tx: float
         ty: float
         tx, ty = turned.apply((-cx, -cy))
-        return Frame(angle, tx + cx + layer.dx.mm(), ty + cy + layer.dy.mm())
+        return Frame(angle, tx + cx + region.dx.mm(), ty + cy + region.dy.mm())
 
     # Method `Frame.apply()`:
     def apply(self, point: Point) -> Point:
@@ -766,16 +808,17 @@ class Frame:
 class SolidRoundedPolygon(Solid):
     """A solid made of a tree of extruded planar polygons.
 
-    The root `Layer` is extruded from 0 up to its `z`; each child from
-    its parent's `z` to its own (see `Layer`).  It is checked when
-    made: the root must go up, no layer may end where its parent does,
-    each child must stay inside its parent's outline (touching is
-    fine), and children of one parent must not overlap.  Layers whose
-    polygon has no name are named `NAME_NNN` in tree order.
+    The root `Level` holds one region, extruded from 0 up to its `z`;
+    every other region from the `z` of the level it stands on to its
+    own level's (see `Level`).  It is checked when made: the root must
+    go up, no level may end where the one under it does, each region
+    must stay inside the polygon it stands on (touching is fine), and
+    regions on one polygon must not overlap.  Regions whose polygon has
+    no name are named `NAME_NNN` in tree order.
 
     Attributes:
     * `name` (`str`): Its name (see `check_name()`), also its body's.
-    * `root` (`Layer`): The bottom layer.
+    * `root` (`Level`): The bottom level, of one region.
     * `appearance` (`Appearance | None`):
       Its color, or `None` to take its parent's (keyword only).
     * `shape` (`geometry.RoundedPolygon`):
@@ -787,7 +830,7 @@ class SolidRoundedPolygon(Solid):
     """
 
     # Constructor arguments:
-    root: Layer = field(init=True)
+    root: Level = field(init=True)
 
     # Remaining attributes (alphabetized):
     shape: geometry.RoundedPolygon = field(
@@ -799,12 +842,19 @@ class SolidRoundedPolygon(Solid):
         """Check the tree, and make its shape in the root's unit.
 
         Raises:
-        * `ValueError`: If the name is bad, the root does not go up, a
-          layer ends where its parent does, a child leaves its
-          parent's outline, or two children of one parent overlap.
+        * `ValueError`: If the name is bad, the root is not one region
+          going up, a level ends where the one under it does, a region
+          leaves the polygon it stands on, or two regions on one
+          polygon overlap.
         """
         Solid.__post_init__(self)
-        unit: str = self.root.polygon.unit
+        if len(self.root.regions) != 1:
+            raise ValueError(
+                f"{self.name}: the root level must have one region, not "
+                f"{len(self.root.regions)}"
+            )
+        base: Region = self.base()
+        unit: str = base.polygon.unit
         per: float = float(MM_PER[unit])
         if self.root.z.mm() <= 0.0:
             raise ValueError(
@@ -815,37 +865,51 @@ class SolidRoundedPolygon(Solid):
 
         # Function `shaped()`:
         def shaped(
-            layer: Layer, parent: Frame, z_start: float
+            region: Region, z: Length, parent: Frame, z_start: float
         ) -> geometry.RoundedPolygon:
-            """Return a layer and its children, absolute, in `unit`.
+            """Return a region and those on it, absolute, in `unit`.
 
             Arguments:
-            * `layer` (`Layer`): The layer.
+            * `region` (`Region`): The region.
+            * `z` (`Length`): Its level's `z`.
             * `parent` (`Frame`): Its parent's place (millimeters).
             * `z_start` (`float`): Its parent's `z` (in `unit`).
 
             Returns:
-            * (`geometry.RoundedPolygon`): The layer's shape.
+            * (`geometry.RoundedPolygon`): The region's shape.
             """
-            name: str = layer.polygon.name or self.name
-            if layer is not self.root:
+            name: str = region.polygon.name or self.name
+            if region is not base:
                 count[0] += 1
-                name = layer.polygon.name or f"{self.name}_{count[0]:03d}"
-            here: Frame = parent.then(Frame.of(layer))
-            z_end: float = float(layer.z.to(unit).value)
+                name = region.polygon.name or f"{self.name}_{count[0]:03d}"
+            here: Frame = parent.then(Frame.of(region))
+            z_end: float = float(z.to(unit).value)
             corners: list[Corner] = []
             corner: Corner
-            for corner in layer.polygon.corners:
+            for corner in region.polygon.corners:
                 x: float
                 y: float
                 x, y = here.apply((corner.x, corner.y))
                 corners.append(Corner(x / per, y / per, corner.radius / per))
             children: list[geometry.RoundedPolygon] = [
-                shaped(child, here, z_end) for child in layer.children
+                shaped(child, level.z, here, z_end)
+                for level in region.levels
+                for child in level.regions
             ]
             return in_unit(unit, name, corners, z_start, z_end, children)
 
-        object.__setattr__(self, "shape", shaped(self.root, Frame(), 0.0))
+        object.__setattr__(
+            self, "shape", shaped(base, self.root.z, Frame(), 0.0)
+        )
+
+    # Method `SolidRoundedPolygon.base()`:
+    def base(self) -> Region:
+        """Return the root level's one region.
+
+        Returns:
+        * (`Region`): The bottom region.
+        """
+        return self.root.regions[0]
 
     # Method `SolidRoundedPolygon.build()`:
     def build(self, solidcraft: "PyBind") -> list[str]:
@@ -857,7 +921,7 @@ class SolidRoundedPolygon(Solid):
         Returns:
         * (`list[str]`): The name of its one body.
         """
-        unit: str = self.root.polygon.unit
+        unit: str = self.base().polygon.unit
         return [self.shape.model(solidcraft, float(MM_PER[unit]))]
 
 

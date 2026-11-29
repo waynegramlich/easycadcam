@@ -58,8 +58,9 @@ from ..model_cache import Cacheable
 from ..shops import ASSEMBLY_SUFFIX, EXAMPLE_SHOP
 from ..solid import (
     STEP_SUFFIXES,
-    Layer,
+    Level,
     Placed,
+    Region,
     Solid,
     SolidAssembly,
     SolidRoundedPolygon,
@@ -535,69 +536,78 @@ def keep_out_zones(
         ]
         roles: dict[str, Role] = {each.name: each.role for each in shapes}
         prefix: str = f"{placed.solid.name}_"
-        layer: Layer
+        region: Region
+        top: float
         base: float
-        for layer, base in _layers(placed.solid.root, 0.0):
-            shape: str = layer.polygon.name.removeprefix(prefix)
+        for region, top, base in _regions(
+            placed.solid.base(), placed.solid.root.z.mm(), 0.0
+        ):
+            shape: str = region.polygon.name.removeprefix(prefix)
             if roles.get(shape) is Role.KEEP_OUT:
                 zones.append(
-                    _zone(f"{part.name}_{shape}", layer, base, placed)
+                    _zone(f"{part.name}_{shape}", region, (base, top), placed)
                 )
     return zones
 
 
-# Function `_layers()`:
-def _layers(layer: Layer, base: float) -> list[tuple[Layer, float]]:
-    """Return a layer and every layer on it, each with its parent's
-    `z` (mm).
+# Function `_regions()`:
+def _regions(
+    region: Region, top: float, base: float
+) -> list[tuple[Region, float, float]]:
+    """Return a region and every region on it, each with its level's
+    `z` and the `z` it starts at (mm).
 
     Arguments:
-    * `layer` (`Layer`): The layer.
-    * `base` (`float`): Its parent's `z` (0 for the root).
+    * `region` (`Region`): The region.
+    * `top` (`float`): Its level's `z`.
+    * `base` (`float`): The `z` it starts at (0 for the root).
 
     Returns:
-    * (`list[tuple[Layer, float]]`): In tree order.
+    * (`list[tuple[Region, float, float]]`): In tree order.
     """
-    found: list[tuple[Layer, float]] = [(layer, base)]
-    child: Layer
-    for child in layer.children:
-        found += _layers(child, layer.z.mm())
+    found: list[tuple[Region, float, float]] = [(region, top, base)]
+    level: Level
+    child: Region
+    for level in region.levels:
+        for child in level.regions:
+            found += _regions(child, level.z.mm(), top)
     return found
 
 
 # Function `_zone()`:
 def _zone(
-    name: str, layer: Layer, base: float, placed: Placed
+    name: str, region: Region, span: tuple[float, float], placed: Placed
 ) -> geometry.RoundedPolygon:
-    """Return one layer as a zone, placed in the assembly.
+    """Return one region as a zone, placed in the assembly.
 
     Arguments:
     * `name` (`str`): The zone's name.
-    * `layer` (`Layer`): The layer (its own frame is its part's).
-    * `base` (`float`): Its parent's `z` (mm).
+    * `region` (`Region`): The region (its own frame is its part's).
+    * `span` (`tuple[float, float]`): The `z` it starts and ends at
+      (mm).
     * `placed` (`Placed`): Its part's placement.
 
     Returns:
     * (`geometry.RoundedPolygon`): The zone, sharp or rounded as the
-      layer is, between its two heights.
+      region is, between its two heights.
     """
     turned: list[tuple[float, float, float]] = [
         placed.placement.rotation.apply((each.x, each.y, 0.0))
-        for each in layer.polygon.corners
+        for each in region.polygon.corners
     ]
     dx: float
     dy: float
     dz: float
     dx, dy, dz = placed.placement.mm()
     heights: list[float] = [
-        placed.placement.rotation.apply((0.0, 0.0, level))[2] + dz
-        for level in (base, layer.z.mm())
+        placed.placement.rotation.apply((0.0, 0.0, height))[2] + dz
+        for height in span
     ]
     return geometry.RoundedPolygon(
         name,
         [
             Corner(point[0] + dx, point[1] + dy, each.radius)
-            for point, each in zip(turned, layer.polygon.corners, strict=True)
+            for point, each in zip(turned, region.polygon.corners, strict=True)
         ],
         min(heights),
         max(heights),

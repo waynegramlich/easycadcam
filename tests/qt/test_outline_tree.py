@@ -34,7 +34,7 @@ from scraftcam.gui.values import (
     real_corners,
 )
 from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import Solid, SolidAssembly, SolidRoundedPolygon
+from scraftcam.solid import Level, Solid, SolidAssembly, SolidRoundedPolygon
 from tests import qt_app
 
 # The shipped vise block: a block, a slot, two counterbored holes and
@@ -121,18 +121,15 @@ class SolidTest(unittest.TestCase):
         solid: Solid = outline_extruded(vise_block(), "vise_block")
         assert isinstance(solid, SolidRoundedPolygon)
         self.assertAlmostEqual(solid.root.z.mm(), 38.1)
+        # The slot and the counterbores end at one height: one level.
+        levels: tuple[Level, ...] = tuple(solid.base().levels)
+        self.assertEqual(len(levels), 1)
+        self.assertAlmostEqual(levels[0].z.mm(), 25.4)
         self.assertEqual(
-            [
-                (child.polygon.name, round(child.z.mm(), 6))
-                for child in solid.root.children
-            ],
-            [
-                ("vise_block_slot", 25.4),
-                ("vise_block_bore1", 25.4),
-                ("vise_block_bore2", 25.4),
-            ],
+            [region.polygon.name for region in levels[0].regions],
+            ["vise_block_slot", "vise_block_bore1", "vise_block_bore2"],
         )
-        self.assertEqual(solid.root.children[1].children[0].z.mm(), 0.0)
+        self.assertEqual(levels[0].regions[1].levels[0].z.mm(), 0.0)
         shape: dict[str, object] = cast(
             dict[str, object], outline_cacheable(vise_block(), "vise").shape
         )

@@ -171,3 +171,17 @@ chunks, timed with `date`.
 * #902 agreed: #S8 formats (outline 7, assembly 2, attachments as
   data, converter, shipped files); #S9 attachments GUI and drawing
   symbol; #S10 motion (was #S9: #890-#892, #899, #901).
+* #S7 progress (2026-11-29): `scraftcam/path2d.py` (`Line`, `Arc`
+  by bulge, `Path2D(points, steps, closed)`, `segments()`, `of()`),
+  `solid.RoundedPolygon.path()`; `solid.Layer` replaced by
+  `Region(polygon, dx, dy, levels, angle=, center=)` and
+  `Level(z, regions)`; `SolidRoundedPolygon(name, root: Level)`
+  (one region, `base()`).  Callers converted: `kurt_vise.py`,
+  `parallel.py`, `outline_polygon.py` (format 6 siblings grouped by
+  equal z; `_region_shape()` keeps the cache keys' form),
+  `assembly_file.py` (`_regions()`, `_zone(span)`).  Tests: new
+  `tests/fast/test_path2d.py`; `test_solid`, `test_outline_polygon`
+  (stale #S5 message fixed), `test_parallel`, `test_outline_tree`
+  (the vise block's slot and bores are one level).  Checkers clean.
+  Live tests can not run: `solidcraft-cli` points at a missing
+  `../solidcraft/solidcraft-linux-x86_64.AppImage` (#904).

@@ -19,8 +19,9 @@ from fractions import Fraction
 from ..geometry import Corner
 from ..model import Angle, Length, Placement, Rotation
 from ..solid import (
-    Layer,
+    Level,
     Placed,
+    Region,
     RoundedPolygon,
     SolidAssembly,
     SolidRoundedPolygon,
@@ -92,7 +93,7 @@ def block(
     * (`SolidRoundedPolygon`): The block.
     """
     return SolidRoundedPolygon(
-        name, Layer(box(length, width), ZERO, ZERO, height)
+        name, Level(height, (Region(box(length, width)),))
     )
 
 
@@ -125,23 +126,25 @@ def jaw_plate_solid(
     floor: Length = Length.from_mm(
         plate.length.mm() - plate.counterbore_depth.mm(), "in"
     )
-    hole: Layer = Layer(
-        RoundedPolygon.circle(plate.hole_diameter), ZERO, ZERO, ZERO
+    hole: Level = Level(
+        ZERO, (Region(RoundedPolygon.circle(plate.hole_diameter)),)
     )
     middle: float = plate.width.mm() / 2.0
     half: float = plate.hole_spacing.mm() / 2.0
-    counterbores: list[Layer] = [
-        Layer(
-            RoundedPolygon.circle(plate.counterbore_diameter),
-            Length.from_mm(x, "in"),
-            plate.hole_height,
-            floor,
-            (hole,),
-        )
-        for x in (middle - half, middle + half)
-    ]
+    counterbores: Level = Level(
+        floor,
+        [
+            Region(
+                RoundedPolygon.circle(plate.counterbore_diameter),
+                Length.from_mm(x, "in"),
+                plate.hole_height,
+                (hole,),
+            )
+            for x in (middle - half, middle + half)
+        ],
+    )
     return SolidRoundedPolygon(
-        name, Layer(face, ZERO, ZERO, plate.length, counterbores)
+        name, Level(plate.length, (Region(face, levels=(counterbores,)),))
     )
 
 

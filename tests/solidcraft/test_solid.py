@@ -14,9 +14,10 @@ from scraftcam.model import Angle, Length, Placement, Rotation
 from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
 from scraftcam.solid import (
     Appearance,
-    Layer,
     Leaf,
+    Level,
     Placed,
+    Region,
     RoundedPolygon,
     Solid,
     SolidAssembly,
@@ -221,12 +222,14 @@ class TestRoundedPolygon(unittest.TestCase):
         ):
             SolidRoundedPolygon(
                 "flat",
-                Layer(
-                    RoundedPolygon(square(20.0).corners, unit="in"),
-                    inches("0"),
-                    inches("0"),
+                Level(
                     inches("1"),
-                    (Layer(small, inches("0"), inches("0"), inches("1")),),
+                    (
+                        Region(
+                            RoundedPolygon(square(20.0).corners, unit="in"),
+                            levels=(Level(inches("1"), (Region(small),)),),
+                        ),
+                    ),
                 ),
             )
 
@@ -360,13 +363,16 @@ def jaw() -> SolidRoundedPolygon:
     counterbore: RoundedPolygon = RoundedPolygon.circle(inches("13/16"))
     clearance: RoundedPolygon = RoundedPolygon.circle(inches("17/32"))
     zero: Length = inches("0")
-    hole: Layer = Layer(clearance, zero, zero, zero)
-    layers: list[Layer] = [
-        Layer(counterbore, inches(x), inches("0.937"), inches("0.47"), [hole])
-        for x in ("1.0625", "4.9375")
-    ]
+    hole: Level = Level(zero, (Region(clearance),))
+    counterbores: Level = Level(
+        inches("0.47"),
+        [
+            Region(counterbore, inches(x), inches("0.937"), (hole,))
+            for x in ("1.0625", "4.9375")
+        ],
+    )
     return SolidRoundedPolygon(
-        "jaw", Layer(plate, zero, zero, inches("1"), layers)
+        "jaw", Level(inches("1"), (Region(plate, levels=(counterbores,)),))
     )
 
 
@@ -444,20 +450,21 @@ class TestSolidRoundedPolygon(unittest.TestCase):
         self.assertAlmostEqual(distances[2], -0.47 * 25.4)
 
     def test_turned_layers(self) -> None:
-        """A layer turns about its center; its children turn along."""
+        """A region turns about its center; those on it turn along."""
         zero: Length = Length.parse("0 mm")
         small: RoundedPolygon = square(2.0)
-        child: Layer = Layer(small, Length.parse("5 mm"), zero, zero)
-        root: Layer = Layer(
+        child: Level = Level(zero, (Region(small, Length.parse("5 mm")),))
+        root: Region = Region(
             square(20.0),
             Length.parse("30 mm"),
             zero,
-            inches("1"),
             (child,),
             angle=Angle(Fraction(90)),
             center=(Length.parse("10 mm"), Length.parse("10 mm")),
         )
-        shape: SolidRoundedPolygon = SolidRoundedPolygon("turned", root)
+        shape: SolidRoundedPolygon = SolidRoundedPolygon(
+            "turned", Level(inches("1"), (root,))
+        )
         expected: tuple[tuple[float, ...], ...] = (
             (30.0, 50.0, 0.0, 20.0),
             (48.0, 50.0, 5.0, 7.0),
@@ -474,41 +481,46 @@ class TestSolidRoundedPolygon(unittest.TestCase):
     def test_bad_trees(self) -> None:
         """Bad trees are refused when made."""
         zero: Length = inches("0")
+        one: Length = inches("1")
         box: RoundedPolygon = square()
         small: RoundedPolygon = square(2.0)
         with self.assertRaises(ValueError):
-            SolidRoundedPolygon("down", Layer(box, zero, zero, inches("-1")))
+            SolidRoundedPolygon("down", Level(inches("-1"), (Region(box),)))
         with self.assertRaises(ValueError):
-            SolidRoundedPolygon(
-                "bad name", Layer(box, zero, zero, inches("1"))
-            )
-        cases: tuple[tuple[Layer, ...], ...] = (
+            SolidRoundedPolygon("bad name", Level(one, (Region(box),)))
+        with self.assertRaises(ValueError):
+            Level(one, ())
+        with self.assertRaises(ValueError):
+            SolidRoundedPolygon("two", Level(one, (Region(box), Region(box))))
+        cases: tuple[Level, ...] = (
             # Ends where its parent does.
-            (Layer(small, zero, zero, inches("1")),),
+            Level(one, (Region(small),)),
             # Outside its parent.
-            (Layer(small, Length.parse("20 mm"), zero, zero),),
-            # Two children overlapping.
-            (
-                Layer(small, Length.parse("1 mm"), zero, zero),
-                Layer(small, Length.parse("2 mm"), zero, zero),
+            Level(zero, (Region(small, Length.parse("20 mm")),)),
+            # Two regions overlapping.
+            Level(
+                zero,
+                (
+                    Region(small, Length.parse("1 mm")),
+                    Region(small, Length.parse("2 mm")),
+                ),
             ),
         )
-        children: tuple[Layer, ...]
-        for children in cases:
-            with self.assertRaises(ValueError, msg=repr(children)):
+        level: Level
+        for level in cases:
+            with self.assertRaises(ValueError, msg=repr(level)):
                 SolidRoundedPolygon(
-                    "bad", Layer(box, zero, zero, inches("1"), children)
+                    "bad", Level(one, (Region(box, levels=(level,)),))
                 )
+        mm1: Length = Length.parse("1 mm")
         SolidRoundedPolygon(
             "good",
-            Layer(
-                box,
-                zero,
-                zero,
-                inches("1"),
+            Level(
+                one,
                 (
-                    Layer(
-                        small, Length.parse("1 mm"), Length.parse("1 mm"), zero
+                    Region(
+                        box,
+                        levels=(Level(zero, (Region(small, mm1, mm1),)),),
                     ),
                 ),
             ),
@@ -517,7 +529,7 @@ class TestSolidRoundedPolygon(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_SOLIDCRAFT, "no `solidcraft-cli` on the PATH")
     def test_matches_jaw_plate(self) -> None:
-        """Layers make the same plate as `JawPlate` (`T.rps~6.6` #361)."""
+        """Levels make the same plate as `JawPlate` (`T.rps~6.6` #361)."""
         plate: JawPlate = JawPlate()
         with connect("headless") as transport:
             solidcraft: PyBind = PyBind(transport)

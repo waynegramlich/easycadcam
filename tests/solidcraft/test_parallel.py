@@ -10,7 +10,7 @@ from fractions import Fraction
 
 from scraftcam.model import Length
 from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.solid import Layer
+from scraftcam.solid import Region
 from scraftcam.solidcraft_link import SolidCraftLink
 from scraftcam.tooling.parallel import Parallel
 from tests.solidcraft.test_jaw_plate import body_facts
@@ -25,7 +25,9 @@ class TestParallel(unittest.TestCase):
     def test_layers(self) -> None:
         """Two holes by default, 3 in apart about its middle; none."""
         parallel: Parallel = Parallel()
-        holes: tuple[Layer, ...] = tuple(parallel.solid.root.children)
+        holes: tuple[Region, ...] = tuple(
+            parallel.solid.base().levels[0].regions
+        )
         self.assertEqual(
             [round(hole.dx.mm(), 9) for hole in holes], [38.1, 114.3]
         )
@@ -34,7 +36,7 @@ class TestParallel(unittest.TestCase):
         self.assertEqual(values["p__height"], "1 in")
         parallel.hole_count = 0
         parallel.settle()
-        self.assertEqual(tuple(parallel.solid.root.children), ())
+        self.assertEqual(tuple(parallel.solid.base().levels), ())
 
     def test_refused(self) -> None:
         """Holes that do not fit are refused, in the user's units."""

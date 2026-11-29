@@ -25,7 +25,7 @@ from fractions import Fraction
 from ..geometry import Corner
 from ..model import Length, SolidModel, meta
 from ..pybind.scraftpybind import PyBind, connect
-from ..solid import Layer, RoundedPolygon, SolidRoundedPolygon
+from ..solid import Level, Region, RoundedPolygon, SolidRoundedPolygon
 
 # How the parallel looks.
 PARALLEL_COLOR: str = "#8f9aa6"
@@ -37,11 +37,15 @@ ZERO: Length = Length(0, "in")
 # A stand-in solid until `update()` makes the real one.
 UNSET: SolidRoundedPolygon = SolidRoundedPolygon(
     "unset",
-    Layer(
-        RoundedPolygon((Corner(0.0, 0.0), Corner(1.0, 0.0), Corner(0.0, 1.0))),
-        ZERO,
-        ZERO,
+    Level(
         Length(1, "mm"),
+        (
+            Region(
+                RoundedPolygon(
+                    (Corner(0.0, 0.0), Corner(1.0, 0.0), Corner(0.0, 1.0))
+                )
+            ),
+        ),
     ),
 )
 
@@ -180,7 +184,7 @@ class Parallel(SolidModel):  # pylint: disable=too-many-instance-attributes
         middle: float = self.length.mm() / 2.0
         spacing: float = self.hole_spacing.mm()
         count: int = self.hole_count
-        holes: list[Layer] = []
+        holes: list[Region] = []
         if count:
             hole: RoundedPolygon = RoundedPolygon.circle(
                 self.hole_diameter, unit=self.UNIT
@@ -189,15 +193,15 @@ class Parallel(SolidModel):  # pylint: disable=too-many-instance-attributes
             for index in range(count):
                 x: float = middle + (index - (count - 1) / 2.0) * spacing
                 holes.append(
-                    Layer(
+                    Region(
                         hole,
                         Length.from_mm(x, self.UNIT),
                         Length.from_mm(self.height.mm() / 2.0, self.UNIT),
-                        ZERO,
                     )
                 )
+        levels: tuple[Level, ...] = (Level(ZERO, holes),) if holes else ()
         return SolidRoundedPolygon(
-            "parallel", Layer(side, ZERO, ZERO, self.thickness, holes)
+            "parallel", Level(self.thickness, (Region(side, levels=levels),))
         )
 
     # Method `Parallel.build()`:

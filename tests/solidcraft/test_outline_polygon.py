@@ -32,7 +32,8 @@ from scraftcam.model_cache import Cacheable, ModelCache
 from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
 from scraftcam.shops import EXAMPLE_SHOP
 from scraftcam.solid import (
-    Layer,
+    Level,
+    Region,
     RoundedPolygon,
     Solid,
     SolidAssembly,
@@ -125,7 +126,9 @@ class TestOutlinePolygon(unittest.TestCase):
         outline.polygons.append(
             Polygon("cap", Role.OTHER, list(outline.names[:3]))
         )
-        with self.assertRaisesRegex(ValueError, "several flat polygons"):
+        with self.assertRaisesRegex(
+            ValueError, "several polygons make a tree"
+        ):
             outline_polygon(outline)
         outline = flat_drill()
         outline.dimensions = []
@@ -140,9 +143,8 @@ class TestOutlinePolygon(unittest.TestCase):
     def test_build_live(self) -> None:
         """The polygon extrudes into a solid."""
         polygon: RoundedPolygon = outline_polygon(filleted_drill())
-        zero: Length = Length.parse("0 in")
         solid: SolidRoundedPolygon = SolidRoundedPolygon(
-            "drill", Layer(polygon, zero, zero, Length.parse("1/4 in"))
+            "drill", Level(Length.parse("1/4 in"), (Region(polygon),))
         )
         with connect("headless") as transport:
             self.assertEqual(solid.build(PyBind(transport)), ["drill"])
