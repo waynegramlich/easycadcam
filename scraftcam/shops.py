@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any, TypeAlias, cast
 
 from .appearance import color_problem, hatch_problem
+from .home import HOME_DIRECTORY
 from .machine import DrillCycle, Machine, ToolEntry, ToolKind
 
 # The format version that this module reads and describes.
@@ -524,6 +525,9 @@ def outline_keys(kind: str) -> dict[str, str]:
 # file, which `.gitignore` and `.hgignore` keep out, is in the shop
 # (#717).
 PACKAGE: Path = Path(__file__).resolve().parent
+
+# Where shops fetched from URLs are kept, read only (`T.g~6` #G8).
+SOURCES_DIRECTORY: Path = HOME_DIRECTORY / "sources"
 ALLOW_EDITS: str = ".allow_edits"
 
 
@@ -532,8 +536,9 @@ def is_read_only(path: Path, *, package: Path = PACKAGE) -> bool:
     """Return whether a shop's file (or directory) may not be changed.
 
     A path in the package is read only (#683), unless it is in a
-    shop there holding `ALLOW_EDITS` (#717); everything else may be
-    changed.
+    shop there holding `ALLOW_EDITS` (#717); so is a shop fetched
+    from a URL (`SOURCES_DIRECTORY`, `T.g~6` #G8); everything else
+    may be changed.
 
     Arguments:
     * `path` (`Path`): A file or directory of a shop.
@@ -544,6 +549,10 @@ def is_read_only(path: Path, *, package: Path = PACKAGE) -> bool:
     * (`bool`): True when the GUI must not change it.
     """
     where: Path = path.resolve()
+
+    # A shop fetched from a URL is a cache, never changed (#G8).
+    if where.is_relative_to(SOURCES_DIRECTORY.resolve()):
+        return True
     top: Path = package.resolve()
     if not where.is_relative_to(top):
         return False

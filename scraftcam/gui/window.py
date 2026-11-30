@@ -37,6 +37,7 @@ from ..packages import require
 from ..seen import Fresh
 from ..settings import SettingsError, read_settings
 from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
+from ..sources import SourcesError
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -745,6 +746,7 @@ class Window(QWidget):
                 for root in (
                     model.shop_root,
                     *model.other_roots,
+                    *model.source_roots,
                     model.library_root,
                     model.design_root,
                 )
@@ -856,6 +858,12 @@ class Window(QWidget):
         panel.copy_to = self.copy_item
         panel.copy_status = self.model.copy_status
         panel.update_copy = self.model.update_copy
+        panel.hide_state = self.hide_state
+        panel.set_hidden = self.model.set_hidden
+        panel.add_source = functools.partial(self.add_source, panel)
+        panel.new_tool_problem = self.model.new_tool_problem
+        panel.new_tool = self.new_tool
+        panel.update_source = functools.partial(self.update_source, panel)
         panel.close_panel = functools.partial(self.close_panel, panel)
         panel.move_panel = functools.partial(self.move_panel, panel)
         panel.clicked.connect(functools.partial(self.make_current, panel))
@@ -1178,6 +1186,59 @@ class Window(QWidget):
             if fresh
             else "Nothing new under the item clicked"
         )
+
+    def new_tool(self, outline: Path) -> None:
+        """Make a tool from a kind's outline and show it, ready to fill
+        in ([New KIND], #G9); a problem is said.
+
+        Arguments:
+        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+        """
+        try:
+            path: Path = self.model.new_tool(outline)
+        except (ValueError, OSError) as error:
+            self.model.say(str(error), problem=True)
+            return
+        self.open_path(str(path))
+
+    def add_source(self, panel: Panel) -> None:
+        """Ask for a shop to follow ([Add Source], #G8).
+
+        Arguments:
+        * `panel` (`Panel`): The panel showing one's own shop's root.
+        """
+        if panel.node is not None:
+            dialog: AddSourceDialog = AddSourceDialog(
+                self, self.model, panel.node.path.parent
+            )
+            prompt.float_in(panel, dialog)
+
+    def update_source(self, panel: Panel) -> None:
+        """Fetch a followed shop again ([Update Source], #G8).
+
+        Arguments:
+        * `panel` (`Panel`): The panel showing its root.
+        """
+        if panel.node is None:
+            return
+        try:
+            self.model.update_source(panel.node.path.parent)
+        except SourcesError as error:
+            self.model.say(str(error), problem=True)
+
+    def hide_state(self, path: Path) -> bool | None:
+        """Return whether an item is hidden, `None` when it may not be
+        (a panel's `hide_state`, #G7).
+
+        Arguments:
+        * `path` (`Path`): The item's file.
+
+        Returns:
+        * (`bool | None`): Hidden or not, or `None`.
+        """
+        if not self.model.can_hide(path):
+            return None
+        return self.model.is_hidden(path)
 
     def clear_new(self) -> None:
         """Mark everything under the anchor seen ([Clear New])."""
@@ -2036,6 +2097,77 @@ class AddShopDialog(CopyShopDialog):
                     self.units.currentText(),
                 )
         except (ValueError, OSError, SettingsError) as error:
+            self.model.say(str(error), problem=True)
+            return
+        self.accept()
+
+
+# Class `AddSourceDialog`:
+class AddSourceDialog(QDialog):
+    """Which shop to follow, and its name ([Add Source], #G8).
+
+    Attributes:
+    * `model` (`App`): What every window shows.
+    * `place` (`Path`): One's own shop that follows it.
+    * `name` (`QLineEdit`): What it is called.
+    * `url` (`QLineEdit`): A `git` repository or an archive.
+    * `follow_button` (`QPushButton`): [Follow], greyed with no URL.
+    """
+
+    def __init__(self, parent: QWidget, model: App, place: Path) -> None:
+        """Make the form; `open()` shows it.
+
+        Arguments:
+        * `parent` (`QWidget`): The window it belongs to.
+        * `model` (`App`): What every window shows.
+        * `place` (`Path`): One's own shop that follows it.
+        """
+        super().__init__(parent)
+        self.model: App = model
+        self.place: Path = place
+        self.setWindowTitle("Add Source")
+        form: QFormLayout = QFormLayout(self)
+        form.addRow(
+            QLabel(
+                "Follow a shop: its items can then be copied, and what "
+                "changes in it is flagged."
+            )
+        )
+        self.url: QLineEdit = QLineEdit()
+        self.url.setPlaceholderText(
+            "https://.../shop.git, a .zip or .tar.gz, or a path"
+        )
+        self.url.textChanged.connect(self.check)
+        form.addRow("URL:", self.url)
+        self.name: QLineEdit = QLineEdit()
+        self.name.setPlaceholderText("e.g. Shars catalog")
+        form.addRow("Name:", self.name)
+        self.follow_button: QPushButton = QPushButton("Follow")
+        self.follow_button.setDefault(True)
+        self.follow_button.clicked.connect(self.follow)
+        buttons: QDialogButtonBox = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.addButton(
+            self.follow_button, QDialogButtonBox.ButtonRole.AcceptRole
+        )
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        self.check()
+
+    def check(self) -> None:
+        """Grey [Follow] until there is a URL, saying why."""
+        empty: bool = not self.url.text().strip()
+        self.follow_button.setEnabled(not empty)
+        self.follow_button.setToolTip("First give its URL" if empty else "")
+
+    def follow(self) -> None:
+        """Fetch and follow it ([Follow]); on a problem, say so, stay."""
+        try:
+            self.model.add_source(
+                self.place, self.name.text(), self.url.text()
+            )
+        except (SourcesError, OSError) as error:
             self.model.say(str(error), problem=True)
             return
         self.accept()

@@ -31,8 +31,10 @@ from ..history import History
 from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
+    KIND_SUFFIX,
     KINDS,
     OUTLINE_SUFFIX,
+    SOURCES_DIRECTORY,
     UNITS,
     is_read_only,
     measurement_problem,
@@ -80,6 +82,7 @@ from .tree import (
     ERROR,
     EXPLANATIONS,
     FILE,
+    HIDDEN,
     OUTLINE,
     SHOP,
     Kind,
@@ -206,9 +209,10 @@ def item_text(node: Node) -> str:
     * (`str`): Its problem, its text, its docstring, or a count.
     """
     # Every kind, so that `mypy` names a new one left out (#761).
+    text: str
     match node.kind:
         case Kind.ERROR:
-            return f"{node.path}:\n{node.error}"
+            text = f"{node.path}:\n{node.error}"
         case (
             Kind.SHOP
             | Kind.FILE
@@ -218,20 +222,26 @@ def item_text(node: Node) -> str:
             | Kind.BOOK
         ):
             try:
-                return node.path.read_text(encoding="utf-8")
+                text = node.path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError) as error:
-                return f"{node.path}: can not be read: {error}"
+                text = f"{node.path}: can not be read: {error}"
+        case Kind.HIDDEN:
+            text = (
+                f"{len(node.children)} items hidden here.  Choose one, "
+                "then [Unhide] shows it in its place again."
+            )
         case Kind.DIRECTORY:
-            return EXPLANATIONS.get(
+            text = EXPLANATIONS.get(
                 shop_relative(node.path),
                 f"{node.path}\n{len(node.children)} items.",
             )
         case Kind.PACKAGE if not (node.path / "__init__.py").is_file():
-            return f"{node.path}"
+            text = f"{node.path}"
         case Kind.PACKAGE | Kind.DESIGN | Kind.PYTHON:
-            return docstring(node.path)
+            text = docstring(node.path)
         case _:
             assert_never(node.kind)
+    return text
 
 
 # Function `toggle_help()`:
@@ -339,6 +349,42 @@ def no_status(_path: Path) -> tuple[str, bool]:
 # Function `no_update()`:
 def no_update(_path: Path) -> None:
     """Do nothing: a panel's `update_copy` until the window's."""
+
+
+# Function `no_new_problem()`:
+def no_new_problem(_path: Path) -> str:
+    """Refuse: a panel's `new_tool_problem` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The outline (unused).
+
+    Returns:
+    * (`str`): Why.
+    """
+    return "Not ready."
+
+
+# Function `no_new_tool()`:
+def no_new_tool(_path: Path) -> None:
+    """Do nothing: a panel's `new_tool` until the window's."""
+
+
+# Function `no_hide_state()`:
+def no_hide_state(_path: Path) -> bool | None:
+    """Say nothing: a panel's `hide_state` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The item (unused).
+
+    Returns:
+    * (`bool | None`): `None`: it may not be hidden.
+    """
+    return None
+
+
+# Function `no_set_hidden()`:
+def no_set_hidden(_path: Path, _hidden: bool) -> None:
+    """Do nothing: a panel's `set_hidden` until the window's."""
 
 
 # Function `no_targets()`:
@@ -575,6 +621,25 @@ class Panel(QFrame):
       line and whether [Update] may be pressed (set by the window).
     * `update_copy` (`Callable[[Path], None]`): What [Update] calls
       (set by the window).
+    * `hide_button` (`QPushButton`): [Hide], or [Unhide] for a hidden
+      item, on an item of a shop one copies from (#G7).
+    * `source_button` (`QPushButton`): [Add Source] on one's own
+      shop's root, [Update Source] on a followed shop's (#G8).
+    * `add_source` (`Callable[[], None]`): What [Add Source] calls
+      (set by the window).
+    * `new_button` (`QPushButton`): [New KIND] on a kind's outline
+      (#G9), greyed with why in a read only shop.
+    * `new_tool_problem` (`Callable[[Path], str]`): Why [New] may not
+      make a tool from an outline, "" when it may (set by the
+      window).
+    * `new_tool` (`Callable[[Path], None]`): What [New] calls (set by
+      the window).
+    * `update_source` (`Callable[[], None]`): What [Update Source]
+      calls (set by the window).
+    * `hide_state` (`Callable[[Path], bool | None]`): Whether an item
+      is hidden, `None` when it may not be (set by the window).
+    * `set_hidden` (`Callable[[Path, bool], None]`): Hides an item or
+      shows it again (set by the window).
     * `close_button` (`QPushButton`): [Close] (#181), at the right end
       of the title line (#156), hidden on a window's last panel.
     * `close_panel` (`Callable[[], None]`): What [Close] calls
@@ -655,6 +720,12 @@ class Panel(QFrame):
         self.remove_shop: Callable[[], None] = no_edit
         self.copy_status: Callable[[Path], tuple[str, bool]] = no_status
         self.update_copy: Callable[[Path], None] = no_update
+        self.hide_state: Callable[[Path], bool | None] = no_hide_state
+        self.add_source: Callable[[], None] = no_edit
+        self.new_tool_problem: Callable[[Path], str] = no_new_problem
+        self.new_tool: Callable[[Path], None] = no_new_tool
+        self.update_source: Callable[[], None] = no_edit
+        self.set_hidden: Callable[[Path, bool], None] = no_set_hidden
         self.copy_targets: Callable[[Path], list[tuple[Path, str]]] = (
             no_targets
         )
@@ -687,6 +758,8 @@ class Panel(QFrame):
         self.edit_button: QPushButton = QPushButton(EDIT)
         self.pages_button: QPushButton = QPushButton(OPEN_PAGES)
         self.remove_button: QPushButton = QPushButton("Remove from Tree")
+        self.hide_button: QPushButton = QPushButton("Hide")
+        self.source_button: QPushButton = QPushButton("Add Source")
         self.copy_button: QPushButton = QPushButton("Copy to ▸")
         self.copy_menu: QMenu = QMenu(self.copy_button)
         self.edit_row: QWidget = self._make_edit_row()
@@ -695,6 +768,14 @@ class Panel(QFrame):
         self.update_button: QPushButton = QPushButton("Update")
         self.origin_row: QWidget = self._make_origin_row()
         layout.addWidget(self.origin_row)
+        self.new_button: QPushButton = QPushButton("New")
+        self.new_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.new_button.clicked.connect(self._press_new)
+        self.new_button.hide()
+        new_line: QHBoxLayout = QHBoxLayout()
+        new_line.addWidget(self.new_button)
+        new_line.addStretch(1)
+        layout.addLayout(new_line)
         layout.addWidget(self.missing)
         layout.addWidget(self.copied)
 
@@ -888,6 +969,14 @@ class Panel(QFrame):
         )
         self.remove_button.clicked.connect(self._press_remove)
         self.remove_button.hide()
+        self.hide_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hide_button.clicked.connect(self._press_hide)
+        narrow(self.hide_button, "Unhide")
+        self.hide_button.hide()
+        self.source_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.source_button.clicked.connect(self._press_source)
+        narrow(self.source_button, "Update Source")
+        self.source_button.hide()
         self.copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.copy_button.setToolTip(
             "Copy this item, with what it needs, into another shop (#G3)"
@@ -899,6 +988,8 @@ class Panel(QFrame):
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
         line.addWidget(self.remove_button)
+        line.addWidget(self.hide_button)
+        line.addWidget(self.source_button)
         line.addWidget(self.copy_button)
         line.addStretch(1)
         row.hide()
@@ -939,6 +1030,89 @@ class Panel(QFrame):
             else "Nothing newer to take"
         )
 
+    def show_hide_button(self) -> None:
+        """Show [Hide], or [Unhide] for a hidden item, on an item of a
+        shop one copies from (#G7)."""
+        state: bool | None = (
+            None
+            if self.node is None or self.node.kind == HIDDEN
+            else self.hide_state(self.node.path)
+        )
+        self.hide_button.setVisible(state is not None)
+        self.hide_button.setText("Unhide" if state else "Hide")
+        self.hide_button.setToolTip(
+            "Show it in its place again"
+            if state
+            else "Put it with the hidden items at the end of its directory"
+        )
+
+    def show_new_button(self) -> None:
+        """Show [New KIND] on a kind's outline (#G9): greyed, saying
+        why, in a read only shop; hidden for an outline that declares
+        no kind (an assembly's part)."""
+        outline: Path | None = (
+            self.node.path
+            if self.node is not None and self.node.kind == OUTLINE
+            else None
+        )
+        kind: str = (
+            ""
+            if outline is None
+            else outline.name.removesuffix(OUTLINE_SUFFIX)
+        )
+        declared: bool = (
+            outline is not None
+            and (outline.parent / f"{kind}{KIND_SUFFIX}").is_file()
+        )
+        self.new_button.setVisible(declared)
+        if outline is not None and declared:
+            problem: str = self.new_tool_problem(outline)
+            self.new_button.setText(f"New {kind.replace('_', ' ')}")
+            narrow(self.new_button)
+            self.new_button.setEnabled(not problem)
+            self.new_button.setToolTip(
+                problem or "Make one from this outline's defaults"
+            )
+
+    def _press_new(self) -> None:
+        """Make a tool from the outline shown ([New KIND])."""
+        if self.node is not None:
+            self.new_tool(self.node.path)
+
+    def show_source_button(self) -> None:
+        """Show [Add Source] on one's own shop's root, [Update Source]
+        on a followed shop's (#G8)."""
+        shop: bool = self.node is not None and self.node.kind == SHOP
+        followed: bool = (
+            shop
+            and self.node is not None
+            and self.node.path.resolve().is_relative_to(
+                SOURCES_DIRECTORY.resolve()
+            )
+        )
+        locked: bool = self.node is not None and is_read_only(self.node.path)
+        self.source_button.setVisible(shop and (followed or not locked))
+        self.source_button.setText(
+            "Update Source" if followed else "Add Source"
+        )
+        self.source_button.setToolTip(
+            "Fetch it again: what changed is flagged New or Changed"
+            if followed
+            else "Follow a shop from a URL: a git repository or archive"
+        )
+
+    def _press_source(self) -> None:
+        """Follow a shop, or fetch a followed one again."""
+        if self.source_button.text() == "Update Source":
+            self.update_source()
+        else:
+            self.add_source()
+
+    def _press_hide(self) -> None:
+        """Hide the item, or show it again ([Hide], [Unhide])."""
+        if self.node is not None:
+            self.set_hidden(self.node.path, self.hide_button.text() == "Hide")
+
     def _press_update(self) -> None:
         """Take the newer copy ([Update])."""
         if self.node is not None:
@@ -972,6 +1146,9 @@ class Panel(QFrame):
         )
         self.pages_button.setVisible(self.item.get("kind") == "catalog")
         self.show_origin()
+        self.show_hide_button()
+        self.show_source_button()
+        self.show_new_button()
         self.copy_button.setVisible(
             self.node is not None
             and self.node.kind == FILE

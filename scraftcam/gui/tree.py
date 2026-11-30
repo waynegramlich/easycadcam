@@ -25,6 +25,7 @@ import ast
 import sys
 import textwrap
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -79,6 +80,8 @@ class Kind(StrEnum):
       viewer (`T.d~8` #S8, #934).
     * `BOOK`: A book: its `CONTENTS.md`, its chapters under it
       (`T.d~8` #S9, #954).
+    * `HIDDEN`: The items hidden in a directory of a shop one copies
+      from, gathered at its end (#G7, `T.d~8` #a30).
     """
 
     SHOP = "shop"
@@ -92,6 +95,7 @@ class Kind(StrEnum):
     ASSEMBLY = "assembly"
     DOCUMENT = "document"
     BOOK = "book"
+    HIDDEN = "hidden"
 
 
 # The kinds by their old names, as most code tests them.
@@ -106,6 +110,7 @@ OUTLINE: Final = Kind.OUTLINE
 ASSEMBLY: Final = Kind.ASSEMBLY
 DOCUMENT: Final = Kind.DOCUMENT
 BOOK: Final = Kind.BOOK
+HIDDEN: Final = Kind.HIDDEN
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -179,8 +184,11 @@ class Node:  # pylint: disable=too-many-instance-attributes
         """Return how many items under this one are New or Changed.
 
         Returns:
-        * (`int`): The count, this one left out.
+        * (`int`): The count, this one left out; none under the
+          hidden items (#G7).
         """
+        if self.kind == HIDDEN:
+            return 0
         return sum(
             (child.fresh != Fresh.SEEN) + child.fresh_count()
             for child in self.children
@@ -658,6 +666,34 @@ def edit_path(node: Node) -> Path | None:
     return None
 
 
+# Function `gather_hidden()`:
+def gather_hidden(node: Node, hidden: Callable[[Path], bool]) -> None:
+    """Move each directory's hidden items into one closed "N hidden"
+    item at its end (#G7, `T.d~8` #a30), all the way down.
+
+    Arguments:
+    * `node` (`Node`): The item to start at (a shop's root).
+    * `hidden` (`Callable[[Path], bool]`): Whether an item is hidden.
+    """
+    kept: list[Node] = []
+    gone: list[Node] = []
+    for child in node.children:
+        gather_hidden(child, hidden)
+        if child.kind != DIRECTORY and hidden(child.path):
+            gone.append(child)
+        else:
+            kept.append(child)
+    if gone:
+        group: Node = Node(
+            f"{len(gone)} hidden", HIDDEN, node.path / "(hidden)"
+        )
+        group.shown = group.name
+        group.about = "Hidden here: [Unhide] in an item's panel shows it."
+        group.children = gone
+        kept.append(group)
+    node.children = kept
+
+
 # Function `shop_tree()`:
 def shop_tree(
     shop: Path,
@@ -688,7 +724,8 @@ def shop_tree(
     if not root.error:
         locked: str = (
             ", read only"
-            if shop_role == ShopRole.LIBRARY and is_read_only(shop)
+            if shop_role in (ShopRole.LIBRARY, ShopRole.SOURCE)
+            and is_read_only(shop)
             else ""
         )
         root.shown = f"{root.name} ({shop_role.value}{locked})"
@@ -709,10 +746,12 @@ class ShopRole(StrEnum):
     * `LIBRARY`: The shipped example shop, read only, whose items
       are copied (#G3); "read only" is added, unless `.allow_edits`
       lets a developer edit it.
+    * `SOURCE`: A shop followed from a URL (#G8), read only.
     """
 
     HOME = "my shop"
     LIBRARY = "library"
+    SOURCE = "source"
 
 
 # Function `shop_children()`:

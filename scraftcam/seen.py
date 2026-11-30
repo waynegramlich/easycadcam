@@ -1,4 +1,5 @@
-"""What has been seen of a followed shop, for New and Changed (#G6).
+"""What has been seen of a followed shop, for New and Changed (#G6),
+and what is hidden in it (#G7).
 
 A shop one only copies from (the library today; shops fetched from
 URLs later, #G8) flags each item that arrived since one last looked
@@ -10,6 +11,9 @@ in `~/.scraftcam/seen/HASH16.toml` (`T.d~8` #a06): losing it only
 makes a fresh baseline.  The first sight of a shop is that baseline,
 nothing New (#999).  Comparing hashes needs no copy of the old
 version, so no release manifest is needed (#a07's purpose met).
+
+Items hidden in a followed shop are kept in the same file (`T.d~8`
+#a31: per computer until `sources.toml`, #G8, can share them).
 """
 
 import hashlib
@@ -84,6 +88,7 @@ class Seen:
       its path relative to the shop.
     * `baseline` (`bool`): True when nothing was kept yet: the first
       sight, after which nothing is New.
+    * `hidden` (`set[str]`): The items hidden, by path (#G7).
 
     Constructor:
     * `Seen(shop, file)`
@@ -96,6 +101,7 @@ class Seen:
     # Remaining attributes (alphabetized):
     baseline: bool = field(init=False, default=True)
     hashes: dict[str, str] = field(init=False, default_factory=dict)
+    hidden: set[str] = field(init=False, default_factory=set)
 
     def __post_init__(self) -> None:
         """Read what was kept, if anything."""
@@ -107,6 +113,9 @@ class Seen:
             )
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
             return
+        hidden: object = data.get("hidden", [])
+        if isinstance(hidden, list):
+            self.hidden = {str(entry) for entry in hidden}
         files: object = data.get("files", {})
         if isinstance(files, dict):
             self.hashes = {
@@ -159,6 +168,33 @@ class Seen:
             self.save()
         return changed
 
+    def is_hidden(self, path: Path) -> bool:
+        """Return whether an item is hidden (#G7).
+
+        Arguments:
+        * `path` (`Path`): The item's file, in the shop.
+
+        Returns:
+        * (`bool`): True when hidden; never for a file outside the
+          shop (the Guide's pages under its root).
+        """
+        if not path.resolve().is_relative_to(self.shop.resolve()):
+            return False
+        return self.key(path) in self.hidden
+
+    def set_hidden(self, path: Path, hidden: bool) -> None:
+        """Hide an item, or show it again; kept at once.
+
+        Arguments:
+        * `path` (`Path`): The item's file, in the shop.
+        * `hidden` (`bool`): True to hide it.
+        """
+        if hidden:
+            self.hidden.add(self.key(path))
+        else:
+            self.hidden.discard(self.key(path))
+        self.save()
+
     def text(self) -> str:
         """Return the file's text.
 
@@ -169,6 +205,9 @@ class Seen:
             "# What was seen of a shop (written by scraftcam; deleting it",
             "# only makes a fresh start).",
             f"shop = {json.dumps(str(self.shop.resolve()))}",
+            "hidden = ["
+            + ", ".join(json.dumps(key) for key in sorted(self.hidden))
+            + "]",
             "",
             "[files]",
         ]

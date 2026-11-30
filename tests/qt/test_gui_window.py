@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -522,6 +523,132 @@ class NextNewTest(unittest.TestCase):
             root = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
             assert root is not None
             self.assertIn(f"({fresh - 1} new)", root.text(0))
+
+
+class HideTest(unittest.TestCase):
+    """[Hide] and [Unhide] on a library item (#G7)."""
+
+    def test_hide_and_unhide(self) -> None:
+        """A hidden drill goes into "1 hidden" at the end of its
+        directory; [Unhide] brings it back; [Undo] hides it again."""
+        with tempfile.TemporaryDirectory() as temporary:
+            model: App = App(EXAMPLE_SHOP_FILE, None)
+            model.seen_directory = Path(temporary) / "seen"
+            model.reload_tree()
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            drill: Path = next(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            item = window.tree.item_at_path(drill)
+            assert item is not None
+            window.select_item(item)
+            panel: Panel = window.panels[0]
+            self.assertEqual(panel.hide_button.text(), "Hide")
+            panel.hide_button.click()
+
+            # Under "1 hidden", the last item of its directory.
+            hidden = window.tree.item_at_path(drill.parent / "(hidden)")
+            assert hidden is not None
+            self.assertEqual(hidden.text(0), "1 hidden")
+            parent = hidden.parent()
+            assert parent is not None
+            self.assertIs(parent.child(parent.childCount() - 1), hidden)
+            item = window.tree.item_at_path(drill)
+            assert item is not None
+            window.select_item(item)
+            self.assertEqual(panel.hide_button.text(), "Unhide")
+            panel.hide_button.click()
+            self.assertIsNone(
+                window.tree.item_at_path(drill.parent / "(hidden)")
+            )
+            model.history.undo()
+            model.reload_tree()
+            self.assertTrue(model.is_hidden(drill))
+
+
+class SourceButtonTest(unittest.TestCase):
+    """[Add Source] and [Update Source] on shop roots (#G8)."""
+
+    def test_source_buttons(self) -> None:
+        """One's own shop offers [Add Source]; a followed one, fetched
+        from a .zip, [Update Source]."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            cache: Path = top / "cache"
+            made: Path = top / "made" / "theirs"
+            made.mkdir(parents=True)
+            (made / "shop.toml").write_text('name = "Theirs"\n')
+            archive: Path = top / "theirs.zip"
+            with zipfile.ZipFile(archive, "w") as packed:
+                packed.write(made / "shop.toml", "theirs/shop.toml")
+            garage: Path = top / "garage"
+            garage.mkdir()
+            (garage / "shop.toml").write_text('name = "Garage"\n')
+            with (
+                mock.patch("scraftcam.shops.SOURCES_DIRECTORY", cache),
+                mock.patch("scraftcam.gui.views.SOURCES_DIRECTORY", cache),
+            ):
+                model: App = App(garage / "shop.toml", None)
+                model.sources_directory = cache
+                window: Window = Window(model)
+                self.addCleanup(window.close)
+                panel: Panel = window.panels[0]
+                item = window.tree.item_at_path(garage / "shop.toml")
+                assert item is not None
+                window.select_item(item)
+                self.assertEqual(panel.source_button.text(), "Add Source")
+                self.assertFalse(panel.source_button.isHidden())
+                model.add_source(garage, "Theirs", str(archive))
+                followed: Path = model.source_roots[0].path
+                item = window.tree.item_at_path(followed)
+                assert item is not None
+                window.select_item(item)
+                self.assertEqual(panel.source_button.text(), "Update Source")
+
+
+class NewToolTest(unittest.TestCase):
+    """[New KIND] on a kind's outline (#G9)."""
+
+    def test_new_drill(self) -> None:
+        """A drill made from the outline's defaults, shown at once;
+        greyed in a read only shop; [Undo] takes it away."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            drill: Path = next(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            model.copy_item(drill, place)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            outline: Path = place / "tools" / "drills" / "drill.outline.toml"
+            item = window.tree.item_at_path(outline)
+            assert item is not None
+            window.select_item(item)
+            panel: Panel = window.panels[0]
+            self.assertEqual(panel.new_button.text(), "New drill")
+            self.assertTrue(panel.new_button.isEnabled())
+            panel.new_button.click()
+
+            # Made, with the defaults and a free id, and shown.
+            made: Path = place / "tools" / "drills" / "new_drill.toml"
+            text: str = made.read_text()
+            self.assertIn('name = "New drill"', text)
+            self.assertIn('D = "1/4 in"', text)
+            shown = window.panels[0].node
+            assert shown is not None
+            self.assertEqual(shown.path, made)
+            model.history.undo()
+            self.assertFalse(made.exists())
+
+            # In a read only shop: greyed, saying why.
+            with mock.patch(
+                "scraftcam.gui.app.is_read_only", return_value=True
+            ):
+                self.assertIn("read only", model.new_tool_problem(outline))
 
 
 class NewShopTest(unittest.TestCase):

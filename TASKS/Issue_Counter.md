@@ -1,7 +1,7 @@
 # Issue Counter
 
 Sticky issue numbers are shared by every task; the next new one is
-#a30.
+#a33.
 
 After #999 comes #a01 (the user, 2026-11-30): a lower-case letter
 then two digits, #a01-#a99, then #b01, and so on.  A part of an

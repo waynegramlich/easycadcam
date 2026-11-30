@@ -35,6 +35,12 @@ class SeenTest(unittest.TestCase):
             self.assertTrue(again.look([new, old]))
             self.assertEqual(again.fresh(new), Fresh.SEEN)
 
+            # Hidden, kept, and shown again (#G7).
+            again.set_hidden(new, True)
+            self.assertTrue(Seen(shop, file).is_hidden(new))
+            again.set_hidden(new, False)
+            self.assertFalse(Seen(shop, file).is_hidden(new))
+
 
 if __name__ == "__main__":
     unittest.main()

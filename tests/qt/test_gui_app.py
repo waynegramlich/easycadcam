@@ -1,6 +1,7 @@
 """Tests of `scraftcam.gui.app`."""
 
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +16,24 @@ from scraftcam.settings import (
     start_shop,
     write_settings,
 )
+
+
+def git(where: Path, *arguments: str) -> None:
+    """Run `git` in a directory, quietly, as a scratch author."""
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(where),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            *arguments,
+        ],
+        check=True,
+        capture_output=True,
+    )
 
 
 class FindShopTest(unittest.TestCase):
@@ -139,6 +158,51 @@ class AppTest(unittest.TestCase):
             # Edited here: kept, and said so.
             copy.write_text("x = 9\n")
             self.assertIn("Changed here and in", model.copy_status(copy)[0])
+
+    def test_follow_a_source(self) -> None:
+        """A shop followed from a local git repository: a read only
+        root, its items copyable; [Update Source] flags a change;
+        [Undo] stops following it (#G8)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            cache: Path = top / "cache"
+            origin: Path = top / "origin"
+            (origin / "tools").mkdir(parents=True)
+            (origin / "shop.toml").write_text('name = "Theirs"\n')
+            tool: Path = origin / "tools" / "a.toml"
+            tool.write_text("x = 1\n")
+            for arguments in (
+                ["init", "--quiet"],
+                ["add", "-A"],
+                ["commit", "--quiet", "-m", "one"],
+            ):
+                git(origin, *arguments)
+            garage: Path = top / "garage"
+            garage.mkdir()
+            (garage / "shop.toml").write_text('name = "Garage"\n')
+            with (
+                mock.patch("scraftcam.shops.SOURCES_DIRECTORY", cache),
+                mock.patch("scraftcam.gui.views.SOURCES_DIRECTORY", cache),
+            ):
+                model: app.App = app.App(garage / "shop.toml", None)
+                model.sources_directory = cache
+                model.add_source(garage, "Theirs", str(origin))
+                self.assertEqual(len(model.source_roots), 1)
+                root: tree.Node = model.source_roots[0]
+                self.assertEqual(root.label(), "Theirs (source, read only)")
+                theirs: Path = root.path.parent / "tools" / "a.toml"
+                self.assertIn((garage, ""), model.copy_targets(theirs))
+
+                # A new commit there: Changed after [Update Source].
+                tool.write_text("x = 2\n")
+                git(origin, "commit", "--quiet", "-am", "two")
+                model.update_source(root.path.parent)
+                self.assertIn("(1 new)", model.source_roots[0].label())
+
+                # [Undo]: no longer followed.
+                model.history.undo()
+                model.reload_tree()
+                self.assertEqual(model.source_roots, [])
 
     def test_shops_as_roots(self) -> None:
         """Every shop the settings list is a root; [Remove from Tree]

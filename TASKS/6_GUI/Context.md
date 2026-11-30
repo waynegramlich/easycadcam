@@ -261,3 +261,46 @@ Suspended while its children work; its own items resume after
   New] under the Undo line; `anchor` (the item last clicked) is
   the scope (#998), kept while walking; buttons greyed with why;
   `TreeView.relabel()`.
+
+## #G7 Hiding (2026-11-30 10:45-10:48; #a30-#a32 agreed)
+
+* Hidden items of the library are kept with "seen"
+  (`Seen.hidden`, `is_hidden()`, `set_hidden()`; per computer
+  until `sources.toml`, #G8).  `Kind.HIDDEN`; `tree.gather_hidden()`
+  moves each directory's hidden items into a closed "N hidden"
+  item at its end (path `DIR/(hidden)`; not counted as New).
+  `App.can_hide()` (library files only), `is_hidden()`,
+  `set_hidden()` (recorded).  Panel: [Hide] / [Unhide] in the edit
+  row (`hide_button`, `Window.hide_state()`).  `item_text()` has
+  one return.  Tests pass, checkers clean.
+
+## #G8 Sources From URLs (2026-11-30 10:53-10:57)
+
+* `scraftcam/sources.py`: `Source`, `read_sources()`,
+  `sources_text()` (a shop's `sources.toml`, `[[sources]]` name,
+  url), `cache_of()`, `fetch()` (`git clone --depth 1`, then `pull
+  --ff-only`; or a `.zip`/`.tar.gz` by URL or path, unpacked afresh,
+  a member leaving it refused), `shop_in()` (top or one down).
+  `shops.SOURCES_DIRECTORY` (`~/.scraftcam/sources/`) is read only
+  in `is_read_only()`.
+* `ShopRole.SOURCE`; `App.source_roots`, `source_urls`,
+  `sources_directory`, `own_places()`, `followed()` (every own
+  shop's sources, once), `add_source()` (fetched, then written to
+  `sources.toml`, recorded), `update_source()`; sources flagged New
+  and Changed, hideable, copyable from.  Panel: [Add Source] on an
+  own shop's root (`AddSourceDialog`: URL, Name, [Follow]),
+  [Update Source] on a followed one's.  Tests patch
+  `SOURCES_DIRECTORY` in `shops` and `gui.views`.
+* Not done: hidden marks still per computer (#a31 said they move
+  into `sources.toml`); a source is fetched only by [Add Source] or
+  [Update Source], not at start.
+
+## #G9 [New] on a Template (2026-11-30 11:02-11:04)
+
+* `App.new_tool_problem()` (read only shop, or no `KIND.kind.toml`),
+  `new_tool()` ("New KIND", then "New KIND 2"...; the outline's
+  keyed letters' defaults, `outline_defaults()`; header and
+  `next_unique_id()`; recorded).  Panel: [New KIND] on a kind's
+  outline (`new_button`, hidden for an outline declaring no kind,
+  greyed with why when read only); the window shows the new tool.
+* The G plan (#G1-#G9) is built; leftovers are listed under each.

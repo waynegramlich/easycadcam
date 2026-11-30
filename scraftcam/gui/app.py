@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
-from .. import copying
+from .. import copying, sources
 from ..history import History
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -46,12 +46,22 @@ from ..shops import (
     CATALOG_PAGES,
     EXAMPLE_SHOP,
     FORMAT_VERSION,
+    KIND_SUFFIX,
+    OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
     SHOP_FILE,
+    SOURCES_DIRECTORY,
     is_read_only,
     shop_of,
 )
-from .tree import DESIGN_LIMIT, Node, ShopRole, design_tree, shop_tree
+from .tree import (
+    DESIGN_LIMIT,
+    Node,
+    ShopRole,
+    design_tree,
+    gather_hidden,
+    shop_tree,
+)
 
 # Why a shop in the package is not changed (#683, #717).
 READ_ONLY: str = (
@@ -391,6 +401,64 @@ def file_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + ".toml"
 
 
+# Function `outline_defaults()`:
+def outline_defaults(outline: Path) -> dict[str, object]:
+    """Return a kind's outline's defaults for the letters a tool keeps
+    (those with a `key`), by letter.
+
+    Arguments:
+    * `outline` (`Path`): The kind's `KIND.outline.toml`.
+
+    Returns:
+    * (`dict[str, object]`): Each kept letter's default.
+
+    Raises:
+    * `ValueError`: When the outline can not be read.
+    """
+    try:
+        drawing: dict[str, object] = tomllib.loads(
+            outline.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        raise ValueError(f"{outline}: {error}") from error
+    letters: object = drawing.get("letters", {})
+    values: dict[str, object] = {}
+    if isinstance(letters, dict):
+        for letter, entry in letters.items():
+            if (
+                isinstance(entry, dict)
+                and "key" in entry
+                and isinstance(entry.get("default"), str)
+            ):
+                values[str(letter)] = entry["default"]
+    return values
+
+
+# Function `next_unique_id()`:
+def next_unique_id(shop: Path) -> int:
+    """Return a `unique_id` no tool in a shop has yet: one more than
+    the largest.
+
+    Arguments:
+    * `shop` (`Path`): The shop's directory.
+
+    Returns:
+    * (`int`): The number.
+    """
+    largest: int = 0
+    for path in (shop / "tools").rglob("*.toml"):
+        try:
+            data: dict[str, object] = tomllib.loads(
+                path.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        number: object = data.get("unique_id")
+        if isinstance(number, int):
+            largest = max(largest, number)
+    return largest + 1
+
+
 # Function `new_machine_text()`:
 def new_machine_text(name: str, kind: str, template: dict[str, object]) -> str:
     """Write a new machine's file, with its own copy of a controller.
@@ -475,6 +543,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       shop is not the library itself (`T.d~8` #S11a).
     * `other_roots` (`list[Node]`): The other shops listed in the
       settings, each its own root, in order (`T.g~6` #G2).
+    * `source_roots` (`list[Node]`): The shops followed from URLs,
+      each its own read only root (#G8).
+    * `source_urls` (`dict[Path, str]`): Each followed shop's URL, by
+      its directory in the cache.
+    * `sources_directory` (`Path`): Where followed shops are fetched
+      (tests give their own).
     * `seen` (`dict[Path, Seen]`): What was seen of each shop one
       copies from, by its directory (#G6).
     * `seen_directory` (`Path | None`): Where that is kept
@@ -511,6 +585,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     library_root: Node | None = field(init=False, default=None)
     other_roots: list[Node] = field(init=False, default_factory=list)
     seen: dict[Path, Seen] = field(init=False, default_factory=dict)
+    source_roots: list[Node] = field(init=False, default_factory=list)
+    source_urls: dict[Path, str] = field(init=False, default_factory=dict)
+    sources_directory: Path = field(init=False, default=SOURCES_DIRECTORY)
     seen_directory: Path | None = field(init=False, default=None)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
@@ -686,6 +763,23 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                     LIBRARY, ShopRole.LIBRARY, guide=False
                 )
 
+        # The shops followed from URLs, already fetched (#G8).
+        self.source_roots = []
+        self.source_urls = {}
+        for source in self.followed():
+            cache: Path | None = sources.shop_in(
+                sources.cache_of(source.url, self.sources_directory)
+            )
+            if cache is None or cache.resolve() in self.source_urls:
+                continue
+            root: Node = shop_tree(
+                cache / SHOP_FILE, ShopRole.SOURCE, guide=False
+            )
+            root.shown = f"{source.name} (source, read only)"
+            self.flag_fresh(root)
+            self.source_roots.append(root)
+            self.source_urls[cache.resolve()] = source.url
+
         # The library's New and Changed items (#G6).
         if self.library_root is not None:
             self.flag_fresh(self.library_root)
@@ -736,6 +830,85 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             if (place / SHOP_FILE).is_file() and place.resolve() != library
         ]
 
+    def own_places(self) -> list[Path]:
+        """Return the directories of the shops of one's own in the tree.
+
+        Returns:
+        * (`list[Path]`): The first shop's, then the others'.
+        """
+        roots: list[Node | None] = [self.shop_root, *self.other_roots]
+        return [
+            root.path.parent
+            for root in roots
+            if root is not None and not is_read_only(root.path)
+        ]
+
+    def followed(self) -> list[sources.Source]:
+        """Return the sources one's own shops follow, each once.
+
+        Returns:
+        * (`list[sources.Source]`): In the shops' order; a
+          `sources.toml` that does not read is said, and skipped.
+        """
+        found: list[sources.Source] = []
+        for place in self.own_places():
+            try:
+                listed: list[sources.Source] = sources.read_sources(place)
+            except sources.SourcesError as error:
+                self.messages.append(Message(str(error), True))
+                continue
+            found.extend(
+                source
+                for source in listed
+                if source.url not in {kept.url for kept in found}
+            )
+        return found
+
+    def add_source(self, place: Path, name: str, url: str) -> None:
+        """Follow a shop from a URL ([Add Source], #G8): fetched now,
+        then named in the shop's `sources.toml` ([Undo] takes it
+        out; the fetched copy stays in the cache).
+
+        Arguments:
+        * `place` (`Path`): One's own shop that follows it.
+        * `name` (`str`): What it is called.
+        * `url` (`str`): A `git` repository or an archive.
+
+        Raises:
+        * `SourcesError`: When it can not be fetched, or the list read.
+        """
+        name = name.strip() or Path(url.rstrip("/")).stem
+        url = url.strip()
+        sources.fetch(url, self.sources_directory)
+        listed: list[sources.Source] = sources.read_sources(place)
+        if url not in {source.url for source in listed}:
+            file: Path = place / sources.SOURCES_FILE
+            with self.history.action(f"followed {name}") as action:
+                action.touch(file)
+                file.write_text(
+                    sources.sources_text([*listed, sources.Source(name, url)]),
+                    encoding="utf-8",
+                )
+        self.reload_tree()
+        self.say(f"Following {name}.")
+
+    def update_source(self, place: Path) -> None:
+        """Fetch a followed shop again ([Update Source], #G8); what
+        changed is then flagged New or Changed.
+
+        Arguments:
+        * `place` (`Path`): Its directory in the cache.
+
+        Raises:
+        * `SourcesError`: When it can not be fetched.
+        """
+        url: str | None = self.source_urls.get(place.resolve())
+        if url is None:
+            return
+        sources.fetch(url, self.sources_directory)
+        self.reload_tree()
+        self.say(f"Updated {place.name} from {url}.")
+
     def seen_of(self, place: Path) -> Seen:
         """Return what was seen of a shop, read again when kept in a
         file (an [Undo] may have changed it).
@@ -782,6 +955,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         for node in nodes:
             node.fresh = seen.fresh(node.path)
 
+        # Its hidden items gathered at the end of each directory (#G7).
+        gather_hidden(root, seen.is_hidden)
+
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).
 
@@ -796,6 +972,55 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.seen_of(shop_of(node.path)).look([node.path])
         node.fresh = Fresh.SEEN
         return True
+
+    def can_hide(self, path: Path) -> bool:
+        """Return whether an item may be hidden: one in the library,
+        a shop one copies from (#G7, `T.d~8` #a32).
+
+        Arguments:
+        * `path` (`Path`): The item's file.
+
+        Returns:
+        * (`bool`): True for a file in the library.
+        """
+        where: Path = path.resolve()
+        return path.is_file() and (
+            where.is_relative_to(LIBRARY.parent.resolve())
+            or where.is_relative_to(self.sources_directory.resolve())
+        )
+
+    def is_hidden(self, path: Path) -> bool:
+        """Return whether an item is hidden.
+
+        Arguments:
+        * `path` (`Path`): The item's file.
+
+        Returns:
+        * (`bool`): True when hidden.
+        """
+        return self.can_hide(path) and self.seen_of(LIBRARY.parent).is_hidden(
+            path
+        )
+
+    def set_hidden(self, path: Path, hidden: bool) -> None:
+        """Hide an item ([Hide]) or show it again ([Unhide]), #G7;
+        [Undo] reverses either.
+
+        Arguments:
+        * `path` (`Path`): The item's file, in the library.
+        * `hidden` (`bool`): True to hide it.
+        """
+        if not self.can_hide(path):
+            return
+        seen: Seen = self.seen_of(shop_of(path))
+        word: str = "hid" if hidden else "showed again"
+        with self.history.action(
+            f"{word} {path.name.split('.')[0]}"
+        ) as action:
+            if seen.file is not None:
+                action.touch(seen.file)
+            seen.set_hidden(path, hidden)
+        self.reload_tree()
 
     def clear_new(self, node: Node) -> None:
         """Mark every item at and under one seen ([Clear New], #G6);
@@ -826,6 +1051,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         roots: list[Node | None] = [
             self.shop_root,
             *self.other_roots,
+            *self.source_roots,
             self.library_root,
         ]
         return [root.path.parent for root in roots if root is not None]
@@ -1095,6 +1321,74 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             f"Made {target}.  Drag the library's items your shop has into it."
         )
         return file
+
+    def new_tool_problem(self, outline: Path) -> str:
+        """Return why [New] may not make a tool from a kind's outline
+        ("" when it may, #G9, `T.d~8` #961).
+
+        Arguments:
+        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+
+        Returns:
+        * (`str`): The reason, for [New]'s tooltip.
+        """
+        kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
+        if is_read_only(outline):
+            return (
+                "This shop is read only: copy the outline into a shop of "
+                "your own, then make tools there"
+            )
+        if not (outline.parent / f"{kind}{KIND_SUFFIX}").is_file():
+            return f"There is no {kind}{KIND_SUFFIX} declaring the {kind} kind"
+        return ""
+
+    def new_tool(self, outline: Path) -> Path:
+        """Make a tool of a kind from its outline's defaults ([New],
+        #G9): named "New KIND", its letters' defaults, the next free
+        `unique_id`; [Undo] takes it away.
+
+        Arguments:
+        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+
+        Returns:
+        * (`Path`): The new tool's file.
+
+        Raises:
+        * `ValueError`: When it may not (`new_tool_problem()`).
+        * `OSError`: When it can not be written.
+        """
+        problem: str = self.new_tool_problem(outline)
+        if problem:
+            raise ValueError(problem)
+        kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
+
+        # Its letters' defaults, under the keys the shop files use.
+        values: dict[str, object] = outline_defaults(outline)
+
+        # A name and file not yet used, the next free `unique_id`.
+        shop: Path = shop_of(outline)
+        name: str = f"New {kind.replace('_', ' ')}"
+        path: Path = outline.parent / file_name(name)
+        number: int = 2
+        while path.exists():
+            name = f"New {kind.replace('_', ' ')} {number}"
+            path = outline.parent / file_name(name)
+            number += 1
+        item: dict[str, object] = {
+            "name": name,
+            "kind": kind,
+            "language": "English",
+            "version": FORMAT_VERSION,
+            "unique_id": next_unique_id(shop),
+            **values,
+        }
+        with self.history.action(f"made {name}") as action:
+            action.touch(path)
+            path.write_text(item_text(item), encoding="utf-8")
+        self.created.add(str(path.resolve()))
+        self.reload_tree()
+        self.say(f"Made {path.name}: fill in its fields.")
+        return path
 
     def new_machine(
         self,
