@@ -44,7 +44,7 @@ class ShopTreeTest(unittest.TestCase):
             self.assertEqual(
                 labels(root),
                 [
-                    "Home (my shop)",
+                    "Home (shop)",
                     ["machines (directory)", ["Mill (file)"]],
                     ["a (file)"],
                     ["Bad.toml (error)"],
@@ -66,7 +66,7 @@ class ShopTreeTest(unittest.TestCase):
             self.assertEqual(
                 labels(root),
                 [
-                    "Home (my shop)",
+                    "Home (shop)",
                     [
                         "catalogs (directory)",
                         ["pages (directory)"],

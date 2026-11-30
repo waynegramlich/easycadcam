@@ -11,6 +11,7 @@ too.
 """
 
 from collections.abc import Callable
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QResizeEvent
@@ -79,8 +80,9 @@ class UndoBar(QWidget):
 
     Attributes:
     * `history` (`History`): The History acted on.
-    * `after` (`Callable[[], None]`): Called after an undo or redo
-      (the tree is read again).
+    * `after` (`Callable[[list[Path]], None]`): Called after an undo
+      or redo with the files it changed (the tree is read again, and
+      what changed shown, #a16).
     * `undo_button` (`QPushButton`): [Undo].
     * `redo_button` (`QPushButton`): [Redo].
     * `line` (`ShortLabel`): What [Undo] would undo.
@@ -89,18 +91,18 @@ class UndoBar(QWidget):
     def __init__(
         self,
         history: History,
-        after: Callable[[], None],
+        after: Callable[[list[Path]], None],
     ) -> None:
         """Make the bar, showing the History now.
 
         Arguments:
         * `history` (`History`): The History acted on.
-        * `after` (`Callable[[], None]`): Called after an undo or
+        * `after` (`Callable[[list[Path]], None]`): Called after an undo or
           redo.
         """
         super().__init__()
         self.history: History = history
-        self.after: Callable[[], None] = after
+        self.after: Callable[[list[Path]], None] = after
 
         # The buttons on one line, at the left.
         self.undo_button: QPushButton = QPushButton("Undo")
@@ -133,13 +135,20 @@ class UndoBar(QWidget):
         self.line.show_text(undo_problem or self.history.undo_text())
 
     def undo(self) -> None:
-        """Undo the last change ([Undo])."""
+        """Undo the last change ([Undo]); then show what it changed."""
         if not self.history.undo_problem():
+            changed: list[Path] = [
+                change.path for change in self.history.done[-1].changes
+            ]
             self.history.undo()
-            self.after()
+            self.after(changed)
 
     def redo(self) -> None:
-        """Redo the last change undone ([Redo])."""
+        """Redo the last change undone ([Redo]); then show what it
+        changed."""
         if not self.history.redo_problem():
+            changed: list[Path] = [
+                change.path for change in self.history.undone[-1].changes
+            ]
             self.history.redo()
-            self.after()
+            self.after(changed)

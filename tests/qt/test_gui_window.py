@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
-from PySide6.QtGui import QDropEvent
+from PySide6.QtGui import QDragMoveEvent, QDropEvent
 
 from scraftcam import run
 from scraftcam.gui import prompt
@@ -18,7 +18,7 @@ from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl
 from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.gui.theme import colors
-from scraftcam.gui.views import Panel, TreeWatcher
+from scraftcam.gui.views import Panel, ShopAction, TreeWatcher
 from scraftcam.gui.window import EXIT, AddShopDialog, CopyShopDialog, Window
 from scraftcam.seen import Seen
 from scraftcam.settings import Settings, settings_file, write_settings
@@ -168,7 +168,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(
                 window.tree.labels(),
                 [
-                    ["Home (my shop)", ["bad.toml (error)"]],
+                    ["Home (shop)", ["bad.toml (error)"]],
                     ["plate (design)"],
                 ],
             )
@@ -277,7 +277,12 @@ class WindowTest(unittest.TestCase):
             model: App = App(EXAMPLE_SHOP_FILE, None)
             model.settings = settings_file(top)
             window: Window = Window(model)
-            self.assertFalse(window.copy_shop_row.isHidden())
+            item = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            assert item is not None
+            window.select_item(item)
+            self.assertFalse(
+                window.panels[0].shop_buttons[ShopAction.COPY_SHOP].isHidden()
+            )
             dialog: CopyShopDialog = CopyShopDialog(window, model)
 
             # No name, then a bad one: [Copy] grey, saying why.
@@ -357,15 +362,13 @@ class WindowTest(unittest.TestCase):
 
             # Added, then broken, then removed.
             (top / "mill.toml").write_text('name = "Mill"\n')
-            self.assertTrue(
-                settle(window, ["Home (my shop)", ["Mill (file)"]])
-            )
+            self.assertTrue(settle(window, ["Home (shop)", ["Mill (file)"]]))
             (top / "mill.toml").write_text("name = \n")
             self.assertTrue(
-                settle(window, ["Home (my shop)", ["mill.toml (error)"]])
+                settle(window, ["Home (shop)", ["mill.toml (error)"]])
             )
             (top / "mill.toml").unlink()
-            self.assertTrue(settle(window, ["Home (my shop)"]))
+            self.assertTrue(settle(window, ["Home (shop)"]))
 
 
 class RunTest(unittest.TestCase):
@@ -443,11 +446,20 @@ class CopyToTest(unittest.TestCase):
                 "Already here", window.tree.drop_problem(drill, place)
             )
 
-            # Another drill dropped on the shop's root is copied too.
+    def test_drop(self) -> None:
+        """A drill dropped on a shop's root is copied; dragged over it
+        again, the refusal is said on the top line (#a45)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            # A drill dropped on the shop's root is copied.
             other: Path = max(
                 (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
             )
-            self.assertNotEqual(other, drill)
             window.show()
             qt_app.process_events()
             root = window.tree.item_at_path(place / "shop.toml")
@@ -466,6 +478,21 @@ class CopyToTest(unittest.TestCase):
             self.assertTrue(
                 (place / other.relative_to(EXAMPLE_SHOP)).is_file()
             )
+
+            # Dragged over it again: refused, said on the top line
+            # (#a45).
+            root = window.tree.item_at_path(place / "shop.toml")
+            assert root is not None
+            moving: QDragMoveEvent = QDragMoveEvent(
+                window.tree.visualItemRect(root).center(),
+                Qt.DropAction.CopyAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            window.tree.dragMoveEvent(moving)
+            self.assertIn("Can not drop here", model.latest().text)
+            self.assertTrue(model.latest().problem)
 
 
 class NextNewTest(unittest.TestCase):
@@ -651,6 +678,68 @@ class NewToolTest(unittest.TestCase):
                 self.assertIn("read only", model.new_tool_problem(outline))
 
 
+class UndoShowsTest(unittest.TestCase):
+    """[Undo] and [Redo] show what they changed (#a16, #G10)."""
+
+    def test_undo_redo_show(self) -> None:
+        """Undoing a copy shows the shop it left; redoing it shows the
+        copy."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            drill: Path = next(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            model.copy_item(drill, place)
+            window.undo_bar.undo()
+            shown = window.panels[0].node
+            assert shown is not None
+            self.assertEqual(shown.path, place / "shop.toml")
+            window.undo_bar.redo()
+            shown = window.panels[0].node
+            assert shown is not None
+            self.assertEqual(shown.path.parent.name, "drills")
+
+
+class CompareTest(unittest.TestCase):
+    """A copy changed here and there, side by side (#a33)."""
+
+    def test_compare_in_panel(self) -> None:
+        """The panel shows both, the changed row marked, with [Take
+        Theirs] and [Keep Mine]."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            places: dict[str, Path] = {}
+            for name in ("source", "garage"):
+                places[name] = top / name
+                (places[name] / "tools").mkdir(parents=True)
+                (places[name] / "shop.toml").write_text(f'name = "{name}"\n')
+            original: Path = places["source"] / "tools" / "a.toml"
+            original.write_text("x = 1\n")
+            model: App = App(places["garage"] / "shop.toml", None)
+            model.copy_item(original, places["garage"])
+            copy: Path = places["garage"] / "tools" / "a.toml"
+            copy.write_text("x = 9\n")
+            original.write_text("x = 2\n")
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            item = window.tree.item_at_path(copy)
+            assert item is not None
+            window.select_item(item)
+            panel: Panel = window.panels[0]
+            self.assertFalse(panel.compare_box.isHidden())
+            self.assertIn("▶ x = 9", panel.compare_box.toPlainText())
+            self.assertIn("│ x = 2", panel.compare_box.toPlainText())
+            self.assertFalse(panel.take_button.isHidden())
+            self.assertTrue(panel.keep_button.isEnabled())
+            panel.take_button.click()
+            self.assertEqual(copy.read_text(), "x = 2\n")
+
+
 class NewShopTest(unittest.TestCase):
     """[Add Shop] (#G2; was [New Shop], `T.d~8` #S11c)."""
 
@@ -697,7 +786,7 @@ class NewShopTest(unittest.TestCase):
             self.assertTrue((shop.parent / "tools" / "materials").is_dir())
             self.assertIsNotNone(model.library_root)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "garage (my shop)")
+            self.assertEqual(model.shop_root.label(), "garage (shop)")
 
             # A shop that is there is added, not made.
             other: Path = top / "shops" / "bench"

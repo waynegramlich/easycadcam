@@ -110,6 +110,10 @@ class FollowUpTest(unittest.TestCase):
             ["updated", "updated", "kept"],
         )
 
+        # Each update is in the History (#G10): undone, the old value.
+        panel.history.undo()
+        self.assertNotEqual(tool_change(self.mill), NEW)
+
         # Another item: the list goes.
         panel.show_node(Node("shop_mill.toml", FILE, self.mill, ""))
         self.assertIsNone(panel.follow_up)

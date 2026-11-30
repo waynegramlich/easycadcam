@@ -25,6 +25,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import home as home_module
 from .shops import EXAMPLE_SHOP, SHOP_FILE
 
 # The settings file, under the user's home.
@@ -71,7 +72,10 @@ def settings_file(home: Path | None = None) -> Path:
     Returns:
     * (`Path`): `HOME/.scraftcam/settings.toml`.
     """
-    return (Path.home() if home is None else home) / SETTINGS
+    if home is None:
+        # `home.HOME_DIRECTORY` read now: `start` over MCP may move it.
+        return home_module.HOME_DIRECTORY / SETTINGS.name
+    return home / SETTINGS
 
 
 # Function `read_settings()`:

@@ -29,6 +29,8 @@ from PySide6.QtGui import QPixmap  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QToolButton, QWidget  # noqa: E402
 
+from ..home import HOME_DIRECTORY  # noqa: E402
+
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
@@ -44,7 +46,7 @@ if typing.TYPE_CHECKING:
 HANDLES: Handles = Handles()
 
 # Where `screenshot()` writes its pictures (#567).
-SHOTS: Path = Path.home() / ".scraftcam" / "screenshots"
+SHOTS: Path = HOME_DIRECTORY / "screenshots"
 
 # The open editors, added by whoever makes one (a tool's panel,
 # `outline_panel.py`, a tutorial, a test).

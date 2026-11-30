@@ -96,7 +96,6 @@ class ExposedTest(unittest.TestCase):
                         "+ Panel",
                         "New Window",
                         "Exit",
-                        "Copy Shop",
                         "Prev New",
                         "Next New",
                         "Clear New",
@@ -198,7 +197,7 @@ class ExposedTest(unittest.TestCase):
                 exposed.call("tree", {}),
                 [
                     [
-                        "Lab (my shop)",
+                        "Lab (shop)",
                         ["controllers (directory)", ["LinuxCNC (file)"]],
                     ]
                 ],
@@ -207,7 +206,7 @@ class ExposedTest(unittest.TestCase):
                 "select", {"path": str(directory / "shop.toml")}
             )
             assert isinstance(shown, dict)
-            self.assertEqual(shown["label"], "Lab (my shop)")
+            self.assertEqual(shown["label"], "Lab (shop)")
             fields: object = shown["fields"]
             assert isinstance(fields, dict)
             self.assertEqual(fields["name"], "Lab")

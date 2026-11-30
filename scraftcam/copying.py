@@ -15,7 +15,9 @@ name and place, the file's path there, its SHA-256 as copied, and
 the date.  The hash is the truth; the date is only shown.
 """
 
+import dataclasses
 import datetime
+import difflib
 import hashlib
 import json
 import shutil
@@ -508,3 +510,127 @@ def update_item(
     if written:
         (target / COPIES).write_text(copies_text(found), encoding="utf-8")
     return written
+
+
+# Function `side_by_side()`:
+def side_by_side(mine: str, theirs: str) -> list[tuple[str, str, bool]]:
+    """Line up two versions of a file, line against line (#a33).
+
+    Arguments:
+    * `mine` (`str`): The text here.
+    * `theirs` (`str`): The text where it was copied from.
+
+    Returns:
+    * (`list[tuple[str, str, bool]]`): Each row's line here and line
+      there ("" where one side has none), and True where they differ.
+    """
+    left: list[str] = mine.splitlines()
+    right: list[str] = theirs.splitlines()
+    rows: list[tuple[str, str, bool]] = []
+    matcher: difflib.SequenceMatcher[str] = difflib.SequenceMatcher(
+        None, left, right, autojunk=False
+    )
+    for tag, low, high, start, end in matcher.get_opcodes():
+        if tag == "equal":
+            rows.extend((line, line, False) for line in left[low:high])
+            continue
+        mine_part: list[str] = left[low:high]
+        theirs_part: list[str] = right[start:end]
+        for index in range(max(len(mine_part), len(theirs_part))):
+            rows.append(
+                (
+                    mine_part[index] if index < len(mine_part) else "",
+                    theirs_part[index] if index < len(theirs_part) else "",
+                    True,
+                )
+            )
+    return rows
+
+
+# Function `differing()`:
+def differing(path: Path, target: Path) -> list[tuple[Path, Origin]]:
+    """Return an item's copied files that differ from their originals,
+    with their origins.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+
+    Returns:
+    * (`list[tuple[Path, Origin]]`): The files and where each came
+      from, the item's own file first.
+    """
+    found: dict[str, Origin] = origins(target)
+    files: list[Path] = []
+    for file in [path, *companions(path)]:
+        if file not in files:
+            files.append(file)
+    pairs: list[tuple[Path, Origin]] = []
+    for file in files:
+        origin: Origin | None = found.get(
+            file.resolve().relative_to(target.resolve()).as_posix()
+        )
+        if origin is None:
+            continue
+        there: Path = Path(origin.from_place) / origin.from_path
+        if there.is_file() and (
+            not file.is_file() or file.read_bytes() != there.read_bytes()
+        ):
+            pairs.append((file, origin))
+    return pairs
+
+
+# Function `take_theirs()`:
+def take_theirs(
+    path: Path, target: Path, *, today: datetime.date | None = None
+) -> list[Path]:
+    """Replace an item's files with their originals ([Take Theirs],
+    #a33): every file that differs, the origin's hash and date
+    renewed, so the item is then the same as there.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+    * `today` (`datetime.date | None`): The date to record.
+
+    Returns:
+    * (`list[Path]`): The files written.
+    """
+    day: str = (today or datetime.date.today()).isoformat()
+    found: dict[str, Origin] = origins(target)
+    written: list[Path] = []
+    for file, origin in differing(path, target):
+        shutil.copy2(Path(origin.from_place) / origin.from_path, file)
+        found[origin.path] = dataclasses.replace(
+            origin, sha256=digest(file), date=day
+        )
+        written.append(file)
+    if written:
+        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+    return written
+
+
+# Function `keep_mine()`:
+def keep_mine(path: Path, target: Path) -> list[Path]:
+    """Keep an item's own files, theirs recorded as seen ([Keep Mine],
+    #a33): the item then stands "edited here" until theirs changes
+    again.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+
+    Returns:
+    * (`list[Path]`): The files whose origin was renewed.
+    """
+    found: dict[str, Origin] = origins(target)
+    kept: list[Path] = []
+    for file, origin in differing(path, target):
+        found[origin.path] = dataclasses.replace(
+            origin,
+            sha256=digest(Path(origin.from_place) / origin.from_path),
+        )
+        kept.append(file)
+    if kept:
+        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+    return kept

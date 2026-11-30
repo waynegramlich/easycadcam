@@ -21,6 +21,7 @@
 import functools
 import importlib
 from collections.abc import Callable, Sequence
+from enum import StrEnum
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
@@ -42,7 +43,7 @@ from ..shops import (
     shop_of,
     vendor_triple,
 )
-from .app import App
+from .app import App, controller_templates
 
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:
@@ -63,6 +64,7 @@ from .machines import (
     MachinesView,
     MachineTab,
     is_active,
+    is_catalogs_directory,
     is_machines_directory,
     machine_item,
 )
@@ -148,6 +150,23 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 # What a dragged tree item carries: its path (#G3).
 ITEM_MIME: str = "application/x-scraftcam-item"
+
+
+# Class `ShopAction`:
+class ShopAction(StrEnum):
+    """The shop actions, in the panel of what they act on (#a40); the
+    values are their buttons' labels.
+
+    Attributes:
+    * `COPY_SHOP`: [Copy Shop], on a shop's root.
+    * `NEW_MACHINE`: [New Machine], on `machines/`.
+    * `NEW_CATALOG`: [New Catalog], on `catalogs/` and a shop's root.
+    """
+
+    COPY_SHOP = "Copy Shop"
+    NEW_MACHINE = "New Machine"
+    NEW_CATALOG = "New Catalog"
+
 
 # [Edit TOML File]'s label (#148).
 EDIT: str = "Edit TOML File"
@@ -367,6 +386,70 @@ def no_new_problem(_path: Path) -> str:
 # Function `no_new_tool()`:
 def no_new_tool(_path: Path) -> None:
     """Do nothing: a panel's `new_tool` until the window's."""
+
+
+# Function `no_action()`:
+def no_action(_action: "ShopAction") -> None:
+    """Do nothing: a panel's `shop_action` until the window's."""
+
+
+# Function `no_comparison()`:
+def no_comparison(_path: Path) -> tuple[list[tuple[str, str, bool]], bool]:
+    """Compare nothing: a panel's `copy_comparison` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The item (unused).
+
+    Returns:
+    * (`tuple[list[tuple[str, str, bool]], bool]`): No rows.
+    """
+    return [], False
+
+
+# Function `no_settle()`:
+def no_settle(_path: Path, _theirs: bool) -> None:
+    """Do nothing: a panel's `settle_copy` until the window's."""
+
+
+# Function `compare_box()`:
+def compare_box() -> QPlainTextEdit:
+    """Return the box a copy and its original are shown in (#a33):
+    monospace, read only, about 12 lines high, hidden.
+
+    Returns:
+    * (`QPlainTextEdit`): The box.
+    """
+    box: QPlainTextEdit = QPlainTextEdit()
+    box.setReadOnly(True)
+    box.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+    font: QFont = QFont("monospace")
+    font.setStyleHint(QFont.StyleHint.Monospace)
+    box.setFont(font)
+    box.setMaximumHeight(box.fontMetrics().lineSpacing() * 13)
+    box.hide()
+    return box
+
+
+# Function `comparison_text()`:
+def comparison_text(compared: list[tuple[str, str, bool]]) -> str:
+    """Return a copy beside its original as text: "here" on the left,
+    "there" on the right, a changed row marked "▶" (not color alone,
+    #102).
+
+    Arguments:
+    * `compared` (`list[tuple[str, str, bool]]`): From
+      `side_by_side()`.
+
+    Returns:
+    * (`str`): The lines, with a heading.
+    """
+    width: int = min(40, max([4, *(len(left) for left, _, _ in compared)]))
+    lines: list[str] = [f"  {'here':<{width}} │ there"]
+    lines.extend(
+        f"{'▶' if changed else ' '} {left[:width]:<{width}} │ {right}"
+        for left, right, changed in compared
+    )
+    return "\n".join(lines)
 
 
 # Function `no_hide_state()`:
@@ -621,12 +704,26 @@ class Panel(QFrame):
       line and whether [Update] may be pressed (set by the window).
     * `update_copy` (`Callable[[Path], None]`): What [Update] calls
       (set by the window).
+    * `compare_box` (`QPlainTextEdit`): A copy beside its original,
+      when that changed (#a33).
+    * `take_button` (`QPushButton`): [Take Theirs], when it changed
+      here too.
+    * `keep_button` (`QPushButton`): [Keep Mine], the same.
+    * `copy_comparison` (`Callable[[Path], tuple[list[tuple[str, str,
+      bool]], bool]]`): Gives the rows, and whether it changed here
+      too (set by the window).
+    * `settle_copy` (`Callable[[Path, bool], None]`): Takes theirs or
+      keeps mine (set by the window).
     * `hide_button` (`QPushButton`): [Hide], or [Unhide] for a hidden
       item, on an item of a shop one copies from (#G7).
     * `source_button` (`QPushButton`): [Add Source] on one's own
       shop's root, [Update Source] on a followed shop's (#G8).
     * `add_source` (`Callable[[], None]`): What [Add Source] calls
       (set by the window).
+    * `shop_buttons` (`dict[ShopAction, QPushButton]`): [Copy Shop], [New
+      Machine] and [New Catalog], shown on what they act on (#a40).
+    * `shop_action` (`Callable[[ShopAction], None]`): What a shop
+      action calls (set by the window).
     * `new_button` (`QPushButton`): [New KIND] on a kind's outline
       (#G9), greyed with why in a read only shop.
     * `new_tool_problem` (`Callable[[Path], str]`): Why [New] may not
@@ -720,8 +817,13 @@ class Panel(QFrame):
         self.remove_shop: Callable[[], None] = no_edit
         self.copy_status: Callable[[Path], tuple[str, bool]] = no_status
         self.update_copy: Callable[[Path], None] = no_update
+        self.copy_comparison: Callable[
+            [Path], tuple[list[tuple[str, str, bool]], bool]
+        ] = no_comparison
+        self.settle_copy: Callable[[Path, bool], None] = no_settle
         self.hide_state: Callable[[Path], bool | None] = no_hide_state
         self.add_source: Callable[[], None] = no_edit
+        self.shop_action: Callable[[ShopAction], None] = no_action
         self.new_tool_problem: Callable[[Path], str] = no_new_problem
         self.new_tool: Callable[[Path], None] = no_new_tool
         self.update_source: Callable[[], None] = no_edit
@@ -760,6 +862,9 @@ class Panel(QFrame):
         self.remove_button: QPushButton = QPushButton("Remove from Tree")
         self.hide_button: QPushButton = QPushButton("Hide")
         self.source_button: QPushButton = QPushButton("Add Source")
+        self.shop_buttons: dict[ShopAction, QPushButton] = {
+            action: QPushButton(action.value) for action in ShopAction
+        }
         self.copy_button: QPushButton = QPushButton("Copy to ▸")
         self.copy_menu: QMenu = QMenu(self.copy_button)
         self.edit_row: QWidget = self._make_edit_row()
@@ -768,6 +873,24 @@ class Panel(QFrame):
         self.update_button: QPushButton = QPushButton("Update")
         self.origin_row: QWidget = self._make_origin_row()
         layout.addWidget(self.origin_row)
+        self.compare_box: QPlainTextEdit = compare_box()
+        layout.addWidget(self.compare_box)
+        self.take_button: QPushButton = QPushButton("Take Theirs")
+        self.keep_button: QPushButton = QPushButton("Keep Mine")
+        settle_line: QHBoxLayout = QHBoxLayout()
+        for button, theirs in (
+            (self.take_button, True),
+            (self.keep_button, False),
+        ):
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.clicked.connect(
+                functools.partial(self._press_settle, theirs)
+            )
+            narrow(button)
+            button.hide()
+            settle_line.addWidget(button)
+        settle_line.addStretch(1)
+        layout.addLayout(settle_line)
         self.new_button: QPushButton = QPushButton("New")
         self.new_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.new_button.clicked.connect(self._press_new)
@@ -977,6 +1100,11 @@ class Panel(QFrame):
         self.source_button.clicked.connect(self._press_source)
         narrow(self.source_button, "Update Source")
         self.source_button.hide()
+        for action, button in self.shop_buttons.items():
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.clicked.connect(functools.partial(self.act, action))
+            narrow(button)
+            button.hide()
         self.copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.copy_button.setToolTip(
             "Copy this item, with what it needs, into another shop (#G3)"
@@ -990,6 +1118,8 @@ class Panel(QFrame):
         line.addWidget(self.remove_button)
         line.addWidget(self.hide_button)
         line.addWidget(self.source_button)
+        for button in self.shop_buttons.values():
+            line.addWidget(button)
         line.addWidget(self.copy_button)
         line.addStretch(1)
         row.hide()
@@ -1046,6 +1176,51 @@ class Panel(QFrame):
             else "Put it with the hidden items at the end of its directory"
         )
 
+    def show_action_buttons(self) -> None:
+        """Show [Copy Shop] on a shop's root, [New Machine] on its
+        `machines/`, [New Catalog] on its `catalogs/` and its root (a
+        shop has no `catalogs/` until its first), #a40."""
+        node: Node | None = self.node
+        shop: bool = node is not None and node.kind == SHOP
+        locked: bool = node is not None and is_read_only(node.path)
+        machines: bool = node is not None and is_machines_directory(node)
+        catalogs: bool = node is not None and (
+            shop or is_catalogs_directory(node)
+        )
+        self.shop_buttons[ShopAction.COPY_SHOP].setVisible(shop)
+        self.shop_buttons[ShopAction.COPY_SHOP].setToolTip(
+            "Copy this shop as a shop of your own"
+        )
+        self.shop_buttons[ShopAction.NEW_MACHINE].setVisible(machines)
+        self.shop_buttons[ShopAction.NEW_CATALOG].setVisible(
+            catalogs and not locked
+        )
+        self.shop_buttons[ShopAction.NEW_CATALOG].setToolTip(
+            "Add a vendor's catalog: its PDF, copied or linked"
+        )
+        if node is not None and machines:
+            templates: bool = bool(
+                controller_templates(shop_of(node.path) / "shop.toml")
+            )
+            usable: bool = templates and not locked
+            self.shop_buttons[ShopAction.NEW_MACHINE].setEnabled(usable)
+            self.shop_buttons[ShopAction.NEW_MACHINE].setToolTip(
+                "Make a machine, with its own copy of a controller template"
+                if usable
+                else "This shop is read only"
+                if locked
+                else "First put a controller template in controllers/"
+            )
+
+    def act(self, action: ShopAction) -> None:
+        """Press one of the shop actions ([Copy Shop], [New Machine],
+        [New Catalog]).
+
+        Arguments:
+        * `action` (`ShopAction`): Which.
+        """
+        self.shop_action(action)
+
     def show_new_button(self) -> None:
         """Show [New KIND] on a kind's outline (#G9): greyed, saying
         why, in a read only shop; hidden for an outline that declares
@@ -1098,7 +1273,7 @@ class Panel(QFrame):
         self.source_button.setToolTip(
             "Fetch it again: what changed is flagged New or Changed"
             if followed
-            else "Follow a shop from a URL: a git repository or archive"
+            else "Follow a shop: GitHub repository, archive or directory"
         )
 
     def _press_source(self) -> None:
@@ -1112,6 +1287,35 @@ class Panel(QFrame):
         """Hide the item, or show it again ([Hide], [Unhide])."""
         if self.node is not None:
             self.set_hidden(self.node.path, self.hide_button.text() == "Hide")
+
+    def show_comparison(self) -> None:
+        """Show a copy beside its original when that changed (#a33):
+        above [Update], or with [Take Theirs] and [Keep Mine] when it
+        changed here too."""
+        compared: list[tuple[str, str, bool]] = []
+        both: bool = False
+        if self.node is not None and self.node.kind == FILE:
+            compared, both = self.copy_comparison(self.node.path)
+        self.compare_box.setVisible(bool(compared))
+        self.compare_box.setPlainText(comparison_text(compared))
+        for button in (self.take_button, self.keep_button):
+            button.setVisible(both)
+            button.setEnabled(both and self.editing)
+        self.take_button.setToolTip(
+            "Replace this one with theirs (on the right)"
+        )
+        self.keep_button.setToolTip(
+            "Keep this one (on the left); theirs counts as seen"
+        )
+
+    def _press_settle(self, theirs: bool) -> None:
+        """Take theirs or keep mine ([Take Theirs], [Keep Mine]).
+
+        Arguments:
+        * `theirs` (`bool`): True for [Take Theirs].
+        """
+        if self.node is not None:
+            self.settle_copy(self.node.path, theirs)
 
     def _press_update(self) -> None:
         """Take the newer copy ([Update])."""
@@ -1146,9 +1350,11 @@ class Panel(QFrame):
         )
         self.pages_button.setVisible(self.item.get("kind") == "catalog")
         self.show_origin()
+        self.show_comparison()
         self.show_hide_button()
         self.show_source_button()
         self.show_new_button()
+        self.show_action_buttons()
         self.copy_button.setVisible(
             self.node is not None
             and self.node.kind == FILE
@@ -1985,7 +2191,7 @@ class Panel(QFrame):
             self.follow_up.deleteLater()
             self.follow_up = None
         if found:
-            self.follow_up = FollowUpView(found, self.say)
+            self.follow_up = FollowUpView(found, self.say, self.history)
             layout.addWidget(self.follow_up)
 
 
@@ -2068,7 +2274,8 @@ def splitter(orientation: Qt.Orientation) -> QSplitter:
 
 
 # Class `TreeView`:
-class TreeView(QTreeWidget):
+# Its state plus the window's hooks for drops (#G3, #a45).
+class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
     """The one tree: the shop's and the design's files.
 
     Attributes:
@@ -2077,6 +2284,12 @@ class TreeView(QTreeWidget):
     * `active` (`set[str]`): The machines marked active (#610).
     * `machine_names` (`dict[str, str]`): Each machine file's machine
       name, by its path, read once per fill.
+    * `drop_problem` (`Callable[[Path, Path], str]`): Why an item may
+      not be dropped on a shop (set by the window, #G3).
+    * `drop` (`Callable[[Path, Path], None]`): Copies a dropped item.
+    * `say_drop` (`Callable[[str], None]`): Says why a drop is
+      refused on the top line (#a45).
+    * `drop_said` (`str`): The refusal said last, said once.
     """
 
     def __init__(self) -> None:
@@ -2092,6 +2305,8 @@ class TreeView(QTreeWidget):
         # there (#G3); the tree itself never moves.
         self.drop_problem: Callable[[Path, Path], str] = no_drop_problem
         self.drop: Callable[[Path, Path], None] = no_copy
+        self.say_drop: Callable[[str], None] = no_machine
+        self.drop_said: str = ""
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
         self.setDragDropMode(QTreeWidget.DragDropMode.DragDrop)
@@ -2338,6 +2553,12 @@ class TreeView(QTreeWidget):
             problem or f"Copy into {found[1].name}",
             self,
         )
+
+        # Said on the top line too, once per reason (#a45): a tooltip
+        # may not show while dragging (Wayland).
+        if problem and problem != self.drop_said:
+            self.say_drop(f"Can not drop here: {problem}")
+        self.drop_said = problem
         if problem:
             event.ignore()
         else:

@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import copying, sources
-from ..history import History
+from ..history import History, load_history, save_history
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -434,6 +434,26 @@ def outline_defaults(outline: Path) -> dict[str, object]:
     return values
 
 
+# Function `hide_in()`:
+def hide_in(source: sources.Source, key: str, hidden: bool) -> sources.Source:
+    """Return a source's entry with an item hidden, or shown again.
+
+    Arguments:
+    * `source` (`sources.Source`): The entry.
+    * `key` (`str`): The item's path in the followed shop.
+    * `hidden` (`bool`): True to hide it.
+
+    Returns:
+    * (`sources.Source`): The entry, its `hidden` sorted.
+    """
+    kept: set[str] = set(source.hidden)
+    if hidden:
+        kept.add(key)
+    else:
+        kept.discard(key)
+    return dataclasses.replace(source, hidden=tuple(sorted(kept)))
+
+
 # Function `next_unique_id()`:
 def next_unique_id(shop: Path) -> int:
     """Return a `unique_id` no tool in a shop has yet: one more than
@@ -551,6 +571,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       (tests give their own).
     * `seen` (`dict[Path, Seen]`): What was seen of each shop one
       copies from, by its directory (#G6).
+    * `fetch_at_start` (`bool`): True to fetch missing followed shops
+      once the windows are open (a GUI run's, #a46).
     * `seen_directory` (`Path | None`): Where that is kept
       (`~/.scraftcam/seen/` for a GUI run), `None` for memory only
       (tests, `--headless`).
@@ -589,6 +611,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     source_urls: dict[Path, str] = field(init=False, default_factory=dict)
     sources_directory: Path = field(init=False, default=SOURCES_DIRECTORY)
     seen_directory: Path | None = field(init=False, default=None)
+    fetch_at_start: bool = field(init=False, default=False)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
 
@@ -776,9 +799,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 cache / SHOP_FILE, ShopRole.SOURCE, guide=False
             )
             root.shown = f"{source.name} (source, read only)"
+            self.source_urls[cache.resolve()] = source.url
             self.flag_fresh(root)
             self.source_roots.append(root)
-            self.source_urls[cache.resolve()] = source.url
 
         # The library's New and Changed items (#G6).
         if self.library_root is not None:
@@ -864,6 +887,28 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
         return found
 
+    def following(self, url: str) -> list[tuple[Path, sources.Source]]:
+        """Return one's own shops that follow a URL, with their entry.
+
+        Arguments:
+        * `url` (`str`): The followed shop's URL.
+
+        Returns:
+        * (`list[tuple[Path, sources.Source]]`): Each shop's directory
+          and its `sources.toml` entry; one that does not read is left
+          out (`followed()` says so).
+        """
+        found: list[tuple[Path, sources.Source]] = []
+        for place in self.own_places():
+            try:
+                listed: list[sources.Source] = sources.read_sources(place)
+            except sources.SourcesError:
+                continue
+            found.extend(
+                (place, source) for source in listed if source.url == url
+            )
+        return found
+
     def add_source(self, place: Path, name: str, url: str) -> None:
         """Follow a shop from a URL ([Add Source], #G8): fetched now,
         then named in the shop's `sources.toml` ([Undo] takes it
@@ -872,7 +917,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Arguments:
         * `place` (`Path`): One's own shop that follows it.
         * `name` (`str`): What it is called.
-        * `url` (`str`): A `git` repository or an archive.
+        * `url` (`str`): An archive, a GitHub repository or a local
+          directory (`sources.fetch()`).
 
         Raises:
         * `SourcesError`: When it can not be fetched, or the list read.
@@ -956,7 +1002,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             node.fresh = seen.fresh(node.path)
 
         # Its hidden items gathered at the end of each directory (#G7).
-        gather_hidden(root, seen.is_hidden)
+        gather_hidden(root, self.is_hidden)
 
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).
@@ -998,9 +1044,16 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Returns:
         * (`bool`): True when hidden.
         """
-        return self.can_hide(path) and self.seen_of(LIBRARY.parent).is_hidden(
-            path
-        )
+        if not self.can_hide(path):
+            return False
+        place: Path = shop_of(path).resolve()
+        url: str | None = self.source_urls.get(place)
+        if url is None:
+            return self.seen_of(place).is_hidden(path)
+
+        # A followed shop's: in the `sources.toml` that follows it.
+        key: str = path.resolve().relative_to(place).as_posix()
+        return any(key in source.hidden for _, source in self.following(url))
 
     def set_hidden(self, path: Path, hidden: bool) -> None:
         """Hide an item ([Hide]) or show it again ([Unhide]), #G7;
@@ -1012,14 +1065,36 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """
         if not self.can_hide(path):
             return
-        seen: Seen = self.seen_of(shop_of(path))
+        place: Path = shop_of(path).resolve()
+        url: str | None = self.source_urls.get(place)
         word: str = "hid" if hidden else "showed again"
         with self.history.action(
             f"{word} {path.name.split('.')[0]}"
         ) as action:
-            if seen.file is not None:
-                action.touch(seen.file)
-            seen.set_hidden(path, hidden)
+            if url is None:
+                # The library's: per computer, with what was seen.
+                seen: Seen = self.seen_of(place)
+                if seen.file is not None:
+                    action.touch(seen.file)
+                seen.set_hidden(path, hidden)
+            else:
+                # A followed shop's: in each `sources.toml` following
+                # it, shared through `git` or `hg` (#a31).
+                key: str = path.resolve().relative_to(place).as_posix()
+                for owner, _ in self.following(url):
+                    file: Path = owner / sources.SOURCES_FILE
+                    action.touch(file)
+                    file.write_text(
+                        sources.sources_text(
+                            [
+                                hide_in(source, key, hidden)
+                                if source.url == url
+                                else source
+                                for source in sources.read_sources(owner)
+                            ]
+                        ),
+                        encoding="utf-8",
+                    )
         self.reload_tree()
 
     def clear_new(self, node: Node) -> None:
@@ -1113,6 +1188,65 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             case _:
                 assert_never(state)
         return line, state == copying.CopyState.UPDATE
+
+    def copy_comparison(
+        self, path: Path
+    ) -> tuple[list[tuple[str, str, bool]], bool]:
+        """Return a copied item's file beside its original, when the
+        original changed (#a33).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+
+        Returns:
+        * (`tuple[list[tuple[str, str, bool]], bool]`): The rows (none
+          when there is nothing to compare), and True when it changed
+          here too ([Take Theirs], [Keep Mine]).
+        """
+        place: Path = shop_of(path)
+        state: copying.CopyState = copying.item_state(path, place)[0]
+        if state not in (copying.CopyState.UPDATE, copying.CopyState.BOTH):
+            return [], False
+        pairs: list[tuple[Path, copying.Origin]] = copying.differing(
+            path, place
+        )
+        if not pairs:
+            return [], False
+        file: Path
+        origin: copying.Origin
+        file, origin = pairs[0]
+        there: Path = Path(origin.from_place) / origin.from_path
+        try:
+            rows: list[tuple[str, str, bool]] = copying.side_by_side(
+                file.read_text(encoding="utf-8") if file.is_file() else "",
+                there.read_text(encoding="utf-8"),
+            )
+        except (OSError, UnicodeDecodeError):
+            rows = []
+        return rows, state == copying.CopyState.BOTH
+
+    def settle_copy(self, path: Path, *, theirs: bool) -> None:
+        """Settle a copy changed both here and there ([Take Theirs] or
+        [Keep Mine], #a33); [Undo] reverses either.
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        * `theirs` (`bool`): True to take theirs, False to keep mine.
+        """
+        place: Path = shop_of(path)
+        files: list[Path] = [
+            file for file, _ in copying.differing(path, place)
+        ]
+        word: str = "took theirs for" if theirs else "kept mine for"
+        with self.history.action(
+            f"{word} {path.name.split('.')[0]}"
+        ) as action:
+            action.touch(*files, place / copying.COPIES)
+            if theirs:
+                copying.take_theirs(path, place)
+            else:
+                copying.keep_mine(path, place)
+        self.reload_tree()
 
     def update_copy(self, path: Path) -> None:
         """Take the newer files of a copied item ([Update], #G5); only
@@ -1503,6 +1637,27 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.reload_tree()
         self.say(f"Created {path}.")
         return path.resolve()
+
+    def keep_history(self, directory: Path) -> None:
+        """Read the History kept from the last run, and keep it from now
+        on (#991): a GUI run's, never a test's or `--headless`.
+
+        Arguments:
+        * `directory` (`Path`): Where it is kept
+          (`~/.scraftcam/history/`).
+        """
+        load_history(self.history, directory)
+
+        # Function `keep()`:
+        def keep() -> None:
+            """Keep the History after each change; a failure is said."""
+            try:
+                save_history(self.history, directory)
+            except OSError as error:
+                self.say(f"History not kept: {error}", problem=True)
+
+        self.history.listen(keep)
+        self.changed()
 
     def listen(self, function: Callable[[], None]) -> None:
         """Call `function` after every change from now on.

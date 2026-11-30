@@ -101,7 +101,7 @@ from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
 from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
 from . import theme  # noqa: E402
-from .assembly_file import move_outline  # noqa: E402
+from .assembly_file import move_outline, used_by  # noqa: E402
 from .dimensions import (  # noqa: E402
     ANGLE,
     AXES,
@@ -5751,7 +5751,19 @@ class OutlineEditor(QWidget):
             )
         else:
             try:
-                move_outline(self.path, new, shop)
+                # Recorded, with the assemblies that follow (#G10).
+                old: Path = self.path
+                with self.shop_history.action(
+                    f"moved {old.name.split('.')[0]} to {text}"
+                ) as action:
+                    action.touch(
+                        old,
+                        old.with_suffix(".svg"),
+                        new,
+                        new.with_suffix(".svg"),
+                        *used_by(old, shop),
+                    )
+                    move_outline(old, new, shop)
             except OSError as error:
                 problem = f"Not moved: {error}"
         if problem:

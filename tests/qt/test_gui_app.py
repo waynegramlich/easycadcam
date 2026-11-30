@@ -1,7 +1,6 @@
 """Tests of `scraftcam.gui.app`."""
 
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +8,7 @@ from unittest import mock
 
 from scraftcam import shops
 from scraftcam.gui import app, tree
+from scraftcam.gui.fetching import Fetcher
 from scraftcam.settings import (
     Settings,
     read_settings,
@@ -16,24 +16,7 @@ from scraftcam.settings import (
     start_shop,
     write_settings,
 )
-
-
-def git(where: Path, *arguments: str) -> None:
-    """Run `git` in a directory, quietly, as a scratch author."""
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(where),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            *arguments,
-        ],
-        check=True,
-        capture_output=True,
-    )
+from tests import qt_app
 
 
 class FindShopTest(unittest.TestCase):
@@ -100,7 +83,7 @@ class AppTest(unittest.TestCase):
             self.assertTrue(model.latest().problem)
 
     def test_library_root(self) -> None:
-        """A shop of the user's own is "my shop", the Guide first; the
+        """A shop of the user's own is "(shop)", the Guide first; the
         library is a second root, read only, without the Guide; the
         library alone has no second root (`T.d~8` #S11a)."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -108,7 +91,7 @@ class AppTest(unittest.TestCase):
             shop.write_text('name = "Garage"\n')
             model: app.App = app.App(shop, None)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "Garage (my shop)")
+            self.assertEqual(model.shop_root.label(), "Garage (shop)")
             self.assertEqual(model.shop_root.children[0].kind, tree.BOOK)
             library: tree.Node | None = model.library_root
             assert library is not None
@@ -159,8 +142,20 @@ class AppTest(unittest.TestCase):
             copy.write_text("x = 9\n")
             self.assertIn("Changed here and in", model.copy_status(copy)[0])
 
+            # Side by side, then [Take Theirs]; [Undo] (#a33).
+            rows, both = model.copy_comparison(copy)
+            self.assertTrue(both)
+            self.assertIn(("x = 9", "x = 2", True), rows)
+            model.settle_copy(copy, theirs=True)
+            self.assertEqual(copy.read_text(), "x = 2\n")
+            self.assertIn("Same as in", model.copy_status(copy)[0])
+            model.history.undo()
+            self.assertEqual(copy.read_text(), "x = 9\n")
+            model.settle_copy(copy, theirs=False)
+            self.assertIn("Edited here", model.copy_status(copy)[0])
+
     def test_follow_a_source(self) -> None:
-        """A shop followed from a local git repository: a read only
+        """A shop followed from a local directory: a read only
         root, its items copyable; [Update Source] flags a change;
         [Undo] stops following it (#G8)."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -171,12 +166,6 @@ class AppTest(unittest.TestCase):
             (origin / "shop.toml").write_text('name = "Theirs"\n')
             tool: Path = origin / "tools" / "a.toml"
             tool.write_text("x = 1\n")
-            for arguments in (
-                ["init", "--quiet"],
-                ["add", "-A"],
-                ["commit", "--quiet", "-m", "one"],
-            ):
-                git(origin, *arguments)
             garage: Path = top / "garage"
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
@@ -193,11 +182,36 @@ class AppTest(unittest.TestCase):
                 theirs: Path = root.path.parent / "tools" / "a.toml"
                 self.assertIn((garage, ""), model.copy_targets(theirs))
 
-                # A new commit there: Changed after [Update Source].
+                # Changed there: Changed after [Update Source].
                 tool.write_text("x = 2\n")
-                git(origin, "commit", "--quiet", "-am", "two")
                 model.update_source(root.path.parent)
-                self.assertIn("(1 new)", model.source_roots[0].label())
+                self.assertIn("(1 changed)", model.source_roots[0].label())
+
+                # Hidden: kept in the garage's sources.toml (#a31).
+                theirs = model.source_roots[0].path.parent / "tools" / "a.toml"
+                model.set_hidden(theirs, True)
+                self.assertIn(
+                    'hidden = ["tools/a.toml"]',
+                    (garage / "sources.toml").read_text(),
+                )
+                self.assertTrue(model.is_hidden(theirs))
+                model.history.undo()
+                model.reload_tree()
+                self.assertFalse(model.is_hidden(theirs))
+
+                # The cache deleted: fetched again at start, in the
+                # background (#a46).
+                shutil.rmtree(cache)
+                model.reload_tree()
+                self.assertEqual(model.source_roots, [])
+                fetcher: Fetcher = Fetcher(model)
+                self.assertTrue(fetcher.start())
+                self.assertIn("Fetching Theirs", model.latest().text)
+                assert fetcher.worker is not None
+                fetcher.worker.join(30)
+                qt_app.process_events()
+                self.assertEqual(len(model.source_roots), 1)
+                self.assertIn("Fetched Theirs", model.latest().text)
 
                 # [Undo]: no longer followed.
                 model.history.undo()

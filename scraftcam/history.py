@@ -15,6 +15,9 @@ A new change drops what could be redone (#a26).
 This module knows nothing of Qt: the GUI listens with `listen()`.
 """
 
+import hashlib
+import json
+import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -25,6 +28,13 @@ from typing import Self, assert_never
 
 # The most entries kept; the oldest go first (#991).
 LIMIT: int = 300
+
+# The most a change's contents may be and still be kept, in bytes
+# (#a39): a larger one is recorded, but can not be undone.
+MOST_KEPT: int = 5 * 1024 * 1024
+
+# The kept History's own format: another is left out (#991).
+HISTORY_FORMAT: int = 1
 
 
 # Class `Source`:
@@ -77,6 +87,8 @@ class Entry:
     * `changes` (`list[FileChange]`): Each file changed, in order.
     * `made` (`list[Path]`): The directories the action made,
       outermost first.
+    * `too_big` (`str`): The file too big to keep (over `MOST_KEPT`,
+      #a39), "" when all were kept: then it can not be undone.
 
     Constructor:
     * `Entry(text, source, key, changes, made)`
@@ -88,6 +100,9 @@ class Entry:
     key: str = field()
     changes: list[FileChange] = field()
     made: list[Path] = field()
+
+    # Remaining attributes (alphabetized):
+    too_big: str = field(init=False, default="")
 
     # Function `Entry.label()`:
     def label(self) -> str:
@@ -281,9 +296,20 @@ class Action:
                 if directory.is_dir() and directory not in made
             )
         if changes:
-            self.history.add(
-                Entry(self.text, self.history.source, self.key, changes, made)
+            # Too big to keep (#a39): said, never undone.
+            big: list[FileChange] = [
+                change
+                for change in changes
+                if max(len(change.before or b""), len(change.after or b""))
+                > MOST_KEPT
+            ]
+            entry: Entry = Entry(
+                self.text, self.history.source, self.key, changes, made
             )
+            if big:
+                entry.too_big = big[0].path.name
+                entry.changes = []
+            self.history.add(entry)
 
 
 # Class `History`:
@@ -417,6 +443,11 @@ class History:
         """
         if not self.done:
             return "Nothing to undo."
+        if self.done[-1].too_big:
+            return (
+                f"{self.done[-1].label()} can not be undone: "
+                f"{self.done[-1].too_big} is over 5 MB, too big to keep."
+            )
         return changed_outside(self.done[-1], after=True)
 
     # Function `History.redo_problem()`:
@@ -502,3 +533,118 @@ def changed_outside(entry: Entry, *, after: bool) -> str:
                 f"{'undone' if after else 'redone'}."
             )
     return ""
+
+
+# Function `save_history()`:
+def save_history(history: History, directory: Path) -> None:
+    """Keep the History in a directory, so that it lasts through a
+    restart (#991): `history.toml` lists the entries, each file's
+    contents kept once in `blobs/`, named by its SHA-256.
+
+    Arguments:
+    * `history` (`History`): The History.
+    * `directory` (`Path`): Where it is kept
+      (`~/.scraftcam/history/`; deleting it loses only Undo).
+    """
+    blobs: Path = directory / "blobs"
+    blobs.mkdir(parents=True, exist_ok=True)
+    used: set[str] = set()
+
+    # Function `blob()`:
+    def blob(data: bytes | None) -> str:
+        """Keep some contents once; return their name ("" for none)."""
+        if data is None:
+            return ""
+        name: str = hashlib.sha256(data).hexdigest()
+        if not (blobs / name).is_file():
+            (blobs / name).write_bytes(data)
+        used.add(name)
+        return name
+
+    lines: list[str] = [
+        "# The GUI's History, for [Undo] and [Redo] after a restart",
+        "# (written by scraftcam; deleting it loses only Undo).",
+        f"format = {HISTORY_FORMAT}",
+    ]
+    for side, entries in (("done", history.done), ("undone", history.undone)):
+        for entry in entries:
+            lines.extend(
+                [
+                    "",
+                    f"[[{side}]]",
+                    f"text = {json.dumps(entry.text)}",
+                    f"source = {json.dumps(entry.source.value)}",
+                    f"key = {json.dumps(entry.key)}",
+                    f"too_big = {json.dumps(entry.too_big)}",
+                    "made = ["
+                    + ", ".join(json.dumps(str(path)) for path in entry.made)
+                    + "]",
+                    "changes = ["
+                    + ", ".join(
+                        json.dumps(
+                            [
+                                str(change.path),
+                                blob(change.before),
+                                blob(change.after),
+                            ]
+                        )
+                        for change in entry.changes
+                    )
+                    + "]",
+                ]
+            )
+    (directory / "history.toml").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+    # Contents no entry needs any more.
+    for kept in blobs.iterdir():
+        if kept.name not in used:
+            kept.unlink()
+
+
+# Function `load_history()`:
+def load_history(history: History, directory: Path) -> None:
+    """Read back a History kept by `save_history()`; one that can not
+    be read, or of another format, is left out quietly.
+
+    Arguments:
+    * `history` (`History`): The History, filled in.
+    * `directory` (`Path`): Where it is kept.
+    """
+    try:
+        data: dict[str, object] = tomllib.loads(
+            (directory / "history.toml").read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return
+    if data.get("format") != HISTORY_FORMAT:
+        return
+
+    # Function `kept()`:
+    def kept(name: str) -> bytes | None:
+        """Return kept contents by name (`None` for "")."""
+        return (directory / "blobs" / name).read_bytes() if name else None
+
+    try:
+        for side, entries in (
+            ("done", history.done),
+            ("undone", history.undone),
+        ):
+            raw: object = data.get(side, [])
+            for table in raw if isinstance(raw, list) else []:
+                entry: Entry = Entry(
+                    str(table["text"]),
+                    Source(table["source"]),
+                    str(table["key"]),
+                    [
+                        FileChange(Path(path), kept(old), kept(new))
+                        for path, old, new in table["changes"]
+                    ],
+                    [Path(made) for made in table["made"]],
+                )
+                entry.too_big = str(table.get("too_big", ""))
+                entries.append(entry)
+    except (OSError, KeyError, TypeError, ValueError):
+        history.done.clear()
+        history.undone.clear()

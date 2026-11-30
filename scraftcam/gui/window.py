@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, assert_never
 
 from ..packages import require
 from ..seen import Fresh
@@ -57,20 +57,21 @@ from .app import (
     shop_name,
 )
 from .editor import HINT, editor_command
+from .fetching import Fetcher
 from .fields import shop_units
 from .layout import read_layout, save_layout
 from .machines import (
     MachineControl,
     is_active,
-    is_catalogs_directory,
     is_machines_directory,
     machine_item,
 )
 from .theme import colors
-from .tree import SHOP, Node, edit_path
+from .tree import Node, edit_path
 from .undo_bar import UndoBar
 from .views import (
     Panel,
+    ShopAction,
     TreeView,
     TreeWatcher,
     narrow,
@@ -226,6 +227,41 @@ def delete_windows() -> None:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+# Function `open_mcp()`:
+def open_mcp(mcp_port: int) -> bool:
+    """Serve MCP, its calls run on Qt's main thread (#577).
+
+    Arguments:
+    * `mcp_port` (`int`): The port.
+
+    Returns:
+    * (`bool`): False when the port could not be opened.
+    """
+    # The MCP server is imported only when it is asked for.
+    # pylint: disable=import-outside-toplevel
+    from ..exposed import qt_runner, server
+
+    # pylint: enable=import-outside-toplevel
+    # Importing it registers its functions; by name, since it
+    # imports this module (no cycle at load time).
+    importlib.import_module(f"{__package__}.window_exposed")
+
+    # Opened first by `scraftcam.run` (#a48): its calls now go to
+    # Qt; else (a test calling `run()`) opened here.
+    from .. import early  # pylint: disable=import-outside-toplevel
+
+    if early.EARLY is not None:
+        early.EARLY.ready(qt_runner.QtRunner())
+    else:
+        try:
+            server.serve(mcp_port, server.Server(qt_runner.QtRunner()))
+        except OSError as error:
+            print(f"Can not open port {mcp_port}: {error}", file=sys.stderr)
+            return False
+        print(f"MCP on http://127.0.0.1:{mcp_port}{server.PATH}", flush=True)
+    return True
+
+
 # Function `run()`:
 def run(
     model: App,
@@ -285,21 +321,13 @@ def run(
             return checked
 
     # MCP, if asked for: each call runs on Qt's main thread (#577).
-    if mcp_port:
-        # The MCP server is imported only when it is asked for.
-        # pylint: disable=import-outside-toplevel
-        from ..exposed import qt_runner, server
+    if mcp_port and not open_mcp(mcp_port):
+        return 1
 
-        # pylint: enable=import-outside-toplevel
-        # Importing it registers its functions; by name, since it
-        # imports this module (no cycle at load time).
-        importlib.import_module(f"{__package__}.window_exposed")
-        try:
-            server.serve(mcp_port, server.Server(qt_runner.QtRunner()))
-        except OSError as error:
-            print(f"Can not open port {mcp_port}: {error}", file=sys.stderr)
-            return 1
-        print(f"MCP on http://127.0.0.1:{mcp_port}{server.PATH}", flush=True)
+    # Followed shops not in the cache, fetched behind the GUI (#a46).
+    fetcher: Fetcher = Fetcher(model)
+    if model.fetch_at_start:
+        fetcher.start()
 
     # Until the last window closes, with the trees watched.
     status: int = int(application.exec())
@@ -545,12 +573,6 @@ class Window(QWidget):
     * `buttons` (`dict[str, QPushButton]`): The top line's buttons,
       by label (for the command port's `press`).
     * `message_label` (`QLabel`): The latest message.
-    * `action_rows` (`QWidget`): The action rows.
-    * `new_catalog_row` (`QWidget`): The action row with [New
-      Catalog], for `catalogs/` and the shop (`T.c~6.3` #61).
-    * `new_machine_row` (`QWidget`): The action row with [New
-      Machine], for `machines/` (#141).
-    * `copy_shop_row` (`QWidget`): The action row with [Copy Shop].
     * `panels` (`list[Panel]`): The panels, left to right.
     * `closing` (`list[Panel]`): Panels told to close whose machine
       is still stopping; each closes once it has stopped (#156).
@@ -605,28 +627,12 @@ class Window(QWidget):
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
 
-        # The action rows, under the top line: [Copy Shop] (#709);
-        # [New Machine], for `machines/`.  [Enable
-        # Editing] and [Edit TOML File] are in each panel (#153).
-        self.action_rows: QWidget = QWidget()
-        rows: QVBoxLayout = QVBoxLayout(self.action_rows)
-        rows.setContentsMargins(0, 0, 0, 0)
-        self.copy_shop_row: QWidget = self.action_row(
-            rows, QLabel("This shop:"), "Copy Shop", self.copy_shop
-        )
-        self.new_machine_row: QWidget = self.action_row(
-            rows, QLabel("machines/:"), "New Machine", self.new_machine
-        )
-        self.new_catalog_row: QWidget = self.action_row(
-            rows, QLabel("catalogs/:"), "New Catalog", self.new_catalog
-        )
-
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
         self.anchor: str = ""
         self.walking: bool = False
         self.tree: TreeView = TreeView()
-        self.undo_bar: UndoBar = UndoBar(model.history, model.reload_tree)
+        self.undo_bar: UndoBar = UndoBar(model.history, self.show_undone)
         self.tree_pane: QWidget = self.make_tree_pane()
         self.splitter.addWidget(self.tree_pane)
         self.panels: list[Panel] = []
@@ -641,7 +647,6 @@ class Window(QWidget):
         # The bands, top to bottom.
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.addLayout(top)
-        layout.addWidget(self.action_rows)
         layout.addWidget(self.splitter, 1)
 
         # [Stop All] follows the machines, which change on their own.
@@ -696,33 +701,6 @@ class Window(QWidget):
         line.insertWidget(index, button)
         self.buttons[label] = button
 
-    def action_row(
-        self,
-        rows: QVBoxLayout,
-        label: QLabel,
-        button: str,
-        action: Callable[[], object],
-    ) -> QWidget:
-        """Add an action row: a label, then a button.
-
-        Arguments:
-        * `rows` (`QVBoxLayout`): The action rows.
-        * `label` (`QLabel`): What the row is about.
-        * `button` (`str`): The button's label.
-        * `action` (`Callable[[], object]`): What a press calls.
-
-        Returns:
-        * (`QWidget`): The row.
-        """
-        row: QWidget = QWidget()
-        line: QHBoxLayout = QHBoxLayout(row)
-        line.setContentsMargins(0, 0, 0, 0)
-        line.addWidget(label)
-        self.add_button(line, button, action)
-        line.addStretch(1)
-        rows.addWidget(row)
-        return row
-
     def redraw(self) -> None:
         """Show what the model holds now."""
         model: App = self.model
@@ -736,7 +714,6 @@ class Window(QWidget):
         )
         self.show_stop_all()
         self.undo_bar.show_history()
-        self.copy_shop_row.setVisible(model.shop is not None)
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
@@ -764,7 +741,6 @@ class Window(QWidget):
                     )
                     if node is not None:
                         panel.show_node(node, shop_units(model.shop))
-        self.show_actions()
         self.show_new_buttons()
 
     def make_tree_pane(self) -> QWidget:
@@ -779,6 +755,7 @@ class Window(QWidget):
         self.tree.itemCollapsed.connect(self.tree_opened)
         self.tree.drop_problem = self.model.drop_problem
         self.tree.drop = self.copy_item
+        self.tree.say_drop = functools.partial(self.model.say, problem=True)
         pane: QWidget = QWidget()
         layout: QVBoxLayout = QVBoxLayout(pane)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -858,9 +835,12 @@ class Window(QWidget):
         panel.copy_to = self.copy_item
         panel.copy_status = self.model.copy_status
         panel.update_copy = self.model.update_copy
+        panel.copy_comparison = self.model.copy_comparison
+        panel.settle_copy = self.settle_copy
         panel.hide_state = self.hide_state
         panel.set_hidden = self.model.set_hidden
         panel.add_source = functools.partial(self.add_source, panel)
+        panel.shop_action = functools.partial(self.shop_action, panel)
         panel.new_tool_problem = self.model.new_tool_problem
         panel.new_tool = self.new_tool
         panel.update_source = functools.partial(self.update_source, panel)
@@ -1076,7 +1056,6 @@ class Window(QWidget):
         other: Panel
         for other in self.panels:
             other.set_current(other is panel)
-        self.show_actions()
 
     def select_item(self, item: QTreeWidgetItem) -> None:
         """Show a tree item in the current panel (#122).
@@ -1097,7 +1076,6 @@ class Window(QWidget):
                 self.anchor = str(node.path)
             if self.model.look_at(node):
                 self.tree.relabel(item)
-        self.show_actions()
         self.show_new_buttons()
 
     def fresh_nodes(self) -> list[Node]:
@@ -1226,6 +1204,18 @@ class Window(QWidget):
         except SourcesError as error:
             self.model.say(str(error), problem=True)
 
+    def settle_copy(self, path: Path, theirs: bool) -> None:
+        """Take theirs or keep mine (a panel's `settle_copy`, #a33).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        * `theirs` (`bool`): True for [Take Theirs].
+        """
+        try:
+            self.model.settle_copy(path, theirs=theirs)
+        except OSError as error:
+            self.model.say(str(error), problem=True)
+
     def hide_state(self, path: Path) -> bool | None:
         """Return whether an item is hidden, `None` when it may not be
         (a panel's `hide_state`, #G7).
@@ -1256,6 +1246,37 @@ class Window(QWidget):
         if item is not None:
             self.tree.setCurrentItem(item)
             self.select_item(item)
+
+    def show_undone(self, changed: list[Path]) -> None:
+        """Read the trees again after an undo or redo, and show what it
+        changed: its first item still there, else the directory it
+        left (`T.d~8` #a16).
+
+        Arguments:
+        * `changed` (`list[Path]`): The files the undo or redo changed.
+        """
+        self.model.reload_tree()
+        self.redraw()
+        # The files themselves first, then where they were; a shop's
+        # root is its `shop.toml`.
+        places: list[Path] = [
+            *changed,
+            *(
+                where
+                for path in changed
+                for place in path.parents
+                for where in (place, place / SHOP_FILE)
+            ),
+        ]
+        for place in places:
+            item: QTreeWidgetItem | None = self.tree.item_at_path(
+                place.resolve()
+            )
+            if item is not None:
+                self.tree.scrollToItem(item)
+                self.tree.setCurrentItem(item)
+                self.select_item(item)
+                return
 
     def open_path(self, path: str) -> None:
         """Show the tree item at a path, as if clicked (#757).
@@ -1439,37 +1460,24 @@ class Window(QWidget):
                 return reason
         return "" if others else self.model.close_refusal(self.controls)
 
-    def show_actions(self) -> None:
-        """Show the action rows of the current panel's item (#73)."""
-        node: Node | None = (
-            self.panels[self.current].node if self.panels else None
-        )
+    def shop_action(self, panel: Panel, action: ShopAction) -> None:
+        """Do a shop action pressed in a panel, for the shop of what it
+        shows ([Copy Shop], [New Machine], [New Catalog], #a40).
 
-        # [New Machine], for `machines/`: grey, saying why, with no
-        # controller template (#141).
-        machines: bool = node is not None and is_machines_directory(node)
-        self.new_machine_row.setVisible(machines)
-        self.buttons["New Machine"].setVisible(machines)
-        templates: bool = self.model.shop is not None and bool(
-            controller_templates(self.model.shop)
-        )
-        self.buttons["New Machine"].setEnabled(templates)
-        self.buttons["New Machine"].setToolTip(
-            "Make a machine, with its own copy of a controller template"
-            if templates
-            else "First put a controller template in controllers/"
-        )
-
-        # [New Catalog], for `catalogs/` and the shop itself, since a
-        # shop has no `catalogs/` until its first (`T.c~6.3` #61).
-        catalogs: bool = node is not None and (
-            node.kind == SHOP or is_catalogs_directory(node)
-        )
-        self.new_catalog_row.setVisible(catalogs)
-        self.buttons["New Catalog"].setVisible(catalogs)
-        self.buttons["New Catalog"].setToolTip(
-            "Add a vendor's catalog: its PDF, copied or linked"
-        )
+        Arguments:
+        * `panel` (`Panel`): The panel it was pressed in.
+        * `action` (`ShopAction`): Which.
+        """
+        self.make_current(panel)
+        match action:
+            case ShopAction.COPY_SHOP:
+                self.copy_shop()
+            case ShopAction.NEW_MACHINE:
+                self.new_machine()
+            case ShopAction.NEW_CATALOG:
+                self.new_catalog()
+            case _:
+                assert_never(action)
 
     def open_pages(self, panel: Panel) -> None:
         """Open a panel's catalog in `catxtract` ([Open Pages], #68).
@@ -1802,7 +1810,6 @@ class Window(QWidget):
         node: Node | None = self.tree.nodes.get(str(path))
         if node is not None:
             self.free_panel().show_node(node, shop_units(self.model.shop))
-            self.show_actions()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Close, unless this window controls a running machine (#67).
@@ -2110,7 +2117,8 @@ class AddSourceDialog(QDialog):
     * `model` (`App`): What every window shows.
     * `place` (`Path`): One's own shop that follows it.
     * `name` (`QLineEdit`): What it is called.
-    * `url` (`QLineEdit`): A `git` repository or an archive.
+    * `url` (`QLineEdit`): A GitHub repository, an archive, or a
+      directory.
     * `follow_button` (`QPushButton`): [Follow], greyed with no URL.
     """
 
@@ -2135,7 +2143,7 @@ class AddSourceDialog(QDialog):
         )
         self.url: QLineEdit = QLineEdit()
         self.url.setPlaceholderText(
-            "https://.../shop.git, a .zip or .tar.gz, or a path"
+            "a GitHub repository, a .zip or .tar.gz, or a directory"
         )
         self.url.textChanged.connect(self.check)
         form.addRow("URL:", self.url)

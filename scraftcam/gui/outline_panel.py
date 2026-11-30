@@ -37,6 +37,8 @@ from scraftcam.gui.recorder import Recorder
 from scraftcam.shops import is_read_only
 from scraftcam.speech import gain_problems
 
+from ..home import HOME_DIRECTORY
+
 if typing.TYPE_CHECKING:
     from scraftcam.gui.views import Panel
     from scraftcam.gui.window import Window
@@ -51,7 +53,7 @@ READ_ONLY_OUTLINE: str = (
 )
 
 # Where `--record` writes when no file is named (#503).
-RECORDINGS: Path = Path.home() / ".scraftcam" / "recordings"
+RECORDINGS: Path = HOME_DIRECTORY / "recordings"
 
 
 # Function `record_path()`:

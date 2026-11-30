@@ -18,6 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..history import History
 from ..packages import require
 from ..shops import HEADER
 from .fields import read_item, write_item
@@ -213,20 +214,27 @@ class FollowUpView(QWidget):
       "updated" or "kept".
     * `buttons` (`list[list[QPushButton]]`): Each one's buttons.
     * `say` (`Callable[[str], None]`): Reports a problem.
+    * `history` (`History`): Where each update is recorded, for
+      [Undo] (`T.g~6` #G10).
     """
 
     def __init__(
-        self, follow_ups_found: list[FollowUp], say: Callable[[str], None]
+        self,
+        follow_ups_found: list[FollowUp],
+        say: Callable[[str], None],
+        history: History,
     ) -> None:
         """Make the list.
 
         Arguments:
         * `follow_ups_found` (`list[FollowUp]`): What to show.
         * `say` (`Callable[[str], None]`): Reports a problem.
+        * `history` (`History`): Where each update is recorded.
         """
         super().__init__()
         self.follow_ups: list[FollowUp] = follow_ups_found
         self.say: Callable[[str], None] = say
+        self.history: History = history
         self.states: list[QLabel] = []
         self.buttons: list[list[QPushButton]] = []
         layout: QVBoxLayout = QVBoxLayout(self)
@@ -236,12 +244,27 @@ class FollowUpView(QWidget):
         )
         heading.setStyleSheet("font-weight: bold")
         layout.addWidget(heading)
+        layout.addWidget(self.make_grid())
+
+        # [Update All], for those that had the old value.
+        if sum(follow_up.stale for follow_up in follow_ups_found) > 1:
+            every: QPushButton = QPushButton("Update All with the old value")
+            every.clicked.connect(self.update_stale)
+            layout.addWidget(every)
+
+    def make_grid(self) -> QWidget:
+        """Make a line per machine: what changed, its state, [Update]
+        and, for its own value, [Keep].
+
+        Returns:
+        * (`QWidget`): The lines.
+        """
         grid_widget: QWidget = QWidget()
         grid: QGridLayout = QGridLayout(grid_widget)
         grid.setContentsMargins(0, 0, 0, 0)
         number: int
         follow_up: FollowUp
-        for number, follow_up in enumerate(follow_ups_found):
+        for number, follow_up in enumerate(self.follow_ups):
             line: QLabel = QLabel(
                 f"{follow_up.machine}: {follow_up.key}"
                 + ("" if follow_up.stale else f" = {shown(follow_up.own)}")
@@ -266,13 +289,7 @@ class FollowUpView(QWidget):
             self.states.append(state)
             self.buttons.append(row)
         grid.setColumnStretch(1, 1)
-        layout.addWidget(grid_widget)
-
-        # [Update All], for those that had the old value.
-        if sum(follow_up.stale for follow_up in follow_ups_found) > 1:
-            every: QPushButton = QPushButton("Update All with the old value")
-            every.clicked.connect(self.update_stale)
-            layout.addWidget(every)
+        return grid_widget
 
     def doer(self, number: int, *, keep: bool) -> Callable[[], None]:
         """Return what a line's [Update] or [Keep] calls.
@@ -300,8 +317,13 @@ class FollowUpView(QWidget):
         * `keep` (`bool`): True to keep the machine's own value.
         """
         if not keep:
+            follow_up: FollowUp = self.follow_ups[number]
             try:
-                update_machine(self.follow_ups[number])
+                with self.history.action(
+                    f"updated {follow_up.key} of {follow_up.machine}"
+                ) as action:
+                    action.touch(follow_up.path)
+                    update_machine(follow_up)
             except (OSError, tomllib.TOMLDecodeError) as error:
                 self.say(f"{self.follow_ups[number].path}: {error}")
                 return

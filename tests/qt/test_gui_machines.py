@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 from scraftcam.gui import machines, tree
 from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl, Report, no_report
-from scraftcam.gui.views import Panel
+from scraftcam.gui.views import Panel, ShopAction
 from scraftcam.gui.window import NewMachineDialog, Window
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -254,9 +254,8 @@ class NewMachineTest(unittest.TestCase):
                 str((top / "machines").resolve())
             ]
             window.panels[0].show_node(machines_dir)
-            window.show_actions()
-            button = window.buttons["New Machine"]
-            self.assertFalse(window.new_machine_row.isHidden())
+            button = window.panels[0].shop_buttons[ShopAction.NEW_MACHINE]
+            self.assertFalse(button.isHidden())
             self.assertTrue(button.isEnabled())
 
             # Made: its own controller copy, shown with editing on.
@@ -296,7 +295,7 @@ class NewMachineTest(unittest.TestCase):
 
             # No template: grey, saying why.
             shutil.rmtree(top / "controllers")
-            window.show_actions()
+            window.panels[0].show_action_buttons()
             self.assertFalse(button.isEnabled())
             self.assertIn("controller template", button.toolTip())
             window.close()

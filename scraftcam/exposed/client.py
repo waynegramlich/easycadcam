@@ -257,9 +257,16 @@ def start(
                 f"it exited ({process.returncode}): "
                 + log.read_text(encoding="utf-8").strip()
             )
+        # The port opens first; then wait for the GUI (#a48).
         try:
             request(port, "ping", {})
+            phase: str = tool(
+                port, "call", {"name": "startup", "arguments": {}}
+            )
         except ClientError:
+            time.sleep(0.2)
+            continue
+        if phase != "ready":
             time.sleep(0.2)
             continue
         # The shop, over MCP, leaving the user's settings alone (#718);

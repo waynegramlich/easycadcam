@@ -120,6 +120,30 @@ class CopyingTest(unittest.TestCase):
         there.unlink()
         self.assertEqual(copying.item_state(here, self.target)[0], state.LOST)
 
+    def test_both_changed(self) -> None:
+        """Side by side, then [Keep Mine] (edited here) or [Take
+        Theirs] (the same as there) (#a33)."""
+        copying.copy_item(DRILL, self.source, self.target)
+        here: Path = self.target / DRILL
+        there: Path = self.source / DRILL
+        here.write_text('kind = "drill"\nmaterial = "HSS"\n# mine\n')
+        there.write_text('kind = "drill"\nmaterial = "HSS"\n# theirs\n')
+        state = copying.CopyState
+        self.assertEqual(copying.item_state(here, self.target)[0], state.BOTH)
+        rows = copying.side_by_side(here.read_text(), there.read_text())
+        self.assertEqual(rows[-1], ("# mine", "# theirs", True))
+        self.assertFalse(rows[0][2])
+
+        copying.keep_mine(here, self.target)
+        self.assertEqual(
+            copying.item_state(here, self.target)[0], state.EDITED
+        )
+        there.write_text("theirs again\n")
+        self.assertEqual(copying.item_state(here, self.target)[0], state.BOTH)
+        copying.take_theirs(here, self.target)
+        self.assertEqual(here.read_text(), "theirs again\n")
+        self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
+
     def test_not_copied(self) -> None:
         """An item of the shop's own has no origin."""
         own: Path = self.target / "tools" / "mine.toml"

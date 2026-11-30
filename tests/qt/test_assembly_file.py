@@ -241,6 +241,15 @@ class MoveTest(unittest.TestCase):
                 "../../parts/plunger.outline.toml",
                 (here / "z_setter.assembly.toml").read_text(),
             )
+
+            # [Undo] puts it, and the assembly, back (#G10).
+            editor.shop_history.undo()
+            self.assertTrue(plunger.is_file())
+            self.assertFalse(new.exists())
+            self.assertIn(
+                "z_setter_plunger.outline.toml",
+                (here / "z_setter.assembly.toml").read_text(),
+            )
             editor.deleteLater()
             qt_app.process_events()
 

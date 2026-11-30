@@ -21,9 +21,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .home import HOME_DIRECTORY
+
 # The model, and where models are kept (#531).
 MODEL: str = "base.en"
-MODELS: Path = Path.home() / ".scraftcam" / "models"
+MODELS: Path = HOME_DIRECTORY / "models"
 
 # The sound Whisper takes.
 RATE: int = 16000

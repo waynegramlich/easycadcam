@@ -304,3 +304,96 @@ Suspended while its children work; its own items resume after
   outline (`new_button`, hidden for an outline declaring no kind,
   greyed with why when read only); the window shows the new tool.
 * The G plan (#G1-#G9) is built; leftovers are listed under each.
+
+## #G10 Leftovers (2026-11-30 11:09-11:16)
+
+* After [Undo]/[Redo] the tree shows what changed
+  (`Window.show_undone()`: the files first, then where they were;
+  `UndoBar.after` takes the paths).
+* The History lasts through restarts: `history.save_history()` /
+  `load_history()` (`~/.scraftcam/history/history.toml`, contents
+  once in `blobs/` by SHA-256, format 1); `App.keep_history()` from
+  `run.py` unless `--headless`.
+* Recorded now: a template's follow-up [Update]
+  (`FollowUpView.history`) and an outline's move with the
+  assemblies following (`OutlineEditor.move_file()`).
+* `App.fetch_missing()` at start (not `--headless`).
+* A followed shop's hidden items are in the following shop's
+  `sources.toml` (`Source.hidden`, `App.following()`, `hide_in()`);
+  the library's stay per computer.  Fixed: `is_hidden()` had kept
+  looking in the library's record for followed shops.
+* Branch counts: "(2 new, 1 changed)".
+* Still open: [Compare] for "Changed here and in ..." (#G5).
+
+## Agreed 2026-11-30 before the tour (#a33-#a41)
+
+* #a33a: a copy changed both here and there shows both side by side
+  in its panel (changed lines "▶"), [Take Theirs] / [Keep Mine]
+  (theirs recorded as seen: "Edited here"); the same comparison
+  above [Update].  #a38a: the user tours the GUI on screen, started
+  stopped by Claude.  #a39a: History keeps no contents over 5 MB;
+  that entry's [Undo] greyed, saying why.  #a40a: [Copy Shop] on a
+  shop's root, [New Machine] on `machines/`, [New Catalog] on
+  `catalogs/`, in their panels; the action rows go.  #a41a: the
+  whole `fast` and `qt` groups run (in the background, time said
+  first) before the commit.
+* #a42a (the user: the tour never changes real files; when it ends,
+  no code or data has changed): a scratch tour setup.  #a43a: a
+  ~15 step checklist in chat.  #a44a: own shops "(shop)".  #a45a:
+  a refused drop also said on the top line.  #a46a: fetch at start
+  in the background, "Fetching ..." on the top line.
+* #a47a: the tour runs from a scratch copy of the package, no
+  `.allow_edits`.  #a48a (the user insists: testing): with `--mcp`,
+  the MCP port opens first, before Qt and before the GUI is even
+  imported (today `import scraftcam.run` takes ~0.36 s, mostly Qt
+  and the GUI); `status` and `start(home=..., shop=...)` answer
+  until Qt is up, the rest "not started yet".  No environment
+  variables.  #a49a: before/after the tour, `git status`, `hg
+  status` and real `~/.scraftcam/` timestamps compared (read
+  only).  #a51a: agreed items, full `fast`+`qt`, then the tour.
+  #a52b: no `git` dependency: sources are archives fetched with
+  Python alone; a GitHub repository URL is turned into its archive
+  URL.
+
+## MCP First (#a48, 2026-11-30 12:19-12:25)
+
+* `scraftcam/early.py` (stdlib and `exposed` only, ~60 ms):
+  `open_early()` is the first thing `run.py` does when run as a
+  program (before Qt and the GUI, ~0.36 s): `EarlyServer` answers
+  `startup()` (the phase) and, with `--wait`, `start(home, shop)`;
+  `home` moves `home.HOME_DIRECTORY` before anything else is
+  imported.  Other calls wait for the GUI (refused only while
+  waiting for `start`).  `window.open_mcp()` switches it to
+  `QtRunner` (`EarlyServer.ready()`).  The port answered in 98 ms
+  from the process's start.  `client.start()` waits for "ready".
+* `settings_file()`, `RECORDINGS`, `SHOTS`, `MODELS` now come from
+  `home.HOME_DIRECTORY`.  Tests: `tests/qt/test_early_mcp.py`.
+* #a52b (12:25): `sources.py` runs no `git`: a source is an
+  archive (URL or path), a GitHub repository fetched as
+  `.../archive/HEAD.tar.gz` (`archive_url()`, `GITHUB`), or a local
+  directory, copied; always fetched afresh into a scratch directory
+  and swapped in (`fetch()`, `unpack(zipped=)`).  The tour's
+  followed shop can be a scratch directory.
+* #a33a (12:26-12:28): `copying.side_by_side()`, `differing()`,
+  `take_theirs()`, `keep_mine()`; `App.copy_comparison()`,
+  `settle_copy()` (recorded).  Panel: `compare_box` (monospace,
+  "here │ there", "▶" on changed rows, `comparison_text()`) shown
+  when the original changed; [Take Theirs] [Keep Mine] when it
+  changed here too.
+* #a44a: own shops "(shop)" (`ShopRole.HOME`).  #a39a:
+  `history.MOST_KEPT` (5 MB): a bigger change is recorded with no
+  contents (`Entry.too_big`), its [Undo] greyed saying why; kept
+  through restarts.
+* #a40a (12:31-12:34): the action rows are gone; `views.ShopAction`
+  ([Copy Shop] on a shop's root, [New Machine] on `machines/`,
+  greyed with why, [New Catalog] on `catalogs/` and an own shop's
+  root) in the panel's button row (`shop_buttons`,
+  `show_action_buttons()`); `Window.shop_action()` dispatches by
+  `match`.  `test_close_refused` failed once in a batch, then
+  passed twice: watch it in the full run.
+* #a45a: a refused drag over a shop is said once on the top line
+  too (`TreeView.say_drop`, `drop_said`).  #a46a: `App.fetch_at_start`
+  (set by `run.py` unless `--headless`); `gui/fetching.py`
+  `Fetcher` fetches `sources.missing()` on a thread after the
+  windows open ("Fetching NAME..."), a queued signal shows each on
+  Qt's thread.  `App.fetch_missing()` is gone.

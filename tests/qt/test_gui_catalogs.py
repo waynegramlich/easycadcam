@@ -11,7 +11,7 @@ from scraftcam.catalog.catxtract import App as Pages
 from scraftcam.gui import app, prompt
 from scraftcam.gui import window as window_module
 from scraftcam.gui.app import App
-from scraftcam.gui.views import Panel
+from scraftcam.gui.views import Panel, ShopAction
 from scraftcam.gui.window import NewCatalogDialog, Window, index_start
 from tests import qt_app
 from tests.qt.test_catalog_pdf import READY, write_pdf
@@ -74,9 +74,12 @@ class NewCatalogTest(unittest.TestCase):
             window: Window = Window(model)
             assert model.shop_root is not None
             window.panels[0].show_node(model.shop_root)
-            window.show_actions()
             qt_app.process_events()
-            self.assertFalse(window.new_catalog_row.isHidden())
+            self.assertFalse(
+                window.panels[0]
+                .shop_buttons[ShopAction.NEW_CATALOG]
+                .isHidden()
+            )
 
             # Grey until the vendor, edition and PDF are given.
             dialog: NewCatalogDialog = NewCatalogDialog(window, model)

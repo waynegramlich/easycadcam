@@ -6,11 +6,12 @@ A shop names the shops it copies from in its `sources.toml` (`T.d~8`
 ```toml
 [[sources]]
 name = "Shars catalog"
-url = "https://github.com/someone/shars_shop.git"
+url = "https://github.com/someone/shars_shop"
 ```
 
-A source is a `git` repository (cloned, then pulled) or an archive
-(`.zip`, `.tar.gz`, `.tgz`), by URL or by a local path.  It is
+A source is an archive (`.zip`, `.tar.gz`, `.tgz`) by URL or local
+path, a GitHub repository (fetched as its archive, so `git` is never
+needed, `T.d~8` #a52), or a local directory holding a shop (copied).  It is
 fetched into `~/.scraftcam/sources/HASH16/` (`SOURCES_DIRECTORY`), a
 cache: deleting it only means fetching again (#a08).  Its shop is
 read only (`shops.is_read_only()`), and nothing from it ever runs a
@@ -19,8 +20,8 @@ command (#a09): only tools and tooling are copied out of it.
 
 import hashlib
 import json
+import re
 import shutil
-import subprocess
 import tarfile
 import tempfile
 import tomllib
@@ -34,8 +35,11 @@ from .shops import SHOP_FILE, SOURCES_DIRECTORY
 # A shop's list of the shops it follows.
 SOURCES_FILE: str = "sources.toml"
 
-# The endings of archives, as opposed to `git` repositories.
-ARCHIVES: tuple[str, ...] = (".zip", ".tar.gz", ".tgz")
+# A GitHub repository's page, fetched as its archive (#a52).
+GITHUB: re.Pattern[str] = re.compile(
+    r"https://github\.com/(?P<owner>[^/]+)/(?P<repository>[^/]+?)"
+    r"(\.git)?/?"
+)
 
 
 # Class `SourcesError`:
@@ -52,14 +56,17 @@ class Source:
     Attributes:
     * `name` (`str`): What it is called.
     * `url` (`str`): Where it is fetched from.
+    * `hidden` (`tuple[str, ...]`): Its items hidden, by path in it
+      (#G7, `T.d~8` #a31: shared with the shop that follows it).
 
     Constructor:
-    * `Source(name, url)`
+    * `Source(name, url, hidden=())`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     url: str = field(init=True)
+    hidden: tuple[str, ...] = field(init=True, default=())
 
 
 # Function `read_sources()`:
@@ -95,7 +102,10 @@ def read_sources(shop: Path) -> list[Source]:
         url: object = entry.get("url")
         if not isinstance(name, str) or not isinstance(url, str):
             raise SourcesError(f"{path}: each source needs a name and url")
-        found.append(Source(name, url))
+        hidden: object = entry.get("hidden", [])
+        if not isinstance(hidden, list):
+            raise SourcesError(f"{path}: hidden must be a list of paths")
+        found.append(Source(name, url, tuple(str(item) for item in hidden)))
     return found
 
 
@@ -121,6 +131,12 @@ def sources_text(sources: list[Source]) -> str:
                 f"url = {json.dumps(source.url)}",
             ]
         )
+        if source.hidden:
+            lines.append(
+                "hidden = ["
+                + ", ".join(json.dumps(item) for item in source.hidden)
+                + "]"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -138,19 +154,6 @@ def cache_of(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
     """
     digest: str = hashlib.sha256(url.encode()).hexdigest()
     return directory / digest[:16]
-
-
-# Function `is_archive()`:
-def is_archive(url: str) -> bool:
-    """Return whether a URL names an archive rather than a repository.
-
-    Arguments:
-    * `url` (`str`): The URL or path.
-
-    Returns:
-    * (`bool`): True for `.zip`, `.tar.gz` and `.tgz`.
-    """
-    return url.lower().endswith(ARCHIVES)
 
 
 # Function `shop_in()`:
@@ -173,45 +176,42 @@ def shop_in(directory: Path) -> Path | None:
     return None
 
 
-# Function `run_git()`:
-def run_git(arguments: list[str]) -> None:
-    """Run `git`, raising its complaint as a `SourcesError`.
+# Function `archive_url()`:
+def archive_url(url: str) -> str:
+    """Return where a source's archive is downloaded from: a GitHub
+    repository's own archive of its default branch, else the URL.
 
     Arguments:
-    * `arguments` (`list[str]`): Its arguments, after `git`.
+    * `url` (`str`): The URL as given.
 
-    Raises:
-    * `SourcesError`: When `git` fails or is not installed.
+    Returns:
+    * (`str`): The archive's URL.
     """
-    try:
-        done: subprocess.CompletedProcess[str] = subprocess.run(
-            ["git", *arguments],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=300,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise SourcesError(f"git: {error}") from error
-    if done.returncode != 0:
-        raise SourcesError(f"git {arguments[0]}: {done.stderr.strip()}")
+    found: re.Match[str] | None = GITHUB.fullmatch(url.strip())
+    if found is None:
+        return url
+    return (
+        f"https://github.com/{found['owner']}/{found['repository']}"
+        "/archive/HEAD.tar.gz"
+    )
 
 
 # Function `unpack()`:
-def unpack(archive: Path, target: Path) -> None:
+def unpack(archive: Path, target: Path, *, zipped: bool) -> None:
     """Unpack an archive into an empty directory, refusing any member
     that would land outside it.
 
     Arguments:
     * `archive` (`Path`): The `.zip` or `.tar.gz`.
     * `target` (`Path`): The directory.
+    * `zipped` (`bool`): True for a `.zip`, else a tar archive.
 
     Raises:
     * `SourcesError`: When it can not be unpacked, or a member would
       land outside `target`.
     """
     try:
-        if archive.name.lower().endswith(".zip"):
+        if zipped:
             with zipfile.ZipFile(archive) as packed:
                 for name in packed.namelist():
                     where: Path = (target / name).resolve()
@@ -227,10 +227,11 @@ def unpack(archive: Path, target: Path) -> None:
 
 # Function `fetch()`:
 def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
-    """Fetch a source, or bring it up to date ([Update]).
+    """Fetch a source afresh ([Add Source], [Update Source]).
 
     Arguments:
-    * `url` (`str`): A `git` repository or an archive, by URL or path.
+    * `url` (`str`): An archive (URL or path), a GitHub repository,
+      or a local directory holding a shop.
     * `directory` (`Path`): Where sources are kept.
 
     Returns:
@@ -240,33 +241,53 @@ def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
     * `SourcesError`: When it can not be fetched, or holds no shop.
     """
     cache: Path = cache_of(url, directory)
-    if is_archive(url):
-        # Downloaded (or copied) and unpacked afresh, then swapped in.
-        directory.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=directory) as scratch:
-            archive: Path = Path(scratch) / Path(url).name
-            try:
-                if "://" in url:
+    directory.mkdir(parents=True, exist_ok=True)
+    local: Path = Path(url).expanduser()
+
+    # Made in a scratch directory, then swapped in whole.
+    with tempfile.TemporaryDirectory(dir=directory) as scratch:
+        fresh: Path = Path(scratch) / "fresh"
+        try:
+            if "://" not in url and local.is_dir():
+                shutil.copytree(local, fresh)
+            else:
+                where: str = archive_url(url)
+                archive: Path = Path(scratch) / "archive"
+                if "://" in where:
                     with (
-                        urllib.request.urlopen(url, timeout=60) as response,
+                        urllib.request.urlopen(where, timeout=60) as response,
                         archive.open("wb") as file,
                     ):
                         shutil.copyfileobj(response, file)
                 else:
-                    shutil.copyfile(Path(url).expanduser(), archive)
-            except OSError as error:
-                raise SourcesError(f"{url}: {error}") from error
-            unpacked: Path = Path(scratch) / "unpacked"
-            unpacked.mkdir()
-            unpack(archive, unpacked)
-            shutil.rmtree(cache, ignore_errors=True)
-            unpacked.rename(cache)
-    elif (cache / ".git").is_dir():
-        run_git(["-C", str(cache), "pull", "--ff-only", "--quiet"])
-    else:
-        directory.mkdir(parents=True, exist_ok=True)
-        run_git(["clone", "--depth", "1", "--quiet", url, str(cache)])
+                    shutil.copyfile(local, archive)
+                fresh.mkdir()
+                unpack(archive, fresh, zipped=where.lower().endswith(".zip"))
+        except OSError as error:
+            raise SourcesError(f"{url}: {error}") from error
+        shutil.rmtree(cache, ignore_errors=True)
+        fresh.rename(cache)
     shop: Path | None = shop_in(cache)
     if shop is None:
         raise SourcesError(f"{url}: no {SHOP_FILE} in it")
     return shop
+
+
+# Function `missing()`:
+def missing(
+    followed: list[Source], directory: Path = SOURCES_DIRECTORY
+) -> list[Source]:
+    """Return the followed shops not in the cache.
+
+    Arguments:
+    * `followed` (`list[Source]`): The sources followed.
+    * `directory` (`Path`): Where sources are kept.
+
+    Returns:
+    * (`list[Source]`): Those to fetch, in order.
+    """
+    return [
+        source
+        for source in followed
+        if shop_in(cache_of(source.url, directory)) is None
+    ]

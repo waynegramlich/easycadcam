@@ -175,13 +175,24 @@ class Node:  # pylint: disable=too-many-instance-attributes
         # says how many under it are (#G6).
         if self.fresh != Fresh.SEEN:
             text = f"● {text}"
-        fresh: int = self.fresh_count()
-        if self.children and fresh:
-            text = f"{text} ({fresh} new)"
+        if self.children:
+            new: int = self.fresh_count(Fresh.NEW)
+            changed: int = self.fresh_count(Fresh.CHANGED)
+            counts: list[str] = [
+                f"{count} {word}"
+                for count, word in ((new, "new"), (changed, "changed"))
+                if count
+            ]
+            if counts:
+                text = f"{text} ({', '.join(counts)})"
         return text
 
-    def fresh_count(self) -> int:
+    def fresh_count(self, fresh: Fresh | None = None) -> int:
         """Return how many items under this one are New or Changed.
+
+        Arguments:
+        * `fresh` (`Fresh | None`): Only those New, or only those
+          Changed; `None` for both.
 
         Returns:
         * (`int`): The count, this one left out; none under the
@@ -190,7 +201,12 @@ class Node:  # pylint: disable=too-many-instance-attributes
         if self.kind == HIDDEN:
             return 0
         return sum(
-            (child.fresh != Fresh.SEEN) + child.fresh_count()
+            (
+                child.fresh != Fresh.SEEN
+                if fresh is None
+                else child.fresh == fresh
+            )
+            + child.fresh_count(fresh)
             for child in self.children
         )
 
@@ -749,7 +765,7 @@ class ShopRole(StrEnum):
     * `SOURCE`: A shop followed from a URL (#G8), read only.
     """
 
-    HOME = "my shop"
+    HOME = "shop"
     LIBRARY = "library"
     SOURCE = "source"
 

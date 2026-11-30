@@ -56,35 +56,64 @@ opens an outline for Claude to drive beside a Claude window; the
 rest of the command line is theirs (`--show-demo -h`).
 """
 
-import argparse
 import sys
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 # Run as a script, Python puts `scraftcam/` on `sys.path`, not the
 # directory above it, so that one is added (#103).
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scraftcam.gui import prompt, window
-from scraftcam.gui.app import App
-from scraftcam.gui.machines import Due, MachineControl, Report
-from scraftcam.gui.outline_panel import (
+# MCP first (`T.g~6` #a48): when run as a program, the port opens
+# before Qt and the GUI are imported; `--wait` waits for `start`.
+if TYPE_CHECKING:
+    from scraftcam.early import EarlyServer
+
+early_server: "EarlyServer | None" = None
+if __name__ == "__main__":
+    from scraftcam.early import open_early
+
+    early_server = open_early(sys.argv[1:])
+
+# pylint: disable=wrong-import-position
+
+import argparse  # noqa: E402
+from collections.abc import Callable  # noqa: E402
+
+from scraftcam.gui import prompt, window  # noqa: E402
+from scraftcam.gui.app import App  # noqa: E402
+from scraftcam.gui.machines import Due, MachineControl, Report  # noqa: E402
+from scraftcam.gui.outline_panel import (  # noqa: E402
     NEW_OUTLINE,
     RECORDINGS,
     OutlinePanel,
 )
-from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT
-from scraftcam.seen import SEEN_DIRECTORY
-from scraftcam.settings import (
+from scraftcam.home import HOME_DIRECTORY  # noqa: E402
+from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
+from scraftcam.seen import SEEN_DIRECTORY  # noqa: E402
+from scraftcam.settings import (  # noqa: E402
     SettingsError,
     read_settings,
     settings_file,
     start_shop,
 )
-from scraftcam.shops import EXAMPLE_SHOP_FILE
+from scraftcam.shops import EXAMPLE_SHOP_FILE  # noqa: E402
 
 # pylint: enable=wrong-import-position
+
+
+# Function `early_shop()`:
+def early_shop() -> Path | None:
+    """Return the shop `start` sent over MCP (#a48), if any.
+
+    Returns:
+    * (`Path | None`): Its `shop.toml`, `None` when none was sent.
+    """
+    if early_server is None or not early_server.shop:
+        return None
+    place: Path = Path(early_server.shop).expanduser().resolve()
+    return place if place.name == "shop.toml" else place / "shop.toml"
 
 
 # Function `start_file()`:
@@ -135,6 +164,11 @@ def main(arguments: list[str]) -> int:
     )
     parser.add_argument(
         "--headless", action="store_true", help="draw offscreen"
+    )
+    parser.add_argument(
+        "--wait",
+        action="store_true",
+        help="with --mcp: wait for MCP's start (its home and shop)",
     )
     parser.add_argument(
         "--mcp", type=int, default=0, help="MCP port (0: none)"
@@ -218,10 +252,13 @@ def main(arguments: list[str]) -> int:
 
     # The shop shown last, else the example shop (#704); another is
     # chosen in the GUI, or over MCP (`open_shop`, #705).
-    model: App = App(start_file(), None)
+    model: App = App(early_shop() or start_file(), None)
     model.program = options.program or ""
     model.keep_layout = not options.headless
     model.seen_directory = None if options.headless else SEEN_DIRECTORY
+    if not options.headless:
+        model.keep_history(HOME_DIRECTORY / "history")
+        model.fetch_at_start = True
     model.settings = settings_file()
 
     # Qt, then the first window, until the last one closes.

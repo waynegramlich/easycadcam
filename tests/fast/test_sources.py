@@ -1,6 +1,5 @@
 """Tests for `scraftcam.sources`: followed shops, fetched locally."""
 
-import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -8,24 +7,6 @@ from pathlib import Path
 
 from scraftcam import sources
 from scraftcam.shops import is_read_only
-
-
-def git(where: Path, *arguments: str) -> None:
-    """Run `git` in a directory, quietly, as a scratch author."""
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(where),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            *arguments,
-        ],
-        check=True,
-        capture_output=True,
-    )
 
 
 class SourcesTest(unittest.TestCase):
@@ -57,19 +38,32 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(sources.read_sources(shop), listed)
         self.assertEqual(sources.read_sources(self.top), [])
 
-    def test_git_clone_and_pull(self) -> None:
-        """Cloned, then pulled after a new commit."""
+    def test_directory(self) -> None:
+        """A directory is copied, and copied afresh on [Update]."""
         origin: Path = self.top / "origin"
         self.make_shop(origin, "x = 1\n")
-        git(origin, "init", "--quiet")
-        git(origin, "add", "-A")
-        git(origin, "commit", "--quiet", "-m", "one")
         shop: Path = sources.fetch(str(origin), self.cache)
         self.assertEqual((shop / "tools" / "a.toml").read_text(), "x = 1\n")
         (origin / "tools" / "a.toml").write_text("x = 2\n")
-        git(origin, "commit", "--quiet", "-am", "two")
         sources.fetch(str(origin), self.cache)
         self.assertEqual((shop / "tools" / "a.toml").read_text(), "x = 2\n")
+
+    def test_github_archive_url(self) -> None:
+        """A GitHub repository is fetched as its archive; other URLs
+        as they are."""
+        for given in (
+            "https://github.com/someone/shop",
+            "https://github.com/someone/shop.git",
+            "https://github.com/someone/shop/",
+        ):
+            self.assertEqual(
+                sources.archive_url(given),
+                "https://github.com/someone/shop/archive/HEAD.tar.gz",
+            )
+        self.assertEqual(
+            sources.archive_url("https://example.com/a.zip"),
+            "https://example.com/a.zip",
+        )
 
     def test_archive(self) -> None:
         """A `.zip` with its own top directory is unpacked; a member

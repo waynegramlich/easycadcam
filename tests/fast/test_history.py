@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scraftcam import history
 from scraftcam.history import History, Source
@@ -125,6 +126,37 @@ class HistoryTest(unittest.TestCase):
             raise OSError("disk full")
         self.history.undo()
         self.assertEqual(self.drill.read_text(encoding="utf-8"), "d = 1\n")
+
+    def test_kept_through_a_restart(self) -> None:
+        """Saved and read back, an edit can still be undone and redone;
+        a delete keeps no contents after."""
+        self.edit("d = 2\n")
+        self.history.undo()
+        self.edit("d = 3\n")
+        kept: Path = self.shop / "kept"
+        history.save_history(self.history, kept)
+        again: History = History()
+        history.load_history(again, kept)
+        self.assertEqual(again.undo_text(), "Undo: changed d")
+        again.undo()
+        self.assertEqual(self.drill.read_text(encoding="utf-8"), "d = 1\n")
+        again.redo()
+        self.assertEqual(self.drill.read_text(encoding="utf-8"), "d = 3\n")
+
+        # Another format is left out quietly.
+        toml: Path = kept / "history.toml"
+        toml.write_text(toml.read_text().replace("format = 1", "format = 9"))
+        other: History = History()
+        history.load_history(other, kept)
+        self.assertEqual(other.done, [])
+
+    def test_too_big(self) -> None:
+        """A change over the size kept is recorded, not undoable, and
+        says why (#a39)."""
+        with mock.patch.object(history, "MOST_KEPT", 4):
+            self.edit("d = 12345\n")
+        self.assertIn("too big to keep", self.history.undo_problem())
+        self.assertEqual(self.history.done[0].changes, [])
 
     def test_limit(self) -> None:
         """Only the last `LIMIT` entries are kept."""
