@@ -30,7 +30,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from .. import books
+from .. import books, ghosts
 from ..doc_check import CONTENTS
 from ..shops import (
     ASSEMBLY_SUFFIX,
@@ -41,6 +41,7 @@ from ..shops import (
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
     SHOP_FILE,
+    is_read_only,
     tool_label,
     tool_order,
 )
@@ -127,6 +128,11 @@ class Node:  # pylint: disable=too-many-instance-attributes
       size (#21).
     * `shown` (`str`): What the tree shows in place of "NAME (KIND)",
       or "" (a tool's label already says what it is).
+    * `library_file` (`Path | None`): The library's copy of the item,
+      when the library has it (`T.d~8` #S11b): a ghost when `path`
+      is not there yet, else an item copied in.
+    * `keep_reason` (`str`): Why an item copied in can not become a
+      ghost again (needed, or changed, #969), or "" when it can.
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -141,12 +147,23 @@ class Node:  # pylint: disable=too-many-instance-attributes
     # Remaining attributes (alphabetized):
     about: str = field(init=False, default="")
     children: list["Node"] = field(init=False, default_factory=list)
+    keep_reason: str = field(init=False, default="")
+    library_file: Path | None = field(init=False, default=None)
     order: tuple[str, float] = field(init=False, default=("", 0.0))
     shown: str = field(init=False, default="")
 
     def __post_init__(self) -> None:
         """Sort by name, until told otherwise."""
         self.order = (self.name.lower(), 0.0)
+
+    def is_ghost(self) -> bool:
+        """Tell whether the item is a ghost: the library's, not yet in
+        the shop (`T.d~8` #S11b).
+
+        Returns:
+        * (`bool`): True for a ghost.
+        """
+        return self.library_file is not None and not self.path.exists()
 
     def label(self) -> str:
         """Return what the tree shows (#73).
@@ -622,24 +639,66 @@ def edit_path(node: Node) -> Path | None:
 
 
 # Function `shop_tree()`:
-def shop_tree(shop: Path) -> Node:
+def shop_tree(
+    shop: Path,
+    role: "ShopRole | None" = None,
+    *,
+    guide: bool = True,
+    library: Path | None = None,
+) -> Node:
     """Read a shop's tree.
 
     Arguments:
     * `shop` (`Path`): Its `shop.toml`.
+    * `role` (`ShopRole | None`): The user's own shop (`HOME`,
+      the default) or the library (`T.d~8` #S11a).
+    * `guide` (`bool`): True to put scraftcam's Guide first (the
+      first root's, #946).
+    * `library` (`Path | None`): The library's directory, whose items
+      the shop lacks are shown as ghosts (`T.d~8` #S11b), or `None`.
 
     Returns:
-    * (`Node`): The root (the shop itself, from `shop.toml`), with its
-      directories and `.toml` files under it.
+    * (`Node`): The root (the shop itself, from `shop.toml`, its role
+      in its label), with its directories and `.toml` files under
+      it.
     """
+    # The library's label says when it is read only (not when
+    # `.allow_edits` lets a developer edit it).
     root: Node = toml_node(shop)
     root.kind = ERROR if root.error else SHOP
     root.children = shop_children(shop.parent, skip=shop)
+    shop_role: ShopRole = ShopRole.HOME if role is None else role
+    if not root.error:
+        locked: str = (
+            ", read only"
+            if shop_role == ShopRole.LIBRARY and is_read_only(shop)
+            else ""
+        )
+        root.shown = f"{root.name} ({shop_role.value}{locked})"
 
-    # scraftcam's Guide first (`T.d~8` #946).
-    if books.GUIDE.is_file():
+    # The library's items: those copied in marked, the rest ghosts.
+    if library is not None:
+        add_ghosts(root, shop.parent, library)
+
+    # scraftcam's Guide first.
+    if guide and books.GUIDE.is_file():
         root.children.insert(0, book_node(books.GUIDE))
     return root
+
+
+class ShopRole(StrEnum):
+    """What a shop is to the user (`T.d~8` #S11a).
+
+    Its values are the words its root's label ends with.
+
+    Attributes:
+    * `HOME`: The user's own shop, the one they edit.
+    * `LIBRARY`: The shop the ghosts come from (#965); "read only"
+      is added, unless `.allow_edits` lets a developer edit it.
+    """
+
+    HOME = "my shop"
+    LIBRARY = "library"
 
 
 # Function `shop_children()`:
@@ -687,6 +746,138 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         child for child in children if child.kind != DIRECTORY
     ]
     return directories + sorted(files, key=node_order)
+
+
+# Function `add_ghosts()`:
+def add_ghosts(root: Node, home: Path, library: Path) -> None:
+    """Mark a shop's items the library has, and add the library's
+    items it lacks as ghosts, each in its place (`T.d~8` #S11b).
+
+    Arguments:
+    * `root` (`Node`): The shop's root.
+    * `home` (`Path`): The shop's directory.
+    * `library` (`Path`): The library's directory.
+    """
+    # The items there, by path, are marked when the library has them.
+    by_path: dict[Path, Node] = {}
+    pending: list[Node] = list(root.children)
+    while pending:
+        node: Node = pending.pop()
+        by_path[node.path] = node
+        pending.extend(node.children)
+        if not node.path.is_relative_to(home):
+            continue
+        relative: Path = node.path.relative_to(home)
+        if (library / relative).exists():
+            node.library_file = library / relative
+
+            # Locked when it may not become a ghost again (#969).
+            if node.path.is_file():
+                node.keep_reason = ghosts.drop_problem(relative, home, library)
+
+    # Each ghost under its directory, made as a ghost if need be; a
+    # kind's declaration comes with its outline, so is not shown.
+    changed: set[int] = set()
+    item: Path
+    for item in ghosts.missing(home, library):
+        if item.name.endswith(KIND_SUFFIX):
+            continue
+        parent: Node = ghost_directory(
+            root, home, library, item.parent, by_path
+        )
+        ghost: Node = item_node(library / item)
+        ghost.path = home / item
+        ghost.library_file = library / item
+        parent.children.append(ghost)
+        changed.add(id(parent))
+
+    # Directories first, then files, as `shop_children()` puts them.
+    for node in [root, *by_path.values()]:
+        if id(node) in changed:
+            node.children = sort_children(node.children)
+
+
+# Function `ghost_directory()`:
+def ghost_directory(
+    root: Node,
+    home: Path,
+    library: Path,
+    relative: Path,
+    by_path: dict[Path, Node],
+) -> Node:
+    """Return a directory's item, made as a ghost if the shop lacks it.
+
+    Arguments:
+    * `root` (`Node`): The shop's root.
+    * `home` (`Path`): The shop's directory.
+    * `library` (`Path`): The library's directory.
+    * `relative` (`Path`): The directory, relative to the shops.
+    * `by_path` (`dict[Path, Node]`): The items by path, which a new
+      directory joins.
+
+    Returns:
+    * (`Node`): The directory's item (the root for the shop's own).
+    """
+    # Its parent first, then it, sorted in when new.
+    if relative == Path("."):
+        return root
+    parent: Node = ghost_directory(
+        root, home, library, relative.parent, by_path
+    )
+    path: Path = home / relative
+    found: Node | None = by_path.get(path)
+    if found is not None:
+        return found
+    directory: Node = Node(relative.name, DIRECTORY, path)
+    directory.library_file = library / relative
+    parent.children = sort_children([*parent.children, directory])
+    by_path[path] = directory
+    return directory
+
+
+# Function `item_node()`:
+def item_node(path: Path) -> Node:
+    """Make a shop file's item, as `shop_children()` does.
+
+    Arguments:
+    * `path` (`Path`): The file.
+
+    Returns:
+    * (`Node`): Its item.
+    """
+    if path.name.endswith(OUTLINE_SUFFIX):
+        return outline_node(path)
+    if path.name.endswith(ASSEMBLY_SUFFIX):
+        return assembly_node(path)
+    return toml_node(path)
+
+
+# Function `sort_children()`:
+def sort_children(children: list[Node]) -> list[Node]:
+    """Return items in a directory's order: directories by name, then
+    files by what they show (`shop_children()`).
+
+    Arguments:
+    * `children` (`list[Node]`): The items.
+
+    Returns:
+    * (`list[Node]`): Sorted.
+    """
+    directories: list[Node] = sorted(
+        (child for child in children if child.kind == DIRECTORY),
+        key=directory_order,
+    )
+    files: list[Node] = sorted(
+        (child for child in children if child.kind != DIRECTORY),
+        key=node_order,
+    )
+    return directories + files
+
+
+# Function `directory_order()`:
+def directory_order(node: Node) -> str:
+    """Return where a directory's item sorts: by name, in lower case."""
+    return node.path.name.lower()
 
 
 # Function `node_order()`:

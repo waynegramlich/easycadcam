@@ -8,13 +8,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtWidgets import QTreeWidgetItem
+
 from scraftcam import run
+from scraftcam.gui import prompt
 from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl
 from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.gui.theme import colors
-from scraftcam.gui.views import Panel, TreeWatcher
-from scraftcam.gui.window import EXIT, CopyShopDialog, Window
+from scraftcam.gui.views import LOCKED_ROLE, Panel, TreeWatcher
+from scraftcam.gui.window import EXIT, CopyShopDialog, NewShopDialog, Window
 from scraftcam.settings import Settings, settings_file, write_settings
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
@@ -44,8 +48,8 @@ class WindowTest(unittest.TestCase):
     """Tests of `Window`."""
 
     def setUp(self) -> None:
-        """Leave the Guide out of the trees compared."""
-        qt_app.without_guide(self)
+        """Leave the Guide and the library out of the trees compared."""
+        qt_app.shop_alone(self)
 
     def test_top_line(self) -> None:
         """The names, the message, and [Stop All] active while any runs."""
@@ -162,7 +166,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(
                 window.tree.labels(),
                 [
-                    ["Home (directory)", ["bad.toml (error)"]],
+                    ["Home (my shop)", ["bad.toml (error)"]],
                     ["plate (design)"],
                 ],
             )
@@ -354,14 +358,14 @@ class WindowTest(unittest.TestCase):
             # Added, then broken, then removed.
             (top / "mill.toml").write_text('name = "Mill"\n')
             self.assertTrue(
-                settle(window, ["Home (directory)", ["Mill (file)"]])
+                settle(window, ["Home (my shop)", ["Mill (file)"]])
             )
             (top / "mill.toml").write_text("name = \n")
             self.assertTrue(
-                settle(window, ["Home (directory)", ["mill.toml (error)"]])
+                settle(window, ["Home (my shop)", ["mill.toml (error)"]])
             )
             (top / "mill.toml").unlink()
-            self.assertTrue(settle(window, ["Home (directory)"]))
+            self.assertTrue(settle(window, ["Home (my shop)"]))
 
 
 class RunTest(unittest.TestCase):
@@ -383,6 +387,100 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(run.start_file(), shop)
                 settings.write_text("last_shop = [")
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
+
+
+class GhostWindowTest(unittest.TestCase):
+    """The tree's check boxes on ghosts (`T.d~8` #S11b)."""
+
+    def test_check_a_ghost(self) -> None:
+        """Checking a ghost copies it in; unchecking a needed item puts
+        its check back, saying why."""
+        with tempfile.TemporaryDirectory() as temporary:
+            home: Path = Path(temporary).resolve()
+            shop: Path = home / "shop.toml"
+            shop.write_text('name = "Garage"\n')
+            model: App = App(shop, None)
+            top: Window = Window(model)
+            self.addCleanup(top.close)
+            qt_app.process_events()
+            self.assertTrue(top.buttons["Show Ghosts"].isVisibleTo(top))
+            target: Path = home / "tools" / "materials" / "hss.toml"
+            item: QTreeWidgetItem | None = top.tree.item_at_path(target)
+            assert item is not None
+            self.assertEqual(item.checkState(0), Qt.CheckState.Unchecked)
+            item.setCheckState(0, Qt.CheckState.Checked)
+            qt_app.process_events()
+            self.assertTrue(target.is_file())
+
+            # A drill needs it: unchecking is refused, the box checked.
+            model.adopt(
+                home / "tools" / "drills" / "15_64_in_hss_jobber_drill.toml"
+            )
+            qt_app.process_events()
+            item = top.tree.item_at_path(target)
+            assert item is not None
+            self.assertTrue(item.data(0, LOCKED_ROLE))
+            self.assertFalse(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
+            self.assertIn("needed by", item.toolTip(0))
+
+            # Changed on disk after the tree was drawn: refused anyway.
+            item.setCheckState(0, Qt.CheckState.Unchecked)
+            qt_app.process_events()
+            self.assertTrue(target.is_file())
+            item = top.tree.item_at_path(target)
+            assert item is not None
+            self.assertEqual(item.checkState(0), Qt.CheckState.Checked)
+
+
+class NewShopTest(unittest.TestCase):
+    """[New Shop] (`T.d~8` #S11c)."""
+
+    def test_new_shop(self) -> None:
+        """An empty shop in mm, opened as the home shop with the
+        library's ghosts; bad units and a used place are refused."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            model: App = App(EXAMPLE_SHOP_FILE, None)
+            model.settings = settings_file(top)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            self.assertFalse(window.buttons["New Shop"].isHidden())
+            dialog: NewShopDialog = NewShopDialog(window, model)
+            dialog.directory.setEditText(str(top / "shops"))
+            dialog.name.setText("garage")
+            dialog.units.setCurrentText("mm")
+            dialog.copy_button.click()
+
+            # Shown as the home shop, its ghosts from the library.
+            shop: Path = top / "shops" / "garage" / "shop.toml"
+            self.assertEqual(model.shop, shop)
+            self.assertIn('units = "mm"', shop.read_text())
+            self.assertTrue((shop.parent / "tools" / "materials").is_dir())
+            self.assertIsNotNone(model.library_root)
+            assert model.shop_root is not None
+            self.assertEqual(model.shop_root.label(), "garage (my shop)")
+
+            # [New Shop] floats inside the window, kept inside it,
+            # and goes on Cancel (#971).
+            window.new_shop()
+            boxes: list[prompt.FloatingBox] = window.findChildren(
+                prompt.FloatingBox
+            )
+            self.assertEqual(len(boxes), 1)
+            box: prompt.FloatingBox = boxes[0]
+            box.move(window.width() + 500, -500)
+            box.keep_inside()
+            self.assertTrue(window.rect().contains(box.geometry()))
+            box.dialog.reject()
+            qt_app.process_events()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            self.assertEqual(window.findChildren(prompt.FloatingBox), [])
+
+            # Refused: bad units, a place already used.
+            with self.assertRaises(ValueError):
+                model.new_shop(top / "shops", "other", "cm")
+            with self.assertRaises(ValueError):
+                model.new_shop(top / "shops", "garage", "in")
 
 
 if __name__ == "__main__":

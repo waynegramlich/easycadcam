@@ -55,8 +55,8 @@ class ExposedTest(unittest.TestCase):
     """Tests of the functions, called as the MCP server calls them."""
 
     def setUp(self) -> None:
-        """One window, with no shop, and no Guide in the tree."""
-        qt_app.without_guide(self)
+        """One window, with no shop, and no Guide or library in the tree."""
+        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.model: App = App(None, None)
         self.top: window.Window = window.Window(self.model, {"shop mill"})
@@ -88,6 +88,7 @@ class ExposedTest(unittest.TestCase):
                         "New Window",
                         "Exit",
                         "Copy Shop",
+                        "New Shop",
                     ],
                     "tree": True,
                     "panels": 1,
@@ -186,7 +187,7 @@ class ExposedTest(unittest.TestCase):
                 exposed.call("tree", {}),
                 [
                     [
-                        "Lab (directory)",
+                        "Lab (my shop)",
                         ["controllers (directory)", ["LinuxCNC (file)"]],
                     ]
                 ],
@@ -195,7 +196,7 @@ class ExposedTest(unittest.TestCase):
                 "select", {"path": str(directory / "shop.toml")}
             )
             assert isinstance(shown, dict)
-            self.assertEqual(shown["label"], "Lab (directory)")
+            self.assertEqual(shown["label"], "Lab (my shop)")
             fields: object = shown["fields"]
             assert isinstance(fields, dict)
             self.assertEqual(fields["name"], "Lab")

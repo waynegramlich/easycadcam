@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 from . import prompt, theme
 from .app import (
     NEW_MACHINE_KINDS,
+    UNITS,
     App,
     Message,
     add_ignores,
@@ -100,6 +101,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QFormLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QPushButton,
     QSizePolicy,
@@ -154,6 +156,12 @@ WAITING: list[Callable[[str], MachineControl | None]] = []
 # a window of its own, as a page needs all the screen it can get
 # (`T.c~6.3` #68).
 CATALOG_WINDOWS: dict[str, "Pages"] = {}
+
+# The button that makes an empty shop (`T.d~8` #S11c).
+NEW_SHOP: str = "New Shop"
+
+# The button that shows the ghosts (`T.d~8` #S11b).
+SHOW_GHOSTS: str = "Show Ghosts"
 
 # [New Window] (#200).
 NEW_WINDOW: str = "New Window"
@@ -571,6 +579,7 @@ class Window(QWidget):
         top: QHBoxLayout = QHBoxLayout()
         self.add_button(top, "Stop All", self.stop_all)
         self.add_button(top, "Tree", self.toggle_tree)
+        self.add_ghosts_button(top)
         self.message_label: QLabel = QLabel()
         self.message_label.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
@@ -590,6 +599,7 @@ class Window(QWidget):
         self.copy_shop_row: QWidget = self.action_row(
             rows, QLabel("This shop:"), "Copy Shop", self.copy_shop
         )
+        self.add_new_shop_button()
         self.new_machine_row: QWidget = self.action_row(
             rows, QLabel("machines/:"), "New Machine", self.new_machine
         )
@@ -601,6 +611,7 @@ class Window(QWidget):
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
         self.tree: TreeView = TreeView()
         self.tree.itemClicked.connect(self.select_item)
+        self.tree.itemChanged.connect(self.check_item)
         self.tree.itemExpanded.connect(self.tree_opened)
         self.tree.itemCollapsed.connect(self.tree_opened)
         self.splitter.addWidget(self.tree)
@@ -650,7 +661,11 @@ class Window(QWidget):
         )
 
     def add_button(
-        self, line: QHBoxLayout, label: str, action: Callable[[], object]
+        self,
+        line: QHBoxLayout,
+        label: str,
+        action: Callable[[], object],
+        index: int = -1,
     ) -> None:
         """Add a button to the top line, as wide as its text (#196).
 
@@ -658,12 +673,13 @@ class Window(QWidget):
         * `line` (`QHBoxLayout`): The top line.
         * `label` (`str`): The button's label.
         * `action` (`Callable[[], object]`): What a press calls.
+        * `index` (`int`): Where in the line it goes (-1: last).
         """
         button: QPushButton = QPushButton(label)
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.clicked.connect(action)
         narrow(button)
-        line.addWidget(button)
+        line.insertWidget(index, button)
         self.buttons[label] = button
 
     def action_row(
@@ -706,13 +722,18 @@ class Window(QWidget):
         )
         self.show_stop_all()
         self.copy_shop_row.setVisible(model.shop is not None)
+        self.buttons[SHOW_GHOSTS].setVisible(model.library_root is not None)
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
         if self.tree.version != model.tree_version:
             roots: list[Node] = [
                 root
-                for root in (model.shop_root, model.design_root)
+                for root in (
+                    model.shop_root,
+                    model.library_root,
+                    model.design_root,
+                )
                 if root is not None
             ]
             first: bool = self.tree.version < 0
@@ -732,6 +753,69 @@ class Window(QWidget):
                             created=str(node.path) in model.created,
                         )
         self.show_actions()
+
+    def add_ghosts_button(self, line: QHBoxLayout) -> None:
+        """Add [Show Ghosts], which stays down while they are shown
+        (`T.d~8` #S11b).
+
+        Arguments:
+        * `line` (`QHBoxLayout`): The top line.
+        """
+        self.add_button(line, SHOW_GHOSTS, self.toggle_ghosts)
+        button: QPushButton = self.buttons[SHOW_GHOSTS]
+        button.setCheckable(True)
+        button.setChecked(self.model.show_ghosts)
+        button.setToolTip(
+            "Show the library's items your shop does not have, to check "
+            "the ones it does"
+        )
+
+    def toggle_ghosts(self) -> None:
+        """Show or hide the ghosts ([Show Ghosts], `T.d~8` #S11b)."""
+        self.model.show_ghosts = self.buttons[SHOW_GHOSTS].isChecked()
+        for top in WINDOWS:
+            top.buttons[SHOW_GHOSTS].setChecked(self.model.show_ghosts)
+        self.model.reload_tree()
+
+    def check_item(self, item: QTreeWidgetItem, _column: int) -> None:
+        """Copy a ghost in when it is checked, or turn an item back into
+        a ghost when it is unchecked (`T.d~8` #S11b, #967).
+
+        Done once Qt has finished with the item: copying reads the
+        tree again, which deletes the item while Qt is still changing
+        it (a crash).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item whose box changed.
+        * `_column` (`int`): Its column (always 0).
+        """
+        node: Node | None = self.tree.node_of(item)
+        if node is None or node.library_file is None:
+            return
+        checked: bool = item.checkState(0) == Qt.CheckState.Checked
+        QTimer.singleShot(
+            0, functools.partial(self.apply_check, node.path, checked)
+        )
+
+    def apply_check(self, path: Path, checked: bool) -> None:
+        """Copy a ghost in, or turn an item back into a ghost.
+
+        Arguments:
+        * `path` (`Path`): The item's place in the shop.
+        * `checked` (`bool`): True when its box was checked.
+        """
+        # A refused uncheck puts the check back.
+        node: Node | None = self.tree.nodes.get(str(path))
+        if node is None or node.library_file is None:
+            return
+        if checked and node.is_ghost():
+            self.model.adopt(path)
+        elif not checked and not node.is_ghost() and not self.model.drop(path):
+            item: QTreeWidgetItem | None = self.tree.item_at_path(path)
+            if item is not None:
+                self.tree.blockSignals(True)
+                item.setCheckState(0, Qt.CheckState.Checked)
+                self.tree.blockSignals(False)
 
     def toggle_tree(self) -> None:
         """Show the tree if it is hidden, or hide it ([Tree])."""
@@ -984,7 +1068,10 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
+        # A ghost shows the library's copy (`T.d~8` #S11b).
         node: Node | None = self.tree.node_of(item)
+        if node is not None and node.is_ghost() and node.library_file:
+            node = self.tree.nodes.get(str(node.library_file))
         if node is not None:
             name: str = self.connected_name(node)
             if name:
@@ -1481,20 +1568,37 @@ class Window(QWidget):
             else ""
         )
 
+    def add_new_shop_button(self) -> None:
+        """Put [New Shop] beside [Copy Shop] (`T.d~8` #S11c)."""
+        line: QLayout | None = self.copy_shop_row.layout()
+        if isinstance(line, QHBoxLayout):
+            # Before the row's closing stretch.
+            self.add_button(
+                line, NEW_SHOP, self.new_shop, index=line.count() - 1
+            )
+            self.buttons[NEW_SHOP].setToolTip(
+                "Make an empty shop of your own, filled from the library"
+            )
+
+    def new_shop(self) -> None:
+        """Ask where the new shop goes, and make it ([New Shop])."""
+        dialog: NewShopDialog = NewShopDialog(self, self.model)
+        prompt.float_in(self.panels[self.current], dialog)
+
     def copy_shop(self) -> None:
         """Ask where the copy goes, and copy the shop ([Copy Shop])."""
         dialog: CopyShopDialog = CopyShopDialog(self, self.model)
-        prompt.show_in(self.panels[self.current], dialog)
+        prompt.float_in(self.panels[self.current], dialog)
 
     def new_machine(self) -> None:
         """Ask about the new machine, and make it ([New Machine], #141)."""
         dialog: NewMachineDialog = NewMachineDialog(self, self.model)
-        prompt.show_in(self.panels[self.current], dialog)
+        prompt.float_in(self.panels[self.current], dialog)
 
     def new_catalog(self) -> None:
         """Ask about the new catalog, and make it ([New Catalog])."""
         dialog: NewCatalogDialog = NewCatalogDialog(self, self.model)
-        prompt.show_in(self.panels[self.current], dialog)
+        prompt.float_in(self.panels[self.current], dialog)
 
     def offer_ignores(self) -> None:
         """Offer to keep catalogs' `pages/` out of version control (#51)."""
@@ -1651,6 +1755,7 @@ class CopyShopDialog(QDialog):
 
     Attributes:
     * `model` (`App`): What every window shows.
+    * `intro` (`QLabel`): What the dialog does, at its top.
     * `name` (`QLineEdit`): The copy's name, also its directory's.
     * `directory` (`QComboBox`): The directory that holds it.
     * `problem` (`QLabel`): What is wrong with the place, in red.
@@ -1669,9 +1774,10 @@ class CopyShopDialog(QDialog):
         self.model: App = model
         self.setWindowTitle("Copy Shop")
         form: QFormLayout = QFormLayout(self)
-        form.addRow(
-            QLabel(f'Copy "{model.shop_title}" as a shop of your own.')
+        self.intro: QLabel = QLabel(
+            f'Copy "{model.shop_title}" as a shop of your own.'
         )
+        form.addRow(self.intro)
 
         # The name, with [Copy] beside it (Enter presses it).
         self.name: QLineEdit = QLineEdit()
@@ -1719,6 +1825,59 @@ class CopyShopDialog(QDialog):
         try:
             self.model.copy_shop(
                 Path(self.directory.currentText().strip()), self.name.text()
+            )
+        except (ValueError, OSError) as error:
+            self.model.say(str(error), problem=True)
+            return
+        self.accept()
+
+
+# Class `NewShopDialog`:
+class NewShopDialog(CopyShopDialog):
+    """Where [New Shop] makes an empty shop, and its units (`T.d~8`
+    #S11c): the place is chosen and checked as [Copy Shop]'s is.
+
+    Attributes:
+    * `units` (`QComboBox`): The shop's units, `in` or `mm`.
+    """
+
+    def __init__(self, parent: QWidget, model: App) -> None:
+        """Make the dialog; `open()` shows it.
+
+        Arguments:
+        * `parent` (`QWidget`): The window it belongs to.
+        * `model` (`App`): What every window shows.
+        """
+        # [Copy Shop]'s dialog, saying what this one does, with the
+        # units under the name.
+        super().__init__(parent, model)
+        self.setWindowTitle("New Shop")
+        self.intro.setText(
+            "Make an empty shop of your own, then check the library's "
+            "ghosts it has."
+        )
+        self.copy_button.setText("Make")
+        self.name.setPlaceholderText("e.g. garage")
+        self.units: QComboBox = QComboBox()
+        self.units.addItems(list(UNITS))
+        form: QLayout | None = self.layout()
+        if isinstance(form, QFormLayout):
+            form.insertRow(2, "Units:", self.units)
+
+    def check(self) -> None:
+        """Say what is wrong with the place, in a new shop's words."""
+        super().check()
+        self.problem.setText(
+            self.problem.text().replace("the copy", "the shop")
+        )
+
+    def copy_shop(self) -> None:
+        """Make the shop ([Make]); on a problem, say so and stay."""
+        try:
+            self.model.new_shop(
+                Path(self.directory.currentText().strip()),
+                self.name.text(),
+                self.units.currentText(),
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)

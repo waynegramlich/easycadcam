@@ -137,7 +137,7 @@ class DocViewTest(unittest.TestCase):
         )
         self.view.browser.setSource(QUrl("other.md"))
         qt_app.process_events()
-        self.assertTrue(self.view.where.text().endswith("other.md"))
+        self.assertTrue(self.view.where.full.endswith("other.md"))
 
     def test_broken_links(self) -> None:
         """A broken link is marked once, red, why in its tooltip; a
@@ -185,6 +185,18 @@ class DocViewTest(unittest.TestCase):
         self.assertEqual(
             Path(view.browser.page.toLocalFile()), books.GUIDE.resolve()
         )
+
+    def test_path_fits(self) -> None:
+        """The path is shortened in the middle to the room given, the
+        file's name kept, and never sets the view's width (#970)."""
+        where: doc_viewer.PathLabel = self.view.where
+        where.resize(120, where.height())
+        self.assertIn("…", where.text())
+        self.assertTrue(where.text().endswith("page.md"))
+        self.assertTrue(where.copied.endswith("page.md"))
+        self.view.resize(150, 300)
+        qt_app.process_events()
+        self.assertEqual(where.minimumWidth(), 0)
 
     def test_root_page(self) -> None:
         """The root page exists and passes the checker."""

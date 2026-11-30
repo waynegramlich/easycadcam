@@ -31,6 +31,7 @@ from PySide6.QtCore import (  # noqa: E402
     QUrl,
 )
 from PySide6.QtGui import (  # noqa: E402
+    QAction,
     QColor,
     QImage,
     QPainter,
@@ -44,9 +45,11 @@ from PySide6.QtGui import (  # noqa: E402
 )
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -474,6 +477,66 @@ class BookButtons(QWidget):
         self.go(None if self.book is None else self.book.following)
 
 
+class PathLabel(QLabel):
+    """A path that never sets how wide its panel is (`T.d~8` #970):
+    shortened in the middle with "…" to the room it is given, the
+    file's name kept; the full path in its tooltip, and right-click
+    [Copy Path].
+
+    Attributes:
+    * `full` (`str`): The path shown, before it is shortened.
+    * `copied` (`str`): The path [Copy Path] copies (`~` expanded).
+    """
+
+    def __init__(self) -> None:
+        """Make an empty label."""
+        # Any width, from nothing up: the user sizes the window.
+        super().__init__()
+        self.full: str = ""
+        self.copied: str = ""
+        self.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        )
+        self.setMinimumWidth(0)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
+        copy: QAction = QAction("Copy Path", self)
+        copy.triggered.connect(self.copy_path)
+        self.addAction(copy)
+
+    def set_path(self, shown: str, copied: str) -> None:
+        """Show a path.
+
+        Arguments:
+        * `shown` (`str`): It as shown (`~` for the home directory).
+        * `copied` (`str`): It in full, for the tooltip and copying.
+        """
+        self.full = shown
+        self.copied = copied
+        self.setToolTip(copied)
+        self.fit()
+
+    def fit(self) -> None:
+        """Shorten the path to the label's width."""
+        self.setText(
+            self.fontMetrics().elidedText(
+                self.full, Qt.TextElideMode.ElideMiddle, self.width()
+            )
+        )
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Shorten the path again (Qt's override).
+
+        Arguments:
+        * `event` (`QResizeEvent`): The resize.
+        """
+        super().resizeEvent(event)
+        self.fit()
+
+    def copy_path(self) -> None:
+        """Put the full path on the clipboard ([Copy Path])."""
+        QApplication.clipboard().setText(self.copied)
+
+
 class DocView(QWidget):
     """A document, its [Back], [Forward] and [Home] buttons, in a
     book its [Prev], [Up] and [Next] buttons too (#S9), and where its
@@ -490,9 +553,9 @@ class DocView(QWidget):
       Goes forward again.
     * `home` (`QPushButton`):
       Goes to the first page shown.
-    * `where` (`QLabel`):
+    * `where` (`PathLabel`):
       The page's file, its full path (the home directory as `~`,
-      so that it pastes into a shell); selectable.
+      so that it pastes into a shell), shortened to fit (#970).
     """
 
     def __init__(self, path: Path, parent: QWidget | None = None) -> None:
@@ -518,10 +581,7 @@ class DocView(QWidget):
         self.back.setEnabled(False)
         self.forward.setEnabled(False)
         self.book: BookButtons = BookButtons(self.browser)
-        self.where: QLabel = QLabel()
-        self.where.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
+        self.where: PathLabel = PathLabel()
         self.browser.sourceChanged.connect(self.show_where)
 
         # The buttons in a row above the page.
@@ -545,6 +605,5 @@ class DocView(QWidget):
             if path.is_relative_to(Path.home())
             else path
         )
-        self.where.setText(str(shown))
-        self.where.setToolTip(str(path))
+        self.where.set_path(str(shown), str(path))
         self.book.show_book(path)

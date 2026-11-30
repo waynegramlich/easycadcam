@@ -155,13 +155,111 @@ numbers are shared by every task; the next is in
     `qt_app.without_guide()`.
   * `~/bin/scraftcam` links to `scraftcam/run.py` (#958).
   * Left: an inner book's contents has no [Up] to the outer book.
-* #S10 the root page: what scraftcam is, contents, where to start,
-  the user's first book's skeleton.  Left to the user (writing
-  takes a while); `scraftcam/docs/README.md` is a stub.
-* #S11 the first kind pages (outline, shop, drill) as plain pages.
-* #S12 search.
-* #S13 the first outline tutorial, made for real (#571).
-* #S14 tutorials from a page (#951, #953).
-* #S15 whole-GUI tutorials (#952).
-* #S16 node documentation: icon, kind lookup, generators; hooks the
-  #S11 pages to their nodes.
+* Next, in this order (2026-11-29; #959-#967):
+  * #S11 Starting a shop, three sub-steps checkpointed in turn, one
+    git commit at the end:
+    * #S11a Home shop (named in `~/.scraftcam/settings.toml`)
+      editable; the library shop read-only; every edit, [New] and
+      copy writes only into the home shop.  Built 2026-11-29: the
+      home shop is the one opened (`last_shop`); `app.LIBRARY` (the
+      example shop) is a second root, `App.library_root`, unless it
+      is the shop opened, then alone and labelled the library.
+      `tree.ShopRole` (`HOME` "my shop", `LIBRARY` "library", ", read
+      only" added unless `.allow_edits`); `shop_tree(shop, role, *,
+      guide)`: the Guide under the first root only.  Read only is
+      still `shops.is_read_only()` (by place).  Tests comparing
+      trees use `qt_app.shop_alone()` (no Guide, no library).
+    * #S11b Ghosts: library items the home shop lacks, greyed in
+      place with check boxes; checking copies the item and what it
+      needs (its kind's template and declaration, its material,
+      #963); unchecking an unchanged item makes it a ghost again,
+      an edited one is refused with the reason in the panel
+      (#967); [Show Ghosts] on the top line.  Built 2026-11-29:
+      `scraftcam/ghosts.py` (`GHOSTED` tools, tooling; an item is
+      a `.toml` and its companions, same name up to the first dot;
+      `missing()`, `needs()` kind template, assembly parts,
+      material; `adopt()` never overwrites; `drop_problem()`
+      changed or needed; `drop()`).  `Node.library_file`,
+      `is_ghost()`; `tree.add_ghosts()` puts ghosts in place (kind
+      declarations hidden).  `App.show_ghosts`, `adopt()`,
+      `drop()` (refusal said in red on the top line, not the
+      panel).  `TreeView.mark_ghost()` greys and boxes;
+      `Window.check_item()` defers to `apply_check()`: adopting
+      inside `itemChanged` refilled the tree and crashed Qt.  A
+      ghost's click shows the library's copy.
+    * #S11c [New Shop]: an empty shop (standard directories; name
+      and units in the panel), which becomes the home shop (#964),
+      its ghosts ready to check.  Built 2026-11-29: `App.new_shop()`
+      (`SHOP_DIRECTORIES`, a five-line `shop.toml`, `UNITS` in/mm,
+      the place checked by `copy_problem()`, its directory added
+      to the settings, opened); `NewShopDialog(CopyShopDialog)`
+      in the panel (`prompt.show_in()`); [New Shop] beside [Copy
+      Shop] (`add_button(index=)`).
+    * #969 (2026-11-29): an item that may not become a ghost again
+      (needed, or changed) has its box locked and greyed, the
+      reason in its tooltip (`Node.keep_reason`, `LOCKED_ROLE`,
+      `LockedBoxDelegate` veils the box: Qt's style drew disabled
+      boxes as enabled); the top line's refusal is only a fallback.
+      The GUI design rules went into `T.g~6`'s `Details.md`.
+    * Tour 1 (2026-11-29) found #970: the viewer's path set the
+      panel's width; now `PathLabel` (shortened in the middle,
+      tooltip, [Copy Path], no minimum).  #971: forms float inside
+      the window (`prompt.float_in()`, `FloatingBox`: title drags,
+      corner grip, kept inside, blocks nothing, `PLACES` remembers
+      each kind's last place); [New Shop], [Copy Shop], [New
+      Machine], [New Catalog] use it; `run_in()` questions still
+      shade.  The doc buttons (80 px each) still set ~274 px.
+    * #S11 ready for the tour (again); the tour paused at step 2.
+
+## Open: Copying Between Shops (2026-11-29, paused for the user)
+
+The user may change the ghost design again (#973: their right).
+Built and checkpointed in `hg`, not yet in `git`: #S11a-c, #969,
+#970, #971.  Waiting on the user, in order:
+
+* #972 the doc buttons (80 px each) set the panel's least width:
+  a. wrap to a second row (recommended); b. symbols with
+  tooltips; c. leave.
+* #973 (agreed): a floating "Copy Items" form replaces the ghosts
+  in the tree; the tree shows only real items; `ghosts.py`'s
+  `missing()`, `needs()`, `adopt()` are reused.
+* #974 (agreed it matters, no design yet): make copying updates
+  easy.  Claude's proposal (#977): the To shop records each copy's
+  origin (From shop, path, SHA-256 of what was copied, date) in
+  `.copies.toml`, not in the item; that base gives four states:
+  same; update available (From changed, safe one-click); edited
+  by you (kept); both changed (never overwritten silently).  The
+  hash is the truth; dates only for show (git and copies reset
+  them).  The user asked for an edit date and SHA-256 per item.
+* #975: every shop is its own root (no "home shop"); [Add Shop]
+  (open or new; [New Shop] folds in), [Rename Shop], [Remove Shop]
+  (from the tree only), the list in the settings; the library
+  always there, read only.  No copying until two shops are there
+  (#978: does the library count?  recommended yes).
+* #976 (agreed): a copy is a real copy; removing is a [Delete] in
+  the item's panel later, not an uncheck.
+* #979: items matched across shops by path; a rename shows as
+  missing (acceptable for now?).
+* #980 choosing From and To: a two-column form, From left, To
+  right, a shop picker above each tree, an arrow and [⇄] swap;
+  checks on the left, states against the right; later
+  right-click "Copy to ▸ shop".  The user had not settled this.
+* Proposed sub-steps once agreed: the origin record; shops in the
+  tree; the two-column form.
+  * #S12 [New] on a template: a tool from its defaults, opened for
+    editing; greyed with why in a locked shop (#961).
+  * #S13 kind pages (outline, shop, drill): Claude drafts them from
+    the code in a Kinds book, the user corrects.
+  * #S14 search.
+  * #S10 the root page: the user's, later; `docs/README.md` a stub.
+  * #S15 the first outline tutorial, made for real (#571).
+  * #S16 tutorials from a page (#951, #953).
+  * #S17 whole-GUI tutorials (#952).
+  * #S18 node documentation: icon, kind lookup, generators; hooks
+    the #S13 pages to their nodes.
+* Decided: shops stand alone (`T.mdtas~5.6` #62), each holding its
+  own templates (#959); the shipped example shop is the library,
+  the first source of ghosts (#965); ghosts for tools, tooling and
+  materials first, machines too later, since it harms nothing
+  (#966).  Browsing other shops locked behind [Unlock] (#960)
+  comes later.

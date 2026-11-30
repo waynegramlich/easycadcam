@@ -34,3 +34,17 @@ drives the machines (the LinuxCNC simulator today).
   from the GUI.
 * `lcnc_hmi.py` is gone, and `scraftcam/gui/README.md` describes the
   GUI.
+
+## Design Rules
+
+(Drafted by Claude, 2026-11-29, from `T.d~8` #969; the user's to
+revise.)
+
+* Design from what the user sees at the moment of action, not from
+  what is easiest to build.
+* Prevent a mistake rather than refuse it afterwards: a control
+  that would be refused is greyed (or locked) where it is, with a
+  tooltip saying why.
+* When a GUI behaviour is not settled, Claude puts the options to
+  the user before building, ranked by how clear each is to the
+  user; the effort is noted only as a cost.

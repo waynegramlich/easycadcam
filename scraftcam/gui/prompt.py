@@ -9,6 +9,9 @@ The rest of the GUI stays usable; nothing grabs all of the input.
 `run_in()` hosts any `QDialog` and gives back its result, waiting in
 a local event loop, so a caller reads as it did with `exec()`;
 `show_in()` hosts one that acts by itself (a form), without waiting.
+`float_in()` puts a form in a `FloatingBox` instead (`T.d~8` #971):
+inside the window, moved by its title and resized from its corner,
+blocking nothing, so what the user needs to read stays in reach.
 The helpers `ask_yes_no()`, `ask_item()`, `ask_open_file()` and
 `ask_directory()` build the usual dialogs for it.  Answers queued in
 `ANSWERS` (tests, Claude over MCP) are taken first, in order, with
@@ -32,16 +35,29 @@ from PySide6.QtCore import (  # noqa: E402
     QEventLoop,
     QMessageLogContext,
     QObject,
+    QPoint,
+    QRect,
     Qt,
     QtMsgType,
     qInstallMessageHandler,
 )
-from PySide6.QtGui import QColor, QPainter, QPaintEvent  # noqa: E402
+from PySide6.QtGui import (  # noqa: E402
+    QColor,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (  # noqa: E402
     QDialog,
     QFileDialog,
+    QFrame,
+    QHBoxLayout,
     QInputDialog,
+    QLabel,
     QMessageBox,
+    QSizeGrip,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -50,6 +66,10 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 # The grey laid over the widget that waits (alpha of 255).
 SHADE: QColor = QColor(0, 0, 0, 110)
+
+# Where each kind of floating form was last left, by its class's name
+# (`T.d~8` #971), for this run.
+PLACES: dict[str, QRect] = {}
 
 # Answers given ahead, taken by the next questions in order: "yes" or
 # "no", a choice, a file or directory ("" for Cancel).
@@ -211,6 +231,198 @@ def show_in(host: QWidget, dialog: QDialog) -> None:
     dialog.finished.connect(shade.deleteLater)
     dialog.show()
     dialog.setFocus()
+
+
+# Class `TitleBar`:
+class TitleBar(QLabel):
+    """A floating box's title, which moves the box when dragged.
+
+    Attributes:
+    * `box` (`FloatingBox`): The box it moves.
+    * `hold` (`QPoint | None`): Where in the box the drag took hold,
+      or `None` when not dragging.
+    """
+
+    def __init__(self, box: FloatingBox, text: str) -> None:
+        """Make the title.
+
+        Arguments:
+        * `box` (`FloatingBox`): The box it moves.
+        * `text` (`str`): The title.
+        """
+        super().__init__(text)
+        self.box: FloatingBox = box
+        self.hold: QPoint | None = None
+        self.setCursor(Qt.CursorShape.SizeAllCursor)
+        self.setToolTip("Drag to move")
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Take hold of the box (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The press.
+        """
+        self.hold = self.box.mapFromGlobal(event.globalPosition().toPoint())
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Move the box with the mouse, inside the window (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The move.
+        """
+        parent: QWidget | None = self.box.parentWidget()
+        if self.hold is None or parent is None:
+            return
+        spot: QPoint = parent.mapFromGlobal(event.globalPosition().toPoint())
+        self.box.move(spot - self.hold)
+        self.box.keep_inside()
+
+    def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
+        """Let go of the box (Qt's override).
+
+        Arguments:
+        * `_event` (`QMouseEvent`): The release (unused).
+        """
+        self.hold = None
+        self.box.remember()
+
+
+# Class `FloatingBox`:
+class FloatingBox(QFrame):
+    """A form floating inside the window (`T.d~8` #971): moved by its
+    title, resized from its corner, kept inside the window, blocking
+    nothing; it goes when the form closes.
+
+    Attributes:
+    * `dialog` (`QDialog`): The form, made a plain widget here.
+    * `key` (`str`): Its kind, for `PLACES`.
+    * `title` (`TitleBar`): Its title, which moves it.
+    """
+
+    def __init__(self, window: QWidget, dialog: QDialog) -> None:
+        """Put a form in a box over `window`, its title from the form's.
+
+        Arguments:
+        * `window` (`QWidget`): The window it floats in.
+        * `dialog` (`QDialog`): The form.
+        """
+        # A frame: the title and [x], the form, the corner grip.
+        super().__init__(window)
+        self.dialog: QDialog = dialog
+        self.key: str = type(dialog).__name__
+        self.setFrameShape(QFrame.Shape.Box)
+        self.setLineWidth(2)
+        self.setAutoFillBackground(True)
+        self.title: TitleBar = TitleBar(self, dialog.windowTitle())
+        self.title.setStyleSheet("font-weight: bold; padding: 2px;")
+        close: QToolButton = QToolButton()
+        close.setText("×")
+        close.setToolTip("Close (as Cancel)")
+        close.clicked.connect(dialog.reject)
+        heading: QHBoxLayout = QHBoxLayout()
+        heading.addWidget(self.title, 1)
+        heading.addWidget(close)
+        corner: QHBoxLayout = QHBoxLayout()
+        corner.addStretch(1)
+        corner.addWidget(QSizeGrip(self))
+        layout: QVBoxLayout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.addLayout(heading)
+        dialog.setWindowFlags(Qt.WindowType.Widget)
+        layout.addWidget(dialog, 1)
+        layout.addLayout(corner)
+        window.installEventFilter(self)
+        dialog.finished.connect(self.deleteLater)
+
+    def place(self, near: QWidget) -> None:
+        """Put the box where its kind was left, else in the middle of
+        `near` (the panel it is about), then show it.
+
+        Arguments:
+        * `near` (`QWidget`): The widget to centre it on at first.
+        """
+        # Its own size, at least; then inside the window.
+        size: QRect = PLACES.get(self.key, QRect())
+        if size.isValid():
+            self.setGeometry(size)
+        else:
+            self.resize(self.sizeHint())
+            parent: QWidget | None = self.parentWidget()
+            middle: QPoint = (
+                near.mapTo(parent, near.rect().center())
+                if (parent is not None)
+                else near.rect().center()
+            )
+            self.move(middle - self.rect().center())
+        self.keep_inside()
+        self.show()
+        self.raise_()
+        self.dialog.setFocus()
+
+    def keep_inside(self) -> None:
+        """Move (and shrink) the box back inside the window."""
+        parent: QWidget | None = self.parentWidget()
+        if parent is None:
+            return
+        room: QRect = parent.rect()
+        width: int = min(self.width(), room.width())
+        height: int = min(self.height(), room.height())
+        if (width, height) != (self.width(), self.height()):
+            self.resize(width, height)
+        left: int = max(0, min(self.x(), room.width() - width))
+        top: int = max(0, min(self.y(), room.height() - height))
+        if (left, top) != (self.x(), self.y()):
+            self.move(left, top)
+
+    def remember(self) -> None:
+        """Keep where this kind of form was left (#971)."""
+        PLACES[self.key] = self.geometry()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Keep the new size for next time (Qt's override).
+
+        Arguments:
+        * `event` (`QResizeEvent`): The resize.
+        """
+        super().resizeEvent(event)
+        if self.isVisible():
+            self.remember()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Stay inside the window when it is resized.
+
+        Arguments:
+        * `watched` (`QObject`): The window.
+        * `event` (`QEvent`): Any of its events.
+
+        Returns:
+        * (`bool`): False, so the window gets the event too.
+        """
+        if watched is self.parentWidget() and (
+            event.type() == QEvent.Type.Resize
+        ):
+            self.keep_inside()
+        return super().eventFilter(watched, event)
+
+
+# Function `float_in()`:
+def float_in(near: QWidget, dialog: QDialog) -> FloatingBox:
+    """Show a form floating inside `near`'s window (`T.d~8` #971):
+    nothing waits, the form acts by itself (its [Create]), and the box
+    goes when it closes.
+
+    Arguments:
+    * `near` (`QWidget`): The widget it is about (a panel); the box
+      starts over its middle.
+    * `dialog` (`QDialog`): The form.
+
+    Returns:
+    * (`FloatingBox`): The box.
+    """
+    box: FloatingBox = FloatingBox(near.window(), dialog)
+    box.place(near)
+    return box
 
 
 # Function `ask_yes_no()`:

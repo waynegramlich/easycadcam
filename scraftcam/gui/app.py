@@ -28,17 +28,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import ghosts
 from ..settings import Settings, read_settings, write_settings
 from ..shop_writer import item_text
 from ..shops import (
     ALLOW_EDITS,
     CATALOG,
     CATALOG_PAGES,
+    EXAMPLE_SHOP,
     FORMAT_VERSION,
+    SHOP_DIRECTORIES,
     SHOP_FILE,
     is_read_only,
 )
-from .tree import DESIGN_LIMIT, Node, design_tree, shop_tree
+from .tree import DESIGN_LIMIT, Node, ShopRole, design_tree, shop_tree
 
 # Why a shop in the package is not changed (#683, #717).
 READ_ONLY: str = (
@@ -53,6 +56,12 @@ NONE_NAME: str = "(none)"
 
 # A shop's controller templates (#141).
 CONTROLLERS: str = "controllers"
+
+# The units a new shop may have (`T.d~8` #S11c).
+UNITS: tuple[str, ...] = ("in", "mm")
+
+# The library: the shop the ghosts come from (`T.d~8` #965).
+LIBRARY: Path = EXAMPLE_SHOP / SHOP_FILE
 
 # The kinds of machine [New Machine] makes (#141), and each one's axes;
 # the rest is left out, "not initialized yet" (#145).
@@ -420,9 +429,10 @@ def new_machine_text(name: str, kind: str, template: dict[str, object]) -> str:
 
 
 # Class `App`:
-# The model holds everything every window shows.
+# The model holds everything every window shows; its public methods
+# are the GUI's actions, which every window calls on the one model.
 @dataclass(slots=True)
-class App:  # pylint: disable=too-many-instance-attributes
+class App:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """Everything the GUI's windows show, shared by all of them.
 
     Each window calls `listen()` once, and redraws from the `App`
@@ -448,6 +458,10 @@ class App:  # pylint: disable=too-many-instance-attributes
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
+    * `show_ghosts` (`bool`): True to show the library's items the
+      shop lacks, as ghosts ([Show Ghosts], `T.d~8` #S11b).
+    * `library_root` (`Node | None`): The library's tree, when the
+      shop is not the library itself (`T.d~8` #S11a).
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
       so windows rebuild their trees only when it changes.
@@ -471,10 +485,12 @@ class App:  # pylint: disable=too-many-instance-attributes
     program: str = field(init=False, default="")
     running: set[str] = field(init=False, default_factory=set)
     settings: Path | None = field(init=False, default=None)
+    show_ghosts: bool = field(init=False, default=True)
     shop_title: str = field(init=False, default=NONE_NAME)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
+    library_root: Node | None = field(init=False, default=None)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
 
@@ -593,13 +609,7 @@ class App:  # pylint: disable=too-many-instance-attributes
         )
 
         # Its directory among the shop directories, then shown.
-        if self.settings is not None:
-            old: Settings = read_settings(self.settings)
-            if holder not in old.shop_directories:
-                write_settings(
-                    Settings((*old.shop_directories, holder), old.last_shop),
-                    self.settings,
-                )
+        self._remember_directory(holder)
         self.open_shop(file)
         self.say(
             " ".join(
@@ -615,8 +625,24 @@ class App:  # pylint: disable=too-many-instance-attributes
 
     def reload_tree(self) -> None:
         """Read the shop's and the design's trees again."""
-        # The shop's.
-        self.shop_root = None if self.shop is None else shop_tree(self.shop)
+        # The shop's, its ghosts from the library (#S11b), then the
+        # library's when it is another (#S11a); with no shop of the
+        # user's own, the library is shown alone.
+        self.shop_root = None
+        self.library_root = None
+        if self.shop is not None and self.shop.resolve() == LIBRARY.resolve():
+            self.shop_root = shop_tree(self.shop, ShopRole.LIBRARY)
+        elif self.shop is not None:
+            other: bool = LIBRARY.is_file()
+            self.shop_root = shop_tree(
+                self.shop,
+                ShopRole.HOME,
+                library=LIBRARY.parent if other and self.show_ghosts else None,
+            )
+            if other:
+                self.library_root = shop_tree(
+                    LIBRARY, ShopRole.LIBRARY, guide=False
+                )
 
         # The design's, or why there is none.
         self.design_root = None
@@ -633,6 +659,116 @@ class App:  # pylint: disable=too-many-instance-attributes
                 )
         self.tree_version += 1
         self.changed()
+
+    def _remember_directory(self, holder: Path) -> None:
+        """Add a directory to the settings' shop directories.
+
+        Arguments:
+        * `holder` (`Path`): A directory that holds shops.
+
+        Raises:
+        * `SettingsError`: If the settings file can not be read.
+        * `OSError`: If it can not be written.
+        """
+        if self.settings is None:
+            return
+        old: Settings = read_settings(self.settings)
+        if holder not in old.shop_directories:
+            write_settings(
+                Settings((*old.shop_directories, holder), old.last_shop),
+                self.settings,
+            )
+
+    def new_shop(self, directory: Path, name: str, units: str) -> Path:
+        """Make an empty shop at `directory/name`, and show it as the
+        home shop, its ghosts ready to check ([New Shop], `T.d~8`
+        #S11c, #964).
+
+        Arguments:
+        * `directory` (`Path`): A directory that holds shops.
+        * `name` (`str`): The shop's name, also its directory's.
+        * `units` (`str`): Its units, `"in"` or `"mm"`.
+
+        Returns:
+        * (`Path`): Its `shop.toml`.
+
+        Raises:
+        * `ValueError`: On a problem with the place or the units.
+        * `SettingsError`: If the settings file can not be read.
+        * `OSError`: If it can not be written.
+        """
+        # The place, as [Copy Shop] checks it, and the units.
+        problem: str = copy_problem(str(directory), name)
+        if problem:
+            raise ValueError(problem.replace("the copy", "the shop"))
+        if units not in UNITS:
+            raise ValueError(f"units must be one of {', '.join(UNITS)}")
+
+        # Its directories, and a `shop.toml` naming it.
+        holder: Path = directory.expanduser().resolve()
+        target: Path = holder / name
+        relative: str
+        for relative, _ in SHOP_DIRECTORIES:
+            (target / relative).mkdir(parents=True, exist_ok=True)
+        file: Path = target / SHOP_FILE
+        file.write_text(
+            f"name = {json.dumps(name)}\n"
+            'kind = "shop"\n'
+            'language = "English"\n'
+            'version = "0.0.1"\n'
+            f"units = {json.dumps(units)}\n",
+            encoding="utf-8",
+        )
+
+        # Remembered, then shown.
+        self._remember_directory(holder)
+        self.open_shop(file)
+        self.say(f"Made {target}.  Check the library's ghosts your shop has.")
+        return file
+
+    def adopt(self, path: Path) -> None:
+        """Copy a ghost into the shop, with what it needs ([v] on a
+        ghost, `T.d~8` #S11b).
+
+        Arguments:
+        * `path` (`Path`): Where the item goes in the shop.
+        """
+        if self.shop is None:
+            return
+        home: Path = self.shop.parent
+        copied: list[Path] = ghosts.adopt(
+            path.relative_to(home), home, LIBRARY.parent
+        )
+        self.say(
+            f"Copied {', '.join(item.name for item in copied)} "
+            "from the library."
+            if copied
+            else f"{path.name} is already in the shop."
+        )
+        self.reload_tree()
+
+    def drop(self, path: Path) -> bool:
+        """Turn an item copied from the library back into a ghost
+        ([ ] on it, #967): only when unchanged and needed by nothing.
+
+        Arguments:
+        * `path` (`Path`): The item, in the shop.
+
+        Returns:
+        * (`bool`): True when it was removed; else why is said.
+        """
+        if self.shop is None:
+            return False
+        home: Path = self.shop.parent
+        problem: str = ghosts.drop(
+            path.relative_to(home), home, LIBRARY.parent
+        )
+        if problem:
+            self.say(f"Kept: {problem}.", problem=True)
+            return False
+        self.say(f"Removed {path.name}; the library still has it.")
+        self.reload_tree()
+        return True
 
     def new_machine(self, name: str, kind: str, template: str) -> Path:
         """Make a new machine from a controller template, and show it.

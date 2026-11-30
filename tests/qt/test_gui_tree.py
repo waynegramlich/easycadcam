@@ -26,8 +26,8 @@ class ShopTreeTest(unittest.TestCase):
     """Tests of `shop_tree()`."""
 
     def setUp(self) -> None:
-        """Leave the Guide out of the trees compared."""
-        qt_app.without_guide(self)
+        """Leave the Guide and the library out of the trees compared."""
+        qt_app.shop_alone(self)
 
     def test_shop(self) -> None:
         """Directories first; names from `name`; errors kept, with lines."""
@@ -44,7 +44,7 @@ class ShopTreeTest(unittest.TestCase):
             self.assertEqual(
                 labels(root),
                 [
-                    "Home (directory)",
+                    "Home (my shop)",
                     ["machines (directory)", ["Mill (file)"]],
                     ["a (file)"],
                     ["Bad.toml (error)"],
@@ -66,7 +66,7 @@ class ShopTreeTest(unittest.TestCase):
             self.assertEqual(
                 labels(root),
                 [
-                    "Home (directory)",
+                    "Home (my shop)",
                     [
                         "catalogs (directory)",
                         ["pages (directory)"],

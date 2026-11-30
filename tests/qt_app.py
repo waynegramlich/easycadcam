@@ -12,7 +12,7 @@ from unittest import mock
 from PySide6.QtWidgets import QApplication
 
 from scraftcam import books
-from scraftcam.gui import prompt, window
+from scraftcam.gui import app, prompt, window
 from scraftcam.hmi import machine_panel
 from scraftcam.hmi.hmi_machine import HMIMachine
 
@@ -32,17 +32,21 @@ def process_events() -> None:
     APPLICATION.processEvents()
 
 
-# Function `without_guide()`:
-def without_guide(test: unittest.TestCase) -> None:
-    """Leave scraftcam's Guide out of the shop's tree for one test, so
-    that its expected trees do not change as the Guide is written
-    (`T.d~8` #S9).
+# Function `shop_alone()`:
+def shop_alone(test: unittest.TestCase) -> None:
+    """Leave scraftcam's Guide and the library out of the tree for one
+    test, so that its expected trees hold only its own shop and do
+    not change as the Guide is written (`T.d~8` #S9, #S11a).
 
     Arguments:
-    * `test` (`unittest.TestCase`): The test, which puts it back after.
+    * `test` (`unittest.TestCase`): The test, which puts them back
+      after.
     """
     test.enterContext(
         mock.patch.object(books, "GUIDE", Path("/no/guide/CONTENTS.md"))
+    )
+    test.enterContext(
+        mock.patch.object(app, "LIBRARY", Path("/no/library/shop.toml"))
     )
 
 

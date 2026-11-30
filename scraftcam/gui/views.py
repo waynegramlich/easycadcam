@@ -73,6 +73,7 @@ from .theme import colors, sketch_text
 from .tree import (
     ASSEMBLY,
     BOOK,
+    DIRECTORY,
     DOCUMENT,
     ERROR,
     EXPLANATIONS,
@@ -95,7 +96,10 @@ from PySide6.QtCore import (  # noqa: E402
     QByteArray,
     QEvent,
     QFileSystemWatcher,
+    QModelIndex,
     QObject,
+    QPersistentModelIndex,
+    QRect,
     Qt,
     QTimer,
     Signal,
@@ -106,9 +110,11 @@ from PySide6.QtGui import (  # noqa: E402
     QFont,
     QPainter,
     QPaintEvent,
+    QPalette,
 )
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -122,6 +128,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QScrollArea,
     QSplitter,
     QSplitterHandle,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTabWidget,
     QToolButton,
     QTreeWidget,
@@ -180,6 +189,11 @@ SETTLE_MS: int = 300
 
 # Where an item keeps its path (the key into `TreeView.nodes`).
 PATH_ROLE: int = Qt.ItemDataRole.UserRole
+
+# Where an item says its check box is locked (`T.d~8` #969), and how
+# thick the veil that greys it is (0 to 255).
+LOCKED_ROLE: int = Qt.ItemDataRole.UserRole + 1
+VEIL_ALPHA: int = 170
 
 
 # Function `item_text()`:
@@ -1706,6 +1720,7 @@ class TreeView(QTreeWidget):
         """Make an empty tree."""
         super().__init__()
         self.setHeaderHidden(True)
+        self.setItemDelegate(LockedBoxDelegate(self))
         self.nodes: dict[str, Node] = {}
         self.version: int = -1
         self.active: set[str] = set()
@@ -1781,7 +1796,8 @@ class TreeView(QTreeWidget):
         for index in range(self.topLevelItemCount()):
             opened |= open_paths(self.topLevelItem(index))
 
-        # The items, again.
+        # The items, again; their check boxes set quietly.
+        self.blockSignals(True)
         self.clear()
         self.nodes = {}
         root: Node
@@ -1789,6 +1805,7 @@ class TreeView(QTreeWidget):
             item: QTreeWidgetItem = self.add(root, None, opened)
             if first:
                 item.setExpanded(True)
+        self.blockSignals(False)
         self.version = version
 
     def add(
@@ -1818,12 +1835,46 @@ class TreeView(QTreeWidget):
             item.setToolTip(0, node.error)
         elif node.about:
             item.setToolTip(0, node.about)
+        self.mark_ghost(item, node)
         self.nodes[key] = node
         child: Node
         for child in node.children:
             self.add(child, item, opened)
         item.setExpanded(key in opened)
         return item
+
+    def mark_ghost(self, item: QTreeWidgetItem, node: Node) -> None:
+        """Grey a ghost, and give the library's items a check box:
+        unchecked for a ghost, checked for one copied in (`T.d~8`
+        #S11b).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The tree's item.
+        * `node` (`Node`): What it shows.
+        """
+        if node.library_file is None:
+            return
+        ghost: bool = node.is_ghost()
+        if ghost:
+            item.setForeground(0, QBrush(QColor(colors().quiet)))
+        if node.kind == DIRECTORY:
+            return
+        item.setCheckState(
+            0, Qt.CheckState.Unchecked if ghost else Qt.CheckState.Checked
+        )
+        item.setToolTip(
+            0,
+            "The library's: check it if your shop has it"
+            if ghost
+            else "From the library: uncheck it to remove it again",
+        )
+
+        # One that may not become a ghost again: its box greyed and
+        # still, saying why (#969).
+        if node.keep_reason:
+            item.setData(0, LOCKED_ROLE, True)
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+            item.setToolTip(0, f"Kept: {node.keep_reason}.")
 
     def opened(self) -> list[str]:
         """Return the paths of the items open (#186).
@@ -1891,6 +1942,43 @@ class TreeView(QTreeWidget):
             if str(item.data(0, PATH_ROLE)) == str(path)
         ]
         return found[0] if found else None
+
+
+# Class `LockedBoxDelegate`:
+class LockedBoxDelegate(QStyledItemDelegate):
+    """Draws a locked item's check box greyed, its text as usual
+    (`T.d~8` #969): a veil of the background over the box, since
+    Qt's styles may draw a disabled box as an enabled one."""
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        """Draw an item, a locked one's box veiled (Qt's override).
+
+        Arguments:
+        * `painter` (`QPainter`): Draws it.
+        * `option` (`QStyleOptionViewItem`): How the item is drawn.
+        * `index` (`QModelIndex | QPersistentModelIndex`): The item.
+        """
+        # As Qt draws it; then, when locked, the veil over its box.
+        super().paint(painter, option, index)
+        if not index.data(LOCKED_ROLE):
+            return
+        shown: QStyleOptionViewItem = QStyleOptionViewItem(option)
+        self.initStyleOption(shown, index)
+        widget: QWidget | None = shown.widget
+        style: QStyle = (
+            widget.style() if widget is not None else QApplication.style()
+        )
+        box: QRect = style.subElementRect(
+            QStyle.SubElement.SE_ItemViewItemCheckIndicator, shown, widget
+        )
+        veil: QColor = QColor(shown.palette.color(QPalette.ColorRole.Base))
+        veil.setAlpha(VEIL_ALPHA)
+        painter.fillRect(box, veil)
 
 
 # Function `open_paths()`:
