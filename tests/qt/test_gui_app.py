@@ -83,16 +83,25 @@ class AppTest(unittest.TestCase):
             self.assertTrue(model.latest().problem)
 
     def test_library_root(self) -> None:
-        """A shop of the user's own is "(shop)", the Guide first; the
-        library is a second root, read only, without the Guide; the
-        library alone has no second root (`T.d~8` #S11a)."""
+        """One root: Shops (one's own "(shop)", then the library, read
+        only) and Documentation, the Guide under it (#a53); the
+        library alone is the only shop (`T.d~8` #S11a)."""
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Garage"\n')
             model: app.App = app.App(shop, None)
             assert model.shop_root is not None
             self.assertEqual(model.shop_root.label(), "Garage (shop)")
-            self.assertEqual(model.shop_root.children[0].kind, tree.BOOK)
+            assert model.root is not None
+            self.assertEqual(
+                [child.label() for child in model.root.children],
+                ["Shops", "Documentation"],
+            )
+            shops_node: tree.Node = model.root.children[0]
+            self.assertEqual(shops_node.children[0], model.shop_root)
+            self.assertEqual(
+                model.root.children[1].children[0].kind, tree.BOOK
+            )
             library: tree.Node | None = model.library_root
             assert library is not None
             locked: bool = shops.is_read_only(library.path)
@@ -109,7 +118,9 @@ class AppTest(unittest.TestCase):
         self.assertIsNone(alone.library_root)
         assert alone.shop_root is not None
         self.assertIn("(library", alone.shop_root.label())
-        self.assertEqual(alone.shop_root.children[0].kind, tree.BOOK)
+        self.assertNotIn(
+            tree.BOOK, [child.kind for child in alone.shop_root.children]
+        )
 
     def test_update_copy(self) -> None:
         """A copy's panel line follows its original; [Update] takes a
@@ -217,6 +228,35 @@ class AppTest(unittest.TestCase):
                 model.history.undo()
                 model.reload_tree()
                 self.assertEqual(model.source_roots, [])
+
+    def test_unique_names(self) -> None:
+        """A shop's name is its own in the tree, case ignored (#a64);
+        a directory of the library is copied whole (#a65)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            garage: Path = top / "garage"
+            garage.mkdir()
+            (garage / "shop.toml").write_text('name = "Garage"\n')
+            model: app.App = app.App(garage / "shop.toml", None)
+            self.assertIn("already in the tree", model.name_problem("GARAGE"))
+            self.assertEqual(model.name_problem("Garage", garage), "")
+            with self.assertRaises(ValueError):
+                model.new_shop(top / "more", "garage", "in")
+
+            # The library's drills, all at once.
+            drills: Path = app.LIBRARY.parent / "tools" / "drills"
+            self.assertEqual(model.drop_problem(drills, garage), "")
+            model.copy_item(drills, garage)
+            self.assertEqual(
+                sorted(path.name for path in drills.glob("*.toml")),
+                sorted(
+                    path.name
+                    for path in (garage / "tools" / "drills").glob("*.toml")
+                ),
+            )
+            self.assertEqual(
+                model.drop_problem(drills, garage), "Already here, the same."
+            )
 
     def test_shops_as_roots(self) -> None:
         """Every shop the settings list is a root; [Remove from Tree]

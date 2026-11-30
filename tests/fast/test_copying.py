@@ -154,6 +154,43 @@ class CopyingTest(unittest.TestCase):
             (copying.CopyState.NOT_COPIED, None),
         )
 
+    def test_directory_and_shop(self) -> None:
+        """A directory brings every item under it; a whole shop all its
+        tools and tooling; identical ones are skipped, and one edited
+        here refuses the whole drop (#a65, #a66)."""
+        drills: Path = Path("tools/drills")
+        self.assertEqual(
+            copying.drop_problem(drills, self.source, self.target), ""
+        )
+        copying.copy_item(drills, self.source, self.target)
+        self.assertTrue((self.target / DRILL).is_file())
+
+        # The whole shop: the vise too; the drills, the same, skipped.
+        whole: Path = Path(".")
+        self.assertEqual(
+            copying.drop_problem(whole, self.source, self.target), ""
+        )
+        copying.copy_item(whole, self.source, self.target)
+        self.assertTrue(
+            (self.target / "tooling/vises/vise.assembly.toml").is_file()
+        )
+        self.assertEqual(
+            copying.drop_problem(whole, self.source, self.target),
+            "Already here, the same.",
+        )
+
+        # Edited here: nothing copied, the first named.
+        (self.target / DRILL).write_text("mine\n")
+        (self.target / "tooling/vises/jaw.outline.toml").unlink()
+        problem: str = copying.drop_problem(whole, self.source, self.target)
+        self.assertIn("1 already here and edited", problem)
+        self.assertIn(DRILL.as_posix(), problem)
+        with self.assertRaises(ValueError):
+            copying.copy_item(whole, self.source, self.target)
+        self.assertFalse(
+            (self.target / "tooling/vises/jaw.outline.toml").exists()
+        )
+
     def test_never_overwrites_a_need(self) -> None:
         """A need the shop has already is kept as it is."""
         material: Path = self.target / "tools/materials/hss.toml"

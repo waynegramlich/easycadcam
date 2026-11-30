@@ -64,6 +64,69 @@ class ExposedTest(unittest.TestCase):
         self.top.show()
         self.addCleanup(window.WINDOWS.clear)
 
+    def test_forms_over_mcp(self) -> None:
+        """A panel's button, its floating form's fields and buttons, all
+        over MCP; a refused [Follow] says why in the form, and a change
+        that works clears the red top line (tour 3)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            exposed.call("select", {"path": "/(scraftcam)/(shops)"})
+            exposed.call("panel_button", {"label": "Add Shop"})
+            exposed.call("form_fill", {"field": "In", "text": str(top)})
+            exposed.call("form_fill", {"field": "Name", "text": "mine"})
+            exposed.call("form_press", {"label": "Make"})
+            mine: Path = top / "mine" / "shop.toml"
+            self.assertTrue(mine.is_file())
+            exposed.call("select", {"path": str(mine)})
+            exposed.call("panel_button", {"label": "Add Source"})
+            exposed.call("form_fill", {"field": "URL", "text": "/no/such"})
+            exposed.call("form_press", {"label": "Follow"})
+            shown: object = exposed.call("form", {})
+            assert isinstance(shown, dict)
+            self.assertTrue(any("/no/such" in line for line in shown["lines"]))
+            self.assertTrue(self.model.latest().problem)
+            exposed.call("form_press", {"label": "Cancel"})
+            self.model.history.undo()
+            self.assertFalse(self.model.latest().problem)
+
+    def test_select_many_and_drag(self) -> None:
+        """Several items selected and dragged as one drop over MCP;
+        again, refused as the same; one edited, refused by name (#a69)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            self.model.settings = top / "settings.toml"
+            exposed.call("select", {"path": "/(scraftcam)/(shops)"})
+            exposed.call("panel_button", {"label": "Add Shop"})
+            exposed.call("form_fill", {"field": "In", "text": str(top)})
+            exposed.call("form_fill", {"field": "Name", "text": "mine"})
+            exposed.call("form_press", {"label": "Make"})
+            mine: Path = top / "mine"
+            first: Path = mine / "tools" / "a.toml"
+            first.parent.mkdir(parents=True, exist_ok=True)
+            first.write_text("x = 1\n")
+            second: Path = mine / "tools" / "b.toml"
+            second.write_text("y = 1\n")
+            exposed.call("open_shop", {"shop": str(mine), "remember": False})
+            other: Path = top / "other"
+            other.mkdir()
+            (other / "shop.toml").write_text('name = "other"\n')
+            self.model.add_shop(other)
+            exposed.call("select_many", {"paths": [str(first), str(second)]})
+            dropped: object = exposed.call(
+                "tree_drag", {"onto": str(other / "shop.toml")}
+            )
+            self.assertIn("dropped", str(dropped))
+            self.assertTrue((other / "tools" / "b.toml").is_file())
+            again: object = exposed.call(
+                "tree_drag", {"onto": str(other / "shop.toml")}
+            )
+            self.assertIn("the same", str(again))
+            (other / "tools" / "a.toml").write_text("x = 9\n")
+            edited: object = exposed.call(
+                "tree_drag", {"onto": str(other / "shop.toml")}
+            )
+            self.assertIn("a.toml: Already here, edited", str(edited))
+
     def test_mcp_marks_history(self) -> None:
         """Inside an exposed call the GUI's changes are MCP's (#a28)."""
         self.assertEqual(self.model.history.source, Source.GUI)
@@ -92,7 +155,6 @@ class ExposedTest(unittest.TestCase):
                     "buttons": [
                         "Stop All",
                         "Tree",
-                        "Add Shop",
                         "+ Panel",
                         "New Window",
                         "Exit",
@@ -194,7 +256,7 @@ class ExposedTest(unittest.TestCase):
 
             # The tree, then a click on the shop.
             self.assertEqual(
-                exposed.call("tree", {}),
+                qt_app.unwrapped(exposed.call("tree", {})),
                 [
                     [
                         "Lab (shop)",

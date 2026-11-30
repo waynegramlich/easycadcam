@@ -82,6 +82,8 @@ class Kind(StrEnum):
       (`T.d~8` #S9, #954).
     * `HIDDEN`: The items hidden in a directory of a shop one copies
       from, gathered at its end (#G7, `T.d~8` #a30).
+    * `ROOT`: The one root, everything under it (`T.d~8` #a53).
+    * `SHOPS`: The shops: one's own, those followed, the library.
     """
 
     SHOP = "shop"
@@ -96,6 +98,8 @@ class Kind(StrEnum):
     DOCUMENT = "document"
     BOOK = "book"
     HIDDEN = "hidden"
+    ROOT = "root"
+    SHOPS = "shops"
 
 
 # The kinds by their old names, as most code tests them.
@@ -111,6 +115,8 @@ ASSEMBLY: Final = Kind.ASSEMBLY
 DOCUMENT: Final = Kind.DOCUMENT
 BOOK: Final = Kind.BOOK
 HIDDEN: Final = Kind.HIDDEN
+ROOT: Final = Kind.ROOT
+SHOPS: Final = Kind.SHOPS
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -164,11 +170,16 @@ class Node:  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`str`): "NAME (KIND)", or `shown`; a directory, the
           shop's root included, is "(directory)", or "(folder)" on
-          Windows (#147).
+          Windows (#147), "(empty directory)" when nothing under it
+          is shown (#a58).
         """
         kind: str = self.kind.value
         if self.kind in (SHOP, DIRECTORY):
             kind = "folder" if sys.platform == "win32" else "directory"
+
+        # A directory with nothing the tree shows says so (#a58).
+        if self.kind == DIRECTORY and not self.children:
+            kind = f"empty {kind}"
         text: str = self.shown or f"{self.name} ({kind})"
 
         # New or Changed: a mark, not color alone (#997); a branch
@@ -682,6 +693,45 @@ def edit_path(node: Node) -> Path | None:
     return None
 
 
+# The one root's item and the shops' item, by paths that are no
+# file's (`T.d~8` #a53).
+ROOT_PATH: Path = Path("/(scraftcam)")
+SHOPS_PATH: Path = ROOT_PATH / "(shops)"
+
+
+# Function `whole_tree()`:
+def whole_tree(shops: list[Node], design: Node | None) -> Node:
+    """Return the one root: Shops (one's own, those followed, the
+    library), Documentation (the documents' first page, its books
+    under it), and the design when there is one (`T.d~8` #a53).
+
+    Arguments:
+    * `shops` (`list[Node]`): The shops' roots, in order.
+    * `design` (`Node | None`): The design's root, if any.
+
+    Returns:
+    * (`Node`): The root.
+    """
+    root: Node = Node("scraftcam", ROOT, ROOT_PATH)
+    root.shown = "scraftcam"
+    root.about = "Everything: the shops, the documentation, the design."
+    group: Node = Node("Shops", SHOPS, SHOPS_PATH)
+    group.shown = "Shops"
+    group.about = "Your shops, the shops you follow, and the library."
+    group.children = shops
+    root.children = [group]
+    if books.ROOT_PAGE.is_file():
+        documents: Node = document_node(books.ROOT_PAGE)
+        documents.shown = "Documentation"
+        documents.about = "scraftcam's documentation, in the reader."
+        if books.GUIDE.is_file():
+            documents.children = [book_node(books.GUIDE)]
+        root.children.append(documents)
+    if design is not None:
+        root.children.append(design)
+    return root
+
+
 # Function `gather_hidden()`:
 def gather_hidden(node: Node, hidden: Callable[[Path], bool]) -> None:
     """Move each directory's hidden items into one closed "N hidden"
@@ -714,8 +764,6 @@ def gather_hidden(node: Node, hidden: Callable[[Path], bool]) -> None:
 def shop_tree(
     shop: Path,
     role: "ShopRole | None" = None,
-    *,
-    guide: bool = True,
 ) -> Node:
     """Read a shop's tree.
 
@@ -723,8 +771,6 @@ def shop_tree(
     * `shop` (`Path`): Its `shop.toml`.
     * `role` (`ShopRole | None`): The user's own shop (`HOME`,
       the default) or the library (`T.d~8` #S11a).
-    * `guide` (`bool`): True to put scraftcam's Guide first (the
-      first root's, #946).
 
     Returns:
     * (`Node`): The root (the shop itself, from `shop.toml`, its role
@@ -746,9 +792,6 @@ def shop_tree(
         )
         root.shown = f"{root.name} ({shop_role.value}{locked})"
 
-    # scraftcam's Guide first.
-    if guide and books.GUIDE.is_file():
-        root.children.insert(0, book_node(books.GUIDE))
     return root
 
 

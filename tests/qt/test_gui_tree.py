@@ -69,7 +69,7 @@ class ShopTreeTest(unittest.TestCase):
                     "Home (shop)",
                     [
                         "catalogs (directory)",
-                        ["pages (directory)"],
+                        ["pages (empty directory)"],
                         [
                             "shars (directory)",
                             ["2026 (directory)", ["Shars 2026 (file)"]],

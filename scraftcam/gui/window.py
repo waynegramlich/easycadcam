@@ -33,6 +33,7 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Protocol, assert_never
 
+from ..history import Focus
 from ..packages import require
 from ..seen import Fresh
 from ..settings import SettingsError, read_settings
@@ -67,7 +68,7 @@ from .machines import (
     machine_item,
 )
 from .theme import colors
-from .tree import Node, edit_path
+from .tree import ROOT_PATH, SHOPS_PATH, Node, edit_path
 from .undo_bar import UndoBar
 from .views import (
     Panel,
@@ -616,7 +617,6 @@ class Window(QWidget):
         top: QHBoxLayout = QHBoxLayout()
         self.add_button(top, "Stop All", self.stop_all)
         self.add_button(top, "Tree", self.toggle_tree)
-        self.add_button(top, ADD_SHOP, self.add_shop)
         self.message_label: QLabel = QLabel()
         self.message_label.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
@@ -633,6 +633,7 @@ class Window(QWidget):
         self.walking: bool = False
         self.tree: TreeView = TreeView()
         self.undo_bar: UndoBar = UndoBar(model.history, self.show_undone)
+        model.history.focus = self.focus
         self.tree_pane: QWidget = self.make_tree_pane()
         self.splitter.addWidget(self.tree_pane)
         self.panels: list[Panel] = []
@@ -718,20 +719,17 @@ class Window(QWidget):
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
         if self.tree.version != model.tree_version:
-            roots: list[Node] = [
-                root
-                for root in (
-                    model.shop_root,
-                    *model.other_roots,
-                    *model.source_roots,
-                    model.library_root,
-                    model.design_root,
-                )
-                if root is not None
-            ]
+            # The one root (#a53); at first, it and Shops open.
+            roots: list[Node] = [] if model.root is None else [model.root]
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
             if first:
+                for path in (ROOT_PATH, SHOPS_PATH):
+                    opened: QTreeWidgetItem | None = self.tree.item_at_path(
+                        path
+                    )
+                    if opened is not None:
+                        opened.setExpanded(True)
                 self.fit_tree()
             panel: Panel
             for panel in self.panels:
@@ -753,8 +751,8 @@ class Window(QWidget):
         self.tree.itemClicked.connect(self.select_item)
         self.tree.itemExpanded.connect(self.tree_opened)
         self.tree.itemCollapsed.connect(self.tree_opened)
-        self.tree.drop_problem = self.model.drop_problem
-        self.tree.drop = self.copy_item
+        self.tree.drop_problem = self.model.drops_problem
+        self.tree.drop = self.copy_items
         self.tree.say_drop = functools.partial(self.model.say, problem=True)
         pane: QWidget = QWidget()
         layout: QVBoxLayout = QVBoxLayout(pane)
@@ -841,6 +839,7 @@ class Window(QWidget):
         panel.set_hidden = self.model.set_hidden
         panel.add_source = functools.partial(self.add_source, panel)
         panel.shop_action = functools.partial(self.shop_action, panel)
+        panel.name_problem = self.model.name_problem
         panel.new_tool_problem = self.model.new_tool_problem
         panel.new_tool = self.new_tool
         panel.update_source = functools.partial(self.update_source, panel)
@@ -863,19 +862,32 @@ class Window(QWidget):
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
 
+    def copy_items(self, paths: list[Path], place: Path) -> None:
+        """Copy dropped items into a shop (#a69); a refusal or failure
+        is said on the top line.
+
+        Arguments:
+        * `paths` (`list[Path]`): The items dropped.
+        * `place` (`Path`): The To shop's directory.
+        """
+        try:
+            self.model.copy_items(paths, place)
+        except (ValueError, OSError) as error:
+            self.model.say(str(error), problem=True)
+
     def remove_shop(self, panel: Panel) -> None:
-        """Take the shop a panel shows out of the tree ([Remove from
-        Tree], #G2); a problem with the settings is said.
+        """Ask, in the shop's panel, whether to take it out of the tree
+        ([Remove from Tree], #G2, #a63).
 
         Arguments:
         * `panel` (`Panel`): The panel showing the shop's root.
         """
         if panel.node is None:
             return
-        try:
-            self.model.remove_shop(panel.node.path.parent)
-        except (OSError, SettingsError) as error:
-            self.model.say(str(error), problem=True)
+        dialog: RemoveShopDialog = RemoveShopDialog(
+            self, self.model, panel.node.path.parent, panel.node.label()
+        )
+        prompt.float_in(panel, dialog)
 
     def new_window(self) -> None:
         """Open another window ([New Window], #200).
@@ -1071,6 +1083,9 @@ class Window(QWidget):
             else:
                 self.free_panel().show_node(node, shop_units(self.model.shop))
 
+            # This window's tree is the History's focus now (#a59).
+            self.model.history.focus = self.focus
+
             # Seen now (#G6): its mark goes, and its branches' counts.
             if not self.walking:
                 self.anchor = str(node.path)
@@ -1247,16 +1262,47 @@ class Window(QWidget):
             self.tree.setCurrentItem(item)
             self.select_item(item)
 
-    def show_undone(self, changed: list[Path]) -> None:
-        """Read the trees again after an undo or redo, and show what it
-        changed: its first item still there, else the directory it
-        left (`T.d~8` #a16).
+    def focus(self) -> Focus:
+        """Return the tree's focus now: its selected item and open
+        branches (the History's `focus`, #a59).
+
+        Returns:
+        * (`Focus`): The focus.
+        """
+        item: QTreeWidgetItem | None = self.tree.currentItem()
+        node: Node | None = None if item is None else self.tree.node_of(item)
+        return Focus(
+            "" if node is None else str(node.path),
+            tuple(sorted(self.tree.opened())),
+        )
+
+    def show_undone(self, changed: list[Path], focus: Focus) -> None:
+        """Read the trees again after an undo or redo, and put the
+        tree's focus back as it was (#a59): its open branches, and its
+        selected item or the nearest one above it still there; with no
+        focus kept, show what changed (`T.d~8` #a16).
 
         Arguments:
         * `changed` (`list[Path]`): The files the undo or redo changed.
+        * `focus` (`Focus`): The focus to put back.
         """
         self.model.reload_tree()
         self.redraw()
+        if focus.selected:
+            for path in focus.opened:
+                branch: QTreeWidgetItem | None = self.tree.nodes_item(path)
+                if branch is not None:
+                    branch.setExpanded(True)
+            selected: Path = Path(focus.selected)
+            for place in (selected, *selected.parents):
+                found: QTreeWidgetItem | None = self.tree.nodes_item(
+                    str(place)
+                )
+                if found is not None:
+                    self.tree.scrollToItem(found)
+                    self.tree.setCurrentItem(found)
+                    self.select_item(found)
+                    return
         # The files themselves first, then where they were; a shop's
         # root is its `shop.toml`.
         places: list[Path] = [
@@ -1470,6 +1516,8 @@ class Window(QWidget):
         """
         self.make_current(panel)
         match action:
+            case ShopAction.ADD_SHOP:
+                self.add_shop()
             case ShopAction.COPY_SHOP:
                 self.copy_shop()
             case ShopAction.NEW_MACHINE:
@@ -1935,7 +1983,9 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
     * `intro` (`QLabel`): What the dialog does, at its top.
     * `name` (`QLineEdit`): The copy's name, also its directory's.
-    * `directory` (`QComboBox`): The directory that holds it.
+    * `directory` (`QComboBox`): The directory that holds it, empty
+      until chosen (#a60).
+    * `target` (`QLabel`): The full place it makes, as typed.
     * `problem` (`QLabel`): What is wrong with the place, in red.
     * `copy_button` (`QPushButton`): [Copy], beside the name.
     * `buttons` (`QDialogButtonBox`): [Cancel].
@@ -1975,6 +2025,14 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         named.addWidget(self.copy_button)
         form.addRow("Name:", named)
 
+        # Where it goes and what is wrong, made before anything that
+        # checks them.
+        self.target: QLabel = QLabel("")
+        self.target.setWordWrap(True)
+        self.problem: QLabel = QLabel("")
+        self.problem.setObjectName("problem")
+        self.problem.setWordWrap(True)
+
         # The directory: the shop directories, or one typed.
         self.directory: QComboBox = QComboBox()
         self.directory.setEditable(True)
@@ -1983,8 +2041,18 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         for place in shop_directories(model):
             self.directory.addItem(place)
         self.directory.currentTextChanged.connect(self.check)
+
+        # Nothing chosen yet: never the place of the shop shown by
+        # accident (#a60); the full place shown as it is typed.
+        self.directory.setCurrentIndex(-1)
+        self.directory.setEditText("")
+        typed: QLineEdit | None = self.directory.lineEdit()
+        if typed is not None:
+            typed.setPlaceholderText(
+                "choose or type the directory that holds shops"
+            )
         form.addRow("In:", self.directory)
-        self.problem: QLabel = QLabel("")
+        form.addRow(self.target)
         self.problem.setStyleSheet(f"color: {colors().problem}")
         form.addRow(self.problem)
 
@@ -1997,10 +2065,18 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.check()
 
     def check(self) -> None:
-        """Say what is wrong with the place, greying [Copy] until none."""
+        """Say where it goes and what is wrong with the place, greying
+        [Copy] until nothing is."""
+        place: str = self.directory.currentText().strip()
+        name: str = self.name.text().strip()
+        self.target.setText(
+            f"Makes {Path(place).expanduser() / name}"
+            if place and name
+            else ""
+        )
         problem: str = copy_problem(
             self.directory.currentText(), self.name.text()
-        )
+        ) or (self.model.name_problem(name) if name else "")
         self.problem.setText(problem)
         self.copy_button.setEnabled(not problem)
 
@@ -2014,8 +2090,34 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
             return
         self.accept()
+
+
+# Function `show_problem()`:
+def show_problem(dialog: QDialog, text: str) -> None:
+    """Say a problem inside a form too, in red under its fields, as well
+    as on the top line (the user's #a62 follow-up): a form's own
+    `problem` label, else one added.
+
+    Arguments:
+    * `dialog` (`QDialog`): The form.
+    * `text` (`str`): The problem.
+    """
+    label: QLabel | None = dialog.findChild(QLabel, "problem")
+    if label is None:
+        label = QLabel()
+        label.setObjectName("problem")
+        label.setWordWrap(True)
+        label.setStyleSheet(f"color: {colors().problem}")
+        layout: QLayout | None = dialog.layout()
+        if isinstance(layout, QFormLayout):
+            layout.insertRow(max(0, layout.rowCount() - 1), label)
+        elif layout is not None:
+            layout.addWidget(label)
+    label.setText(text)
+    label.show()
 
 
 # Class `AddShopDialog`:
@@ -2084,8 +2186,17 @@ class AddShopDialog(CopyShopDialog):
             "A shop that is there keeps its own units" if there else ""
         )
         if there:
-            self.problem.setText("")
-            self.copy_button.setEnabled(True)
+            # A shop's name must be its own in the tree (#a64).
+            clash: str = (
+                ""
+                if self.place().resolve() in self.model.shop_places()
+                else self.model.name_problem(
+                    shop_name(self.place() / SHOP_FILE), self.place()
+                )
+            )
+            self.problem.setText(clash)
+            self.target.setText(f"Adds {self.place()}")
+            self.copy_button.setEnabled(not clash)
             return
         super().check()
         self.problem.setText(
@@ -2105,7 +2216,65 @@ class AddShopDialog(CopyShopDialog):
                 )
         except (ValueError, OSError, SettingsError) as error:
             self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
             return
+        self.accept()
+
+
+# Class `RemoveShopDialog`:
+class RemoveShopDialog(QDialog):
+    """Whether to take a shop out of the tree, its files staying
+    ([Remove from Tree], #a63); [Cancel] is the default.
+
+    Attributes:
+    * `model` (`App`): What every window shows.
+    * `place` (`Path`): The shop's directory.
+    """
+
+    def __init__(
+        self, parent: QWidget, model: App, place: Path, label: str
+    ) -> None:
+        """Make the question; `open()` shows it.
+
+        Arguments:
+        * `parent` (`QWidget`): The window it belongs to.
+        * `model` (`App`): What every window shows.
+        * `place` (`Path`): The shop's directory.
+        * `label` (`str`): The shop as the tree shows it.
+        """
+        super().__init__(parent)
+        self.model: App = model
+        self.place: Path = place
+        self.setWindowTitle("Remove from Tree")
+        layout: QVBoxLayout = QVBoxLayout(self)
+        question: QLabel = QLabel(
+            f"Remove {label} from the tree?\n\nIts files stay where they "
+            f"are:\n{place}\n\n[Add Shop] brings it back."
+        )
+        question.setWordWrap(True)
+        layout.addWidget(question)
+        buttons: QDialogButtonBox = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Cancel
+        )
+        remove: QPushButton = QPushButton("Remove")
+        remove.setAutoDefault(False)
+        buttons.addButton(remove, QDialogButtonBox.ButtonRole.AcceptRole)
+        cancel: QPushButton | None = buttons.button(
+            QDialogButtonBox.StandardButton.Cancel
+        )
+        if cancel is not None:
+            cancel.setDefault(True)
+        buttons.accepted.connect(self.remove)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def remove(self) -> None:
+        """Take it out ([Remove]); a problem is said."""
+        try:
+            self.model.remove_shop(self.place)
+        except (OSError, SettingsError) as error:
+            self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
         self.accept()
 
 
@@ -2177,6 +2346,7 @@ class AddSourceDialog(QDialog):
             )
         except (SourcesError, OSError) as error:
             self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
             return
         self.accept()
 
@@ -2329,6 +2499,7 @@ class NewCatalogDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
             return
         self.accept()
         parent: QObject | None = self.parent()
@@ -2423,6 +2594,7 @@ class NewMachineDialog(QDialog):
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
+            show_problem(self, str(error))
             return
         self.accept()
         parent: QObject | None = self.parent()

@@ -61,6 +61,7 @@ from .tree import (
     design_tree,
     gather_hidden,
     shop_tree,
+    whole_tree,
 )
 
 # Why a shop in the package is not changed (#683, #717).
@@ -434,6 +435,28 @@ def outline_defaults(outline: Path) -> dict[str, object]:
     return values
 
 
+# The most copied files named on the top line; more are counted.
+COPIES_NAMED: int = 4
+
+
+# Function `dropped()`:
+def dropped(path: Path) -> tuple[Path, Path]:
+    """Return what a drag carries: its shop's directory, and the item
+    relative to it: an item's `.toml`, a directory, or `.` for a
+    whole shop (its `shop.toml` dragged, #a65).
+
+    Arguments:
+    * `path` (`Path`): The dragged item's path.
+
+    Returns:
+    * (`tuple[Path, Path]`): The shop's directory and the item.
+    """
+    source: Path = shop_of(path).resolve()
+    if path.name == SHOP_FILE and path.resolve().parent == source:
+        return source, Path(".")
+    return source, path.resolve().relative_to(source)
+
+
 # Function `hide_in()`:
 def hide_in(source: sources.Source, key: str, hidden: bool) -> sources.Source:
     """Return a source's entry with an item hidden, or shown again.
@@ -561,6 +584,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `design_root` (`Node | None`): The design's tree, if any.
     * `library_root` (`Node | None`): The library's tree, when the
       shop is not the library itself (`T.d~8` #S11a).
+    * `root` (`Node | None`): The one root, everything under it
+      (`T.d~8` #a53); `None` until the trees are first read.
     * `other_roots` (`list[Node]`): The other shops listed in the
       settings, each its own root, in order (`T.g~6` #G2).
     * `source_roots` (`list[Node]`): The shops followed from URLs,
@@ -606,6 +631,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     design_root: Node | None = field(init=False, default=None)
     library_root: Node | None = field(init=False, default=None)
     other_roots: list[Node] = field(init=False, default_factory=list)
+    root: Node | None = field(init=False, default=None)
     seen: dict[Path, Seen] = field(init=False, default_factory=dict)
     source_roots: list[Node] = field(init=False, default_factory=list)
     source_urls: dict[Path, str] = field(init=False, default_factory=dict)
@@ -617,7 +643,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     def __post_init__(self) -> None:
         """Read the shop's name and the trees; say what is missing."""
-        # Every window redraws when the History changes (#G1).
+        # A change that worked clears a problem still on the top line
+        # (the user, tour 3); then every window redraws (#G1).
+        self.history.listen(self.clear_problem)
         self.history.listen(self.changed)
 
         # Absolute paths, so the tree's items are found by them.
@@ -723,7 +751,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         shop = self.shop if shop is None else shop
         if shop is None:
             raise ValueError("there is no shop to copy")
-        problem: str = copy_problem(str(directory), name)
+        problem: str = copy_problem(str(directory), name) or self.name_problem(
+            name
+        )
         if problem:
             raise ValueError(problem)
 
@@ -782,9 +812,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         elif self.shop is not None:
             self.shop_root = shop_tree(self.shop, ShopRole.HOME)
             if LIBRARY.is_file():
-                self.library_root = shop_tree(
-                    LIBRARY, ShopRole.LIBRARY, guide=False
-                )
+                self.library_root = shop_tree(LIBRARY, ShopRole.LIBRARY)
 
         # The shops followed from URLs, already fetched (#G8).
         self.source_roots = []
@@ -795,9 +823,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
             if cache is None or cache.resolve() in self.source_urls:
                 continue
-            root: Node = shop_tree(
-                cache / SHOP_FILE, ShopRole.SOURCE, guide=False
-            )
+            root: Node = shop_tree(cache / SHOP_FILE, ShopRole.SOURCE)
             root.shown = f"{source.name} (source, read only)"
             self.source_urls[cache.resolve()] = source.url
             self.flag_fresh(root)
@@ -811,7 +837,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         # The other shops in the settings, each its own root (#G2).
         self.other_roots = [
-            shop_tree(place / SHOP_FILE, ShopRole.HOME, guide=False)
+            shop_tree(place / SHOP_FILE, ShopRole.HOME)
             for place in self.listed_shops()
             if self.shop is None or place != self.shop.parent
         ]
@@ -829,6 +855,20 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                     "Python files; only the first are shown.  Give the "
                     "design a directory of its own."
                 )
+        # Everything under the one root (#a53).
+        self.root = whole_tree(
+            [
+                root
+                for root in (
+                    self.shop_root,
+                    *self.other_roots,
+                    *self.source_roots,
+                    self.library_root,
+                )
+                if root is not None
+            ],
+            self.design_root,
+        )
         self.tree_version += 1
         self.changed()
 
@@ -925,6 +965,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """
         name = name.strip() or Path(url.rstrip("/")).stem
         url = url.strip()
+
+        # A directory or file named once, however typed (#a62).
+        if "://" not in url:
+            url = str(Path(url).expanduser().resolve())
         sources.fetch(url, self.sources_directory)
         listed: list[sources.Source] = sources.read_sources(place)
         if url not in {source.url for source in listed}:
@@ -1142,8 +1186,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`list[tuple[Path, str]]`): Each shop's directory and its
           problem, the item's own shop left out.
         """
-        source: Path = shop_of(path)
-        item: Path = path.resolve().relative_to(source.resolve())
+        source: Path
+        item: Path
+        source, item = dropped(path)
         return [
             (place, copying.drop_problem(item, source, place))
             for place in self.shop_places()
@@ -1281,10 +1326,84 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Returns:
         * (`str`): The reason, for the drop's tooltip.
         """
-        source: Path = shop_of(path).resolve()
-        return copying.drop_problem(
-            path.resolve().relative_to(source), source, target
+        source: Path
+        item: Path
+        source, item = dropped(path)
+        return copying.drop_problem(item, source, target)
+
+    def drops_problem(self, paths: list[Path], target: Path) -> str:
+        """Return why several items may not be dropped on a shop ("" if
+        they may), all or nothing (#a66, #a69).
+
+        Arguments:
+        * `paths` (`list[Path]`): The items dragged.
+        * `target` (`Path`): The To shop's directory.
+
+        Returns:
+        * (`str`): The first refusal, named, or "".
+        """
+        same: str = "Already here, the same."
+        problems: list[tuple[Path, str]] = [
+            (path, self.drop_problem(path, target)) for path in paths
+        ]
+        refused: list[tuple[Path, str]] = [
+            (path, problem)
+            for path, problem in problems
+            if problem and problem != same
+        ]
+        if refused and len(paths) > 1:
+            return f"{refused[0][0].name}: {refused[0][1]}"
+        if refused:
+            return refused[0][1]
+        if problems and all(problem == same for _, problem in problems):
+            return same
+        return ""
+
+    def copy_items(self, paths: list[Path], target: Path) -> None:
+        """Copy several items into a shop as one change (#a69): items
+        already there, the same, are left.
+
+        Arguments:
+        * `paths` (`list[Path]`): The items dragged.
+        * `target` (`Path`): The To shop's directory.
+
+        Raises:
+        * `ValueError`: When the drop is refused (`drops_problem()`).
+        * `OSError`: When a file can not be copied.
+        """
+        if len(paths) == 1:
+            self.copy_item(paths[0], target)
+            return
+        problem: str = self.drops_problem(paths, target)
+        if problem:
+            raise ValueError(problem)
+        title: str = copying.shop_title(target)
+        copied: list[Path] = []
+        with self.history.action(
+            f"copied {len(paths)} items into {title}"
+        ) as action:
+            for path in paths:
+                source, item = dropped(path)
+                action.touch(
+                    *(
+                        target / file
+                        for each in copying.items_of(item, source)
+                        for file in copying.item_files(each, source)
+                    ),
+                    target / copying.COPIES,
+                )
+            for path in paths:
+                source, item = dropped(path)
+                if copying.drop_problem(item, source, target):
+                    continue  # Already here, the same.
+                copied.extend(copying.copy_item(item, source, target))
+        self.reload_tree()
+        names: str = (
+            ", ".join(file.name for file in copied)
+            if len(copied) <= COPIES_NAMED
+            else f"{len(copied)} files"
         )
+        self.say(f"Copied {names} into {title}.")
 
     def copy_item(self, path: Path, target: Path) -> None:
         """Copy an item, with what it needs, into another shop (a drop,
@@ -1298,21 +1417,52 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `ValueError`: When the copy is refused (`drop_problem()`).
         * `OSError`: When a file can not be copied.
         """
-        source: Path = shop_of(path).resolve()
-        item: Path = path.resolve().relative_to(source)
+        source: Path
+        item: Path
+        source, item = dropped(path)
         title: str = copying.shop_title(target)
-        with self.history.action(
-            f"copied {path.name.split('.')[0]} into {title}"
-        ) as action:
+        what: str = (
+            copying.shop_title(source)
+            if item == Path(".")
+            else path.name.split(".")[0]
+        )
+        with self.history.action(f"copied {what} into {title}") as action:
             action.touch(
-                *(target / file for file in copying.item_files(item, source)),
+                *(
+                    target / file
+                    for each in copying.items_of(item, source)
+                    for file in copying.item_files(each, source)
+                ),
                 target / copying.COPIES,
             )
             copied: list[Path] = copying.copy_item(item, source, target)
         self.reload_tree()
-        self.say(
-            f"Copied {', '.join(file.name for file in copied)} into {title}."
+        names: str = (
+            ", ".join(file.name for file in copied)
+            if len(copied) <= COPIES_NAMED
+            else f"{len(copied)} files"
         )
+        self.say(f"Copied {names} into {title}.")
+
+    def name_problem(self, name: str, place: Path | None = None) -> str:
+        """Return why a shop may not have a name: another shop in the
+        tree has it, case ignored (#a64); "" when it may.
+
+        Arguments:
+        * `name` (`str`): The name.
+        * `place` (`Path | None`): The shop's own directory, left out
+          (renaming a shop to its own name is fine).
+
+        Returns:
+        * (`str`): The reason, or "".
+        """
+        wanted: str = name.strip().casefold()
+        for other in self.shop_places():
+            if place is not None and other.resolve() == place.resolve():
+                continue
+            if copying.shop_title(other).casefold() == wanted:
+                return f"a shop named {name.strip()} is already in the tree"
+        return ""
 
     def add_shop(self, place: Path) -> None:
         """Add a shop that is there to the tree ([Add Shop], #G2),
@@ -1329,6 +1479,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         file: Path = place / SHOP_FILE
         if not file.is_file():
             raise ValueError(f"no {SHOP_FILE} at {place}")
+        clash: str = self.name_problem(copying.shop_title(place), place)
+        if clash and place.resolve() not in self.shop_places():
+            raise ValueError(clash)
         if self.settings is None or self.shop is None:
             self.open_shop(file)
             return
@@ -1420,7 +1573,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `OSError`: If it can not be written.
         """
         # The place, as [Copy Shop] checks it, and the units.
-        problem: str = copy_problem(str(directory), name)
+        problem: str = copy_problem(str(directory), name) or self.name_problem(
+            name
+        )
         if problem:
             raise ValueError(problem.replace("the copy", "the shop"))
         if units not in UNITS:
@@ -1683,6 +1838,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         function: Callable[[], None]
         for function in list(self.listeners):
             function()
+
+    def clear_problem(self) -> None:
+        """Clear the top line when it still shows a problem, now that a
+        change has worked (or been undone or redone)."""
+        if self.messages and self.messages[-1].problem:
+            self.messages.append(Message("", False))
 
     def say(self, text: str, *, problem: bool = False) -> None:
         """Add a message for the top line.

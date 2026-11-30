@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..history import History
+from ..history import Entry, Focus, History
 from .views import narrow
 
 
@@ -80,9 +80,10 @@ class UndoBar(QWidget):
 
     Attributes:
     * `history` (`History`): The History acted on.
-    * `after` (`Callable[[list[Path]], None]`): Called after an undo
-      or redo with the files it changed (the tree is read again, and
-      what changed shown, #a16).
+    * `after` (`Callable[[list[Path], Focus], None]`): Called after an undo
+      or redo with the files it changed and the tree's focus to put
+      back: before the change for [Undo], after it for [Redo]
+      (#a16, #a59).
     * `undo_button` (`QPushButton`): [Undo].
     * `redo_button` (`QPushButton`): [Redo].
     * `line` (`ShortLabel`): What [Undo] would undo.
@@ -91,18 +92,18 @@ class UndoBar(QWidget):
     def __init__(
         self,
         history: History,
-        after: Callable[[list[Path]], None],
+        after: Callable[[list[Path], Focus], None],
     ) -> None:
         """Make the bar, showing the History now.
 
         Arguments:
         * `history` (`History`): The History acted on.
-        * `after` (`Callable[[list[Path]], None]`): Called after an undo or
-          redo.
+        * `after` (`Callable[[list[Path], Focus], None]`): Called
+          after an undo or redo.
         """
         super().__init__()
         self.history: History = history
-        self.after: Callable[[list[Path]], None] = after
+        self.after: Callable[[list[Path], Focus], None] = after
 
         # The buttons on one line, at the left.
         self.undo_button: QPushButton = QPushButton("Undo")
@@ -137,18 +138,14 @@ class UndoBar(QWidget):
     def undo(self) -> None:
         """Undo the last change ([Undo]); then show what it changed."""
         if not self.history.undo_problem():
-            changed: list[Path] = [
-                change.path for change in self.history.done[-1].changes
-            ]
+            entry: Entry = self.history.done[-1]
             self.history.undo()
-            self.after(changed)
+            self.after([change.path for change in entry.changes], entry.before)
 
     def redo(self) -> None:
         """Redo the last change undone ([Redo]); then show what it
         changed."""
         if not self.history.redo_problem():
-            changed: list[Path] = [
-                change.path for change in self.history.undone[-1].changes
-            ]
+            entry: Entry = self.history.undone[-1]
             self.history.redo()
-            self.after(changed)
+            self.after([change.path for change in entry.changes], entry.after)

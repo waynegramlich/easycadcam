@@ -222,9 +222,34 @@ def item_files(item: Path, source: Path) -> list[Path]:
     return found
 
 
-# Function `drop_problem()`:
-def drop_problem(item: Path, source: Path, target: Path) -> str:
-    """Return why an item may not be dropped into a shop ("" if it may).
+# Function `items_of()`:
+def items_of(item: Path, source: Path) -> list[Path]:
+    """Return the items a drop carries: an item itself; every item under
+    a directory; for a whole shop (`.`), every item of its tools and
+    tooling (#a65).
+
+    Arguments:
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`,
+      relative to its shop.
+    * `source` (`Path`): The From shop's directory.
+
+    Returns:
+    * (`list[Path]`): The items' `.toml` files, relative, sorted.
+    """
+    where: Path = source / item
+    if not where.is_dir():
+        return [item]
+    found: list[Path] = []
+    for path in sorted(where.rglob("*.toml")):
+        relative: Path = path.relative_to(source)
+        if relative.parts[0] in COPYABLE and not path.name.startswith("_"):
+            found.append(relative)
+    return found
+
+
+# Function `same_here()`:
+def same_here(item: Path, source: Path, target: Path) -> bool:
+    """Return whether a shop has an item already, the same as there.
 
     Arguments:
     * `item` (`Path`): The item's `.toml`, relative to its shop.
@@ -232,27 +257,88 @@ def drop_problem(item: Path, source: Path, target: Path) -> str:
     * `target` (`Path`): The To shop's directory.
 
     Returns:
+    * (`bool`): True when every file of it is here, unchanged.
+    """
+    return all(
+        (target / path.relative_to(source)).is_file()
+        and (target / path.relative_to(source)).read_bytes()
+        == path.read_bytes()
+        for path in companions(source / item)
+    )
+
+
+# Function `drop_problem()`:
+def drop_problem(item: Path, source: Path, target: Path) -> str:
+    """Return why an item, a directory or a whole shop may not be
+    dropped into a shop ("" if it may): all or nothing (#a66).
+
+    Arguments:
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`,
+      relative to its shop.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
     * (`str`): The reason, for the drop's tooltip, or "".
+    """
+    return place_problem(item, source, target) or items_problem(
+        item, source, target
+    )
+
+
+# Function `place_problem()`:
+def place_problem(item: Path, source: Path, target: Path) -> str:
+    """Return why a shop may not take a drop at all ("" if it may).
+
+    Arguments:
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
+    * (`str`): The reason, or "".
     """
     if source.resolve() == target.resolve():
         return "It is already in this shop."
     if is_read_only(target / SHOP_FILE):
         return f"{shop_title(target)} is read only."
-    if not (source / item).is_file():
-        return f"{item} is not a file in {shop_title(source)}."
-    if (target / item).exists():
-        same: bool = all(
-            (target / path.relative_to(source)).is_file()
-            and (target / path.relative_to(source)).read_bytes()
-            == path.read_bytes()
-            for path in companions(source / item)
-        )
+    if not (source / item).exists():
+        return f"{item} is not in {shop_title(source)}."
+    return ""
+
+
+# Function `items_problem()`:
+def items_problem(item: Path, source: Path, target: Path) -> str:
+    """Return why the items a drop carries may not all be copied ("" if
+    they may): one already here and edited refuses them all (#a66).
+
+    Arguments:
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
+    * (`str`): The reason, or "".
+    """
+    carried: list[Path] = items_of(item, source)
+    if not carried:
+        return "There are no tools or tooling in it to copy."
+    there: list[Path] = [each for each in carried if (target / each).exists()]
+    edited: list[Path] = [
+        each for each in there if not same_here(each, source, target)
+    ]
+    if edited and carried == [item]:
         return (
-            "Already here, the same."
-            if same
-            else "Already here, edited: [Update] in its panel takes "
-            "the newer one."
+            "Already here, edited: [Update] in its panel takes the newer one."
         )
+    if edited:
+        more: str = ", ..." if len(edited) > 1 else ""
+        return (
+            f"{len(edited)} already here and edited: "
+            f"{edited[0].as_posix()}{more}; nothing copied."
+        )
+    if len(there) == len(carried):
+        return "Already here, the same."
     return ""
 
 
@@ -319,11 +405,13 @@ def copy_item(
     *,
     today: datetime.date | None = None,
 ) -> list[Path]:
-    """Copy an item, with what it needs, into a shop, recording where
-    each file came from.
+    """Copy an item, a directory's items or a whole shop's, with what
+    they need, into a shop, recording where each file came from;
+    items already there, the same, are left as they are (#a65).
 
     Arguments:
-    * `item` (`Path`): The item's `.toml`, relative to its shop.
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`,
+      relative to its shop.
     * `source` (`Path`): The From shop's directory.
     * `target` (`Path`): The To shop's directory.
     * `today` (`datetime.date | None`): The date to record, `None`
@@ -343,8 +431,13 @@ def copy_item(
     day: str = (today or datetime.date.today()).isoformat()
     found: dict[str, Origin] = origins(target)
     copied: list[Path] = []
+    files: list[Path] = []
+    for each in items_of(item, source):
+        files.extend(
+            path for path in item_files(each, source) if path not in files
+        )
     relative: Path
-    for relative in item_files(item, source):
+    for relative in files:
         destination: Path = target / relative
         if destination.exists():
             continue

@@ -241,8 +241,13 @@ def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
     * `SourcesError`: When it can not be fetched, or holds no shop.
     """
     cache: Path = cache_of(url, directory)
-    directory.mkdir(parents=True, exist_ok=True)
     local: Path = Path(url).expanduser()
+    if "://" not in url and not local.exists():
+        raise SourcesError(
+            f"{url}: there is nothing there (give a directory holding a "
+            "shop, an archive, or a URL)"
+        )
+    directory.mkdir(parents=True, exist_ok=True)
 
     # Made in a scratch directory, then swapped in whole.
     with tempfile.TemporaryDirectory(dir=directory) as scratch:

@@ -255,7 +255,7 @@ class NewMachineTest(unittest.TestCase):
             ]
             window.panels[0].show_node(machines_dir)
             button = window.panels[0].shop_buttons[ShopAction.NEW_MACHINE]
-            self.assertFalse(button.isHidden())
+            self.assertTrue(button.isVisibleTo(window.panels[0]))
             self.assertTrue(button.isEnabled())
 
             # Made: its own controller copy, shown with editing on.

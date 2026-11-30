@@ -50,6 +50,34 @@ class Source(StrEnum):
     MCP = "MCP"
 
 
+# Class `Focus`:
+@dataclass(slots=True, frozen=True)
+class Focus:
+    """What the tree showed: put back by [Undo] and [Redo] (#a59).
+
+    Attributes:
+    * `selected` (`str`): The selected item's path, "" for none.
+    * `opened` (`tuple[str, ...]`): The open branches' paths.
+
+    Constructor:
+    * `Focus(selected="", opened=())`
+    """
+
+    # Constructor arguments:
+    selected: str = field(default="")
+    opened: tuple[str, ...] = field(default=())
+
+
+# Function `no_focus()`:
+def no_focus() -> Focus:
+    """Return no focus: a History's `focus` until the GUI's.
+
+    Returns:
+    * (`Focus`): Nothing selected, nothing open.
+    """
+    return Focus()
+
+
 # Class `FileChange`:
 @dataclass(slots=True, frozen=True)
 class FileChange:
@@ -73,8 +101,9 @@ class FileChange:
 
 
 # Class `Entry`:
+# A record: what changed, who did it, and the tree around it.
 @dataclass(slots=True)
-class Entry:
+class Entry:  # pylint: disable=too-many-instance-attributes
     """One action in the History.
 
     Attributes:
@@ -87,6 +116,8 @@ class Entry:
     * `changes` (`list[FileChange]`): Each file changed, in order.
     * `made` (`list[Path]`): The directories the action made,
       outermost first.
+    * `before` (`Focus`): The tree's focus before the action (#a59).
+    * `after` (`Focus`): The tree's focus after it.
     * `too_big` (`str`): The file too big to keep (over `MOST_KEPT`,
       #a39), "" when all were kept: then it can not be undone.
 
@@ -102,6 +133,8 @@ class Entry:
     made: list[Path] = field()
 
     # Remaining attributes (alphabetized):
+    after: Focus = field(init=False, default=Focus())
+    before: Focus = field(init=False, default=Focus())
     too_big: str = field(init=False, default="")
 
     # Function `Entry.label()`:
@@ -200,6 +233,7 @@ class Action:
       with the directories at or under it before.
     * `outer` (`dict[Path, Path]`): Each path touched, with its
       nearest ancestor that existed before.
+    * `before` (`Focus`): The tree's focus as the action began.
     """
 
     # Function `Action.__init__()`:
@@ -214,6 +248,7 @@ class Action:
         self.history: History = history
         self.text: str = text
         self.key: str = key
+        self.before: Focus = history.focus()
         self.touched: dict[Path, dict[Path, bytes | None]] = {}
         self.directories: dict[Path, set[Path]] = {}
         self.outer: dict[Path, Path] = {}
@@ -306,6 +341,8 @@ class Action:
             entry: Entry = Entry(
                 self.text, self.history.source, self.key, changes, made
             )
+            entry.before = self.before
+            entry.after = self.history.focus()
             if big:
                 entry.too_big = big[0].path.name
                 entry.changes = []
@@ -318,6 +355,8 @@ class History:
 
     Attributes:
     * `done` (`list[Entry]`): What may be undone, oldest first.
+    * `focus` (`Callable[[], Focus]`): Gives the tree's focus now
+      (set by the GUI, #a59).
     * `listeners` (`list[Callable[[], None]]`): Called after every
       change to the History.
     * `sealed` (`bool`): Whether the last entry is closed to merging.
@@ -331,6 +370,7 @@ class History:
         self.done: list[Entry] = []
         self.listeners: list[Callable[[], None]] = []
         self.sealed: bool = True
+        self.focus: Callable[[], Focus] = no_focus
         self.source: Source = Source.GUI
         self.undone: list[Entry] = []
 
@@ -420,6 +460,7 @@ class History:
                 if change.before != change.after
             ]
             last.text = entry.text
+            last.after = entry.after
             last.made.extend(
                 directory
                 for directory in entry.made
@@ -576,6 +617,8 @@ def save_history(history: History, directory: Path) -> None:
                     f"source = {json.dumps(entry.source.value)}",
                     f"key = {json.dumps(entry.key)}",
                     f"too_big = {json.dumps(entry.too_big)}",
+                    f"before = {json.dumps(focus_list(entry.before))}",
+                    f"after = {json.dumps(focus_list(entry.after))}",
                     "made = ["
                     + ", ".join(json.dumps(str(path)) for path in entry.made)
                     + "]",
@@ -644,7 +687,39 @@ def load_history(history: History, directory: Path) -> None:
                     [Path(made) for made in table["made"]],
                 )
                 entry.too_big = str(table.get("too_big", ""))
+                entry.before = focus_of(table.get("before", []))
+                entry.after = focus_of(table.get("after", []))
                 entries.append(entry)
     except (OSError, KeyError, TypeError, ValueError):
         history.done.clear()
         history.undone.clear()
+
+
+# Function `focus_list()`:
+def focus_list(focus: Focus) -> list[str]:
+    """Return a focus as a list for the kept History: the selected
+    item, then the open branches.
+
+    Arguments:
+    * `focus` (`Focus`): The focus.
+
+    Returns:
+    * (`list[str]`): Its paths.
+    """
+    return [focus.selected, *focus.opened]
+
+
+# Function `focus_of()`:
+def focus_of(kept: object) -> Focus:
+    """Return a focus kept by `focus_list()`.
+
+    Arguments:
+    * `kept` (`object`): The list read back.
+
+    Returns:
+    * (`Focus`): The focus; none when it does not read.
+    """
+    if not isinstance(kept, list) or not kept:
+        return Focus()
+    paths: list[str] = [str(path) for path in kept]
+    return Focus(paths[0], tuple(paths[1:]))

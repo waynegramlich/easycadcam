@@ -1,5 +1,24 @@
 # LLM Agent Context Log
 
+## Where It Stands (suspended 2026-11-30, "good enough")
+
+* Built and committed: #G1-#G10 (Undo/History, every shop a root,
+  copying by drag or [Copy to], ghosts gone, a copy's state and
+  side-by-side compare, New/Changed, hiding, sources from URLs
+  without git, [New KIND]), the one root (scraftcam > Shops,
+  Documentation), MCP first (`--mcp --wait`, `start(home, shop)`),
+  MCP driving of panels and forms (`panel_button`, `panel_menu`,
+  `form`, `form_fill`, `form_press`, `select_many`, `tree_drag`),
+  and the fixes from the first on-screen tour (details below).
+* Open: #a68 a standing drag hint in a draggable item's panel; tour
+  steps the user has not done by eye: T11-T15 (Changed after
+  [Update Source], [Next New], the comparison, hiding, [Remove from
+  Tree]); the user's test shops in `/tmp/garage_shop`,
+  `/tmp/copy_shop`, `/tmp/fred` (delete when the user says).
+* The tour setup (scratch copy of the package, `--mcp 8790 --wait`,
+  `start(home=SCRATCH/home)`, before/after snapshots) is described
+  under "Agreed 2026-11-30 before the tour" and "One Root".
+
 Squeezed 2026-11-22 (third time): only decisions in force and where
 things stand; the history is in `hg` and `git`.  Issue numbers are
 sticky (code comments cite them); new ones continue after #210.
@@ -397,3 +416,73 @@ Suspended while its children work; its own items resume after
   `Fetcher` fetches `sources.missing()` on a thread after the
   windows open ("Fetching NAME..."), a queued signal shows each on
   Qt's thread.  `App.fetch_missing()` is gone.
+
+## One Root (#a53-#a56, 2026-11-30 13:06-13:10; the tour paused)
+
+* `tree.whole_tree()`: "scraftcam" (`Kind.ROOT`, `ROOT_PATH`) over
+  "Shops" (`Kind.SHOPS`: own shops, followed, the library) and
+  "Documentation" (a `DOCUMENT` node on `books.ROOT_PAGE`, the Guide
+  under it), then the design; `App.root`.  At first, the root and
+  Shops are open.  The Guide left the shop's root (`shop_tree()`
+  lost `guide`); the shop root no longer shows the root page.
+  [Add Shop] left the top line for the Shops panel
+  (`ShopAction.ADD_SHOP`).  Root and Shops panels explain
+  themselves (`item_text()`).  Tests: `qt_app.unwrapped()` strips
+  the root levels.
+* The first tour session (T1 only) changed nothing real (checked).
+* Tour bug (the user, 13:15): [Add Shop] not shown on Shops.  The
+  shop buttons sit in the edit row, shown only for an item with a
+  file; Shops, `machines/` and `catalogs/` have none.  Now the row
+  shows when any of its buttons does (`findChildren`), [Edit TOML
+  File] alone keeps the old rule.  Tests check `isVisibleTo(panel)`,
+  not `isHidden()`, which had hidden the bug.
+* #a57a-#a59a (13:32-13:36): `Panel.path_line` (`PathLabel`, `~`,
+  [Copy Path]) under every panel title showing a real file or
+  directory; "(empty directory)" when nothing under it is shown;
+  `history.Focus` (selected, opened) kept with each entry
+  (`before`, `after`; kept through restarts), `History.focus` given
+  by the window last clicked (`Window.focus()`), put back by
+  `Window.show_undone()` (`TreeView.nodes_item()`).  Full `fast`
+  and `qt` pass.
+* Tour 2 (13:40-13:50): the user typed `/tmp/garage_shop`, made
+  Garage, copied it (AName, CopyShop).  #a60a: a shop form's "In:"
+  starts empty, "Makes PATH" / "Adds PATH" shown as typed.  #a61:
+  not a bug (a copy is listed; the user removed them).  #a62: [Add
+  Source] failed for the user, works from code: asked what was
+  typed and said; a local path is now resolved once (a trailing
+  `/` no longer follows it twice).  #a63a: [Remove from Tree] asks
+  in the shop's panel (`RemoveShopDialog`, [Cancel] default).
+* Start-up bug (13:58): `run.py` set `model.settings` after the App read its tree, so listed shops were missing until a reload; now `reload_tree()` follows.
+* Agreed (14:05): #a64a shop names unique in the tree (case
+  ignored): forms refuse in red, a shop's `name` field too.  #a65a
+  drag a directory or a shop's root: all its tools and tooling, with
+  needs, same places, one Undo.  #a66a all or nothing: any item
+  there and different refuses the drop, red, the first named;
+  identical ones skipped.  #a67a a drop goes to the same place in
+  the shop whatever item it lands on.  Proposed: #a68 a standing
+  drag hint in a draggable item's panel; #a69 Ctrl/Shift selection
+  dragged as one drop.
+* Built (14:36-14:40): #a64 `App.name_problem()` (forms, [Add],
+  `new_shop`/`copy_shop`, a shop's `name` field via
+  `Panel.name_problem`); #a65-#a67 `copying.items_of()` (a
+  directory's items, `.` a whole shop's tools and tooling),
+  `same_here()`, `place_problem()` + `items_problem()` (all or
+  nothing), `copy_item()` many; `app.dropped()` maps a dragged
+  directory or `shop.toml` root; `is_copyable()` takes them;
+  [Copy to ▸] on directories and shop roots.  Full suites pass.
+* Tour 3 (14:50-14:57): MCP drives forms now
+  (`window_exposed.panel_button()`, `panel_menu()`, `form()`,
+  `form_fill()`, `form_press()`); Claude ran T7-T10 over MCP on a
+  headless copy before handing them over.  A form's error also in
+  the form (`window.show_problem()`, shown at once); a change that
+  works clears a red top line (`App.clear_problem()`); a missing
+  local source path says "there is nothing there"; a big copy is
+  counted ("Copied 11 files into garage", `COPIES_NAMED`).
+* #a69 (15:00-15:06, built and tested over MCP alone): the tree
+  selects with Ctrl/Shift (`ExtendedSelection`); a drag carries every
+  copyable selected path (`mimeData`, one a line); `App.drops_problem()`
+  (all or nothing, the first refusal named), `copy_items()` (one
+  Undo); `TreeView.restore_selection()` keeps the selection through
+  a refill.  MCP: `select_many(paths)`, `tree_drag(onto)` (the same
+  drag-move and drop events as a mouse; `drag` was taken by the
+  outline editor).  #a68 (the drag hint) still unanswered.

@@ -12,12 +12,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 from scraftcam.exposed import exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
+from scraftcam.gui.prompt import FloatingBox
 from scraftcam.gui.views import Panel, entry_text
 from scraftcam.history import Source
 from scraftcam.packages import require
@@ -25,8 +27,28 @@ from scraftcam.packages import require
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QTimer  # noqa: E402
-from PySide6.QtWidgets import QPushButton, QTreeWidgetItem  # noqa: E402
+from PySide6.QtCore import (  # noqa: E402
+    QItemSelectionModel,
+    QMimeData,
+    QPoint,
+    QPointF,
+    Qt,
+    QTimer,
+)
+from PySide6.QtGui import QDragMoveEvent, QDropEvent  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QLabel,
+    QLayout,
+    QLayoutItem,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QTreeWidgetItem,
+    QWidget,
+)
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -332,3 +354,362 @@ def quit_all() -> str:
             raise ExposedError(refusal)
     QTimer.singleShot(window.QUIT_DELAY_MS, window.close_all)
     return "quitting"
+
+
+# Function `_panel()`:
+def _panel(window_number: int) -> Panel:
+    """Return a window's current panel.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`Panel`): Its current panel.
+    """
+    top: window.Window = _window(window_number)
+    return top.panels[top.current]
+
+
+# Function `panel_button()`:
+@exposed.changes
+def panel_button(label: str, window_number: int = 0) -> str:
+    """Press a button showing in the current panel (e.g. "Add Shop").
+
+    Arguments:
+    * `label` (`str`): The button's label.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "pressed LABEL", then the top line's message.
+
+    Raises:
+    * `ExposedError`: If no such button shows, it is greyed, or it
+      opens a menu (use `panel_menu`).
+    """
+    panel: Panel = _panel(window_number)
+    shown: list[QPushButton] = [
+        button
+        for button in panel.findChildren(QPushButton)
+        if button.isVisibleTo(panel)
+    ]
+    found: list[QPushButton] = [
+        button for button in shown if button.text() == label
+    ]
+    if not found:
+        raise ExposedError(
+            f"no button `{label}` showing; there are: "
+            + ", ".join(sorted({button.text() for button in shown}))
+        )
+    if not found[0].isEnabled():
+        raise ExposedError(f"`{label}` is greyed: {found[0].toolTip()}")
+    if found[0].menu() is not None:
+        raise ExposedError(f"`{label}` opens a menu: use `panel_menu`")
+    found[0].click()
+    return f"pressed {label}; {_model().latest().text}"
+
+
+# Function `panel_menu()`:
+@exposed.changes
+def panel_menu(label: str, choice: str, window_number: int = 0) -> str:
+    """Choose from a panel button's menu (e.g. "Copy to ▸", "garage").
+
+    Arguments:
+    * `label` (`str`): The button's label.
+    * `choice` (`str`): The menu entry's text.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "chose CHOICE", then the top line's message.
+
+    Raises:
+    * `ExposedError`: If there is no such button or entry, or the
+      entry is greyed (its tooltip says why).
+    """
+    panel: Panel = _panel(window_number)
+    for button in panel.findChildren(QPushButton):
+        menu: QMenu | None = button.menu()
+        if button.text() != label or menu is None:
+            continue
+        menu.aboutToShow.emit()
+        for action in menu.actions():
+            if action.text() == choice:
+                if not action.isEnabled():
+                    raise ExposedError(
+                        f"`{choice}` is greyed: {action.toolTip()}"
+                    )
+                action.trigger()
+                return f"chose {choice}; {_model().latest().text}"
+        raise ExposedError(
+            f"no `{choice}`; there are: "
+            + ", ".join(action.text() for action in menu.actions())
+        )
+    raise ExposedError(f"no menu button `{label}`")
+
+
+# Function `_forms()`:
+def _forms(window_number: int) -> list[QDialog]:
+    """Return the forms floating in a window, oldest first.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[QDialog]`): Their forms.
+    """
+    top: window.Window = _window(window_number)
+    return [
+        box.dialog
+        for box in top.findChildren(FloatingBox)
+        if box.isVisible() or not box.isHidden()
+    ]
+
+
+# Function `_form()`:
+def _form(window_number: int) -> QDialog:
+    """Return the newest form floating in a window.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`QDialog`): The form.
+
+    Raises:
+    * `ExposedError`: If none is open.
+    """
+    found: list[QDialog] = _forms(window_number)
+    if not found:
+        raise ExposedError("no form is open")
+    return found[-1]
+
+
+# Function `_rows()`:
+def _rows(dialog: QDialog) -> list[tuple[str, QWidget]]:
+    """Return a form's labelled fields, by their labels' text.
+
+    Arguments:
+    * `dialog` (`QDialog`): The form.
+
+    Returns:
+    * (`list[tuple[str, QWidget]]`): Each label ("URL:") and its
+      field (a line edit or combo box).
+    """
+    found: list[tuple[str, QWidget]] = []
+    layout: object = dialog.layout()
+    if not isinstance(layout, QFormLayout):
+        return found
+    for row in range(layout.rowCount()):
+        label: QLayoutItem | None = layout.itemAt(
+            row, QFormLayout.ItemRole.LabelRole
+        )
+        field: QLayoutItem | None = layout.itemAt(
+            row, QFormLayout.ItemRole.FieldRole
+        )
+        if label is None or field is None:
+            continue
+        text: QWidget | None = label.widget()
+        if not isinstance(text, QLabel):
+            continue
+        widgets: list[QWidget] = []
+        if field.widget() is not None:
+            widgets.append(cast(QWidget, field.widget()))
+        inner: QLayout | None = field.layout()
+        if inner is not None:
+            for index in range(inner.count()):
+                item: QLayoutItem | None = inner.itemAt(index)
+                inside: QWidget | None = (
+                    None if item is None else item.widget()
+                )
+                if inside is not None:
+                    widgets.append(inside)
+        for widget in widgets:
+            if isinstance(widget, (QLineEdit, QComboBox)):
+                found.append((text.text(), widget))
+                break
+    return found
+
+
+# Function `form()`:
+@exposed.reads
+def form(window_number: int = 0) -> dict[str, object]:
+    """Describe the newest form floating in a window: its title, its
+    fields' values, its buttons (greyed or not) and its own messages.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `title`, `fields`, `buttons`, `lines`.
+    """
+    shown: QDialog = _form(window_number)
+    fields: dict[str, str] = {
+        label: (
+            widget.text()
+            if isinstance(widget, QLineEdit)
+            else cast(QComboBox, widget).currentText()
+        )
+        for label, widget in _rows(shown)
+    }
+    return {
+        "title": shown.windowTitle(),
+        "fields": fields,
+        "buttons": {
+            button.text(): button.isEnabled()
+            for button in shown.findChildren(QPushButton)
+            if button.isVisibleTo(shown)
+        },
+        "lines": [
+            label.text()
+            for label in shown.findChildren(QLabel)
+            if label.isVisibleTo(shown) and label.text()
+        ],
+    }
+
+
+# Function `form_fill()`:
+@exposed.changes
+def form_fill(field: str, text: str, window_number: int = 0) -> str:
+    """Type into a field of the newest form (e.g. "URL:", "/tmp/x").
+
+    Arguments:
+    * `field` (`str`): The field's label, with or without its colon.
+    * `text` (`str`): What to type, in place of what is there.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "typed TEXT in FIELD".
+
+    Raises:
+    * `ExposedError`: If the form has no such field.
+    """
+    rows: list[tuple[str, QWidget]] = _rows(_form(window_number))
+    for label, widget in rows:
+        if label.rstrip(":") == field.rstrip(":"):
+            if isinstance(widget, QLineEdit):
+                widget.setText(text)
+            else:
+                cast(QComboBox, widget).setEditText(text)
+                cast(QComboBox, widget).setCurrentText(text)
+            return f"typed {text} in {label}"
+    raise ExposedError(
+        f"no field `{field}`; there are: "
+        + ", ".join(label for label, _ in rows)
+    )
+
+
+# Function `form_press()`:
+@exposed.changes
+def form_press(label: str, window_number: int = 0) -> str:
+    """Press a button of the newest form (e.g. "Follow", "Cancel").
+
+    Arguments:
+    * `label` (`str`): The button's label.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "pressed LABEL", then the top line's message.
+
+    Raises:
+    * `ExposedError`: If there is no such button, or it is greyed.
+    """
+    shown: QDialog = _form(window_number)
+    for button in shown.findChildren(QPushButton):
+        if button.text().replace("&", "") == label:
+            if not button.isEnabled():
+                raise ExposedError(f"`{label}` is greyed: {button.toolTip()}")
+            button.click()
+            return f"pressed {label}; {_model().latest().text}"
+    raise ExposedError(
+        f"no button `{label}`; there are: "
+        + ", ".join(
+            button.text().replace("&", "")
+            for button in shown.findChildren(QPushButton)
+        )
+    )
+
+
+# Function `select_many()`:
+@exposed.changes
+def select_many(paths: list[str], window_number: int = 0) -> str:
+    """Select several tree items, as Ctrl-click does (#a69); the last
+    is shown in the current panel.
+
+    Arguments:
+    * `paths` (`list[str]`): The items' paths.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "selected N".
+
+    Raises:
+    * `ExposedError`: If an item is not in the tree.
+    """
+    top: window.Window = _window(window_number)
+    items: list[QTreeWidgetItem] = []
+    for path in paths:
+        item: QTreeWidgetItem | None = top.tree.nodes_item(path)
+        if item is None:
+            item = top.tree.item_at_path(Path(path))
+        if item is None:
+            raise ExposedError(f"`{path}` is not in the tree")
+        items.append(item)
+    top.tree.clearSelection()
+    for item in items:
+        top.tree.scrollToItem(item)
+        item.setSelected(True)
+    top.tree.setCurrentItem(
+        items[-1], 0, QItemSelectionModel.SelectionFlag.NoUpdate
+    )
+    top.select_item(items[-1])
+    return f"selected {len(items)}"
+
+
+# Function `tree_drag()`:
+@exposed.changes
+def tree_drag(onto: str, window_number: int = 0) -> str:
+    """Drag the selected items onto an item of the tree, through the
+    same drop as a mouse drag (#a69): over it first, then dropped.
+
+    Arguments:
+    * `onto` (`str`): The path of the item dropped on.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "dropped" or "refused", then the top line's message.
+
+    Raises:
+    * `ExposedError`: If nothing is selected, or `onto` is not in the
+      tree.
+    """
+    top: window.Window = _window(window_number)
+    target: QTreeWidgetItem | None = top.tree.nodes_item(onto)
+    if target is None:
+        target = top.tree.item_at_path(Path(onto))
+    if target is None:
+        raise ExposedError(f"`{onto}` is not in the tree")
+    chosen: list[QTreeWidgetItem] = top.tree.selectedItems()
+    if not chosen:
+        raise ExposedError("nothing is selected")
+    data: QMimeData = top.tree.mimeData(chosen)
+    top.tree.scrollToItem(target)
+    where: QPoint = top.tree.visualItemRect(target).center()
+    moving: QDragMoveEvent = QDragMoveEvent(
+        where,
+        Qt.DropAction.CopyAction,
+        data,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    top.tree.dragMoveEvent(moving)
+    accepted: bool = moving.isAccepted()
+    if accepted:
+        top.tree.dropEvent(
+            QDropEvent(
+                QPointF(where),
+                Qt.DropAction.CopyAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+        )
+    return f"{'dropped' if accepted else 'refused'}; {_model().latest().text}"

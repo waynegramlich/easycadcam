@@ -18,8 +18,15 @@ from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl
 from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.gui.theme import colors
+from scraftcam.gui.tree import SHOPS_PATH
 from scraftcam.gui.views import Panel, ShopAction, TreeWatcher
-from scraftcam.gui.window import EXIT, AddShopDialog, CopyShopDialog, Window
+from scraftcam.gui.window import (
+    EXIT,
+    AddShopDialog,
+    CopyShopDialog,
+    RemoveShopDialog,
+    Window,
+)
 from scraftcam.seen import Seen
 from scraftcam.settings import Settings, settings_file, write_settings
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
@@ -40,7 +47,7 @@ def settle(window: Window, expected: list[object]) -> bool:
     _try: int
     for _try in range(300):
         qt_app.process_events()
-        if window.tree.labels()[:1] == [expected]:
+        if qt_app.unwrapped(window.tree.labels())[:1] == [expected]:
             return True
         time.sleep(0.01)
     return False
@@ -166,7 +173,7 @@ class WindowTest(unittest.TestCase):
             )
             window: Window = Window(App(shop, design))
             self.assertEqual(
-                window.tree.labels(),
+                qt_app.unwrapped(window.tree.labels()),
                 [
                     ["Home (shop)", ["bad.toml (error)"]],
                     ["plate (design)"],
@@ -280,8 +287,9 @@ class WindowTest(unittest.TestCase):
             item = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
             assert item is not None
             window.select_item(item)
-            self.assertFalse(
-                window.panels[0].shop_buttons[ShopAction.COPY_SHOP].isHidden()
+            panel: Panel = window.panels[0]
+            self.assertTrue(
+                panel.shop_buttons[ShopAction.COPY_SHOP].isVisibleTo(panel)
             )
             dialog: CopyShopDialog = CopyShopDialog(window, model)
 
@@ -443,7 +451,7 @@ class CopyToTest(unittest.TestCase):
             self.assertFalse(actions["garage"].isEnabled())
             self.assertIn("Already here", actions["garage"].toolTip())
             self.assertIn(
-                "Already here", window.tree.drop_problem(drill, place)
+                "Already here", window.tree.drop_problem([drill], place)
             )
 
     def test_drop(self) -> None:
@@ -682,8 +690,8 @@ class UndoShowsTest(unittest.TestCase):
     """[Undo] and [Redo] show what they changed (#a16, #G10)."""
 
     def test_undo_redo_show(self) -> None:
-        """Undoing a copy shows the shop it left; redoing it shows the
-        copy."""
+        """Undoing a copy puts the tree back as it was before it (the
+        drill selected, #a59); redoing it, as it was after."""
         with tempfile.TemporaryDirectory() as temporary:
             place: Path = Path(temporary).resolve() / "garage"
             place.mkdir()
@@ -694,15 +702,23 @@ class UndoShowsTest(unittest.TestCase):
             drill: Path = next(
                 (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
             )
+            item = window.tree.item_at_path(drill)
+            assert item is not None
+            window.tree.setCurrentItem(item)
+            window.select_item(item)
             model.copy_item(drill, place)
+            elsewhere = window.tree.item_at_path(place / "shop.toml")
+            assert elsewhere is not None
+            window.tree.setCurrentItem(elsewhere)
+            window.select_item(elsewhere)
             window.undo_bar.undo()
             shown = window.panels[0].node
             assert shown is not None
-            self.assertEqual(shown.path, place / "shop.toml")
+            self.assertEqual(shown.path, drill)
             window.undo_bar.redo()
             shown = window.panels[0].node
             assert shown is not None
-            self.assertEqual(shown.path.parent.name, "drills")
+            self.assertEqual(shown.path, drill)
 
 
 class CompareTest(unittest.TestCase):
@@ -743,6 +759,57 @@ class CompareTest(unittest.TestCase):
 class NewShopTest(unittest.TestCase):
     """[Add Shop] (#G2; was [New Shop], `T.d~8` #S11c)."""
 
+    def test_remove_asks(self) -> None:
+        """[Remove from Tree] asks first, in the shop's panel (#a63):
+        [Cancel] keeps it; [Remove] takes it out."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            mine: Path = top / "garage"
+            other: Path = top / "bench"
+            for place in (mine, other):
+                place.mkdir()
+                (place / "shop.toml").write_text(f'name = "{place.name}"\n')
+            model: App = App(mine / "shop.toml", None)
+            model.settings = settings_file(top)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            model.add_shop(other)
+            asking: RemoveShopDialog = RemoveShopDialog(
+                window, model, other, "bench (shop)"
+            )
+            asking.reject()
+            self.assertEqual(len(model.other_roots), 1)
+            asking = RemoveShopDialog(window, model, other, "bench (shop)")
+            asking.remove()
+            self.assertEqual(model.other_roots, [])
+
+    def test_rename_clash(self) -> None:
+        """Renaming a shop to another's name is refused, said in red,
+        its file left alone (#a64)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            mine: Path = top / "garage"
+            other: Path = top / "bench"
+            for place in (mine, other):
+                place.mkdir()
+                (place / "shop.toml").write_text(
+                    f'name = "{place.name}"\nkind = "shop"\n'
+                )
+            model: App = App(mine / "shop.toml", None)
+            model.settings = settings_file(top)
+            model.add_shop(other)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            item = window.tree.item_at_path(other / "shop.toml")
+            assert item is not None
+            window.select_item(item)
+            panel: Panel = window.panels[0]
+            before: str = (other / "shop.toml").read_text()
+            panel.typed("name", "Garage")
+            panel.write("name")
+            self.assertEqual((other / "shop.toml").read_text(), before)
+            self.assertIn("already in the tree", model.latest().text)
+
     def test_add_shop_floats(self) -> None:
         """[Add Shop] floats inside the window, kept inside it, and
         goes on Cancel (#971)."""
@@ -772,10 +839,26 @@ class NewShopTest(unittest.TestCase):
             model.settings = settings_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            self.assertFalse(window.buttons["Add Shop"].isHidden())
+            # [Add Shop] on Shops (#a54), seen in its panel.
+            shops_item = window.tree.item_at_path(SHOPS_PATH)
+            assert shops_item is not None
+            window.select_item(shops_item)
+            self.assertTrue(
+                window.panels[0]
+                .shop_buttons[ShopAction.ADD_SHOP]
+                .isVisibleTo(window.panels[0])
+            )
             dialog: AddShopDialog = AddShopDialog(window, model)
+
+            # In: empty at first, [Make] greyed; then the place shown
+            # in full (#a60).
+            self.assertEqual(dialog.directory.currentText(), "")
+            self.assertFalse(dialog.copy_button.isEnabled())
             dialog.directory.setEditText(str(top / "shops"))
             dialog.name.setText("garage")
+            self.assertEqual(
+                dialog.target.text(), f"Makes {top / 'shops' / 'garage'}"
+            )
             dialog.units.setCurrentText("mm")
             dialog.copy_button.click()
 

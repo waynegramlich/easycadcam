@@ -261,6 +261,9 @@ def main(arguments: list[str]) -> int:
         model.fetch_at_start = True
     model.settings = settings_file()
 
+    # The shops the settings list, now that it is known (#G2).
+    model.reload_tree()
+
     # Qt, then the first window, until the last one closes.
     return window.run(
         model,

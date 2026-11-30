@@ -66,3 +66,30 @@ def make_hmi(machine: HMIMachine) -> machine_panel.HMI:
     prompt.ANSWERS.clear()
     prompt.ASKED.clear()
     return machine_panel.HMI(machine, 10.0)
+
+
+# Function `unwrapped()`:
+def unwrapped(labels: object) -> list[object]:
+    """Return a tree's labels as the roots under the one root were
+    before it (`T.d~8` #a53): the shops, then the design, without
+    the "scraftcam" and "Shops" levels and Documentation, so that
+    tests of a shop's tree need not change as the root grows.
+
+    Arguments:
+    * `labels` (`object`): `TreeView.labels()` or MCP's `tree` (a
+      list).
+
+    Returns:
+    * (`list[object]`): The shops' and the design's labels.
+    """
+    found: list[object] = []
+    for root in labels if isinstance(labels, list) else []:
+        if not (isinstance(root, list) and root and root[0] == "scraftcam"):
+            found.append(root)
+            continue
+        for child in root[1:]:
+            if isinstance(child, list) and child and child[0] == "Shops":
+                found.extend(child[1:])
+            elif isinstance(child, list) and child[:1] != ["Documentation"]:
+                found.append(child)
+    return found

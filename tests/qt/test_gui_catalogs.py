@@ -75,10 +75,10 @@ class NewCatalogTest(unittest.TestCase):
             assert model.shop_root is not None
             window.panels[0].show_node(model.shop_root)
             qt_app.process_events()
-            self.assertFalse(
+            self.assertTrue(
                 window.panels[0]
                 .shop_buttons[ShopAction.NEW_CATALOG]
-                .isHidden()
+                .isVisibleTo(window.panels[0])
             )
 
             # Grey until the vendor, edition and PDF are given.
