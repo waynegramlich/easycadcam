@@ -43,6 +43,10 @@ def settle(window: Window, expected: list[object]) -> bool:
 class WindowTest(unittest.TestCase):
     """Tests of `Window`."""
 
+    def setUp(self) -> None:
+        """Leave the Guide out of the trees compared."""
+        qt_app.without_guide(self)
+
     def test_top_line(self) -> None:
         """The names, the message, and [Stop All] active while any runs."""
         model: App = App(None, Path("plate.py"))

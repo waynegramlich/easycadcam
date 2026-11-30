@@ -136,40 +136,28 @@ numbers are shared by every task; the next is in
 ## Steps (in order; changes expected)
 
 * #S1-#S6 done: the exploration above.
-* #S7 done (2026-11-29): `scraftcam/doc_check.py` (`python3 -m
-  scraftcam.doc_check [PATH ...]`, default `DOCUMENTS`: README,
-  Shops, Tool_Models, gui README; add `scraftcam/docs/` once it
-  exists).  `anchors()` is the shared GitHub rule (setext too) for
-  #S8's `setAnchorNames()`.  Images must be local `.svg`; HTML
-  comments allowed (recordings).  `tests/fast/test_doc_check`
-  (5 tests) includes "shipped documents clean".
-* #S8 built (2026-11-29), not yet tried on screen by the user:
-  `gui/doc_viewer.py` `DocBrowser` (`QTextBrowser`: `.svg` by
-  `QSvgRenderer` on white, own size, shrunk to fit to `MIN_SCALE`
-  0.6, Ctrl+wheel `zoom`, redrawn after a resize settles; headings
-  named by `doc_check.anchors()`; keeps its own absolute `page`
-  URL, since Qt's `source()` is the link as written and broke
-  links between pages) and `DocView` ([Back] [Forward] [Home]).
-  `tree.Kind.DOCUMENT`: a shop's `.md` files; the panel shows
-  `DocView` in a [Document] tab, the text behind
-  (`Panel.show_document()`).  `tests/qt/test_doc_viewer` (4).
-  The example shop has no `.md` yet (its README is #464).
-  The user's demo worked (contents links, tiny window).  Added:
-  `scraftcam/docs/README.md`, the root page stub (`ROOT_PAGE`,
-  checked by `doc_check`), in a [Document] tab in front of the
-  shop root's fields (`Panel.show_root_page()`); #955 the first
-  window selects the root at start (`Window.show_root()`, not with
-  an editor as first panel); #956 the page is read again on each
-  save, keeping its place (`DocBrowser.watcher`, `read_again()`);
-  #0 the page's full path (`~` for home) beside [Home]
-  (`DocView.where`); #957 a broken local link is shown in the
-  problem colour with " (broken link)" and why as its tooltip,
-  by `doc_check.broken()` (`DocBrowser.mark_broken()`, repeatable
-  after every load).  #S8 done and committed; the user edits the
-  root page next.
-* #S9 books and the Guide node at the root.
+* #S7-#S9 done 2026-11-29 (history in `hg`, `git`):
+  * `scraftcam/doc_check.py` (`python3 -m scraftcam.doc_check`):
+    links, anchors (`anchors()`, GitHub's rule), local `.svg`
+    images, GitHub-only syntax, books; `broken()` is shared with
+    the viewer.  `DOCUMENTS` includes `scraftcam/docs`.
+  * `scraftcam/books.py`: `DOCS`, `ROOT_PAGE`, `GUIDE`; a book's
+    `chapters()`, `reading_order()`, `place()` (Prev, Next, Up).
+  * `gui/doc_viewer.py`: `DocBrowser` (sharp `.svg` on white,
+    shrunk to fit to 0.6, Ctrl+wheel zoom; headings named; its own
+    absolute `page` URL; reread on save, #956; broken links red
+    with " (broken link)", #957) and `DocView` ([Back] [Forward]
+    [Home], `BookButtons` [Prev] [Up] [Next], the full path).
+  * Tree: `Kind.DOCUMENT` (`.md`), `Kind.BOOK` (a directory with
+    `CONTENTS.md`, chapters under it); the Guide is the root's
+    first child; the root's panel shows `ROOT_PAGE` in front, and
+    the GUI opens on it (#955).  Tests comparing whole trees use
+    `qt_app.without_guide()`.
+  * `~/bin/scraftcam` links to `scraftcam/run.py` (#958).
+  * Left: an inner book's contents has no [Up] to the outer book.
 * #S10 the root page: what scraftcam is, contents, where to start,
-  the user's first book's skeleton.
+  the user's first book's skeleton.  Left to the user (writing
+  takes a while); `scraftcam/docs/README.md` is a stub.
 * #S11 the first kind pages (outline, shop, drill) as plain pages.
 * #S12 search.
 * #S13 the first outline tutorial, made for real (#571).

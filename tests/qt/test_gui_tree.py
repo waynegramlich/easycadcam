@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scraftcam.gui import tree
 from scraftcam.shops import EXAMPLE_SHOP
+from tests import qt_app
 
 
 # Function `labels()`:
@@ -23,6 +24,10 @@ def labels(node: tree.Node) -> list[object]:
 
 class ShopTreeTest(unittest.TestCase):
     """Tests of `shop_tree()`."""
+
+    def setUp(self) -> None:
+        """Leave the Guide out of the trees compared."""
+        qt_app.without_guide(self)
 
     def test_shop(self) -> None:
         """Directories first; names from `name`; errors kept, with lines."""

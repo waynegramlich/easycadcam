@@ -5,9 +5,13 @@ before any window or HMI is made.
 """
 
 import atexit
+import unittest
+from pathlib import Path
+from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
+from scraftcam import books
 from scraftcam.gui import prompt, window
 from scraftcam.hmi import machine_panel
 from scraftcam.hmi.hmi_machine import HMIMachine
@@ -26,6 +30,20 @@ atexit.register(window.delete_windows)
 def process_events() -> None:
     """Run Qt's waiting events (no event loop runs in the tests)."""
     APPLICATION.processEvents()
+
+
+# Function `without_guide()`:
+def without_guide(test: unittest.TestCase) -> None:
+    """Leave scraftcam's Guide out of the shop's tree for one test, so
+    that its expected trees do not change as the Guide is written
+    (`T.d~8` #S9).
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test, which puts it back after.
+    """
+    test.enterContext(
+        mock.patch.object(books, "GUIDE", Path("/no/guide/CONTENTS.md"))
+    )
 
 
 # Function `make_hmi()`:

@@ -30,6 +30,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
+from .. import books
+from ..doc_check import CONTENTS
 from ..shops import (
     ASSEMBLY_SUFFIX,
     CATALOG,
@@ -73,6 +75,8 @@ class Kind(StrEnum):
       (`T.sa~6.11` #S6).
     * `DOCUMENT`: A Markdown document, shown in the documents'
       viewer (`T.d~8` #S8, #934).
+    * `BOOK`: A book: its `CONTENTS.md`, its chapters under it
+      (`T.d~8` #S9, #954).
     """
 
     SHOP = "shop"
@@ -85,6 +89,7 @@ class Kind(StrEnum):
     OUTLINE = "outline"
     ASSEMBLY = "assembly"
     DOCUMENT = "document"
+    BOOK = "book"
 
 
 # The kinds by their old names, as most code tests them.
@@ -98,6 +103,7 @@ ERROR: Final = Kind.ERROR
 OUTLINE: Final = Kind.OUTLINE
 ASSEMBLY: Final = Kind.ASSEMBLY
 DOCUMENT: Final = Kind.DOCUMENT
+BOOK: Final = Kind.BOOK
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -319,6 +325,45 @@ def document_node(path: Path) -> Node:
     """
     node: Node = Node(path.stem, DOCUMENT, path)
     node.order = (path.name.lower(), 0.0)
+    return node
+
+
+# Function `book_node()`:
+def book_node(contents: Path) -> Node:
+    """Make a book's item, its chapters under it (`T.d~8` #S9).
+
+    Arguments:
+    * `contents` (`Path`): The book's `CONTENTS.md`.
+
+    Returns:
+    * (`Node`): Its item, shown by the book's title.
+    """
+    node: Node = Node(contents.parent.name, BOOK, contents)
+    node.shown = books.title(contents)
+    node.order = (node.shown.lower(), 0.0)
+    node.children = [
+        chapter_node(chapter) for chapter in books.chapters(contents)
+    ]
+    return node
+
+
+# Function `chapter_node()`:
+def chapter_node(chapter: books.Chapter) -> Node:
+    """Make a book chapter's item, the chapters nested under it under
+    it (`T.d~8` #S9).
+
+    Arguments:
+    * `chapter` (`books.Chapter`): The chapter.
+
+    Returns:
+    * (`Node`): Its item, shown by the title the contents give it; a
+      chapter that is a book of its own is that book's item.
+    """
+    if chapter.path.name == CONTENTS:
+        return book_node(chapter.path)
+    node: Node = document_node(chapter.path)
+    node.shown = chapter.title
+    node.children = [chapter_node(child) for child in chapter.children]
     return node
 
 
@@ -590,6 +635,10 @@ def shop_tree(shop: Path) -> Node:
     root: Node = toml_node(shop)
     root.kind = ERROR if root.error else SHOP
     root.children = shop_children(shop.parent, skip=shop)
+
+    # scraftcam's Guide first (`T.d~8` #946).
+    if books.GUIDE.is_file():
+        root.children.insert(0, book_node(books.GUIDE))
     return root
 
 
@@ -611,7 +660,9 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         # files, shown in the catalog's panel (`T.c~6.3` #59).
         if path.name == CATALOG_PAGES and (directory / CATALOG).is_file():
             continue
-        if path.is_dir():
+        if path.is_dir() and (path / CONTENTS).is_file():
+            children.append(book_node(path / CONTENTS))
+        elif path.is_dir():
             branch: Node = Node(path.name, DIRECTORY, path)
             branch.about = about_directory(path)
             branch.children = shop_children(path)

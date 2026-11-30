@@ -55,7 +55,8 @@ class ExposedTest(unittest.TestCase):
     """Tests of the functions, called as the MCP server calls them."""
 
     def setUp(self) -> None:
-        """One window, with no shop."""
+        """One window, with no shop, and no Guide in the tree."""
+        qt_app.without_guide(self)
         window.WINDOWS.clear()
         self.model: App = App(None, None)
         self.top: window.Window = window.Window(self.model, {"shop mill"})

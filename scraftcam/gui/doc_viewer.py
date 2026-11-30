@@ -52,11 +52,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from ..books import Place, place  # noqa: E402
 from ..doc_check import SCHEME, anchors, broken  # noqa: E402
 from .theme import colors  # noqa: E402
-
-# scraftcam's root page, shown by the tree's root (#S10).
-ROOT_PAGE: Path = Path(__file__).resolve().parent.parent / "docs" / "README.md"
 
 # Put after a broken link (#957).
 BROKEN: str = " (broken link)"
@@ -176,22 +174,22 @@ class DocBrowser(QTextBrowser):
         (#956)."""
         # Qt's `reload()` comes back through `doSetSource()`; the
         # scroll bar's range is set once the page is laid out.
-        place: int = self.verticalScrollBar().value()
+        spot: int = self.verticalScrollBar().value()
         self.rereading = True
         try:
             self.reload()
         finally:
             self.rereading = False
-        QTimer.singleShot(0, functools.partial(self.scroll_to, place))
+        QTimer.singleShot(0, functools.partial(self.scroll_to, spot))
 
-    def scroll_to(self, place: int) -> None:
+    def scroll_to(self, spot: int) -> None:
         """Scroll to a place on the page.
 
         Arguments:
-        * `place` (`int`):
+        * `spot` (`int`):
           The vertical scroll bar's value.
         """
-        self.verticalScrollBar().setValue(place)
+        self.verticalScrollBar().setValue(spot)
 
     def mark_broken(self) -> None:
         """Show each broken local link in the problem colour, with
@@ -396,13 +394,96 @@ class DocBrowser(QTextBrowser):
         self.redraw()
 
 
+class BookButtons(QWidget):
+    """A book's [Prev], [Up] and [Next] buttons, shown only while the
+    page is in a book (`T.d~8` #S9).
+
+    Attributes:
+    * `book` (`Place | None`):
+      Where the page is in its book, or `None`.
+    * `browser` (`DocBrowser`):
+      The page they move.
+    * `following` (`QPushButton`):
+      Goes to the book's next page.
+    * `previous` (`QPushButton`):
+      Goes to the book's page before.
+    * `up` (`QPushButton`):
+      Goes to the chapter the page is nested under, or the book's
+      contents.
+    """
+
+    def __init__(self, browser: DocBrowser) -> None:
+        """Make the buttons, hidden.
+
+        Arguments:
+        * `browser` (`DocBrowser`):
+          The page they move.
+        """
+        # In a row, no margins, so that they sit among the others.
+        super().__init__()
+        self.browser: DocBrowser = browser
+        self.book: Place | None = None
+        self.previous: QPushButton = QPushButton("Prev")
+        self.up: QPushButton = QPushButton("Up")
+        self.following: QPushButton = QPushButton("Next")
+        self.previous.clicked.connect(self.go_previous)
+        self.up.clicked.connect(self.go_up)
+        self.following.clicked.connect(self.go_following)
+        row: QHBoxLayout = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        button: QPushButton
+        for button in (self.previous, self.up, self.following):
+            row.addWidget(button)
+        self.hide()
+
+    def show_book(self, path: Path) -> None:
+        """Show the buttons when the page is in a book.
+
+        Arguments:
+        * `path` (`Path`):
+          The page.
+        """
+        # Each enabled only when it goes somewhere.
+        self.book = place(path) if path.suffix == ".md" else None
+        self.setVisible(self.book is not None)
+        if self.book is not None:
+            self.previous.setEnabled(self.book.previous is not None)
+            self.up.setEnabled(self.book.up is not None)
+            self.following.setEnabled(self.book.following is not None)
+
+    def go(self, path: Path | None) -> None:
+        """Show a page of the book.
+
+        Arguments:
+        * `path` (`Path | None`):
+          The page, or `None` (nothing is done).
+        """
+        if path is not None:
+            self.browser.setSource(QUrl.fromLocalFile(str(path)))
+
+    def go_previous(self) -> None:
+        """Show the book's page before this one ([Prev])."""
+        self.go(None if self.book is None else self.book.previous)
+
+    def go_up(self) -> None:
+        """Show the page this one is nested under ([Up])."""
+        self.go(None if self.book is None else self.book.up)
+
+    def go_following(self) -> None:
+        """Show the book's next page ([Next])."""
+        self.go(None if self.book is None else self.book.following)
+
+
 class DocView(QWidget):
-    """A document, its [Back], [Forward] and [Home] buttons, and
-    where its file is.
+    """A document, its [Back], [Forward] and [Home] buttons, in a
+    book its [Prev], [Up] and [Next] buttons too (#S9), and where its
+    file is.
 
     Attributes:
     * `back` (`QPushButton`):
       Goes back a page.
+    * `book` (`BookButtons`):
+      [Prev], [Up] and [Next], shown in a book.
     * `browser` (`DocBrowser`):
       The page.
     * `forward` (`QPushButton`):
@@ -436,6 +517,7 @@ class DocView(QWidget):
         self.browser.forwardAvailable.connect(self.forward.setEnabled)
         self.back.setEnabled(False)
         self.forward.setEnabled(False)
+        self.book: BookButtons = BookButtons(self.browser)
         self.where: QLabel = QLabel()
         self.where.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
@@ -447,6 +529,7 @@ class DocView(QWidget):
         button: QPushButton
         for button in (self.back, self.forward, self.home):
             buttons.addWidget(button)
+        buttons.addWidget(self.book)
         buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -455,7 +538,7 @@ class DocView(QWidget):
         self.browser.show_file(path)
 
     def show_where(self) -> None:
-        """Show where the page's file is."""
+        """Show where the page's file is, and its book's buttons."""
         path: Path = Path(self.browser.page.toLocalFile())
         shown: Path = (
             Path("~") / path.relative_to(Path.home())
@@ -464,3 +547,4 @@ class DocView(QWidget):
         )
         self.where.setText(str(shown))
         self.where.setToolTip(str(path))
+        self.book.show_book(path)

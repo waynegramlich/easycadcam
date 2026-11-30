@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from scraftcam import doc_check
+from scraftcam import books, doc_check
 from scraftcam.gui import doc_viewer, tree
 from tests import qt_app
 
@@ -164,10 +164,32 @@ class DocViewTest(unittest.TestCase):
             cursor.charFormat().toolTip(), "`#nowhere`: no such heading"
         )
 
+    def test_book_buttons(self) -> None:
+        """In a book, [Next], [Prev] and [Up] move through it; out of
+        one they are hidden (#S9)."""
+        self.assertTrue(self.view.book.isHidden())
+        view: doc_viewer.DocView = doc_viewer.DocView(books.GUIDE)
+        self.addCleanup(view.deleteLater)
+        view.show()
+        qt_app.process_events()
+        self.assertFalse(view.book.isHidden())
+        self.assertFalse(view.book.previous.isEnabled())
+        self.assertFalse(view.book.up.isEnabled())
+        first: books.Chapter = books.chapters(books.GUIDE)[0]
+        view.book.following.click()
+        qt_app.process_events()
+        self.assertEqual(Path(view.browser.page.toLocalFile()), first.path)
+        self.assertTrue(view.book.up.isEnabled())
+        view.book.up.click()
+        qt_app.process_events()
+        self.assertEqual(
+            Path(view.browser.page.toLocalFile()), books.GUIDE.resolve()
+        )
+
     def test_root_page(self) -> None:
         """The root page exists and passes the checker."""
-        self.assertTrue(doc_viewer.ROOT_PAGE.is_file())
-        self.assertEqual(doc_check.check([doc_viewer.ROOT_PAGE]), [])
+        self.assertTrue(books.ROOT_PAGE.is_file())
+        self.assertEqual(doc_check.check([books.ROOT_PAGE]), [])
 
     def test_tree(self) -> None:
         """A shop's `.md` file is a document in the tree."""
@@ -176,6 +198,21 @@ class DocViewTest(unittest.TestCase):
             node.name for node in nodes if node.kind == tree.DOCUMENT
         ]
         self.assertEqual(documents, ["other", "page"])
+
+    def test_book_tree(self) -> None:
+        """A directory with `CONTENTS.md` is a book, its chapters under
+        it by their titles (#S9)."""
+        (self.top / "guide").mkdir()
+        (self.top / "guide" / "CONTENTS.md").write_text(
+            "# My Guide\n\n* [First](first.md)\n", encoding="utf-8"
+        )
+        (self.top / "guide" / "first.md").write_text(
+            "# First\n", encoding="utf-8"
+        )
+        nodes: list[tree.Node] = tree.shop_children(self.top)
+        book: tree.Node = nodes[0]
+        self.assertEqual((book.kind, book.label()), (tree.BOOK, "My Guide"))
+        self.assertEqual([child.label() for child in book.children], ["First"])
 
 
 if __name__ == "__main__":

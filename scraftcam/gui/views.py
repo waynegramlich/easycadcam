@@ -25,6 +25,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
+from ..books import ROOT_PAGE
 from ..packages import require
 from ..shops import (
     KINDS,
@@ -41,7 +42,7 @@ from .app import App
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:
     from .outline_editor import OutlineEditor
-from .doc_viewer import ROOT_PAGE, DocView
+from .doc_viewer import DocView
 from .fields import (
     Row,
     check,
@@ -71,6 +72,7 @@ from .templates import (
 from .theme import colors, sketch_text
 from .tree import (
     ASSEMBLY,
+    BOOK,
     DOCUMENT,
     ERROR,
     EXPLANATIONS,
@@ -200,6 +202,7 @@ def item_text(node: Node) -> str:
             | Kind.OUTLINE
             | Kind.ASSEMBLY
             | Kind.DOCUMENT
+            | Kind.BOOK
         ):
             try:
                 return node.path.read_text(encoding="utf-8")
@@ -1095,7 +1098,7 @@ class Panel(QFrame):
         if node.kind == ASSEMBLY:
             self.show_assembly(node)
             return True
-        if node.kind == DOCUMENT:
+        if node.kind in (DOCUMENT, BOOK):
             self.show_document(node)
             return True
         return False
