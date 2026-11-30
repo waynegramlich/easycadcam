@@ -48,3 +48,11 @@ revise.)
 * When a GUI behaviour is not settled, Claude puts the options to
   the user before building, ranked by how clear each is to the
   user; the effort is noted only as a cost.
+* Modeless (2026-11-30, `T.d~8` #981-#986): every action is
+  available where its object is shown, with no mode to enter or
+  leave.  Occasional exceptions are allowed when they earn it.
+* No [Save]: every change is written at once, and Undo/Redo covers
+  the whole GUI, not only the outline editor.
+* The tree shows only real things.
+* Modes only for real-world states (a machine running), always
+  visible.

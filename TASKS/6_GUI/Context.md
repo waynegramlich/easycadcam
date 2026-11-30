@@ -126,3 +126,11 @@ Suspended while its children work; its own items resume after
   only with checkboxes, [Copy Marked] into the open one.
 * #877: what nodes the tree has and what they show, decided later
   (the user); `*.kind.toml` declarations are not shown yet.
+
+## Modeless (2026-11-30, from `T.d~8` #981-#a14)
+
+* The Design Rules in `Details.md` now say modeless, no [Save],
+  one Undo for the whole GUI ([Undo] [Redo] in the tree view), the
+  tree shows only real things.  The shop management design (shops
+  as roots, copying by drag, New flags, sources) is in `T.d~8`'s
+  `Context.md`.

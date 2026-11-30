@@ -6,6 +6,7 @@
 @5.7_Jobs_with_One_Program_per_Tool_Change/Details.md
 @5.8_Run_Several_LinuxCNC_Simulators_at_Once/Details.md
 @6_GUI/Details.md
+@6_GUI/Context.md
 @6.2_Outline_Editor/Details.md
 @6.5_Tools_from_Outlines/Details.md
 @6.5_Tools_from_Outlines/Context.md

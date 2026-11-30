@@ -263,3 +263,40 @@ Built and checkpointed in `hg`, not yet in `git`: #S11a-c, #969,
   materials first, machines too later, since it harms nothing
   (#966).  Browsing other shops locked behind [Unlock] (#960)
   comes later.
+
+## Modeless GUI and Shop Management (2026-11-30)
+
+* Agreed (#981-#986): modeless; one Undo for the whole GUI; copying
+  by drag between shop roots or [Copy to ▸ shop] (no ghosts, no
+  Copy Items form); a copy's update state shown in its panel.  The
+  rules are in `T.g~6`'s `Details.md`.  #987: what of #S11
+  survives is open.
+* #988 agreed: every shop a root; [Add Shop]; rename in the root's
+  panel; [Remove from Tree].  #989 open (maybe hiding instead).
+* #994: the library is one source among many (posted shops,
+  vendors' templates), all followed read only.  #996 New and
+  Changed both flagged; #997 [Next New] and [Prev New] in the tree
+  view; #999 the first sight of a shop is a baseline, nothing New.
+* #995 (the user): `~/.scraftcam/` should be deletable without
+  much harm; important state belongs under the person's own `git`
+  or `hg`.  Where "seen" lives is open (#a02-#a04).
+* #990-#992 (History, its life, renames) revisited after this.
+* Numbering: after #999 comes #a01.
+* #988 in the user's answers meant #998 (agreed).  #a02 agreed:
+  `~/.scraftcam/` is a cache; what people make is under `git` or
+  `hg`.  #a03: no concept of a user; whoever can reach a repository
+  is one.  #a04: the library updates arrive as new PyPI versions;
+  other sources by URL (GitHub, vendors).  Proposals #a05-#a09.
+* #a05, #a06, #a08, #a09 agreed: no extra mark on what people made;
+  the shops and sources list and the hidden nodes in the shop's
+  repository (`sources.toml`), "seen" in `~/.scraftcam/`; followed
+  sources cached in `~/.scraftcam/sources/` from their URLs; nothing
+  from a followed source runs a command (`post_processor` unset).
+  #a07: a release manifest (item, SHA-256, version), a private TOML
+  format; the user suggests an underscore prefix for private files.
+  Everything we store is TOML.  Open: #a10-#a13.
+* #990: [Undo] and [Redo] always in the tree view, elsewhere where
+  it makes sense.  #991 agreed: History in `~/.scraftcam/` per
+  shop, trimmed.  #a14 agreed: the outline editor keeps its fine
+  Undo; History takes one entry per file change.  #a13: #S11 was
+  already in `git` (`07cef40`).
