@@ -134,3 +134,25 @@ Suspended while its children work; its own items resume after
   tree shows only real things.  The shop management design (shops
   as roots, copying by drag, New flags, sources) is in `T.d~8`'s
   `Context.md`.
+* Steps here are #G1-#Gn (the user, 2026-11-30; #a19 plans them);
+  `T.d~8`'s documentation steps are paused meanwhile.
+* #a19 agreed, the G plan: #G1 Undo and History; #G2 every shop a
+  root ([Add Shop], rename, [Remove from Tree], `sources.toml`);
+  #G3 copying by drag or [Copy to ▸ shop], origin record, drop
+  refusals (#a11); #G4 ghosts removed; #G5 a copy's update state
+  in its panel (#983); #G6 New/Changed, [Next New], [Prev New],
+  [Clear New], `_manifest.toml`; #G7 hiding (#a01); #G8 sources
+  from URLs; #G9 [New] on a template (was `T.d~8` #S12).
+* #G1 decisions: [Undo] [Redo] always in the tree view, the change
+  as text beside [Undo] (#a16, room: #a23); one entry per action, a
+  field one per visit (#a20); machines exempt (#a21, scope #a24);
+  no Ctrl+Z needed, the buttons are enough (#a22).
+* Agreed: the Undo text on its own line under [Undo] [Redo], the
+  tree view's width, shortened in the middle, full in its tooltip
+  (#a23a); a machine's shop file is undoable like any item, only
+  what a machine does is exempt (#a24a); no History list in #G1
+  (#a25a); a new change discards Redo (#a26a); #G1 removes
+  [Enable Editing] (#a27a).
+* Agreed: MCP changes go into the same History, marked "(MCP)"
+  (#a28a); an outline editing run (opened in a panel until it shows
+  something else or closes) is one History entry (#a29).  #G1 ready.

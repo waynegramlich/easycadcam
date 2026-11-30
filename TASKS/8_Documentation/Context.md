@@ -300,3 +300,9 @@ Built and checkpointed in `hg`, not yet in `git`: #S11a-c, #969,
   shop, trimmed.  #a14 agreed: the outline editor keeps its fine
   Undo; History takes one entry per file change.  #a13: #S11 was
   already in `git` (`07cef40`).
+* #a15 agreed: the documentation steps pause; the GUI work runs as
+  `T.g~6`'s steps, named #G1-#Gn (#a19); #S12 [New] on a template
+  moves there.  #a17 agreed: one History for the whole GUI, shared
+  by every window.  #a18 agreed: Undo covers what the GUI writes to
+  shops and adding or removing a shop; not layout, never a machine;
+  an entry whose file changed outside the GUI is greyed with why.
