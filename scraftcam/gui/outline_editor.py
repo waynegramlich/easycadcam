@@ -96,6 +96,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 from ..appearance import Color, Hatch, material_look  # noqa: E402
 from ..diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
 from ..geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
+from ..history import History as ShopHistory  # noqa: E402
 from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
 from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
@@ -5105,6 +5106,10 @@ class OutlineEditor(QWidget):
     * `button_tabs` (`QTabWidget`): The buttons in tabs (#319).
     * `buttons` (`dict[str, QToolButton]`): Each word's first button.
     * `drawing` (`Drawing`): The outline being drawn.
+    * `shop_history` (`ShopHistory`): The GUI's History, where its
+      saves are recorded, all of one visit merged into one entry
+      (`T.g~6` #a29); the panel's, once in one.  (Its own fine undo
+      is its view's `history`.)
     * `read_only` (`bool`): True while the outline may not be changed
       (locked, a tool's values, or not [Edit], #590, #755): the view
       still zooms, pans and chooses.
@@ -5158,6 +5163,7 @@ class OutlineEditor(QWidget):
         self.open_user: Callable[[str], None] | None = None
         self.moved: Callable[[Path], None] | None = None
         self.saved: str = file_text(path)
+        self.shop_history: ShopHistory = ShopHistory()
         self.setWindowTitle(
             "Outline Editor" if path is None else f"Outline Editor: {path}"
         )
@@ -5775,11 +5781,17 @@ class OutlineEditor(QWidget):
         text: str = outline_text(self.drawing)
         picture: Path = svg_path(self.path)
         if text != self.saved or (self.path.exists() and not picture.exists()):
-            self.path.write_text(text, encoding="utf-8")
-            self.saved = text
-            picture.write_text(
-                svg(outline_sheet(self.drawing)), encoding="utf-8"
-            )
+            # One visit's saves are one entry in the History (#a29).
+            with self.shop_history.action(
+                f"edited outline {self.path.name.split('.')[0]}",
+                key=f"outline {self.path}",
+            ) as action:
+                action.touch(self.path, picture)
+                self.path.write_text(text, encoding="utf-8")
+                self.saved = text
+                picture.write_text(
+                    svg(outline_sheet(self.drawing)), encoding="utf-8"
+                )
 
     # Method `OutlineEditor.overlap_problem()`:
     def overlap_problem(self) -> str:

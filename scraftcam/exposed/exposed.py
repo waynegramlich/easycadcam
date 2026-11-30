@@ -29,6 +29,10 @@ Kind = Literal["reads", "changes"]
 # Any function, kept as it is by the decorators.
 Function = TypeVar("Function", bound=Callable[..., object])
 
+# What every call runs inside, each made fresh per call: the GUI
+# marks its History's changes as made over MCP (`T.g~6` #a28).
+AROUND: list[Callable[[], contextlib.AbstractContextManager[object]]] = []
+
 
 class ExposedError(Exception):
     """A bad name or bad arguments: the message says which and why."""
@@ -372,7 +376,10 @@ def call(name: str, arguments: dict[str, object]) -> object:
     value: object
     for argument, value in bound.arguments.items():
         _check(argument, value, signature.parameters[argument].annotation)
-    return exposed.function(*bound.args, **bound.kwargs)
+    with contextlib.ExitStack() as stack:
+        for around in AROUND:
+            stack.enter_context(around())
+        return exposed.function(*bound.args, **bound.kwargs)
 
 
 def narration(name: str, arguments: dict[str, object]) -> str:

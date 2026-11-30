@@ -9,6 +9,8 @@ window by its place in `window.WINDOWS`, from 0.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from scraftcam.exposed import exposed
@@ -17,6 +19,7 @@ from scraftcam.gui import window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.views import Panel, entry_text
+from scraftcam.history import Source
 from scraftcam.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -58,6 +61,25 @@ def _model() -> App:
     return _window(0).model
 
 
+# Function `_from_mcp()`:
+@contextmanager
+def _from_mcp() -> Iterator[None]:
+    """Mark the GUI's changes made during a call as made over MCP
+    (`T.g~6` #a28), when there is a GUI.
+
+    Yields:
+    * (`None`): Nothing; the call runs.
+    """
+    if not window.WINDOWS:
+        yield
+        return
+    with _model().history.made_by(Source.MCP):
+        yield
+
+
+exposed.AROUND.append(_from_mcp)
+
+
 # Function `status()`:
 @exposed.reads
 def status() -> dict[str, object]:
@@ -85,7 +107,7 @@ def status() -> dict[str, object]:
                     for label, button in top.buttons.items()
                     if not button.isHidden()
                 ],
-                "tree": not top.tree.isHidden(),
+                "tree": not top.tree_pane.isHidden(),
                 "panels": len(top.panels),
             }
             for top in window.WINDOWS

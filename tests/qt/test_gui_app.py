@@ -13,6 +13,7 @@ from scraftcam.settings import (
     read_settings,
     settings_file,
     start_shop,
+    write_settings,
 )
 
 
@@ -119,6 +120,63 @@ class AppTest(unittest.TestCase):
         self.assertIn("(library", alone.shop_root.label())
         self.assertEqual(alone.shop_root.children[0].kind, tree.BOOK)
 
+    def test_shops_as_roots(self) -> None:
+        """Every shop the settings list is a root; [Remove from Tree]
+        takes one out, and [Undo] brings it back (#G2)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            places: list[Path] = []
+            for name in ("garage", "bench"):
+                place: Path = top / name
+                place.mkdir()
+                (place / "shop.toml").write_text(f'name = "{name}"\n')
+                places.append(place.resolve())
+            settings: Path = top / "settings.toml"
+            write_settings(Settings(shops=tuple(places)), settings)
+            model: app.App = app.App(None, None)
+            model.settings = settings
+            model.open_shop(places[0])
+            self.assertEqual(
+                [root.path.parent for root in model.other_roots],
+                [places[1]],
+            )
+
+            # Removed: its files kept; undone: back in the tree.
+            model.remove_shop(places[1])
+            self.assertEqual(model.other_roots, [])
+            self.assertTrue((places[1] / "shop.toml").is_file())
+            model.history.undo()
+            model.reload_tree()
+            self.assertEqual(len(model.other_roots), 1)
+
+            # Removing the shop shown first shows the next.
+            model.remove_shop(places[0])
+            assert model.shop is not None
+            self.assertEqual(model.shop.parent, places[1])
+
+    def test_copy_between_shops(self) -> None:
+        """A library drill copied into a shop with what it needs, its
+        origin recorded; a second drop refused; [Undo] takes it away
+        (#G3)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: app.App = app.App(place / "shop.toml", None)
+            drill: Path = next(
+                (app.LIBRARY.parent / "tools" / "drills").glob("*_drill.toml")
+            )
+            targets: list[tuple[Path, str]] = model.copy_targets(drill)
+            self.assertIn((place, ""), targets)
+            model.copy_item(drill, place)
+            copied: Path = place / drill.relative_to(app.LIBRARY.parent)
+            self.assertTrue(copied.is_file())
+            self.assertTrue((place / "_copies.toml").is_file())
+            self.assertIn("the same", model.drop_problem(drill, place))
+            model.history.undo()
+            self.assertFalse(copied.exists())
+            self.assertFalse((place / "_copies.toml").exists())
+
     def test_ghosts(self) -> None:
         """An empty shop shows the library's tools as ghosts; adopting
         one copies it in, dropping a needed one is refused, hiding the
@@ -144,6 +202,16 @@ class AppTest(unittest.TestCase):
             self.assertIn("needed by", model.latest().text)
             self.assertTrue(model.drop(drill.path))
             self.assertFalse(drill.path.exists())
+
+            # Both are in the History (#G1): undoing the removal brings
+            # the drill back; undoing the copy takes all of it away.
+            model.history.undo()
+            self.assertTrue(drill.path.is_file())
+            model.history.undo()
+            self.assertFalse(drill.path.exists())
+            self.assertFalse(outline.exists())
+            model.history.redo()
+            self.assertTrue(outline.is_file())
 
             # Hidden: only the shop's own items (the Guide and the
             # template left behind).

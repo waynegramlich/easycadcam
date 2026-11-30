@@ -1,0 +1,87 @@
+"""Tests for `scraftcam.copying`: an item copied between two shops."""
+
+import datetime
+import tempfile
+import unittest
+from pathlib import Path
+
+from scraftcam import copying
+
+# A From shop: a drill kind, one drill, its material.
+FROM: dict[str, str] = {
+    "shop.toml": 'name = "Library"\n',
+    "tools/drills/drill.outline.toml": "# outline\n",
+    "tools/drills/drill.kind.toml": "# declaration\n",
+    "tools/drills/a_drill.toml": 'kind = "drill"\nmaterial = "HSS"\n',
+    "tools/drills/a_drill.svg": "<svg/>\n",
+    "tools/materials/hss.toml": 'name = "HSS"\n',
+}
+
+# The drill and what it needs.
+DRILL: Path = Path("tools/drills/a_drill.toml")
+
+
+class CopyingTest(unittest.TestCase):
+    """Copying, refusing, and the origin record."""
+
+    def setUp(self) -> None:
+        """Write the From shop and an empty To shop."""
+        # `enterContext()` is the `with`; pylint does not know it.
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.source: Path = Path(scratch) / "from"
+        self.target: Path = Path(scratch) / "to"
+        for name, text in FROM.items():
+            path: Path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        self.target.mkdir()
+        (self.target / "shop.toml").write_text('name = "Garage"\n')
+
+    def test_copy_with_needs(self) -> None:
+        """The drill comes with its companions, kind and material."""
+        copied: list[Path] = copying.copy_item(
+            DRILL, self.source, self.target, today=datetime.date(2026, 11, 30)
+        )
+        self.assertEqual(
+            sorted(path.as_posix() for path in copied),
+            sorted(name for name in FROM if name != "shop.toml"),
+        )
+
+        # Each file's origin is recorded, with its hash and date.
+        found: dict[str, copying.Origin] = copying.origins(self.target)
+        origin: copying.Origin = found[DRILL.as_posix()]
+        self.assertEqual(origin.from_shop, "Library")
+        self.assertEqual(origin.date, "2026-11-30")
+        self.assertEqual(origin.sha256, copying.digest(self.target / DRILL))
+
+    def test_refusals(self) -> None:
+        """Same shop, already here (same or edited) are refused."""
+        self.assertIn(
+            "already in this shop",
+            copying.drop_problem(DRILL, self.source, self.source),
+        )
+        copying.copy_item(DRILL, self.source, self.target)
+        self.assertEqual(
+            copying.drop_problem(DRILL, self.source, self.target),
+            "Already here, the same.",
+        )
+        (self.target / DRILL).write_text("kind = 'drill'\n")
+        self.assertIn(
+            "edited", copying.drop_problem(DRILL, self.source, self.target)
+        )
+        with self.assertRaises(ValueError):
+            copying.copy_item(DRILL, self.source, self.target)
+
+    def test_never_overwrites_a_need(self) -> None:
+        """A need the shop has already is kept as it is."""
+        material: Path = self.target / "tools/materials/hss.toml"
+        material.parent.mkdir(parents=True)
+        material.write_text("mine\n")
+        copied: list[Path] = copying.copy_item(DRILL, self.source, self.target)
+        self.assertNotIn(Path("tools/materials/hss.toml"), copied)
+        self.assertEqual(material.read_text(), "mine\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

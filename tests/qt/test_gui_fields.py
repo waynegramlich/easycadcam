@@ -117,11 +117,9 @@ class PanelFieldsTest(unittest.TestCase):
             panel.show_node(Node(path.name, FILE, path, ""), "mm")
             self.assertEqual(panel.shown["radius"].text(), "1.5875 mm")
 
-            # Read only until editing is enabled (#140).
-            # The radius is a one line entry.
+            # Changed at once: no [Allow Changes] (#a27).  The radius
+            # is a one line entry.
             radius: QLineEdit = cast(QLineEdit, panel.entries["radius"])
-            self.assertTrue(radius.isReadOnly())
-            panel.set_editing(True)
             self.assertFalse(radius.isReadOnly())
 
             # A bad value: light red, not written.
@@ -136,6 +134,12 @@ class PanelFieldsTest(unittest.TestCase):
             panel.write("radius")
             with path.open("rb") as file:
                 self.assertEqual(tomllib.load(file)["radius"], "1/8 in")
+
+            # In the History (#G1): undone, the file is as it was.
+            self.assertIn("changed radius", panel.history.undo_text())
+            panel.history.undo()
+            self.assertEqual(path.read_text(encoding="utf-8"), before)
+            panel.history.redo()
             entry: object = panel.entries["radius"]
             panel.show_node(Node(path.name, FILE, path, ""), "mm")
             self.assertIs(panel.entries["radius"], entry)

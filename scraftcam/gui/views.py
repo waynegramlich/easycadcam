@@ -20,14 +20,17 @@
 
 import functools
 import importlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
 from ..books import ROOT_PAGE
+from ..ghosts import GHOSTED
+from ..history import History
 from ..packages import require
 from ..shops import (
+    EXAMPLE_SHOP,
     KINDS,
     OUTLINE_SUFFIX,
     UNITS,
@@ -96,6 +99,7 @@ from PySide6.QtCore import (  # noqa: E402
     QByteArray,
     QEvent,
     QFileSystemWatcher,
+    QMimeData,
     QModelIndex,
     QObject,
     QPersistentModelIndex,
@@ -105,8 +109,12 @@ from PySide6.QtCore import (  # noqa: E402
     Signal,
 )
 from PySide6.QtGui import (  # noqa: E402
+    QAction,
     QBrush,
     QColor,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
     QFont,
     QPainter,
     QPaintEvent,
@@ -123,6 +131,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLabel,
     QLayout,
     QLineEdit,
+    QMenu,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -133,6 +142,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QStyleOptionViewItem,
     QTabWidget,
     QToolButton,
+    QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
     QTreeWidgetItemIterator,
@@ -141,6 +151,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# What a dragged tree item carries: its path (#G3).
+ITEM_MIME: str = "application/x-scraftcam-item"
 
 # [Edit TOML File]'s label (#148).
 EDIT: str = "Edit TOML File"
@@ -324,6 +337,52 @@ def no_machine(_name: str) -> None:
     until the window's."""
 
 
+# Function `no_targets()`:
+def no_targets(_path: Path) -> list[tuple[Path, str]]:
+    """Return no shops: a panel's `copy_targets` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The item (unused).
+
+    Returns:
+    * (`list[tuple[Path, str]]`): Nothing.
+    """
+    return []
+
+
+# Function `no_copy()`:
+def no_copy(_path: Path, _place: Path) -> None:
+    """Do nothing: a panel's `copy_to` until the window's."""
+
+
+# Function `no_drop_problem()`:
+def no_drop_problem(_path: Path, _place: Path) -> str:
+    """Refuse every drop: a tree's `drop_problem` until the window's.
+
+    Returns:
+    * (`str`): Why.
+    """
+    return "Not ready to copy."
+
+
+# Function `is_copyable()`:
+def is_copyable(path: Path) -> bool:
+    """Return whether an item may be copied into another shop: one in
+    its shop's tools or tooling (#G3).
+
+    Arguments:
+    * `path` (`Path`): The item's file.
+
+    Returns:
+    * (`bool`): True for a `.toml` under `tools/` or `tooling/`.
+    """
+    try:
+        relative: Path = path.resolve().relative_to(shop_of(path).resolve())
+    except ValueError:
+        return False
+    return path.suffix == ".toml" and relative.parts[0] in GHOSTED
+
+
 # Function `narrow()`:
 def narrow(button: QPushButton, longest: str = "") -> None:
     """Make a button only as wide as its text (#181).
@@ -452,6 +511,8 @@ class Panel(QFrame):
     * `text` (`QPlainTextEdit`): What the item holds, read only (for
       a shop file, what its fields do not show).
     * `node` (`Node | None`): The item shown, if any.
+    * `history` (`History`): Where its changes are recorded, for
+      [Undo] (the window's model's; its own until it has a window).
     * `machines` (`list[MachineControl]`): The machine it controls,
       if any (`show_machine()`), at most one (#135); then it shows
       nothing else.
@@ -479,9 +540,8 @@ class Panel(QFrame):
       it was just made.
     * `edit_row` (`QWidget`): [Allow Changes] and [Edit TOML File],
       under the title, for an item that can be edited (#153).
-    * `editing_box` (`QCheckBox`): [Allow Changes].
-    * `edit_button` (`QPushButton`): [Edit TOML File], greyed while
-      [Allow Changes] is unchecked.
+    * `edit_button` (`QPushButton`): [Edit TOML File], greyed in a
+      read only shop.
     * `edit_file` (`Callable[[], None]`): What [Edit TOML File] calls
       (set by the window).
     * `pages_button` (`QPushButton`): [Open Pages], for a catalog
@@ -489,6 +549,18 @@ class Panel(QFrame):
       change the catalog's file.
     * `open_pages` (`Callable[[], None]`): What [Open Pages] calls
       (set by the window).
+    * `remove_button` (`QPushButton`): [Remove from Tree], on a
+      shop's root other than the library (`T.g~6` #G2).
+    * `remove_shop` (`Callable[[], None]`): What [Remove from Tree]
+      calls (set by the window).
+    * `copy_button` (`QPushButton`): [Copy to ▸], on a tool or
+      tooling item (#G3), its menu `copy_menu`.
+    * `copy_menu` (`QMenu`): The other shops, filled as it opens.
+    * `copy_targets` (`Callable[[Path], list[tuple[Path, str]]]`):
+      Gives the other shops and why each may not take an item (set
+      by the window).
+    * `copy_to` (`Callable[[Path, Path], None]`): Copies an item into
+      a shop (set by the window).
     * `close_button` (`QPushButton`): [Close] (#181), at the right end
       of the title line (#156), hidden on a window's last panel.
     * `close_panel` (`Callable[[], None]`): What [Close] calls
@@ -554,6 +626,7 @@ class Panel(QFrame):
         """
         super().__init__()
         self.node: Node | None = None
+        self.history: History = History()
         self.machines: list[MachineControl] = []
         self.header: MachineTab | None = None
         self.summary: QWidget | None = None
@@ -565,6 +638,11 @@ class Panel(QFrame):
         self.say: Callable[[str], None] = no_machine
         self.edit_file: Callable[[], None] = no_edit
         self.open_pages: Callable[[], None] = no_edit
+        self.remove_shop: Callable[[], None] = no_edit
+        self.copy_targets: Callable[[Path], list[tuple[Path, str]]] = (
+            no_targets
+        )
+        self.copy_to: Callable[[Path, Path], None] = no_copy
         self.close_panel: Callable[[], None] = no_edit
         self.move_panel: Callable[[int], None] = no_move
         self.guide: QLabel = guide_label()
@@ -590,9 +668,11 @@ class Panel(QFrame):
         self.left_button: QPushButton = QPushButton("<")
         self.right_button: QPushButton = QPushButton(">")
         layout.addLayout(self._make_title_line())
-        self.editing_box: QCheckBox = QCheckBox("Allow Changes")
         self.edit_button: QPushButton = QPushButton(EDIT)
         self.pages_button: QPushButton = QPushButton(OPEN_PAGES)
+        self.remove_button: QPushButton = QPushButton("Remove from Tree")
+        self.copy_button: QPushButton = QPushButton("Copy to ▸")
+        self.copy_menu: QMenu = QMenu(self.copy_button)
         self.edit_row: QWidget = self._make_edit_row()
         layout.addWidget(self.edit_row)
         layout.addWidget(self.missing)
@@ -766,15 +846,11 @@ class Panel(QFrame):
         return line
 
     def _make_edit_row(self) -> QWidget:
-        """Make the row of [Allow Changes] and [Edit TOML File] (#153).
+        """Make the row of [Edit TOML File] (#153).
 
         Returns:
         * (`QWidget`): The row, hidden until an item can be edited.
         """
-        self.editing_box.setToolTip(
-            "Let this item be changed, here or with [Edit TOML File]"
-        )
-        self.editing_box.toggled.connect(self.set_editing)
         self.edit_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.edit_button.clicked.connect(self._press_edit)
         row: QWidget = QWidget()
@@ -786,15 +862,31 @@ class Panel(QFrame):
         )
         self.pages_button.clicked.connect(self._press_pages)
         self.pages_button.hide()
-        line.addWidget(self.editing_box)
+        self.remove_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.remove_button.setToolTip(
+            "Take this shop out of the tree; its files are kept (#G2)"
+        )
+        self.remove_button.clicked.connect(self._press_remove)
+        self.remove_button.hide()
+        self.copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.copy_button.setToolTip(
+            "Copy this item, with what it needs, into another shop (#G3)"
+        )
+        self.copy_menu.setToolTipsVisible(True)
+        self.copy_menu.aboutToShow.connect(self._fill_copy_menu)
+        self.copy_button.setMenu(self.copy_menu)
+        self.copy_button.hide()
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
+        line.addWidget(self.remove_button)
+        line.addWidget(self.copy_button)
         line.addStretch(1)
         row.hide()
         return row
 
     def _show_edit_row(self) -> None:
-        """Show [Allow Changes] and [Edit TOML File] if they fit (#153).
+        """Show [Edit TOML File] if it fits (#153); fields may be changed
+        unless the shop is read only (#a27).
 
         Only for an item with a file to edit, never with a machine,
         the `machines/` summary or the guide.
@@ -809,20 +901,47 @@ class Panel(QFrame):
         )
         # A shop in the package is never changed (#683, #717).
         locked: bool = self.node is not None and is_read_only(self.node.path)
-        if locked and self.editing:
-            self.set_editing(False)
+        if self.editing == locked:
+            self.set_editing(not locked)
             return
-        self.editing_box.setEnabled(not locked)
-        self.editing_box.setToolTip(
+        self.edit_button.setEnabled(not locked)
+        self.edit_button.setToolTip(
             "The example shop is read only: [Copy Shop] makes one of your own"
             if locked
-            else "Let this item be changed, here or with [Edit TOML File]"
+            else "Change this item's file in your own editor"
         )
-        self.editing_box.blockSignals(True)
-        self.editing_box.setChecked(self.editing)
-        self.editing_box.blockSignals(False)
-        self.edit_button.setEnabled(self.editing)
         self.pages_button.setVisible(self.item.get("kind") == "catalog")
+        self.copy_button.setVisible(
+            self.node is not None
+            and self.node.kind == FILE
+            and is_copyable(self.node.path)
+        )
+        self.remove_button.setVisible(
+            self.node is not None
+            and self.node.kind == SHOP
+            and self.node.path.parent.resolve() != EXAMPLE_SHOP.resolve()
+        )
+
+    def _fill_copy_menu(self) -> None:
+        """List the other shops under [Copy to ▸]: one that may not take
+        the item greyed, why in its tooltip (#a11)."""
+        self.copy_menu.clear()
+        if self.node is None:
+            return
+        path: Path = self.node.path
+        place: Path
+        problem: str
+        for place, problem in self.copy_targets(path):
+            action: QAction = self.copy_menu.addAction(place.name)
+            action.setEnabled(not problem)
+            action.setToolTip(problem or f"Copy into {place}")
+            action.triggered.connect(
+                functools.partial(self.copy_to, path, place)
+            )
+
+    def _press_remove(self) -> None:
+        """Take the shop shown out of the tree ([Remove from Tree])."""
+        self.remove_shop()
 
     def _press_close(self) -> None:
         """Close the panel ([Close Panel], #156)."""
@@ -976,6 +1095,7 @@ class Panel(QFrame):
         # A kind's outline opens on [Drawing], [Edit] greyed in a read
         # only shop (#755, #756); a tool's has a link to it (#757).
         editor: OutlineEditor = editors.OutlineEditor(drawing, path=path)
+        editor.shop_history = self.history
         editor.set_read_only(is_read_only(path))
         editor.show_tab(editors.ViewTab.DRAWING)
         if self.node is not None and self.node.kind != OUTLINE:
@@ -1056,24 +1176,28 @@ class Panel(QFrame):
                 return problem
             changed: dict[str, object] = dict(self.item)
             changed[letter] = text.strip()
-            self.written = write_item(self.node.path, changed)
-            self.item = changed
-            self.show_missing()
+            path: Path = self.node.path
+            title: str = self.title.text()
+            with self.history.action(f"changed {letter} of {title}") as action:
+                action.touch(path, path.with_suffix(".svg"))
+                self.written = write_item(path, changed)
+                self.item = changed
+                self.show_missing()
 
-            # Its diagram beside it, drawn for it (#737b).
-            values[letter] = text.strip()
-            if self.outline_path is not None:
-                editors: ModuleType = importlib.import_module(
-                    f"{__package__}.outline_editor"
-                )
-                self.node.path.with_suffix(".svg").write_text(
-                    editors.tool_svg(
-                        self.outline_path,
-                        values,
-                        str(self.item.get("material", "")),
-                    ),
-                    encoding="utf-8",
-                )
+                # Its diagram beside it, drawn for it (#737b).
+                values[letter] = text.strip()
+                if self.outline_path is not None:
+                    editors: ModuleType = importlib.import_module(
+                        f"{__package__}.outline_editor"
+                    )
+                    path.with_suffix(".svg").write_text(
+                        editors.tool_svg(
+                            self.outline_path,
+                            values,
+                            str(self.item.get("material", "")),
+                        ),
+                        encoding="utf-8",
+                    )
             return ""
 
         values: dict[str, str] = {
@@ -1255,24 +1379,22 @@ class Panel(QFrame):
         """
         self.setStyleSheet(CURRENT_STYLE if current else OTHER_STYLE)
 
-    def show_node(
-        self, node: Node, units: str = "in", *, created: bool = False
-    ) -> None:
+    def show_node(self, node: Node, units: str = "in") -> None:
         """Show an item.
 
         Arguments:
         * `node` (`Node`): The item.
         * `units` (`str`): The shop's units, `"in"` or `"mm"`.
-        * `created` (`bool`): True if it was just made: a new item then
-          opens with editing enabled (#140).
         """
         # The file holds what this panel just wrote: keep the rows,
-        # and the cursor in them.  Another item starts read only,
-        # unless it was just made.
+        # and the cursor in them.  Another item may be changed at once
+        # unless its shop is read only (no [Allow Changes], #a27).
         same: bool = self.node is not None and self.node.path == node.path
         previous: dict[str, object] = self.item if same else {}
         if not same:
-            self.editing = created
+            # A visit ends: an outline's saves stop merging (#a29).
+            self.history.seal()
+            self.editing = not is_read_only(node.path)
             self.show_follow_ups([])
             self.drop_pages()
         self.node = node
@@ -1578,8 +1700,11 @@ class Panel(QFrame):
                 triple.setText(str(changed["vendor_triple"]))
                 self.row("vendor_triple").text = triple.text()
 
-        # Written; then what is still missing.
-        self.written = write_item(self.node.path, changed)
+        # Written, for [Undo] (#G1); then what is still missing.
+        title: str = self.title.text()
+        with self.history.action(f"changed {key} of {title}") as action:
+            action.touch(self.node.path)
+            self.written = write_item(self.node.path, changed)
         old: dict[str, object] = self.item
         self.item = changed
         self.show_missing()
@@ -1725,6 +1850,15 @@ class TreeView(QTreeWidget):
         self.version: int = -1
         self.active: set[str] = set()
         self.machine_names: dict[str, str] = {}
+
+        # A tool or tooling item dragged onto another shop is copied
+        # there (#G3); the tree itself never moves.
+        self.drop_problem: Callable[[Path, Path], str] = no_drop_problem
+        self.drop: Callable[[Path, Path], None] = no_copy
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDragDropMode(QTreeWidget.DragDropMode.DragDrop)
+        self.setDefaultDropAction(Qt.DropAction.CopyAction)
 
     def mark_active(self, names: set[str]) -> None:
         """Draw the active machines' items as [Stop All] is drawn
@@ -1914,6 +2048,99 @@ class TreeView(QTreeWidget):
             for index in range(self.topLevelItemCount())
         ]
 
+    def mimeTypes(self) -> list[str]:
+        """Return what a drag carries: an item's path (Qt's override).
+
+        Returns:
+        * (`list[str]`): `ITEM_MIME` alone.
+        """
+        return [ITEM_MIME]
+
+    def mimeData(self, items: Sequence[QTreeWidgetItem]) -> QMimeData:
+        """Return a drag's data: the dragged item's path, when it may be
+        copied (Qt's override).
+
+        Arguments:
+        * `items` (`Sequence[QTreeWidgetItem]`): The items dragged.
+
+        Returns:
+        * (`QMimeData`): Its path under `ITEM_MIME`, else nothing.
+        """
+        data: QMimeData = QMimeData()
+        nodes: list[Node] = [
+            node
+            for node in (self.node_of(item) for item in items)
+            if node is not None and is_copyable(node.path)
+        ]
+        if nodes:
+            data.setData(ITEM_MIME, str(nodes[0].path).encode())
+        return data
+
+    def drop_place(self, event: QDropEvent) -> tuple[Path, Path] | None:
+        """Return a drag's item and the shop under the mouse.
+
+        Arguments:
+        * `event` (`QDropEvent`): The drag moving or dropped.
+
+        Returns:
+        * (`tuple[Path, Path] | None`): The item's path and the To
+          shop's directory, `None` when either is missing.
+        """
+        raw: bytes = bytes(event.mimeData().data(ITEM_MIME).data())
+        item: QTreeWidgetItem | None = self.itemAt(event.position().toPoint())
+        node: Node | None = None if item is None else self.node_of(item)
+        if not raw or node is None:
+            return None
+        return Path(raw.decode()), shop_of(node.path)
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        """Take a drag of an item (Qt's override).
+
+        Arguments:
+        * `event` (`QDragEnterEvent`): The drag.
+        """
+        if event.mimeData().hasFormat(ITEM_MIME):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        """Show whether the shop under the mouse takes the item, why
+        not in a tooltip (#a11; Qt's override).
+
+        Arguments:
+        * `event` (`QDragMoveEvent`): The drag.
+        """
+        found: tuple[Path, Path] | None = self.drop_place(event)
+        if found is None:
+            event.ignore()
+            return
+        problem: str = self.drop_problem(*found)
+        QToolTip.showText(
+            self.viewport().mapToGlobal(event.position().toPoint()),
+            problem or f"Copy into {found[1].name}",
+            self,
+        )
+        if problem:
+            event.ignore()
+        else:
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        """Copy the item into the shop it is dropped on (Qt's override:
+        the tree's items never move).
+
+        Arguments:
+        * `event` (`QDropEvent`): The drop.
+        """
+        found: tuple[Path, Path] | None = self.drop_place(event)
+        QToolTip.hideText()
+        if found is None or self.drop_problem(*found):
+            event.ignore()
+            return
+        event.acceptProposedAction()
+        self.drop(*found)
+
     def node_of(self, item: QTreeWidgetItem) -> Node | None:
         """Return an item's node.
 
@@ -2079,9 +2306,15 @@ class TreeWatcher(QFileSystemWatcher):
         watched: list[str] = self.files() + self.directories()
         if watched:
             self.removePaths(watched)
-        paths: list[str] = node_paths(self.model.shop_root) + node_paths(
-            self.model.design_root
-        )
+        paths: list[str] = [
+            path
+            for root in (
+                self.model.shop_root,
+                *self.model.other_roots,
+                self.model.design_root,
+            )
+            for path in node_paths(root)
+        ]
         shop: Path | None = self.model.shop
         if shop is not None:
             paths.append(str(shop.parent))

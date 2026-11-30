@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from ..packages import require
 from ..settings import SettingsError, read_settings
-from ..shops import CATALOG_PAGES
+from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -52,6 +52,7 @@ from .app import (
     copy_problem,
     ignores_needed,
     pdf_pages,
+    shop_name,
 )
 from .editor import HINT, editor_command
 from .fields import shop_units
@@ -65,6 +66,7 @@ from .machines import (
 )
 from .theme import colors
 from .tree import SHOP, Node, edit_path
+from .undo_bar import UndoBar
 from .views import (
     Panel,
     TreeView,
@@ -158,7 +160,7 @@ WAITING: list[Callable[[str], MachineControl | None]] = []
 CATALOG_WINDOWS: dict[str, "Pages"] = {}
 
 # The button that makes an empty shop (`T.d~8` #S11c).
-NEW_SHOP: str = "New Shop"
+ADD_SHOP: str = "Add Shop"
 
 # The button that shows the ghosts (`T.d~8` #S11b).
 SHOW_GHOSTS: str = "Show Ghosts"
@@ -552,6 +554,10 @@ class Window(QWidget):
       (#135).
     * `splitter` (`QSplitter`): The tree, then the panels.
     * `tree` (`TreeView`): The shop's and the design's files.
+    * `tree_pane` (`QWidget`): The tree under `undo_bar`, hidden by
+      [Tree].
+    * `undo_bar` (`UndoBar`): [Undo] [Redo] and what [Undo] would
+      undo (#G1).
     * `current` (`int`): The current panel's index (#122).
     * `wanted` (`list[int]`): The splitter's sizes `fit_width()`
       wants once the window has its new width, or empty.
@@ -579,6 +585,7 @@ class Window(QWidget):
         top: QHBoxLayout = QHBoxLayout()
         self.add_button(top, "Stop All", self.stop_all)
         self.add_button(top, "Tree", self.toggle_tree)
+        self.add_button(top, ADD_SHOP, self.add_shop)
         self.add_ghosts_button(top)
         self.message_label: QLabel = QLabel()
         self.message_label.setSizePolicy(
@@ -599,7 +606,6 @@ class Window(QWidget):
         self.copy_shop_row: QWidget = self.action_row(
             rows, QLabel("This shop:"), "Copy Shop", self.copy_shop
         )
-        self.add_new_shop_button()
         self.new_machine_row: QWidget = self.action_row(
             rows, QLabel("machines/:"), "New Machine", self.new_machine
         )
@@ -610,11 +616,9 @@ class Window(QWidget):
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
         self.tree: TreeView = TreeView()
-        self.tree.itemClicked.connect(self.select_item)
-        self.tree.itemChanged.connect(self.check_item)
-        self.tree.itemExpanded.connect(self.tree_opened)
-        self.tree.itemCollapsed.connect(self.tree_opened)
-        self.splitter.addWidget(self.tree)
+        self.undo_bar: UndoBar = UndoBar(model.history, model.reload_tree)
+        self.tree_pane: QWidget = self.make_tree_pane()
+        self.splitter.addWidget(self.tree_pane)
         self.panels: list[Panel] = []
         self.closing: list[Panel] = []
         self.machines: list[MachineControl] = []
@@ -721,6 +725,7 @@ class Window(QWidget):
             f"color: {problem}" if latest.problem else ""
         )
         self.show_stop_all()
+        self.undo_bar.show_history()
         self.copy_shop_row.setVisible(model.shop is not None)
         self.buttons[SHOW_GHOSTS].setVisible(model.library_root is not None)
 
@@ -731,6 +736,7 @@ class Window(QWidget):
                 root
                 for root in (
                     model.shop_root,
+                    *model.other_roots,
                     model.library_root,
                     model.design_root,
                 )
@@ -747,11 +753,7 @@ class Window(QWidget):
                         str(panel.node.path)
                     )
                     if node is not None:
-                        panel.show_node(
-                            node,
-                            shop_units(model.shop),
-                            created=str(node.path) in model.created,
-                        )
+                        panel.show_node(node, shop_units(model.shop))
         self.show_actions()
 
     def add_ghosts_button(self, line: QHBoxLayout) -> None:
@@ -817,13 +819,33 @@ class Window(QWidget):
                 item.setCheckState(0, Qt.CheckState.Checked)
                 self.tree.blockSignals(False)
 
+    def make_tree_pane(self) -> QWidget:
+        """Return the tree's pane: [Undo] [Redo] always above the tree
+        (#G1, #990), the tree's signals connected.
+
+        Returns:
+        * (`QWidget`): The pane, for the splitter's left.
+        """
+        self.tree.itemClicked.connect(self.select_item)
+        self.tree.itemChanged.connect(self.check_item)
+        self.tree.itemExpanded.connect(self.tree_opened)
+        self.tree.itemCollapsed.connect(self.tree_opened)
+        self.tree.drop_problem = self.model.drop_problem
+        self.tree.drop = self.copy_item
+        pane: QWidget = QWidget()
+        layout: QVBoxLayout = QVBoxLayout(pane)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.undo_bar)
+        layout.addWidget(self.tree, 1)
+        return pane
+
     def toggle_tree(self) -> None:
         """Show the tree if it is hidden, or hide it ([Tree])."""
         # Hide it; or show it, fitted to its labels.
-        if not self.tree.isHidden():
-            self.tree.hide()
+        if not self.tree_pane.isHidden():
+            self.tree_pane.hide()
             return
-        self.tree.show()
+        self.tree_pane.show()
         self.fit_tree()
 
     def tree_opened(self, _item: QTreeWidgetItem) -> None:
@@ -869,17 +891,48 @@ class Window(QWidget):
         Arguments:
         * `panel` (`Panel`): The panel, new or from another row.
         """
+        panel.history = self.model.history
         panel.controls = machine_controls
         panel.open_machine = self.open_machine
         panel.open_path = self.open_path
         panel.say = functools.partial(self.model.say, problem=True)
         panel.edit_file = functools.partial(self.edit, panel)
         panel.open_pages = functools.partial(self.open_pages, panel)
+        panel.remove_shop = functools.partial(self.remove_shop, panel)
+        panel.copy_targets = self.model.copy_targets
+        panel.copy_to = self.copy_item
         panel.close_panel = functools.partial(self.close_panel, panel)
         panel.move_panel = functools.partial(self.move_panel, panel)
         panel.clicked.connect(functools.partial(self.make_current, panel))
         self.panels.append(panel)
         self.splitter.addWidget(panel)
+
+    def copy_item(self, path: Path, place: Path) -> None:
+        """Copy an item into a shop ([Copy to ▸] or a drop, #G3); a
+        refusal or failure is said on the top line.
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        * `place` (`Path`): The To shop's directory.
+        """
+        try:
+            self.model.copy_item(path, place)
+        except (ValueError, OSError) as error:
+            self.model.say(str(error), problem=True)
+
+    def remove_shop(self, panel: Panel) -> None:
+        """Take the shop a panel shows out of the tree ([Remove from
+        Tree], #G2); a problem with the settings is said.
+
+        Arguments:
+        * `panel` (`Panel`): The panel showing the shop's root.
+        """
+        if panel.node is None:
+            return
+        try:
+            self.model.remove_shop(panel.node.path.parent)
+        except (OSError, SettingsError) as error:
+            self.model.say(str(error), problem=True)
 
     def new_window(self) -> None:
         """Open another window ([New Window], #200).
@@ -1077,11 +1130,7 @@ class Window(QWidget):
             if name:
                 self.open_machine(name)
             else:
-                self.free_panel().show_node(
-                    node,
-                    shop_units(self.model.shop),
-                    created=str(node.path) in self.model.created,
-                )
+                self.free_panel().show_node(node, shop_units(self.model.shop))
         self.show_actions()
 
     def show_root(self) -> None:
@@ -1458,7 +1507,7 @@ class Window(QWidget):
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])
         tree: bool = row.get("tree") is not False
-        self.tree.setVisible(tree)
+        self.tree_pane.setVisible(tree)
         tree_width: object = row.get("tree_width")
         width: object = row.get("width")
         height: object = row.get("height")
@@ -1545,7 +1594,7 @@ class Window(QWidget):
         return {
             "width": self.width(),
             "height": self.height(),
-            "tree": not self.tree.isHidden(),
+            "tree": not self.tree_pane.isHidden(),
             "tree_width": sizes[0],
             "opened": self.tree.opened(),
             "panels": panels,
@@ -1568,36 +1617,45 @@ class Window(QWidget):
             else ""
         )
 
-    def add_new_shop_button(self) -> None:
-        """Put [New Shop] beside [Copy Shop] (`T.d~8` #S11c)."""
-        line: QLayout | None = self.copy_shop_row.layout()
-        if isinstance(line, QHBoxLayout):
-            # Before the row's closing stretch.
-            self.add_button(
-                line, NEW_SHOP, self.new_shop, index=line.count() - 1
-            )
-            self.buttons[NEW_SHOP].setToolTip(
-                "Make an empty shop of your own, filled from the library"
-            )
-
-    def new_shop(self) -> None:
-        """Ask where the new shop goes, and make it ([New Shop])."""
-        dialog: NewShopDialog = NewShopDialog(self, self.model)
+    def add_shop(self) -> None:
+        """Ask which shop to add to the tree, there or new ([Add Shop],
+        #G2)."""
+        dialog: AddShopDialog = AddShopDialog(self, self.model)
         prompt.float_in(self.panels[self.current], dialog)
+
+    def selected_shop(self) -> Path | None:
+        """Return the shop of the current panel's item (#G2).
+
+        Returns:
+        * (`Path | None`): Its `shop.toml`; `None` (the one shown
+          first) when the panel shows nothing.
+        """
+        node: Node | None = (
+            self.panels[self.current].node if self.panels else None
+        )
+        if node is None:
+            return None
+        return shop_of(node.path) / SHOP_FILE
 
     def copy_shop(self) -> None:
         """Ask where the copy goes, and copy the shop ([Copy Shop])."""
-        dialog: CopyShopDialog = CopyShopDialog(self, self.model)
+        dialog: CopyShopDialog = CopyShopDialog(
+            self, self.model, shop=self.selected_shop()
+        )
         prompt.float_in(self.panels[self.current], dialog)
 
     def new_machine(self) -> None:
         """Ask about the new machine, and make it ([New Machine], #141)."""
-        dialog: NewMachineDialog = NewMachineDialog(self, self.model)
+        dialog: NewMachineDialog = NewMachineDialog(
+            self, self.model, shop=self.selected_shop()
+        )
         prompt.float_in(self.panels[self.current], dialog)
 
     def new_catalog(self) -> None:
         """Ask about the new catalog, and make it ([New Catalog])."""
-        dialog: NewCatalogDialog = NewCatalogDialog(self, self.model)
+        dialog: NewCatalogDialog = NewCatalogDialog(
+            self, self.model, shop=self.selected_shop()
+        )
         prompt.float_in(self.panels[self.current], dialog)
 
     def offer_ignores(self) -> None:
@@ -1630,9 +1688,7 @@ class Window(QWidget):
         self.redraw()
         node: Node | None = self.tree.nodes.get(str(path))
         if node is not None:
-            self.free_panel().show_node(
-                node, shop_units(self.model.shop), created=True
-            )
+            self.free_panel().show_node(node, shop_units(self.model.shop))
             self.show_actions()
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -1687,7 +1743,7 @@ class Window(QWidget):
             for machine in panel.machines
             if machine.busy()
         }
-        if names and self.tree.isHidden():
+        if names and self.tree_pane.isHidden():
             self.toggle_tree()
         self.buttons["Tree"].setEnabled(not names)
         self.tree.mark_active(names)
@@ -1745,7 +1801,8 @@ def close_all() -> None:
 
 
 # Class `CopyShopDialog`:
-class CopyShopDialog(QDialog):
+# A form: its widgets, its model and its shop.
+class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """Where [Copy Shop] puts a copy of the shop shown (#709, #710).
 
     The copy's name, and the directory that holds it: one of the
@@ -1755,6 +1812,7 @@ class CopyShopDialog(QDialog):
 
     Attributes:
     * `model` (`App`): What every window shows.
+    * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
     * `intro` (`QLabel`): What the dialog does, at its top.
     * `name` (`QLineEdit`): The copy's name, also its directory's.
     * `directory` (`QComboBox`): The directory that holds it.
@@ -1763,19 +1821,25 @@ class CopyShopDialog(QDialog):
     * `buttons` (`QDialogButtonBox`): [Cancel].
     """
 
-    def __init__(self, parent: QWidget, model: App) -> None:
+    def __init__(
+        self, parent: QWidget, model: App, *, shop: Path | None = None
+    ) -> None:
         """Make the dialog; `open()` shows it.
 
         Arguments:
         * `parent` (`QWidget`): The window it belongs to.
         * `model` (`App`): What every window shows.
+        * `shop` (`Path | None`): The shop's `shop.toml` it acts on,
+          `None` for the one shown first (#G2).
         """
         super().__init__(parent)
         self.model: App = model
+        self.shop: Path | None = model.shop if shop is None else shop
         self.setWindowTitle("Copy Shop")
         form: QFormLayout = QFormLayout(self)
         self.intro: QLabel = QLabel(
-            f'Copy "{model.shop_title}" as a shop of your own.'
+            f'Copy "{shop_name(self.shop) if self.shop else ""}" as a shop '
+            "of your own."
         )
         form.addRow(self.intro)
 
@@ -1824,7 +1888,9 @@ class CopyShopDialog(QDialog):
         """Copy the shop ([Copy]); on a problem, say so and stay."""
         try:
             self.model.copy_shop(
-                Path(self.directory.currentText().strip()), self.name.text()
+                Path(self.directory.currentText().strip()),
+                self.name.text(),
+                shop=self.shop,
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
@@ -1832,13 +1898,15 @@ class CopyShopDialog(QDialog):
         self.accept()
 
 
-# Class `NewShopDialog`:
-class NewShopDialog(CopyShopDialog):
-    """Where [New Shop] makes an empty shop, and its units (`T.d~8`
-    #S11c): the place is chosen and checked as [Copy Shop]'s is.
+# Class `AddShopDialog`:
+class AddShopDialog(CopyShopDialog):
+    """Which shop [Add Shop] adds to the tree (#G2): a place that
+    holds a shop adds it; a new one makes an empty shop there, in the
+    units chosen (`T.d~8` #S11c).  The form follows what is at the
+    place: [Add] or [Make], the units greyed for a shop that is there.
 
     Attributes:
-    * `units` (`QComboBox`): The shop's units, `in` or `mm`.
+    * `units` (`QComboBox`): A new shop's units, `in` or `mm`.
     """
 
     def __init__(self, parent: QWidget, model: App) -> None:
@@ -1850,36 +1918,72 @@ class NewShopDialog(CopyShopDialog):
         """
         # [Copy Shop]'s dialog, saying what this one does, with the
         # units under the name.
-        super().__init__(parent, model)
-        self.setWindowTitle("New Shop")
-        self.intro.setText(
-            "Make an empty shop of your own, then check the library's "
-            "ghosts it has."
-        )
-        self.copy_button.setText("Make")
-        self.name.setPlaceholderText("e.g. garage")
         self.units: QComboBox = QComboBox()
         self.units.addItems(list(UNITS))
+        super().__init__(parent, model)
+        self.setWindowTitle(ADD_SHOP)
+        self.intro.setText(
+            "Add a shop to the tree: name one that is there, or a new "
+            "name for an empty shop."
+        )
+        self.name.setPlaceholderText("e.g. garage")
         form: QLayout | None = self.layout()
         if isinstance(form, QFormLayout):
             form.insertRow(2, "Units:", self.units)
+        self.check()
+
+    def place(self) -> Path:
+        """Return the shop's directory, as typed.
+
+        Returns:
+        * (`Path`): The directory under "In:" named "Name:".
+        """
+        return (
+            Path(self.directory.currentText().strip()).expanduser()
+            / self.name.text().strip()
+        )
+
+    def is_there(self) -> bool:
+        """Return whether a shop is already at the place.
+
+        Returns:
+        * (`bool`): True when it has a `shop.toml`.
+        """
+        return (
+            bool(self.name.text().strip())
+            and (self.place() / SHOP_FILE).is_file()
+        )
 
     def check(self) -> None:
-        """Say what is wrong with the place, in a new shop's words."""
+        """[Add] for a shop that is there; else [Make], with what is
+        wrong with the place."""
+        there: bool = self.is_there()
+        self.copy_button.setText("Add" if there else "Make")
+        self.units.setEnabled(not there)
+        self.units.setToolTip(
+            "A shop that is there keeps its own units" if there else ""
+        )
+        if there:
+            self.problem.setText("")
+            self.copy_button.setEnabled(True)
+            return
         super().check()
         self.problem.setText(
             self.problem.text().replace("the copy", "the shop")
         )
 
     def copy_shop(self) -> None:
-        """Make the shop ([Make]); on a problem, say so and stay."""
+        """Add or make the shop; on a problem, say so and stay."""
         try:
-            self.model.new_shop(
-                Path(self.directory.currentText().strip()),
-                self.name.text(),
-                self.units.currentText(),
-            )
-        except (ValueError, OSError) as error:
+            if self.is_there():
+                self.model.add_shop(self.place())
+            else:
+                self.model.new_shop(
+                    Path(self.directory.currentText().strip()),
+                    self.name.text(),
+                    self.units.currentText(),
+                )
+        except (ValueError, OSError, SettingsError) as error:
             self.model.say(str(error), problem=True)
             return
         self.accept()
@@ -1908,7 +2012,8 @@ def shop_directories(model: App) -> list[str]:
 
 
 # Class `NewCatalogDialog`:
-class NewCatalogDialog(QDialog):
+# A form: its widgets, its model and its shop.
+class NewCatalogDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """The questions for a new catalog (`T.c~6.3` #61).
 
     Its vendor, its edition, its PDF, and whether the PDF is copied
@@ -1917,6 +2022,7 @@ class NewCatalogDialog(QDialog):
 
     Attributes:
     * `model` (`App`): What every window shows.
+    * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
     * `vendor` (`QLineEdit`): Who publishes it.
     * `edition` (`QLineEdit`): Which edition.
     * `pdf` (`QLineEdit`): The PDF's file.
@@ -1925,15 +2031,20 @@ class NewCatalogDialog(QDialog):
     * `buttons` (`QDialogButtonBox`): [Cancel].
     """
 
-    def __init__(self, parent: "Window", model: App) -> None:
+    def __init__(
+        self, parent: "Window", model: App, *, shop: Path | None = None
+    ) -> None:
         """Make the dialog; `open()` shows it.
 
         Arguments:
         * `parent` (`Window`): The window it belongs to.
         * `model` (`App`): What every window shows.
+        * `shop` (`Path | None`): The shop's `shop.toml` it acts on,
+          `None` for the one shown first (#G2).
         """
         super().__init__(parent)
         self.model: App = model
+        self.shop: Path | None = model.shop if shop is None else shop
         self.setWindowTitle("New Catalog")
         form: QFormLayout = QFormLayout(self)
 
@@ -2022,6 +2133,7 @@ class NewCatalogDialog(QDialog):
                 pdf,
                 link=bool(self.how.currentData()),
                 pages=pdf_pages(pdf),
+                shop=self.shop,
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
@@ -2042,6 +2154,7 @@ class NewMachineDialog(QDialog):
 
     Attributes:
     * `model` (`App`): What every window shows.
+    * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
     * `name` (`QLineEdit`): The machine's name.
     * `kind` (`QComboBox`): Its kind (`NEW_MACHINE_KINDS`).
     * `template` (`QComboBox`): The controller template.
@@ -2049,15 +2162,20 @@ class NewMachineDialog(QDialog):
     * `buttons` (`QDialogButtonBox`): [Cancel].
     """
 
-    def __init__(self, parent: "Window", model: App) -> None:
+    def __init__(
+        self, parent: "Window", model: App, *, shop: Path | None = None
+    ) -> None:
         """Make the dialog; `open()` shows it.
 
         Arguments:
         * `parent` (`Window`): The window it belongs to.
         * `model` (`App`): What every window shows.
+        * `shop` (`Path | None`): The shop's `shop.toml` it acts on,
+          `None` for the one shown first (#G2).
         """
         super().__init__(parent)
         self.model: App = model
+        self.shop: Path | None = model.shop if shop is None else shop
         self.setWindowTitle("New Machine")
         form: QFormLayout = QFormLayout(self)
 
@@ -2080,9 +2198,9 @@ class NewMachineDialog(QDialog):
             self.kind.addItem(kind, kind)
         form.addRow("Kind:", self.kind)
         self.template: QComboBox = QComboBox()
-        if model.shop is not None:
+        if self.shop is not None:
             name: str
-            for name in controller_templates(model.shop):
+            for name in controller_templates(self.shop):
                 self.template.addItem(name, name)
         form.addRow("Controller template:", self.template)
 
@@ -2109,6 +2227,7 @@ class NewMachineDialog(QDialog):
                 self.name.text(),
                 str(self.kind.currentData()),
                 str(self.template.currentData()),
+                shop=self.shop,
             )
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)

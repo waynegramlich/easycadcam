@@ -719,6 +719,11 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         # files, shown in the catalog's panel (`T.c~6.3` #59).
         if path.name == CATALOG_PAGES and (directory / CATALOG).is_file():
             continue
+
+        # A file named with a leading `_` is scraftcam's own (`T.d~8`
+        # #a10: `_copies.toml`), never shown.
+        if path.name.startswith("_"):
+            continue
         if path.is_dir() and (path / CONTENTS).is_file():
             children.append(book_node(path / CONTENTS))
         elif path.is_dir():

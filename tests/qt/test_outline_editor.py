@@ -851,6 +851,16 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             )
             self.assertEqual(again.saved, path.read_text(encoding="utf-8"))
             self.assertEqual(outline_editor.file_text(None), "")
+
+            # All of this visit's saves are one History entry (#a29),
+            # undone at once: the new file is gone.
+            self.assertEqual(len(editor.shop_history.done), 1)
+            self.assertEqual(
+                editor.shop_history.undo_text(), "Undo: edited outline drill"
+            )
+            editor.shop_history.undo()
+            self.assertFalse(path.exists())
+            self.assertFalse(picture.exists())
             editor.close()
             again.close()
 

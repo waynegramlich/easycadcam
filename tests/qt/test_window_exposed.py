@@ -14,6 +14,7 @@ from scraftcam.exposed import client, exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.history import Source
 from scraftcam.settings import (
     Settings,
     read_settings,
@@ -63,6 +64,13 @@ class ExposedTest(unittest.TestCase):
         self.top.show()
         self.addCleanup(window.WINDOWS.clear)
 
+    def test_mcp_marks_history(self) -> None:
+        """Inside an exposed call the GUI's changes are MCP's (#a28)."""
+        self.assertEqual(self.model.history.source, Source.GUI)
+        with exposed.AROUND[-1]():
+            self.assertEqual(self.model.history.source, Source.MCP)
+        self.assertEqual(self.model.history.source, Source.GUI)
+
     def test_registered(self) -> None:
         """Every function is found by its short name."""
         name: str
@@ -84,11 +92,11 @@ class ExposedTest(unittest.TestCase):
                     "buttons": [
                         "Stop All",
                         "Tree",
+                        "Add Shop",
                         "+ Panel",
                         "New Window",
                         "Exit",
                         "Copy Shop",
-                        "New Shop",
                     ],
                     "tree": True,
                     "panels": 1,
@@ -98,7 +106,7 @@ class ExposedTest(unittest.TestCase):
         self.assertEqual(
             exposed.call("top_button", {"label": "Tree"}), "pressed Tree"
         )
-        self.assertTrue(self.top.tree.isHidden())
+        self.assertTrue(self.top.tree_pane.isHidden())
         with self.assertRaises(ExposedError):
             exposed.call("top_button", {"label": "Stop All"})
         with self.assertRaises(ExposedError):

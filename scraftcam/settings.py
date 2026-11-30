@@ -7,7 +7,12 @@ searched in order like `PATH` (#433, #702), and the shop shown last
 ```toml
 shop_directories = ["~/shops", "~/work/shops"]
 last_shop = "~/shops/my_shop"
+shops = ["~/shops/my_shop", "~/work/shops/bench"]
 ```
+
+`shops` lists the shops shown in the tree, each its own root, in
+order (`T.g~6` #G2); the library is always shown too and is never
+listed.
 
 Each directory under a shop directory that has a `shop.toml` is a
 shop.  The example shop is always listed first and is never in the
@@ -41,14 +46,18 @@ class Settings:
       The directories that hold shops, in search order.
     * `last_shop` (`Path | None`):
       The directory of the shop shown last, or `None` for none yet.
+    * `shops` (`tuple[Path, ...]`):
+      The directories of the shops shown in the tree, in order
+      (`T.g~6` #G2).
 
     Constructor:
-    * `Settings(shop_directories=(), last_shop=None)`
+    * `Settings(shop_directories=(), last_shop=None, shops=())`
     """
 
     # Constructor arguments:
     shop_directories: tuple[Path, ...] = field(init=True, default=())
     last_shop: Path | None = field(init=True, default=None)
+    shops: tuple[Path, ...] = field(init=True, default=())
 
 
 # Function `settings_file()`:
@@ -105,8 +114,17 @@ def read_settings(path: Path) -> Settings:
     last: object = data.get("last_shop")
     if last is not None and not isinstance(last, str):
         raise SettingsError(f"{path}: last_shop must be a directory")
+
+    # `shops`: a list of strings (#G2).
+    listed: object = data.get("shops", [])
+    if not isinstance(listed, list) or not all(
+        isinstance(entry, str) for entry in listed
+    ):
+        raise SettingsError(f"{path}: shops must be a list of directories")
     return Settings(
-        directories, None if last is None else Path(last).expanduser()
+        directories,
+        None if last is None else Path(last).expanduser(),
+        tuple(Path(str(entry)).expanduser() for entry in listed),
     )
 
 
@@ -131,6 +149,14 @@ def settings_text(settings: Settings) -> str:
     ]
     if settings.last_shop is not None:
         lines.append(f"last_shop = {json.dumps(str(settings.last_shop))}")
+    lines.extend(
+        [
+            "# The shops shown in the tree, in order.",
+            "shops = ["
+            + ", ".join(json.dumps(str(path)) for path in settings.shops)
+            + "]",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 

@@ -156,3 +156,65 @@ Suspended while its children work; its own items resume after
 * Agreed: MCP changes go into the same History, marked "(MCP)"
   (#a28a); an outline editing run (opened in a panel until it shows
   something else or closes) is one History entry (#a29).  #G1 ready.
+
+## #G1 Undo and History (started 2026-11-30 09:16)
+
+* Built, checkers clean, tests pass: `scraftcam/history.py`
+  (`History`, `Action` (`touch()` before a change, a directory
+  covers files added), `Entry`, `Source`; merge by key until
+  `seal()`; `made_by()`; a failed block is recorded too);
+  `App.history` (one per App; `App` listens, windows redraw);
+  `gui/undo_bar.py` (`UndoBar`, `ShortLabel`) above the tree in
+  `Window.tree_pane` ([Tree] hides the pane).  Recorded: a panel's
+  field writes, a tool's [Outline] values (with its `.svg`), ghost
+  copies and removals, [New Machine], [New Catalog], outline saves
+  (key `outline PATH`, sealed when the panel shows another item;
+  the editor's attribute is `shop_history`, its own fine undo is
+  its view's `history`).  MCP: `exposed.AROUND` context managers,
+  `window_exposed._from_mcp()` marks "(MCP)".
+* [Allow Changes] is gone (#a27): a panel's fields may be changed
+  unless its shop is read only (`Panel.editing`, set in
+  `_show_edit_row()`); `show_node()` lost `created`.
+* Left: template [Update] follow-ups (`templates.py`); assembly files
+  (`assembly_file.py` rename/write); the tree selecting what an
+  undo changed; History kept across restarts in `~/.scraftcam/`
+  (#991, never by tests or `--headless`).  [Copy Shop] and [New
+  Shop] wait for #G2.  A catalog's linked PDF comes back as a
+  copy on redo (a known limit).
+
+## #G2 Every Shop a Root (started 2026-11-30 09:48)
+
+* Built, checkers clean, tests pass: `Settings.shops` (the shops
+  shown, in order; `dataclasses.replace` keeps it when the other
+  settings change); `App.other_roots`, `listed_shops()`,
+  `add_shop()`, `remove_shop()` (both recorded, settings file
+  touched); `open_shop()` lists the shop; `reload_tree()` falls back
+  to the next listed shop, else the library, when the shop shown is
+  gone (an undone [New Shop]); `new_shop()` recorded.  Windows and
+  the watcher show and watch every root.  [Add Shop] on the top
+  line (after [Tree]): `AddShopDialog`, [Add] for a place holding a
+  shop (units greyed), else [Make]; [New Shop] is gone.  [Remove
+  from Tree] in a shop root's panel (never the library).  Rename is
+  the root panel's `name` field (already there).
+* [Copy Shop], [New Machine], [New Catalog] act on the shop of the
+  current panel's item (`Window.selected_shop()`; the dialogs' and
+  `App` methods' `shop=` keyword, `None` the first shop).
+* Not done: `sources.toml` (no user until #G8: deferred there).
+
+## #G3 Copying Between Shops (2026-11-30 09:58-10:03)
+
+* Built, checkers clean, tests pass: `scraftcam/copying.py`
+  (`copy_item()` with `ghosts.needs()`, never over a file there;
+  `drop_problem()`: same shop, read only, "Already here, the same."
+  or "... edited: [Update] in its panel ..." (#a11); `origins()`,
+  `_copies.toml` at the To shop's top: `[[copies]]` path,
+  from_shop, from_place, from_path, sha256, date).  `App`:
+  `shop_places()`, `copy_targets()`, `drop_problem()`,
+  `copy_item()` (recorded, `_copies.toml` touched).  Panel: [Copy
+  to ▸] on a `tools/` or `tooling/` `.toml` (`is_copyable()`), its
+  menu the other shops, greyed with why.  Tree: drag an item onto
+  any item of another shop (`ITEM_MIME`), the tooltip saying why a
+  drop is refused; the tree never moves items.
+* The tree skips `_` files (#a10, `shop_children()`); the shop
+  reader only reads under kind directories, so `_copies.toml` is
+  never an item.  Not yet: ghost adoption keeps no origin (#G4).

@@ -20,6 +20,7 @@ With no shop, a new one can be made from a few answers (#97, #98,
 `new_shop_text()` writes with the shop writer (`shop_writer.py`).
 """
 
+import dataclasses
 import json
 import re
 import shutil
@@ -28,8 +29,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import ghosts
-from ..settings import Settings, read_settings, write_settings
+from .. import copying, ghosts
+from ..history import History
+from ..settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
 from ..shop_writer import item_text
 from ..shops import (
     ALLOW_EDITS,
@@ -40,6 +47,7 @@ from ..shops import (
     SHOP_DIRECTORIES,
     SHOP_FILE,
     is_read_only,
+    shop_of,
 )
 from .tree import DESIGN_LIMIT, Node, ShopRole, design_tree, shop_tree
 
@@ -454,6 +462,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `shop_title` (`str`): The shop's name, or `NONE_NAME`.
     * `editor_hinted` (`bool`): True once the hint about `VISUAL` and
       `EDITOR` has been given (once a session, #124).
+    * `history` (`History`): The GUI's one History of changes, for
+      [Undo] and [Redo] (`T.g~6` #G1).
     * `keep_layout` (`bool`): True to save the windows' layout in
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
@@ -462,6 +472,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       shop lacks, as ghosts ([Show Ghosts], `T.d~8` #S11b).
     * `library_root` (`Node | None`): The library's tree, when the
       shop is not the library itself (`T.d~8` #S11a).
+    * `other_roots` (`list[Node]`): The other shops listed in the
+      settings, each its own root, in order (`T.g~6` #G2).
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
       so windows rebuild their trees only when it changes.
@@ -477,6 +489,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     # Remaining attributes (alphabetized):
     created: set[str] = field(init=False, default_factory=set)
     editor_hinted: bool = field(init=False, default=False)
+    history: History = field(init=False, default_factory=History)
     keep_layout: bool = field(init=False, default=False)
     listeners: list[Callable[[], None]] = field(
         init=False, default_factory=list
@@ -491,11 +504,15 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
     library_root: Node | None = field(init=False, default=None)
+    other_roots: list[Node] = field(init=False, default_factory=list)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
 
     def __post_init__(self) -> None:
         """Read the shop's name and the trees; say what is missing."""
+        # Every window redraws when the History changes (#G1).
+        self.history.listen(self.changed)
+
         # Absolute paths, so the tree's items are found by them.
         if self.design is not None:
             self.design = self.design.resolve()
@@ -552,15 +569,29 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.use_shop(file)
 
         # Remembered for the next start, unless it is a test's model.
+        # and shown in the tree from now on (#G2).
         if remember and self.settings is not None:
             old: Settings = read_settings(self.settings)
+            place: Path = file.parent.resolve()
             write_settings(
-                Settings(old.shop_directories, file.parent.resolve()),
+                dataclasses.replace(
+                    old,
+                    last_shop=place,
+                    shops=(
+                        old.shops
+                        if place in old.shops
+                        or place == LIBRARY.parent.resolve()
+                        else (*old.shops, place)
+                    ),
+                ),
                 self.settings,
             )
+            self.reload_tree()
         return file.resolve()
 
-    def copy_shop(self, directory: Path, name: str) -> Path:
+    def copy_shop(
+        self, directory: Path, name: str, *, shop: Path | None = None
+    ) -> Path:
         """Copy the shop shown to `directory/name`, and show the copy.
 
         [Copy Shop] (#709, #710): the copy leaves `.allow_edits` out
@@ -571,6 +602,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `directory` (`Path`): A directory that holds shops.
         * `name` (`str`): The copy's name, also its directory's.
 
+        * `shop` (`Path | None`): The shop's `shop.toml`, `None` for
+          the one shown first (#G2: the action's own shop).
+
         Returns:
         * (`Path`): The copy's `shop.toml`.
 
@@ -579,7 +613,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `SettingsError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
-        if self.shop is None:
+        shop = self.shop if shop is None else shop
+        if shop is None:
             raise ValueError("there is no shop to copy")
         problem: str = copy_problem(str(directory), name)
         if problem:
@@ -591,7 +626,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if target.is_dir():
             target.rmdir()  # Empty: `copy_problem()` said so.
         shutil.copytree(
-            self.shop.parent,
+            shop.parent,
             target,
             ignore=shutil.ignore_patterns(ALLOW_EDITS),
         )
@@ -628,6 +663,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # The shop's, its ghosts from the library (#S11b), then the
         # library's when it is another (#S11a); with no shop of the
         # user's own, the library is shown alone.
+        # The shop shown is gone (an [Undo]): the next listed, else
+        # the library (#G2).
+        if self.shop is not None and not self.shop.is_file():
+            rest: list[Path] = self.listed_shops()
+            self.shop = (rest[0] / SHOP_FILE if rest else LIBRARY).resolve()
+            self.shop_title = shop_name(self.shop)
         self.shop_root = None
         self.library_root = None
         if self.shop is not None and self.shop.resolve() == LIBRARY.resolve():
@@ -643,6 +684,13 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 self.library_root = shop_tree(
                     LIBRARY, ShopRole.LIBRARY, guide=False
                 )
+
+        # The other shops in the settings, each its own root (#G2).
+        self.other_roots = [
+            shop_tree(place / SHOP_FILE, ShopRole.HOME, guide=False)
+            for place in self.listed_shops()
+            if self.shop is None or place != self.shop.parent
+        ]
 
         # The design's, or why there is none.
         self.design_root = None
@@ -660,6 +708,170 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.tree_version += 1
         self.changed()
 
+    def listed_shops(self) -> list[Path]:
+        """Return the shops the settings list, that are still there.
+
+        Returns:
+        * (`list[Path]`): Their directories, resolved, in order; never
+          the library's.  None without a settings file (a test's).
+        """
+        if self.settings is None:
+            return []
+        try:
+            listed: tuple[Path, ...] = read_settings(self.settings).shops
+        except SettingsError as error:
+            self.messages.append(Message(str(error), True))
+            return []
+        library: Path = LIBRARY.parent.resolve()
+        return [
+            place.resolve()
+            for place in listed
+            if (place / SHOP_FILE).is_file() and place.resolve() != library
+        ]
+
+    def shop_places(self) -> list[Path]:
+        """Return the directories of every shop in the tree, the
+        library's last.
+
+        Returns:
+        * (`list[Path]`): The first shop's, the others', the library's.
+        """
+        roots: list[Node | None] = [
+            self.shop_root,
+            *self.other_roots,
+            self.library_root,
+        ]
+        return [root.path.parent for root in roots if root is not None]
+
+    def copy_targets(self, path: Path) -> list[tuple[Path, str]]:
+        """Return each other shop an item could be copied into, with
+        why it may not be ("" when it may), for [Copy to] (#G3).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+
+        Returns:
+        * (`list[tuple[Path, str]]`): Each shop's directory and its
+          problem, the item's own shop left out.
+        """
+        source: Path = shop_of(path)
+        item: Path = path.resolve().relative_to(source.resolve())
+        return [
+            (place, copying.drop_problem(item, source, place))
+            for place in self.shop_places()
+            if place.resolve() != source.resolve()
+        ]
+
+    def drop_problem(self, path: Path, target: Path) -> str:
+        """Return why an item may not be dropped into a shop ("" when
+        it may, #a11).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        * `target` (`Path`): The To shop's directory.
+
+        Returns:
+        * (`str`): The reason, for the drop's tooltip.
+        """
+        source: Path = shop_of(path).resolve()
+        return copying.drop_problem(
+            path.resolve().relative_to(source), source, target
+        )
+
+    def copy_item(self, path: Path, target: Path) -> None:
+        """Copy an item, with what it needs, into another shop (a drop,
+        or [Copy to], #G3); [Undo] takes the copy away.
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`, in its shop.
+        * `target` (`Path`): The To shop's directory.
+
+        Raises:
+        * `ValueError`: When the copy is refused (`drop_problem()`).
+        * `OSError`: When a file can not be copied.
+        """
+        source: Path = shop_of(path).resolve()
+        item: Path = path.resolve().relative_to(source)
+        title: str = copying.shop_title(target)
+        with self.history.action(
+            f"copied {path.name.split('.')[0]} into {title}"
+        ) as action:
+            action.touch(
+                *(target / file for file in copying.item_files(item, source)),
+                target / copying.COPIES,
+            )
+            copied: list[Path] = copying.copy_item(item, source, target)
+        self.reload_tree()
+        self.say(
+            f"Copied {', '.join(file.name for file in copied)} into {title}."
+        )
+
+    def add_shop(self, place: Path) -> None:
+        """Add a shop that is there to the tree ([Add Shop], #G2),
+        after the others; the first shop is shown first.
+
+        Arguments:
+        * `place` (`Path`): The shop's directory.
+
+        Raises:
+        * `ValueError`: If it has no `shop.toml`.
+        * `SettingsError`: If the settings file can not be read.
+        * `OSError`: If it can not be written.
+        """
+        file: Path = place / SHOP_FILE
+        if not file.is_file():
+            raise ValueError(f"no {SHOP_FILE} at {place}")
+        if self.settings is None or self.shop is None:
+            self.open_shop(file)
+            return
+        old: Settings = read_settings(self.settings)
+        resolved: Path = place.resolve()
+        if resolved in (*old.shops, self.shop.parent):
+            self.say(f"{place.name} is already in the tree.")
+            return
+        with self.history.action(f"added shop {place.name}") as action:
+            action.touch(self.settings)
+            write_settings(
+                dataclasses.replace(old, shops=(*old.shops, resolved)),
+                self.settings,
+            )
+        self.reload_tree()
+        self.say(f"Added {place.name} to the tree.")
+
+    def remove_shop(self, place: Path) -> None:
+        """Take a shop out of the tree, leaving its files ([Remove from
+        Tree], #G2); the History can bring it back.
+
+        Arguments:
+        * `place` (`Path`): The shop's directory.
+
+        Raises:
+        * `SettingsError`: If the settings file can not be read.
+        * `OSError`: If it can not be written.
+        """
+        if self.settings is None:
+            return
+        old: Settings = read_settings(self.settings)
+        kept: tuple[Path, ...] = tuple(
+            listed
+            for listed in old.shops
+            if listed.resolve() != place.resolve()
+        )
+        with self.history.action(
+            f"removed shop {place.name} from the tree"
+        ) as action:
+            action.touch(self.settings)
+            write_settings(dataclasses.replace(old, shops=kept), self.settings)
+
+        # The shop shown first goes: the next one listed, else the
+        # library.
+        if self.shop is not None and self.shop.parent == place.resolve():
+            rest: list[Path] = self.listed_shops()
+            self.use_shop(rest[0] / SHOP_FILE if rest else LIBRARY)
+        else:
+            self.reload_tree()
+        self.say(f"Removed {place.name} from the tree; its files are kept.")
+
     def _remember_directory(self, holder: Path) -> None:
         """Add a directory to the settings' shop directories.
 
@@ -675,14 +887,16 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         old: Settings = read_settings(self.settings)
         if holder not in old.shop_directories:
             write_settings(
-                Settings((*old.shop_directories, holder), old.last_shop),
+                dataclasses.replace(
+                    old, shop_directories=(*old.shop_directories, holder)
+                ),
                 self.settings,
             )
 
     def new_shop(self, directory: Path, name: str, units: str) -> Path:
-        """Make an empty shop at `directory/name`, and show it as the
-        home shop, its ghosts ready to check ([New Shop], `T.d~8`
-        #S11c, #964).
+        """Make an empty shop at `directory/name`, and show it first,
+        its ghosts ready to check ([Add Shop] with a new name, #G2;
+        `T.d~8` #S11c, #964); [Undo] takes it away.
 
         Arguments:
         * `directory` (`Path`): A directory that holds shops.
@@ -707,22 +921,28 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # Its directories, and a `shop.toml` naming it.
         holder: Path = directory.expanduser().resolve()
         target: Path = holder / name
-        relative: str
-        for relative, _ in SHOP_DIRECTORIES:
-            (target / relative).mkdir(parents=True, exist_ok=True)
         file: Path = target / SHOP_FILE
-        file.write_text(
-            f"name = {json.dumps(name)}\n"
-            'kind = "shop"\n'
-            'language = "English"\n'
-            'version = "0.0.1"\n'
-            f"units = {json.dumps(units)}\n",
-            encoding="utf-8",
-        )
+        with self.history.action(f"made shop {name}") as action:
+            # [Undo] takes the shop and its place in the settings away
+            # (#G2).
+            action.touch(target)
+            if self.settings is not None:
+                action.touch(self.settings)
+            relative: str
+            for relative, _ in SHOP_DIRECTORIES:
+                (target / relative).mkdir(parents=True, exist_ok=True)
+            file.write_text(
+                f"name = {json.dumps(name)}\n"
+                'kind = "shop"\n'
+                'language = "English"\n'
+                'version = "0.0.1"\n'
+                f"units = {json.dumps(units)}\n",
+                encoding="utf-8",
+            )
 
-        # Remembered, then shown.
-        self._remember_directory(holder)
-        self.open_shop(file)
+            # Remembered, then shown.
+            self._remember_directory(holder)
+            self.open_shop(file)
         self.say(f"Made {target}.  Check the library's ghosts your shop has.")
         return file
 
@@ -736,9 +956,20 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if self.shop is None:
             return
         home: Path = self.shop.parent
-        copied: list[Path] = ghosts.adopt(
-            path.relative_to(home), home, LIBRARY.parent
-        )
+        item: Path = path.relative_to(home)
+        library: Path = LIBRARY.parent
+        with self.history.action(
+            f"copied {path.name} from the library"
+        ) as action:
+            # Every file it could copy, for [Undo] (#G1).
+            for wanted in [item, *ghosts.needs(item, library)]:
+                action.touch(
+                    *(
+                        home / source.relative_to(library)
+                        for source in ghosts.companions(library / wanted)
+                    )
+                )
+            copied: list[Path] = ghosts.adopt(item, home, library)
         self.say(
             f"Copied {', '.join(item.name for item in copied)} "
             "from the library."
@@ -760,9 +991,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if self.shop is None:
             return False
         home: Path = self.shop.parent
-        problem: str = ghosts.drop(
-            path.relative_to(home), home, LIBRARY.parent
-        )
+        with self.history.action(f"removed {path.name}") as action:
+            action.touch(*ghosts.companions(path))
+            problem: str = ghosts.drop(
+                path.relative_to(home), home, LIBRARY.parent
+            )
         if problem:
             self.say(f"Kept: {problem}.", problem=True)
             return False
@@ -770,13 +1003,23 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.reload_tree()
         return True
 
-    def new_machine(self, name: str, kind: str, template: str) -> Path:
+    def new_machine(
+        self,
+        name: str,
+        kind: str,
+        template: str,
+        *,
+        shop: Path | None = None,
+    ) -> Path:
         """Make a new machine from a controller template, and show it.
 
         Arguments:
         * `name` (`str`): The machine's name.
         * `kind` (`str`): One of `NEW_MACHINE_KINDS`.
         * `template` (`str`): The controller template's name.
+
+        * `shop` (`Path | None`): The shop's `shop.toml`, `None` for
+          the one shown first (#G2: the action's own shop).
 
         Returns:
         * (`Path`): The new machine's file.
@@ -786,29 +1029,40 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
           template, an answer not allowed, or a machine there already.
         * `OSError`: If it can not be written.
         """
-        if self.shop is None:
+        shop = self.shop if shop is None else shop
+        if shop is None:
             raise ValueError("there is no shop")
-        if is_read_only(self.shop):
+        if is_read_only(shop):
             raise ValueError(READ_ONLY)
-        templates: dict[str, Path] = controller_templates(self.shop)
+        templates: dict[str, Path] = controller_templates(shop)
         if template not in templates:
             raise ValueError(f'no controller template "{template}"')
         with templates[template].open("rb") as file:
             copied: dict[str, object] = tomllib.load(file)
         text: str = new_machine_text(name, kind, copied)
-        directory: Path = self.shop.parent / MACHINES
+        directory: Path = shop.parent / MACHINES
         path: Path = directory / file_name(name)
         if path.exists():
             raise ValueError(f"{path} already exists")
-        directory.mkdir(exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        with self.history.action(f"made machine {name}") as action:
+            action.touch(path)
+            directory.mkdir(exist_ok=True)
+            path.write_text(text, encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Created {path}.")
         return path.resolve()
 
-    def new_catalog(
-        self, vendor: str, edition: str, pdf: Path, *, link: bool, pages: int
+    # Three of its six arguments are keyword-only already.
+    def new_catalog(  # pylint: disable=too-many-arguments
+        self,
+        vendor: str,
+        edition: str,
+        pdf: Path,
+        *,
+        link: bool,
+        pages: int,
+        shop: Path | None = None,
     ) -> Path:
         """Make a new catalog, its PDF copied or linked into `pages/`.
 
@@ -819,6 +1073,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `link` (`bool`): True to link to the PDF, False to copy it.
         * `pages` (`int`): How many pages it has (`pdf_pages()`).
 
+        * `shop` (`Path | None`): The shop's `shop.toml`, `None` for
+          the one shown first (#G2: the action's own shop).
+
         Returns:
         * (`Path`): The new `catalog.toml`.
 
@@ -827,15 +1084,16 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
           answer, no such PDF, or a catalog there already.
         * `OSError`: If it can not be written.
         """
-        if self.shop is None:
+        shop = self.shop if shop is None else shop
+        if shop is None:
             raise ValueError("there is no shop")
-        if is_read_only(self.shop):
+        if is_read_only(shop):
             raise ValueError(READ_ONLY)
         if not pdf.is_file():
             raise ValueError(f"{pdf} is not a file")
         text: str = new_catalog_text(vendor, edition, pdf.name, pages)
         directory: Path = (
-            self.shop.parent
+            shop.parent
             / CATALOGS
             / Path(file_name(vendor)).stem
             / Path(file_name(edition)).stem
@@ -843,13 +1101,17 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         path: Path = directory / CATALOG
         if path.exists():
             raise ValueError(f"{path} already exists")
-        (directory / CATALOG_PAGES).mkdir(parents=True, exist_ok=True)
-        placed: Path = directory / CATALOG_PAGES / pdf.name
-        if link:
-            placed.symlink_to(pdf.resolve())
-        else:
-            shutil.copyfile(pdf, placed)
-        path.write_text(text, encoding="utf-8")
+        with self.history.action(
+            f"made catalog {directory.parent.name} {directory.name}"
+        ) as action:
+            action.touch(directory)
+            (directory / CATALOG_PAGES).mkdir(parents=True, exist_ok=True)
+            placed: Path = directory / CATALOG_PAGES / pdf.name
+            if link:
+                placed.symlink_to(pdf.resolve())
+            else:
+                shutil.copyfile(pdf, placed)
+            path.write_text(text, encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Created {path}.")

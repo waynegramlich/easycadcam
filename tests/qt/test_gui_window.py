@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
+from PySide6.QtGui import QDropEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from scraftcam import run
@@ -18,7 +19,7 @@ from scraftcam.gui.machines import Due, MachineControl
 from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.gui.theme import colors
 from scraftcam.gui.views import LOCKED_ROLE, Panel, TreeWatcher
-from scraftcam.gui.window import EXIT, CopyShopDialog, NewShopDialog, Window
+from scraftcam.gui.window import EXIT, AddShopDialog, CopyShopDialog, Window
 from scraftcam.settings import Settings, settings_file, write_settings
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
@@ -74,11 +75,11 @@ class WindowTest(unittest.TestCase):
     def test_tree_and_panels(self) -> None:
         """[Tree] toggles the tree; [+ Panel] adds a panel."""
         top: Window = Window(App(None, None))
-        self.assertFalse(top.tree.isHidden())
+        self.assertFalse(top.tree_pane.isHidden())
         top.buttons["Tree"].click()
-        self.assertTrue(top.tree.isHidden())
+        self.assertTrue(top.tree_pane.isHidden())
         top.buttons["Tree"].click()
-        self.assertFalse(top.tree.isHidden())
+        self.assertFalse(top.tree_pane.isHidden())
         top.buttons["+ Panel"].click()
         self.assertEqual(len(top.panels), 2)
         self.assertEqual(top.splitter.count(), 3)
@@ -133,9 +134,9 @@ class WindowTest(unittest.TestCase):
         # Active: the tree is forced on and [Tree] greyed (#610); a
         # refused [Exit] names it (#611).
         top.buttons["Tree"].click()
-        self.assertTrue(top.tree.isHidden())
+        self.assertTrue(top.tree_pane.isHidden())
         top.show_active()
-        self.assertFalse(top.tree.isHidden())
+        self.assertFalse(top.tree_pane.isHidden())
         self.assertFalse(top.buttons["Tree"].isEnabled())
         self.assertEqual(top.tree.active, {"Mill"})
         top.buttons[EXIT].click()
@@ -214,8 +215,7 @@ class WindowTest(unittest.TestCase):
             assert item is not None
             window.select_item(item)
             self.assertFalse(window.panels[0].edit_row.isHidden())
-            self.assertFalse(window.panels[0].edit_button.isEnabled())
-            window.panels[0].editing_box.setChecked(True)
+            # No [Allow Changes] (#a27): [Edit] works at once.
             self.assertTrue(window.panels[0].edit_button.isEnabled())
             with (
                 mock.patch.dict(os.environ, {"VISUAL": "kate"}),
@@ -239,7 +239,7 @@ class WindowTest(unittest.TestCase):
                 self.assertEqual(model.latest().text, "later")
 
     def test_read_only_shop(self) -> None:
-        """A read only shop: [Allow Changes] greyed, nothing new (#683)."""
+        """A read only shop: nothing may be changed, nothing new (#683)."""
         model: App = App(EXAMPLE_SHOP_FILE, None)
         window: Window = Window(model)
         drill: Path = (
@@ -256,18 +256,18 @@ class WindowTest(unittest.TestCase):
             window.select_item(item)
             panel: Panel = window.panels[0]
             self.assertFalse(panel.edit_row.isHidden())
-            self.assertFalse(panel.editing_box.isEnabled())
+            self.assertFalse(panel.edit_button.isEnabled())
             self.assertFalse(panel.editing)
             with self.assertRaises(ValueError):
                 model.new_machine("x", "mill", "linuxcnc")
 
-        # A shop that may be changed: [Allow Changes] works.
+        # A shop that may be changed: changed at once (#a27).
         with mock.patch(
             "scraftcam.gui.views.is_read_only", return_value=False
         ):
             window.select_item(item)
-            panel.set_editing(False)
-            self.assertTrue(panel.editing_box.isEnabled())
+            self.assertTrue(panel.editing)
+            self.assertTrue(panel.edit_button.isEnabled())
 
     def test_copy_shop(self) -> None:
         """[Copy Shop]: red until the place is right, then copied."""
@@ -341,7 +341,6 @@ class WindowTest(unittest.TestCase):
             assert editor is not None
             self.assertIs(panel.tabs.currentWidget(), editor)
             self.assertTrue(editor.read_only)
-            self.assertFalse(panel.editing_box.isEnabled())
         window.close()
 
     def test_watcher(self) -> None:
@@ -432,8 +431,74 @@ class GhostWindowTest(unittest.TestCase):
             self.assertEqual(item.checkState(0), Qt.CheckState.Checked)
 
 
+class CopyToTest(unittest.TestCase):
+    """[Copy to ▸] in a library item's panel (#G3)."""
+
+    def test_copy_to(self) -> None:
+        """The menu lists the shop; choosing it copies the drill."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            drill: Path = next(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            item = window.tree.item_at_path(drill)
+            assert item is not None
+            window.select_item(item)
+            panel: Panel = window.panels[0]
+            self.assertFalse(panel.copy_button.isHidden())
+            panel.copy_menu.aboutToShow.emit()
+            actions = {
+                action.text(): action for action in panel.copy_menu.actions()
+            }
+            self.assertTrue(actions["garage"].isEnabled())
+            actions["garage"].trigger()
+            self.assertTrue(
+                (place / drill.relative_to(EXAMPLE_SHOP)).is_file()
+            )
+
+            # Again: greyed, saying why.
+            panel.copy_menu.aboutToShow.emit()
+            again = {
+                action.text(): action for action in panel.copy_menu.actions()
+            }
+            self.assertFalse(again["garage"].isEnabled())
+            self.assertIn("Already here", again["garage"].toolTip())
+            self.assertIn(
+                "Already here", window.tree.drop_problem(drill, place)
+            )
+
+            # Another drill dropped on the shop's root is copied too.
+            other: Path = max(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            self.assertNotEqual(other, drill)
+            window.show()
+            qt_app.process_events()
+            root = window.tree.item_at_path(place / "shop.toml")
+            assert root is not None
+            data: QMimeData = window.tree.mimeData(
+                [window.tree.item_at_path(other)]
+            )
+            drop: QDropEvent = QDropEvent(
+                QPointF(window.tree.visualItemRect(root).center()),
+                Qt.DropAction.CopyAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            window.tree.dropEvent(drop)
+            self.assertTrue(
+                (place / other.relative_to(EXAMPLE_SHOP)).is_file()
+            )
+
+
 class NewShopTest(unittest.TestCase):
-    """[New Shop] (`T.d~8` #S11c)."""
+    """[Add Shop] (#G2; was [New Shop], `T.d~8` #S11c)."""
 
     def test_new_shop(self) -> None:
         """An empty shop in mm, opened as the home shop with the
@@ -444,8 +509,8 @@ class NewShopTest(unittest.TestCase):
             model.settings = settings_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            self.assertFalse(window.buttons["New Shop"].isHidden())
-            dialog: NewShopDialog = NewShopDialog(window, model)
+            self.assertFalse(window.buttons["Add Shop"].isHidden())
+            dialog: AddShopDialog = AddShopDialog(window, model)
             dialog.directory.setEditText(str(top / "shops"))
             dialog.name.setText("garage")
             dialog.units.setCurrentText("mm")
@@ -460,9 +525,9 @@ class NewShopTest(unittest.TestCase):
             assert model.shop_root is not None
             self.assertEqual(model.shop_root.label(), "garage (my shop)")
 
-            # [New Shop] floats inside the window, kept inside it,
+            # [Add Shop] floats inside the window, kept inside it,
             # and goes on Cancel (#971).
-            window.new_shop()
+            window.add_shop()
             boxes: list[prompt.FloatingBox] = window.findChildren(
                 prompt.FloatingBox
             )
@@ -475,6 +540,30 @@ class NewShopTest(unittest.TestCase):
             qt_app.process_events()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             self.assertEqual(window.findChildren(prompt.FloatingBox), [])
+
+            # A shop that is there is added, not made.
+            other: Path = top / "shops" / "bench"
+            other.mkdir()
+            (other / "shop.toml").write_text('name = "bench"\n')
+            adding: AddShopDialog = AddShopDialog(window, model)
+            adding.directory.setEditText(str(top / "shops"))
+            adding.name.setText("bench")
+            self.assertEqual(adding.copy_button.text(), "Add")
+            self.assertFalse(adding.units.isEnabled())
+            adding.copy_button.click()
+            self.assertEqual(
+                [root.path.parent for root in model.other_roots], [other]
+            )
+
+            # Its root selected, the actions act on it (#G2).
+            window.redraw()
+            item = window.tree.item_at_path(other / "shop.toml")
+            assert item is not None
+            window.select_item(item)
+            self.assertEqual(window.selected_shop(), other / "shop.toml")
+            model.history.undo()
+            model.reload_tree()
+            self.assertEqual(model.other_roots, [])
 
             # Refused: bad units, a place already used.
             with self.assertRaises(ValueError):
