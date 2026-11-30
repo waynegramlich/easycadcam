@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""Check scraftcam's Markdown documents (`T.d~8` #944).
+
+Documents are read in the GUI (Qt's `QTextBrowser`) and on GitHub, so
+they keep to what both show.  The checks:
+
+* Links: a relative link names a file that exists, and its
+  `#anchor`, if any, is a heading's anchor in that file (or this
+  one), made by GitHub's rule (`anchors()`).
+* Images: our own `.svg` drawings only, local, never `.png` (#935).
+* GitHub-only syntax (#937, #943): footnotes, alerts, math, mermaid
+  and the like, and HTML blocks (comments are allowed: recordings
+  hold their calls in them).
+* Books (#954): a directory holding `CONTENTS.md` lists each of its
+  chapters (every other `.md` in it) exactly once.
+
+`python3 -m scraftcam.doc_check [PATH ...]` checks the paths (files,
+or directories searched for `*.md`), by default the shipped
+documents, and prints one line per problem.
+"""
+
+import re
+import sys
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# The shipped documents, relative to the repository's top directory.
+TOP: Path = Path(__file__).resolve().parent.parent
+DOCUMENTS: tuple[str, ...] = (
+    "README.md",
+    "Shops.md",
+    "Tool_Models.md",
+    "scraftcam/gui/README.md",
+)
+
+# A book's table of contents.
+CONTENTS: str = "CONTENTS.md"
+
+# Markdown's pieces, found line by line.
+FENCE: re.Pattern[str] = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*(\S*)")
+HEADING: re.Pattern[str] = re.compile(r"^ {0,3}(#{1,6})(?:\s+(.*?))?\s*$")
+SETEXT: re.Pattern[str] = re.compile(r"^ {0,3}(=+|-+)\s*$")
+CODE_SPAN: re.Pattern[str] = re.compile(r"(`+)(.+?)\1")
+LINK: re.Pattern[str] = re.compile(
+    r"(!?)\[([^\]]*)\]\(\s*<?([^)\s>]*)>?(?:\s+\"[^\"]*\")?\s*\)"
+)
+SCHEME: re.Pattern[str] = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+FOOTNOTE: re.Pattern[str] = re.compile(r"\[\^[^\]]+\]")
+ALERT: re.Pattern[str] = re.compile(
+    r"^ {0,3}>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]", re.IGNORECASE
+)
+HTML_BLOCK: re.Pattern[str] = re.compile(r"^ {0,3}<(/?[A-Za-z]|!(?!--))")
+NOT_BLOCK_START: re.Pattern[str] = re.compile(
+    r"^ {0,3}([*+-]\s|\d+[.)]\s|>|\||#)"
+)
+
+# The fenced code languages that only GitHub draws.
+GITHUB_FENCES: frozenset[str] = frozenset(
+    ("math", "mermaid", "geojson", "topojson", "stl")
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Problem:
+    """One problem found in a document.
+
+    Attributes:
+    * `path` (`Path`):
+      The document.
+    * `line` (`int`):
+      Its line, counting from 1 (0: the whole file).
+    * `message` (`str`):
+      What is wrong.
+
+    Constructor:
+    * `Problem(path, line, message)`
+    """
+
+    # Constructor arguments:
+    path: Path = field(init=True)
+    line: int = field(init=True)
+    message: str = field(init=True)
+
+    def __str__(self) -> str:
+        """Return the problem as `PATH:LINE: MESSAGE`."""
+        return f"{self.path}:{self.line}: {self.message}"
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    """A link or image found in a document.
+
+    Attributes:
+    * `line` (`int`):
+      Its line, counting from 1.
+    * `is_image` (`bool`):
+      Whether it is an image (`![...](...)`).
+    * `target` (`str`):
+      What it points at, as written.
+
+    Constructor:
+    * `Link(line, is_image, target)`
+    """
+
+    # Constructor arguments:
+    line: int = field(init=True)
+    is_image: bool = field(init=True)
+    target: str = field(init=True)
+
+
+def prose_lines(text: str) -> Iterator[tuple[int, str, str]]:
+    """Yield a document's lines that are outside fenced code.
+
+    Arguments:
+    * `text` (`str`):
+      The document.
+
+    Yields:
+    * (`tuple[int, str, str]`): the line number (from 1), the line,
+      and, for a fence's opening line, its language (else `""`; an
+      opening line is yielded, the code and closing line are not).
+    """
+    # A fence closes on the same character, at least as long.
+    fence: str = ""
+    number: int
+    line: str
+    for number, line in enumerate(text.splitlines(), start=1):
+        match: re.Match[str] | None = FENCE.match(line)
+        if fence:
+            if (
+                match
+                and match[1][0] == fence[0]
+                and len(match[1]) >= len(fence)
+            ):
+                fence = ""
+            continue
+        if match:
+            fence = match[1]
+            yield number, line, match[2].lower()
+            continue
+        yield number, line, ""
+
+
+def heading_text(markdown: str) -> str:
+    """Return a heading as GitHub shows it: no code marks or links.
+
+    Arguments:
+    * `markdown` (`str`):
+      The heading's Markdown, without its `#` marks.
+
+    Returns:
+    * (`str`): the text shown.
+    """
+    # Links show their text; code spans and emphasis lose their marks.
+    shown: str = LINK.sub(r"\2", markdown)
+    shown = CODE_SPAN.sub(r"\2", shown)
+    return shown.replace("*", "")
+
+
+def anchor_of(text: str) -> str:
+    """Return the anchor GitHub makes from a heading's shown text.
+
+    Arguments:
+    * `text` (`str`):
+      The heading, as `heading_text()` gives it.
+
+    Returns:
+    * (`str`): lower case; letters, digits, `_`, `-` and spaces kept,
+      each space a `-` (without the repeat suffix).
+    """
+    # Keep word characters, `-` and spaces; then spaces become `-`.
+    kept: str = "".join(
+        character
+        for character in text.strip().lower()
+        if character.isalnum() or character in "_- "
+    )
+    return kept.replace(" ", "-")
+
+
+def anchors(text: str) -> list[str]:
+    """Return every heading's anchor in a document, in order.
+
+    Arguments:
+    * `text` (`str`):
+      The document.
+
+    Returns:
+    * (`list[str]`): the anchors, repeats suffixed `-1`, `-2`, ...
+      as GitHub does (#942); headings in code fences are skipped.
+    """
+    # ATX headings (`# ...`) and setext ones (a line under `===`/`---`).
+    found: list[str] = []
+    seen: dict[str, int] = {}
+    previous: str = ""
+    number: int
+    line: str
+    language: str
+    for number, line, language in prose_lines(text):
+        del number
+        heading: str | None = None
+        atx: re.Match[str] | None = HEADING.match(line)
+        if language:
+            heading = None
+        elif atx:
+            heading = re.sub(r"\s+#+$", "", atx[2] or "")
+        elif (
+            SETEXT.match(line)
+            and previous.strip()
+            and not NOT_BLOCK_START.match(previous)
+            and not SETEXT.match(previous)
+        ):
+            heading = previous.strip()
+        previous = "" if language else line
+        if heading is None:
+            continue
+
+        # Repeats get the next free suffix.
+        anchor: str = anchor_of(heading_text(heading))
+        count: int = seen.get(anchor, 0)
+        seen[anchor] = count + 1
+        found.append(anchor if count == 0 else f"{anchor}-{count}")
+    return found
+
+
+def links(text: str) -> list[Link]:
+    """Return a document's links and images, outside code.
+
+    Arguments:
+    * `text` (`str`):
+      The document.
+
+    Returns:
+    * (`list[Link]`): in order.
+    """
+    # Code spans are blanked first, so that links shown as code are
+    # not taken.
+    found: list[Link] = []
+    number: int
+    line: str
+    language: str
+    for number, line, language in prose_lines(text):
+        if language:
+            continue
+        prose: str = CODE_SPAN.sub(blank, line)
+        match: re.Match[str]
+        for match in LINK.finditer(prose):
+            found.append(Link(number, match[1] == "!", match[3]))
+    return found
+
+
+def blank(match: re.Match[str]) -> str:
+    """Return spaces as long as a match (for `re.sub()`).
+
+    Arguments:
+    * `match` (`re.Match[str]`):
+      What to blank.
+
+    Returns:
+    * (`str`): the spaces.
+    """
+    return " " * len(match[0])
+
+
+def syntax_problems(path: Path, text: str) -> list[Problem]:
+    """Return the GitHub-only syntax and HTML blocks in a document.
+
+    Arguments:
+    * `path` (`Path`):
+      The document, for the problems.
+    * `text` (`str`):
+      Its text.
+
+    Returns:
+    * (`list[Problem]`): one per line found.
+    """
+    # Fences name their language; other syntax is found in the prose.
+    problems: list[Problem] = []
+    number: int
+    line: str
+    language: str
+    for number, line, language in prose_lines(text):
+        if language in GITHUB_FENCES:
+            problems.append(
+                Problem(path, number, f"`{language}` code: GitHub only")
+            )
+            continue
+        if language:
+            continue
+        prose: str = CODE_SPAN.sub(blank, line)
+        if FOOTNOTE.search(prose):
+            problems.append(Problem(path, number, "a footnote: GitHub only"))
+        if ALERT.match(prose):
+            problems.append(Problem(path, number, "an alert: GitHub only"))
+        if "$$" in prose or "$`" in prose:
+            problems.append(Problem(path, number, "math: GitHub only"))
+        if HTML_BLOCK.match(prose):
+            problems.append(Problem(path, number, "an HTML block"))
+    return problems
+
+
+def link_problems(
+    path: Path, text: str, anchor_cache: dict[Path, list[str]]
+) -> list[Problem]:
+    """Return a document's broken links and unwanted images.
+
+    Arguments:
+    * `path` (`Path`):
+      The document.
+    * `text` (`str`):
+      Its text.
+    * `anchor_cache` (`dict[Path, list[str]]`):
+      Anchors of the documents read so far, by resolved path; filled
+      in as other documents are read.
+
+    Returns:
+    * (`list[Problem]`): one per bad link or image.
+    """
+    # Each link names a URL, a file (perhaps with an anchor), or an
+    # anchor in this file.
+    problems: list[Problem] = []
+    link: Link
+    for link in links(text):
+        target: str = link.target
+        external: bool = bool(SCHEME.match(target))
+        if link.is_image:
+            if external:
+                problems.append(
+                    Problem(path, link.line, f"`{target}`: not a local image")
+                )
+                continue
+            if not target.lower().endswith(".svg"):
+                problems.append(
+                    Problem(path, link.line, f"`{target}`: not an `.svg`")
+                )
+        if external:
+            continue
+
+        # The file must exist.
+        name: str
+        anchor: str
+        name, _, anchor = target.partition("#")
+        file: Path = (path.parent / name).resolve() if name else path
+        if not file.exists():
+            problems.append(
+                Problem(path, link.line, f"`{target}`: no such file")
+            )
+            continue
+
+        # The anchor must be one of its headings'.
+        if anchor and file.suffix == ".md":
+            resolved: Path = file.resolve()
+            if resolved not in anchor_cache:
+                anchor_cache[resolved] = anchors(
+                    file.read_text(encoding="utf-8")
+                )
+            if anchor not in anchor_cache[resolved]:
+                problems.append(
+                    Problem(path, link.line, f"`{target}`: no such heading")
+                )
+    return problems
+
+
+def book_problems(contents: Path) -> list[Problem]:
+    """Return the problems in a book's chapter list.
+
+    A book is the directory holding `contents`; its chapters are the
+    other `.md` files in it and below it, except those of a book
+    inside it, which is listed by its own `CONTENTS.md`.
+
+    Arguments:
+    * `contents` (`Path`):
+      The book's `CONTENTS.md`.
+
+    Returns:
+    * (`list[Problem]`): chapters listed twice or not at all.
+    """
+    # Count the chapters `CONTENTS.md` links to.
+    book: Path = contents.parent
+    listed: dict[Path, int] = {}
+    link: Link
+    for link in links(contents.read_text(encoding="utf-8")):
+        name: str = link.target.partition("#")[0]
+        if link.is_image or not name or SCHEME.match(name):
+            continue
+        chapter: Path = (book / name).resolve()
+        listed[chapter] = listed.get(chapter, 0) + 1
+
+    # Every chapter is listed exactly once.
+    problems: list[Problem] = [
+        Problem(
+            contents,
+            0,
+            f"`{chapter.relative_to(book.resolve())}` listed {count} times",
+        )
+        for chapter, count in sorted(listed.items())
+        if count > 1
+    ]
+    chapter_path: Path
+    for chapter_path in chapters(book):
+        if chapter_path.resolve() not in listed:
+            problems.append(
+                Problem(
+                    contents,
+                    0,
+                    f"`{chapter_path.relative_to(book)}` not listed",
+                )
+            )
+    return problems
+
+
+def chapters(book: Path) -> list[Path]:
+    """Return a book's chapters (see `book_problems()`).
+
+    Arguments:
+    * `book` (`Path`):
+      The book's directory.
+
+    Returns:
+    * (`list[Path]`): sorted; an inner book is its `CONTENTS.md`.
+    """
+    # An inner book stands for all of its files.
+    found: list[Path] = []
+    entry: Path
+    for entry in sorted(book.iterdir()):
+        if entry.is_dir():
+            inner: Path = entry / CONTENTS
+            found.extend([inner] if inner.exists() else chapters(entry))
+        elif entry.suffix == ".md" and entry.name != CONTENTS:
+            found.append(entry)
+    return found
+
+
+def documents(paths: Sequence[Path]) -> list[Path]:
+    """Return the documents named, directories searched for `*.md`.
+
+    Arguments:
+    * `paths` (`Sequence[Path]`):
+      Files and directories.
+
+    Returns:
+    * (`list[Path]`): the `.md` files, sorted within each directory.
+    """
+    # Files are taken as named.
+    found: list[Path] = []
+    path: Path
+    for path in paths:
+        found.extend(sorted(path.rglob("*.md")) if path.is_dir() else [path])
+    return found
+
+
+def check(paths: Sequence[Path]) -> list[Problem]:
+    """Return every problem in some documents.
+
+    Arguments:
+    * `paths` (`Sequence[Path]`):
+      Files, or directories searched for `*.md`.
+
+    Returns:
+    * (`list[Problem]`): in document and line order.
+    """
+    # Each document is checked alone; a `CONTENTS.md` also as a book.
+    problems: list[Problem] = []
+    anchor_cache: dict[Path, list[str]] = {}
+    path: Path
+    for path in documents(paths):
+        if not path.exists():
+            problems.append(Problem(path, 0, "no such document"))
+            continue
+        text: str = path.read_text(encoding="utf-8")
+        anchor_cache[path.resolve()] = anchors(text)
+        problems.extend(syntax_problems(path, text))
+        problems.extend(link_problems(path, text, anchor_cache))
+        if path.name == CONTENTS:
+            problems.extend(book_problems(path))
+    return sorted(problems, key=sort_key)
+
+
+def sort_key(problem: Problem) -> tuple[str, int, str]:
+    """Return a problem's place in a report: document, line, message.
+
+    Arguments:
+    * `problem` (`Problem`):
+      The problem.
+
+    Returns:
+    * (`tuple[str, int, str]`): the key.
+    """
+    return str(problem.path), problem.line, problem.message
+
+
+def main(arguments: Sequence[str]) -> int:
+    """Check the documents named (default: the shipped ones).
+
+    Arguments:
+    * `arguments` (`Sequence[str]`):
+      The command line's paths.
+
+    Returns:
+    * (`int`): 0 if no problem was found, else 1.
+    """
+    # Print each problem, then a count.
+    paths: list[Path] = (
+        [Path(argument) for argument in arguments]
+        if arguments
+        else [TOP / name for name in DOCUMENTS]
+    )
+    problems: list[Problem] = check(paths)
+    problem: Problem
+    for problem in problems:
+        print(problem)
+    print(f"{len(problems)} problem(s)", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

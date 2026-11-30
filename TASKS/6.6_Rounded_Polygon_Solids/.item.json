@@ -1,7 +1,7 @@
 {
-  "state": "Reference",
+  "state": "Closed",
   "created": "2026-11-22T16:12:54Z",
-  "updated": "2026-11-29T15:42:45Z",
+  "updated": "2026-11-30T01:25:54Z",
   "history": [
     {
       "state": "Pending",
@@ -18,6 +18,10 @@
     {
       "state": "Reference",
       "time": "2026-11-29T15:42:45Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-11-30T01:25:54Z"
     }
   ],
   "tag": "rps"

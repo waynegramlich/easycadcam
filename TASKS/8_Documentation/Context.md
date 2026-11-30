@@ -128,7 +128,13 @@ numbers are shared by every task; the next is in
 ## Steps (in order; changes expected)
 
 * #S1-#S6 done: the exploration above.
-* #S7 the checker.
+* #S7 done (2026-11-29): `scraftcam/doc_check.py` (`python3 -m
+  scraftcam.doc_check [PATH ...]`, default `DOCUMENTS`: README,
+  Shops, Tool_Models, gui README; add `scraftcam/docs/` once it
+  exists).  `anchors()` is the shared GitHub rule (setext too) for
+  #S8's `setAnchorNames()`.  Images must be local `.svg`; HTML
+  comments allowed (recordings).  `tests/fast/test_doc_check`
+  (5 tests) includes "shipped documents clean".
 * #S8 the viewer panel (SVG sizing, anchors, back/forward/Home,
   `.md` in the tree).
 * #S9 books and the Guide node at the root.

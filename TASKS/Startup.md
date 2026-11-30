@@ -7,8 +7,8 @@
 @5.8_Run_Several_LinuxCNC_Simulators_at_Once/Details.md
 @6_GUI/Details.md
 @6.2_Outline_Editor/Details.md
-@6.6_Rounded_Polygon_Solids/Details.md
-@6.6_Rounded_Polygon_Solids/Context.md
+@6.5_Tools_from_Outlines/Details.md
+@6.5_Tools_from_Outlines/Context.md
 @6.11_Support_Assemblies/Details.md
 @7_MCP_Interface/Details.md
 @7_MCP_Interface/Context.md
