@@ -15,6 +15,8 @@ FROM: dict[str, str] = {
     "tools/drills/a_drill.toml": 'kind = "drill"\nmaterial = "HSS"\n',
     "tools/drills/a_drill.svg": "<svg/>\n",
     "tools/materials/hss.toml": 'name = "HSS"\n',
+    "tooling/vises/vise.assembly.toml": "# assembly\n",
+    "tooling/vises/jaw.outline.toml": "# jaw\n",
 }
 
 # The drill and what it needs.
@@ -45,7 +47,7 @@ class CopyingTest(unittest.TestCase):
         )
         self.assertEqual(
             sorted(path.as_posix() for path in copied),
-            sorted(name for name in FROM if name != "shop.toml"),
+            sorted(name for name in FROM if name.startswith("tools/")),
         )
 
         # Each file's origin is recorded, with its hash and date.
@@ -54,6 +56,22 @@ class CopyingTest(unittest.TestCase):
         self.assertEqual(origin.from_shop, "Library")
         self.assertEqual(origin.date, "2026-11-30")
         self.assertEqual(origin.sha256, copying.digest(self.target / DRILL))
+
+    def test_needs(self) -> None:
+        """A drill needs its kind and material; an assembly its parts."""
+        self.assertEqual(
+            [str(need) for need in copying.needs(DRILL, self.source)],
+            [
+                "tools/drills/drill.kind.toml",
+                "tools/drills/drill.outline.toml",
+                "tools/materials/hss.toml",
+            ],
+        )
+        vise: Path = Path("tooling/vises/vise.assembly.toml")
+        self.assertEqual(
+            [str(need) for need in copying.needs(vise, self.source)],
+            ["tooling/vises/jaw.outline.toml"],
+        )
 
     def test_refusals(self) -> None:
         """Same shop, already here (same or edited) are refused."""
@@ -72,6 +90,45 @@ class CopyingTest(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             copying.copy_item(DRILL, self.source, self.target)
+
+    def test_states_and_update(self) -> None:
+        """Same; update available (taken by [Update]); edited here;
+        both changed; origin lost (#983)."""
+        copying.copy_item(DRILL, self.source, self.target)
+        here: Path = self.target / DRILL
+        there: Path = self.source / DRILL
+        state = copying.CopyState
+
+        # Same, then changed there: [Update] takes it.
+        self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
+        there.write_text('kind = "drill"\nmaterial = "HSS"\n# v2\n')
+        self.assertEqual(
+            copying.item_state(here, self.target)[0], state.UPDATE
+        )
+        self.assertEqual(copying.update_item(here, self.target), [here])
+        self.assertEqual(here.read_text(), there.read_text())
+        self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
+
+        # Edited here; then there too; then gone there.
+        here.write_text("mine\n")
+        self.assertEqual(
+            copying.item_state(here, self.target)[0], state.EDITED
+        )
+        there.write_text("theirs\n")
+        self.assertEqual(copying.item_state(here, self.target)[0], state.BOTH)
+        self.assertEqual(copying.update_item(here, self.target), [])
+        there.unlink()
+        self.assertEqual(copying.item_state(here, self.target)[0], state.LOST)
+
+    def test_not_copied(self) -> None:
+        """An item of the shop's own has no origin."""
+        own: Path = self.target / "tools" / "mine.toml"
+        own.parent.mkdir(parents=True)
+        own.write_text("x = 1\n")
+        self.assertEqual(
+            copying.item_state(own, self.target),
+            (copying.CopyState.NOT_COPIED, None),
+        )
 
     def test_never_overwrites_a_need(self) -> None:
         """A need the shop has already is kept as it is."""

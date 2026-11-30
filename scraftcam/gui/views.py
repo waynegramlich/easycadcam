@@ -26,7 +26,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
 from ..books import ROOT_PAGE
-from ..ghosts import GHOSTED
+from ..copying import COPYABLE
 from ..history import History
 from ..packages import require
 from ..shops import (
@@ -76,7 +76,6 @@ from .theme import colors, sketch_text
 from .tree import (
     ASSEMBLY,
     BOOK,
-    DIRECTORY,
     DOCUMENT,
     ERROR,
     EXPLANATIONS,
@@ -100,10 +99,7 @@ from PySide6.QtCore import (  # noqa: E402
     QEvent,
     QFileSystemWatcher,
     QMimeData,
-    QModelIndex,
     QObject,
-    QPersistentModelIndex,
-    QRect,
     Qt,
     QTimer,
     Signal,
@@ -118,11 +114,9 @@ from PySide6.QtGui import (  # noqa: E402
     QFont,
     QPainter,
     QPaintEvent,
-    QPalette,
 )
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
-    QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -137,9 +131,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QScrollArea,
     QSplitter,
     QSplitterHandle,
-    QStyle,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
     QTabWidget,
     QToolButton,
     QToolTip,
@@ -202,11 +193,6 @@ SETTLE_MS: int = 300
 
 # Where an item keeps its path (the key into `TreeView.nodes`).
 PATH_ROLE: int = Qt.ItemDataRole.UserRole
-
-# Where an item says its check box is locked (`T.d~8` #969), and how
-# thick the veil that greys it is (0 to 255).
-LOCKED_ROLE: int = Qt.ItemDataRole.UserRole + 1
-VEIL_ALPHA: int = 170
 
 
 # Function `item_text()`:
@@ -337,6 +323,24 @@ def no_machine(_name: str) -> None:
     until the window's."""
 
 
+# Function `no_status()`:
+def no_status(_path: Path) -> tuple[str, bool]:
+    """Say nothing: a panel's `copy_status` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The item (unused).
+
+    Returns:
+    * (`tuple[str, bool]`): No line, no [Update].
+    """
+    return "", False
+
+
+# Function `no_update()`:
+def no_update(_path: Path) -> None:
+    """Do nothing: a panel's `update_copy` until the window's."""
+
+
 # Function `no_targets()`:
 def no_targets(_path: Path) -> list[tuple[Path, str]]:
     """Return no shops: a panel's `copy_targets` until the window's.
@@ -380,7 +384,7 @@ def is_copyable(path: Path) -> bool:
         relative: Path = path.resolve().relative_to(shop_of(path).resolve())
     except ValueError:
         return False
-    return path.suffix == ".toml" and relative.parts[0] in GHOSTED
+    return path.suffix == ".toml" and relative.parts[0] in COPYABLE
 
 
 # Function `narrow()`:
@@ -561,6 +565,16 @@ class Panel(QFrame):
       by the window).
     * `copy_to` (`Callable[[Path, Path], None]`): Copies an item into
       a shop (set by the window).
+    * `origin_row` (`QWidget`): How a copied item stands
+      (`origin_line`) and [Update] (`update_button`), hidden for an
+      item not copied (#G5).
+    * `origin_line` (`QLabel`): How it stands, in plain words.
+    * `update_button` (`QPushButton`): [Update], greyed unless newer
+      there and unchanged here.
+    * `copy_status` (`Callable[[Path], tuple[str, bool]]`): Gives the
+      line and whether [Update] may be pressed (set by the window).
+    * `update_copy` (`Callable[[Path], None]`): What [Update] calls
+      (set by the window).
     * `close_button` (`QPushButton`): [Close] (#181), at the right end
       of the title line (#156), hidden on a window's last panel.
     * `close_panel` (`Callable[[], None]`): What [Close] calls
@@ -639,6 +653,8 @@ class Panel(QFrame):
         self.edit_file: Callable[[], None] = no_edit
         self.open_pages: Callable[[], None] = no_edit
         self.remove_shop: Callable[[], None] = no_edit
+        self.copy_status: Callable[[Path], tuple[str, bool]] = no_status
+        self.update_copy: Callable[[Path], None] = no_update
         self.copy_targets: Callable[[Path], list[tuple[Path, str]]] = (
             no_targets
         )
@@ -675,6 +691,10 @@ class Panel(QFrame):
         self.copy_menu: QMenu = QMenu(self.copy_button)
         self.edit_row: QWidget = self._make_edit_row()
         layout.addWidget(self.edit_row)
+        self.origin_line: QLabel = QLabel()
+        self.update_button: QPushButton = QPushButton("Update")
+        self.origin_row: QWidget = self._make_origin_row()
+        layout.addWidget(self.origin_row)
         layout.addWidget(self.missing)
         layout.addWidget(self.copied)
 
@@ -884,6 +904,46 @@ class Panel(QFrame):
         row.hide()
         return row
 
+    def _make_origin_row(self) -> QWidget:
+        """Make the row saying how a copied item stands, with [Update]
+        (#G5).
+
+        Returns:
+        * (`QWidget`): The row, hidden for an item not copied.
+        """
+        self.origin_line.setWordWrap(True)
+        self.update_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.update_button.clicked.connect(self._press_update)
+        narrow(self.update_button)
+        row: QWidget = QWidget()
+        line: QHBoxLayout = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.origin_line, 1)
+        line.addWidget(self.update_button)
+        row.hide()
+        return row
+
+    def show_origin(self) -> None:
+        """Say how the item stands against where it was copied from,
+        [Update] greyed unless it is newer there and unchanged here."""
+        text: str = ""
+        can_update: bool = False
+        if self.node is not None and self.node.kind == FILE:
+            text, can_update = self.copy_status(self.node.path)
+        self.origin_row.setVisible(bool(text))
+        self.origin_line.setText(text)
+        self.update_button.setEnabled(can_update and self.editing)
+        self.update_button.setToolTip(
+            "Take the newer one; nothing changed here is written over"
+            if can_update
+            else "Nothing newer to take"
+        )
+
+    def _press_update(self) -> None:
+        """Take the newer copy ([Update])."""
+        if self.node is not None:
+            self.update_copy(self.node.path)
+
     def _show_edit_row(self) -> None:
         """Show [Edit TOML File] if it fits (#153); fields may be changed
         unless the shop is read only (#a27).
@@ -911,6 +971,7 @@ class Panel(QFrame):
             else "Change this item's file in your own editor"
         )
         self.pages_button.setVisible(self.item.get("kind") == "catalog")
+        self.show_origin()
         self.copy_button.setVisible(
             self.node is not None
             and self.node.kind == FILE
@@ -1845,7 +1906,6 @@ class TreeView(QTreeWidget):
         """Make an empty tree."""
         super().__init__()
         self.setHeaderHidden(True)
-        self.setItemDelegate(LockedBoxDelegate(self))
         self.nodes: dict[str, Node] = {}
         self.version: int = -1
         self.active: set[str] = set()
@@ -1969,46 +2029,12 @@ class TreeView(QTreeWidget):
             item.setToolTip(0, node.error)
         elif node.about:
             item.setToolTip(0, node.about)
-        self.mark_ghost(item, node)
         self.nodes[key] = node
         child: Node
         for child in node.children:
             self.add(child, item, opened)
         item.setExpanded(key in opened)
         return item
-
-    def mark_ghost(self, item: QTreeWidgetItem, node: Node) -> None:
-        """Grey a ghost, and give the library's items a check box:
-        unchecked for a ghost, checked for one copied in (`T.d~8`
-        #S11b).
-
-        Arguments:
-        * `item` (`QTreeWidgetItem`): The tree's item.
-        * `node` (`Node`): What it shows.
-        """
-        if node.library_file is None:
-            return
-        ghost: bool = node.is_ghost()
-        if ghost:
-            item.setForeground(0, QBrush(QColor(colors().quiet)))
-        if node.kind == DIRECTORY:
-            return
-        item.setCheckState(
-            0, Qt.CheckState.Unchecked if ghost else Qt.CheckState.Checked
-        )
-        item.setToolTip(
-            0,
-            "The library's: check it if your shop has it"
-            if ghost
-            else "From the library: uncheck it to remove it again",
-        )
-
-        # One that may not become a ghost again: its box greyed and
-        # still, saying why (#969).
-        if node.keep_reason:
-            item.setData(0, LOCKED_ROLE, True)
-            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
-            item.setToolTip(0, f"Kept: {node.keep_reason}.")
 
     def opened(self) -> list[str]:
         """Return the paths of the items open (#186).
@@ -2047,6 +2073,20 @@ class TreeView(QTreeWidget):
             item_labels(self.topLevelItem(index))
             for index in range(self.topLevelItemCount())
         ]
+
+    def relabel(self, item: QTreeWidgetItem) -> None:
+        """Show an item's label again, and its branches' (a New mark
+        gone, the counts above it less, #G6).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+        """
+        current: QTreeWidgetItem | None = item
+        while current is not None:
+            node: Node | None = self.node_of(current)
+            if node is not None:
+                current.setText(0, node.label())
+            current = current.parent()
 
     def mimeTypes(self) -> list[str]:
         """Return what a drag carries: an item's path (Qt's override).
@@ -2169,43 +2209,6 @@ class TreeView(QTreeWidget):
             if str(item.data(0, PATH_ROLE)) == str(path)
         ]
         return found[0] if found else None
-
-
-# Class `LockedBoxDelegate`:
-class LockedBoxDelegate(QStyledItemDelegate):
-    """Draws a locked item's check box greyed, its text as usual
-    (`T.d~8` #969): a veil of the background over the box, since
-    Qt's styles may draw a disabled box as an enabled one."""
-
-    def paint(
-        self,
-        painter: QPainter,
-        option: QStyleOptionViewItem,
-        index: QModelIndex | QPersistentModelIndex,
-    ) -> None:
-        """Draw an item, a locked one's box veiled (Qt's override).
-
-        Arguments:
-        * `painter` (`QPainter`): Draws it.
-        * `option` (`QStyleOptionViewItem`): How the item is drawn.
-        * `index` (`QModelIndex | QPersistentModelIndex`): The item.
-        """
-        # As Qt draws it; then, when locked, the veil over its box.
-        super().paint(painter, option, index)
-        if not index.data(LOCKED_ROLE):
-            return
-        shown: QStyleOptionViewItem = QStyleOptionViewItem(option)
-        self.initStyleOption(shown, index)
-        widget: QWidget | None = shown.widget
-        style: QStyle = (
-            widget.style() if widget is not None else QApplication.style()
-        )
-        box: QRect = style.subElementRect(
-            QStyle.SubElement.SE_ItemViewItemCheckIndicator, shown, widget
-        )
-        veil: QColor = QColor(shown.palette.color(QPalette.ColorRole.Base))
-        veil.setAlpha(VEIL_ALPHA)
-        painter.fillRect(box, veil)
 
 
 # Function `open_paths()`:

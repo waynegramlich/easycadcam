@@ -28,9 +28,11 @@ import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import assert_never
 
-from .. import copying, ghosts
+from .. import copying
 from ..history import History
+from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
     SettingsError,
@@ -68,7 +70,8 @@ CONTROLLERS: str = "controllers"
 # The units a new shop may have (`T.d~8` #S11c).
 UNITS: tuple[str, ...] = ("in", "mm")
 
-# The library: the shop the ghosts come from (`T.d~8` #965).
+# The library: the shipped example shop, read only, the first shop
+# items are copied from (`T.d~8` #965, `T.g~6` #G3).
 LIBRARY: Path = EXAMPLE_SHOP / SHOP_FILE
 
 # The kinds of machine [New Machine] makes (#141), and each one's axes;
@@ -468,12 +471,15 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
-    * `show_ghosts` (`bool`): True to show the library's items the
-      shop lacks, as ghosts ([Show Ghosts], `T.d~8` #S11b).
     * `library_root` (`Node | None`): The library's tree, when the
       shop is not the library itself (`T.d~8` #S11a).
     * `other_roots` (`list[Node]`): The other shops listed in the
       settings, each its own root, in order (`T.g~6` #G2).
+    * `seen` (`dict[Path, Seen]`): What was seen of each shop one
+      copies from, by its directory (#G6).
+    * `seen_directory` (`Path | None`): Where that is kept
+      (`~/.scraftcam/seen/` for a GUI run), `None` for memory only
+      (tests, `--headless`).
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
       so windows rebuild their trees only when it changes.
@@ -498,13 +504,14 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     program: str = field(init=False, default="")
     running: set[str] = field(init=False, default_factory=set)
     settings: Path | None = field(init=False, default=None)
-    show_ghosts: bool = field(init=False, default=True)
     shop_title: str = field(init=False, default=NONE_NAME)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
     library_root: Node | None = field(init=False, default=None)
     other_roots: list[Node] = field(init=False, default_factory=list)
+    seen: dict[Path, Seen] = field(init=False, default_factory=dict)
+    seen_directory: Path | None = field(init=False, default=None)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
 
@@ -660,30 +667,30 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     def reload_tree(self) -> None:
         """Read the shop's and the design's trees again."""
-        # The shop's, its ghosts from the library (#S11b), then the
-        # library's when it is another (#S11a); with no shop of the
-        # user's own, the library is shown alone.
         # The shop shown is gone (an [Undo]): the next listed, else
         # the library (#G2).
         if self.shop is not None and not self.shop.is_file():
             rest: list[Path] = self.listed_shops()
             self.shop = (rest[0] / SHOP_FILE if rest else LIBRARY).resolve()
             self.shop_title = shop_name(self.shop)
+        # The shop's, then the library's when it is another (#S11a);
+        # with no shop of the user's own, the library is shown alone.
         self.shop_root = None
         self.library_root = None
         if self.shop is not None and self.shop.resolve() == LIBRARY.resolve():
             self.shop_root = shop_tree(self.shop, ShopRole.LIBRARY)
         elif self.shop is not None:
-            other: bool = LIBRARY.is_file()
-            self.shop_root = shop_tree(
-                self.shop,
-                ShopRole.HOME,
-                library=LIBRARY.parent if other and self.show_ghosts else None,
-            )
-            if other:
+            self.shop_root = shop_tree(self.shop, ShopRole.HOME)
+            if LIBRARY.is_file():
                 self.library_root = shop_tree(
                     LIBRARY, ShopRole.LIBRARY, guide=False
                 )
+
+        # The library's New and Changed items (#G6).
+        if self.library_root is not None:
+            self.flag_fresh(self.library_root)
+        elif self.shop_root is not None and self.shop == LIBRARY.resolve():
+            self.flag_fresh(self.shop_root)
 
         # The other shops in the settings, each its own root (#G2).
         self.other_roots = [
@@ -729,6 +736,86 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             if (place / SHOP_FILE).is_file() and place.resolve() != library
         ]
 
+    def seen_of(self, place: Path) -> Seen:
+        """Return what was seen of a shop, read again when kept in a
+        file (an [Undo] may have changed it).
+
+        Arguments:
+        * `place` (`Path`): The shop's directory.
+
+        Returns:
+        * (`Seen`): What was seen.
+        """
+        key: Path = place.resolve()
+        file: Path | None = (
+            None
+            if self.seen_directory is None
+            else seen_path(key, self.seen_directory)
+        )
+        kept: Seen | None = self.seen.get(key)
+        if (
+            kept is None
+            or kept.file != file
+            or (file is not None and file.is_file())
+        ):
+            self.seen[key] = Seen(key, file)
+        return self.seen[key]
+
+    def flag_fresh(self, root: Node) -> None:
+        """Flag a followed shop's New and Changed items; the first
+        sight is the baseline, nothing New (#999).
+
+        Arguments:
+        * `root` (`Node`): The shop's root.
+        """
+        # The shop's own files: not the Guide's pages under its root.
+        place: Path = root.path.parent.resolve()
+        seen: Seen = self.seen_of(place)
+        nodes: list[Node] = [
+            node
+            for node in root.walk()
+            if node.path.is_file()
+            and node.path.resolve().is_relative_to(place)
+        ]
+        if seen.baseline:
+            seen.look([node.path for node in nodes])
+        for node in nodes:
+            node.fresh = seen.fresh(node.path)
+
+    def look_at(self, node: Node) -> bool:
+        """Mark an item seen, now that it is shown (#G6).
+
+        Arguments:
+        * `node` (`Node`): The item.
+
+        Returns:
+        * (`bool`): True when it was New or Changed.
+        """
+        if node.fresh == Fresh.SEEN:
+            return False
+        self.seen_of(shop_of(node.path)).look([node.path])
+        node.fresh = Fresh.SEEN
+        return True
+
+    def clear_new(self, node: Node) -> None:
+        """Mark every item at and under one seen ([Clear New], #G6);
+        [Undo] brings the marks back.
+
+        Arguments:
+        * `node` (`Node`): The item.
+        """
+        fresh: list[Node] = [
+            item for item in node.walk() if item.fresh != Fresh.SEEN
+        ]
+        if not fresh:
+            return
+        seen: Seen = self.seen_of(shop_of(node.path))
+        with self.history.action(f"cleared New under {node.name}") as action:
+            if seen.file is not None:
+                action.touch(seen.file)
+            seen.look([item.path for item in fresh])
+        self.reload_tree()
+
     def shop_places(self) -> list[Path]:
         """Return the directories of every shop in the tree, the
         library's last.
@@ -761,6 +848,67 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             for place in self.shop_places()
             if place.resolve() != source.resolve()
         ]
+
+    def copy_status(self, path: Path) -> tuple[str, bool]:
+        """Return how a copied item stands, in plain words, and whether
+        [Update] may be pressed (#G5, #983).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+
+        Returns:
+        * (`tuple[str, bool]`): The line for its panel ("" when it was
+          not copied), and True when [Update] may be pressed.
+        """
+        place: Path = shop_of(path)
+        state: copying.CopyState
+        origin: copying.Origin | None
+        state, origin = copying.item_state(path, place)
+        if origin is None:
+            return "", False
+        source: str = origin.from_shop
+        line: str
+        match state:
+            case copying.CopyState.NOT_COPIED:
+                line = ""
+            case copying.CopyState.SAME:
+                line = f"Same as in {source} (copied {origin.date})."
+            case copying.CopyState.UPDATE:
+                line = f"{source} has a newer one: [Update] takes it."
+            case copying.CopyState.EDITED:
+                line = f"Edited here since copied from {source}; kept."
+            case copying.CopyState.BOTH:
+                line = f"Changed here and in {source}: never written over."
+            case copying.CopyState.LOST:
+                line = (
+                    f"Its original in {source} ({origin.from_place}) is "
+                    "not there any more."
+                )
+            case _:
+                assert_never(state)
+        return line, state == copying.CopyState.UPDATE
+
+    def update_copy(self, path: Path) -> None:
+        """Take the newer files of a copied item ([Update], #G5); only
+        those not changed here, and [Undo] puts them back.
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        """
+        place: Path = shop_of(path)
+        with self.history.action(
+            f"updated {path.name.split('.')[0]}"
+        ) as action:
+            action.touch(
+                *copying.update_files(path, place), place / copying.COPIES
+            )
+            written: list[Path] = copying.update_item(path, place)
+        self.reload_tree()
+        self.say(
+            f"Updated {', '.join(file.name for file in written)}."
+            if written
+            else f"{path.name} has nothing to update."
+        )
 
     def drop_problem(self, path: Path, target: Path) -> str:
         """Return why an item may not be dropped into a shop ("" when
@@ -895,7 +1043,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     def new_shop(self, directory: Path, name: str, units: str) -> Path:
         """Make an empty shop at `directory/name`, and show it first,
-        its ghosts ready to check ([Add Shop] with a new name, #G2;
+        ready for items copied in ([Add Shop] with a new name, #G2;
         `T.d~8` #S11c, #964); [Undo] takes it away.
 
         Arguments:
@@ -943,65 +1091,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             # Remembered, then shown.
             self._remember_directory(holder)
             self.open_shop(file)
-        self.say(f"Made {target}.  Check the library's ghosts your shop has.")
-        return file
-
-    def adopt(self, path: Path) -> None:
-        """Copy a ghost into the shop, with what it needs ([v] on a
-        ghost, `T.d~8` #S11b).
-
-        Arguments:
-        * `path` (`Path`): Where the item goes in the shop.
-        """
-        if self.shop is None:
-            return
-        home: Path = self.shop.parent
-        item: Path = path.relative_to(home)
-        library: Path = LIBRARY.parent
-        with self.history.action(
-            f"copied {path.name} from the library"
-        ) as action:
-            # Every file it could copy, for [Undo] (#G1).
-            for wanted in [item, *ghosts.needs(item, library)]:
-                action.touch(
-                    *(
-                        home / source.relative_to(library)
-                        for source in ghosts.companions(library / wanted)
-                    )
-                )
-            copied: list[Path] = ghosts.adopt(item, home, library)
         self.say(
-            f"Copied {', '.join(item.name for item in copied)} "
-            "from the library."
-            if copied
-            else f"{path.name} is already in the shop."
+            f"Made {target}.  Drag the library's items your shop has into it."
         )
-        self.reload_tree()
-
-    def drop(self, path: Path) -> bool:
-        """Turn an item copied from the library back into a ghost
-        ([ ] on it, #967): only when unchanged and needed by nothing.
-
-        Arguments:
-        * `path` (`Path`): The item, in the shop.
-
-        Returns:
-        * (`bool`): True when it was removed; else why is said.
-        """
-        if self.shop is None:
-            return False
-        home: Path = self.shop.parent
-        with self.history.action(f"removed {path.name}") as action:
-            action.touch(*ghosts.companions(path))
-            problem: str = ghosts.drop(
-                path.relative_to(home), home, LIBRARY.parent
-            )
-        if problem:
-            self.say(f"Kept: {problem}.", problem=True)
-            return False
-        self.say(f"Removed {path.name}; the library still has it.")
-        self.reload_tree()
-        return True
+        return file
 
     def new_machine(
         self,

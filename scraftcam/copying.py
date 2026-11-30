@@ -1,11 +1,13 @@
 """Copying an item from one shop into another (`T.g~6` #G3).
 
-An item is copied with what it needs (its kind's template, an
-assembly's parts, its material: `ghosts.needs()`), each file only
-when the shop it goes to lacks it: nothing is ever written over.  A
-drop onto an item the shop already has is refused, saying whether it
-is the same or was edited (#a11); [Update] in the item's panel
-(#G5) is the way to take a newer one.
+An item is one file and its companions: the files beside it whose
+names start the same up to the first dot (a tool's `.svg`; a kind's
+outline, declaration and drawing).  It is copied with what it needs
+(its kind's template, an assembly's parts, its material: `needs()`),
+each file only when the shop it goes to lacks it: nothing is ever
+written over.  A drop onto an item the shop already has is refused,
+saying whether it is the same or was edited (#a11); [Update] in the
+item's panel (#G5) is the way to take a newer one.
 
 Each file copied has its origin recorded in the To shop's
 `_copies.toml` (#977; private to scraftcam, #a10): the From shop's
@@ -19,13 +21,118 @@ import json
 import shutil
 import tomllib
 from dataclasses import dataclass, field, fields
+from enum import StrEnum
 from pathlib import Path
 
-from .ghosts import companions, needs
-from .shops import SHOP_FILE, is_read_only
+from .shops import (
+    ASSEMBLY_SUFFIX,
+    KIND_SUFFIX,
+    OUTLINE_SUFFIX,
+    SHOP_FILE,
+    is_read_only,
+)
 
 # The record of copies, at the top of the shop they went to.
 COPIES: str = "_copies.toml"
+
+
+# The directories whose items may be copied into another shop
+# (`T.d~8` #966, `T.g~6` #G3).
+COPYABLE: tuple[str, ...] = ("tools", "tooling")
+
+# Where materials are, in a shop.
+MATERIALS: Path = Path("tools") / "materials"
+
+
+# Function `base()`:
+def base(path: Path) -> str:
+    """Return a file's name up to its first dot.
+
+    Arguments:
+    * `path` (`Path`):
+      The file.
+
+    Returns:
+    * (`str`): `drill` for `drill.outline.toml`.
+    """
+    return path.name.partition(".")[0]
+
+
+# Function `is_template()`:
+def is_template(path: Path) -> bool:
+    """Tell whether a file is a kind's template (outline or
+    declaration).
+
+    Arguments:
+    * `path` (`Path`):
+      The file.
+
+    Returns:
+    * (`bool`): True for `*.outline.toml` and `*.kind.toml`.
+    """
+    return path.name.endswith((OUTLINE_SUFFIX, KIND_SUFFIX))
+
+
+# Function `companions()`:
+def companions(item: Path) -> list[Path]:
+    """Return an item's files: it and those beside it named alike.
+
+    Arguments:
+    * `item` (`Path`):
+      The item's file.
+
+    Returns:
+    * (`list[Path]`): sorted, the item included.
+    """
+    # Every file in its directory with the same name up to the dot.
+    if not item.parent.is_dir():
+        return [item]
+    return sorted(
+        path
+        for path in item.parent.iterdir()
+        if path.is_file() and base(path) == base(item)
+    )
+
+
+# Function `needs()`:
+def needs(item: Path, library: Path) -> list[Path]:
+    """Return the other items an item needs, from the library.
+
+    Arguments:
+    * `item` (`Path`):
+      The item, relative to the shop.
+    * `library` (`Path`):
+      The library's directory.
+
+    Returns:
+    * (`list[Path]`): relative to the shop, sorted; those the library
+      lacks are left out.
+    """
+    # Its kind's template, an assembly's parts, its material.
+    path: Path = library / item
+    wanted: set[Path] = set()
+    try:
+        data: dict[str, object] = tomllib.loads(
+            path.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        data = {}
+    kind: object = data.get("kind")
+    if isinstance(kind, str) and not is_template(path):
+        wanted |= {
+            item.parent / f"{kind}{suffix}"
+            for suffix in (OUTLINE_SUFFIX, KIND_SUFFIX)
+        }
+    if path.name.endswith(ASSEMBLY_SUFFIX):
+        wanted |= {
+            part.relative_to(library)
+            for part in path.parent.glob(f"*{OUTLINE_SUFFIX}")
+        }
+    material: object = data.get("material")
+    if isinstance(material, str) and material:
+        wanted.add(MATERIALS / f"{material.lower()}.toml")
+    wanted.discard(item)
+    return sorted(need for need in wanted if (library / need).is_file())
 
 
 # Class `Origin`:
@@ -253,3 +360,151 @@ def copy_item(
     if copied:
         (target / COPIES).write_text(copies_text(found), encoding="utf-8")
     return copied
+
+
+# Class `CopyState`:
+class CopyState(StrEnum):
+    """How a copied item stands against the shop it came from (#983),
+    by each file's hash as copied: here and there, changed or not.
+
+    Attributes:
+    * `NOT_COPIED`: No origin is recorded: the shop's own.
+    * `SAME`: Unchanged here and there.
+    * `UPDATE`: Changed there only: [Update] takes it, safely.
+    * `EDITED`: Changed here only: kept.
+    * `BOTH`: Changed here and there: never written over.
+    * `LOST`: The file it came from is not there any more.
+    """
+
+    NOT_COPIED = "not copied"
+    SAME = "same"
+    UPDATE = "update available"
+    EDITED = "edited here"
+    BOTH = "both changed"
+    LOST = "origin not found"
+
+
+# Which state wins when an item's files differ: the most to act on.
+STATE_ORDER: tuple[CopyState, ...] = (
+    CopyState.NOT_COPIED,
+    CopyState.SAME,
+    CopyState.EDITED,
+    CopyState.UPDATE,
+    CopyState.LOST,
+    CopyState.BOTH,
+)
+
+
+# Function `file_state()`:
+def file_state(target: Path, origin: Origin) -> CopyState:
+    """Return how one copied file stands.
+
+    Arguments:
+    * `target` (`Path`): The shop's directory it is in.
+    * `origin` (`Origin`): Where it came from.
+
+    Returns:
+    * (`CopyState`): Its state.
+    """
+    here: Path = target / origin.path
+    there: Path = Path(origin.from_place) / origin.from_path
+    if not there.is_file():
+        return CopyState.LOST
+    changed_here: bool = not here.is_file() or digest(here) != origin.sha256
+    changed_there: bool = digest(there) != origin.sha256
+    if changed_here and changed_there:
+        return CopyState.BOTH
+    if changed_here:
+        return CopyState.EDITED
+    if changed_there:
+        return CopyState.UPDATE
+    return CopyState.SAME
+
+
+# Function `item_state()`:
+def item_state(path: Path, target: Path) -> tuple[CopyState, Origin | None]:
+    """Return how a copied item stands, from its files' states.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+
+    Returns:
+    * (`tuple[CopyState, Origin | None]`): The state that matters most
+      among its files, and the item's own file's origin (`None`
+      when it was not copied).
+    """
+    found: dict[str, Origin] = origins(target)
+    states: list[CopyState] = [CopyState.NOT_COPIED]
+    for file in companions(path):
+        origin: Origin | None = found.get(
+            file.resolve().relative_to(target.resolve()).as_posix()
+        )
+        if origin is not None:
+            states.append(file_state(target, origin))
+    mine: Origin | None = found.get(
+        path.resolve().relative_to(target.resolve()).as_posix()
+    )
+    return max(states, key=STATE_ORDER.index), mine
+
+
+# Function `update_files()`:
+def update_files(path: Path, target: Path) -> list[Path]:
+    """Return the item's files [Update] would write: those changed
+    there only.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+
+    Returns:
+    * (`list[Path]`): The files, in the shop.
+    """
+    found: dict[str, Origin] = origins(target)
+    files: list[Path] = []
+    for file in companions(path):
+        origin: Origin | None = found.get(
+            file.resolve().relative_to(target.resolve()).as_posix()
+        )
+        if origin is not None and file_state(target, origin) == (
+            CopyState.UPDATE
+        ):
+            files.append(file)
+    return files
+
+
+# Function `update_item()`:
+def update_item(
+    path: Path, target: Path, *, today: datetime.date | None = None
+) -> list[Path]:
+    """Take the newer files of a copied item ([Update], #983): only
+    those changed there and not here, so nothing edited is lost.
+
+    Arguments:
+    * `path` (`Path`): The item's `.toml`, in the shop.
+    * `target` (`Path`): The shop's directory.
+    * `today` (`datetime.date | None`): The date to record, `None`
+      for today.
+
+    Returns:
+    * (`list[Path]`): The files written.
+    """
+    day: str = (today or datetime.date.today()).isoformat()
+    found: dict[str, Origin] = origins(target)
+    written: list[Path] = update_files(path, target)
+    for file in written:
+        key: str = file.resolve().relative_to(target.resolve()).as_posix()
+        origin: Origin = found[key]
+        there: Path = Path(origin.from_place) / origin.from_path
+        shutil.copy2(there, file)
+        found[key] = Origin(
+            origin.path,
+            origin.from_shop,
+            origin.from_place,
+            origin.from_path,
+            digest(file),
+            day,
+        )
+    if written:
+        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+    return written

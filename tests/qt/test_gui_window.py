@@ -10,7 +10,6 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDropEvent
-from PySide6.QtWidgets import QTreeWidgetItem
 
 from scraftcam import run
 from scraftcam.gui import prompt
@@ -18,8 +17,9 @@ from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl
 from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.gui.theme import colors
-from scraftcam.gui.views import LOCKED_ROLE, Panel, TreeWatcher
+from scraftcam.gui.views import Panel, TreeWatcher
 from scraftcam.gui.window import EXIT, AddShopDialog, CopyShopDialog, Window
+from scraftcam.seen import Seen
 from scraftcam.settings import Settings, settings_file, write_settings
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
@@ -388,49 +388,6 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
 
 
-class GhostWindowTest(unittest.TestCase):
-    """The tree's check boxes on ghosts (`T.d~8` #S11b)."""
-
-    def test_check_a_ghost(self) -> None:
-        """Checking a ghost copies it in; unchecking a needed item puts
-        its check back, saying why."""
-        with tempfile.TemporaryDirectory() as temporary:
-            home: Path = Path(temporary).resolve()
-            shop: Path = home / "shop.toml"
-            shop.write_text('name = "Garage"\n')
-            model: App = App(shop, None)
-            top: Window = Window(model)
-            self.addCleanup(top.close)
-            qt_app.process_events()
-            self.assertTrue(top.buttons["Show Ghosts"].isVisibleTo(top))
-            target: Path = home / "tools" / "materials" / "hss.toml"
-            item: QTreeWidgetItem | None = top.tree.item_at_path(target)
-            assert item is not None
-            self.assertEqual(item.checkState(0), Qt.CheckState.Unchecked)
-            item.setCheckState(0, Qt.CheckState.Checked)
-            qt_app.process_events()
-            self.assertTrue(target.is_file())
-
-            # A drill needs it: unchecking is refused, the box checked.
-            model.adopt(
-                home / "tools" / "drills" / "15_64_in_hss_jobber_drill.toml"
-            )
-            qt_app.process_events()
-            item = top.tree.item_at_path(target)
-            assert item is not None
-            self.assertTrue(item.data(0, LOCKED_ROLE))
-            self.assertFalse(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
-            self.assertIn("needed by", item.toolTip(0))
-
-            # Changed on disk after the tree was drawn: refused anyway.
-            item.setCheckState(0, Qt.CheckState.Unchecked)
-            qt_app.process_events()
-            self.assertTrue(target.is_file())
-            item = top.tree.item_at_path(target)
-            assert item is not None
-            self.assertEqual(item.checkState(0), Qt.CheckState.Checked)
-
-
 class CopyToTest(unittest.TestCase):
     """[Copy to ▸] in a library item's panel (#G3)."""
 
@@ -461,13 +418,26 @@ class CopyToTest(unittest.TestCase):
                 (place / drill.relative_to(EXAMPLE_SHOP)).is_file()
             )
 
+            # The copy's panel says where it came from (#G5).
+            copied = window.tree.item_at_path(
+                place / drill.relative_to(EXAMPLE_SHOP)
+            )
+            assert copied is not None
+            window.select_item(copied)
+            self.assertFalse(panel.origin_row.isHidden())
+            self.assertIn("Same as in", panel.origin_line.text())
+            self.assertFalse(panel.update_button.isEnabled())
+            item = window.tree.item_at_path(drill)
+            assert item is not None
+            window.select_item(item)
+
             # Again: greyed, saying why.
             panel.copy_menu.aboutToShow.emit()
-            again = {
+            actions = {
                 action.text(): action for action in panel.copy_menu.actions()
             }
-            self.assertFalse(again["garage"].isEnabled())
-            self.assertIn("Already here", again["garage"].toolTip())
+            self.assertFalse(actions["garage"].isEnabled())
+            self.assertIn("Already here", actions["garage"].toolTip())
             self.assertIn(
                 "Already here", window.tree.drop_problem(drill, place)
             )
@@ -481,9 +451,9 @@ class CopyToTest(unittest.TestCase):
             qt_app.process_events()
             root = window.tree.item_at_path(place / "shop.toml")
             assert root is not None
-            data: QMimeData = window.tree.mimeData(
-                [window.tree.item_at_path(other)]
-            )
+            dragged = window.tree.item_at_path(other)
+            assert dragged is not None
+            data: QMimeData = window.tree.mimeData([dragged])
             drop: QDropEvent = QDropEvent(
                 QPointF(window.tree.visualItemRect(root).center()),
                 Qt.DropAction.CopyAction,
@@ -497,12 +467,89 @@ class CopyToTest(unittest.TestCase):
             )
 
 
+class NextNewTest(unittest.TestCase):
+    """New items in the library: [Next New], [Clear New] (#G6)."""
+
+    def test_next_and_clear(self) -> None:
+        """Drills unseen: [Next New] shows the first, marking it seen;
+        [Clear New] clears the rest; [Undo] brings the marks back."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            model.seen_directory = Path(temporary) / "seen"
+
+            # Seen: everything but three drills.
+            drills: list[Path] = sorted(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )[:3]
+            seen: Seen = model.seen_of(EXAMPLE_SHOP)
+            seen.look(
+                [
+                    path
+                    for path in EXAMPLE_SHOP.rglob("*")
+                    if path.is_file() and path not in drills
+                ]
+            )
+            model.reload_tree()
+            window: Window = Window(model)
+            self.addCleanup(window.close)
+            root = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            assert root is not None
+            assert model.library_root is not None
+            fresh: int = model.library_root.fresh_count()
+            self.assertGreaterEqual(fresh, 2)
+            self.assertIn(f"({fresh} new)", root.text(0))
+
+            # The library clicked: [Next New] walks its New items.
+            window.select_item(root)
+            self.assertFalse(window.buttons["Prev New"].isEnabled())
+            window.step_new(1)
+            shown = window.panels[0].node
+            assert shown is not None
+            self.assertIn(shown.path, drills)
+            self.assertIn(f"({fresh - 1} new)", root.text(0))
+            self.assertTrue(window.buttons["Next New"].isEnabled())
+
+            # [Clear New]: none left; [Undo]: the two come back.
+            window.select_item(root)
+            window.clear_new()
+            self.assertFalse(window.buttons["Clear New"].isEnabled())
+            model.history.undo()
+            model.reload_tree()
+            window.redraw()
+            root = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            assert root is not None
+            self.assertIn(f"({fresh - 1} new)", root.text(0))
+
+
 class NewShopTest(unittest.TestCase):
     """[Add Shop] (#G2; was [New Shop], `T.d~8` #S11c)."""
 
+    def test_add_shop_floats(self) -> None:
+        """[Add Shop] floats inside the window, kept inside it, and
+        goes on Cancel (#971)."""
+        model: App = App(EXAMPLE_SHOP_FILE, None)
+        window: Window = Window(model)
+        self.addCleanup(window.close)
+        window.add_shop()
+        boxes: list[prompt.FloatingBox] = window.findChildren(
+            prompt.FloatingBox
+        )
+        self.assertEqual(len(boxes), 1)
+        box: prompt.FloatingBox = boxes[0]
+        box.move(window.width() + 500, -500)
+        box.keep_inside()
+        self.assertTrue(window.rect().contains(box.geometry()))
+        box.dialog.reject()
+        qt_app.process_events()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(window.findChildren(prompt.FloatingBox), [])
+
     def test_new_shop(self) -> None:
         """An empty shop in mm, opened as the home shop with the
-        library's ghosts; bad units and a used place are refused."""
+        library beside it; bad units and a used place are refused."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = App(EXAMPLE_SHOP_FILE, None)
@@ -516,7 +563,7 @@ class NewShopTest(unittest.TestCase):
             dialog.units.setCurrentText("mm")
             dialog.copy_button.click()
 
-            # Shown as the home shop, its ghosts from the library.
+            # Shown as the first shop, the library beside it.
             shop: Path = top / "shops" / "garage" / "shop.toml"
             self.assertEqual(model.shop, shop)
             self.assertIn('units = "mm"', shop.read_text())
@@ -524,22 +571,6 @@ class NewShopTest(unittest.TestCase):
             self.assertIsNotNone(model.library_root)
             assert model.shop_root is not None
             self.assertEqual(model.shop_root.label(), "garage (my shop)")
-
-            # [Add Shop] floats inside the window, kept inside it,
-            # and goes on Cancel (#971).
-            window.add_shop()
-            boxes: list[prompt.FloatingBox] = window.findChildren(
-                prompt.FloatingBox
-            )
-            self.assertEqual(len(boxes), 1)
-            box: prompt.FloatingBox = boxes[0]
-            box.move(window.width() + 500, -500)
-            box.keep_inside()
-            self.assertTrue(window.rect().contains(box.geometry()))
-            box.dialog.reject()
-            qt_app.process_events()
-            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            self.assertEqual(window.findChildren(prompt.FloatingBox), [])
 
             # A shop that is there is added, not made.
             other: Path = top / "shops" / "bench"

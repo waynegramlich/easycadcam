@@ -75,6 +75,7 @@ from scraftcam.gui.outline_panel import (
     OutlinePanel,
 )
 from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT
+from scraftcam.seen import SEEN_DIRECTORY
 from scraftcam.settings import (
     SettingsError,
     read_settings,
@@ -220,6 +221,7 @@ def main(arguments: list[str]) -> int:
     model: App = App(start_file(), None)
     model.program = options.program or ""
     model.keep_layout = not options.headless
+    model.seen_directory = None if options.headless else SEEN_DIRECTORY
     model.settings = settings_file()
 
     # Qt, then the first window, until the last one closes.

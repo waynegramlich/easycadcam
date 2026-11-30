@@ -218,3 +218,46 @@ Suspended while its children work; its own items resume after
 * The tree skips `_` files (#a10, `shop_children()`); the shop
   reader only reads under kind directories, so `_copies.toml` is
   never an item.  Not yet: ghost adoption keeps no origin (#G4).
+
+## #G4 Ghosts Removed (2026-11-30 10:14-10:17)
+
+* `scraftcam/ghosts.py` and `tests/fast/test_ghosts.py` are gone;
+  `base()`, `is_template()`, `companions()`, `needs()`,
+  `MATERIALS` and `COPYABLE` (was `GHOSTED`) moved to
+  `copying.py`.  Gone from the GUI: `Node.library_file`,
+  `keep_reason`, `is_ghost()`; `shop_tree(library=)`,
+  `add_ghosts()`, `ghost_directory()`, `item_node()`,
+  `sort_children()`, `directory_order()`; `App.show_ghosts`,
+  `adopt()`, `drop()`; `LOCKED_ROLE`, `LockedBoxDelegate`,
+  `TreeView.mark_ghost()`; [Show Ghosts], `Window.check_item()`,
+  `apply_check()`.  Tests for them removed; related suites pass.
+
+## #G5 A Copy's State in Its Panel (2026-11-30 10:20-10:23)
+
+* `copying.CopyState` (not copied, same, update available, edited
+  here, both changed, origin not found), `file_state()`,
+  `item_state()` (the item's companions; the state that matters
+  most, `STATE_ORDER`), `update_files()`, `update_item()` (only
+  files changed there and not here; the origin's hash and date
+  renewed).  `App.copy_status()` (the line, by `match`) and
+  `update_copy()` (recorded).  Panel: `origin_row` under the edit
+  row, `origin_line` and [Update] (greyed unless newer there and
+  unchanged here, or in a read only shop).  Tests pass.
+* Not done: [Compare] for "both changed"; the library is not
+  watched, so a panel's line refreshes on the next redraw.
+
+## #G6 New and Changed (2026-11-30 10:26-10:30)
+
+* `scraftcam/seen.py`: `Fresh` (seen, New, Changed), `Seen` (each
+  file's hash as last seen, by path; `look()`, `fresh()`), kept in
+  `~/.scraftcam/seen/HASH16.toml` (`seen_path()`); first sight is
+  the baseline (#999).  No release manifest: hashes need no old
+  copy (#a07's purpose met; tell the user).
+* `Node.fresh`, `fresh_count()`, `walk()`; labels "● NAME" and a
+  branch's "(N new)" (#997).  `App.seen_directory` (set by
+  `run.py` unless `--headless`), `seen_of()`, `flag_fresh()` (the
+  library only, its own files, not the Guide's), `look_at()`,
+  `clear_new()` (recorded).  Window: [Prev New] [Next New] [Clear
+  New] under the Undo line; `anchor` (the item last clicked) is
+  the scope (#998), kept while walking; buttons greyed with why;
+  `TreeView.relabel()`.

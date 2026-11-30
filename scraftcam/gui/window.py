@@ -34,6 +34,7 @@ from types import FrameType
 from typing import TYPE_CHECKING, Protocol
 
 from ..packages import require
+from ..seen import Fresh
 from ..settings import SettingsError, read_settings
 from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
 
@@ -162,8 +163,11 @@ CATALOG_WINDOWS: dict[str, "Pages"] = {}
 # The button that makes an empty shop (`T.d~8` #S11c).
 ADD_SHOP: str = "Add Shop"
 
-# The button that shows the ghosts (`T.d~8` #S11b).
-SHOW_GHOSTS: str = "Show Ghosts"
+# The tree's buttons for New and Changed items (#G6).
+PREV_NEW: str = "Prev New"
+NEXT_NEW: str = "Next New"
+CLEAR_NEW: str = "Clear New"
+
 
 # [New Window] (#200).
 NEW_WINDOW: str = "New Window"
@@ -558,6 +562,10 @@ class Window(QWidget):
       [Tree].
     * `undo_bar` (`UndoBar`): [Undo] [Redo] and what [Undo] would
       undo (#G1).
+    * `anchor` (`str`): The path of the item last clicked, under which
+      [Prev New] and [Next New] walk (#G6).
+    * `walking` (`bool`): True while [Prev New] or [Next New] shows an
+      item, which keeps the anchor.
     * `current` (`int`): The current panel's index (#122).
     * `wanted` (`list[int]`): The splitter's sizes `fit_width()`
       wants once the window has its new width, or empty.
@@ -586,7 +594,6 @@ class Window(QWidget):
         self.add_button(top, "Stop All", self.stop_all)
         self.add_button(top, "Tree", self.toggle_tree)
         self.add_button(top, ADD_SHOP, self.add_shop)
-        self.add_ghosts_button(top)
         self.message_label: QLabel = QLabel()
         self.message_label.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
@@ -615,6 +622,8 @@ class Window(QWidget):
 
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
+        self.anchor: str = ""
+        self.walking: bool = False
         self.tree: TreeView = TreeView()
         self.undo_bar: UndoBar = UndoBar(model.history, model.reload_tree)
         self.tree_pane: QWidget = self.make_tree_pane()
@@ -727,7 +736,6 @@ class Window(QWidget):
         self.show_stop_all()
         self.undo_bar.show_history()
         self.copy_shop_row.setVisible(model.shop is not None)
-        self.buttons[SHOW_GHOSTS].setVisible(model.library_root is not None)
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
@@ -755,69 +763,7 @@ class Window(QWidget):
                     if node is not None:
                         panel.show_node(node, shop_units(model.shop))
         self.show_actions()
-
-    def add_ghosts_button(self, line: QHBoxLayout) -> None:
-        """Add [Show Ghosts], which stays down while they are shown
-        (`T.d~8` #S11b).
-
-        Arguments:
-        * `line` (`QHBoxLayout`): The top line.
-        """
-        self.add_button(line, SHOW_GHOSTS, self.toggle_ghosts)
-        button: QPushButton = self.buttons[SHOW_GHOSTS]
-        button.setCheckable(True)
-        button.setChecked(self.model.show_ghosts)
-        button.setToolTip(
-            "Show the library's items your shop does not have, to check "
-            "the ones it does"
-        )
-
-    def toggle_ghosts(self) -> None:
-        """Show or hide the ghosts ([Show Ghosts], `T.d~8` #S11b)."""
-        self.model.show_ghosts = self.buttons[SHOW_GHOSTS].isChecked()
-        for top in WINDOWS:
-            top.buttons[SHOW_GHOSTS].setChecked(self.model.show_ghosts)
-        self.model.reload_tree()
-
-    def check_item(self, item: QTreeWidgetItem, _column: int) -> None:
-        """Copy a ghost in when it is checked, or turn an item back into
-        a ghost when it is unchecked (`T.d~8` #S11b, #967).
-
-        Done once Qt has finished with the item: copying reads the
-        tree again, which deletes the item while Qt is still changing
-        it (a crash).
-
-        Arguments:
-        * `item` (`QTreeWidgetItem`): The item whose box changed.
-        * `_column` (`int`): Its column (always 0).
-        """
-        node: Node | None = self.tree.node_of(item)
-        if node is None or node.library_file is None:
-            return
-        checked: bool = item.checkState(0) == Qt.CheckState.Checked
-        QTimer.singleShot(
-            0, functools.partial(self.apply_check, node.path, checked)
-        )
-
-    def apply_check(self, path: Path, checked: bool) -> None:
-        """Copy a ghost in, or turn an item back into a ghost.
-
-        Arguments:
-        * `path` (`Path`): The item's place in the shop.
-        * `checked` (`bool`): True when its box was checked.
-        """
-        # A refused uncheck puts the check back.
-        node: Node | None = self.tree.nodes.get(str(path))
-        if node is None or node.library_file is None:
-            return
-        if checked and node.is_ghost():
-            self.model.adopt(path)
-        elif not checked and not node.is_ghost() and not self.model.drop(path):
-            item: QTreeWidgetItem | None = self.tree.item_at_path(path)
-            if item is not None:
-                self.tree.blockSignals(True)
-                item.setCheckState(0, Qt.CheckState.Checked)
-                self.tree.blockSignals(False)
+        self.show_new_buttons()
 
     def make_tree_pane(self) -> QWidget:
         """Return the tree's pane: [Undo] [Redo] always above the tree
@@ -827,7 +773,6 @@ class Window(QWidget):
         * (`QWidget`): The pane, for the splitter's left.
         """
         self.tree.itemClicked.connect(self.select_item)
-        self.tree.itemChanged.connect(self.check_item)
         self.tree.itemExpanded.connect(self.tree_opened)
         self.tree.itemCollapsed.connect(self.tree_opened)
         self.tree.drop_problem = self.model.drop_problem
@@ -836,6 +781,14 @@ class Window(QWidget):
         layout: QVBoxLayout = QVBoxLayout(pane)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.undo_bar)
+
+        # [Prev New] [Next New] [Clear New] (#G6, #997).
+        line: QHBoxLayout = QHBoxLayout()
+        self.add_button(line, PREV_NEW, functools.partial(self.step_new, -1))
+        self.add_button(line, NEXT_NEW, functools.partial(self.step_new, 1))
+        self.add_button(line, CLEAR_NEW, self.clear_new)
+        line.addStretch(1)
+        layout.addLayout(line)
         layout.addWidget(self.tree, 1)
         return pane
 
@@ -901,6 +854,8 @@ class Window(QWidget):
         panel.remove_shop = functools.partial(self.remove_shop, panel)
         panel.copy_targets = self.model.copy_targets
         panel.copy_to = self.copy_item
+        panel.copy_status = self.model.copy_status
+        panel.update_copy = self.model.update_copy
         panel.close_panel = functools.partial(self.close_panel, panel)
         panel.move_panel = functools.partial(self.move_panel, panel)
         panel.clicked.connect(functools.partial(self.make_current, panel))
@@ -1121,17 +1076,114 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
-        # A ghost shows the library's copy (`T.d~8` #S11b).
         node: Node | None = self.tree.node_of(item)
-        if node is not None and node.is_ghost() and node.library_file:
-            node = self.tree.nodes.get(str(node.library_file))
         if node is not None:
             name: str = self.connected_name(node)
             if name:
                 self.open_machine(name)
             else:
                 self.free_panel().show_node(node, shop_units(self.model.shop))
+
+            # Seen now (#G6): its mark goes, and its branches' counts.
+            if not self.walking:
+                self.anchor = str(node.path)
+            if self.model.look_at(node):
+                self.tree.relabel(item)
         self.show_actions()
+        self.show_new_buttons()
+
+    def fresh_nodes(self) -> list[Node]:
+        """Return the New and Changed items under the anchor (the item
+        last clicked), in the tree's order (#998).
+
+        Returns:
+        * (`list[Node]`): The anchor and those under it that are New
+          or Changed.
+        """
+        anchor: Node | None = self.tree.nodes.get(self.anchor)
+        if anchor is None:
+            return []
+        return [node for node in anchor.walk() if node.fresh != Fresh.SEEN]
+
+    def step_new(self, step: int) -> None:
+        """Show the next ([Next New], `step` 1) or previous ([Prev
+        New], -1) New or Changed item under the anchor (#G6).
+
+        Arguments:
+        * `step` (`int`): 1 or -1.
+        """
+        found: Node | None = self.new_neighbor(step)
+        if found is None:
+            return
+        item: QTreeWidgetItem | None = self.tree.item_at_path(found.path)
+        if item is None:
+            return
+        self.tree.scrollToItem(item)
+        self.tree.setCurrentItem(item)
+        self.walking = True
+        try:
+            self.select_item(item)
+        finally:
+            self.walking = False
+
+    def new_neighbor(self, step: int) -> Node | None:
+        """Return the New or Changed item after (or before) the one
+        shown, under the anchor.
+
+        Arguments:
+        * `step` (`int`): 1 for after, -1 for before.
+
+        Returns:
+        * (`Node | None`): The item, `None` when there is none.
+        """
+        anchor: Node | None = self.tree.nodes.get(self.anchor)
+        if anchor is None:
+            return None
+        order: list[Node] = anchor.walk()
+        shown: Node | None = self.panels[self.current].node
+        here: int = next(
+            (
+                index
+                for index, node in enumerate(order)
+                if shown is not None and node.path == shown.path
+            ),
+            0 if step > 0 else len(order),
+        )
+        candidates: list[Node] = (
+            order[here + 1 :] if step > 0 else list(reversed(order[:here]))
+        )
+        return next(
+            (node for node in candidates if node.fresh != Fresh.SEEN), None
+        )
+
+    def show_new_buttons(self) -> None:
+        """Grey [Prev New], [Next New] and [Clear New] when they have
+        nothing to do under the anchor, saying why (#G6)."""
+        moves: tuple[tuple[str, int], ...] = (
+            (PREV_NEW, -1),
+            (NEXT_NEW, 1),
+        )
+        for label, step in moves:
+            found: Node | None = self.new_neighbor(step)
+            self.buttons[label].setEnabled(found is not None)
+            self.buttons[label].setToolTip(
+                f"Show {found.name}"
+                if found is not None
+                else "Nothing new that way under the item clicked"
+            )
+        fresh: bool = bool(self.fresh_nodes())
+        self.buttons[CLEAR_NEW].setEnabled(fresh)
+        self.buttons[CLEAR_NEW].setToolTip(
+            "Mark everything under the item clicked as seen"
+            if fresh
+            else "Nothing new under the item clicked"
+        )
+
+    def clear_new(self) -> None:
+        """Mark everything under the anchor seen ([Clear New])."""
+        anchor: Node | None = self.tree.nodes.get(self.anchor)
+        if anchor is not None:
+            self.model.clear_new(anchor)
 
     def show_root(self) -> None:
         """Show the tree's root, its root page in front, when no panel

@@ -17,17 +17,6 @@ from scraftcam.settings import (
 )
 
 
-def all_nodes(root: tree.Node) -> list[tree.Node]:
-    """Return every item under a root."""
-    found: list[tree.Node] = []
-    pending: list[tree.Node] = list(root.children)
-    while pending:
-        node: tree.Node = pending.pop()
-        found.append(node)
-        pending.extend(node.children)
-    return found
-
-
 class FindShopTest(unittest.TestCase):
     """Tests of `shop_name()` and `design_name()`."""
 
@@ -120,6 +109,37 @@ class AppTest(unittest.TestCase):
         self.assertIn("(library", alone.shop_root.label())
         self.assertEqual(alone.shop_root.children[0].kind, tree.BOOK)
 
+    def test_update_copy(self) -> None:
+        """A copy's panel line follows its original; [Update] takes a
+        newer one, and [Undo] puts the old one back (#G5)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            places: dict[str, Path] = {}
+            for name in ("source", "garage"):
+                places[name] = top / name
+                places[name].mkdir()
+                (places[name] / "shop.toml").write_text(f'name = "{name}"\n')
+            original: Path = places["source"] / "tools" / "a.toml"
+            original.parent.mkdir()
+            original.write_text("x = 1\n")
+            model: app.App = app.App(places["garage"] / "shop.toml", None)
+            model.copy_item(original, places["garage"])
+            copy: Path = places["garage"] / "tools" / "a.toml"
+            self.assertEqual(model.copy_status(copy)[1], False)
+            self.assertIn("Same as in source", model.copy_status(copy)[0])
+
+            # Newer there: [Update] takes it; [Undo] puts it back.
+            original.write_text("x = 2\n")
+            self.assertEqual(model.copy_status(copy)[1], True)
+            model.update_copy(copy)
+            self.assertEqual(copy.read_text(), "x = 2\n")
+            model.history.undo()
+            self.assertEqual(copy.read_text(), "x = 1\n")
+
+            # Edited here: kept, and said so.
+            copy.write_text("x = 9\n")
+            self.assertIn("Changed here and in", model.copy_status(copy)[0])
+
     def test_shops_as_roots(self) -> None:
         """Every shop the settings list is a root; [Remove from Tree]
         takes one out, and [Undo] brings it back (#G2)."""
@@ -176,51 +196,6 @@ class AppTest(unittest.TestCase):
             model.history.undo()
             self.assertFalse(copied.exists())
             self.assertFalse((place / "_copies.toml").exists())
-
-    def test_ghosts(self) -> None:
-        """An empty shop shows the library's tools as ghosts; adopting
-        one copies it in, dropping a needed one is refused, hiding the
-        ghosts leaves only the shop's own (`T.d~8` #S11b)."""
-        with tempfile.TemporaryDirectory() as temporary:
-            top: Path = Path(temporary)
-            shop: Path = top / "shop.toml"
-            shop.write_text('name = "Garage"\n')
-            model: app.App = app.App(shop, None)
-            assert model.shop_root is not None
-            nodes: list[tree.Node] = all_nodes(model.shop_root)
-            drill: tree.Node = next(
-                node
-                for node in nodes
-                if node.is_ghost() and node.path.parent.name == "drills"
-                if node.kind == tree.FILE
-            )
-            model.adopt(drill.path)
-            self.assertTrue(drill.path.is_file())
-            outline: Path = drill.path.parent / "drill.outline.toml"
-            self.assertTrue(outline.is_file())
-            self.assertFalse(model.drop(outline))
-            self.assertIn("needed by", model.latest().text)
-            self.assertTrue(model.drop(drill.path))
-            self.assertFalse(drill.path.exists())
-
-            # Both are in the History (#G1): undoing the removal brings
-            # the drill back; undoing the copy takes all of it away.
-            model.history.undo()
-            self.assertTrue(drill.path.is_file())
-            model.history.undo()
-            self.assertFalse(drill.path.exists())
-            self.assertFalse(outline.exists())
-            model.history.redo()
-            self.assertTrue(outline.is_file())
-
-            # Hidden: only the shop's own items (the Guide and the
-            # template left behind).
-            model.show_ghosts = False
-            model.reload_tree()
-            assert model.shop_root is not None
-            self.assertFalse(
-                any(node.is_ghost() for node in all_nodes(model.shop_root))
-            )
 
     def test_listeners_and_messages(self) -> None:
         """Every listener hears every change, until it is forgotten."""
