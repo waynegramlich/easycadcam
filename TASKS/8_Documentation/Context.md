@@ -70,3 +70,74 @@ numbers are shared by every task; the next is in
   committed; #464 a generated `SHOP_DIR/README.md`; #461 per-tool
   SVGs with values on the dimensions.  #726: a tool kind is its
   outline plus `KIND.kind.toml` (summary, example, its own fields).
+
+## Decided (2026-11-29; history in `hg`)
+
+* **Form:** Markdown plus our own generated `.svg` drawings, read in
+  the GUI and on GitHub (#930, relative paths); never `.png` (#935).
+  No footnotes, HTML blocks or GitHub-only Markdown (alerts, math,
+  mermaid) (#937, #943); block quotes and code unstyled is fine
+  (#938; block quotes needed for TOML documentation).
+* **Viewer:** `QTextBrowser` (#927, already in PySide6 Essentials);
+  `QWebEngineView` rejected (#928: size, Chromium); no Qt Assistant
+  (#929).  Qt's Markdown does tables, task lists, links between
+  pages and back/forward; Firefox fidelity not required.
+* **SVGs** (#939-#941): Qt draws all 18 shipped ones (plain `path`,
+  `pattern`; letters are paths).  A `loadResource()` subclass draws
+  each at its own size, shrunk only to fit the width down to
+  readable letters (then scroll), never enlarged; Ctrl+wheel zooms.
+  The generator sizes them for a normal width (#940); the old
+  `docs/tool_models/*.svg` lack white paper for the dark theme
+  (#945).
+* **Anchors:** every heading is a link target, `FILE.md#anchor` or
+  `#anchor`, GitHub's rule (lower case; keep letters, digits, `_`,
+  `-`, spaces; each space `-`; repeats `-1`, `-2`; not in code
+  fences, #942).  Matches all 64 headings of the pushed `Shops.md`
+  and `Tool_Models.md`; Qt makes none, so the viewer adds them
+  (`setAnchorNames()`).
+* **Checker** (#944): links, anchors, images, GitHub-only syntax,
+  books' chapters each listed once; runs as a test.
+* **Search** (#929): pure Python index of sections (split at
+  headings), AND of words, heading words ranked higher; ~28 ms, so
+  built at each start; `QTextBrowser.find()` within a page.
+* **Tree documentation:** every node has documentation, always
+  static (changes only with the software, #949): a kind's
+  hand-written page (`scraftcam/docs/kinds/KIND.md`) or a page a
+  generator makes from the software (schema, docstrings, #933), and
+  tutorial links.  It is not the node's view (live state, its own
+  values, `.svg`, Used by: #950).  Shown in a panel (#931) by a
+  dog-eared page icon (our own SVG, #932); no Help root.  `.md`
+  files in the shop open in the viewer (#934; shop `README.md` is
+  the one generated page written to disk, #947).  Node links are
+  relative file paths (#948).  Concepts under a Guide node at the
+  root (#946).
+* **Books** (#954): a directory of chapters plus `CONTENTS.md`, a
+  nested list of links giving order and nesting; Prev/Next/Up made
+  from it; a book is a node, its chapters its children.  The
+  user's first document: the root page and a book of tutorials.
+* **Tutorials:** a `.steps.md` already reads as a page (comments
+  hidden).  Player shape (#951): [Start] [Prev] [Stop/Start] [Next]
+  [End] over `Player`, a speed slider, the step's text, a drawn
+  mouse showing the button held or the wheel.  Whole-GUI tutorials
+  from a copy of the example shop, recorded by hand or by Claude
+  over MCP (#952).  Every tutorial runs as a test at full speed,
+  with a speed option for watching (#953).  Today `--tutorial` runs
+  only in an outline editor at 1280x800.  Trials in the session's
+  scratchpad (gone after a reboot).
+
+## Steps (in order; changes expected)
+
+* #S1-#S6 done: the exploration above.
+* #S7 the checker.
+* #S8 the viewer panel (SVG sizing, anchors, back/forward/Home,
+  `.md` in the tree).
+* #S9 books and the Guide node at the root.
+* #S10 the root page: what scraftcam is, contents, where to start,
+  the user's first book's skeleton.
+* #S11 the first kind pages (outline, shop, drill) as plain pages.
+* #S12 search.
+* #S13 the first outline tutorial, made for real (#571).
+* #S14 tutorials from a page (#951, #953).
+* #S15 whole-GUI tutorials (#952).
+* #S16 node documentation: icon, kind lookup, generators; hooks the
+  #S11 pages to their nodes.
