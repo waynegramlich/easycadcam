@@ -32,6 +32,7 @@ DOCUMENTS: tuple[str, ...] = (
     "Shops.md",
     "Tool_Models.md",
     "scraftcam/gui/README.md",
+    "scraftcam/docs",
 )
 
 # A book's table of contents.
@@ -333,32 +334,49 @@ def link_problems(
                 problems.append(
                     Problem(path, link.line, f"`{target}`: not an `.svg`")
                 )
-        if external:
-            continue
-
-        # The file must exist.
-        name: str
-        anchor: str
-        name, _, anchor = target.partition("#")
-        file: Path = (path.parent / name).resolve() if name else path
-        if not file.exists():
-            problems.append(
-                Problem(path, link.line, f"`{target}`: no such file")
-            )
-            continue
-
-        # The anchor must be one of its headings'.
-        if anchor and file.suffix == ".md":
-            resolved: Path = file.resolve()
-            if resolved not in anchor_cache:
-                anchor_cache[resolved] = anchors(
-                    file.read_text(encoding="utf-8")
-                )
-            if anchor not in anchor_cache[resolved]:
-                problems.append(
-                    Problem(path, link.line, f"`{target}`: no such heading")
-                )
+        why: str = "" if external else broken(path, target, anchor_cache)
+        if why:
+            problems.append(Problem(path, link.line, f"`{target}`: {why}"))
     return problems
+
+
+def broken(
+    path: Path, target: str, anchor_cache: dict[Path, list[str]]
+) -> str:
+    """Tell why a local link is broken (the viewer asks too, #957).
+
+    Arguments:
+    * `path` (`Path`):
+      The document holding the link.
+    * `target` (`str`):
+      What the link points at: a file, perhaps with an `#anchor`,
+      or an anchor in this document.
+    * `anchor_cache` (`dict[Path, list[str]]`):
+      Anchors of the documents read so far, by resolved path; filled
+      in as other documents are read.
+
+    Returns:
+    * (`str`): `"no such file"`, `"no such heading"`, or `""` when it
+      is not broken.
+    """
+    # The file must exist.
+    name: str
+    anchor: str
+    name, _, anchor = target.partition("#")
+    file: Path = (path.parent / name).resolve() if name else path.resolve()
+    if not file.exists():
+        return "no such file"
+
+    # The anchor must be one of its headings'.
+    if anchor and file.suffix == ".md":
+        if file not in anchor_cache:
+            try:
+                anchor_cache[file] = anchors(file.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                anchor_cache[file] = []
+        if anchor not in anchor_cache[file]:
+            return "no such heading"
+    return ""
 
 
 def book_problems(contents: Path) -> list[Problem]:

@@ -41,6 +41,7 @@ from .app import App
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:
     from .outline_editor import OutlineEditor
+from .doc_viewer import ROOT_PAGE, DocView
 from .fields import (
     Row,
     check,
@@ -70,6 +71,7 @@ from .templates import (
 from .theme import colors, sketch_text
 from .tree import (
     ASSEMBLY,
+    DOCUMENT,
     ERROR,
     EXPLANATIONS,
     FILE,
@@ -192,7 +194,13 @@ def item_text(node: Node) -> str:
     match node.kind:
         case Kind.ERROR:
             return f"{node.path}:\n{node.error}"
-        case Kind.SHOP | Kind.FILE | Kind.OUTLINE | Kind.ASSEMBLY:
+        case (
+            Kind.SHOP
+            | Kind.FILE
+            | Kind.OUTLINE
+            | Kind.ASSEMBLY
+            | Kind.DOCUMENT
+        ):
             try:
                 return node.path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError) as error:
@@ -1087,7 +1095,40 @@ class Panel(QFrame):
         if node.kind == ASSEMBLY:
             self.show_assembly(node)
             return True
+        if node.kind == DOCUMENT:
+            self.show_document(node)
+            return True
         return False
+
+    def show_root_page(self) -> None:
+        """Show scraftcam's root page in a [Document] tab, in front of
+        the shop's own tabs (`T.d~8` #S10).
+        """
+        if not ROOT_PAGE.is_file():
+            return
+        self.summary = DocView(ROOT_PAGE)
+        self.tabs.insertTab(0, self.summary, "Document")
+        self.tabs.setCurrentWidget(self.summary)
+
+    def show_document(self, node: Node) -> None:
+        """Show a Markdown document in the documents' viewer, its text
+        behind it (`T.d~8` #S8).
+
+        Arguments:
+        * `node` (`Node`): The document's item.
+        """
+        self.show_outline(None)
+        self.title.setText(node.label())
+        self.title.setToolTip(shop_relative(node.path))
+        self.title.setStyleSheet("")
+        self.item = {}
+        self.rows = []
+        self.show_sketches([])
+        self.fields.hide()
+        self.text.show()
+        self.text.setPlainText(item_text(node))
+        self.summary = DocView(node.path)
+        self.show_own(self.summary, "Document")
 
     def show_assembly(self, node: Node) -> None:
         """Show an assembly file: its text, and in front its parts and
@@ -1260,6 +1301,8 @@ class Panel(QFrame):
                 self.rows = [row for row in self.rows if not row.schema.short]
         self._show_edit_row()
         self.show_outline_of(node)
+        if node.kind == SHOP:
+            self.show_root_page()
         self.show_sketches(sketches(self.item) if self.rows else [])
         if not self.rows:
             self.fields.hide()

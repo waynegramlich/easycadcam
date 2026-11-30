@@ -257,6 +257,11 @@ def run(
     restore_layout(first)
     stopper: Stopper = Stopper()
 
+    # The root page from the start, unless the first panel is an
+    # editor (`T.d~8` #955).
+    if first_panel is None:
+        first.show_root()
+
     # The first panel's editor (#S5); a tutorial checked headless stops.
     if first_panel is not None:
         checked: int | None = first_panel.open(first)
@@ -991,6 +996,17 @@ class Window(QWidget):
                     created=str(node.path) in self.model.created,
                 )
         self.show_actions()
+
+    def show_root(self) -> None:
+        """Show the tree's root, its root page in front, when no panel
+        shows anything yet (`T.d~8` #955).
+        """
+        if any(panel.node is not None for panel in self.all_panels()):
+            return
+        item: QTreeWidgetItem | None = self.tree.topLevelItem(0)
+        if item is not None:
+            self.tree.setCurrentItem(item)
+            self.select_item(item)
 
     def open_path(self, path: str) -> None:
         """Show the tree item at a path, as if clicked (#757).

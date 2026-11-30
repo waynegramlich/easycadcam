@@ -125,6 +125,14 @@ numbers are shared by every task; the next is in
   only in an outline editor at 1280x800.  Trials in the session's
   scratchpad (gone after a reboot).
 
+## Demos
+
+* A GUI put on screen for the user (`python3 -m
+  scraftcam.exposed.client start --gui --shown`) is ended by the
+  user exiting it: Claude never stops it, and starts no second one
+  while one runs (`client call status` first); a change needing a
+  restart waits for the user to exit (2026-11-29).
+
 ## Steps (in order; changes expected)
 
 * #S1-#S6 done: the exploration above.
@@ -135,8 +143,30 @@ numbers are shared by every task; the next is in
   #S8's `setAnchorNames()`.  Images must be local `.svg`; HTML
   comments allowed (recordings).  `tests/fast/test_doc_check`
   (5 tests) includes "shipped documents clean".
-* #S8 the viewer panel (SVG sizing, anchors, back/forward/Home,
-  `.md` in the tree).
+* #S8 built (2026-11-29), not yet tried on screen by the user:
+  `gui/doc_viewer.py` `DocBrowser` (`QTextBrowser`: `.svg` by
+  `QSvgRenderer` on white, own size, shrunk to fit to `MIN_SCALE`
+  0.6, Ctrl+wheel `zoom`, redrawn after a resize settles; headings
+  named by `doc_check.anchors()`; keeps its own absolute `page`
+  URL, since Qt's `source()` is the link as written and broke
+  links between pages) and `DocView` ([Back] [Forward] [Home]).
+  `tree.Kind.DOCUMENT`: a shop's `.md` files; the panel shows
+  `DocView` in a [Document] tab, the text behind
+  (`Panel.show_document()`).  `tests/qt/test_doc_viewer` (4).
+  The example shop has no `.md` yet (its README is #464).
+  The user's demo worked (contents links, tiny window).  Added:
+  `scraftcam/docs/README.md`, the root page stub (`ROOT_PAGE`,
+  checked by `doc_check`), in a [Document] tab in front of the
+  shop root's fields (`Panel.show_root_page()`); #955 the first
+  window selects the root at start (`Window.show_root()`, not with
+  an editor as first panel); #956 the page is read again on each
+  save, keeping its place (`DocBrowser.watcher`, `read_again()`);
+  #0 the page's full path (`~` for home) beside [Home]
+  (`DocView.where`); #957 a broken local link is shown in the
+  problem colour with " (broken link)" and why as its tooltip,
+  by `doc_check.broken()` (`DocBrowser.mark_broken()`, repeatable
+  after every load).  #S8 done and committed; the user edits the
+  root page next.
 * #S9 books and the Guide node at the root.
 * #S10 the root page: what scraftcam is, contents, where to start,
   the user's first book's skeleton.

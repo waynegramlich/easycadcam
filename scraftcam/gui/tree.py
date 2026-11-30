@@ -71,6 +71,8 @@ class Kind(StrEnum):
       (`T.toasl~6.8` #615, #730).
     * `ASSEMBLY`: An assembly file, its parts and [Solid]
       (`T.sa~6.11` #S6).
+    * `DOCUMENT`: A Markdown document, shown in the documents'
+      viewer (`T.d~8` #S8, #934).
     """
 
     SHOP = "shop"
@@ -82,6 +84,7 @@ class Kind(StrEnum):
     ERROR = "error"
     OUTLINE = "outline"
     ASSEMBLY = "assembly"
+    DOCUMENT = "document"
 
 
 # The kinds by their old names, as most code tests them.
@@ -94,6 +97,7 @@ PACKAGE: Final = Kind.PACKAGE
 ERROR: Final = Kind.ERROR
 OUTLINE: Final = Kind.OUTLINE
 ASSEMBLY: Final = Kind.ASSEMBLY
+DOCUMENT: Final = Kind.DOCUMENT
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -300,6 +304,21 @@ def assembly_node(path: Path) -> Node:
     node: Node = Node(kind, ASSEMBLY, path)
     node.shown = f"{kind.replace('_', ' ').capitalize()} assembly"
     node.order = ("", -1.0)
+    return node
+
+
+# Function `document_node()`:
+def document_node(path: Path) -> Node:
+    """Make a Markdown document's item (`T.d~8` #S8, #934).
+
+    Arguments:
+    * `path` (`Path`): The `.md` file.
+
+    Returns:
+    * (`Node`): Its item, sorted by its file's name.
+    """
+    node: Node = Node(path.stem, DOCUMENT, path)
+    node.order = (path.name.lower(), 0.0)
     return node
 
 
@@ -605,6 +624,8 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             continue  # A kind's declaration, not shown yet (#726).
         elif path.suffix == ".toml" and path != skip:
             children.append(toml_node(path))
+        elif path.suffix == ".md":
+            children.append(document_node(path))
 
     # Directories first (as `entries()` gives them), then the files by
     # what they show.

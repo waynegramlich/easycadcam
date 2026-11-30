@@ -1,0 +1,466 @@
+"""The documents' viewer (`T.d~8` #S8): Markdown pages in the GUI.
+
+A `DocBrowser` is Qt's `QTextBrowser` (#927) with three additions:
+
+* Our `.svg` drawings are drawn by `QSvgRenderer`, sharp at any
+  size: each at its own size, shrunk only to fit the width down to
+  `MIN_SCALE` (then the page scrolls), never enlarged; Ctrl+wheel
+  zooms the text and drawings together (#939-#941).
+* Every heading is a link target, named by GitHub's rule
+  (`doc_check.anchors()`, #942), since Qt names none.
+* Links to other pages, and `#anchor`s, keep Qt's history.
+
+A `DocView` puts [Back], [Forward] and [Home] above one.
+"""
+
+import functools
+from pathlib import Path
+
+from ..packages import require
+
+# `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
+# `sys.path` (and fetched, the first time) before it is imported.
+require("PySide6")
+# pylint: disable=wrong-import-position,wrong-import-order
+from PySide6.QtCore import (  # noqa: E402
+    QFileSystemWatcher,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    QUrl,
+)
+from PySide6.QtGui import (  # noqa: E402
+    QColor,
+    QImage,
+    QPainter,
+    QResizeEvent,
+    QTextBlock,
+    QTextCharFormat,
+    QTextCursor,
+    QTextDocument,
+    QTextFragment,
+    QWheelEvent,
+)
+from PySide6.QtSvg import QSvgRenderer  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTextBrowser,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..doc_check import SCHEME, anchors, broken  # noqa: E402
+from .theme import colors  # noqa: E402
+
+# scraftcam's root page, shown by the tree's root (#S10).
+ROOT_PAGE: Path = Path(__file__).resolve().parent.parent / "docs" / "README.md"
+
+# Put after a broken link (#957).
+BROKEN: str = " (broken link)"
+
+# The smallest a drawing is shrunk to fit (its letters stay readable).
+MIN_SCALE: float = 0.6
+
+# How much one wheel step zooms, and the limits.
+ZOOM_STEP: float = 1.1
+ZOOM_LIMITS: tuple[float, float] = (0.3, 5.0)
+
+# How long a resize must settle before the drawings are redrawn.
+SETTLE_MS: int = 150
+
+
+class DocBrowser(QTextBrowser):
+    """A Markdown page, its `.svg` drawings and its headings' anchors.
+
+    Attributes:
+    * `drawings` (`dict[str, Path]`):
+      The `.svg` drawings shown, by the URL the page names them by.
+    * `page` (`QUrl`):
+      The page shown, absolute (Qt's `source()` is the link as
+      written, perhaps relative), with its `#anchor`, if any.
+    * `rereading` (`bool`):
+      True while the page is read again after a save.
+    * `reread` (`QTimer`):
+      Reads the page again once a burst of saves has settled.
+    * `settle` (`QTimer`):
+      Redraws the drawings once a resize has settled.
+    * `watcher` (`QFileSystemWatcher`):
+      Watches the page's file, so that each save is shown (#956).
+    * `zoom` (`float`):
+      The Ctrl+wheel zoom (1: as drawn).
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Make an empty browser.
+
+        Arguments:
+        * `parent` (`QWidget | None`):
+          Its parent widget.
+        """
+        # Web links open in the user's browser; ours stay here.
+        super().__init__(parent)
+        self.setOpenExternalLinks(True)
+        self.drawings: dict[str, Path] = {}
+        self.page: QUrl = QUrl()
+        self.rereading: bool = False
+        self.zoom: float = 1.0
+        self.settle: QTimer = QTimer(self)
+        self.settle.setSingleShot(True)
+        self.settle.setInterval(SETTLE_MS)
+        self.settle.timeout.connect(self.redraw)
+        self.reread: QTimer = QTimer(self)
+        self.reread.setSingleShot(True)
+        self.reread.setInterval(SETTLE_MS)
+        self.reread.timeout.connect(self.read_again)
+        self.watcher: QFileSystemWatcher = QFileSystemWatcher(self)
+        self.watcher.fileChanged.connect(self.reread.start)
+
+    def show_file(self, path: Path) -> None:
+        """Show a document, starting a new history.
+
+        Arguments:
+        * `path` (`Path`):
+          The `.md` file.
+        """
+        # `clearHistory()` after, so that [Home] is this page.
+        self.setSource(QUrl.fromLocalFile(str(path.resolve())))
+        self.clearHistory()
+
+    def doSetSource(  # pylint: disable=invalid-name
+        self,
+        name: QUrl | str,
+        kind: QTextDocument.ResourceType = (
+            QTextDocument.ResourceType.UnknownResource
+        ),
+    ) -> None:
+        """Load a page (Qt's override), then name its headings and go
+        to the anchor asked for, which Qt looks for too early.
+
+        Arguments:
+        * `name` (`QUrl | str`):
+          The page, perhaps with a `#anchor`.
+        * `kind` (`QTextDocument.ResourceType`):
+          What it is (Qt's `type`; `.md` files are Markdown).
+        """
+        # Qt is given absolute URLs, so that its history holds them.
+        # A new page, or one read again, has new drawings.  Naming and
+        # marking may be done again (a link within the page only
+        # scrolls).
+        url: QUrl = self.page.resolved(QUrl(name))
+        if self.rereading or url.path() != self.page.path():
+            self.drawings = {}
+        self.page = url
+        self.watch()
+        super().doSetSource(url, kind)
+        self.name_anchors()
+        self.mark_broken()
+        if url.fragment():
+            self.scrollToAnchor(url.fragment())
+
+    def watch(self) -> None:
+        """Watch the page's file, and only it (#956)."""
+        # An editor that saves by renaming ends the old watch, so the
+        # file is watched afresh after each change too.
+        watched: list[str] = self.watcher.files()
+        if watched:
+            self.watcher.removePaths(watched)
+        path: str = self.page.toLocalFile()
+        if path and Path(path).is_file():
+            self.watcher.addPath(path)
+
+    def read_again(self) -> None:
+        """Show the page's file again after a save, at the same place
+        (#956)."""
+        # Qt's `reload()` comes back through `doSetSource()`; the
+        # scroll bar's range is set once the page is laid out.
+        place: int = self.verticalScrollBar().value()
+        self.rereading = True
+        try:
+            self.reload()
+        finally:
+            self.rereading = False
+        QTimer.singleShot(0, functools.partial(self.scroll_to, place))
+
+    def scroll_to(self, place: int) -> None:
+        """Scroll to a place on the page.
+
+        Arguments:
+        * `place` (`int`):
+          The vertical scroll bar's value.
+        """
+        self.verticalScrollBar().setValue(place)
+
+    def mark_broken(self) -> None:
+        """Show each broken local link in the problem colour, with
+        " (broken link)" after it and why in its tooltip (#957).
+        """
+        # From the end, so that the inserted notes move nothing still
+        # to be marked; a link already marked keeps its one note.
+        document: QTextDocument = self.document()
+        cursor: QTextCursor = QTextCursor(document)
+        text: str = document.toPlainText()
+        start: int
+        end: int
+        reason: str
+        for start, end, reason in reversed(self.broken_links()):
+            red: QTextCharFormat = QTextCharFormat()
+            red.setForeground(QColor(colors().problem))
+            red.setToolTip(reason)
+            cursor.setPosition(start)
+            cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+            cursor.mergeCharFormat(red)
+            if text[end : end + len(BROKEN)] != BROKEN:
+                cursor.setPosition(end)
+                cursor.insertText(BROKEN, red)
+        document.setModified(False)
+
+    def broken_links(self) -> list[tuple[int, int, str]]:
+        """Return the page's broken local links (#957).
+
+        Returns:
+        * (`list[tuple[int, int, str]]`): each link's start and end in
+          the document, and why it is broken, in order.
+        """
+        # By `doc_check`'s rule; a link's fragments (its code, its
+        # emphasis) are joined.
+        found: list[tuple[int, int, str]] = []
+        if not self.page.isLocalFile():
+            return found
+        page: Path = Path(self.page.toLocalFile())
+        cache: dict[Path, list[str]] = {}
+        block: QTextBlock = self.document().begin()
+        while block.isValid():
+            fragments: QTextBlock.iterator = block.begin()
+            while not fragments.atEnd():
+                fragment: QTextFragment = fragments.fragment()
+                fragments += 1
+                href: str = fragment.charFormat().anchorHref()
+                if not href or SCHEME.match(href):
+                    continue
+                why: str = broken(page, href, cache)
+                start: int = fragment.position()
+                end: int = start + fragment.length()
+                if not why:
+                    continue
+                reason: str = f"`{href}`: {why}"
+                if found and found[-1][1:] == (start, reason):
+                    found[-1] = (found[-1][0], end, reason)
+                else:
+                    found.append((start, end, reason))
+            block = block.next()
+        return found
+
+    def name_anchors(self) -> None:
+        """Make each heading a link target, by GitHub's rule."""
+        # The headings of the Markdown and of Qt's document are the
+        # same, in the same order.
+        path: str = self.page.toLocalFile()
+        if not path.endswith(".md"):
+            return
+        try:
+            names: list[str] = anchors(Path(path).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return
+        document: QTextDocument = self.document()
+        block: QTextBlock = document.begin()
+        cursor: QTextCursor = QTextCursor(document)
+        while block.isValid() and names:
+            if block.blockFormat().headingLevel() > 0:
+                cursor.setPosition(block.position())
+                cursor.setPosition(
+                    block.position() + block.length() - 1,
+                    QTextCursor.MoveMode.KeepAnchor,
+                )
+                anchor: QTextCharFormat = QTextCharFormat()
+                anchor.setAnchor(True)
+                anchor.setAnchorNames([names.pop(0)])
+                cursor.mergeCharFormat(anchor)
+            block = block.next()
+        document.setModified(False)
+
+    def loadResource(  # pylint: disable=invalid-name
+        self,
+        kind: int,
+        name: QUrl | str,
+    ) -> object:
+        """Load a page's resource (Qt's override): our own drawing for
+        an `.svg`, else what Qt loads.
+
+        Arguments:
+        * `kind` (`int`):
+          The resource's kind (Qt's `type`, a
+          `QTextDocument.ResourceType`).
+        * `name` (`QUrl | str`):
+          Its URL, relative to the page.
+
+        Returns:
+        * (`object`): a `QImage`, or what Qt gives.
+        """
+        # Relative URLs are taken from the page's own directory.
+        wanted: QUrl = QUrl(name)
+        if kind != QTextDocument.ResourceType.ImageResource.value or not (
+            wanted.path().lower().endswith(".svg")
+        ):
+            return super().loadResource(kind, wanted)
+        url: QUrl = self.page.resolved(wanted)
+        path: Path = Path(url.toLocalFile())
+        self.drawings[wanted.toString()] = path
+        return self.drawing(path)
+
+    def drawing(self, path: Path) -> QImage:
+        """Draw an `.svg` at its size, shrunk to fit and zoomed, on
+        white.
+
+        Arguments:
+        * `path` (`Path`):
+          The drawing.
+
+        Returns:
+        * (`QImage`): it, at the screen's pixel ratio (a blank one if
+          it can not be read).
+        """
+        # Shrunk to fit the width, but no further than `MIN_SCALE`.
+        renderer: QSvgRenderer = QSvgRenderer(str(path))
+        size: QSize = renderer.defaultSize()
+        if not renderer.isValid() or size.isEmpty():
+            return QImage()
+        room: float = (
+            self.viewport().width() - 2 * self.document().documentMargin()
+        )
+        scale: float = max(MIN_SCALE, min(1.0, room / size.width()))
+        scale *= self.zoom
+
+        # Drawn at the screen's pixel ratio, so that it stays sharp.
+        ratio: float = self.devicePixelRatioF()
+        image: QImage = QImage(
+            max(1, round(size.width() * scale * ratio)),
+            max(1, round(size.height() * scale * ratio)),
+            QImage.Format.Format_ARGB32_Premultiplied,
+        )
+        # On white paper, so that black lines show in the dark theme
+        # too (#945).
+        image.fill(Qt.GlobalColor.white)
+        painter: QPainter = QPainter(image)
+        renderer.render(
+            painter, QRectF(0.0, 0.0, image.width(), image.height())
+        )
+        painter.end()
+        image.setDevicePixelRatio(ratio)
+        return image
+
+    def redraw(self) -> None:
+        """Draw the page's drawings again (a new width or zoom)."""
+        # Replacing the document's copies, then laying it out again.
+        document: QTextDocument = self.document()
+        name: str
+        path: Path
+        for name, path in self.drawings.items():
+            document.addResource(
+                QTextDocument.ResourceType.ImageResource.value,
+                QUrl(name),
+                self.drawing(path),
+            )
+        document.markContentsDirty(0, document.characterCount())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Redraw the drawings once a resize settles (Qt's override).
+
+        Arguments:
+        * `event` (`QResizeEvent`):
+          The resize.
+        """
+        super().resizeEvent(event)
+        if self.drawings:
+            self.settle.start()
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        """Zoom the drawings with the text on Ctrl+wheel (Qt's
+        override); scroll otherwise.
+
+        Arguments:
+        * `event` (`QWheelEvent`):
+          The wheel's turn.
+        """
+        # Qt zooms the text itself; the drawings follow.
+        super().wheelEvent(event)
+        if not event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            return
+        steps: float = event.angleDelta().y() / 120.0
+        low: float
+        high: float
+        low, high = ZOOM_LIMITS
+        self.zoom = min(high, max(low, self.zoom * ZOOM_STEP**steps))
+        self.redraw()
+
+
+class DocView(QWidget):
+    """A document, its [Back], [Forward] and [Home] buttons, and
+    where its file is.
+
+    Attributes:
+    * `back` (`QPushButton`):
+      Goes back a page.
+    * `browser` (`DocBrowser`):
+      The page.
+    * `forward` (`QPushButton`):
+      Goes forward again.
+    * `home` (`QPushButton`):
+      Goes to the first page shown.
+    * `where` (`QLabel`):
+      The page's file, its full path (the home directory as `~`,
+      so that it pastes into a shell); selectable.
+    """
+
+    def __init__(self, path: Path, parent: QWidget | None = None) -> None:
+        """Show a document.
+
+        Arguments:
+        * `path` (`Path`):
+          The `.md` file.
+        * `parent` (`QWidget | None`):
+          Its parent widget.
+        """
+        # The buttons are enabled only when they would go somewhere.
+        super().__init__(parent)
+        self.browser: DocBrowser = DocBrowser(self)
+        self.back: QPushButton = QPushButton("Back")
+        self.forward: QPushButton = QPushButton("Forward")
+        self.home: QPushButton = QPushButton("Home")
+        self.back.clicked.connect(self.browser.backward)
+        self.forward.clicked.connect(self.browser.forward)
+        self.home.clicked.connect(self.browser.home)
+        self.browser.backwardAvailable.connect(self.back.setEnabled)
+        self.browser.forwardAvailable.connect(self.forward.setEnabled)
+        self.back.setEnabled(False)
+        self.forward.setEnabled(False)
+        self.where: QLabel = QLabel()
+        self.where.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.browser.sourceChanged.connect(self.show_where)
+
+        # The buttons in a row above the page.
+        buttons: QHBoxLayout = QHBoxLayout()
+        button: QPushButton
+        for button in (self.back, self.forward, self.home):
+            buttons.addWidget(button)
+        buttons.addWidget(self.where, 1)
+        layout: QVBoxLayout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(buttons)
+        layout.addWidget(self.browser, 1)
+        self.browser.show_file(path)
+
+    def show_where(self) -> None:
+        """Show where the page's file is."""
+        path: Path = Path(self.browser.page.toLocalFile())
+        shown: Path = (
+            Path("~") / path.relative_to(Path.home())
+            if path.is_relative_to(Path.home())
+            else path
+        )
+        self.where.setText(str(shown))
+        self.where.setToolTip(str(path))

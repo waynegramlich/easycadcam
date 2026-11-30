@@ -1,0 +1,182 @@
+"""Tests of `scraftcam.gui.doc_viewer`: documents in the GUI (`T.d~8`)."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
+
+from scraftcam import doc_check
+from scraftcam.gui import doc_viewer, tree
+from tests import qt_app
+
+# A drawing 1000 by 200 points: shrunk to fit any panel.
+WIDE_SVG: str = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200">'
+    '<rect width="1000" height="200" fill="white"/></svg>'
+)
+
+# A drawing 100 by 50 points: never enlarged.
+SMALL_SVG: str = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">'
+    '<rect width="100" height="50" fill="white"/></svg>'
+)
+
+
+def heading_anchors(document: QTextDocument) -> list[list[str]]:
+    """Return each heading's anchor names, in order."""
+    found: list[list[str]] = []
+    block: QTextBlock = document.begin()
+    while block.isValid():
+        if block.blockFormat().headingLevel() > 0:
+            names: list[str] = []
+            fragments: QTextBlock.iterator = block.begin()
+            while not fragments.atEnd():
+                names += fragments.fragment().charFormat().anchorNames()
+                fragments += 1
+            found.append(names)
+        block = block.next()
+    return found
+
+
+class DocViewTest(unittest.TestCase):
+    """A page, its anchors, drawings and history."""
+
+    def setUp(self) -> None:
+        """Write two pages and two drawings in a scratch directory."""
+        # pylint: disable-next=consider-using-with
+        self.top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.top / "wide.svg").write_text(WIDE_SVG, encoding="utf-8")
+        (self.top / "small.svg").write_text(SMALL_SVG, encoding="utf-8")
+        (self.top / "page.md").write_text(
+            "# Top Page\n\n[other](other.md#far-away)\n\n"
+            "## Notes\n\n![w](wide.svg)\n\n## Notes\n\n![s](small.svg)\n",
+            encoding="utf-8",
+        )
+        (self.top / "other.md").write_text(
+            "# Other\n\n" + "text\n\n" * 200 + "## Far Away\n",
+            encoding="utf-8",
+        )
+        self.view: doc_viewer.DocView = doc_viewer.DocView(
+            self.top / "page.md"
+        )
+        self.view.resize(500, 300)
+        self.view.show()
+        qt_app.process_events()
+
+    def tearDown(self) -> None:
+        """Close the view."""
+        self.view.close()
+        self.view.deleteLater()
+        qt_app.process_events()
+
+    def image(self, name: str) -> QImage:
+        """Return a drawing as the page holds it."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        url: QUrl = browser.source().resolved(QUrl(name))
+        image: object = browser.document().resource(
+            QTextDocument.ResourceType.ImageResource.value, url
+        )
+        assert isinstance(image, QImage)
+        return image
+
+    def test_anchors(self) -> None:
+        """Headings are named by GitHub's rule, repeats numbered."""
+        self.assertEqual(
+            heading_anchors(self.view.browser.document()),
+            [["top-page"], ["notes"], ["notes-1"]],
+        )
+
+    def test_drawings(self) -> None:
+        """A wide drawing shrinks to fit, but not below `MIN_SCALE`;
+        a small one keeps its size; Ctrl+wheel zoom grows both."""
+        wide: QImage = self.image("wide.svg")
+        ratio: float = wide.devicePixelRatio()
+        self.assertAlmostEqual(
+            wide.width() / ratio, 1000 * doc_viewer.MIN_SCALE, delta=1
+        )
+        small: QImage = self.image("small.svg")
+        self.assertAlmostEqual(small.width() / ratio, 100, delta=1)
+        self.view.browser.zoom = 2.0
+        self.view.browser.redraw()
+        self.assertAlmostEqual(
+            self.image("small.svg").width() / ratio, 200, delta=1
+        )
+
+    def test_history(self) -> None:
+        """A link goes to the other page's heading; [Back] and
+        [Home] come back."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        self.assertFalse(self.view.back.isEnabled())
+        browser.setSource(QUrl("other.md#far-away"))
+        qt_app.process_events()
+        self.assertEqual(browser.source().fileName(), "other.md")
+        self.assertGreater(browser.verticalScrollBar().value(), 0)
+        self.assertTrue(self.view.back.isEnabled())
+        self.view.home.click()
+        qt_app.process_events()
+        self.assertEqual(browser.source().fileName(), "page.md")
+
+    def test_read_again(self) -> None:
+        """A save is shown, its new headings named (#956)."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        (self.top / "page.md").write_text(
+            "# New Top\n\nchanged\n", encoding="utf-8"
+        )
+        browser.read_again()
+        qt_app.process_events()
+        self.assertIn("changed", browser.toPlainText())
+        self.assertEqual(heading_anchors(browser.document()), [["new-top"]])
+        self.assertEqual(browser.watcher.files(), [str(self.top / "page.md")])
+
+    def test_where(self) -> None:
+        """The page's file is shown, following links."""
+        self.assertEqual(
+            self.view.where.toolTip(), str((self.top / "page.md").resolve())
+        )
+        self.view.browser.setSource(QUrl("other.md"))
+        qt_app.process_events()
+        self.assertTrue(self.view.where.text().endswith("other.md"))
+
+    def test_broken_links(self) -> None:
+        """A broken link is marked once, red, why in its tooltip; a
+        good one is not; a jump within the page marks nothing again
+        (#957)."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        (self.top / "page.md").write_text(
+            "# Top Page\n\n[bad](#nowhere) [good](#top-page) "
+            "[gone](gone.md)\n",
+            encoding="utf-8",
+        )
+        browser.read_again()
+        qt_app.process_events()
+        browser.setSource(QUrl("#top-page"))
+        qt_app.process_events()
+        text: str = browser.toPlainText()
+        self.assertIn(
+            f"bad{doc_viewer.BROKEN} good gone{doc_viewer.BROKEN}", text
+        )
+        self.assertEqual(text.count(doc_viewer.BROKEN), 2)
+        cursor: QTextCursor = QTextCursor(browser.document())
+        cursor.setPosition(text.index("bad") + 1)
+        self.assertEqual(
+            cursor.charFormat().toolTip(), "`#nowhere`: no such heading"
+        )
+
+    def test_root_page(self) -> None:
+        """The root page exists and passes the checker."""
+        self.assertTrue(doc_viewer.ROOT_PAGE.is_file())
+        self.assertEqual(doc_check.check([doc_viewer.ROOT_PAGE]), [])
+
+    def test_tree(self) -> None:
+        """A shop's `.md` file is a document in the tree."""
+        nodes: list[tree.Node] = tree.shop_children(self.top)
+        documents: list[str] = [
+            node.name for node in nodes if node.kind == tree.DOCUMENT
+        ]
+        self.assertEqual(documents, ["other", "page"])
+
+
+if __name__ == "__main__":
+    unittest.main()
