@@ -1786,6 +1786,7 @@ class Panel(QFrame):
         if not ROOT_PAGE.is_file():
             return
         self.summary = DocView(ROOT_PAGE)
+        self.summary.browser.leave = self.open_path
         self.tabs.insertTab(0, self.summary, "Document")
         self.tabs.setCurrentWidget(self.summary)
 
@@ -1807,6 +1808,7 @@ class Panel(QFrame):
         self.text.show()
         self.text.setPlainText(item_text(node))
         self.summary = DocView(node.path)
+        self.summary.browser.leave = self.open_path
         self.show_own(self.summary, "Document")
 
     def show_assembly(self, node: Node) -> None:
@@ -1915,7 +1917,11 @@ class Panel(QFrame):
         Arguments:
         * `current` (`bool`): True for the current panel.
         """
-        self.setStyleSheet(CURRENT_STYLE if current else OTHER_STYLE)
+        # Only on a change: a panel's style sheet restyles every widget
+        # in it, which is slow for an outline editor (#b22).
+        wanted: str = CURRENT_STYLE if current else OTHER_STYLE
+        if self.styleSheet() != wanted:
+            self.setStyleSheet(wanted)
 
     def show_node(self, node: Node, units: str = "in") -> None:
         """Show an item.

@@ -464,6 +464,43 @@ class Tabs:
         self.open_at(new, node, at=1)
         return new
 
+    def restore_window(
+        self, window: int, tabs: list[Tab], focus: object
+    ) -> None:
+        """Give a window the tabs a saved layout kept (#b28).
+
+        A node shown in another window already keeps that tab; the
+        rest are kept to the rules (one tree tab, one view shown).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `tabs` (`list[Tab]`):
+          Its tabs, left to right, the tree's among them.
+        * `focus` (`object`):
+          The focused tab's place as kept; anything else focuses the
+          first.
+        """
+        # Only nodes without a tab elsewhere; then the focus and an
+        # open eye.
+        holder: TabWindow = self._window(window)
+        elsewhere: set[str] = {
+            tab.node
+            for number, other in enumerate(self.windows)
+            if number != window
+            for tab in other.tabs
+            if not tab.is_tree()
+        }
+        holder.tabs = [
+            tab for tab in tabs if tab.is_tree() or tab.node not in elsewhere
+        ]
+        holder.focus = (
+            focus
+            if isinstance(focus, int) and 0 <= focus < len(holder.tabs)
+            else 0
+        )
+        holder.keep_shown()
+
     def node_gone(self, node: str) -> Closed | None:
         """Close the tab of a node that went (#b12).
 

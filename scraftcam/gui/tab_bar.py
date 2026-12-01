@@ -8,7 +8,8 @@ clicks; the window changes the model and redraws it.
 """
 
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from scraftcam.gui.theme import colors
 from scraftcam.gui.views import NODE_MIME
@@ -60,6 +61,13 @@ CIRCLE: int = 9
 EYE_WIDTH: int = 20
 EYE_HEIGHT: int = 14
 
+# A running machine's tab (#b07): its mark, and why its X and open eye
+# are greyed (#b07a: shown while running, unless its controller says
+# otherwise, not yet read).
+RUNNING_MARK: str = "▶"
+RUNNING_CLOSE: str = "Running: stop the machine before closing its tab"
+KEPT_SHOWN: str = "A running machine stays in view"
+
 # A dragged tab's data: its bar's number in `BARS`, then its place.
 TAB_MIME: str = "application/x-scraftcam-tab"
 
@@ -74,10 +82,11 @@ DRAG_INSIDE: list[bool] = [False]
 # What the eye and the X say under the pointer.
 SHOW: str = "Show this tab's view"
 HIDE: str = "Hide this tab's view"
-CLOSE: str = "Close this tab"
+CLOSE: str = "Close this tab (Ctrl+W)"
 DRAG: str = (
     "Drag this tab along the bar to move it, onto another window's "
-    "tabs, or onto the desktop for a new window"
+    "tabs, or onto the desktop for a new window; Ctrl+Tab and "
+    "Ctrl+Shift+Tab step through the tabs"
 )
 
 
@@ -127,8 +136,25 @@ class DragWatcher(QObject):
         return False
 
 
-# The one watcher, installed on the application by the first bar.
-WATCHER: list[DragWatcher] = []
+# Function `watching()`:
+@contextmanager
+def watching() -> Iterator[None]:
+    """Keep `DRAG_INSIDE` while a drag runs: the watcher is on the
+    application only then, since a Python filter on every event would
+    slow the whole GUI.
+
+    Yields:
+    * (`None`): Nothing; the drag runs.
+    """
+    application: QApplication | None = _application()
+    watcher: DragWatcher = DragWatcher()
+    if application is not None:
+        application.installEventFilter(watcher)
+    try:
+        yield
+    finally:
+        if application is not None:
+            application.removeEventFilter(watcher)
 
 
 # Class `TabFrame`:
@@ -319,16 +345,13 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.setAcceptDrops(True)
         BARS[id(self)] = self
         self.destroyed.connect(functools.partial(BARS.pop, id(self), None))
-        application: QApplication | None = _application()
-        if not WATCHER and application is not None:
-            WATCHER.append(DragWatcher())
-            application.installEventFilter(WATCHER[0])
 
     def show_tabs(
         self,
         holder: TabWindow,
         titles: list[str],
         eye_problems: list[str],
+        running: list[bool] | None = None,
     ) -> None:
         """Draw a window's tabs afresh.
 
@@ -339,6 +362,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
           Each tab's name, in the same order.
         * `eye_problems` (`list[str]`):
           Why each tab's eye can not be clicked, "" when it can.
+        * `running` (`list[bool] | None`):
+          Whether each tab's machine is running (#b07); `None` for
+          none.
         """
         # The old tabs go.
         frame: TabFrame
@@ -362,6 +388,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 eye_problem=eye_problems[place],
                 tree=tab.is_tree(),
                 focused=place == holder.focus,
+                running=running is not None and running[place],
             )
 
     def add_tab(  # pylint: disable=too-many-arguments
@@ -373,6 +400,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         eye_problem: str,
         tree: bool,
         focused: bool,
+        running: bool = False,
     ) -> None:
         """Add one tab at the bar's end.
 
@@ -389,6 +417,10 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
           True for the tree tab, which has no X.
         * `focused` (`bool`):
           True for the window's focused tab, highlighted.
+        * `running` (`bool`):
+          True for a running machine's tab: "▶" before its name, in
+          red (not color alone), its X and open eye greyed (#b07,
+          #b08h).
         """
         # The frame, highlighted when focused.
         frame: TabFrame = TabFrame(self, place)
@@ -408,14 +440,18 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         # The eye.
         eye_button: EyeButton = EyeButton()
         eye_button.opened = eye
+        if running and eye and not eye_problem:
+            eye_problem = KEPT_SHOWN
         eye_button.setEnabled(not eye_problem)
         eye_button.setToolTip(eye_problem or (HIDE if eye else SHOW))
         eye_button.clicked.connect(functools.partial(self.on_eye, place))
         layout.addWidget(eye_button)
 
         # The name; the X.
-        name: QLabel = QLabel(title)
+        name: QLabel = QLabel(f"{RUNNING_MARK} {title}" if running else title)
         name.setToolTip(DRAG)
+        if running:
+            name.setStyleSheet(f"color: {colors().problem}")
         layout.addWidget(name)
         closer: QToolButton | None = None
         if not tree:
@@ -423,7 +459,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             closer.setText("✕")
             closer.setAutoRaise(True)
             closer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            closer.setToolTip(CLOSE)
+            closer.setToolTip(RUNNING_CLOSE if running else CLOSE)
+            closer.setEnabled(not running)
             closer.clicked.connect(functools.partial(self.on_close, place))
             layout.addWidget(closer)
 
@@ -534,7 +571,8 @@ def run_drag(
       (then `DRAG_INSIDE` is False).
     """
     DRAG_INSIDE[0] = True
-    done: Qt.DropAction = drag.exec(actions, default)
+    with watching():
+        done: Qt.DropAction = drag.exec(actions, default)
     return done
 
 

@@ -342,6 +342,12 @@ class WindowTest(unittest.TestCase):
                 return_value=locked,
             ):
                 self.assertIsNone(opener.open(window))
+
+            # In a tab of its own, beside the root's (#G12).
+            self.assertIs(
+                window.tab_panels["(Outline: drill.outline.toml)"],
+                window.panels[window.current],
+            )
             editor = window.panels[window.current].outline
             assert editor is not None
             self.assertEqual(editor.read_only, locked)
@@ -694,8 +700,18 @@ class NewToolTest(unittest.TestCase):
             shown = window.panels[window.current].node
             assert shown is not None
             self.assertEqual(shown.path, made)
+            self.assertIsNotNone(model.tabs.find(str(made)))
             model.history.undo()
             self.assertFalse(made.exists())
+
+            # [Undo] closed its tab once the tree was read again; [Redo]
+            # brings it back (#b12, #G14).
+            model.reload_tree()
+            self.assertIsNone(model.tabs.find(str(made)))
+            model.history.redo()
+            model.reload_tree()
+            self.assertIsNotNone(model.tabs.find(str(made)))
+            self.assertIn(str(made), window.tab_panels)
 
             # In a read only shop: greyed, saying why.
             with mock.patch(

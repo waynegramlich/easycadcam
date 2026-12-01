@@ -54,7 +54,7 @@ from ..shops import (
     is_read_only,
     shop_of,
 )
-from ..tabs import Tabs
+from ..tabs import Closed, Tabs
 from .tree import (
     DESIGN_LIMIT,
     Node,
@@ -607,6 +607,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       so windows rebuild their trees only when it changes.
     * `tabs` (`Tabs`): Every window's tabs, kept to the rules of
       `scraftcam.tabs` (`T.g~6` #G11).
+    * `closed_tabs` (`dict[str, Closed]`): The tabs closed because
+      their items went, by item, to open again if they come back
+      (`follow_tabs()`, #G14).
 
     Constructor:
     * `App(shop, design)`
@@ -630,6 +633,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     settings: Path | None = field(init=False, default=None)
     shop_title: str = field(init=False, default=NONE_NAME)
     tabs: Tabs = field(init=False, default_factory=Tabs)
+    closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
@@ -874,7 +878,37 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.design_root,
         )
         self.tree_version += 1
+        self.follow_tabs()
         self.changed()
+
+    def follow_tabs(self) -> None:
+        """Keep the tabs to the tree just read (`T.g~6` #b12, #G14).
+
+        A tab whose item has gone (and whose file is not on disk)
+        closes, its place remembered; when the item comes back (an
+        [Undo] of its removal) its tab opens again where it was, and a
+        [Redo] closes it again.  Tabs named in parentheses (a machine
+        with no file, an outline opened at start) are never closed.
+        """
+        if self.root is None:
+            return
+        nodes: set[str] = {str(node.path) for node in self.root.walk()}
+        for node in [
+            tab.node
+            for holder in self.tabs.windows
+            for tab in holder.tabs
+            if not tab.is_tree()
+            and not tab.node.startswith("(")
+            and tab.node not in nodes
+            and not Path(tab.node).exists()
+        ]:
+            closed: Closed | None = self.tabs.node_gone(node)
+            if closed is not None:
+                self.closed_tabs[node] = closed
+        for node in [node for node in self.closed_tabs if node in nodes]:
+            back: Closed = self.closed_tabs.pop(node)
+            if self.tabs.windows and self.tabs.find(node) is None:
+                self.tabs.node_back(back, fallback=0)
 
     def listed_shops(self) -> list[Path]:
         """Return the shops the settings list, that are still there.

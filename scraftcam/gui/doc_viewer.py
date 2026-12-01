@@ -15,6 +15,7 @@ A `DocView` puts [Back], [Forward], [Home], [A−] and [A+] above one.
 """
 
 import functools
+from collections.abc import Callable
 from pathlib import Path
 
 from ..packages import require
@@ -74,7 +75,9 @@ ZOOM_LIMITS: tuple[float, float] = (0.3, 5.0)
 SETTLE_MS: int = 150
 
 
-class DocBrowser(QTextBrowser):
+# Each attribute serves one of a browser's jobs: drawings, rereading,
+# watching, zoom, links out.
+class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
     """A Markdown page, its `.svg` drawings and its headings' anchors.
 
     Attributes:
@@ -93,6 +96,10 @@ class DocBrowser(QTextBrowser):
       Watches the page's file, so that each save is shown (#956).
     * `zoom` (`float`):
       The Ctrl+wheel zoom (1: as drawn).
+    * `leave` (`Callable[[str], None] | None`):
+      Called with a linked file that is not a page (a tool, an
+      outline), which opens in its own tab as a tree click would
+      (`T.g~6` #b08c); `None` to show it here.
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -105,6 +112,7 @@ class DocBrowser(QTextBrowser):
         # Web links open in the user's browser; ours stay here.
         super().__init__(parent)
         self.setOpenExternalLinks(True)
+        self.leave: Callable[[str], None] | None = None
         self.drawings: dict[str, Path] = {}
         self.page: QUrl = QUrl()
         self.rereading: bool = False
@@ -152,6 +160,19 @@ class DocBrowser(QTextBrowser):
         # marking may be done again (a link within the page only
         # scrolls).
         url: QUrl = self.page.resolved(QUrl(name))
+
+        # A linked file that is not a page opens in its own tab.
+        target: str = url.toLocalFile()
+        out: Callable[[str], None] | None = self.leave
+        if (
+            out is not None
+            and target
+            and Path(target).suffix != ".md"
+            and Path(target).is_file()
+        ):
+            # Narrowed above; pylint infers only the `None` it starts as.
+            out(str(Path(target).resolve()))  # pylint: disable=not-callable
+            return
         if self.rereading or url.path() != self.page.path():
             self.drawings = {}
         self.page = url

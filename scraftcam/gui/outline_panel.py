@@ -157,12 +157,16 @@ class OutlinePanel:
             else self.outline
         )
         editor: OutlineEditor = OutlineEditor(drawing, path=path)
-        panel: Panel = top.panels[top.current]
         title: str = "New outline"
         if recording is not None:
             title = f"Tutorial: {recording.title or source}"
         elif path is not None:
             title = f"Outline: {path.name}"
+
+        # A tab of its own, named by its title (`T.g~6` #G12).
+        tab: str = f"({title})"
+        top.click_node(tab)
+        panel: Panel = top.tab_panels[tab]
 
         # One in the package (the example shop's) is read only, but
         # for `.allow_edits` (`T.toasl~6.8` #683, #717).

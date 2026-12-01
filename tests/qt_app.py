@@ -32,6 +32,17 @@ def process_events() -> None:
     APPLICATION.processEvents()
 
 
+# Function `close_every_window()`:
+def close_every_window() -> None:
+    """Close and delete every window a test made, so that none keeps
+    its timers and listeners running into later tests."""
+    for top in QApplication.topLevelWidgets():
+        if isinstance(top, window.Window):
+            top.close()
+            top.deleteLater()
+    process_events()
+
+
 # Function `shop_alone()`:
 def shop_alone(test: unittest.TestCase) -> None:
     """Leave scraftcam's Guide and the library out of the tree for one

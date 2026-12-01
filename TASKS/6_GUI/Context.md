@@ -701,3 +701,43 @@ Undecided, for the morning:
   refused; widths shared, hidden 0; a running machine's X refused;
   the Undo line in [Undo]'s row.  Left untested (#b17-#b20): the
   hover circle, "Shown in window N.", the look, Escape in a real drag.
+* 12:29-12:50: #b18 (`test_shown_in_other_window`), #b21
+  (`test_widen_for_new_tab`, found a bug: a new panel took the
+  average of widths already squeezed; now `splitter_widths()` before
+  new panels, `widen_for(made, widths)`), #b17/#b19
+  (`tests/qt/test_tab_looks.py`: tree hover circle by the delegate,
+  tab circle, eye open/closed, focused highlight, `theme.apply()` on
+  a mock; both mutation-checked).  `DragWatcher` now only during a
+  drag (`tab_bar.watching()`).  Lesson: a test that applies the
+  theme to the application slowed every later qt test (47 s -> 124
+  s); none does now.  `qt_app.close_every_window()`.  The real GUI:
+  the style sheet costs ~4% (36 tabs opened and closed: 22.7 s plain,
+  23.3 s themed), but ~0.6 s per tab open+close is slow (#b22).
+* 12:58-13:04 (#b23-#b29): layout version 3 (`Window.snapshot()`:
+  tabs node/eye/width, focus; `restore()` skips gone items, adds a
+  tree tab; `Tabs.restore_window()`; version 2 files skipped) and
+  `tests/qt/test_gui_layout.py` (#b28).  #b29: solidcraft and lcnc
+  tests make no GUI windows; all import.  `--outline` opens in its
+  own tab "(Outline: NAME)" (was the root page's panel).  #b27 bug:
+  `redraw()` now redraws the tab bar when the tree is reread.  New
+  tests: a window's close drops its tabs (#b26), the tree tab to the
+  desktop (#b25), no needless `show_node()` calls (#b24), inner tab
+  pixels against plain ones (#b23).
+* 13:07-13:20 (after the git commit asked for): #b22 `Panel.set_current()`
+  restyles only on a change (12 tool tabs opened and closed: ~7.5 s
+  -> 3.9 s); the rest is each tool tab building its outline editor at
+  once (`show_outline()`, could wait for its [Outline] tab: not done).
+  #G14: `App.follow_tabs()` after each tree reread: a tab whose item
+  went (file gone too) closes, kept in `App.closed_tabs`; when the
+  item comes back ([Undo]) it reopens where it was; "(...)" tabs
+  never close.  `redraw()` calls `show_tabs()`.  #b08c: a document's
+  link to a non-page file opens its own tab (`DocBrowser.leave`);
+  web links already went to the browser.  #b06: Ctrl+Tab,
+  Ctrl+Shift+Tab, Ctrl+W (`QShortcut`s, in tooltips); MCP `tab_key`
+  (activates the window first).  #b07: a running machine's tab "▶"
+  in red, its X and open eye greyed (`TabBar` `running`,
+  `Window.tab_running()`, `running_tabs`, redrawn only on change).
+  Tests for each; qt group 505 pass but `test_root_page`.
+* Left: #b07a's controller field `keep_shown_while_running` (today
+  always shown); tree clicks on a book's chapters going to the
+  book's one tab (#b08c); dead panel-row code; #G16 tour.

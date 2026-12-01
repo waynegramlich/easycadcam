@@ -40,6 +40,30 @@ def heading_anchors(document: QTextDocument) -> list[list[str]]:
     return found
 
 
+class LinksOutTest(unittest.TestCase):
+    """Links from a page (`T.g~6` #b08c)."""
+
+    def test_links_out(self) -> None:
+        """A link to a page stays in the viewer; one to another file
+        (a tool) opens its own tab; web links go to the browser."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            (top / "a.md").write_text("[B](b.md) [Drill](drill.toml)\n")
+            (top / "b.md").write_text("# B\n")
+            (top / "drill.toml").write_text('name = "Drill"\n')
+            left: list[str] = []
+            browser: doc_viewer.DocBrowser = doc_viewer.DocBrowser()
+            browser.leave = left.append
+            browser.show_file(top / "a.md")
+            browser.setSource(QUrl("drill.toml"))
+            self.assertEqual(left, [str(top / "drill.toml")])
+            self.assertEqual(browser.page.toLocalFile(), str(top / "a.md"))
+            browser.setSource(QUrl("b.md"))
+            self.assertEqual(browser.page.toLocalFile(), str(top / "b.md"))
+            self.assertEqual(len(left), 1)
+            self.assertTrue(browser.openExternalLinks())
+
+
 class DocViewTest(unittest.TestCase):
     """A page, its anchors, drawings and history."""
 

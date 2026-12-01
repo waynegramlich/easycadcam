@@ -39,7 +39,7 @@ from ..seen import Fresh
 from ..settings import SettingsError, read_settings
 from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
 from ..sources import SourcesError
-from ..tabs import TREE, TabsError, TabWindow
+from ..tabs import TREE, Tab, TabsError, TabWindow
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -103,8 +103,10 @@ from PySide6.QtGui import (  # noqa: E402
     QDropEvent,
     QFont,
     QFontMetrics,
+    QKeySequence,
     QResizeEvent,
     QScreen,
+    QShortcut,
 )
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -181,6 +183,12 @@ ADD_SHOP: str = "Add Shop"
 PREV_NEW: str = "Prev New"
 NEXT_NEW: str = "Next New"
 CLEAR_NEW: str = "Clear New"
+
+
+# The browser's tab keys (`T.g~6` #b06).
+NEXT_TAB_KEY: str = "Ctrl+Tab"
+PREVIOUS_TAB_KEY: str = "Ctrl+Shift+Tab"
+CLOSE_TAB_KEY: str = "Ctrl+W"
 
 
 # Function `make_application()`:
@@ -610,6 +618,8 @@ class Window(QWidget):
     * `tab_holder` (`TabWindow`): Its tabs in `model.tabs`.
     * `tab_panels` (`dict[str, Panel]`): Each tab's panel, by its
       node (#G12).
+    * `running_tabs` (`frozenset[str]`): The tabs whose machines ran
+      when the bar was last drawn (#b07).
     """
 
     def __init__(
@@ -776,6 +786,10 @@ class Window(QWidget):
                     )
                     if node is not None:
                         panel.show_node(node, shop_units(model.shop))
+
+            # The tabs follow their items: gone, back, renamed (#b12,
+            # #b27).
+            self.show_tabs()
         self.show_new_buttons()
 
     def make_tree_pane(self) -> QWidget:
@@ -1114,6 +1128,20 @@ class Window(QWidget):
         for other in self.panels:
             other.set_current(other is panel)
 
+    def tab_running(self, node: str) -> bool:
+        """Tell whether a tab's machine is running (#b07).
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+
+        Returns:
+        * (`bool`): True when its panel's machine is active.
+        """
+        panel: Panel | None = self.tab_panels.get(node)
+        return panel is not None and any(
+            is_active(machine) for machine in panel.machines
+        )
+
     def make_tab_bar(self) -> TabBar:
         """Return the window's tab bar, its clicks and drops connected;
         the window takes drags too, so that one dropped off the bar
@@ -1127,6 +1155,19 @@ class Window(QWidget):
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
         self.setAcceptDrops(True)
+
+        # Which tabs' machines run, as last drawn (#b07).
+        self.running_tabs: frozenset[str] = frozenset()
+
+        # The browser's keys (#b06), named in the tabs' tooltips.
+        key: str
+        for key, action in (
+            (NEXT_TAB_KEY, functools.partial(self.step_tab, 1)),
+            (PREVIOUS_TAB_KEY, functools.partial(self.step_tab, -1)),
+            (CLOSE_TAB_KEY, self.close_focused),
+        ):
+            shortcut: QShortcut = QShortcut(QKeySequence(key), self)
+            shortcut.activated.connect(action)
         self.tree.drag_out = self.drag_nodes
         return made
 
@@ -1163,6 +1204,23 @@ class Window(QWidget):
         node: str
         for node in nodes[1:]:
             top.node_to_tabs(node, len(top.tab_holder.tabs))
+
+    def step_tab(self, step: int) -> None:
+        """Focus the next tab right (1) or left (-1), round the ends,
+        and show it (Ctrl+Tab, Ctrl+Shift+Tab, #b06).
+
+        Arguments:
+        * `step` (`int`): 1 or -1.
+        """
+        holder: TabWindow = self.tab_holder
+        self.tab_name((holder.focus + step) % len(holder.tabs))
+
+    def close_focused(self) -> None:
+        """Close the focused tab, as its X does (Ctrl+W, #b06); the
+        tree tab has none."""
+        holder: TabWindow = self.tab_holder
+        if not holder.tabs[holder.focus].is_tree():
+            self.tab_close(holder.focus)
 
     def tab_window(self) -> TabWindow:
         """Return this window's tabs in the model (#G12).
@@ -1217,6 +1275,9 @@ class Window(QWidget):
         made: list[str] = [
             node for node in nodes if node not in self.tab_panels
         ]
+
+        # The widths as they are, before new panels squeeze them.
+        widths: dict[QWidget, int] = self.splitter_widths()
         for node in nodes:
             self.tab_panel(node)
         self.panels = [self.tab_panels[node] for node in nodes]
@@ -1232,7 +1293,7 @@ class Window(QWidget):
             widget.setVisible(tab.eye)
         if tree_was_hidden and not self.tree_pane.isHidden():
             self.fit_tree()
-        self.widen_for([self.tab_panels[node] for node in made])
+        self.widen_for([self.tab_panels[node] for node in made], widths)
         focused: str = holder.tabs[holder.focus].node
         if focused in self.tab_panels:
             self.make_current(self.tab_panels[focused])
@@ -1240,18 +1301,41 @@ class Window(QWidget):
             self.current = min(self.current, len(self.panels) - 1)
         self.draw_bar()
 
-    def widen_for(self, made: list[Panel]) -> None:
+    def splitter_widths(self) -> dict[QWidget, int]:
+        """Return each of the splitter's widgets' widths now.
+
+        Returns:
+        * (`dict[QWidget, int]`): Their widths, by widget.
+        """
+        widths: dict[QWidget, int] = {}
+        index: int
+        size: int
+        for index, size in enumerate(self.splitter.sizes()):
+            widget: QWidget | None = self.splitter.widget(index)
+            if widget is not None:
+                widths[widget] = size
+        return widths
+
+    def widen_for(self, made: list[Panel], widths: dict[QWidget, int]) -> None:
         """Give new panels the average width of those shown, the others
-        keeping theirs; the window widens for them when the desktop
-        lets it (#b10, #180).
+        keeping the widths they had before; the window widens for them
+        when the desktop lets it (#b10, #180, #b21).
 
         Arguments:
         * `made` (`list[Panel]`): The panels just made.
+        * `widths` (`dict[QWidget, int]`): The widths before they were
+          made.
         """
         # Only when there are new ones; the first fills the window.
         if not made:
             return
-        sizes: list[int] = self.splitter.sizes()
+        sizes: list[int] = [
+            widths.get(widget, 0) if widget is not None else 0
+            for widget in (
+                self.splitter.widget(index)
+                for index in range(self.splitter.count())
+            )
+        ]
         tree_at: int = self.splitter.indexOf(self.tree_pane)
         kept: list[int] = [
             size
@@ -1288,7 +1372,15 @@ class Window(QWidget):
             problems.append(
                 self.model.tabs.eye_problem(self.tab_number(), place)
             )
-        self.tab_bar.show_tabs(holder, titles, problems)
+        running: list[bool] = [
+            self.tab_running(tab.node) for tab in holder.tabs
+        ]
+        self.running_tabs = frozenset(
+            tab.node
+            for tab, busy in zip(holder.tabs, running, strict=True)
+            if busy
+        )
+        self.tab_bar.show_tabs(holder, titles, problems, running)
 
     def tab_panel(self, node: str) -> Panel:
         """Return a tab's panel, made and filled when it has none.
@@ -2136,6 +2228,15 @@ class Window(QWidget):
         self.blink = not self.blink
         self.show_stop_all()
         self.show_active()
+
+        # The tabs redrawn only when a machine starts or stops, never
+        # on every tick (a drag may be under way) (#b07).
+        if self.running_tabs != frozenset(
+            tab.node
+            for tab in self.tab_holder.tabs
+            if self.tab_running(tab.node)
+        ):
+            self.draw_bar()
         panel: Panel
         for panel in self.all_panels():
             panel.show_dues(self.blink)
@@ -2156,112 +2257,85 @@ class Window(QWidget):
             save_layout(self.model.shop, [top.snapshot() for top in WINDOWS])
 
     def restore(self, row: dict[str, object]) -> None:
-        """Lay this row out as a layout kept it (#186).
+        """Lay this window out as a layout kept it (#186, #b28).
 
-        Its panels show what they showed, read only; a machine is only
-        shown, never started; anything gone is skipped quietly
-        (#187).
+        Its tabs come back in order with their eyes and widths, each
+        showing its item read only; a machine is only shown, never
+        started; anything gone is skipped quietly (#187).
 
         Arguments:
-        * `row` (`dict[str, object]`): The row's snapshot.
+        * `row` (`dict[str, object]`): The window's snapshot.
         """
-        # The panels, then the tree, then the sizes.
-        widths: list[int] = self.restore_panels(row.get("panels"))
+        # The tabs still there, the tree's always (one tree tab).
+        kept: object = row.get("tabs")
+        tabs: list[Tab] = []
+        widths: dict[str, int] = {}
+        if isinstance(kept, list):
+            entry: object
+            for entry in kept:
+                if not isinstance(entry, dict):
+                    continue
+                node: object = entry.get("node")
+                if not isinstance(node, str) or not (
+                    node == TREE or node in self.tree.nodes
+                ):
+                    continue
+                if any(tab.node == node for tab in tabs):
+                    continue
+                tabs.append(Tab(node, entry.get("eye") is not False))
+                width: object = entry.get("width")
+                if isinstance(width, int):
+                    widths[node] = width
+        if not any(tab.is_tree() for tab in tabs):
+            tabs.insert(0, Tab(TREE, True))
+        self.model.tabs.restore_window(
+            self.tab_number(), tabs, row.get("focus")
+        )
+        self.show_tabs()
+
+        # The tree's open branches, the widths, the size.
         opened: object = row.get("opened")
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])
-        tree: bool = row.get("tree") is not False
-        self.tree_pane.setVisible(tree)
-        tree_width: object = row.get("tree_width")
-        width: object = row.get("width")
+        sizes: list[int] = []
+        for tab in self.tab_holder.tabs:
+            sizes.append(widths.get(tab.node, 0) if tab.eye else 0)
+        if any(sizes):
+            self.wanted = sizes
+            self.splitter.setSizes(sizes)
+        width_kept: object = row.get("width")
         height: object = row.get("height")
-
-        # The widths kept win over those [+ Panel] wanted, now and once
-        # the window has its size (`resizeEvent()`).
-        if isinstance(tree_width, int) and len(widths) == len(self.panels):
-            self.wanted = [tree_width if tree else 0] + widths
-            self.splitter.setSizes(self.wanted)
-        if isinstance(width, int) and isinstance(height, int):
-            self.resize(width, height)
-
-    def restore_panels(self, panels: object) -> list[int]:
-        """Show the panels a layout kept, left to right (#186).
-
-        Arguments:
-        * `panels` (`object`): The kept panels (a list of `dict`s).
-
-        Returns:
-        * (`list[int]`): The widths of the panels restored.
-        """
-        widths: list[int] = []
-        if not isinstance(panels, list):
-            return widths
-        kept: object
-        for kept in panels:
-            if not isinstance(kept, dict):
-                continue
-
-            # What it showed, if it is still there.
-            node: Node | None = self.tree.nodes.get(str(kept.get("path")))
-            name: object = kept.get("machine")
-            machine: MachineControl | None = next(
-                (
-                    control
-                    for control in machine_controls()
-                    if control.name == name
-                ),
-                None,
-            )
-            if (node is None and "path" in kept) or (
-                machine is None and "machine" in kept
-            ):
-                continue
-
-            # A panel for it: the first one there, then new ones.
-            if widths:
-                self.add_panel()
-            panel: Panel = self.panels[-1]
-            if machine is not None:
-                panel.show_machine(machine, self.machine_label(machine.name))
-            elif node is not None:
-                panel.show_node(node, shop_units(self.model.shop))
-            panel.pinned = kept.get("pinned") is True
-            panel.show_pin()
-            width: object = kept.get("width")
-            widths.append(width if isinstance(width, int) else panel.width())
-        self.make_current(self.panels[0])
-        return widths
+        if isinstance(width_kept, int) and isinstance(height, int):
+            self.resize(width_kept, height)
 
     def snapshot(self) -> dict[str, object]:
-        """Return what the layout keeps of this row (#186).
+        """Return what the layout keeps of this window (#186, #b28).
 
         Returns:
-        * (`dict[str, object]`): Its size; its tree (shown, width,
-          open paths); its panels, left to right, each with its width,
-          `pinned` (#201) and what it shows: `path` (an item),
-          `machine` (a name), or neither (the guide or nothing).
+        * (`dict[str, object]`): Its size; the tree's open paths; its
+          tabs, left to right, each its `node`, `eye` and `width`; and
+          `focus`, the focused tab's place.
         """
-        sizes: list[int] = self.splitter.sizes()
-        panels: list[dict[str, object]] = []
-        index: int
-        panel: Panel
-        for index, panel in enumerate(self.panels):
-            shown: dict[str, object] = {
-                "width": sizes[index + 1],
-                "pinned": panel.pinned,
-            }
-            if panel.machines:
-                shown["machine"] = panel.machines[0].name
-            elif panel.node is not None:
-                shown["path"] = str(panel.node.path)
-            panels.append(shown)
+        widths: dict[QWidget, int] = self.splitter_widths()
+        tabs: list[dict[str, object]] = []
+        tab: Tab
+        for tab in self.tab_holder.tabs:
+            widget: QWidget | None = self.tree_pane
+            if not tab.is_tree():
+                widget = self.tab_panels.get(tab.node)
+            tabs.append(
+                {
+                    "node": tab.node,
+                    "eye": tab.eye,
+                    "width": 0 if widget is None else widths.get(widget, 0),
+                }
+            )
         return {
             "width": self.width(),
             "height": self.height(),
-            "tree": not self.tree_pane.isHidden(),
-            "tree_width": sizes[0],
             "opened": self.tree.opened(),
-            "panels": panels,
+            "tabs": tabs,
+            "focus": self.tab_holder.focus,
         }
 
     def show_stop_all(self) -> None:

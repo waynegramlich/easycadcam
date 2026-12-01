@@ -55,6 +55,10 @@ from PySide6.QtWidgets import (  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 
+# How long a window may take to become active, in milliseconds.
+ACTIVE_MS: int = 1000
+
+
 # Function `_window()`:
 def _window(number: int) -> window.Window:
     """Return the window numbered `number`, from 0.
@@ -321,6 +325,44 @@ def node_to_desktop(
     * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
     """
     _window(window_number).node_to_desktop(path)
+    return tabs()
+
+
+# Function `tab_key()`:
+@exposed.changes
+def tab_key(keys: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Press one of the browser's tab keys in a window: "Ctrl+Tab",
+    "Ctrl+Shift+Tab" or "Ctrl+W" (`T.g~6` #b06).
+
+    Arguments:
+    * `keys` (`str`): The keys.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: for other keys.
+    """
+    # Each key as Qt delivers it (Ctrl+Shift+Tab is a back tab).
+    control: Qt.KeyboardModifier = Qt.KeyboardModifier.ControlModifier
+    known: dict[str, tuple[Qt.Key, Qt.KeyboardModifier]] = {
+        window.NEXT_TAB_KEY: (Qt.Key.Key_Tab, control),
+        window.PREVIOUS_TAB_KEY: (
+            Qt.Key.Key_Backtab,
+            control | Qt.KeyboardModifier.ShiftModifier,
+        ),
+        window.CLOSE_TAB_KEY: (Qt.Key.Key_W, control),
+    }
+    if keys not in known:
+        raise ExposedError(f"{keys!r} is not one of {', '.join(known)}")
+    # Pressed in the window, made active first, as a person's click
+    # in it would (Qt fires a window's keys only while it is active).
+    key, modifiers = known[keys]
+    top: window.Window = _window(window_number)
+    top.activateWindow()
+    QTest.qWaitForWindowActive(top, ACTIVE_MS)
+    QTest.keyClick(top, key, modifiers)
     return tabs()
 
 

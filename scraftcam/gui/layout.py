@@ -21,7 +21,9 @@ LAYOUT_DIRECTORY: Path = HOME_DIRECTORY / "layouts"
 
 # The layout file's own version: a file of another is skipped quietly
 # (#187).  2: windows built from their trees, with pins (#200-#205).
-LAYOUT_VERSION: int = 2
+# 3: each window's tabs, their eyes and widths, and its focus
+# (`T.g~6` #G12, #b28).
+LAYOUT_VERSION: int = 3
 
 # The text last written to each file, so it is written only on change.
 WRITTEN: dict[Path, str] = {}

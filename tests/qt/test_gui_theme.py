@@ -48,6 +48,12 @@ class ThemeTest(unittest.TestCase):
             """Note the call."""
             calls.append("redraw")
 
+        # The application's style sheet put back afterwards, so that
+        # later tests draw as they would without the theme (#b23).
+        self.addCleanup(
+            qt_app.APPLICATION.setStyleSheet,
+            qt_app.APPLICATION.styleSheet(),
+        )
         with mock.patch.object(theme, "_REDRAW", []):
             theme.follow(qt_app.APPLICATION, redraw)
             hints = qt_app.APPLICATION.styleHints()

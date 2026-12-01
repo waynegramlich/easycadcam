@@ -45,6 +45,7 @@ NAMES: tuple[str, ...] = (
     "tab_to_desktop",
     "node_to_tabs",
     "node_to_desktop",
+    "tab_key",
 )
 
 
@@ -259,6 +260,26 @@ class ExposedTest(unittest.TestCase):
         self.addCleanup(third.close)
         self.assertIs(third.tab_panels["tools/a.toml"], panel)
         self.assertNotIn("tools/a.toml", self.top.tab_panels)
+
+    def test_tab_keys(self) -> None:
+        """Ctrl+Tab and Ctrl+Shift+Tab step through the tabs, round
+        the ends; Ctrl+W closes the focused one, never the tree tab
+        (#b06)."""
+        self.top.click_node("tools/a.toml")
+        steps: list[str] = []
+        keys: str
+        for keys in ("Ctrl+Tab", "Ctrl+Tab", "Ctrl+Shift+Tab"):
+            told: object = exposed.call("tab_key", {"keys": keys})
+            assert isinstance(told, list)
+            steps.append(told[0]["focus"])
+        self.assertEqual(steps, ["(tree)", "/(scraftcam)", "(tree)"])
+        exposed.call("tab_key", {"keys": "Ctrl+W"})
+        self.assertIsNotNone(self.model.tabs.find("tools/a.toml"))
+        exposed.call("tab_key", {"keys": "Ctrl+Shift+Tab"})
+        exposed.call("tab_key", {"keys": "Ctrl+W"})
+        self.assertIsNone(self.model.tabs.find("tools/a.toml"))
+        with self.assertRaises(ExposedError):
+            exposed.call("tab_key", {"keys": "Ctrl+Q"})
 
     def test_registered(self) -> None:
         """Every function is found by its short name."""
