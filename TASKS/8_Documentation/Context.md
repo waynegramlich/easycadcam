@@ -306,3 +306,22 @@ Built and checkpointed in `hg`, not yet in `git`: #S11a-c, #969,
   by every window.  #a18 agreed: Undo covers what the GUI writes to
   shops and adding or removing a shop; not layout, never a machine;
   an entry whose file changed outside the GUI is greyed with why.
+
+## One Set of Documents (2026-11-30 evening, #a70-#a90)
+
+* One set for GitHub, PyPI and the GUI: `docs/` at the repository's
+  top; `docs/README.md` is the only README (GitHub shows it when there
+  is no top-level one; the old top-level README is appended to it for
+  the user to sort).  `books.DOCS` looks for a package `docs/` first
+  (a future build copies it in), else the repository's.  No symlinks
+  (#a79-#a82: Windows, relative links).
+* Pages fit one screen (the user's strategy); `doc_check` notes pages
+  in `docs/` over 30 lines (#a87), never a failure.  [A−] [A+] in the
+  viewer beside Ctrl+wheel (#a86b).
+* Books use mdBook/GitBook's `SUMMARY.md` (#a90): one at `docs/`,
+  links into subdirectories; `CONTENTS` is now `"SUMMARY.md"`, the
+  Guide's own `CONTENTS.md` gone.  Not yet read: part headings, `---`,
+  `[Draft]()`.  Inner books still work but are not needed (#a89 moot).
+* Open: #a70 the `~` backups, #a71 the two downloading pages, #a73 file
+  naming; three tests fail only on `docs/README.md:13-14`'s links to
+  unwritten `shops.md`, `outline_editor.md`.

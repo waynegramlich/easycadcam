@@ -43,7 +43,7 @@ def shop_alone(test: unittest.TestCase) -> None:
       after.
     """
     test.enterContext(
-        mock.patch.object(books, "GUIDE", Path("/no/guide/CONTENTS.md"))
+        mock.patch.object(books, "GUIDE", Path("/no/docs/SUMMARY.md"))
     )
     test.enterContext(
         mock.patch.object(app, "LIBRARY", Path("/no/library/shop.toml"))

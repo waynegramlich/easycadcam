@@ -104,6 +104,18 @@ class DocViewTest(unittest.TestCase):
             self.image("small.svg").width() / ratio, 200, delta=1
         )
 
+    def test_zoom_buttons(self) -> None:
+        """[A+] enlarges the text and drawings a step, [A−] undoes it
+        (#a86b)."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        size: float = browser.font().pointSizeF()
+        self.view.zoom.larger.click()
+        self.assertGreater(browser.font().pointSizeF(), size)
+        self.assertAlmostEqual(browser.zoom, doc_viewer.ZOOM_STEP)
+        self.view.zoom.smaller.click()
+        self.assertAlmostEqual(browser.font().pointSizeF(), size)
+        self.assertAlmostEqual(browser.zoom, 1.0)
+
     def test_history(self) -> None:
         """A link goes to the other page's heading; [Back] and
         [Home] come back."""
@@ -212,10 +224,10 @@ class DocViewTest(unittest.TestCase):
         self.assertEqual(documents, ["other", "page"])
 
     def test_book_tree(self) -> None:
-        """A directory with `CONTENTS.md` is a book, its chapters under
+        """A directory with `SUMMARY.md` is a book, its chapters under
         it by their titles (#S9)."""
         (self.top / "guide").mkdir()
-        (self.top / "guide" / "CONTENTS.md").write_text(
+        (self.top / "guide" / "SUMMARY.md").write_text(
             "# My Guide\n\n* [First](first.md)\n", encoding="utf-8"
         )
         (self.top / "guide" / "first.md").write_text(

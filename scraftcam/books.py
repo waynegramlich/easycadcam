@@ -1,10 +1,10 @@
 """Books: documents of chapters, in order (`T.d~8` #S9, #954).
 
-A book is a directory holding `CONTENTS.md`: its first heading is
+A book is a directory holding `SUMMARY.md`: its first heading is
 the book's title, and its nested list of links gives the chapters,
 their order and their nesting.  The chapters are the other `.md`
 files in the directory (`doc_check` checks each is listed once); a
-chapter may be a book of its own, listed by its `CONTENTS.md`.
+chapter may be a book of its own, listed by its `SUMMARY.md`.
 
 From that list each page gets its neighbours: [Prev] and [Next] in
 reading order (the contents page first), and [Up] (the chapter it is
@@ -18,9 +18,17 @@ from pathlib import Path
 from .doc_check import CONTENTS, SCHEME, heading_text, prose_lines
 
 # scraftcam's own documents, its root page and its Guide (#946).
-DOCS: Path = Path(__file__).resolve().parent / "docs"
+# One set serves GitHub, PyPI and the GUI: the repository's
+# top-level `docs/`, which a built package will carry as its own
+# `docs/` (looked for first; no build exists yet).
+PACKAGE_DOCS: Path = Path(__file__).resolve().parent / "docs"
+DOCS: Path = (
+    PACKAGE_DOCS
+    if PACKAGE_DOCS.is_dir()
+    else Path(__file__).resolve().parent.parent / "docs"
+)
 ROOT_PAGE: Path = DOCS / "README.md"
-GUIDE: Path = DOCS / "guide" / CONTENTS
+GUIDE: Path = DOCS / CONTENTS
 
 # A list item that is a link: its indent, title and target.
 ITEM: re.Pattern[str] = re.compile(
@@ -64,7 +72,7 @@ class Place:
 
     Attributes:
     * `contents` (`Path`):
-      The book's `CONTENTS.md`.
+      The book's `SUMMARY.md`.
     * `previous` (`Path | None`):
       The page before, in reading order, or `None`.
     * `following` (`Path | None`):
@@ -89,7 +97,7 @@ def title(contents: Path) -> str:
 
     Arguments:
     * `contents` (`Path`):
-      The book's `CONTENTS.md`.
+      The book's `SUMMARY.md`.
 
     Returns:
     * (`str`): the heading as shown, or the directory's name.
@@ -109,11 +117,11 @@ def title(contents: Path) -> str:
 
 
 def chapters(contents: Path) -> list[Chapter]:
-    """Read a book's chapters from its `CONTENTS.md`.
+    """Read a book's chapters from its `SUMMARY.md`.
 
     Arguments:
     * `contents` (`Path`):
-      The book's `CONTENTS.md`.
+      The book's `SUMMARY.md`.
 
     Returns:
     * (`list[Chapter]`): the top chapters, each with the ones nested
@@ -154,7 +162,7 @@ def reading_order(contents: Path) -> list[tuple[Path, Path | None]]:
 
     Arguments:
     * `contents` (`Path`):
-      The book's `CONTENTS.md`.
+      The book's `SUMMARY.md`.
 
     Returns:
     * (`list[tuple[Path, Path | None]]`): the contents page (up
@@ -179,14 +187,14 @@ def reading_order(contents: Path) -> list[tuple[Path, Path | None]]:
 
 
 def book_of(page: Path) -> Path | None:
-    """Return the `CONTENTS.md` of the book a page is in.
+    """Return the `SUMMARY.md` of the book a page is in.
 
     Arguments:
     * `page` (`Path`):
       The page.
 
     Returns:
-    * (`Path | None`): the nearest `CONTENTS.md` at or above the
+    * (`Path | None`): the nearest `SUMMARY.md` at or above the
       page's directory (up to `BOOK_DEPTH` levels) that is the page
       or lists it, or `None`.
     """

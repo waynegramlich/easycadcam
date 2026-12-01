@@ -4,13 +4,14 @@ A `DocBrowser` is Qt's `QTextBrowser` (#927) with three additions:
 
 * Our `.svg` drawings are drawn by `QSvgRenderer`, sharp at any
   size: each at its own size, shrunk only to fit the width down to
-  `MIN_SCALE` (then the page scrolls), never enlarged; Ctrl+wheel
-  zooms the text and drawings together (#939-#941).
+  `MIN_SCALE` (then the page scrolls), never enlarged; Ctrl+wheel,
+  the usual way, or [A−] [A+] (#a86b), zooms the text and drawings
+  together (#939-#941).
 * Every heading is a link target, named by GitHub's rule
   (`doc_check.anchors()`, #942), since Qt names none.
 * Links to other pages, and `#anchor`s, keep Qt's history.
 
-A `DocView` puts [Back], [Forward] and [Home] above one.
+A `DocView` puts [Back], [Forward], [Home], [A−] and [A+] above one.
 """
 
 import functools
@@ -387,14 +388,34 @@ class DocBrowser(QTextBrowser):
         """
         # Qt zooms the text itself; the drawings follow.
         super().wheelEvent(event)
-        if not event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            return
-        steps: float = event.angleDelta().y() / 120.0
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.zoom_drawings(event.angleDelta().y() / 120.0)
+
+    def zoom_drawings(self, steps: float) -> None:
+        """Zoom the drawings by some wheel steps, within `ZOOM_LIMITS`.
+
+        Arguments:
+        * `steps` (`float`):
+          Wheel steps, positive to enlarge.
+        """
+        # Each step is `ZOOM_STEP`; the drawings are drawn again.
         low: float
         high: float
         low, high = ZOOM_LIMITS
         self.zoom = min(high, max(low, self.zoom * ZOOM_STEP**steps))
         self.redraw()
+
+    def larger(self) -> None:
+        """Enlarge the text and drawings one step, as Ctrl+wheel."""
+        # Qt's Ctrl+wheel zooms the text a point a step, as `zoomIn(1)`.
+        self.zoomIn(1)
+        self.zoom_drawings(1.0)
+
+    def smaller(self) -> None:
+        """Shrink the text and drawings one step, as Ctrl+wheel."""
+        # The reverse of `larger()`.
+        self.zoomOut(1)
+        self.zoom_drawings(-1.0)
 
 
 class BookButtons(QWidget):
@@ -477,6 +498,40 @@ class BookButtons(QWidget):
         self.go(None if self.book is None else self.book.following)
 
 
+class ZoomButtons(QWidget):
+    """[A−] and [A+]: a page's text and drawings smaller or larger,
+    as Ctrl+wheel, for those who would rather click (#a86b).
+
+    Attributes:
+    * `larger` (`QPushButton`):
+      [A+]: a step larger.
+    * `smaller` (`QPushButton`):
+      [A−]: a step smaller.
+    """
+
+    def __init__(self, browser: DocBrowser) -> None:
+        """Make the buttons for a page.
+
+        Arguments:
+        * `browser` (`DocBrowser`):
+          The page they zoom.
+        """
+        # Each button's tooltip names the usual way too.
+        super().__init__()
+        self.smaller: QPushButton = QPushButton("A\u2212")
+        self.larger: QPushButton = QPushButton("A+")
+        self.smaller.setToolTip("Smaller text (or Ctrl+wheel down)")
+        self.larger.setToolTip("Larger text (or Ctrl+wheel up)")
+        self.smaller.clicked.connect(browser.smaller)
+        self.larger.clicked.connect(browser.larger)
+
+        # Side by side, with no margins of their own.
+        row: QHBoxLayout = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.smaller)
+        row.addWidget(self.larger)
+
+
 class PathLabel(QLabel):
     """A path that never sets how wide its panel is (`T.d~8` #970):
     shortened in the middle with "…" to the room it is given, the
@@ -553,6 +608,8 @@ class DocView(QWidget):
       Goes forward again.
     * `home` (`QPushButton`):
       Goes to the first page shown.
+    * `zoom` (`ZoomButtons`):
+      [A−] and [A+] (#a86b).
     * `where` (`PathLabel`):
       The page's file, its full path (the home directory as `~`,
       so that it pastes into a shell), shortened to fit (#970).
@@ -580,6 +637,7 @@ class DocView(QWidget):
         self.browser.forwardAvailable.connect(self.forward.setEnabled)
         self.back.setEnabled(False)
         self.forward.setEnabled(False)
+        self.zoom: ZoomButtons = ZoomButtons(self.browser)
         self.book: BookButtons = BookButtons(self.browser)
         self.where: PathLabel = PathLabel()
         self.browser.sourceChanged.connect(self.show_where)
@@ -589,6 +647,7 @@ class DocView(QWidget):
         button: QPushButton
         for button in (self.back, self.forward, self.home):
             buttons.addWidget(button)
+        buttons.addWidget(self.zoom)
         buttons.addWidget(self.book)
         buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)

@@ -11,12 +11,14 @@ they keep to what both show.  The checks:
 * GitHub-only syntax (#937, #943): footnotes, alerts, math, mermaid
   and the like, and HTML blocks (comments are allowed: recordings
   hold their calls in them).
-* Books (#954): a directory holding `CONTENTS.md` lists each of its
+* Books (#954): a directory holding `SUMMARY.md` lists each of its
   chapters (every other `.md` in it) exactly once.
+* Long pages (#a87): a page of the one-screen set (`docs/`) over
+  `MOST_LINES` is noted, a reminder to split it, never a problem.
 
 `python3 -m scraftcam.doc_check [PATH ...]` checks the paths (files,
 or directories searched for `*.md`), by default the shipped
-documents, and prints one line per problem.
+documents, and prints one line per problem, then the long pages.
 """
 
 import re
@@ -28,15 +30,18 @@ from pathlib import Path
 # The shipped documents, relative to the repository's top directory.
 TOP: Path = Path(__file__).resolve().parent.parent
 DOCUMENTS: tuple[str, ...] = (
-    "README.md",
     "Shops.md",
     "Tool_Models.md",
     "scraftcam/gui/README.md",
-    "scraftcam/docs",
+    "docs",
 )
 
 # A book's table of contents.
-CONTENTS: str = "CONTENTS.md"
+CONTENTS: str = "SUMMARY.md"
+
+# The pages meant to fit one screen, and their most lines (#a87).
+SHORT_PAGES: str = "docs"
+MOST_LINES: int = 30
 
 # Markdown's pieces, found line by line.
 FENCE: re.Pattern[str] = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*(\S*)")
@@ -384,16 +389,16 @@ def book_problems(contents: Path) -> list[Problem]:
 
     A book is the directory holding `contents`; its chapters are the
     other `.md` files in it and below it, except those of a book
-    inside it, which is listed by its own `CONTENTS.md`.
+    inside it, which is listed by its own `SUMMARY.md`.
 
     Arguments:
     * `contents` (`Path`):
-      The book's `CONTENTS.md`.
+      The book's `SUMMARY.md`.
 
     Returns:
     * (`list[Problem]`): chapters listed twice or not at all.
     """
-    # Count the chapters `CONTENTS.md` links to.
+    # Count the chapters `SUMMARY.md` links to.
     book: Path = contents.parent
     listed: dict[Path, int] = {}
     link: Link
@@ -435,7 +440,7 @@ def chapters(book: Path) -> list[Path]:
       The book's directory.
 
     Returns:
-    * (`list[Path]`): sorted; an inner book is its `CONTENTS.md`.
+    * (`list[Path]`): sorted; an inner book is its `SUMMARY.md`.
     """
     # An inner book stands for all of its files.
     found: list[Path] = []
@@ -477,7 +482,7 @@ def check(paths: Sequence[Path]) -> list[Problem]:
     Returns:
     * (`list[Problem]`): in document and line order.
     """
-    # Each document is checked alone; a `CONTENTS.md` also as a book.
+    # Each document is checked alone; a `SUMMARY.md` also as a book.
     problems: list[Problem] = []
     anchor_cache: dict[Path, list[str]] = {}
     path: Path
@@ -492,6 +497,29 @@ def check(paths: Sequence[Path]) -> list[Problem]:
         if path.name == CONTENTS:
             problems.extend(book_problems(path))
     return sorted(problems, key=sort_key)
+
+
+def long_pages(paths: Sequence[Path]) -> list[Problem]:
+    """Return a note for each page longer than `MOST_LINES`.
+
+    Arguments:
+    * `paths` (`Sequence[Path]`):
+      Files, or directories searched for `*.md`.
+
+    Returns:
+    * (`list[Problem]`): one per long page, in document order.
+    """
+    # Every line counts, blank ones too: they take room on screen.
+    notes: list[Problem] = []
+    path: Path
+    for path in documents(paths):
+        if path.is_file():
+            count: int = len(path.read_text(encoding="utf-8").splitlines())
+            if count > MOST_LINES:
+                notes.append(
+                    Problem(path, 0, f"{count} lines, over {MOST_LINES}")
+                )
+    return notes
 
 
 def sort_key(problem: Problem) -> tuple[str, int, str]:
@@ -528,6 +556,14 @@ def main(arguments: Sequence[str]) -> int:
     for problem in problems:
         print(problem)
     print(f"{len(problems)} problem(s)", file=sys.stderr)
+
+    # Then the long pages, which are only reminders.
+    notes: list[Problem] = long_pages(
+        paths if arguments else [TOP / SHORT_PAGES]
+    )
+    note: Problem
+    for note in notes:
+        print(f"note: {note}")
     return 1 if problems else 0
 
 

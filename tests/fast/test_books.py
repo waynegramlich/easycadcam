@@ -10,17 +10,17 @@ from scraftcam import books, doc_check
 def write_book(top: Path) -> Path:
     """Write a book: two chapters, one nested, and an inner book."""
     pages: dict[str, str] = {
-        "CONTENTS.md": (
+        "SUMMARY.md": (
             "# The `Book`\n\n"
             "* [One](one.md)\n"
             "  * [One A](one_a.md)\n"
-            "* [Inner](inner/CONTENTS.md)\n"
+            "* [Inner](inner/SUMMARY.md)\n"
             "* [Web](https://example.com)\n"
             "* [Missing](missing.md)\n"
         ),
         "one.md": "# One\n",
         "one_a.md": "# One A\n",
-        "inner/CONTENTS.md": "# Inner\n\n* [Two](two.md)\n",
+        "inner/SUMMARY.md": "# Inner\n\n* [Two](two.md)\n",
         "inner/two.md": "# Two\n",
     }
     name: str
@@ -29,7 +29,7 @@ def write_book(top: Path) -> Path:
         path: Path = top / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    return top / "CONTENTS.md"
+    return top / "SUMMARY.md"
 
 
 class BooksTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class BooksTest(unittest.TestCase):
         one_a: books.Place | None = books.place(self.top / "one_a.md")
         assert one_a is not None
         self.assertEqual(one_a.previous, self.top / "one.md")
-        self.assertEqual(one_a.following, self.top / "inner" / "CONTENTS.md")
+        self.assertEqual(one_a.following, self.top / "inner" / "SUMMARY.md")
         self.assertEqual(one_a.up, self.top / "one.md")
         home: books.Place | None = books.place(self.contents)
         assert home is not None
@@ -71,7 +71,7 @@ class BooksTest(unittest.TestCase):
         )
         two: books.Place | None = books.place(self.top / "inner" / "two.md")
         assert two is not None
-        self.assertEqual(two.contents, self.top / "inner" / "CONTENTS.md")
+        self.assertEqual(two.contents, self.top / "inner" / "SUMMARY.md")
         (self.top / "alone.md").write_text("# Alone\n", encoding="utf-8")
         self.assertIsNone(books.place(self.top / "alone.md"))
 

@@ -1,3 +1,20 @@
+# *scraftcam*
+
+*scraftcam* stands for SolidCraft Computer Aided Machining.
+[SolidCraft](https://solidcraft.io/) is a program that provides a way to
+produce and render multiple 3D Solid models.  `scraftcam` adds the ability
+to produce CNC (Computer Numerical Control) files for manufacturing the 3D
+solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
+
+## Contents
+
+* [Downloading](downloading.md)
+* [Basics](basics.md)
+* [Shops](shops.md)
+* [Outline Editor](outline_editor.md)
+
+<!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->
+
 # `scraftcam`: 3-Axis CNC Milling for SolidCraft
 
 `scraftcam` writes RS-274 G-code for a 3-axis CNC mill from shapes

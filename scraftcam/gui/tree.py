@@ -78,7 +78,7 @@ class Kind(StrEnum):
       (`T.sa~6.11` #S6).
     * `DOCUMENT`: A Markdown document, shown in the documents'
       viewer (`T.d~8` #S8, #934).
-    * `BOOK`: A book: its `CONTENTS.md`, its chapters under it
+    * `BOOK`: A book: its `SUMMARY.md`, its chapters under it
       (`T.d~8` #S9, #954).
     * `HIDDEN`: The items hidden in a directory of a shop one copies
       from, gathered at its end (#G7, `T.d~8` #a30).
@@ -405,7 +405,7 @@ def book_node(contents: Path) -> Node:
     """Make a book's item, its chapters under it (`T.d~8` #S9).
 
     Arguments:
-    * `contents` (`Path`): The book's `CONTENTS.md`.
+    * `contents` (`Path`): The book's `SUMMARY.md`.
 
     Returns:
     * (`Node`): Its item, shown by the book's title.

@@ -128,22 +128,32 @@ class TestCheck(unittest.TestCase):
         self.write("book/one.md", "# One\n")
         self.write("book/two.md", "# Two\n")
         self.write("book/three.md", "# Three\n")
-        self.write("book/inner/CONTENTS.md", "* [Four](four.md)\n")
+        self.write("book/inner/SUMMARY.md", "* [Four](four.md)\n")
         self.write("book/inner/four.md", "# Four\n")
         contents: Path = self.write(
-            "book/CONTENTS.md",
+            "book/SUMMARY.md",
             "* [One](one.md)\n"
             "  * [Two](two.md)\n"
             "* [One again](one.md#one)\n"
-            "* [Inner](inner/CONTENTS.md)\n",
+            "* [Inner](inner/SUMMARY.md)\n",
         )
         self.assertEqual(
             self.messages(contents),
             [
-                "CONTENTS.md:0: `one.md` listed 2 times",
-                "CONTENTS.md:0: `three.md` not listed",
+                "SUMMARY.md:0: `one.md` listed 2 times",
+                "SUMMARY.md:0: `three.md` not listed",
             ],
         )
+
+    def test_long_pages(self) -> None:
+        """A page over `MOST_LINES` lines is noted, not a problem."""
+        most: int = doc_check.MOST_LINES
+        short: Path = self.write("short.md", "# Short\n" * most)
+        long: Path = self.write("long.md", "# Long\n" * (most + 1))
+        notes: list[doc_check.Problem] = doc_check.long_pages([self.top])
+        self.assertEqual([note.path for note in notes], [long])
+        self.assertEqual(notes[0].message, f"{most + 1} lines, over {most}")
+        self.assertNotIn(short, [note.path for note in notes])
 
 
 if __name__ == "__main__":
