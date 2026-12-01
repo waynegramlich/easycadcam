@@ -513,3 +513,105 @@ Undecided, for the morning:
   go; [Stop All] and [Exit] stay.  #b02 caution: drag only leaves no
   way without a mouse drag (keyboard shortcuts maybe later).
 * If agreed: the next #G step here, then `basics.md` rewritten.
+
+## Tabs Like a Browser (2026-12-01; no rewriting until the architecture is clear)
+
+* The user: tabs (panels) as in Firefox/Chrome: reordered by drag, moved
+  to another window's tab bar, dragged onto the desktop for a new window;
+  an X after the name closes one; the focused tab highlighted.  Unlike a
+  browser, several panels show side by side: an eye before the name opens
+  or closes its view (#b03, #b05 answered).  Every window has a tree tab
+  (no X), its eye is [Tree]; a window goes only by its own X.
+* #b08 agreed: a node has at most one tab, in exactly one window.
+  #b08a a click on a node with a tab focuses it, opens its eye, raises
+  its window (Wayland may refuse: also said on the top line).  #b08b a
+  node without one: a new tab right of the focused one, eye open,
+  focused, in the clicked tree's window.  #b08c links in panels act as
+  tree clicks; a tab never changes node ([<] [>] go); a book is one node
+  and its tab stays on the book; a real URL goes to the user's browser.
+  #b08c agreed in full: a link to another page of the same book moves
+  within the book's tab (its own Back/Forward); out of the book, a tree
+  click; a real URL, the user's browser.  #b08d the tree tab moves only
+  within its window; any tab dropped on the desktop makes a new window:
+  a tree tab there is alone, eye open (the old window keeps its own); an
+  ordinary tab moves there, its eye open, the tree's closed.  #b08e
+  window places on Wayland: nothing to be done.  #b08a: another tab's
+  focus leaves the window's tree exactly as it is.  #b08f a tab moved
+  to another window's tab bar: eye open, focused.  #b08g a drop of the
+  tree tab on another window, or of a tab on its own window off the
+  tab bar, springs back; Escape cancels a drag (Qt's own).  #b08h a
+  running machine's tab moves freely; only its X is greyed.  #b08i a
+  window always has an open eye: when its last open tab is closed by
+  its X, its eye closed, or dragged away, the tree's eye opens; the
+  tree's eye, when the only one open, is greyed ("A window always
+  shows at least one tab").  #b08 settled in full.  #b11 moot (one
+  tab per node).
+* Agreed: #b09 a closed tab's name clicked opens its eye and focuses
+  it; the eye alone toggles, focus unmoved.  #b10 splitters, equal
+  shares at first, a least width per panel; the window widens if the
+  desktop lets it, else the panels scroll sideways.  #b13 (3) [Stop]
+  or the user's own touch hands a tutorial back.  #b14 two rows:
+  [Stop All], message, [Exit] on top; the tab bar under it, joined to
+  its content (a third row if it earns it).  #0 (the user): EVERY
+  action gets an MCP call, for manual and suite testing.  Claude's
+  defaults: the layout keeps windows, tab order, eyes and focus,
+  never starting a machine.
+* Agreed: #b12 a node removed closes its tab; renamed or moved, the
+  tab follows; [Undo]/[Redo] reopen and close the tabs a change closed
+  (window, place, eye, focus; the clicked window if its own is gone);
+  a tab closed by its X is layout, not undone.  #b14 swapped: top row
+  [Stop All], message, [Exit]; the tab bar under it, on its content.
+* #b13 off the list (the user: under control): parts #b13a-#b13h
+  laid out (tree place, where it plays, what it works on, taking over,
+  its own tab, the end, pace, making them); tutorials only for the
+  outline editor now, later for controllers (the CNC one first).
+* Agreed: #b15 two rows of tabs are inevitable (each solves its own
+  problem); a panel's inner tabs look unlike window tabs.  #b16
+  [Undo] [Redo] and the Undo text on the top row beside [Stop All];
+  [Prev New] [Next New] [Clear New] stay with the tree.
+* #b07 (the user wrote #b06): forced visibility per controller: a
+  running machine's tab may not be hidden when its controller says
+  so (CNC yes; 3D printers and lasers no).  #b07a agreed: a controller
+  that does not say keeps it shown.
+* Agreed: #b06 the common browser shortcuts go in (the user does not
+  use them and will not document them: tooltips name them, Claude
+  documents them).  #a98 a node dropped on a tab bar opens (or moves)
+  its tab there; on the desktop, a new window; the tree means copy.
+  #a68 (the user's idea): the outline editor's yellow/orange circle
+  marks what can be dragged, on tabs too; early documentation says so.
+* #b07b agreed (read as): "▶" in red before a running machine's name.
+  #a68a/b taken as Claude's defaults: the whole tab drags, its circle
+  left of the eye, always shown; on tree rows only under the pointer.
+  #a97: `docs/basics.md` keeps the user's text; Claude's proposal
+  follows `<!-- Proposed Replacement -->` (the user will likely rewrite).
+* The architecture is settled (2026-12-01).  Steps stay #G (the user).
+* The steps (agreed 2026-12-01).  Every step first adds the MCP calls
+  for what it builds, then builds it, and updates the test suites:
+  * #G11 the tab model, no widgets: windows, ordered tabs (node, eye,
+    focus), the tree tab; #b08, #b08d, #b08i enforced; unit tests.
+  * #G12 the window's look: top row (#b14, #b16), tab bar (circle,
+    eye, name, X), splitters (#b10), inner tabs restyled (#b15);
+    [Pin], [+ Panel], [Close], [<] [>], [New Window], [Tree] gone;
+    tree and tab clicks (#b08a, #b08b, #b09).
+  * #G13 drags: reorder, another window, the desktop, spring backs
+    (#b08d-#b08g); tree nodes onto tab bars or the desktop (#a98);
+    tree circles under the pointer (#a68).
+  * #G14 nodes coming and going (#b12) with Undo/Redo; links as tree
+    clicks; a book's one tab (#b08c); real URLs to the browser.
+  * #G15 `keep_shown_while_running` (#b07a), "▶" (#b07b), greyed X
+    (#b08h); Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W (#b06); layout v3.
+  * #G16 Claude's MCP run on a headless scratch copy, the user's
+    tour on screen, `basics.md`'s proposal brought into line.  #b08j a drop on another program's window
+  also makes a new window: accepted.
+  #b08e a window with only its tree tab is fine; its X closes all its
+  tabs (asks for a running machine); the last window's X is [Exit].
+* Next: #b09-#b12 (hidden tab clicked, widths, same node twice: moot,
+  a tab's life); tutorial tabs not thought about yet (the user).
+
+## How Claude Works Here (the user, 2026-12-01)
+
+* No memory files of Claude's own (`memory/*.md`): a lasting rule is
+  proposed to the user, for `aicontexts` or an existing `Context.md`.
+* No binary (yes/no) questions and no Claude Code question dialogs
+  (`AskUserQuestion`): ask in the text, with the real range of
+  answers, numbered.

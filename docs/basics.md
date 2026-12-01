@@ -19,3 +19,28 @@ within the window.  Also, you can drag a tab from one window to another.  To
 delete a tab, just drag it back to anywhere on the hierarchical tree and it
 goes away.
 
+
+<!-- Proposed Replacement -->
+
+*scraftcam*'s windows work much like a web browser's.  Each window has
+a row of tabs, and under it the views of the tabs that are open.
+
+* **The tree tab** is every window's first tab: its tree of shops and
+  documents.  Click a node to open its tab, or to go to its tab if it
+  already has one (a node has at most one tab, in one window).
+* **The eye** at the left of a tab shows or hides its view, so that
+  several views sit side by side; drag the bars between them to share
+  the width.  A window always shows at least one view.
+* **The X** at the right of a tab closes it.  The tree tab has none:
+  a window goes away only by its own close button.
+* **Yellow circles** mark what can be dragged:
+  * a tab, left or right to reorder it, onto another window's tabs to
+    move it there, or onto the desktop for a new window;
+  * a tree node, onto a window's tabs to open it there, onto the
+    desktop for a new window, or onto another shop to copy it there.
+* **[Undo] and [Redo]** on the top row take back any change, and the
+  tabs it closed come back too.
+* **A running machine's tab** is marked "▶" in red, and may not be
+  hidden while its controller says so; [Stop All] stops every
+  machine.
+* The common browser keys work: Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W.
