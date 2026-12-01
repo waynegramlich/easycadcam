@@ -117,7 +117,8 @@ class Closed:
 
     Attributes:
     * `node` (`str`): The node's path.
-    * `window` (`int`): Its window's place.
+    * `window` (`TabWindow`): Its window, itself: places move when an
+      earlier window closes (#b31).
     * `place` (`int`): Its place in that window.
     * `eye` (`bool`): Whether its view showed.
     * `focused` (`bool`): Whether it had its window's focus.
@@ -128,7 +129,7 @@ class Closed:
 
     # Constructor arguments:
     node: str = field(init=True)
-    window: int = field(init=True)
+    window: TabWindow = field(init=True, compare=False)
     place: int = field(init=True)
     eye: bool = field(init=True)
     focused: bool = field(init=True)
@@ -521,7 +522,7 @@ class Tabs:
         holder: TabWindow = self.windows[number]
         closed: Closed = Closed(
             node,
-            number,
+            holder,
             place,
             holder.tabs[place].eye,
             holder.focus == place,
@@ -551,11 +552,12 @@ class Tabs:
 
         # In its own window it goes back to its place; in another,
         # right of the focused tab, as a click would put it (#b08b).
-        number: int = closed.window
+        number: int
         holder: TabWindow
         place: int
-        if number < len(self.windows):
-            holder = self.windows[number]
+        if any(window is closed.window for window in self.windows):
+            holder = closed.window
+            number = self.number(holder)
             place = min(closed.place, len(holder.tabs))
         else:
             number = fallback

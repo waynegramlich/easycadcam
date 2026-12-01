@@ -14,11 +14,14 @@ from PySide6.QtGui import (
     QMouseEvent,
     QScreen,
 )
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
+    QLineEdit,
     QToolButton,
     QTreeWidgetItem,
+    QWidget,
 )
 
 from scraftcam import books
@@ -33,8 +36,9 @@ from scraftcam.gui.tab_bar import (
     TabFrame,
     watching,
 )
-from scraftcam.gui.tree import ROOT_PATH
+from scraftcam.gui.tree import ROOT_PATH, Node
 from scraftcam.gui.views import NODE_MIME, Panel
+from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 
@@ -411,6 +415,165 @@ class TabWindowTest(TabsCase):
             self.assertIn(book, nodes)
             self.assertNotIn(str(docs / "one.md"), nodes)
             self.assertNotIn(str(docs / "two.md"), nodes)
+
+    def test_outline_editor_waits(self) -> None:
+        """A tool's outline editor is built only when its [Outline] tab
+        is opened, in that tab's place, or when it is asked for (#b22).
+        """
+        window.WINDOWS.clear()
+        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        top: window.Window = window.Window(model)
+        drill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/drills/" in path and path.endswith("_drill.toml")
+        )
+        top.click_node(drill)
+        panel: Panel = top.tab_panels[drill]
+        waiting: QWidget | None = panel.outline_waiting
+        assert waiting is not None
+        place: int = panel.tabs.indexOf(waiting)
+        self.assertEqual(panel.tabs.tabText(place), "Outline")
+
+        # Opened: built in its place, and shown.
+        panel.tabs.setCurrentIndex(place)
+        self.assertIsNone(panel.outline_waiting)
+        built: object = panel.tabs.widget(place)
+        self.assertIs(built, panel.outline)
+        self.assertIs(panel.tabs.currentWidget(), built)
+
+        # Another tool: asked for, built at once.
+        mill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/end_mills/" in path
+            and path.endswith(".toml")
+            and "outline" not in path
+            and "kind" not in path
+        )
+        top.click_node(mill)
+        other: Panel = top.tab_panels[mill]
+        self.assertIsNotNone(other.outline_waiting)
+        self.assertIsNotNone(other.outline)
+        self.assertIsNone(other.outline_waiting)
+
+    def test_running_machine_moved_keeps_its_window_open(self) -> None:
+        """A running machine's tab moved to another window keeps that
+        window from closing; the window it left may close, and the
+        machine is never let go (#b30, #56, #b08h)."""
+        busy: list[str] = ["running"]
+        self.top.connect_machine(control("Mill", None, busy))
+        self.top.open_machine("Mill")
+        place: int = [tab.node for tab in self.top.tab_holder.tabs].index(
+            "(machine Mill)"
+        )
+        second: window.Window = self.top.tab_to_desktop(place)
+        second.show()
+        self.assertEqual(
+            second.tab_panels["(machine Mill)"].machines[0].name, "Mill"
+        )
+
+        # Its new window refuses to close while it runs.
+        second.close()
+        self.assertIn(second, window.WINDOWS)
+        self.assertEqual(second.busy(), "running")
+
+        # The old window closes; the new one, now last, still refuses.
+        self.top.close()
+        self.assertNotIn(self.top, window.WINDOWS)
+        second.close()
+        self.assertIn(second, window.WINDOWS)
+
+        # Stopped: it closes.
+        busy.clear()
+        second.close()
+        self.assertNotIn(second, window.WINDOWS)
+
+    def test_keys_while_typing(self) -> None:
+        """Ctrl+Tab and Ctrl+W work with the cursor in a field, in the
+        outline editor's table, or in a document (#b06, #b32)."""
+        window.WINDOWS.clear()
+        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        top: window.Window = window.Window(model)
+        top.show()
+        top.activateWindow()
+        QTest.qWaitForWindowActive(top, 1000)
+        drill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/drills/" in path and path.endswith("_drill.toml")
+        )
+        top.click_node(drill)
+        panel: Panel = top.tab_panels[drill]
+        field: QLineEdit | None = panel.findChild(QLineEdit)
+        editor: object = panel.outline
+        assert field is not None and editor is not None
+        table: QWidget = editor.values.table  # type: ignore[attr-defined]
+        targets: list[tuple[str, QWidget]] = [
+            ("field", field),
+            ("table", table),
+            ("text", panel.text),
+        ]
+        name: str
+        target: QWidget
+        for name, target in targets:
+            before: int = top.tab_holder.focus
+            target.setFocus()
+            QTest.keyClick(
+                target, Qt.Key.Key_Tab, Qt.KeyboardModifier.ControlModifier
+            )
+            self.assertNotEqual(top.tab_holder.focus, before, name)
+            top.tab_name(
+                [tab.node for tab in top.tab_holder.tabs].index(drill)
+            )
+
+        # Ctrl+W from inside a field closes the tab.
+        field.setFocus()
+        QTest.keyClick(
+            field, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier
+        )
+        self.assertIsNone(model.tabs.find(drill))
+
+    def test_undo_redo_keep_tabs_tidy(self) -> None:
+        """[Undo] and [Redo] put the tree's selection back and close or
+        reopen the made item's tab, opening no other tab (#b39)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            place: Path = Path(temporary).resolve() / "garage"
+            place.mkdir()
+            (place / "shop.toml").write_text('name = "Garage"\n')
+            model: App = App(place / "shop.toml", None)
+            drill: Path = next(
+                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
+            )
+            model.copy_item(drill, place)
+            window.WINDOWS.clear()
+            top: window.Window = window.Window(model)
+            outline: Path = place / "tools" / "drills" / "drill.outline.toml"
+            item: QTreeWidgetItem | None = top.tree.item_at_path(outline)
+            assert item is not None
+            top.tree.setCurrentItem(item)
+            top.select_item(item)
+            top.free_panel().new_button.click()
+            made: str = str(place / "tools" / "drills" / "new_drill.toml")
+            before: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            self.assertIn(made, before)
+
+            # [Undo]: the made drill's tab goes; nothing else opens; the
+            # outline's tab has the focus, its item selected.
+            top.undo_bar.undo()
+            after: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            self.assertEqual(after, [node for node in before if node != made])
+            focused: str = top.tab_holder.tabs[top.tab_holder.focus].node
+            self.assertEqual(focused, str(outline))
+            current: QTreeWidgetItem | None = top.tree.currentItem()
+            assert current is not None
+            chosen: Node | None = top.tree.node_of(current)
+            assert chosen is not None
+            self.assertEqual(chosen.path, outline)
+
+            # [Redo]: the drill's tab is back in its place, nothing more.
+            top.undo_bar.redo()
+            self.assertEqual([tab.node for tab in top.tab_holder.tabs], before)
 
     def test_undo_line_beside(self) -> None:
         """The Undo line sits beside [Undo] [Redo] (#b16)."""

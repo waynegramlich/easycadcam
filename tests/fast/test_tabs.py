@@ -151,7 +151,12 @@ class TabsTest(unittest.TestCase):
     def test_node_gone_and_back(self) -> None:
         """[Undo] puts back a tab its node's removal closed (#b12)."""
         closed: Closed | None = self.tabs.node_gone("a")
-        self.assertEqual(closed, Closed("a", 0, 1, True, False))
+        assert closed is not None
+        self.assertIs(closed.window, self.tabs.windows[0])
+        self.assertEqual(
+            (closed.node, closed.place, closed.eye, closed.focused),
+            ("a", 1, True, False),
+        )
         self.assertIsNone(self.tabs.node_gone("a"))
         assert closed is not None
         self.tabs.node_back(closed, fallback=0)
@@ -169,6 +174,19 @@ class TabsTest(unittest.TestCase):
         self.assertEqual(self.tabs.node_back(closed, fallback=0), 0)
         self.assertEqual(self.names(), [TREE, "a", "b"])
         self.assertEqual(self.focus(), "b")
+
+    def test_back_to_its_window_after_another_closes(self) -> None:
+        """A tab comes back to its own window though an earlier window
+        closed meanwhile and the places moved (#b31)."""
+        self.tabs.new_window()
+        self.tabs.new_window()
+        self.tabs.click(2, "x")
+        closed: Closed | None = self.tabs.node_gone("x")
+        assert closed is not None
+        self.tabs.close_window(1)
+        self.assertEqual(self.tabs.node_back(closed, fallback=0), 1)
+        self.assertEqual(self.names(1), [TREE, "x"])
+        self.assertEqual(self.names(), [TREE, "a", "b"])
 
     def test_renamed(self) -> None:
         """A renamed node keeps its tab (#b12)."""

@@ -293,6 +293,10 @@ def item_text(node: Node) -> str:
     return text
 
 
+# A field's ▶ is named this, then its key, for MCP (`field_help`).
+HELP_ARROW: str = "help:"
+
+
 # Function `toggle_help()`:
 def toggle_help(arrow: QToolButton, about: QLabel) -> None:
     """Show or hide how to fill in a field, turning its ▶ to ▼ (#149).
@@ -812,6 +816,9 @@ class Panel(QFrame):
     * `open_path` (`Callable[[str], None]`): Shows the tree item at
       a path (the window's), as a tool's link to its outline (#757).
     * `outline_path` (`Path | None`): Its outline file.
+    * `outline_waiting` (`QWidget | None`): The stand in for a tool's
+      [Outline] tab until it is first opened or its editor is asked
+      for (`outline`); building an editor is slow (`T.g~6` #b22).
     * `outline_item` (`Path | None`): The item its [Outline] tab was
       made for: a tool, or the outline file itself (#750, #751).
     * `pages` (`QWidget | None`): A catalog's pages in `catxtract`,
@@ -943,8 +950,10 @@ class Panel(QFrame):
         )
         self.tabs: QTabWidget = QTabWidget()
         self.tabs.addTab(self.split, "Fields")
+        self.tabs.currentChanged.connect(self.outline_opened)
         self.own: QWidget | None = None
-        self.outline: OutlineEditor | None = None
+        self._outline: OutlineEditor | None = None
+        self.outline_waiting: QWidget | None = None
         self.outline_path: Path | None = None
         self.outline_item: Path | None = None
         self.pages: QWidget | None = None
@@ -1046,13 +1055,12 @@ class Panel(QFrame):
         * `editing` (`bool`): True to let them be edited.
         """
         self.editing = editing
-        tool: ToolValues | None = (
-            None if self.outline is None else self.outline.values.tool
-        )
-        if tool is not None and self.outline is not None:
+        built: OutlineEditor | None = self._outline
+        tool: ToolValues | None = None if built is None else built.values.tool
+        if tool is not None and built is not None:
             # A tool's values may be typed in; its outline, never.
             tool.editing = editing
-            self.outline.values.show_rows()
+            built.values.show_rows()
         row: Row
         for row in self.rows:
             entry: Entry | None = self.entries.get(row.schema.key)
@@ -1506,7 +1514,8 @@ class Panel(QFrame):
         if (
             path == self.outline_path
             and item == self.outline_item
-            and (self.outline is not None) == (path is not None)
+            and (self._outline is not None or self.outline_waiting is not None)
+            == (path is not None)
         ):
             return
 
@@ -1514,6 +1523,60 @@ class Panel(QFrame):
         self.drop_outline()
         self.outline_path = path
         self.outline_item = item
+        if path is None:
+            return
+
+        # A tool's editor waits until its tab is opened, or asked for.
+        if self.node is not None and self.node.kind != OUTLINE:
+            self.outline_waiting = QWidget()
+            self.tabs.addTab(self.outline_waiting, "Outline")
+            return
+        self.build_outline()
+
+    @property
+    def outline(self) -> "OutlineEditor | None":
+        """Return the [Outline] tab's editor, built now if it waits.
+
+        Returns:
+        * (`OutlineEditor | None`): The editor, `None` for none.
+        """
+        if self.outline_waiting is not None:
+            self.build_outline()
+        return self._outline
+
+    @outline.setter
+    def outline(self, editor: "OutlineEditor | None") -> None:
+        """Set the [Outline] tab's editor.
+
+        Arguments:
+        * `editor` (`OutlineEditor | None`): The editor, or `None`.
+        """
+        self._outline = editor
+
+    def outline_opened(self, index: int) -> None:
+        """Build a tool's editor when its [Outline] tab is opened.
+
+        Arguments:
+        * `index` (`int`): The tab opened.
+        """
+        waiting: QWidget | None = self.outline_waiting
+        if waiting is not None and self.tabs.widget(index) is waiting:
+            self.build_outline()
+
+    def build_outline(self) -> None:
+        """Build the editor for `outline_path`, in the [Outline] tab's
+        place (where its stand in waited, if it did)."""
+        # The stand in's place, and whether it was open.
+        path: Path | None = self.outline_path
+        waiting: QWidget | None = self.outline_waiting
+        self.outline_waiting = None
+        place: int = -1 if waiting is None else self.tabs.indexOf(waiting)
+        opened: bool = (
+            waiting is not None and self.tabs.currentWidget() is waiting
+        )
+        if waiting is not None:
+            self.tabs.removeTab(place)
+            waiting.deleteLater()
         if path is None:
             return
 
@@ -1550,8 +1613,13 @@ class Panel(QFrame):
             )
         self.offer_users(editor, path)
         exposed.EDITORS.add(editor)
-        self.outline = editor
-        self.tabs.addTab(editor, "Outline")
+        self._outline = editor
+        if place >= 0:
+            self.tabs.insertTab(place, editor, "Outline")
+        else:
+            self.tabs.addTab(editor, "Outline")
+        if opened:
+            self.tabs.setCurrentWidget(editor)
 
     def offer_users(self, editor: "OutlineEditor", path: Path) -> None:
         """Show which of the shop's assemblies use an outline, each
@@ -1773,10 +1841,16 @@ class Panel(QFrame):
 
     def drop_outline(self) -> None:
         """Take the [Outline] tab and its editor away, if shown."""
-        if self.outline is not None:
-            self.tabs.removeTab(self.tabs.indexOf(self.outline))
-            self.outline.deleteLater()
-            self.outline = None
+        waiting: QWidget | None = self.outline_waiting
+        if waiting is not None:
+            self.tabs.removeTab(self.tabs.indexOf(waiting))
+            waiting.deleteLater()
+            self.outline_waiting = None
+        built: OutlineEditor | None = self._outline
+        if built is not None:
+            self.tabs.removeTab(self.tabs.indexOf(built))
+            built.deleteLater()
+            self._outline = None
         self.outline_path = None
         self.outline_item = None
 
@@ -2030,6 +2104,7 @@ class Panel(QFrame):
             arrow.setArrowType(Qt.ArrowType.RightArrow)
             arrow.setAutoRaise(True)
             arrow.setToolTip("How to fill it in")
+            arrow.setObjectName(f"{HELP_ARROW}{key}")
             arrow.clicked.connect(functools.partial(toggle_help, arrow, about))
             top: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignTop
             grid.addWidget(arrow, 2 * number, 0, top)

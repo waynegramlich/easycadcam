@@ -5,8 +5,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from scraftcam.gui import window
+from scraftcam.gui import layout, window
 from scraftcam.gui.app import App
 from scraftcam.gui.layout import LAYOUT_VERSION, read_layout, save_layout
 from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
@@ -96,6 +97,59 @@ class LayoutTest(unittest.TestCase):
             old["version"] = 2
             file.write_text(json.dumps(old))
             self.assertEqual(read_layout(shop, file), [])
+
+
+class StartUpTest(unittest.TestCase):
+    """The layout kept by one run brought back at the next start, with
+    several windows (#b33)."""
+
+    def test_windows_come_back(self) -> None:
+        """Two windows, the tree tab moved, a machine's tab (never
+        restored: no file), kept by `save_layout()` and brought back by
+        `restore_layout()`."""
+        qt_app.shop_alone(self)
+        self.addCleanup(window.WINDOWS.clear)
+        self.addCleanup(qt_app.close_every_window)
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            shop: Path = top / "shop.toml"
+            shop.write_text('name = "Home"\n')
+            notes: Path = top / "notes.md"
+            notes.write_text("# Notes\n")
+            self.enterContext(
+                mock.patch.object(layout, "LAYOUT_DIRECTORY", top / "layouts")
+            )
+
+            # One run: two windows, the second's tree tab moved last.
+            window.WINDOWS.clear()
+            first: window.Window = window.Window(App(shop, None))
+            first.click_node(str(notes))
+            first.click_node("(machine Mill)")
+            second: window.Window = first.tab_to_desktop(
+                [tab.node for tab in first.tab_holder.tabs].index(str(notes))
+            )
+            second.move_tab(0, second, 2)
+            kept: list[dict[str, object]] = [
+                each.snapshot() for each in window.WINDOWS
+            ]
+            self.assertTrue(layout.save_layout(shop, kept))
+
+            # The next start.
+            qt_app.close_every_window()
+            window.WINDOWS.clear()
+            model: App = App(shop, None)
+            model.keep_layout = True
+            again: window.Window = window.Window(model)
+            window.restore_layout(again)
+            self.assertEqual(len(window.WINDOWS), 2)
+            self.assertEqual(
+                [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
+                [str(notes), "(tree)"],
+            )
+            self.assertNotIn(
+                "(machine Mill)",
+                [tab.node for tab in window.WINDOWS[0].tab_holder.tabs],
+            )
 
 
 if __name__ == "__main__":

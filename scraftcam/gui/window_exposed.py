@@ -20,7 +20,7 @@ from scraftcam.gui import window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.prompt import FloatingBox
-from scraftcam.gui.views import Panel, entry_text
+from scraftcam.gui.views import HELP_ARROW, Panel, entry_text
 from scraftcam.history import Source
 from scraftcam.packages import require
 
@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLineEdit,
     QMenu,
     QPushButton,
+    QToolButton,
     QTreeWidgetItem,
     QWidget,
 )
@@ -364,6 +365,61 @@ def tab_key(keys: str, window_number: int = 0) -> list[dict[str, object]]:
     QTest.qWaitForWindowActive(top, ACTIVE_MS)
     QTest.keyClick(top, key, modifiers)
     return tabs()
+
+
+# Function `history_button()`:
+@exposed.changes
+def history_button(label: str, window_number: int = 0) -> str:
+    """Press [Undo] or [Redo] on a window's top line (`T.g~6` #b16).
+
+    Arguments:
+    * `label` (`str`): "Undo" or "Redo".
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "pressed LABEL", then what [Undo] would undo next.
+
+    Raises:
+    * `ExposedError`: for another label, or a greyed button (saying
+      why).
+    """
+    top: window.Window = _window(window_number)
+    buttons: dict[str, QPushButton] = {
+        "Undo": top.undo_bar.undo_button,
+        "Redo": top.undo_bar.redo_button,
+    }
+    if label not in buttons:
+        raise ExposedError(f"{label!r} is not Undo or Redo")
+    button: QPushButton = buttons[label]
+    if not button.isEnabled():
+        raise ExposedError(f"`{label}` is greyed: {button.toolTip()}")
+    button.click()
+    return f"pressed {label}; {top.undo_bar.line.full}"
+
+
+# Function `field_help()`:
+@exposed.changes
+def field_help(key: str, window_number: int = 0) -> bool:
+    """Click a field's ▶ in the current panel: how to fill it in shows
+    or hides (#149).
+
+    Arguments:
+    * `key` (`str`): The field's key.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`bool`): True when it now shows.
+
+    Raises:
+    * `ExposedError`: when the panel has no such field.
+    """
+    arrow: QToolButton | None = _panel(window_number).findChild(
+        QToolButton, f"{HELP_ARROW}{key}"
+    )
+    if arrow is None:
+        raise ExposedError(f"no field `{key}` in the current panel")
+    arrow.click()
+    return arrow.arrowType() == Qt.ArrowType.DownArrow
 
 
 # Function `top_button()`:

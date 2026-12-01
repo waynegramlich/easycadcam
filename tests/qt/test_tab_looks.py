@@ -253,5 +253,90 @@ class LooksTest(unittest.TestCase):
         self.assertIn("font-weight: bold", sheet)
 
 
+# Function `lightness()`:
+def lightness(colour: QColor) -> float:
+    """Return a colour's lightness, 0 (black) to 1 (white).
+
+    Arguments:
+    * `colour` (`QColor`): The colour.
+
+    Returns:
+    * (`float`): Its lightness.
+    """
+    return (
+        0.299 * colour.red() + 0.587 * colour.green() + 0.114 * colour.blue()
+    ) / 255.0
+
+
+class DarkLooksTest(unittest.TestCase):
+    """The same pictures in the dark theme: what matters stands out
+    from its background (#b35).  The dark colours and palette are set
+    on the widgets drawn alone; the application is left as it was."""
+
+    def setUp(self) -> None:
+        """The dark scheme, as the desktop would ask for it."""
+        self.enterContext(mock.patch.object(theme, "dark", return_value=True))
+        self.palette: QPalette = theme.palette(theme.DARK)
+
+    def test_dark_eye(self) -> None:
+        """An open eye's pupil stands out from a dark background."""
+        eye: EyeButton = EyeButton()
+        eye.setPalette(self.palette)
+        eye.setAutoFillBackground(True)
+        eye.resize(eye.sizeHint())
+        image: QImage = eye.grab().toImage()
+        pupil: QColor = image.pixelColor(
+            image.width() // 2, image.height() // 2
+        )
+        background: QColor = image.pixelColor(1, 1)
+        self.assertGreater(lightness(pupil) - lightness(background), 0.4)
+
+    def test_dark_circle(self) -> None:
+        """The drag circle is the dark scheme's yellow."""
+        circle: DragCircle = DragCircle()
+        circle.setPalette(self.palette)
+        circle.setAutoFillBackground(True)
+        image: QImage = circle.grab().toImage()
+        middle: QColor = image.pixelColor(
+            image.width() // 2, image.height() // 2
+        )
+        self.assertTrue(near(middle, QColor(theme.DARK.handle)))
+        self.assertGreater(
+            lightness(middle) - lightness(image.pixelColor(0, 0)), 0.3
+        )
+
+    def test_dark_highlight(self) -> None:
+        """The focused tab's highlight differs from the other tabs'
+        background in the dark palette too."""
+        highlight: QColor = self.palette.color(QPalette.ColorRole.Highlight)
+        button: QColor = self.palette.color(QPalette.ColorRole.Button)
+        self.assertGreater(abs(lightness(highlight) - lightness(button)), 0.1)
+
+    def test_dark_underline(self) -> None:
+        """The chosen inner tab's underline shows on a dark background."""
+        tabs: QTabBar = QTabBar()
+        tabs.setPalette(self.palette)
+        tabs.setAutoFillBackground(True)
+        tabs.addTab("Fields")
+        tabs.addTab("Outline")
+        tabs.setStyleSheet(theme.INNER_TABS)
+        tabs.resize(tabs.sizeHint())
+        image: QImage = tabs.grab().toImage()
+        first: QRect = tabs.tabRect(0)
+        background: QColor = image.pixelColor(first.left() + 1, 1)
+        light_rows: int = sum(
+            1
+            for y in range(first.center().y(), first.bottom())
+            if sum(
+                1
+                for x in range(first.left() + 4, first.right() - 4)
+                if lightness(image.pixelColor(x, y)) - lightness(background)
+                > 0.4
+            )
+            > first.width() // 2
+        )
+        self.assertGreaterEqual(light_rows, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
