@@ -152,9 +152,13 @@ class MachineItem:
     * `error` (`str`): Why its file does not read, or "".
     * `missing` (`tuple[str, ...]`): The fields it needs to run that it
       does not have yet (#145).
+    * `keep_shown` (`bool`): Its controller's
+      `keep_shown_while_running`: True (the default) keeps its tab in
+      view while it runs (`T.g~6` #b07a).
 
     Constructor:
-    * `MachineItem(name, kind, controller, details, error, missing)`
+    * `MachineItem(name, kind, controller, details, error, missing,
+      keep_shown)`
     """
 
     # Constructor arguments:
@@ -164,6 +168,7 @@ class MachineItem:
     details: str = field(init=True)
     error: str = field(init=True)
     missing: tuple[str, ...] = field(init=True)
+    keep_shown: bool = field(init=True, default=True)
 
 
 # Function `minutes()`:
@@ -239,6 +244,9 @@ def machine_item(node: Node) -> MachineItem:
     controller: str = str(
         own.get("name", "") if isinstance(own, dict) else own
     )
+    kept: bool = not (
+        isinstance(own, dict) and own.get("keep_shown_while_running") is False
+    )
 
     # A detail or two by kind (#137): a mill's or router's spindle and
     # carousel; any other's notes.
@@ -257,7 +265,9 @@ def machine_item(node: Node) -> MachineItem:
     if not details:
         details = str(item.get("notes", "")).strip().split("\n", maxsplit=1)[0]
     missing: tuple[str, ...] = tuple(not_initialized(item, "machine"))
-    return MachineItem(name, kind, controller, details, "", missing)
+    return MachineItem(
+        name, kind, controller, details, "", missing, keep_shown=kept
+    )
 
 
 # Function `is_active()`:

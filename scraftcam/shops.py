@@ -1369,6 +1369,18 @@ air = false
                     ),
                 ),
                 TableField(
+                    "keep_shown_while_running",
+                    "boolean",
+                    "True (the default) to keep a running machine's tab in "
+                    "view: its eye can not close while it runs (`T.g~6` "
+                    "#b07a).  A 3D printer or laser may set it false.",
+                    how=(
+                        "`true` (or left out) for a machine that can crash, "
+                        "such as a mill; `false` for one that can be left "
+                        "alone, such as a 3D printer."
+                    ),
+                ),
+                TableField(
                     "support_ended",
                     "date",
                     "When the vendor stopped updating it (left out: unknown).",

@@ -419,8 +419,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
           True for the window's focused tab, highlighted.
         * `running` (`bool`):
           True for a running machine's tab: "▶" before its name, in
-          red (not color alone), its X and open eye greyed (#b07,
-          #b08h).
+          red (not color alone), its X greyed (#b07, #b08h); its eye
+          is greyed by the window, as its controller says (#b07a).
         """
         # The frame, highlighted when focused.
         frame: TabFrame = TabFrame(self, place)
@@ -440,8 +440,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         # The eye.
         eye_button: EyeButton = EyeButton()
         eye_button.opened = eye
-        if running and eye and not eye_problem:
-            eye_problem = KEPT_SHOWN
         eye_button.setEnabled(not eye_problem)
         eye_button.setToolTip(eye_problem or (HIDE if eye else SHOW))
         eye_button.clicked.connect(functools.partial(self.on_eye, place))

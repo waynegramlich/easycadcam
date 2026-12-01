@@ -21,9 +21,11 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 
+from scraftcam import books
 from scraftcam.gui import tab_bar as tab_bar_module
 from scraftcam.gui import window
 from scraftcam.gui.app import App
+from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.tab_bar import (
     DRAG_INSIDE,
     TAB_MIME,
@@ -351,6 +353,64 @@ class TabWindowTest(TabsCase):
         assert closer is not None
         self.assertTrue(closer.isEnabled())
         self.assertTrue(self.top.tab_bar.eyes[place].isEnabled())
+
+    def test_controller_lets_it_hide(self) -> None:
+        """A running machine whose controller says
+        `keep_shown_while_running = false` may be hidden; its X stays
+        greyed (#b07a)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            shop: Path = Path(temporary).resolve() / "shop.toml"
+            shop.write_text('name = "Home"\n')
+            (shop.parent / "machines").mkdir()
+            printer: Path = shop.parent / "machines" / "printer.toml"
+            printer.write_text(
+                'name = "Printer"\nkind = "machine"\n'
+                "[controller]\n"
+                'name = "Klipper"\nkeep_shown_while_running = false\n'
+            )
+            model: App = App(shop, None)
+            top: window.Window = window.Window(model)
+            top.connect_machine(control("Printer", None, ["printing"]))
+            top.open_machine("Printer")
+            place: int = [tab.node for tab in top.tab_holder.tabs].index(
+                str(printer)
+            )
+            top.follow_machines()
+            self.assertTrue(top.tab_bar.names[place].text().startswith("▶"))
+            self.assertTrue(top.tab_bar.eyes[place].isEnabled())
+            closer: QToolButton | None = top.tab_bar.closers[place]
+            assert closer is not None
+            self.assertFalse(closer.isEnabled())
+
+    def test_chapters_share_their_books_tab(self) -> None:
+        """A book's chapters clicked in the tree show in the book's one
+        tab, which stays on the book (#b08c)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            docs: Path = Path(temporary).resolve()
+            (docs / "SUMMARY.md").write_text(
+                "# Guide\n\n* [One](one.md)\n* [Two](two.md)\n"
+            )
+            (docs / "one.md").write_text("# One\n")
+            (docs / "two.md").write_text("# Two\n")
+            with mock.patch.object(books, "GUIDE", docs / "SUMMARY.md"):
+                window.WINDOWS.clear()
+                top: window.Window = window.Window(App(None, None))
+            book: str = str(docs / "SUMMARY.md")
+            name: str
+            for name in ("one.md", "two.md"):
+                item: QTreeWidgetItem | None = top.tree.item_at_path(
+                    docs / name
+                )
+                assert item is not None
+                top.select_item(item)
+                view: object = top.tab_panels[book].summary
+                assert isinstance(view, DocView)
+                page: str = view.browser.page.toLocalFile()
+                self.assertEqual(page, str(docs / name))
+            nodes: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            self.assertIn(book, nodes)
+            self.assertNotIn(str(docs / "one.md"), nodes)
+            self.assertNotIn(str(docs / "two.md"), nodes)
 
     def test_undo_line_beside(self) -> None:
         """The Undo line sits beside [Undo] [Redo] (#b16)."""

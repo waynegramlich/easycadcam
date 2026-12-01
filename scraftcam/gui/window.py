@@ -58,6 +58,7 @@ from .app import (
     pdf_pages,
     shop_name,
 )
+from .doc_viewer import DocView
 from .editor import HINT, editor_command
 from .fetching import Fetcher
 from .fields import shop_units
@@ -68,9 +69,9 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
-from .tab_bar import DRAG_INSIDE, TAB_MIME, TabBar
+from .tab_bar import DRAG_INSIDE, KEPT_SHOWN, TAB_MIME, TabBar
 from .theme import colors
-from .tree import ROOT_PATH, SHOPS_PATH, Node, edit_path
+from .tree import BOOK, DOCUMENT, ROOT_PATH, SHOPS_PATH, Node, edit_path
 from .undo_bar import UndoBar
 from .views import (
     NODE_MIME,
@@ -454,14 +455,6 @@ GUIDE: tuple[str, ...] = (
 )
 
 
-# Function `show_rows_buttons()`:
-def show_rows_buttons() -> None:
-    """Bring every row's panel buttons up to date."""
-    top: Window
-    for top in WINDOWS:
-        top.show_panel_buttons()
-
-
 # Function `close_rows()`:
 def close_rows() -> None:
     """Close every row ([Exit], #184), the newest first."""
@@ -591,8 +584,6 @@ class Window(QWidget):
     * `message_label` (`QLabel`): The latest message.
     * `panels` (`list[Panel]`): The panels, left to right, one per
       tab but the tree's (#G12).
-    * `closing` (`list[Panel]`): Panels told to close whose machine
-      is still stopping; each closes once it has stopped (#156).
     * `machines` (`list[MachineControl]`): The machines connected to
       this window, each shown in a panel only once it is clicked
       (#135).
@@ -672,7 +663,6 @@ class Window(QWidget):
         self.tree_pane: QWidget = self.make_tree_pane()
         self.splitter.addWidget(self.tree_pane)
         self.panels: list[Panel] = []
-        self.closing: list[Panel] = []
         self.machines: list[MachineControl] = []
         self.current: int = 0
         self.wanted: list[int] = []
@@ -711,7 +701,6 @@ class Window(QWidget):
         self.splitter.setSizes(
             [tree_width] + [WIDTH - tree_width] * len(self.panels)
         )
-        show_rows_buttons()
 
     def explain_top_line(self) -> None:
         """Give the top line's short buttons tooltips and room (#197).
@@ -870,7 +859,6 @@ class Window(QWidget):
         if widths:
             self.fit_width(sizes)
         self.make_current(panel)
-        show_rows_buttons()
 
     def adopt(self, panel: Panel) -> None:
         """Make a panel this row's, on its right (#184).
@@ -900,8 +888,6 @@ class Window(QWidget):
         panel.new_tool_problem = self.model.new_tool_problem
         panel.new_tool = self.new_tool
         panel.update_source = functools.partial(self.update_source, panel)
-        panel.close_panel = functools.partial(self.close_panel, panel)
-        panel.move_panel = functools.partial(self.move_panel, panel)
         panel.clicked.connect(functools.partial(self.make_current, panel))
         self.panels.append(panel)
         self.splitter.addWidget(panel)
@@ -1012,98 +998,6 @@ class Window(QWidget):
             self.splitter.setSizes(self.wanted)
             self.wanted = []
 
-    def show_panel_buttons(self) -> None:
-        """Show each panel's buttons as its place allows.
-
-        [Close] on every panel but a last one (#156); [<] greyed on
-        the leftmost, [>] on the rightmost (#174).
-        """
-        many: bool = len(self.panels) > 1
-        last: int = len(self.panels) - 1
-        index: int
-        panel: Panel
-        for index, panel in enumerate(self.panels):
-            panel.close_button.setVisible(many)
-            panel.left_button.setEnabled(index > 0)
-            panel.right_button.setEnabled(index < last)
-
-    def move_panel(self, panel: Panel, step: int) -> None:
-        """Move a panel one place left or right (#174).
-
-        Its width goes with it, and it stays current if it was.
-
-        Arguments:
-        * `panel` (`Panel`): The panel.
-        * `step` (`int`): -1 (left) or 1 (right).
-        """
-        # Only a panel of this window, never past either end.
-        if panel not in self.panels:
-            return
-        index: int = self.panels.index(panel)
-        other: int = index + step
-        if not 0 <= other < len(self.panels):
-            return
-
-        # The splitter holds the tree first, so panel `i` is at `i + 1`.
-        current: Panel = self.panels[self.current]
-        sizes: list[int] = self.splitter.sizes()
-        sizes[index + 1], sizes[other + 1] = sizes[other + 1], sizes[index + 1]
-        self.panels[index], self.panels[other] = (
-            self.panels[other],
-            self.panels[index],
-        )
-        self.splitter.insertWidget(other + 1, panel)
-        self.splitter.setSizes(sizes)
-        self.make_current(current)
-        show_rows_buttons()
-
-    def close_panel(self, panel: Panel) -> None:
-        """Close a panel ([Close Panel], #156).
-
-        An active machine's panel asks to stop it first, and closes
-        once it has stopped; any other closes at once.  A machine's
-        controls stay connected, to be opened again.
-
-        Arguments:
-        * `panel` (`Panel`): The panel.
-        """
-        if len(self.panels) < 2:
-            return
-        stopping: bool = panel in self.closing
-        if panel.machines and is_active(panel.machines[0]) and not stopping:
-            machine: MachineControl = panel.machines[0]
-            # Asked in the panel itself (#606).
-            if not prompt.ask_yes_no(
-                panel,
-                "Close Panel",
-                f"{machine.name} is running.  Stop it before closing its "
-                "panel?",
-            ):
-                return
-            machine.stop()
-            if machine.busy():
-                self.model.say(
-                    f"Stopping {machine.name}: its panel closes once it "
-                    "has stopped."
-                )
-                if panel not in self.closing:
-                    self.closing.append(panel)
-                return
-        if panel in self.closing:
-            self.closing.remove(panel)
-        panel.drop_machine()
-        if panel not in self.panels:
-            return
-        sizes: list[int] = self.splitter.sizes()
-        del sizes[self.panels.index(panel) + 1]
-        self.panels.remove(panel)
-        panel.hide()
-        panel.setParent(None)
-        panel.deleteLater()
-        self.fit_width(sizes)
-        self.make_current(self.panels[min(self.current, len(self.panels) - 1)])
-        show_rows_buttons()
-
     def all_panels(self) -> list[Panel]:
         """Return this row's panels (#184).
 
@@ -1141,6 +1035,21 @@ class Window(QWidget):
         return panel is not None and any(
             is_active(machine) for machine in panel.machines
         )
+
+    def kept_shown(self, node: str) -> bool:
+        """Tell whether a machine's tab must stay in view while it runs:
+        its controller's `keep_shown_while_running`, True when it does
+        not say (#b07a).
+
+        Arguments:
+        * `node` (`str`): The tab's node, a machine's file or
+          "(machine NAME)".
+
+        Returns:
+        * (`bool`): True to keep it shown.
+        """
+        shown: Node | None = self.tree.nodes.get(node)
+        return shown is None or machine_item(shown).keep_shown
 
     def make_tab_bar(self) -> TabBar:
         """Return the window's tab bar, its clicks and drops connected;
@@ -1375,6 +1284,19 @@ class Window(QWidget):
         running: list[bool] = [
             self.tab_running(tab.node) for tab in holder.tabs
         ]
+
+        # A running machine stays in view unless its controller says
+        # it may be hidden (#b07a).
+        index: int
+        for index, busy in enumerate(running):
+            shown: Tab = holder.tabs[index]
+            if (
+                busy
+                and shown.eye
+                and not problems[index]
+                and self.kept_shown(shown.node)
+            ):
+                problems[index] = KEPT_SHOWN
         self.running_tabs = frozenset(
             tab.node
             for tab, busy in zip(holder.tabs, running, strict=True)
@@ -1395,10 +1317,6 @@ class Window(QWidget):
             return self.tab_panels[node]
         panel: Panel = Panel(len(self.tab_panels) + 1)
         self.adopt(panel)
-        panel.close_button.hide()
-        panel.pin_box.hide()
-        panel.left_button.hide()
-        panel.right_button.hide()
         self.tab_panels[node] = panel
         shown: Node | None = self.tree.nodes.get(node)
         if shown is not None:
@@ -1641,8 +1559,11 @@ class Window(QWidget):
         node: Node | None = self.tree.node_of(item)
         if node is not None:
             name: str = self.connected_name(node)
+            book: Node | None = self.book_of(node)
             if name:
                 self.open_machine(name)
+            elif book is not None:
+                self.open_chapter(book, node)
             else:
                 # A node with a tab already: shown again, afresh.
                 shown: bool = self.model.tabs.find(str(node.path)) is not None
@@ -1661,6 +1582,43 @@ class Window(QWidget):
             if self.model.look_at(node):
                 self.tree.relabel(item)
         self.show_new_buttons()
+
+    def book_of(self, node: Node) -> Node | None:
+        """Return the book a chapter is in, if it is one (#b08c).
+
+        Arguments:
+        * `node` (`Node`): A tree item.
+
+        Returns:
+        * (`Node | None`): The book, `None` for anything not a book's
+          chapter.
+        """
+        if node.kind != DOCUMENT:
+            return None
+        book: Node
+        for book in self.tree.nodes.values():
+            if book.kind == BOOK and any(
+                chapter is node for chapter in book.walk()[1:]
+            ):
+                return book
+        return None
+
+    def open_chapter(self, book: Node, chapter: Node) -> None:
+        """Show a chapter in its book's one tab, which stays on the
+        book; its Back and Forward walk the chapters (#b08c).
+
+        Arguments:
+        * `book` (`Node`): The book.
+        * `chapter` (`Node`): The chapter clicked.
+        """
+        self.click_node(str(book.path))
+        holder: Window = next(
+            (top for top in WINDOWS if str(book.path) in top.tab_panels),
+            self,
+        )
+        view: QWidget | None = holder.tab_panels[str(book.path)].summary
+        if isinstance(view, DocView):
+            view.browser.setSource(QUrl.fromLocalFile(str(chapter.path)))
 
     def fresh_nodes(self) -> list[Node]:
         """Return the New and Changed items under the anchor (the item
@@ -2240,12 +2198,6 @@ class Window(QWidget):
         panel: Panel
         for panel in self.all_panels():
             panel.show_dues(self.blink)
-            panel.show_pin()
-
-        # What was told to close once its machines stopped (#156).
-        for panel in list(self.closing):
-            if not any(machine.busy() for machine in panel.machines):
-                self.close_panel(panel)
 
         # The layout, kept on every change (#187), by the first row.
         if (
@@ -2460,7 +2412,6 @@ class Window(QWidget):
             self.controls = set()
         else:
             close_catalogs()
-        show_rows_buttons()
         event.accept()
 
     def exit_program(self) -> None:

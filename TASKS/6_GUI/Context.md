@@ -741,3 +741,14 @@ Undecided, for the morning:
 * Left: #b07a's controller field `keep_shown_while_running` (today
   always shown); tree clicks on a book's chapters going to the
   book's one tab (#b08c); dead panel-row code; #G16 tour.
+* 13:22-13:31: #b07a `keep_shown_while_running` (controller field,
+  boolean, default true; `MachineItem.keep_shown`;
+  `Window.kept_shown()` greys a running machine's open eye only when
+  its controller keeps it; schemas and `Shops.md` regenerated).  The
+  old panel row is gone (`show_rows_buttons()`, `show_panel_buttons()`,
+  `move_panel()`, `close_panel()` and the `closing` queue; `Panel`'s
+  [Pin], [<], [>], [Close], `is_pinned()`, `show_pin()`).  #b08c: a
+  book's chapter clicked in the tree shows in the book's one tab
+  (`book_of()`, `open_chapter()`).  Tests for each; qt 507 pass but
+  `test_root_page`; fast fails only the two README link tests.
+* Left: the lazy outline editor (#b22's remaining gain); #G16 tour.

@@ -130,7 +130,6 @@ from PySide6.QtGui import (  # noqa: E402
 )
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
-    QCheckBox,
     QComboBox,
     QFrame,
     QGridLayout,
@@ -356,15 +355,6 @@ def text_view() -> QPlainTextEdit:
 def no_edit() -> None:
     """Do nothing: a panel's `edit_file` (or `open_pages`) until the
     window's."""
-
-
-# Function `no_move()`:
-def no_move(_step: int) -> None:
-    """Do nothing: a panel's `move_panel` until the window's.
-
-    Arguments:
-    * `_step` (`int`): -1 (left) or 1 (right); unused.
-    """
 
 
 # Function `no_controls()`:
@@ -795,20 +785,6 @@ class Panel(QFrame):
       is hidden, `None` when it may not be (set by the window).
     * `set_hidden` (`Callable[[Path, bool], None]`): Hides an item or
       shows it again (set by the window).
-    * `close_button` (`QPushButton`): [Close] (#181), at the right end
-      of the title line (#156), hidden on a window's last panel.
-    * `close_panel` (`Callable[[], None]`): What [Close] calls
-      (set by the window).
-    * `pin_box` (`QCheckBox`): [ ] Pin (#201): checked, tree clicks
-      go to another panel; checked and greyed while its machine is
-      active.
-    * `pinned` (`bool`): True when the user pinned it ([ ] Pin).
-    * `left_button` (`QPushButton`): [<], moving it left (#174,
-      #181), greyed on the leftmost panel.
-    * `right_button` (`QPushButton`): [>], moving it right (#174,
-      #181), greyed on the rightmost panel.
-    * `move_panel` (`Callable[[int], None]`): What they call, with -1
-      (left) or 1 (right) (set by the window).
     * `clicked` (`Signal`): Sent when the panel is clicked.
     * `entries` (`dict[str, Entry]`): Each
       field's entry, by key.
@@ -891,8 +867,6 @@ class Panel(QFrame):
             no_targets
         )
         self.copy_to: Callable[[Path, Path], None] = no_copy
-        self.close_panel: Callable[[], None] = no_edit
-        self.move_panel: Callable[[int], None] = no_move
         self.guide: QLabel = guide_label()
         self.missing: QLabel = missing_label()
         self.copied: QLabel = missing_label()
@@ -910,11 +884,6 @@ class Panel(QFrame):
         self.text: QPlainTextEdit = text_view()
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
-        self.close_button: QPushButton = QPushButton("Close")
-        self.pin_box: QCheckBox = QCheckBox("Pin")
-        self.pinned: bool = False
-        self.left_button: QPushButton = QPushButton("<")
-        self.right_button: QPushButton = QPushButton(">")
         layout.addLayout(self._make_title_line())
         self.path_line: PathLabel = PathLabel()
         self.path_line.hide()
@@ -1092,43 +1061,15 @@ class Panel(QFrame):
         self._show_edit_row()
 
     def _make_title_line(self) -> QHBoxLayout:
-        """Make the title line: the title, then the panel's buttons.
-
-        [Move Left], [Move Right] (#174), [Detach] (#157) and [Close
-        Panel] (#156).
+        """Make the title line: the title alone, since a panel's tab
+        moves and closes it now (`T.g~6` #G12).
 
         Returns:
         * (`QHBoxLayout`): The line.
         """
-        self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.close_button.clicked.connect(self._press_close)
-        self.close_button.hide()
-        self.pin_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.pin_box.toggled.connect(self._press_pin)
-        self.left_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.left_button.clicked.connect(self._press_left)
-        self.right_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.right_button.clicked.connect(self._press_right)
-        self.left_button.setToolTip("Move this panel left")
-        self.right_button.setToolTip("Move this panel right")
-        self.pin_box.setToolTip(
-            "Keep what this panel shows: tree clicks go to another panel"
-        )
-        self.close_button.setToolTip("Close this panel")
-        narrow(self.left_button)
-        narrow(self.right_button)
-        narrow(self.close_button)
         self.title.setWordWrap(True)
         line: QHBoxLayout = QHBoxLayout()
         line.addWidget(self.title, 1)
-
-        # The buttons packed to the right, also while the title is
-        # hidden (a machine's header shows instead).
-        line.addStretch(0)
-        line.addWidget(self.left_button)
-        line.addWidget(self.right_button)
-        line.addWidget(self.pin_box)
-        line.addWidget(self.close_button)
         return line
 
     def _make_edit_row(self) -> QWidget:
@@ -1481,27 +1422,6 @@ class Panel(QFrame):
         """Take the shop shown out of the tree ([Remove from Tree])."""
         self.remove_shop()
 
-    def _press_close(self) -> None:
-        """Close the panel ([Close Panel], #156)."""
-        self.close_panel()
-
-    def _press_pin(self, checked: bool) -> None:
-        """Pin the panel, or not ([ ] Pin, #201).
-
-        Arguments:
-        * `checked` (`bool`): The box's new state.
-        """
-        self.pinned = checked
-
-    def is_pinned(self) -> bool:
-        """Tell whether tree clicks go past this panel (#201).
-
-        Returns:
-        * (`bool`): True when the user pinned it, or its machine is
-          active (#154).
-        """
-        return self.pinned or self.machine_active()
-
     def machine_active(self) -> bool:
         """Tell whether this panel's machine is active (#154).
 
@@ -1509,26 +1429,6 @@ class Panel(QFrame):
         * (`bool`): True while its machine runs, is paused or waits.
         """
         return bool(self.machines) and is_active(self.machines[0])
-
-    def show_pin(self) -> None:
-        """Show [ ] Pin: checked and greyed while the machine is active.
-
-        Once it stops, the box shows the user's own choice again
-        (#201).
-        """
-        active: bool = self.machine_active()
-        self.pin_box.blockSignals(True)
-        self.pin_box.setChecked(self.pinned or active)
-        self.pin_box.blockSignals(False)
-        self.pin_box.setEnabled(not active)
-
-    def _press_left(self) -> None:
-        """Move the panel one place left ([Move Left], #174)."""
-        self.move_panel(-1)
-
-    def _press_right(self) -> None:
-        """Move the panel one place right ([Move Right], #174)."""
-        self.move_panel(1)
 
     def _press_edit(self) -> None:
         """Open the item's file in an editor ([Edit TOML File])."""

@@ -639,6 +639,10 @@
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+$"
         },
+        "keep_shown_while_running": {
+          "description": "True (the default) to keep a running machine's tab in view: its eye can not close while it runs (`T.g~6` #b07a).  A 3D printer or laser may set it false.",
+          "type": "boolean"
+        },
         "support_ended": {
           "description": "When the vendor stopped updating it (left out: unknown).",
           "format": "date"
