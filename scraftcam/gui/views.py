@@ -107,7 +107,11 @@ from PySide6.QtCore import (  # noqa: E402
     QFileSystemWatcher,
     QItemSelectionModel,
     QMimeData,
+    QModelIndex,
     QObject,
+    QPersistentModelIndex,
+    QPointF,
+    QRect,
     Qt,
     QTimer,
     Signal,
@@ -122,6 +126,7 @@ from PySide6.QtGui import (  # noqa: E402
     QFont,
     QPainter,
     QPaintEvent,
+    QPen,
 )
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
@@ -139,6 +144,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QScrollArea,
     QSplitter,
     QSplitterHandle,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTabWidget,
     QToolButton,
     QToolTip,
@@ -153,6 +161,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 # What a dragged tree item carries: its path (#G3).
 ITEM_MIME: str = "application/x-scraftcam-item"
+
+# Every dragged node's path, one a line, for a tab bar (`T.g~6` #a98).
+NODE_MIME: str = "application/x-scraftcam-node"
 
 
 # Class `ShopAction`:
@@ -2367,6 +2378,46 @@ def splitter(orientation: Qt.Orientation) -> QSplitter:
     return made
 
 
+# The drag circle on a tree row under the pointer, its diameter in
+# pixels (`T.g~6` #a68).
+ROW_CIRCLE: float = 8.0
+
+
+# Class `DragCircles`:
+class DragCircles(QStyledItemDelegate):
+    """Draws a tree row as Qt does, plus a yellow circle at its right
+    while the pointer is over it: it can be dragged (`T.g~6` #a68)."""
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        """Draw the row, then its circle under the pointer (Qt's
+        override).
+
+        Arguments:
+        * `painter` (`QPainter`): Draws.
+        * `option` (`QStyleOptionViewItem`): The row's place and state.
+        * `index` (`QModelIndex | QPersistentModelIndex`): The row.
+        """
+        super().paint(painter, option, index)
+        if not option.state & QStyle.StateFlag.State_MouseOver:
+            return
+        rect: QRect = option.rect
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(colors().ink), 1.0))
+        painter.setBrush(QBrush(QColor(colors().handle)))
+        painter.drawEllipse(
+            QPointF(rect.right() - ROW_CIRCLE, rect.center().y() + 0.5),
+            ROW_CIRCLE / 2.0,
+            ROW_CIRCLE / 2.0,
+        )
+        painter.restore()
+
+
 # Class `TreeView`:
 # Its state plus the window's hooks for drops (#G3, #a45).
 class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
@@ -2402,6 +2453,9 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.drop: Callable[[list[Path], Path], None] = no_drop
         self.say_drop: Callable[[str], None] = no_machine
         self.drop_said: str = ""
+        self.drag_out: Callable[[QMimeData], None] | None = None
+        self.setItemDelegate(DragCircles(self))
+        self.setMouseTracking(True)
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
         self.setDragDropMode(QTreeWidget.DragDropMode.DragDrop)
@@ -2629,6 +2683,24 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         """
         return [ITEM_MIME]
 
+    def startDrag(self, supportedActions: Qt.DropAction) -> None:
+        """Drag the selected nodes: through `drag_out` when the window
+        set it (a drop on the desktop opens a window, `T.g~6` #a98),
+        else as Qt does (Qt's override).
+
+        Arguments:
+        * `supportedActions` (`Qt.DropAction`): Qt's actions, passed
+          on.
+        """
+        out: Callable[[QMimeData], None] | None = self.drag_out
+        if out is None:
+            super().startDrag(supportedActions)
+            return
+        data: QMimeData = self.mimeData(self.selectedItems())
+        if data.formats():
+            # Narrowed above; pylint infers only the `None` it starts as.
+            out(data)  # pylint: disable=not-callable
+
     def mimeData(self, items: Sequence[QTreeWidgetItem]) -> QMimeData:
         """Return a drag's data: the paths of the dragged items that may
         be copied, one a line (Qt's override; several, #a69).
@@ -2650,6 +2722,15 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
                 ITEM_MIME,
                 "\n".join(str(node.path) for node in nodes).encode(),
             )
+
+        # Every node, copyable or not, for a tab bar (`T.g~6` #a98).
+        every: list[str] = [
+            str(node.path)
+            for node in (self.node_of(item) for item in items)
+            if node is not None
+        ]
+        if every:
+            data.setData(NODE_MIME, "\n".join(every).encode())
         return data
 
     def drop_place(self, event: QDropEvent) -> tuple[list[Path], Path] | None:

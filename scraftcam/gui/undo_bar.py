@@ -93,6 +93,8 @@ class UndoBar(QWidget):
         self,
         history: History,
         after: Callable[[list[Path], Focus], None],
+        *,
+        one_line: bool = False,
     ) -> None:
         """Make the bar, showing the History now.
 
@@ -100,6 +102,8 @@ class UndoBar(QWidget):
         * `history` (`History`): The History acted on.
         * `after` (`Callable[[list[Path], Focus], None]`): Called
           after an undo or redo.
+        * `one_line` (`bool`): True to put the line beside the buttons
+          (the window's top line, `T.g~6` #b16), not under them.
         """
         super().__init__()
         self.history: History = history
@@ -115,14 +119,18 @@ class UndoBar(QWidget):
         for button in (self.undo_button, self.redo_button):
             narrow(button)
             buttons.addWidget(button)
-        buttons.addStretch(1)
 
-        # The line under them.
+        # The line beside them, or under them.
         self.line: ShortLabel = ShortLabel()
-        layout: QVBoxLayout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(buttons)
-        layout.addWidget(self.line)
+        if one_line:
+            buttons.addWidget(self.line, 1)
+            self.setLayout(buttons)
+        else:
+            buttons.addStretch(1)
+            layout: QVBoxLayout = QVBoxLayout(self)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.addLayout(buttons)
+            layout.addWidget(self.line)
         self.show_history()
 
     def show_history(self) -> None:

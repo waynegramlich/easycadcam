@@ -36,7 +36,9 @@ from PySide6.QtCore import (  # noqa: E402
     QTimer,
 )
 from PySide6.QtGui import QDragMoveEvent, QDropEvent  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QAbstractButton,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -137,13 +139,198 @@ def status() -> dict[str, object]:
     }
 
 
+# Function `tabs()`:
+@exposed.reads
+def tabs() -> list[dict[str, object]]:
+    """Tell every window's tabs (`T.g~6` #G11).
+
+    Returns:
+    * (`list[dict[str, object]]`): Per window, its tabs left to right
+      (each a node's path, `(tree)` for the tree tab, "(hidden)"
+      after one whose eye is closed) and the focused tab's node.
+    """
+    return _model().tabs.state()
+
+
+# Function `_tab_place()`:
+def _tab_place(node: str, window_number: int) -> int:
+    """Return the place of a node's tab in a window.
+
+    Arguments:
+    * `node` (`str`): The node's path, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`int`): The tab's place in its window.
+
+    Raises:
+    * `ExposedError`: when the window has no tab for it.
+    """
+    nodes: list[str] = [
+        tab.node for tab in _window(window_number).tab_window().tabs
+    ]
+    if node not in nodes:
+        raise ExposedError(
+            f"Window {window_number} has no tab for {node!r}; its tabs: "
+            + ", ".join(nodes)
+        )
+    return nodes.index(node)
+
+
+# Function `tab_name()`:
+@exposed.changes
+def tab_name(node: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Click a tab's name: it shows and is focused (`T.g~6` #b09).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    place: int = _tab_place(node, window_number)
+    QTest.mouseClick(
+        _window(window_number).tab_bar.names[place],
+        Qt.MouseButton.LeftButton,
+    )
+    return tabs()
+
+
+# Function `tab_eye()`:
+@exposed.changes
+def tab_eye(node: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Click a tab's eye: its view shows or hides (`T.g~6` #b03).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: when the eye is greyed, saying why.
+    """
+    place: int = _tab_place(node, window_number)
+    eye: QWidget = _window(window_number).tab_bar.eyes[place]
+    if not eye.isEnabled():
+        raise ExposedError(f"Its eye is greyed: {eye.toolTip()}")
+    cast(QAbstractButton, eye).click()
+    return tabs()
+
+
+# Function `tab_close()`:
+@exposed.changes
+def tab_close(node: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Click a tab's X: it closes (`T.g~6` #b05).
+
+    Arguments:
+    * `node` (`str`): The tab's node.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: for the tree tab, which has no X.
+    """
+    place: int = _tab_place(node, window_number)
+    closer: QWidget | None = _window(window_number).tab_bar.closers[place]
+    if closer is None:
+        raise ExposedError("The tree tab has no X.")
+    cast(QAbstractButton, closer).click()
+    return tabs()
+
+
+# Function `tab_drag()`:
+@exposed.changes
+def tab_drag(
+    node: str, to_window: int, at: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a tab onto a window's tab bar: reordered there, or moved
+    to another window (`T.g~6` #b08d, #b08f, #G13).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `to_window` (`int`): The window it is dropped on, from 0.
+    * `at` (`int`): Where it lands on that bar, from 0.
+    * `window_number` (`int`): The window it is dragged from.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    place: int = _tab_place(node, window_number)
+    _window(window_number).move_tab(place, _window(to_window), at)
+    return tabs()
+
+
+# Function `tab_to_desktop()`:
+@exposed.changes
+def tab_to_desktop(
+    node: str, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a tab onto the desktop: a new window (`T.g~6` #b08d).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window it is dragged from.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    place: int = _tab_place(node, window_number)
+    _window(window_number).tab_to_desktop(place)
+    return tabs()
+
+
+# Function `node_to_tabs()`:
+@exposed.changes
+def node_to_tabs(
+    path: str, at: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a tree node onto a window's tab bar: its tab opens (or
+    moves) there (`T.g~6` #a98).
+
+    Arguments:
+    * `path` (`str`): The node's path.
+    * `at` (`int`): Where it lands on the bar, from 0.
+    * `window_number` (`int`): The window dropped on.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    _window(window_number).node_to_tabs(path, at)
+    return tabs()
+
+
+# Function `node_to_desktop()`:
+@exposed.changes
+def node_to_desktop(
+    path: str, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a tree node onto the desktop: a new window with its tab
+    (`T.g~6` #a98).
+
+    Arguments:
+    * `path` (`str`): The node's path.
+    * `window_number` (`int`): The window whose tree it is dragged
+      from.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    _window(window_number).node_to_desktop(path)
+    return tabs()
+
+
 # Function `top_button()`:
 @exposed.changes
 def top_button(label: str, window_number: int = 0) -> str:
     """Press the `label` button on window `window_number`'s top line.
 
     Arguments:
-    * `label` (`str`): The button's label (e.g. "Tree").
+    * `label` (`str`): The button's label (e.g. "Exit").
     * `window_number` (`int`): The window, from 0.
 
     Returns:

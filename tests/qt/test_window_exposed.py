@@ -14,6 +14,7 @@ from scraftcam.exposed import client, exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.gui.views import Panel
 from scraftcam.history import Source
 from scraftcam.settings import (
     Settings,
@@ -36,7 +37,30 @@ NAMES: tuple[str, ...] = (
     "open_machine",
     "to_front",
     "quit_all",
+    "tabs",
+    "tab_name",
+    "tab_eye",
+    "tab_close",
+    "tab_drag",
+    "tab_to_desktop",
+    "node_to_tabs",
+    "node_to_desktop",
 )
+
+
+# Function `tabs_of()`:
+def tabs_of(number: int) -> object:
+    """Return one window's tabs, as the `tabs` call tells them.
+
+    Arguments:
+    * `number` (`int`): The window, from 0.
+
+    Returns:
+    * (`object`): Its tabs and focus.
+    """
+    told: object = exposed.call("tabs", {})
+    assert isinstance(told, list)
+    return told[number]
 
 
 # Function `free_port()`:
@@ -134,6 +158,108 @@ class ExposedTest(unittest.TestCase):
             self.assertEqual(self.model.history.source, Source.MCP)
         self.assertEqual(self.model.history.source, Source.GUI)
 
+    def test_tabs(self) -> None:
+        """`tabs` tells the window's tabs; `tab_name`, `tab_eye`,
+        `tab_close` click their parts (#G11, #G12)."""
+        # The first window opens on the root's tab; closed here.
+        exposed.call("tab_close", {"node": "/(scraftcam)"})
+        self.top.click_node("tools/a.toml")
+        self.assertEqual(
+            exposed.call("tabs", {}),
+            [{"tabs": ["(tree)", "tools/a.toml"], "focus": "tools/a.toml"}],
+        )
+
+        # The tree's eye hides the tree; the last open eye is greyed.
+        exposed.call("tab_eye", {"node": "(tree)"})
+        self.assertTrue(self.top.tree_pane.isHidden())
+        exposed.call("tab_eye", {"node": "tools/a.toml"})
+        self.assertFalse(self.top.tree_pane.isHidden())
+        with self.assertRaises(ExposedError):
+            exposed.call("tab_eye", {"node": "(tree)"})
+
+        # A name shows its tab; the X closes it; the tree has none.
+        self.assertEqual(
+            exposed.call("tab_name", {"node": "tools/a.toml"}),
+            [{"tabs": ["(tree)", "tools/a.toml"], "focus": "tools/a.toml"}],
+        )
+        self.assertEqual(
+            exposed.call("tab_close", {"node": "tools/a.toml"}),
+            [{"tabs": ["(tree)"], "focus": "(tree)"}],
+        )
+        with self.assertRaises(ExposedError):
+            exposed.call("tab_close", {"node": "(tree)"})
+
+    def test_tab_drags(self) -> None:
+        """Tabs dragged along a bar, to another window, to the desktop;
+        tree nodes dropped on a bar or the desktop (#G13)."""
+        root: str = "/(scraftcam)"
+        self.top.click_node("tools/a.toml")
+        panel: Panel = self.top.tab_panels["tools/a.toml"]
+
+        # Reordered: the panel follows in the splitter.
+        self.assertEqual(
+            exposed.call(
+                "tab_drag", {"node": "tools/a.toml", "to_window": 0, "at": 0}
+            ),
+            [
+                {
+                    "tabs": ["tools/a.toml", "(tree)", root],
+                    "focus": "tools/a.toml",
+                }
+            ],
+        )
+        self.assertEqual(self.top.splitter.indexOf(panel), 0)
+
+        # To the desktop: a new window, the same panel.
+        exposed.call("tab_to_desktop", {"node": "tools/a.toml"})
+        self.assertEqual(len(window.WINDOWS), 2)
+        second: window.Window = window.WINDOWS[1]
+        self.addCleanup(second.close)
+        self.assertIs(second.tab_panels["tools/a.toml"], panel)
+        self.assertEqual(
+            tabs_of(1),
+            {
+                "tabs": ["(tree) (hidden)", "tools/a.toml"],
+                "focus": "tools/a.toml",
+            },
+        )
+
+        # Back onto the first window's bar; the tree tab stays home.
+        exposed.call(
+            "tab_drag",
+            {
+                "node": "tools/a.toml",
+                "to_window": 0,
+                "at": 3,
+                "window_number": 1,
+            },
+        )
+        self.assertIs(self.top.tab_panels["tools/a.toml"], panel)
+        self.assertEqual(
+            tabs_of(1),
+            {"tabs": ["(tree)"], "focus": "(tree)"},
+        )
+        exposed.call(
+            "tab_drag",
+            {"node": "(tree)", "to_window": 0, "at": 0, "window_number": 1},
+        )
+        self.assertIn("own tree tab", self.model.latest().text)
+
+        # A tree node onto a bar, and onto the desktop.
+        exposed.call(
+            "node_to_tabs",
+            {"path": "tools/b.toml", "at": 0, "window_number": 1},
+        )
+        self.assertEqual(
+            tabs_of(1),
+            {"tabs": ["tools/b.toml", "(tree)"], "focus": "tools/b.toml"},
+        )
+        exposed.call("node_to_desktop", {"path": "tools/a.toml"})
+        third: window.Window = window.WINDOWS[2]
+        self.addCleanup(third.close)
+        self.assertIs(third.tab_panels["tools/a.toml"], panel)
+        self.assertNotIn("tools/a.toml", self.top.tab_panels)
+
     def test_registered(self) -> None:
         """Every function is found by its short name."""
         name: str
@@ -154,9 +280,6 @@ class ExposedTest(unittest.TestCase):
                 {
                     "buttons": [
                         "Stop All",
-                        "Tree",
-                        "+ Panel",
-                        "New Window",
                         "Exit",
                         "Prev New",
                         "Next New",
@@ -167,14 +290,12 @@ class ExposedTest(unittest.TestCase):
                 }
             ],
         )
-        self.assertEqual(
-            exposed.call("top_button", {"label": "Tree"}), "pressed Tree"
-        )
-        self.assertTrue(self.top.tree_pane.isHidden())
+        with self.assertRaises(ExposedError):
+            exposed.call("top_button", {"label": "+ Panel"})
         with self.assertRaises(ExposedError):
             exposed.call("top_button", {"label": "Stop All"})
         with self.assertRaises(ExposedError):
-            exposed.call("top_button", {"label": "Tree", "window_number": 3})
+            exposed.call("top_button", {"label": "Exit", "window_number": 3})
 
         # `quit_all` refused while the window's machine runs, then done.
         self.model.start_machine("shop mill")

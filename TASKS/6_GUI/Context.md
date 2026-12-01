@@ -615,3 +615,89 @@ Undecided, for the morning:
 * No binary (yes/no) questions and no Claude Code question dialogs
   (`AskUserQuestion`): ask in the text, with the real range of
   answers, numbered.
+
+## #G11 The Tab Model (2026-12-01 11:22-11:25)
+
+* `scraftcam/tabs.py` (no Qt): `TREE` "(tree)", `Tab` (node, eye),
+  `TabWindow` (tabs, focus; `tree_place()`, `keep_shown()`), `Closed`
+  (for Undo), `Tabs` (`new_window()`, `close_window()`, `number()` by
+  identity, `find()`, `click()`, `click_tab()`, `eye_problem()`,
+  `toggle_eye()`, `close()`, `move(to=, at=)`, `to_desktop()`,
+  `node_gone()`, `node_back(fallback=)` (another window: right of
+  its focus), `node_renamed()`, `state()`).  `App.tabs`.  MCP
+  `tabs()`.  `tests/fast/test_tabs.py` (13).
+
+## #G12 The Window's Look (started 2026-12-01 11:25)
+
+* Done: `gui/tab_bar.py` (`DragCircle` in `colors().handle`,
+  `EyeButton` painted open/closed, `TabBar.show_tabs()`: circle, eye,
+  name, X; focused tab highlighted).  `Window.tab_holder` (its
+  `TabWindow`, found by identity: tests reuse models and clear
+  `WINDOWS`), `tab_number()`, `click_node()` (from `select_item()`;
+  another window's tab raises it, "Shown in window N."),
+  `show_tabs()` (the tree pane follows its tab's eye), `tab_name()`,
+  `tab_eye()`, `tab_close()`; `closeEvent()` drops its tabs.  MCP
+  `tab_name`, `tab_eye`, `tab_close` click the bar's own widgets.
+  [Undo] [Redo] on the top line after [Stop All] (#b16); [Tree] gone;
+  `show_active()` opens the tree's eye (greying it waits for #G15).
+  qt group: all pass but `test_root_page` (the old README links).
+* Done 11:42-11:53: one panel per tab.  `Window.tab_panels` (node ->
+  `Panel`), `show_tabs()` makes, drops (`drop_panel()`), orders (the
+  tree pane too) and shows them by the tabs; `tab_panel()` fills a new
+  one from its node; `make_current()` focuses its tab; `free_panel()`
+  is the focused tab's panel; a re-clicked node is shown afresh.  The
+  first window opens on the root's tab with the guide (text updated);
+  later windows hold only the tree tab.  Machines: a tab named by the
+  machine's file (`machine_path()`), else "(machine NAME)";
+  `open_machine()` clicks it.  A running machine's X is refused, said
+  on the top line (#b08h).  [+ Panel], [New Window] buttons gone
+  (`new_window()` kept for #G13).  `fit_tree()` and `widen_for()`
+  share the width (#b10).  The Undo line sits beside [Undo] [Redo]
+  (`UndoBar(one_line=True)`, `UNDO_WIDTH`).  Tests updated
+  (`test_gui_window`, `test_gui_machines`, `test_window_exposed`):
+  the qt group passes but `test_root_page`.
+* Left in #G12: dead code of the old panel row (`add_panel()`,
+  `move_panel()`, `close_panel()`, `show_panel_buttons()`,
+  `show_rows_buttons()`, `all_panels()`; `Panel`'s [Pin], [<], [>],
+  [Close], `is_pinned()`), with the layout's `snapshot()`/`restore()`
+  still using them (rewritten in #G15's layout v3); a panel wider than
+  its share squeezes the others to their least widths (offscreen
+  only?); #b14 looks joined already (check on screen).
+
+## #G13 Drags (2026-12-01 11:55-12:05)
+
+* Model: `Tabs.open_at(window, node, at=)` (a node dropped on a bar:
+  opens, or moves its tab, showing, focused), `node_to_desktop()`.
+* Window: `Window(model, holder=)` (a window around tabs already in
+  the model), `hand_over()` (a tab's panel moves with it, as it is;
+  a fresh one made there is dropped), `window_of()`, `move_tab()`,
+  `tab_to_desktop()`, `node_to_tabs()`, `node_to_desktop()`,
+  `nodes_left()` (several nodes: one new window), `tab_dropped()`,
+  `tab_left()`, `make_tab_bar()`, `drag_nodes()` (runs the tree's
+  drag: `TreeView.drag_out`); the window takes `TAB_MIME` and
+  `NODE_MIME` drags and refuses their drops off the bar (spring back).
+* `tab_bar.py`: `TAB_MIME`, `BARS`, `DRAG_INSIDE` kept by
+  `DragWatcher` (an application event filter: enter/move inside,
+  leave outside), `TabFrame` (press and move drags, press and
+  release clicks the name; the name is a `QLabel`), `TabBar.drag_tab()`
+  (ignored and outside: `on_desktop`), `place_at()`, drops of tabs
+  and nodes.  `views.NODE_MIME`: every dragged node, copyable or not.
+  `views.DragCircles`: the yellow circle on the tree row under the
+  pointer.
+* MCP: `tab_drag`, `tab_to_desktop`, `node_to_tabs`,
+  `node_to_desktop`; `tab_name` is a real click (`QTest`).  Tests:
+  `test_tabs` (15), `test_window_exposed.test_tab_drags`,
+  `tests/qt/test_tab_bar.py` (drops by events, `place_at`, nodes off
+  every window).  qt group passes but `test_root_page`.
+* Not tested headless: a real `QDrag.exec()` (blocking), Escape, the
+  hover circle; for the on-screen tour (#G16).  Wayland: a drop on
+  another program's window also makes a window (#b08j).
+* Tests added 12:17-12:19 (`tests/qt/test_tab_bar.py`, 13 now):
+  `tab_bar.run_drag()` holds the blocking `QDrag.exec()` (tests
+  replace it with `FakeDrag`): a tab pressed and moved drags; let go
+  outside, a new window with the same panel; inside, it springs back;
+  press and release clicks; `DragWatcher` by sent enter/leave events;
+  a tree row dragged outside opens a window; a drop off the bar is
+  refused; widths shared, hidden 0; a running machine's X refused;
+  the Undo line in [Undo]'s row.  Left untested (#b17-#b20): the
+  hover circle, "Shown in window N.", the look, Escape in a real drag.

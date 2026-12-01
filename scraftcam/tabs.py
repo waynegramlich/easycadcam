@@ -1,0 +1,603 @@
+"""The GUI's windows and their tabs, without any widgets (`T.g~6` #G11).
+
+The windows work much like a web browser's (the user, 2026-12-01):
+each window holds a row of tabs, and each tab shows one tree node.
+Unlike a browser, several tabs show side by side: a tab's eye shows
+or hides its view.  The rules, kept here so that they are tested
+without Qt:
+
+* A node has at most one tab, in exactly one window (#b08).
+* Every window has one tree tab, with no X; it may be moved only
+  within its own window (#b08d).
+* A window always has a tab whose eye is open (#b08i): when its last
+  open tab is closed, hidden or moved away, the tree tab's eye
+  opens; the tree tab's eye can not close while it is the only one
+  open.
+* A tab moved to another window, or onto the desktop, shows, and has
+  the focus (#b08d, #b08f).
+
+Windows are named by their place in `Tabs.windows`, from 0, as
+`window.WINDOWS` names them.  This module knows nothing of Qt.
+"""
+
+from dataclasses import dataclass, field
+
+# The tree tab's node, which no real node uses.
+TREE: str = "(tree)"
+
+# Why the last open eye can not close (#b08i).
+LAST_EYE: str = "A window always shows at least one tab."
+
+
+# Class `TabsError`:
+class TabsError(Exception):
+    """A change the rules refuse; its message says why."""
+
+
+# Class `Tab`:
+@dataclass(slots=True)
+class Tab:
+    """One tab: the node it shows, and whether its view shows.
+
+    Attributes:
+    * `node` (`str`): The node's path, or `TREE` for the tree tab.
+    * `eye` (`bool`): True when its view shows.
+
+    Constructor:
+    * `Tab(node, eye)`
+    """
+
+    # Constructor arguments:
+    node: str = field(init=True)
+    eye: bool = field(init=True)
+
+    def is_tree(self) -> bool:
+        """Return whether this is its window's tree tab.
+
+        Returns:
+        * (`bool`): True for the tree tab.
+        """
+        tree: bool = self.node == TREE
+        return tree
+
+
+# Class `TabWindow`:
+@dataclass(slots=True)
+class TabWindow:
+    """One window's tabs, in order, and the one with the focus.
+
+    Attributes:
+    * `tabs` (`list[Tab]`): The tabs, left to right; one is the tree
+      tab.
+    * `focus` (`int`): The focused tab's place in `tabs`.
+
+    Constructor:
+    * `TabWindow(tabs, focus)`
+    """
+
+    # Constructor arguments:
+    tabs: list[Tab] = field(init=True)
+    focus: int = field(init=True)
+
+    def tree_place(self) -> int:
+        """Return the tree tab's place.
+
+        Returns:
+        * (`int`): Its index in `tabs`.
+        """
+        place: int = next(
+            index for index, tab in enumerate(self.tabs) if tab.is_tree()
+        )
+        return place
+
+    def open_count(self) -> int:
+        """Return how many tabs show their view.
+
+        Returns:
+        * (`int`): The number with the eye open.
+        """
+        count: int = sum(1 for tab in self.tabs if tab.eye)
+        return count
+
+    def keep_shown(self) -> None:
+        """Open the tree tab's eye when no eye is open (#b08i)."""
+        if self.open_count() == 0:
+            self.tabs[self.tree_place()].eye = True
+
+    def fix_focus(self) -> None:
+        """Keep `focus` on a tab after one left."""
+        self.focus = min(max(self.focus, 0), len(self.tabs) - 1)
+
+
+# Class `Closed`:
+@dataclass(slots=True, frozen=True)
+class Closed:
+    """A tab closed because its node went, kept so [Undo] can put it
+    back (#b12).
+
+    Attributes:
+    * `node` (`str`): The node's path.
+    * `window` (`int`): Its window's place.
+    * `place` (`int`): Its place in that window.
+    * `eye` (`bool`): Whether its view showed.
+    * `focused` (`bool`): Whether it had its window's focus.
+
+    Constructor:
+    * `Closed(node, window, place, eye, focused)`
+    """
+
+    # Constructor arguments:
+    node: str = field(init=True)
+    window: int = field(init=True)
+    place: int = field(init=True)
+    eye: bool = field(init=True)
+    focused: bool = field(init=True)
+
+
+# Class `Tabs`:
+@dataclass(slots=True)
+class Tabs:
+    """Every window's tabs, kept to the rules in the module docstring.
+
+    Attributes:
+    * `windows` (`list[TabWindow]`): The windows, in order.
+
+    Constructor:
+    * `Tabs()`
+    """
+
+    # Remaining attributes (alphabetized):
+    windows: list[TabWindow] = field(init=False, default_factory=list)
+
+    def new_window(self, *, tree_eye: bool = True) -> int:
+        """Add a window holding only its tree tab.
+
+        Arguments:
+        * `tree_eye` (`bool`):
+          Whether the tree tab shows.
+
+        Returns:
+        * (`int`): The new window's place.
+        """
+        self.windows.append(TabWindow([Tab(TREE, tree_eye)], 0))
+        return len(self.windows) - 1
+
+    def close_window(self, window: int) -> list[str]:
+        """Close a window and all its tabs (#b08e).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+
+        Returns:
+        * (`list[str]`): The nodes whose tabs closed with it.
+        """
+        gone: TabWindow = self._window(window)
+        del self.windows[window]
+        nodes: list[str] = [tab.node for tab in gone.tabs if not tab.is_tree()]
+        return nodes
+
+    def number(self, holder: TabWindow) -> int:
+        """Return a window's place, found by identity (two windows'
+        tabs may be equal).
+
+        Arguments:
+        * `holder` (`TabWindow`):
+          The window's tabs.
+
+        Returns:
+        * (`int`): Its place in `windows`.
+
+        Raises:
+        * `TabsError`: when it is not one of them.
+        """
+        place: int
+        for place, other in enumerate(self.windows):
+            if other is holder:
+                return place
+        raise TabsError("That window is closed.")
+
+    def find(self, node: str) -> tuple[int, int] | None:
+        """Find a node's tab.
+
+        Arguments:
+        * `node` (`str`):
+          The node's path.
+
+        Returns:
+        * (`tuple[int, int] | None`): Its window's place and its place
+          there, or `None` when it has no tab.
+        """
+        found: tuple[int, int] | None = None
+        for number, holder in enumerate(self.windows):
+            for place, tab in enumerate(holder.tabs):
+                if tab.node == node and not tab.is_tree():
+                    found = (number, place)
+        return found
+
+    def click(self, window: int, node: str) -> int:
+        """Show a node clicked in a window's tree (#b08a, #b08b).
+
+        Its tab, wherever it is, shows and takes the focus; a node
+        with no tab gets one in `window`, just right of the focused
+        tab.
+
+        Arguments:
+        * `window` (`int`):
+          The place of the window whose tree was clicked.
+        * `node` (`str`):
+          The node's path.
+
+        Returns:
+        * (`int`): The place of the window holding its tab, which
+          the GUI brings to the front when it is another.
+
+        Raises:
+        * `TabsError`: when `node` is the tree's own name.
+        """
+        if node == TREE:
+            raise TabsError(f"{TREE} names no node.")
+
+        # A node shown already: its tab, wherever it is.
+        found: tuple[int, int] | None = self.find(node)
+        if found is not None:
+            self.click_tab(*found)
+            return found[0]
+
+        # A new tab, right of the focused one.
+        holder: TabWindow = self._window(window)
+        holder.focus += 1
+        holder.tabs.insert(holder.focus, Tab(node, True))
+        return window
+
+    def click_tab(self, window: int, place: int) -> None:
+        """Click a tab's name: it shows and takes the focus (#b09).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `place` (`int`):
+          The tab's place in it.
+        """
+        holder: TabWindow = self._window(window)
+        self._tab(holder, place).eye = True
+        holder.focus = place
+
+    def eye_problem(self, window: int, place: int) -> str:
+        """Say why a tab's eye can not be clicked, "" when it can.
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `place` (`int`):
+          The tab's place in it.
+
+        Returns:
+        * (`str`): The reason, for the greyed eye's tooltip.
+        """
+        holder: TabWindow = self._window(window)
+        tab: Tab = self._tab(holder, place)
+        problem: str = ""
+        if tab.is_tree() and tab.eye and holder.open_count() == 1:
+            problem = LAST_EYE
+        return problem
+
+    def toggle_eye(self, window: int, place: int) -> bool:
+        """Click a tab's eye: its view shows or hides; the focus stays
+        where it is (#b09).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `place` (`int`):
+          The tab's place in it.
+
+        Returns:
+        * (`bool`): Whether its view now shows.
+
+        Raises:
+        * `TabsError`: when `eye_problem()` gives a reason.
+        """
+        problem: str = self.eye_problem(window, place)
+        if problem:
+            raise TabsError(problem)
+        holder: TabWindow = self._window(window)
+        tab: Tab = holder.tabs[place]
+        tab.eye = not tab.eye
+        holder.keep_shown()
+        return tab.eye
+
+    def close(self, window: int, place: int) -> str:
+        """Click a tab's X: it closes (#b05).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `place` (`int`):
+          The tab's place in it.
+
+        Returns:
+        * (`str`): The node whose tab closed.
+
+        Raises:
+        * `TabsError`: for the tree tab, which has no X.
+        """
+        # The tree tab has no X.
+        holder: TabWindow = self._window(window)
+        if self._tab(holder, place).is_tree():
+            raise TabsError("The tree tab can not be closed.")
+
+        # The focus stays on the tab it was on, or its neighbour; a
+        # view still shows.
+        tab: Tab = holder.tabs.pop(place)
+        if holder.focus > place:
+            holder.focus -= 1
+        holder.fix_focus()
+        holder.keep_shown()
+        return tab.node
+
+    def move(self, window: int, place: int, *, to: int, at: int) -> None:
+        """Drop a tab onto a window's tab bar (#b08d, #b08f, #b08g).
+
+        Within its own window it is reordered and keeps its eye;
+        moved to another window it shows and takes the focus there.
+
+        Arguments:
+        * `window` (`int`):
+          The window it is dragged from.
+        * `place` (`int`):
+          Its place there.
+        * `to` (`int`):
+          The window it is dropped on.
+        * `at` (`int`):
+          The place it lands, counted before it leaves.
+
+        Raises:
+        * `TabsError`: for the tree tab dropped on another window.
+        """
+        # A window keeps its own tree tab (#b08g).
+        holder: TabWindow = self._window(window)
+        tab: Tab = self._tab(holder, place)
+        target: TabWindow = self._window(to)
+        if tab.is_tree() and to != window:
+            raise TabsError("A window keeps its own tree tab.")
+
+        # Out of its place, into the new one.
+        focused: Tab = holder.tabs[holder.focus]
+        holder.tabs.pop(place)
+        if to == window and at > place:
+            at -= 1
+        at = min(max(at, 0), len(target.tabs))
+        target.tabs.insert(at, tab)
+
+        # Reordered, the focus stays on its tab.
+        if to == window:
+            holder.focus = holder.tabs.index(focused)
+            return
+
+        # Moved, it shows and is focused; the window left keeps a
+        # focus and a view.
+        tab.eye = True
+        target.focus = at
+        if holder.focus > place:
+            holder.focus -= 1
+        holder.fix_focus()
+        holder.keep_shown()
+
+    def to_desktop(self, window: int, place: int) -> int:
+        """Drop a tab on the desktop: a new window (#b08d).
+
+        The tree tab stays in its window, and the new window has its
+        own, showing; another tab moves into the new window, showing
+        and focused, beside a hidden tree tab.
+
+        Arguments:
+        * `window` (`int`):
+          The window it is dragged from.
+        * `place` (`int`):
+          Its place there.
+
+        Returns:
+        * (`int`): The new window's place.
+        """
+        # The tree tab makes a window with its own, showing.
+        holder: TabWindow = self._window(window)
+        tab: Tab = self._tab(holder, place)
+        if tab.is_tree():
+            return self.new_window(tree_eye=True)
+
+        # Another moves into a new window beside its hidden tree.
+        new: int = self.new_window(tree_eye=False)
+        self.move(window, place, to=new, at=1)
+        return new
+
+    def open_at(self, window: int, node: str, *, at: int) -> None:
+        """Drop a tree node on a window's tab bar (#a98): its tab opens
+        there, or moves there if it has one, showing and focused.
+
+        Arguments:
+        * `window` (`int`):
+          The window it is dropped on.
+        * `node` (`str`):
+          The node's path.
+        * `at` (`int`):
+          The place it lands.
+
+        Raises:
+        * `TabsError`: when `node` is the tree's own name.
+        """
+        # A tab it has moves; it shows, focused, even when reordered.
+        if node == TREE:
+            raise TabsError(f"{TREE} names no node.")
+        holder: TabWindow = self._window(window)
+        found: tuple[int, int] | None = self.find(node)
+        if found is not None:
+            self.move(found[0], found[1], to=window, at=at)
+            place: int = next(
+                index
+                for index, tab in enumerate(holder.tabs)
+                if tab.node == node
+            )
+            self.click_tab(window, place)
+            return
+
+        # Else a new tab there.
+        at = min(max(at, 0), len(holder.tabs))
+        holder.tabs.insert(at, Tab(node, True))
+        holder.focus = at
+
+    def node_to_desktop(self, node: str) -> int:
+        """Drop a tree node on the desktop (#a98): a new window with
+        its tab, moved there if it has one, beside a hidden tree tab.
+
+        Arguments:
+        * `node` (`str`):
+          The node's path.
+
+        Returns:
+        * (`int`): The new window's place.
+        """
+        found: tuple[int, int] | None = self.find(node)
+        if found is not None:
+            return self.to_desktop(*found)
+        new: int = self.new_window(tree_eye=False)
+        self.open_at(new, node, at=1)
+        return new
+
+    def node_gone(self, node: str) -> Closed | None:
+        """Close the tab of a node that went (#b12).
+
+        Arguments:
+        * `node` (`str`):
+          The node's path.
+
+        Returns:
+        * (`Closed | None`): What [Undo] needs to put it back, `None`
+          when it had no tab.
+        """
+        found: tuple[int, int] | None = self.find(node)
+        if found is None:
+            return None
+
+        # What it was, then closed.
+        number, place = found
+        holder: TabWindow = self.windows[number]
+        closed: Closed = Closed(
+            node,
+            number,
+            place,
+            holder.tabs[place].eye,
+            holder.focus == place,
+        )
+        self.close(number, place)
+        return closed
+
+    def node_back(self, closed: Closed, *, fallback: int) -> int:
+        """Put back a tab closed by `node_gone()` ([Undo], #b12).
+
+        Arguments:
+        * `closed` (`Closed`):
+          The tab as it was.
+        * `fallback` (`int`):
+          The window to use when its own is gone (where [Undo] was
+          pressed).
+
+        Returns:
+        * (`int`): The place of the window it went back to.
+
+        Raises:
+        * `TabsError`: when the node has a tab again.
+        """
+        # One tab per node (#b08).
+        if self.find(closed.node) is not None:
+            raise TabsError(f"{closed.node} already has a tab.")
+
+        # In its own window it goes back to its place; in another,
+        # right of the focused tab, as a click would put it (#b08b).
+        number: int = closed.window
+        holder: TabWindow
+        place: int
+        if number < len(self.windows):
+            holder = self.windows[number]
+            place = min(closed.place, len(holder.tabs))
+        else:
+            number = fallback
+            holder = self._window(number)
+            place = holder.focus + 1
+
+        # Back in, the focus where it was.
+        focused: Tab = holder.tabs[holder.focus]
+        holder.tabs.insert(place, Tab(closed.node, closed.eye))
+        holder.focus = place if closed.focused else holder.tabs.index(focused)
+        return number
+
+    def node_renamed(self, old: str, new: str) -> None:
+        """Keep a node's tab when it is renamed or moved (#b12).
+
+        Arguments:
+        * `old` (`str`):
+          Its old path.
+        * `new` (`str`):
+          Its new path.
+        """
+        found: tuple[int, int] | None = self.find(old)
+        if found is not None:
+            self.windows[found[0]].tabs[found[1]].node = new
+
+    def state(self) -> list[dict[str, object]]:
+        """Describe every window's tabs, for MCP and tests.
+
+        Returns:
+        * (`list[dict[str, object]]`): Per window, `tabs` (each a
+          node, with "(hidden)" after one whose eye is closed) and
+          `focus` (the focused tab's node).
+        """
+        described: list[dict[str, object]] = []
+        for holder in self.windows:
+            names: list[str] = [
+                tab.node if tab.eye else f"{tab.node} (hidden)"
+                for tab in holder.tabs
+            ]
+            described.append(
+                {"tabs": names, "focus": holder.tabs[holder.focus].node}
+            )
+        return described
+
+    def _window(self, window: int) -> TabWindow:
+        """Return the window at a place.
+
+        Arguments:
+        * `window` (`int`):
+          Its place.
+
+        Returns:
+        * (`TabWindow`): The window.
+
+        Raises:
+        * `TabsError`: when there is none there.
+        """
+        if not 0 <= window < len(self.windows):
+            raise TabsError(f"There is no window {window}.")
+        holder: TabWindow = self.windows[window]
+        return holder
+
+    @staticmethod
+    def _tab(holder: TabWindow, place: int) -> Tab:
+        """Return a window's tab at a place.
+
+        Arguments:
+        * `holder` (`TabWindow`):
+          The window.
+        * `place` (`int`):
+          The tab's place.
+
+        Returns:
+        * (`Tab`): The tab.
+
+        Raises:
+        * `TabsError`: when there is none there.
+        """
+        if not 0 <= place < len(holder.tabs):
+            raise TabsError(f"There is no tab {place}.")
+        tab: Tab = holder.tabs[place]
+        return tab

@@ -211,20 +211,21 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(block.meter.format(), "▲ 0:30")
         self.assertEqual(summary.fetch.text(), "T05 for Shop mill, in 0:30")
 
-        # Opening the mill shows it; again, its panel is made current;
-        # the router is not connected, and is said so.
+        # Opening the mill shows it in its own tab's panel; again, that
+        # panel is made current (#G12); the router is not connected,
+        # and is said so.
+        mill_file: str = str(SHOP.resolve() / "machines" / "shop_mill.toml")
         top.open_machine("Shop mill")
-        self.assertEqual(panel.machines, [mill])
-        self.assertIsNone(panel.summary)
-        top.add_panel()
+        mill_panel: Panel = top.tab_panels[mill_file]
+        self.assertEqual(mill_panel.machines, [mill])
+        self.assertIsNone(mill_panel.summary)
+        top.click_node(str(SHOP.resolve() / "machines"))
         top.open_machine("Shop mill")
-        self.assertEqual(top.current, 0)
+        self.assertIs(top.panels[top.current], mill_panel)
         top.open_machine("Shop router")
         self.assertIn("not connected", model.latest().text)
 
-        # A tree click on the mill's file opens it too; another item
-        # goes to a panel with no machine.
-        mill_file: str = str(SHOP.resolve() / "machines" / "shop_mill.toml")
+        # A tree click on the mill's file opens it too.
         self.assertEqual(
             top.connected_name(top.tree.nodes[mill_file]), "Shop mill"
         )
@@ -232,7 +233,6 @@ class SummaryTest(unittest.TestCase):
             SHOP.resolve() / "machines" / "shop_router.toml"
         )
         self.assertEqual(top.connected_name(top.tree.nodes[router_file]), "")
-        self.assertIs(top.free_panel(), top.panels[1])
         busy.clear()
         qt_app.process_events()
         top.close()

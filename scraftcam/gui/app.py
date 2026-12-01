@@ -54,6 +54,7 @@ from ..shops import (
     is_read_only,
     shop_of,
 )
+from ..tabs import Tabs
 from .tree import (
     DESIGN_LIMIT,
     Node,
@@ -604,6 +605,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
       so windows rebuild their trees only when it changes.
+    * `tabs` (`Tabs`): Every window's tabs, kept to the rules of
+      `scraftcam.tabs` (`T.g~6` #G11).
 
     Constructor:
     * `App(shop, design)`
@@ -626,6 +629,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     running: set[str] = field(init=False, default_factory=set)
     settings: Path | None = field(init=False, default=None)
     shop_title: str = field(init=False, default=NONE_NAME)
+    tabs: Tabs = field(init=False, default_factory=Tabs)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)

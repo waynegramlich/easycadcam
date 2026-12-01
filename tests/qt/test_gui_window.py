@@ -11,6 +11,7 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
+from PySide6.QtWidgets import QToolButton
 
 from scraftcam import run
 from scraftcam.gui import prompt
@@ -81,16 +82,26 @@ class WindowTest(unittest.TestCase):
         self.assertFalse(first.buttons["Stop All"].isEnabled())
 
     def test_tree_and_panels(self) -> None:
-        """[Tree] toggles the tree; [+ Panel] adds a panel."""
+        """The tree tab's eye toggles the tree; a panel per tab (#G12)."""
         top: Window = Window(App(None, None))
+        for gone in ("Tree", "+ Panel", "New Window"):
+            self.assertNotIn(gone, top.buttons)
         self.assertFalse(top.tree_pane.isHidden())
-        top.buttons["Tree"].click()
+        top.click_node("tools/a.toml")
+        top.tab_bar.eyes[0].click()
         self.assertTrue(top.tree_pane.isHidden())
-        top.buttons["Tree"].click()
+        top.tab_bar.eyes[0].click()
         self.assertFalse(top.tree_pane.isHidden())
-        top.buttons["+ Panel"].click()
+        top.click_node("tools/b.toml")
+        self.assertEqual(len(top.panels), 3)
+        self.assertEqual(
+            top.splitter.indexOf(top.tab_panels["tools/b.toml"]), 3
+        )
+        closer: QToolButton | None = top.tab_bar.closers[2]
+        assert closer is not None
+        closer.click()
         self.assertEqual(len(top.panels), 2)
-        self.assertEqual(top.splitter.count(), 3)
+        self.assertNotIn("tools/a.toml", top.tab_panels)
 
     def test_close_refused(self) -> None:
         """A window controlling a running machine refuses to close."""
@@ -131,30 +142,30 @@ class WindowTest(unittest.TestCase):
         )
         top.connect_machine(control)
         top.open_machine("Mill")
-        self.assertIs(top.free_panel(), top.panels[1])
-        top.panels[0].show_dues(True)
-        assert top.panels[0].header is not None
-        meter = top.panels[0].header.meter
+        machine_panel: Panel = top.tab_panels["(machine Mill)"]
+        self.assertIs(top.free_panel(), machine_panel)
+        machine_panel.show_dues(True)
+        assert machine_panel.header is not None
+        meter = machine_panel.header.meter
         self.assertEqual(meter.format(), "▲ 0:30")
         self.assertEqual(meter.value(), 750)
         self.assertEqual(top.busy(), "The mill is running")
 
-        # Active: the tree is forced on and [Tree] greyed (#610); a
-        # refused [Exit] names it (#611).
-        top.buttons["Tree"].click()
+        # Active: the tree is forced on (#610); a refused [Exit] names
+        # it (#611).
+        top.click_node("tools/a.toml")
+        top.tab_bar.eyes[0].click()
         self.assertTrue(top.tree_pane.isHidden())
         top.show_active()
         self.assertFalse(top.tree_pane.isHidden())
-        self.assertFalse(top.buttons["Tree"].isEnabled())
         self.assertEqual(top.tree.active, {"Mill"})
         top.buttons[EXIT].click()
         self.assertIn("The mill is running", top.model.latest().text)
         self.assertTrue(top.isVisible())
 
-        # Stopped: [Tree] usable again, and it closes.
+        # Stopped: it closes.
         busy.clear()
         top.show_active()
-        self.assertTrue(top.buttons["Tree"].isEnabled())
         self.assertEqual(top.tree.active, set())
         top.close()
         self.assertFalse(top.isVisible())
@@ -180,25 +191,26 @@ class WindowTest(unittest.TestCase):
                 ],
             )
 
-            # The design, in the first panel.
+            # The design, in its own tab's panel (#G12).
             item = window.tree.item_at_path(design)
             assert item is not None
             window.select_item(item)
-            self.assertEqual(window.panels[0].text.toPlainText(), "A plate.")
+            plate: Panel = window.panels[window.current]
+            self.assertEqual(plate.text.toPlainText(), "A plate.")
 
-            # A new panel is current; the bad file shows there, in red.
-            window.buttons["+ Panel"].click()
-            self.assertEqual(window.current, 1)
+            # The bad file in a new tab, current, in red.
             item = window.tree.item_at_path(top / "shop" / "bad.toml")
             assert item is not None
             window.select_item(item)
-            self.assertIn("syntax error", window.panels[1].text.toPlainText())
-            self.assertIn("#c00000", window.panels[1].title.styleSheet())
-            self.assertEqual(window.panels[0].text.toPlainText(), "A plate.")
+            bad: Panel = window.panels[window.current]
+            self.assertIsNot(bad, plate)
+            self.assertIn("syntax error", bad.text.toPlainText())
+            self.assertIn("#c00000", bad.title.styleSheet())
+            self.assertEqual(plate.text.toPlainText(), "A plate.")
 
-            # Clicking the first panel makes it current again.
-            window.panels[0].clicked.emit()
-            self.assertEqual(window.current, 0)
+            # Clicking the plate's panel makes it current again.
+            plate.clicked.emit()
+            self.assertIs(window.panels[window.current], plate)
 
     def test_edit(self) -> None:
         """[Edit] for Python; `VISUAL` run; else the default, hinted once."""
@@ -210,26 +222,28 @@ class WindowTest(unittest.TestCase):
             (top / "notes" / "a.py").write_text("")
             model: App = App(None, design)
             window: Window = Window(model)
-            self.assertTrue(window.panels[0].edit_row.isHidden())
+            self.assertTrue(window.panels[window.current].edit_row.isHidden())
 
             # A directory: no [Edit].
             item = window.tree.item_at_path(top / "notes")
             assert item is not None
             window.select_item(item)
-            self.assertTrue(window.panels[0].edit_row.isHidden())
+            self.assertTrue(window.panels[window.current].edit_row.isHidden())
 
             # The design: [Edit] runs `VISUAL`.
             item = window.tree.item_at_path(design)
             assert item is not None
             window.select_item(item)
-            self.assertFalse(window.panels[0].edit_row.isHidden())
+            self.assertFalse(window.panels[window.current].edit_row.isHidden())
             # No [Allow Changes] (#a27): [Edit] works at once.
-            self.assertTrue(window.panels[0].edit_button.isEnabled())
+            self.assertTrue(
+                window.panels[window.current].edit_button.isEnabled()
+            )
             with (
                 mock.patch.dict(os.environ, {"VISUAL": "kate"}),
                 mock.patch("subprocess.Popen") as popen,
             ):
-                window.panels[0].edit_button.click()
+                window.panels[window.current].edit_button.click()
             self.assertEqual(popen.call_args.args[0], ["kate", str(design)])
 
             # Neither set: the desktop's default, the hint only once.
@@ -240,10 +254,10 @@ class WindowTest(unittest.TestCase):
                     return_value=True,
                 ),
             ):
-                window.panels[0].edit_button.click()
+                window.panels[window.current].edit_button.click()
                 self.assertIn("environment variable", model.latest().text)
                 model.say("later")
-                window.panels[0].edit_button.click()
+                window.panels[window.current].edit_button.click()
                 self.assertEqual(model.latest().text, "later")
 
     def test_read_only_shop(self) -> None:
@@ -262,7 +276,7 @@ class WindowTest(unittest.TestCase):
             mock.patch("scraftcam.gui.app.is_read_only", return_value=True),
         ):
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertFalse(panel.edit_row.isHidden())
             self.assertFalse(panel.edit_button.isEnabled())
             self.assertFalse(panel.editing)
@@ -287,7 +301,7 @@ class WindowTest(unittest.TestCase):
             item = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertTrue(
                 panel.shop_buttons[ShopAction.COPY_SHOP].isVisibleTo(panel)
             )
@@ -328,11 +342,12 @@ class WindowTest(unittest.TestCase):
                 return_value=locked,
             ):
                 self.assertIsNone(opener.open(window))
-            editor = window.panels[0].outline
+            editor = window.panels[window.current].outline
             assert editor is not None
             self.assertEqual(editor.read_only, locked)
             self.assertEqual(
-                "read only" in window.panels[0].title.text(), locked
+                "read only" in window.panels[window.current].title.text(),
+                locked,
             )
             self.assertEqual(model.latest().text == READ_ONLY_OUTLINE, locked)
             window.close()
@@ -346,7 +361,7 @@ class WindowTest(unittest.TestCase):
         assert item is not None
         with mock.patch("scraftcam.gui.views.is_read_only", return_value=True):
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertEqual(panel.title.text(), "Drill outline")
             self.assertEqual(
                 panel.title.toolTip(), "tools/drills/drill.outline.toml"
@@ -418,7 +433,7 @@ class CopyToTest(unittest.TestCase):
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertFalse(panel.copy_button.isHidden())
             panel.copy_menu.aboutToShow.emit()
             actions = {
@@ -436,12 +451,14 @@ class CopyToTest(unittest.TestCase):
             )
             assert copied is not None
             window.select_item(copied)
+            panel = window.panels[window.current]
             self.assertFalse(panel.origin_row.isHidden())
             self.assertIn("Same as in", panel.origin_line.text())
             self.assertFalse(panel.update_button.isEnabled())
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.select_item(item)
+            panel = window.panels[window.current]
 
             # Again: greyed, saying why.
             panel.copy_menu.aboutToShow.emit()
@@ -542,7 +559,7 @@ class NextNewTest(unittest.TestCase):
             window.select_item(root)
             self.assertFalse(window.buttons["Prev New"].isEnabled())
             window.step_new(1)
-            shown = window.panels[0].node
+            shown = window.panels[window.current].node
             assert shown is not None
             self.assertIn(shown.path, drills)
             self.assertIn(f"({fresh - 1} new)", root.text(0))
@@ -578,7 +595,7 @@ class HideTest(unittest.TestCase):
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertEqual(panel.hide_button.text(), "Hide")
             panel.hide_button.click()
 
@@ -628,10 +645,10 @@ class SourceButtonTest(unittest.TestCase):
                 model.sources_directory = cache
                 window: Window = Window(model)
                 self.addCleanup(window.close)
-                panel: Panel = window.panels[0]
                 item = window.tree.item_at_path(garage / "shop.toml")
                 assert item is not None
                 window.select_item(item)
+                panel: Panel = window.panels[window.current]
                 self.assertEqual(panel.source_button.text(), "Add Source")
                 self.assertFalse(panel.source_button.isHidden())
                 model.add_source(garage, "Theirs", str(archive))
@@ -639,6 +656,7 @@ class SourceButtonTest(unittest.TestCase):
                 item = window.tree.item_at_path(followed)
                 assert item is not None
                 window.select_item(item)
+                panel = window.panels[window.current]
                 self.assertEqual(panel.source_button.text(), "Update Source")
 
 
@@ -663,7 +681,7 @@ class NewToolTest(unittest.TestCase):
             item = window.tree.item_at_path(outline)
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertEqual(panel.new_button.text(), "New drill")
             self.assertTrue(panel.new_button.isEnabled())
             panel.new_button.click()
@@ -673,7 +691,7 @@ class NewToolTest(unittest.TestCase):
             text: str = made.read_text()
             self.assertIn('name = "New drill"', text)
             self.assertIn('D = "1/4 in"', text)
-            shown = window.panels[0].node
+            shown = window.panels[window.current].node
             assert shown is not None
             self.assertEqual(shown.path, made)
             model.history.undo()
@@ -712,11 +730,11 @@ class UndoShowsTest(unittest.TestCase):
             window.tree.setCurrentItem(elsewhere)
             window.select_item(elsewhere)
             window.undo_bar.undo()
-            shown = window.panels[0].node
+            shown = window.panels[window.current].node
             assert shown is not None
             self.assertEqual(shown.path, drill)
             window.undo_bar.redo()
-            shown = window.panels[0].node
+            shown = window.panels[window.current].node
             assert shown is not None
             self.assertEqual(shown.path, drill)
 
@@ -746,7 +764,7 @@ class CompareTest(unittest.TestCase):
             item = window.tree.item_at_path(copy)
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             self.assertFalse(panel.compare_box.isHidden())
             self.assertIn("▶ x = 9", panel.compare_box.toPlainText())
             self.assertIn("│ x = 2", panel.compare_box.toPlainText())
@@ -803,7 +821,7 @@ class NewShopTest(unittest.TestCase):
             item = window.tree.item_at_path(other / "shop.toml")
             assert item is not None
             window.select_item(item)
-            panel: Panel = window.panels[0]
+            panel: Panel = window.panels[window.current]
             before: str = (other / "shop.toml").read_text()
             panel.typed("name", "Garage")
             panel.write("name")
@@ -844,9 +862,9 @@ class NewShopTest(unittest.TestCase):
             assert shops_item is not None
             window.select_item(shops_item)
             self.assertTrue(
-                window.panels[0]
+                window.panels[window.current]
                 .shop_buttons[ShopAction.ADD_SHOP]
-                .isVisibleTo(window.panels[0])
+                .isVisibleTo(window.panels[window.current])
             )
             dialog: AddShopDialog = AddShopDialog(window, model)
 

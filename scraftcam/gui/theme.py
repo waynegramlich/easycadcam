@@ -170,6 +170,29 @@ def palette(scheme: Colors) -> QPalette:
     return made
 
 
+# The tabs inside a panel ([Fields], a machine's Setup...) look
+# unlike a window's own tabs (`T.g~6` #b15): flat words, the chosen
+# one bold and underlined, no tab shapes.
+INNER_TABS: str = """
+QTabBar::tab {
+    border: none;
+    background: transparent;
+    padding: 2px 10px;
+    margin: 0px;
+}
+QTabBar::tab:selected {
+    font-weight: bold;
+    text-decoration: underline;
+}
+QTabBar::tab:!selected:hover {
+    text-decoration: underline;
+}
+QTabWidget::pane {
+    border: none;
+}
+"""
+
+
 # Function `apply()`:
 def apply(application: QApplication) -> None:
     """Style the application for the desktop's scheme.
@@ -179,6 +202,7 @@ def apply(application: QApplication) -> None:
     """
     application.setStyle("Fusion")
     application.setPalette(palette(colors()))
+    application.setStyleSheet(INNER_TABS)
 
 
 # Function `follow()`:

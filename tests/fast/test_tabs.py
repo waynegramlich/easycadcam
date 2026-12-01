@@ -1,0 +1,187 @@
+"""Tests for `scraftcam.tabs`: the windows' tabs and their rules."""
+
+import unittest
+
+from scraftcam.tabs import LAST_EYE, TREE, Closed, Tabs, TabsError
+
+
+class TabsTest(unittest.TestCase):
+    """The rules of `T.g~6` #b08-#b12, without widgets."""
+
+    def setUp(self) -> None:
+        """Make one window, its tree showing, with tabs `a` and `b`."""
+        self.tabs: Tabs = Tabs()
+        self.tabs.new_window()
+        self.tabs.click(0, "a")
+        self.tabs.click(0, "b")
+
+    def names(self, window: int = 0) -> list[str]:
+        """Return a window's tabs as `state()` names them.
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+
+        Returns:
+        * (`list[str]`): Its tabs, left to right.
+        """
+        names: object = self.tabs.state()[window]["tabs"]
+        assert isinstance(names, list)
+        return [str(name) for name in names]
+
+    def focus(self, window: int = 0) -> str:
+        """Return a window's focused node.
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+
+        Returns:
+        * (`str`): The node.
+        """
+        return str(self.tabs.state()[window]["focus"])
+
+    def test_click_opens_right_of_focus(self) -> None:
+        """A new node's tab goes right of the focused one (#b08b)."""
+        self.tabs.click_tab(0, 1)
+        self.tabs.click(0, "c")
+        self.assertEqual(self.names(), [TREE, "a", "c", "b"])
+        self.assertEqual(self.focus(), "c")
+
+    def test_one_tab_per_node(self) -> None:
+        """A shown node's tab shows and takes the focus (#b08a)."""
+        self.tabs.toggle_eye(0, 1)
+        self.tabs.new_window()
+        self.assertEqual(self.tabs.click(1, "a"), 0)
+        self.assertEqual(self.names(), [TREE, "a", "b"])
+        self.assertEqual(self.focus(), "a")
+        self.assertEqual(self.names(1), [TREE])
+
+    def test_click_tab_shows_it(self) -> None:
+        """A hidden tab's name clicked shows and focuses it (#b09)."""
+        self.tabs.toggle_eye(0, 1)
+        self.assertEqual(self.focus(), "b")
+        self.tabs.click_tab(0, 1)
+        self.assertEqual(self.names(), [TREE, "a", "b"])
+        self.assertEqual(self.focus(), "a")
+
+    def test_always_one_shown(self) -> None:
+        """The tree's eye opens when the last view goes (#b08i)."""
+        self.tabs.toggle_eye(0, 0)
+        self.tabs.toggle_eye(0, 1)
+        self.assertEqual(self.names(), [f"{TREE} (hidden)", "a (hidden)", "b"])
+        self.tabs.toggle_eye(0, 2)
+        self.assertEqual(self.names(), [TREE, "a (hidden)", "b (hidden)"])
+        self.assertEqual(self.tabs.eye_problem(0, 0), LAST_EYE)
+        with self.assertRaises(TabsError):
+            self.tabs.toggle_eye(0, 0)
+
+    def test_close(self) -> None:
+        """An X closes its tab; the tree tab has none (#b05)."""
+        self.tabs.toggle_eye(0, 0)
+        self.tabs.toggle_eye(0, 1)
+        self.assertEqual(self.tabs.close(0, 2), "b")
+        self.assertEqual(self.names(), [TREE, "a (hidden)"])
+        self.assertEqual(self.focus(), "a")
+        with self.assertRaises(TabsError):
+            self.tabs.close(0, 0)
+
+    def test_reorder(self) -> None:
+        """A tab dragged along its bar keeps its eye and the focus."""
+        self.tabs.toggle_eye(0, 1)
+        self.tabs.move(0, 1, to=0, at=3)
+        self.assertEqual(self.names(), [TREE, "b", "a (hidden)"])
+        self.assertEqual(self.focus(), "b")
+        self.tabs.move(0, 0, to=0, at=3)
+        self.assertEqual(self.names(), ["b", "a (hidden)", TREE])
+
+    def test_to_another_window(self) -> None:
+        """A moved tab shows and is focused there (#b08f)."""
+        self.tabs.new_window()
+        self.tabs.toggle_eye(0, 1)
+        self.tabs.move(0, 1, to=1, at=0)
+        self.assertEqual(self.names(1), ["a", TREE])
+        self.assertEqual(self.focus(1), "a")
+        self.assertEqual(self.names(), [TREE, "b"])
+        self.assertEqual(self.focus(), "b")
+        with self.assertRaises(TabsError):
+            self.tabs.move(0, 0, to=1, at=0)
+
+    def test_to_desktop(self) -> None:
+        """The desktop makes a new window (#b08d)."""
+        self.tabs.toggle_eye(0, 0)
+        self.assertEqual(self.tabs.to_desktop(0, 2), 1)
+        self.assertEqual(self.names(1), [f"{TREE} (hidden)", "b"])
+        self.assertEqual(self.focus(1), "b")
+        self.assertEqual(self.names(), [f"{TREE} (hidden)", "a"])
+        self.assertEqual(self.tabs.to_desktop(0, 0), 2)
+        self.assertEqual(self.names(2), [TREE])
+        self.assertEqual(self.names(), [f"{TREE} (hidden)", "a"])
+
+    def test_last_moved_away(self) -> None:
+        """A window left with no view shows its tree (#b08i)."""
+        self.tabs.toggle_eye(0, 0)
+        self.tabs.close(0, 1)
+        self.tabs.to_desktop(0, 1)
+        self.assertEqual(self.names(), [TREE])
+
+    def test_open_at(self) -> None:
+        """A node dropped on a tab bar opens, or moves, there (#a98)."""
+        self.tabs.open_at(0, "c", at=1)
+        self.assertEqual(self.names(), [TREE, "c", "a", "b"])
+        self.assertEqual(self.focus(), "c")
+        self.tabs.toggle_eye(0, 3)
+        self.tabs.new_window()
+        self.tabs.open_at(1, "b", at=0)
+        self.assertEqual(self.names(1), ["b", TREE])
+        self.assertEqual(self.names(), [TREE, "c", "a"])
+        self.tabs.toggle_eye(1, 0)
+        self.tabs.open_at(1, "b", at=2)
+        self.assertEqual(self.names(1), [TREE, "b"])
+        self.assertEqual(self.focus(1), "b")
+
+    def test_node_to_desktop(self) -> None:
+        """A node dropped on the desktop: a new window with its tab."""
+        self.assertEqual(self.tabs.node_to_desktop("c"), 1)
+        self.assertEqual(self.names(1), [f"{TREE} (hidden)", "c"])
+        self.assertEqual(self.tabs.node_to_desktop("a"), 2)
+        self.assertEqual(self.names(2), [f"{TREE} (hidden)", "a"])
+        self.assertEqual(self.names(), [TREE, "b"])
+
+    def test_node_gone_and_back(self) -> None:
+        """[Undo] puts back a tab its node's removal closed (#b12)."""
+        closed: Closed | None = self.tabs.node_gone("a")
+        self.assertEqual(closed, Closed("a", 0, 1, True, False))
+        self.assertIsNone(self.tabs.node_gone("a"))
+        assert closed is not None
+        self.tabs.node_back(closed, fallback=0)
+        self.assertEqual(self.names(), [TREE, "a", "b"])
+        self.assertEqual(self.focus(), "b")
+        with self.assertRaises(TabsError):
+            self.tabs.node_back(closed, fallback=0)
+
+    def test_back_to_fallback(self) -> None:
+        """A tab whose window went comes back where [Undo] was."""
+        self.tabs.to_desktop(0, 2)
+        closed: Closed | None = self.tabs.node_gone("b")
+        assert closed is not None
+        self.tabs.close_window(1)
+        self.assertEqual(self.tabs.node_back(closed, fallback=0), 0)
+        self.assertEqual(self.names(), [TREE, "a", "b"])
+        self.assertEqual(self.focus(), "b")
+
+    def test_renamed(self) -> None:
+        """A renamed node keeps its tab (#b12)."""
+        self.tabs.node_renamed("a", "c")
+        self.assertEqual(self.names(), [TREE, "c", "b"])
+
+    def test_close_window(self) -> None:
+        """A window's X closes all its tabs (#b08e)."""
+        self.assertEqual(self.tabs.close_window(0), ["a", "b"])
+        self.assertEqual(self.tabs.state(), [])
+        with self.assertRaises(TabsError):
+            self.tabs.click(0, "a")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,579 @@
+"""A window's row of tabs, drawn from `scraftcam.tabs` (`T.g~6` #G12).
+
+Each tab is, left to right: a yellow circle saying it can be dragged
+(#a68), its eye, which shows or hides its view (#b03), its name, and
+an X that closes it (#b05; none on the tree tab).  The focused tab is
+highlighted, as a browser's is.  The bar only draws and reports
+clicks; the window changes the model and redraws it.
+"""
+
+import functools
+from collections.abc import Callable
+
+from scraftcam.gui.theme import colors
+from scraftcam.gui.views import NODE_MIME
+from scraftcam.packages import require
+from scraftcam.tabs import TabWindow
+
+# `PySide6` is put on `sys.path` before it is imported.
+require("PySide6")
+# pylint: disable=wrong-import-position,wrong-import-order
+from PySide6.QtCore import (  # noqa: E402
+    QByteArray,
+    QEvent,
+    QMimeData,
+    QObject,
+    QPoint,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+)
+from PySide6.QtGui import (  # noqa: E402
+    QBrush,
+    QColor,
+    QDrag,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPalette,
+    QPen,
+)
+from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QToolButton,
+    QWidget,
+)
+
+# pylint: enable=wrong-import-position,wrong-import-order
+
+# The drag circle's diameter and the eye's size, in pixels.
+CIRCLE: int = 9
+EYE_WIDTH: int = 20
+EYE_HEIGHT: int = 14
+
+# A dragged tab's data: its bar's number in `BARS`, then its place.
+TAB_MIME: str = "application/x-scraftcam-tab"
+
+# Every bar made, by number, so a drop finds the bar dragged from.
+BARS: dict[int, "TabBar"] = {}
+
+# Whether a drag's pointer was last over one of our windows: a drag
+# refused there springs back, one dropped elsewhere (the desktop)
+# makes a new window (#b08d, #b08g).  Kept by `DragWatcher`.
+DRAG_INSIDE: list[bool] = [False]
+
+# What the eye and the X say under the pointer.
+SHOW: str = "Show this tab's view"
+HIDE: str = "Hide this tab's view"
+CLOSE: str = "Close this tab"
+DRAG: str = (
+    "Drag this tab along the bar to move it, onto another window's "
+    "tabs, or onto the desktop for a new window"
+)
+
+
+# Class `DragCircle`:
+class DragCircle(QWidget):
+    """The yellow circle that says a tab can be dragged (#a68)."""
+
+    def __init__(self) -> None:
+        """Make the circle, its size fixed."""
+        super().__init__()
+        self.setFixedSize(CIRCLE + 2, CIRCLE + 2)
+        self.setToolTip(DRAG)
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        """Draw the circle in the outline editor's handle colour.
+
+        Arguments:
+        * `_event` (`QPaintEvent`): Unused.
+        """
+        painter: QPainter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(colors().ink), 1.0))
+        painter.setBrush(QBrush(QColor(colors().handle)))
+        painter.drawEllipse(QRectF(1.0, 1.0, CIRCLE, CIRCLE))
+
+
+# Class `DragWatcher`:
+class DragWatcher(QObject):
+    """Keeps `DRAG_INSIDE` as drags enter and leave our widgets."""
+
+    def eventFilter(self, _watched: QObject, event: QEvent) -> bool:
+        """Note a drag entering or leaving any of our widgets (Qt's
+        override).
+
+        Arguments:
+        * `_watched` (`QObject`): Unused.
+        * `event` (`QEvent`): The event.
+
+        Returns:
+        * (`bool`): False: the event goes on.
+        """
+        kind: QEvent.Type = event.type()
+        if kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove):
+            DRAG_INSIDE[0] = True
+        elif kind == QEvent.Type.DragLeave:
+            DRAG_INSIDE[0] = False
+        return False
+
+
+# The one watcher, installed on the application by the first bar.
+WATCHER: list[DragWatcher] = []
+
+
+# Class `TabFrame`:
+class TabFrame(QFrame):
+    """One tab: a press and a move drag it; a press and a release on
+    its name or circle click its name.
+
+    Attributes:
+    * `owner` (`TabBar`): Its bar.
+    * `place` (`int`): Its place on the bar.
+    * `pressed` (`QPoint | None`): Where the left button went down,
+      until it is released or a drag starts.
+    """
+
+    def __init__(self, owner: "TabBar", place: int) -> None:
+        """Make the tab's frame.
+
+        Arguments:
+        * `owner` (`TabBar`): Its bar.
+        * `place` (`int`): Its place on the bar.
+        """
+        super().__init__()
+        self.owner: TabBar = owner
+        self.place: int = place
+        self.pressed: QPoint | None = None
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Note where the left button went down (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The press.
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.pressed = event.position().toPoint()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Start dragging once the pointer has moved far enough (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The move.
+        """
+        if self.pressed is None:
+            return
+        moved: QPoint = event.position().toPoint() - self.pressed
+        if moved.manhattanLength() >= QApplication.startDragDistance():
+            self.pressed = None
+            self.owner.drag_tab(self.place)
+
+    def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
+        """A press and release with no drag clicks its name (Qt's
+        override).
+
+        Arguments:
+        * `_event` (`QMouseEvent`): Unused.
+        """
+        if self.pressed is not None:
+            self.pressed = None
+            self.owner.on_name(self.place)
+
+
+# Class `EyeButton`:
+class EyeButton(QToolButton):
+    """A tab's eye: open when its view shows, closed when not (#b03).
+
+    Attributes:
+    * `opened` (`bool`): Whether the eye is drawn open.
+    """
+
+    def __init__(self) -> None:
+        """Make the eye, open, its size fixed."""
+        super().__init__()
+        self.opened: bool = True
+        self.setFixedSize(EYE_WIDTH + 4, EYE_HEIGHT + 4)
+        self.setAutoRaise(True)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def sizeHint(self) -> QSize:
+        """Return the eye's fixed size.
+
+        Returns:
+        * (`QSize`): Its size.
+        """
+        return QSize(EYE_WIDTH + 4, EYE_HEIGHT + 4)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Draw an open eye (lids and pupil) or a closed one (a lid
+        and lashes), greyed when the eye can not be clicked.
+
+        Arguments:
+        * `event` (`QPaintEvent`): Passed on for the button's own
+          frame.
+        """
+        # The button's frame under the pointer; then the eye.
+        super().paintEvent(event)
+        painter: QPainter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        ink: QColor = QColor(colors().ink if self.isEnabled() else "gray")
+        painter.setPen(QPen(ink, 1.5))
+        left: float = 2.0
+        right: float = 2.0 + EYE_WIDTH
+        middle: float = 2.0 + EYE_HEIGHT / 2.0
+        spread: float = EYE_HEIGHT / 2.0 - 1.0
+
+        # The lower lid, always; an open eye has its upper lid and
+        # pupil, a closed one its lashes.
+        lower: QPainterPath = QPainterPath(QPointF(left, middle))
+        lower.quadTo(
+            QPointF((left + right) / 2.0, middle + 2.0 * spread),
+            QPointF(right, middle),
+        )
+        painter.drawPath(lower)
+        if self.opened:
+            upper: QPainterPath = QPainterPath(QPointF(left, middle))
+            upper.quadTo(
+                QPointF((left + right) / 2.0, middle - 2.0 * spread),
+                QPointF(right, middle),
+            )
+            painter.drawPath(upper)
+            painter.setBrush(QBrush(ink))
+            painter.drawEllipse(
+                QPointF((left + right) / 2.0, middle), 2.5, 2.5
+            )
+            return
+        step: float
+        for step in (-0.6, 0.0, 0.6):
+            x: float = (left + right) / 2.0 + step * spread * 1.4
+            y: float = middle + spread * (1.0 - step * step * 0.5)
+            painter.drawLine(QPointF(x, y), QPointF(x, y + 3.0))
+
+
+# Class `TabBar`:
+# Each tab's widgets are kept in parallel lists, one per kind.
+class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
+    """A window's tabs, left to right (#G12).
+
+    Attributes:
+    * `on_name` (`Callable[[int], None]`): Called with a tab's place
+      when its name is clicked.
+    * `on_eye` (`Callable[[int], None]`): Called when its eye is.
+    * `on_close` (`Callable[[int], None]`): Called when its X is.
+    * `on_tab_drop` (`Callable[[TabBar, int, int], None]`): Called
+      with the bar a tab was dragged from, its place there, and where
+      it lands here (#G13).
+    * `on_node_drop` (`Callable[[str, int], None]`): Called with a
+      tree node dropped here and where it lands (#a98).
+    * `on_desktop` (`Callable[[int], None]`): Called with a tab's
+      place when it is dropped on the desktop (#b08d).
+    * `frames` (`list[TabFrame]`): The tabs drawn, left to right.
+    * `eyes` (`list[EyeButton]`): Their eyes.
+    * `names` (`list[QLabel]`): Their names.
+    * `closers` (`list[QToolButton | None]`): Their Xs (`None` for
+      the tree tab).
+    * `row` (`QHBoxLayout`): The bar's layout, a stretch at its end.
+    """
+
+    def __init__(
+        self,
+        on_name: Callable[[int], None],
+        on_eye: Callable[[int], None],
+        on_close: Callable[[int], None],
+    ) -> None:
+        """Make an empty bar.
+
+        Arguments:
+        * `on_name` (`Callable[[int], None]`):
+          Called with a tab's place when its name is clicked.
+        * `on_eye` (`Callable[[int], None]`):
+          Called when its eye is.
+        * `on_close` (`Callable[[int], None]`):
+          Called when its X is.
+        """
+        super().__init__()
+        self.on_name: Callable[[int], None] = on_name
+        self.on_eye: Callable[[int], None] = on_eye
+        self.on_close: Callable[[int], None] = on_close
+        self.on_tab_drop: Callable[[TabBar, int, int], None] = _nothing3
+        self.on_node_drop: Callable[[str, int], None] = _nothing2
+        self.on_desktop: Callable[[int], None] = _nothing1
+        self.frames: list[TabFrame] = []
+        self.eyes: list[EyeButton] = []
+        self.names: list[QLabel] = []
+        self.closers: list[QToolButton | None] = []
+        self.row: QHBoxLayout = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(2)
+        self.row.addStretch(1)
+        self.setAcceptDrops(True)
+        BARS[id(self)] = self
+        self.destroyed.connect(functools.partial(BARS.pop, id(self), None))
+        application: QApplication | None = _application()
+        if not WATCHER and application is not None:
+            WATCHER.append(DragWatcher())
+            application.installEventFilter(WATCHER[0])
+
+    def show_tabs(
+        self,
+        holder: TabWindow,
+        titles: list[str],
+        eye_problems: list[str],
+    ) -> None:
+        """Draw a window's tabs afresh.
+
+        Arguments:
+        * `holder` (`TabWindow`):
+          The window's tabs.
+        * `titles` (`list[str]`):
+          Each tab's name, in the same order.
+        * `eye_problems` (`list[str]`):
+          Why each tab's eye can not be clicked, "" when it can.
+        """
+        # The old tabs go.
+        frame: TabFrame
+        for frame in self.frames:
+            self.row.removeWidget(frame)
+            frame.hide()
+            frame.setParent(None)
+            frame.deleteLater()
+        self.frames = []
+        self.eyes = []
+        self.names = []
+        self.closers = []
+
+        # Each tab, before the stretch at the end.
+        place: int
+        for place, tab in enumerate(holder.tabs):
+            self.add_tab(
+                place,
+                titles[place],
+                eye=tab.eye,
+                eye_problem=eye_problems[place],
+                tree=tab.is_tree(),
+                focused=place == holder.focus,
+            )
+
+    def add_tab(  # pylint: disable=too-many-arguments
+        self,
+        place: int,
+        title: str,
+        *,
+        eye: bool,
+        eye_problem: str,
+        tree: bool,
+        focused: bool,
+    ) -> None:
+        """Add one tab at the bar's end.
+
+        Arguments:
+        * `place` (`int`):
+          Its place, given back by its clicks.
+        * `title` (`str`):
+          Its name.
+        * `eye` (`bool`):
+          Whether its view shows.
+        * `eye_problem` (`str`):
+          Why its eye can not be clicked, "" when it can.
+        * `tree` (`bool`):
+          True for the tree tab, which has no X.
+        * `focused` (`bool`):
+          True for the window's focused tab, highlighted.
+        """
+        # The frame, highlighted when focused.
+        frame: TabFrame = TabFrame(self, place)
+        frame.setFrameShape(QFrame.Shape.StyledPanel)
+        frame.setAutoFillBackground(True)
+        frame.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        frame.setBackgroundRole(
+            QPalette.ColorRole.Highlight
+            if focused
+            else QPalette.ColorRole.Button
+        )
+        layout: QHBoxLayout = QHBoxLayout(frame)
+        layout.setContentsMargins(3, 1, 3, 1)
+        layout.setSpacing(3)
+        layout.addWidget(DragCircle())
+
+        # The eye.
+        eye_button: EyeButton = EyeButton()
+        eye_button.opened = eye
+        eye_button.setEnabled(not eye_problem)
+        eye_button.setToolTip(eye_problem or (HIDE if eye else SHOW))
+        eye_button.clicked.connect(functools.partial(self.on_eye, place))
+        layout.addWidget(eye_button)
+
+        # The name; the X.
+        name: QLabel = QLabel(title)
+        name.setToolTip(DRAG)
+        layout.addWidget(name)
+        closer: QToolButton | None = None
+        if not tree:
+            closer = QToolButton()
+            closer.setText("✕")
+            closer.setAutoRaise(True)
+            closer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            closer.setToolTip(CLOSE)
+            closer.clicked.connect(functools.partial(self.on_close, place))
+            layout.addWidget(closer)
+
+        # Kept, before the stretch.
+        self.row.insertWidget(len(self.frames), frame)
+        self.frames.append(frame)
+        self.eyes.append(eye_button)
+        self.names.append(name)
+        self.closers.append(closer)
+
+    def drag_tab(self, place: int) -> None:
+        """Drag a tab: dropped on a bar it moves there; dropped on the
+        desktop it makes a new window; refused or cancelled (Escape),
+        it springs back (#b08d, #b08g).
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        """
+        data: QMimeData = QMimeData()
+        data.setData(TAB_MIME, QByteArray(f"{id(self)} {place}".encode()))
+        drag: QDrag = QDrag(self)
+        drag.setMimeData(data)
+        drag.setPixmap(self.frames[place].grab())
+        done: Qt.DropAction = run_drag(
+            drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction
+        )
+        if done == Qt.DropAction.IgnoreAction and not DRAG_INSIDE[0]:
+            self.on_desktop(place)
+
+    def place_at(self, x: float) -> int:
+        """Return where a tab dropped at an x lands: before the first
+        tab whose middle is right of it.
+
+        Arguments:
+        * `x` (`float`): The drop's x, in the bar.
+
+        Returns:
+        * (`int`): The place.
+        """
+        place: int = sum(
+            1 for frame in self.frames if frame.geometry().center().x() < x
+        )
+        return place
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        """Take a dragged tab or tree node (Qt's override).
+
+        Arguments:
+        * `event` (`QDragEnterEvent`): The drag.
+        """
+        if event.mimeData().hasFormat(TAB_MIME) or event.mimeData().hasFormat(
+            NODE_MIME
+        ):
+            event.acceptProposedAction()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        """Keep taking it while it moves (Qt's override).
+
+        Arguments:
+        * `event` (`QDragMoveEvent`): The drag.
+        """
+        event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        """Move a dropped tab here, or open dropped nodes here (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QDropEvent`): The drop.
+        """
+        # Where it lands; a tab from its bar and place.
+        at: int = self.place_at(event.position().x())
+        data: QMimeData = event.mimeData()
+        if data.hasFormat(TAB_MIME):
+            number, place = bytes(data.data(TAB_MIME).data()).split()
+            source: TabBar | None = BARS.get(int(number))
+            if source is not None:
+                event.acceptProposedAction()
+                self.on_tab_drop(source, int(place), at)
+            return
+
+        # Tree nodes, each in turn.
+        paths: list[str] = (
+            bytes(data.data(NODE_MIME).data()).decode().splitlines()
+        )
+        event.acceptProposedAction()
+        path: str
+        for offset, path in enumerate(paths):
+            self.on_node_drop(path, at + offset)
+
+
+# Function `run_drag()`:
+def run_drag(
+    drag: QDrag, actions: Qt.DropAction, default: Qt.DropAction
+) -> Qt.DropAction:
+    """Run a drag until it is dropped or cancelled; tests replace this
+    (a real drag blocks until the mouse lets go).
+
+    Arguments:
+    * `drag` (`QDrag`): The drag, its data set.
+    * `actions` (`Qt.DropAction`): The actions it offers.
+    * `default` (`Qt.DropAction`): The one taken when a drop takes
+      any.
+
+    Returns:
+    * (`Qt.DropAction`): What the drop did; `IgnoreAction` when it was
+      refused, cancelled (Escape), or dropped outside every window
+      (then `DRAG_INSIDE` is False).
+    """
+    DRAG_INSIDE[0] = True
+    done: Qt.DropAction = drag.exec(actions, default)
+    return done
+
+
+# Function `_application()`:
+def _application() -> QApplication | None:
+    """Return the application, if there is one.
+
+    Returns:
+    * (`QApplication | None`): It, or `None`.
+    """
+    application: object = QApplication.instance()
+    return application if isinstance(application, QApplication) else None
+
+
+# Function `_nothing1()`:
+def _nothing1(_place: int) -> None:
+    """Do nothing (a bar's callback not yet set).
+
+    Arguments:
+    * `_place` (`int`): Unused.
+    """
+
+
+# Function `_nothing2()`:
+def _nothing2(_node: str, _at: int) -> None:
+    """Do nothing (a bar's callback not yet set).
+
+    Arguments:
+    * `_node` (`str`): Unused.
+    * `_at` (`int`): Unused.
+    """
+
+
+# Function `_nothing3()`:
+def _nothing3(_bar: "TabBar", _place: int, _at: int) -> None:
+    """Do nothing (a bar's callback not yet set).
+
+    Arguments:
+    * `_bar` (`TabBar`): Unused.
+    * `_place` (`int`): Unused.
+    * `_at` (`int`): Unused.
+    """
