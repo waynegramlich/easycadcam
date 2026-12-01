@@ -486,3 +486,30 @@ Suspended while its children work; its own items resume after
   a refill.  MCP: `select_many(paths)`, `tree_drag(onto)` (the same
   drag-move and drop events as a mouse; `drag` was taken by the
   outline editor).  #a68 (the drag hint) still unanswered.
+
+## Panel Tabs by Drag and Drop (2026-11-30 night, `docs/basics.md`; resume here)
+
+The user's proposal in `docs/basics.md` (to be rewritten to match what
+is built): a panel's handle is its "panel tab" (#a91; "tab" alone
+stays the tabs inside a panel).  Drag a panel tab left or right to
+reorder, onto another window to move it, outside every window for a
+new window (#a93 agreed: on Wayland the desktop places it, not at
+the pointer), onto the tree to close it (#a94 agreed: refused, with
+why, for a running machine's panel; must look unlike an item copy
+drag, #G3).  #a95: the user leans against buttons (drag and drop
+throughout the GUI).  #a96: each drag needs an MCP equivalent.
+#a97: text nits in `basics.md` (lines 10, 12, 14, 17).
+
+Undecided, for the morning:
+* #a92 how a second view appears.  Claude's proposal: VS Code's
+  preview panel (a click opens an italic preview, replaced by the
+  next click; it turns permanent once used: a field changed, a tab
+  opened, a machine started, its panel tab dragged, or the node
+  double-clicked); one preview per window; [ ] Pin goes.
+* #a98 drag a node out of the tree to open a permanent panel where
+  it drops (between panel tabs, another window, outside: new window).
+* #a99 a node already shown flashes its panel tab, never a second copy.
+* #b01 with these, [ ] Pin, [+ Panel], [Close], [<] [>], [New Window]
+  go; [Stop All] and [Exit] stay.  #b02 caution: drag only leaves no
+  way without a mouse drag (keyboard shortcuts maybe later).
+* If agreed: the next #G step here, then `basics.md` rewritten.
