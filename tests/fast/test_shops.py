@@ -590,6 +590,24 @@ class TestReader(CopiedShop):
         )
 
 
+class OrderFilesTest(unittest.TestCase):
+    """A directory's `_order.toml` in a shop (`T.d~8` #c70)."""
+
+    def test_order_files_skipped(self) -> None:
+        """`_order.toml` files are not items (`T.d~8` #c70)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            copy: Path = Path(temporary) / "shop"
+            shutil.copytree(EXAMPLES, copy)
+            for directory in ("machines", "tools", "tools/drills"):
+                (copy / directory / "_order.toml").write_text(
+                    'first = ["nothing.toml"]\n', encoding="utf-8"
+                )
+            self.assertEqual(
+                shops.read(copy / "shop.toml"),
+                shops.read(EXAMPLES / "shop.toml"),
+            )
+
+
 class TestCNCMachine(CopiedShop):
     """A shop's machine, for the G-code side."""
 

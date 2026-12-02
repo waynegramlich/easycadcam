@@ -103,6 +103,45 @@ class ShopTreeTest(unittest.TestCase):
                 ],
             )
 
+    def test_order_file(self) -> None:
+        """`_order.toml` puts its names first and is not shown; tools
+        keep their order (`T.d~8` #c70, #c83a)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            (top / "shop.toml").write_text('name = "Home"\n')
+            for name in ("alpha", "zeta"):
+                (top / name).mkdir()
+                (top / name / "x.toml").write_text(f'name = "{name} x"\n')
+            (top / "a.toml").write_text("x = 1\n")
+            (top / "m.toml").write_text("x = 1\n")
+            (top / "_order.toml").write_text('first = ["m.toml", "zeta"]\n')
+            tools: Path = top / "tools"
+            tools.mkdir()
+            for name, size in (("a.toml", "1/2 in"), ("b.toml", "1/8 in")):
+                (tools / name).write_text(
+                    f'kind = "end_mill"\nD = "{size}"\nend = "square"\n'
+                    'flutes = 2\nmaterial = "HSS"\n'
+                )
+            (tools / "_order.toml").write_text('first = ["a.toml"]\n')
+            root: tree.Node = tree.shop_tree(top / "shop.toml")
+            self.assertEqual(
+                [child.label() for child in root.children],
+                [
+                    "m (file)",
+                    "zeta (directory)",
+                    "alpha (directory)",
+                    "tools (directory)",
+                    "a (file)",
+                ],
+            )
+            self.assertEqual(
+                [child.label() for child in root.children[3].children],
+                [
+                    "End mill (1/8in 2-flute HSS)",
+                    "End mill (1/2in 2-flute HSS)",
+                ],
+            )
+
     def test_about(self) -> None:
         """Directories and items say what they are, for tooltips (#80)."""
         shop: Path = EXAMPLE_SHOP

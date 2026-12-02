@@ -6,6 +6,7 @@
 * [Documents](documents/README.md) (1 page)
   * [Books](documents/books.md)
 
+<!-- Fingerprint: cedbabeb -->
 <!-- Auto generated table of contents ends here. -->
 
 The ideas behind *scraftcam*'s GUI, one page each.

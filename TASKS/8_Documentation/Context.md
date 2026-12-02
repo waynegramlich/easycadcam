@@ -1,45 +1,50 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-02 (before `/clear`), the
-history in `hg` and `git` (the full earlier version: `git show
-25245b6:TASKS/8_Documentation/Context.md`).  Issue numbers are
-shared by every task; the next is in `TASKS/Issue_Counter.md`.
+Made 2026-11-24 (#651); squeezed 2026-12-02 15:35 (the history in
+`hg` and `git`; earlier versions: `git show
+33ba4c3:TASKS/8_Documentation/Context.md`, and `25245b6`).  Issue
+numbers are shared by every task; the next is in
+`TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02; resume here after `/clear`)
+## Where It Stands (2026-12-02 15:35; resume here after `/clear`)
 
-* The Requirements are in `Details.md` (drafted by Claude from
-  #c42-#c78, #a70-#a74; reviewed by the user).  The build is
-  #D1-#D14 below, in order.
-* 2026-12-02 14:44-14:54: #D1-#D6 built and committed; the four
-  checkers clean, every new test mutation-checked.
-  * #D1: `docs/introduction.md`; `doc_check.name_problems()`
-    (`GOOD_NAME`, `CAPITALIZED` with their `.html`), inline HTML.
-  * #D2: `scraftcam/dir_order.py` (`ordered()`, `Order`,
-    `first_names()`, `editors_own()` moved here); `_order.toml` is
-    `first = [...]`; `doc_check.order_problems()`.
-  * #D3: `scraftcam/docs_html.py` (`generate()`, `Generated`,
-    `stale()`, `reading_order()`, `summary()`, `to_html()`);
-    `markdown_it` in `pins.toml`, `mypy.ini` and `.pylintrc` paths.
-    `docs/_order.toml`, `docs/guide/_order.toml`, a new
-    `docs/guide/README.md` (a directory of pages needs one).
-  * #D4: `scraftcam/doc_contents.py` (`with_contents()`, `START`,
-    `END`); `docs/README.md`'s hand list under "## Contents" became
-    the markers.
-  * #D5: `navigation()`, `nav_bar()`: [Home] [Up] [Prev] [Next]
-    (greyed when none) and the linked path, top and bottom.
-  * #D6: `git_hooks/pre-commit` (the existing `core.hooksPath`, not
-    `githooks/`): regenerates, then stops the commit to have them
-    added; `ShippedTest.test_up_to_date`;
-    `.github/workflows/documents.yml` runs the document tests.
-    `tests/scratch_dir.py` (`ScratchDirTest`) shared by them.
-* #c79 fixed (the PyPI link and its stray `*`s in
-  `docs/downloading.md`).  #c81 agreed and done: `docs/guide/documents/`
-  (`README.md`, was `documents.md`; `books.md`) nests Books under
-  Documents.  #c80 (hand edits found only by line shape): a proposal
-  is with the user (#c82a: committed after these).
+* The Requirements are in `Details.md`; the build is #D1-#D14
+  (below).  #D1-#D9 built, tested (mutation-checked, the four
+  checkers clean, qt 567 green) and committed; next is #D10,
+  its Qt-free part first (the "?" template, stale `.html` at
+  startup), then #D11-#D13's Qt-free parts, then #D14.
+* #D9's icon is not yet seen by the user on screen.
 * `T.g~6`'s tab work is committed (`25245b6`); the documentation
   pauses `T.g~6` (the user, 2026-12-02).
 
+## Built (#D1-#D9, 2026-12-02; history in `hg` and `git`)
+
+* Order (#D2, #D7): `scraftcam/dir_order.py` (`ordered()`,
+  `editors_own()`); `_order.toml` is `first = [...]`, then
+  directories, then files, alphabetical.  The tree (`gui/tree.py`
+  `entries()`, `shop_children()`) follows it, but tools keep #21's
+  order (`Node.tool`, #c83a); the shop reader and the tree skip `_`
+  files.
+* Generator (#D3-#D6): `python3 -m scraftcam.docs_html` writes
+  `docs/SUMMARY.md`, each `README.md`'s table of contents
+  (`doc_contents.py`: `START`/`END`, a `<!-- Fingerprint: -->` line
+  inside `END` refuses hand edits, #c80a), the kinds' generated
+  part of `docs/shop/` pages, and an `.html` beside each `.md` with
+  [Home] [Up] [Prev] [Next] and the path (`markdown_it`, pinned).
+  A directory of pages needs a `README.md`.  `git_hooks/pre-commit`
+  regenerates and stops a stale commit; `ShippedTest` and
+  `.github/workflows/documents.yml` catch the rest.
+* Checker (#D1): lower case with `_` (but `README`/`SUMMARY`), no
+  case twins, only HTML comments, stale `_order.toml` names.
+* Node pages (#D8, #D9): `scraftcam/doc_pages.py`: `node_page()`
+  (an item's own `NAME.md`, else its directory's page in
+  `docs/shop/`, loose tools' kinds at `tools/KINDs/`), `is_written()`
+  (#c44), `page_state()`, `icon_svg()`; `python3 -m
+  scraftcam.doc_pages` writes missing stubs.  The tree's icon sits
+  before the name (#c84a, `views.DragCircles`, `DOC_ROLE`); a press
+  opens the page (`Window.open_doc()`); MCP `doc_page path=`.
+* For #D14: `tooling/` shows the grid plate's fields; `vises/`,
+  `z_setters/`, `grid_plates/`, `stock/` have no kind yet.
 
 ## Reminders
 

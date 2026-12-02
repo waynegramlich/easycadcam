@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, assert_never
 
 from ..books import ROOT_PAGE
 from ..copying import COPYABLE
+from ..doc_pages import PageState, icon_svg, shop_page_state
 from ..history import History
 from ..packages import require
 from ..shops import (
@@ -110,8 +111,10 @@ from PySide6.QtCore import (  # noqa: E402
     QModelIndex,
     QObject,
     QPersistentModelIndex,
+    QPoint,
     QPointF,
     QRect,
+    QRectF,
     QSize,
     Qt,
     QTimer,
@@ -131,6 +134,7 @@ from PySide6.QtGui import (  # noqa: E402
     QPaintEvent,
     QPen,
 )
+from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QComboBox,
@@ -243,6 +247,9 @@ SETTLE_MS: int = 300
 
 # Where an item keeps its path (the key into `TreeView.nodes`).
 PATH_ROLE: int = Qt.ItemDataRole.UserRole
+
+# A tree item's page state (`doc_pages.PageState`, `T.d~8` #c61).
+DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 
 
 # Function `item_text()`:
@@ -2603,6 +2610,11 @@ def splitter(orientation: Qt.Orientation) -> QSplitter:
 ROW_CIRCLE: float = 8.0
 ROW_ROOM: int = 14
 
+# The document icon after the circle (`T.d~8` #c61, #c84a): its
+# size, and the space kept for it on every row.
+DOC_ICON: int = 16
+DOC_ROOM: int = 20
+
 
 # Class `DragCircles`:
 class DragCircles(QStyledItemDelegate):
@@ -2628,8 +2640,13 @@ class DragCircles(QStyledItemDelegate):
         # The row itself, moved right by the space.
         rect: QRect = option.rect
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
-        shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
+        shifted.rect = rect.adjusted(ROW_ROOM + DOC_ROOM, 0, 0, 0)
         super().paint(painter, shifted, index)
+
+        # The document icon, for a row that has a page (#c61).
+        state: object = index.data(DOC_ROLE)
+        if isinstance(state, PageState):
+            doc_renderer(state).render(painter, QRectF(doc_rect(rect)))
         if not option.state & QStyle.StateFlag.State_MouseOver:
             return
 
@@ -2660,7 +2677,48 @@ class DragCircles(QStyledItemDelegate):
         * (`QSize`): Its size.
         """
         size: QSize = super().sizeHint(option, index)
-        return QSize(size.width() + ROW_ROOM, size.height())
+        return QSize(size.width() + ROW_ROOM + DOC_ROOM, size.height())
+
+
+# Function `doc_rect()`:
+def doc_rect(row: QRect) -> QRect:
+    """Return where a row's document icon is drawn (#c84a).
+
+    Arguments:
+    * `row` (`QRect`): The row's place.
+
+    Returns:
+    * (`QRect`): After the circle's space, centred up and down.
+    """
+    top: int = row.center().y() - DOC_ICON // 2 + 1
+    return QRect(row.left() + ROW_ROOM + 1, top, DOC_ICON, DOC_ICON)
+
+
+# The document icons drawn so far, by what they show.
+DOC_RENDERERS: dict[tuple[bool, bool], QSvgRenderer] = {}
+
+
+# Function `doc_renderer()`:
+def doc_renderer(state: PageState) -> QSvgRenderer:
+    """Return the drawer of a document icon (#c61).
+
+    Arguments:
+    * `state` (`PageState`): What the icon shows.
+
+    Returns:
+    * (`QSvgRenderer`): It, made once per look.
+    """
+    key: tuple[bool, bool] = (state.written, state.ours)
+    if key not in DOC_RENDERERS:
+        DOC_RENDERERS[key] = QSvgRenderer(
+            QByteArray(icon_svg(state).encode("utf-8"))
+        )
+    return DOC_RENDERERS[key]
+
+
+# Function `no_doc()`:
+def no_doc(_state: PageState) -> None:
+    """Open no page (a tree without a window)."""
 
 
 # Class `TreeView`:
@@ -2685,6 +2743,8 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
       drag's refusals worked out so far, by items and place (#b53).
     * `drop_data` (`QMimeData | None`): The drag they belong to (its
       data, kept, so another drag starts afresh).
+    * `open_doc` (`Callable[[PageState], None]`): Opens a row's page,
+      its document icon pressed (set by the window, `T.d~8` #c61).
     """
 
     def __init__(self) -> None:
@@ -2705,6 +2765,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.drag_out: Callable[[QMimeData], None] | None = None
         self.drop_checked: dict[tuple[tuple[Path, ...], Path], str] = {}
         self.drop_data: QMimeData | None = None
+        self.open_doc: Callable[[PageState], None] = no_doc
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -2714,6 +2775,25 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         # Ctrl- and Shift-click select several, dragged as one (#a69).
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.setDefaultDropAction(Qt.DropAction.CopyAction)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Open a row's page when its document icon is pressed (#c61),
+        else press as Qt does (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The press.
+        """
+        # The icon of the row under the pointer.
+        point: QPoint = event.position().toPoint()
+        index: QModelIndex = self.indexAt(point)
+        state: object = index.data(DOC_ROLE) if index.isValid() else None
+        if isinstance(state, PageState) and doc_rect(
+            self.visualRect(index)
+        ).contains(point):
+            self.open_doc(state)
+            event.accept()
+            return
+        super().mousePressEvent(event)
 
     def mark_active(self, names: set[str]) -> None:
         """Draw the active machines' items as [Stop All] is drawn
@@ -2849,6 +2929,9 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         key: str = str(node.path)
         item.setText(0, node.label())
         item.setData(0, PATH_ROLE, key)
+        state: PageState | None = shop_page_state(node.path)
+        if state is not None:
+            item.setData(0, DOC_ROLE, state)
         if node.kind == ERROR:
             item.setForeground(0, QBrush(QColor(colors().problem)))
             item.setToolTip(0, node.error)

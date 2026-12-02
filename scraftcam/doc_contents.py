@@ -9,10 +9,14 @@ with what is in it one level further in.
 
 Where the two comments are, the list between them is made again;
 where they are not, they are put just after the page's title (only
-when there is something to list).  A list edited by hand (a line
-that is not one the generator writes) is refused, never overwritten.
+when there is something to list).  Just inside `END` the list's
+fingerprint, a short hash of its lines (#c80a): a list that no
+longer matches it was edited by hand, and is refused, never
+overwritten.  A list without one (written before #c80a) is accepted
+once if every line is one the generator writes.
 """
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -23,13 +27,18 @@ from .doc_check import CONTENTS, HEADING, heading_text, prose_lines
 START: str = "<!-- Auto generated table of contents starts here. -->"
 END: str = "<!-- Auto generated table of contents ends here. -->"
 
+# The fingerprint's line (#c80a).
+FINGERPRINT: re.Pattern[str] = re.compile(
+    r"^<!-- Fingerprint: ([0-9a-f]{8}) -->$"
+)
+
 # A directory's own page.
 README: str = "README.md"
 
 # A line the generator writes (or a blank one).
 GENERATED_LINE: re.Pattern[str] = re.compile(
-    r"^((  )?\* \[.*\]\([^)\s]+\)( \(\d+ sections?, \d+ pages?\)"
-    r"| \(\d+ pages?\))?)?$"
+    r"^((  )?\* \[.*\]\([^)\s]+\)"
+    r"( \((\d+ sections?, \d+ pages?|\d+ sections?|\d+ pages?)\))?)?$"
 )
 
 
@@ -94,9 +103,9 @@ def size(directory: Path) -> str:
       The directory.
 
     Returns:
-    * (`str`): "(3 sections, 12 pages)", or "(12 pages)" without
-      sections: sections are directories of pages below it; pages
-      its `.md` files but `README.md` and `SUMMARY.md`.
+    * (`str`): "(3 sections, 12 pages)", a count of 0 left out,
+      and "" for both: sections are directories of pages below it;
+      pages its `.md` files but `README.md` and `SUMMARY.md`.
     """
     # Count everything below.
     pages: int = sum(1 for path in directory.rglob("*.md") if is_page(path))
@@ -105,11 +114,12 @@ def size(directory: Path) -> str:
         for path in directory.rglob("*")
         if path.is_dir() and not editors_own(path) and has_pages(path)
     )
-    page_words: str = f"{pages} page" + ("" if pages == 1 else "s")
-    if not sections:
-        return f"({page_words})"
-    section_words: str = f"{sections} section" + ("" if sections == 1 else "s")
-    return f"({section_words}, {page_words})"
+    parts: list[str] = [
+        f"{count} {word}" + ("" if count == 1 else "s")
+        for count, word in ((sections, "section"), (pages, "page"))
+        if count
+    ]
+    return f"({', '.join(parts)})" if parts else ""
 
 
 def entry_lines(directory: Path, depth: int) -> list[str]:
@@ -138,7 +148,8 @@ def entry_lines(directory: Path, depth: int) -> list[str]:
             if not has_pages(entry) or not readme.is_file():
                 continue
             title: str = escaped(first_heading(readme))
-            lines.append(f"{indent}* [{title}]({link}/{README}) {size(entry)}")
+            shown: str = f"{indent}* [{title}]({link}/{README})"
+            lines.append(f"{shown} {size(entry)}".rstrip())
             if depth == 0:
                 lines.extend(entry_lines(entry, 1))
         elif is_page(entry):
@@ -178,7 +189,10 @@ def with_contents(readme: Path, text: str) -> tuple[str, str]:
     # The list, between the two comments.
     lines: list[str] = text.splitlines()
     items: list[str] = entry_lines(readme.parent, 0)
-    block: list[str] = [START, "", *items, "", END] if items else [START, END]
+    mark: str = f"<!-- Fingerprint: {fingerprint(items)} -->"
+    block: list[str] = (
+        [START, "", *items, "", mark, END] if items else [START, mark, END]
+    )
     starts: list[int] = [i for i, line in enumerate(lines) if line == START]
     ends: list[int] = [i for i, line in enumerate(lines) if line == END]
 
@@ -200,12 +214,53 @@ def with_contents(readme: Path, text: str) -> tuple[str, str]:
         return text, "its table of contents comments are not one pair"
     start: int = starts[0]
     end: int = ends[0]
-    line: str
-    for line in lines[start + 1 : end]:
-        if not GENERATED_LINE.match(line):
-            return text, f"its table of contents was edited by hand: {line!r}"
+    why: str = hand_edit(lines[start + 1 : end])
+    if why:
+        return text, f"its table of contents was edited by hand: {why}"
     new_lines: list[str] = [*lines[:start], *block, *lines[end + 1 :]]
     return "\n".join(new_lines) + "\n", ""
+
+
+def fingerprint(items: list[str]) -> str:
+    """Return a list's fingerprint (#c80a).
+
+    Arguments:
+    * `items` (`list[str]`):
+      The list's lines, blank ones left out.
+
+    Returns:
+    * (`str`): the first 8 hex digits of their SHA-256.
+    """
+    joined: bytes = "\n".join(items).encode("utf-8")
+    return hashlib.sha256(joined).hexdigest()[:8]
+
+
+def hand_edit(old: list[str]) -> str:
+    """Tell how an old list was edited by hand (`""`: it was not).
+
+    Arguments:
+    * `old` (`list[str]`):
+      The lines between `START` and `END`.
+
+    Returns:
+    * (`str`): what shows the edit, or `""`.
+    """
+    # With a fingerprint as its last line, it must match.
+    lines: list[str] = [line for line in old if line.strip()]
+    mark: re.Match[str] | None = (
+        FINGERPRINT.match(lines[-1]) if lines else None
+    )
+    if mark:
+        if fingerprint(lines[:-1]) != mark[1]:
+            return "it no longer matches its fingerprint"
+        return ""
+
+    # Without (written before #c80a): only lines the generator writes.
+    line: str
+    for line in lines:
+        if not GENERATED_LINE.match(line):
+            return repr(line)
+    return ""
 
 
 def title_line(text: str) -> int:

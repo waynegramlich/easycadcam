@@ -10,6 +10,11 @@ START: str = doc_contents.START
 END: str = doc_contents.END
 
 
+def mark(items: list[str]) -> str:
+    """Return the fingerprint line for a list's lines."""
+    return f"<!-- Fingerprint: {doc_contents.fingerprint(items)} -->"
+
+
 class ContentsTest(ScratchDirTest):
     """A scratch tree's `README.md` lists."""
 
@@ -39,6 +44,14 @@ class ContentsTest(ScratchDirTest):
         problem: str
         text, problem = self.contents("README.md", "# Top\n\nText.\n")
         self.assertEqual(problem, "")
+        items: list[str] = [
+            "* [Tools](tools/README.md) (3 sections, 4 pages)",
+            "  * [Drills](tools/drills/README.md) (2 pages)",
+            "  * [Mills](tools/mills/README.md) (1 section, 1 page)",
+            "  * [One](tools/one.md)",
+            "* [A](a.md)",
+            "* [B](b.md)",
+        ]
         self.assertEqual(
             text.splitlines(),
             [
@@ -46,13 +59,9 @@ class ContentsTest(ScratchDirTest):
                 "",
                 START,
                 "",
-                "* [Tools](tools/README.md) (3 sections, 4 pages)",
-                "  * [Drills](tools/drills/README.md) (2 pages)",
-                "  * [Mills](tools/mills/README.md) (1 section, 1 page)",
-                "  * [One](tools/one.md)",
-                "* [A](a.md)",
-                "* [B](b.md)",
+                *items,
                 "",
+                mark(items),
                 END,
                 "",
                 "Text.",
@@ -78,8 +87,33 @@ class ContentsTest(ScratchDirTest):
             doc_contents.with_contents(
                 empty, f"# E\n{START}\n* [X](x.md)\n{END}\n"
             ),
-            (f"# E\n{START}\n{END}\n", ""),
+            (f"# E\n{START}\n{mark([])}\n{END}\n", ""),
         )
+
+    def test_fingerprint(self) -> None:
+        """A fingerprinted list edited in any way is refused; one
+        made again is not (#c80a)."""
+        text: str = self.contents("README.md", "# Top\n")[0]
+        self.assertEqual(self.contents("README.md", text), (text, ""))
+        self.write("a.md", "# A, retitled\n")
+        self.assertEqual(self.contents("README.md", text)[1], "")
+        edited: str = text.replace("* [A](a.md)", "* [Ay](a.md)")
+        self.assertIn(
+            "no longer matches its fingerprint",
+            self.contents("README.md", edited)[1],
+        )
+
+    def test_sizes(self) -> None:
+        """A count of 0 is left out; nothing at all shows nothing."""
+        self.write("bare/README.md", "# Bare\n")
+        self.write("outer/README.md", "# Outer\n")
+        self.write("outer/inner/README.md", "# Inner\n")
+        self.assertEqual(doc_contents.size(self.top / "bare"), "")
+        self.assertEqual(doc_contents.size(self.top / "outer"), "(1 section)")
+        text: str = self.contents("README.md", "# Top\n")[0]
+        self.assertIn("* [Bare](bare/README.md)\n", text)
+        self.assertIn("* [Outer](outer/README.md) (1 section)\n", text)
+        self.assertEqual(self.contents("README.md", text), (text, ""))
 
     def test_refused(self) -> None:
         """A list edited by hand, or broken comments, is refused."""

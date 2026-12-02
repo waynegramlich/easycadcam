@@ -86,6 +86,18 @@ class GenerateTest(ScratchDirTest):
         )
         self.assertIn("Contents</span>", nav_bar("SUMMARY.html"))
 
+    def test_kind_pages(self) -> None:
+        """A `shop/` page gets its kinds' part (`doc_pages`, #c49)."""
+        self.write("README.md", "# Top\n")
+        self.write("shop/README.md", "# The Shop\n")
+        self.write("shop/tools/README.md", "# Tools\n")
+        self.write("shop/tools/drills/README.md", "# Drills\n")
+        files: dict[Path, str] = docs_html.generate(self.top).files
+        drills: str = files[self.top / "shop/tools/drills/README.md"]
+        self.assertIn("## The `drill` Kind", drills)
+        self.assertIn("## The `shop` Kind", files[self.top / "shop/README.md"])
+        self.assertNotIn("Kind", files[self.top / "README.md"])
+
     def test_missing_readme(self) -> None:
         """A directory of pages needs its `README.md`; nothing is made."""
         self.write("README.md", "# Top\n")

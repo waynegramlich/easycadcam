@@ -2891,6 +2891,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
                     (OUTLINE_SUFFIX, ASSEMBLY_SUFFIX, KIND_SUFFIX)
                 ):
                     continue  # A drawing, assembly or declaration: no item.
+                if path.name.startswith("_"):
+                    continue  # scraftcam's own (`_order.toml`, #c70).
                 if directory == "tools" and not kind_directory(
                     path.parent, self.directory / directory
                 ):

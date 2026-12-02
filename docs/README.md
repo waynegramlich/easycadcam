@@ -18,7 +18,14 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
 * [Guide](guide/README.md) (1 section, 2 pages)
   * [The Tree](guide/the_tree.md)
   * [Documents](guide/documents/README.md) (1 page)
+* [The Shop](shop/README.md) (17 sections)
+  * [Controllers](shop/controllers/README.md)
+  * [Machines](shop/machines/README.md)
+  * [Stock](shop/stock/README.md) (1 section)
+  * [Tooling](shop/tooling/README.md) (3 sections)
+  * [Tools](shop/tools/README.md) (8 sections)
 
+<!-- Fingerprint: a0a0040f -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->

@@ -41,6 +41,7 @@ from typing import (
     assert_never,
 )
 
+from ..doc_pages import PageState
 from ..history import Entry, Focus
 from ..packages import require
 from ..seen import Fresh
@@ -1225,6 +1226,7 @@ class Window(QWidget):
         self.tree.drop_problem = self.model.drops_problem
         self.tree.drop = self.copy_items
         self.tree.say_drop = functools.partial(self.model.say, problem=True)
+        self.tree.open_doc = self.open_doc
         pane: QWidget = QWidget()
         layout: QVBoxLayout = QVBoxLayout(pane)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -1348,6 +1350,30 @@ class Window(QWidget):
             self.model.copy_item(path, place)
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
+
+    def open_doc(self, state: PageState) -> None:
+        """Open a node's page, its document icon pressed (`T.d~8`
+        #c61): the page's own item, as a click on it; a page not yet
+        made, or not in the tree, is said on the top line.
+
+        Arguments:
+        * `state` (`PageState`): The node's page and its state.
+        """
+        # The page's item, if the tree shows it.
+        item: QTreeWidgetItem | None = (
+            self.tree.item_at_path(state.page.resolve())
+            if state.page.is_file()
+            else None
+        )
+        if item is None:
+            why: str = (
+                "is not shown in the tree"
+                if state.page.is_file()
+                else "is not written yet"
+            )
+            self.model.say(f"Its page {why}: {state.page}.", problem=True)
+            return
+        self.select_item(item)
 
     def copy_items(self, paths: list[Path], place: Path) -> None:
         """Copy dropped items into a shop (#a69); a refusal or failure

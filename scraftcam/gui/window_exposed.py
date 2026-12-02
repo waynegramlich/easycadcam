@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
+from scraftcam.doc_pages import PageState
 from scraftcam.exposed import exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import gui_recorder, measure, window
@@ -22,7 +23,14 @@ from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.outline_exposed import SHOTS
 from scraftcam.gui.prompt import FloatingBox
 from scraftcam.gui.tab_bar import EyeButton, TabBar
-from scraftcam.gui.views import HELP_ARROW, GripHandle, Panel, entry_text
+from scraftcam.gui.views import (
+    DOC_ROLE,
+    HELP_ARROW,
+    GripHandle,
+    Panel,
+    doc_rect,
+    entry_text,
+)
 from scraftcam.history import Source
 from scraftcam.packages import require
 from scraftcam.tabs import Tab, shapes
@@ -909,6 +917,45 @@ def tree(window_number: int = 0) -> list[object]:
     * (`list[object]`): Per root, its label, then a list per child.
     """
     return _window(window_number).tree.labels()
+
+
+# Function `doc_page()`:
+@exposed.changes
+def doc_page(path: str, window_number: int = 0) -> dict[str, object]:
+    """Press the document icon of the tree item for `path` (`T.d~8`
+    #c61), with Qt's mouse events.
+
+    Arguments:
+    * `path` (`str`): The item's file or directory.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The icon's `page`, whether it is
+      `written` and `ours`, and the `message` then on the top line.
+
+    Raises:
+    * `ExposedError`: If no item has that path, or it has no icon.
+    """
+    # The item, in view, and its icon.
+    top: window.Window = _window(window_number)
+    item: QTreeWidgetItem | None = top.tree.item_at_path(Path(path).resolve())
+    if item is None:
+        raise ExposedError(f"no item for {path}")
+    state: object = item.data(0, DOC_ROLE)
+    if not isinstance(state, PageState):
+        raise ExposedError(f"{path} has no document icon")
+    top.tree.scrollToItem(item)
+    QApplication.processEvents()
+    where: QRect = doc_rect(top.tree.visualItemRect(item))
+    QTest.mouseClick(
+        top.tree.viewport(), Qt.MouseButton.LeftButton, pos=where.center()
+    )
+    return {
+        "page": str(state.page),
+        "written": state.written,
+        "ours": state.ours,
+        "message": top.model.messages[-1].text if top.model.messages else "",
+    }
 
 
 # Function `select()`:

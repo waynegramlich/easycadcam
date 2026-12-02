@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tooling</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../stock/materials/README.html">Prev</a> <a href="grid_plates/README.html">Next</a> <span class="path"><a href="../../README.html">scraftcam</a> &rsaquo; <a href="../README.html">The Shop</a> &rsaquo; Tooling</span></nav>
+<main>
+<h1 id="tooling">Tooling</h1>
+<!-- Auto generated table of contents starts here. -->
+<ul>
+<li><a href="grid_plates/README.html">Grid plates</a></li>
+<li><a href="vises/README.html">Vises</a></li>
+<li><a href="z_setters/README.html">Z setters</a></li>
+</ul>
+<!-- Fingerprint: 893f59ea -->
+<!-- Auto generated table of contents ends here. -->
+<!-- Generated from the software starts here. -->
+<h2 id="the-grid_plate-kind">The <code>grid_plate</code> Kind</h2>
+<p>A grid plate: a plate with a grid of holes, for holding work down, perhaps with chamfered holes and tooling holes. <code>Tool_Models.md</code> draws one, with each size. Chamfers take SolidCraft minutes to model, once; the model cache keeps the result.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Letter</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td></td>
+<td></td>
+<td>What it is, in a few words.</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>R</td>
+<td>yes</td>
+<td>The number of rows of grid holes (along Y).</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td>C</td>
+<td>yes</td>
+<td>The number of columns of grid holes (along X).</td>
+</tr>
+<tr>
+<td><code>pitch</code></td>
+<td>P</td>
+<td>yes</td>
+<td>The distance between grid holes, along X and Y.</td>
+</tr>
+<tr>
+<td><code>edge</code></td>
+<td>E</td>
+<td>yes</td>
+<td>The distance from a side to the nearest holes; the plate's length and width follow from the grid.</td>
+</tr>
+<tr>
+<td><code>thickness</code></td>
+<td>T</td>
+<td>yes</td>
+<td>Its size along Z.</td>
+</tr>
+<tr>
+<td><code>hole_diameter</code></td>
+<td>H</td>
+<td>yes</td>
+<td>The diameter of the grid's holes.</td>
+</tr>
+<tr>
+<td><code>corner_radius</code></td>
+<td>Cr</td>
+<td></td>
+<td>The radius of its four corners (square if not given).</td>
+</tr>
+<tr>
+<td><code>chamfer_width</code></td>
+<td>Cw</td>
+<td></td>
+<td>How wide (and deep) the 45 degree chamfer on each grid hole's top edge is (none if not given).</td>
+</tr>
+<tr>
+<td><code>edge_chamfer</code></td>
+<td>Ec</td>
+<td></td>
+<td>How wide (and deep) the 45 degree chamfer on the plate's top outer edge is (none if not given).</td>
+</tr>
+<tr>
+<td><code>tooling_pitch</code></td>
+<td>Tp</td>
+<td></td>
+<td>The distance between tooling holes, along X and Y, each midway between four grid holes, as many as fit, centered (none if not given).</td>
+</tr>
+<tr>
+<td><code>tooling_tap_diameter</code></td>
+<td>Tt</td>
+<td></td>
+<td>The diameter of the tooling holes to be threaded (the tap drill); the lower left one is one of these.</td>
+</tr>
+<tr>
+<td><code>tooling_close_diameter</code></td>
+<td>Tc</td>
+<td></td>
+<td>The diameter of the close fit tooling holes, in a checkerboard with the tapped ones.</td>
+</tr>
+<tr>
+<td><code>manufacturer</code></td>
+<td></td>
+<td></td>
+<td>Who made it.</td>
+</tr>
+<tr>
+<td><code>vendor</code></td>
+<td></td>
+<td></td>
+<td>Who sold it.</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td></td>
+<td></td>
+<td>What it cost.</td>
+</tr>
+<tr>
+<td><code>acquired</code></td>
+<td></td>
+<td></td>
+<td>When it was bought or made.</td>
+</tr>
+</tbody>
+</table>
+<!-- Generated from the software ends here. -->
+</main>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../stock/materials/README.html">Prev</a> <a href="grid_plates/README.html">Next</a> <span class="path"><a href="../../README.html">scraftcam</a> &rsaquo; <a href="../README.html">The Shop</a> &rsaquo; Tooling</span></nav>
+</body>
+</html>

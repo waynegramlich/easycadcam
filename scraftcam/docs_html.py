@@ -8,7 +8,8 @@ them (`docs/` by default) this makes:
   a directory standing for its `README.md` with its pages nested
   under it, each titled by its first heading (#c66).
 * In each directory's `README.md`, its table of contents
-  (`doc_contents`, #c67).
+  (`doc_contents`, #c67), and in `docs/shop/`'s, its kinds' part
+  generated from the software (`doc_pages`, #c49).
 * Beside each `.md` (`SUMMARY.md` too), its `.html`: CommonMark plus
   tables (`markdown-it-py`), every heading given its anchor by
   GitHub's rule (`doc_check.anchors()`), and links to `.md` pages
@@ -32,6 +33,8 @@ from . import packages
 from .dir_order import editors_own, ordered
 from .doc_check import CONTENTS, SCHEME, TOP, anchor_of, heading_text
 from .doc_contents import first_heading, has_pages, with_contents
+from .doc_pages import MIRROR, kinds_at, with_generated
+from .shops import EXAMPLE_SHOP
 
 # `markdown_it` is put on `sys.path` before it is imported.
 packages.require("markdown_it")
@@ -387,6 +390,7 @@ def generate(top: Path) -> Generated:
             continue
         markdown: str = page.read_text(encoding="utf-8")
         if page.name == README:
+            markdown = with_kinds(page, top, markdown)
             problem: str
             markdown, problem = with_contents(page, markdown)
             if problem:
@@ -405,6 +409,31 @@ def generate(top: Path) -> Generated:
             markdown, title, bars.get(page, "")
         )
     return Generated(files, ())
+
+
+def with_kinds(page: Path, top: Path, markdown: str) -> str:
+    """Return a mirror page's text with its kinds' part made again.
+
+    Arguments:
+    * `page` (`Path`):
+      A `README.md`; only those under the tree's `shop/` (the
+      mirror, `doc_pages.MIRROR` in `docs/`) change.
+    * `top` (`Path`):
+      The tree's top.
+    * `markdown` (`str`):
+      Its text.
+
+    Returns:
+    * (`str`): the text, its generated part made again (#c49).
+    """
+    # The page's place in the example shop gives its kinds.
+    try:
+        place: Path = page.parent.resolve().relative_to(
+            (top / MIRROR.name).resolve()
+        )
+    except ValueError:
+        return markdown
+    return with_generated(markdown, kinds_at(place, EXAMPLE_SHOP))
 
 
 def stale(generated: Generated) -> list[Path]:

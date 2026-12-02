@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Final
 
 from .. import books
+from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
 from ..seen import Fresh
 from ..shops import (
@@ -142,6 +143,9 @@ class Node:  # pylint: disable=too-many-instance-attributes
       or "" (a tool's label already says what it is).
     * `fresh` (`Fresh`): Whether it is New or Changed to the person
       looking, in a shop they copy from (#G6).
+    * `tool` (`bool`): Whether it is a tool, which keeps `order`
+      even when its directory's `_order.toml` names it (`T.d~8`
+      #c83a).
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -159,6 +163,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
     order: tuple[str, float] = field(init=False, default=("", 0.0))
     shown: str = field(init=False, default="")
+    tool: bool = field(init=False, default=False)
 
     def __post_init__(self) -> None:
         """Sort by name, until told otherwise."""
@@ -333,38 +338,23 @@ def shown(path: Path) -> bool:
     return not path.name.startswith(".") and path.name not in SKIPPED
 
 
-# Function `order()`:
-def order(path: Path) -> tuple[bool, str]:
-    """Return a directory entry's place: directories first (#127).
-
-    Arguments:
-    * `path` (`Path`): The entry.
-
-    Returns:
-    * (`tuple[bool, str]`): False for a directory, then its name in
-      lower case.
-    """
-    return (not path.is_dir(), path.name.lower())
-
-
 # Function `entries()`:
 def entries(directory: Path) -> list[Path]:
-    """List a directory: directories first, then files (#127).
+    """List a directory in the documents' order (`T.d~8` #c70).
 
     Arguments:
     * `directory` (`Path`): The directory.
 
     Returns:
-    * (`list[Path]`): Its shown entries, each group alphabetical,
-      ignoring case; empty if it can not be read.
+    * (`list[Path]`): Its shown entries: those its `_order.toml`
+      names first, then directories, then files, each alphabetical,
+      ignoring case (#127, `dir_order`); empty if it can not be
+      read.
     """
     try:
-        found: list[Path] = [
-            path for path in directory.iterdir() if shown(path)
-        ]
+        return [path for path in ordered(directory).entries if shown(path)]
     except OSError:
         return []
-    return sorted(found, key=order)
 
 
 # Function `assembly_node()`:
@@ -508,6 +498,7 @@ def toml_node(path: Path) -> Node:
     if label:
         node.shown = label
         node.order = tool_order(item)
+        node.tool = True
     node.about = about_item(item)
     return node
 
@@ -825,6 +816,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     * (`list[Node]`): Its directories and `.toml` files.
     """
     children: list[Node] = []
+    first: list[str] = first_names(directory)[0]
     path: Path
     for path in entries(directory):
         # A catalog's `pages/` is its PDF and `catxtract`'s working
@@ -854,15 +846,22 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         elif path.suffix == ".md":
             children.append(document_node(path))
 
-    # Directories first (as `entries()` gives them), then the files by
-    # what they show.
+    # Those `_order.toml` names first, but tools (#c83a); then
+    # directories (as `entries()` gives them); then the files by what
+    # they show.
+    named: list[Node] = [
+        child
+        for name in first
+        for child in children
+        if child.path.name == name and not child.tool
+    ]
+    taken: set[int] = {id(child) for child in named}
+    rest: list[Node] = [child for child in children if id(child) not in taken]
     directories: list[Node] = [
-        child for child in children if child.kind == DIRECTORY
+        child for child in rest if child.kind == DIRECTORY
     ]
-    files: list[Node] = [
-        child for child in children if child.kind != DIRECTORY
-    ]
-    return directories + sorted(files, key=node_order)
+    files: list[Node] = [child for child in rest if child.kind != DIRECTORY]
+    return named + directories + sorted(files, key=node_order)
 
 
 # Function `node_order()`:
