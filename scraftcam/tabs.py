@@ -15,18 +15,74 @@ without Qt:
   open.
 * A tab moved to another window, or onto the desktop, shows, and has
   the focus (#b08d, #b08f).
+* What sits under a closed tab (#c03, #c06): its tab gives the width
+  it needs only to an open view beside it.  With open views on both
+  sides, a thin stripe at its centre, half from each (#c07); with
+  one, a stripe on its closed side; with none, a block its tab's
+  width, showing its name (#c09).  `shapes()` says which.
 
 Windows are named by their place in `Tabs.windows`, from 0, as
 `window.WINDOWS` names them.  This module knows nothing of Qt.
 """
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 # The tree tab's node, which no real node uses.
 TREE: str = "(tree)"
 
 # Why the last open eye can not close (#b08i).
 LAST_EYE: str = "A window always shows at least one tab."
+
+
+class Shape(StrEnum):
+    """What sits under a tab in its window (#c03, #c06)."""
+
+    # Its view, open.
+    OPEN = "open"
+
+    # A thin stripe at the closed tab's left, its tab hanging over the
+    # open view on its right.
+    LEFT = "left"
+
+    # A thin stripe at its centre, its tab over both open views.
+    CENTRE = "centre"
+
+    # A thin stripe at its right, its tab over the open view on its
+    # left.
+    RIGHT = "right"
+
+    # A block its tab's width, with no open view beside it.
+    BLOCK = "block"
+
+
+# Function `shapes()`:
+def shapes(eyes: list[bool]) -> list[Shape]:
+    """Say what sits under each of a window's tabs (#c06).
+
+    Arguments:
+    * `eyes` (`list[bool]`): Each tab's eye, left to right.
+
+    Returns:
+    * (`list[Shape]`): Each tab's shape.
+    """
+    found: list[Shape] = []
+    place: int
+    eye: bool
+    for place, eye in enumerate(eyes):
+        left: bool = place > 0 and eyes[place - 1]
+        right: bool = place + 1 < len(eyes) and eyes[place + 1]
+        if eye:
+            found.append(Shape.OPEN)
+        elif left and right:
+            found.append(Shape.CENTRE)
+        elif left:
+            found.append(Shape.RIGHT)
+        elif right:
+            found.append(Shape.LEFT)
+        else:
+            found.append(Shape.BLOCK)
+    return found
 
 
 # Every window's tabs, for [Undo] (#b54): per window, its tabs as

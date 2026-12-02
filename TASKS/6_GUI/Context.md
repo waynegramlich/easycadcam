@@ -41,7 +41,7 @@ next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
   handle) and `window_resize width= height=`; #b94 added
   `window_close`, `recording_file`, `replay file= [upto=]`.
 * #b94: every shown run records into
-  `/tmp/scraftcam_YYYY-MM-DD_HH:MM.reg` (the user's place and
+  `/tmp/scraftcam_YYYY-MM-DD_HH:MM.rec` (the user's place and
   name; headless runs never), TOML: the starting layout, then
   `[[steps]]` (time, MCP call, arguments, problems after it).
   `gui/gui_recorder.py`; `window.recorded()` decorates the tab
@@ -50,6 +50,41 @@ next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
   quiet.  To replay: `python3 -m scraftcam.gui.gui_recorder layout
   FILE HOME` into a scratch home, start the GUI there, MCP `replay`.
   A tree click is recorded as `select path=NODE`.  Not yet tried live.
+
+## Closed Tabs Encroach (2026-12-02, being worked through; build nothing yet, #c05)
+
+* The user: screen width is scarce; every closed tab may encroach
+  on its neighbours, not only the tree.  #c02a: a closed tab's
+  stripe is grey, a handle wide (the tree's green), its name a
+  tooltip.  #c04a: the open tree's 8 px sliver stays.  #c03 (the
+  user): something always sits directly under a closed tab: a thin
+  stripe at its left, centre or right, or else today's block (the
+  tab's least width); people will alternate open and closed tabs
+  to avoid blocks.
+* Agreed 2026-12-02: #c06a a closed tab's tab gives its extra width
+  only to an open view beside it: both open, a stripe (#c07a
+  centred, half from each); one open, a stripe on the closed side;
+  none (inside a run of three or more, or at a window's end beside
+  another closed tab), a block.  #c08a the open tree's sliver may
+  only overhang open views (likewise a closed tab overhanging the
+  tree limits its squeeze on that side).  #c09a blocks always show
+  the name.  #c10a neighbours may change between stripe and block
+  when an eye opens or closes.
+* Built 2026-12-02 08:26-08:32 (not yet tried on screen):
+  `tabs.Shape`, `tabs.shapes(eyes)`; `Window.overhangs()` (replaces
+  `tree_overhang()`, `tree_kept()`), `STRIPE` (a handle wide);
+  `TabBar.set_spans(spans, shapes)`, `wanted_place()`, `squeezed()`
+  (replace `slack()`, `tree_start()`, `make_room()`);
+  `measure.placed()` checks each shape.  Tests: `ShapesTest`,
+  `RegionsTest.test_runs_of_closed_tabs`,
+  `test_tree_beside_a_closed_tab`, `test_closed_tree_beside_a_stripe`;
+  two mutations caught.  #b97a's widened strips are gone.
+* #c13a (dark edges on strips) replaced by #c15a/#c16 (agreed): a
+  stripe with an open view somewhere on each side is the one slider
+  (`ClosedStrip.set_movable()`, grip dots via `views.draw_grip()`,
+  sideways cursor, `Window.move_stripe()`/`stripe_dragged()`); the
+  handles beside a stripe are plain lines.  MCP `stripe_drag node=
+  by=`, recorded as `stripe_drag`.  Not yet seen by the user.
 
 ## How Claude Works Here (the user, 2026-12-01)
 

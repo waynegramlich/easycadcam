@@ -11,11 +11,12 @@ import functools
 import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import assert_never
 
 from scraftcam.gui.theme import colors
 from scraftcam.gui.views import DROP_TAKEN, NODE_MIME
 from scraftcam.packages import require
-from scraftcam.tabs import TabWindow
+from scraftcam.tabs import Shape, TabWindow
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -510,6 +511,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
       left edge and width in the bar (`set_spans()`, #b58), `None`
       for one not yet placed; empty until the window gives them.
+    * `shapes` (`list[Shape]`): What sits under each tab (#c06),
+      given with the spans.
     """
 
     def __init__(
@@ -540,6 +543,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.names: list[ShortenedName] = []
         self.closers: list[QToolButton | None] = []
         self.spans: list[tuple[int, int] | None] = []
+        self.shapes: list[Shape] = []
         self.tree_place: int = -1
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -743,28 +747,39 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         return self.frames[place].minimumSizeHint().width()
 
-    def set_spans(self, spans: list[tuple[int, int] | None]) -> None:
-        """Place the tabs over their panes (#b58).
+    def set_spans(
+        self, spans: list[tuple[int, int] | None], found: list[Shape]
+    ) -> None:
+        """Place the tabs over their regions (#b58, #c06).
 
         Arguments:
-        * `spans` (`list[tuple[int, int] | None]`): Each tab's pane's
+        * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
           left edge and width in the bar, `None` for a hidden one.
+        * `found` (`list[Shape]`): What sits under each tab
+          (`tabs.shapes()`).
         """
         self.spans = spans
+        self.shapes = found
         self.line_up()
 
     def line_up(self) -> None:
-        """Place the tabs: each exactly over its own region (an open
-        pane, or a closed tab's strip), edges lined up, in the user's
-        order (#b58, #b66).  Until the window gives the regions, the
-        tabs sit left to right at their own widths.
+        """Place the tabs, in the user's order (#b58, #b66): an open
+        tab over its view, a block's over its block, a stripe's tab
+        with the stripe at its left, centre or right (#c03, #c06,
+        #c07); open tabs give way to the closed tabs hanging over
+        them, and the open tree's tab, wider than its squeezed sliver,
+        is centred over it but moves off a closed neighbour's tab
+        (#b89, #c08).  Until the window gives the regions, the tabs
+        sit left to right at their own widths.
         """
         height: int = self.height()
         frame: TabFrame
         place: int
 
         # No spans yet (or stale): left to right.
-        if len(self.spans) != len(self.frames):
+        if len(self.spans) != len(self.frames) or len(self.shapes) != len(
+            self.spans
+        ):
             left: int = 0
             for frame in self.frames:
                 own: int = frame.sizeHint().width()
@@ -772,26 +787,30 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 left += own + TAB_GAP
             return
 
-        # Each over its own region, never narrower than its least
-        # width; the order never changes (#b66, #b70).  The tree's
-        # tab, wider than its squeezed region, is centred over it
-        # (#b89).
-        places: list[list[int]] = []
-        span: tuple[int, int] | None
-        for place, span in enumerate(self.spans):
-            least: int = self.least_width(place)
-            start: int = 0 if span is None else span[0]
-            end: int = start + (least if span is None else span[1])
-            if end - start < least:
-                if place == self.tree_place:
-                    start = self.tree_start(start, end - start, least)
-                end = start + least
-            places.append([start, end])
+        # Each where its shape puts it.
+        count: int = len(self.spans)
+        places: list[list[int]] = [
+            self.wanted_place(place) for place in range(count)
+        ]
+        closed: list[bool] = [shape is not Shape.OPEN for shape in self.shapes]
 
-        # Its neighbours make room.
-        tree: int = self.tree_place
-        if 0 <= tree < len(places):
-            places = self.make_room(places, tree)
+        # An open tab gives way to its closed neighbours' tabs; when
+        # what is left is narrower than it (the tree's sliver), it is
+        # squeezed: centred over what is left, off its closed
+        # neighbours' tabs, inside the bar (#b89, #c06, #c08).
+        squeezed: list[bool] = [
+            not closed[place] and self.fit_open(places, closed, place)
+            for place in range(count)
+        ]
+
+        # Open tabs give way to a squeezed neighbour's tab.
+        for place in range(count):
+            if closed[place] or squeezed[place]:
+                continue
+            if place > 0 and squeezed[place - 1]:
+                places[place][0] = max(places[place][0], places[place - 1][1])
+            if place + 1 < count and squeezed[place + 1]:
+                places[place][1] = min(places[place][1], places[place + 1][0])
         for place, frame in enumerate(self.frames):
             frame.setGeometry(
                 places[place][0],
@@ -800,71 +819,74 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 height,
             )
 
-    def slack(self, place: int) -> int:
-        """Return how much a tab's region is wider than its least
-        width: the room it can give the tree's tab (#b97a).
+    def fit_open(
+        self, places: list[list[int]], closed: list[bool], place: int
+    ) -> bool:
+        """Place an open tab, given way to its closed neighbours' tabs;
+        when what is left is narrower than it, squeezed: centred over
+        what is left, off its closed neighbours' tabs, inside the bar.
 
         Arguments:
-        * `place` (`int`): The tab's place; one past either end has
-          none.
+        * `places` (`list[list[int]]`): Every tab's edges; this one's
+          set here.
+        * `closed` (`list[bool]`): Whether each tab is closed.
+        * `place` (`int`): The open tab's place.
 
         Returns:
-        * (`int`): The room, in pixels.
+        * (`bool`): Whether it is squeezed.
         """
-        if not 0 <= place < len(self.spans):
-            return 0
+        count: int = len(places)
+        span: tuple[int, int] | None = self.spans[place]
+        start: int = places[place][0] if span is None else span[0]
+        end: int = places[place][1] if span is None else span[0] + span[1]
+        if place > 0 and closed[place - 1]:
+            start = max(start, places[place - 1][1])
+        if place + 1 < count and closed[place + 1]:
+            end = min(end, places[place + 1][0])
+        least: int = self.least_width(place)
+        if end - start >= least:
+            places[place] = [start, end]
+            return False
+        edge: int = (start + end - least) // 2
+        if place > 0 and closed[place - 1]:
+            edge = max(edge, places[place - 1][1])
+        if place + 1 < count and closed[place + 1]:
+            edge = min(edge, places[place + 1][0] - least)
+        edge = max(0, min(edge, self.width() - least))
+        places[place] = [edge, edge + least]
+        return True
+
+    def wanted_place(self, place: int) -> list[int]:
+        """Return where a tab goes by its own region and shape alone
+        (#c06, #c07).
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+
+        Returns:
+        * (`list[int]`): Its left and right edges.
+        """
+        least: int = self.least_width(place)
         span: tuple[int, int] | None = self.spans[place]
         if span is None:
-            return 0
-        return max(0, span[1] - self.least_width(place))
-
-    def tree_start(self, start: int, width: int, least: int) -> int:
-        """Return where the tree's tab starts over its squeezed or
-        closed region: centred (#b89), but taking no more room from
-        either neighbour than it has (#b97a).
-
-        Arguments:
-        * `start` (`int`): The region's left edge.
-        * `width` (`int`): The region's width.
-        * `least` (`int`): The tree tab's least width.
-
-        Returns:
-        * (`int`): The tab's left edge.
-        """
-        tree: int = self.tree_place
-        low: int = start - self.slack(tree - 1)
-        high: int = start + width + self.slack(tree + 1) - least
+            return [0, least]
+        start: int = span[0]
+        width: int = span[1]
         centred: int = (2 * start + width - least) // 2
-        return max(low, min(centred, high))
-
-    def make_room(self, wanted: list[list[int]], tree: int) -> list[list[int]]:
-        """Return the tabs' places once the tree's tab's neighbours make
-        room for it: those after it pushed right, those before it
-        pushed left, each kept to its least width (#b89).
-
-        Arguments:
-        * `wanted` (`list[list[int]]`): Each tab's wanted (start, end),
-          the tree's already centred; left as it is.
-        * `tree` (`int`): The tree tab's place.
-
-        Returns:
-        * (`list[list[int]]`): Each tab's (start, end).
-        """
-        places: list[list[int]] = [list(pair) for pair in wanted]
-        index: int
-        for index in range(tree + 1, len(places)):
-            places[index][0] = max(places[index][0], places[index - 1][1])
-            places[index][1] = max(
-                places[index][1],
-                places[index][0] + self.least_width(index),
-            )
-        for index in reversed(range(tree)):
-            places[index][1] = min(places[index][1], places[index + 1][0])
-            places[index][0] = min(
-                places[index][0],
-                places[index][1] - self.least_width(index),
-            )
-        return places
+        shape: Shape = self.shapes[place]
+        match shape:
+            case Shape.OPEN | Shape.BLOCK:
+                if width < least:
+                    return [centred, centred + least]
+                return [start, start + width]
+            case Shape.LEFT:
+                return [start, start + least]
+            case Shape.RIGHT:
+                return [start + width - least, start + width]
+            case Shape.CENTRE:
+                return [centred, centred + least]
+            case _:
+                assert_never(shape)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Place the tabs again for the new width (Qt's override).

@@ -217,8 +217,48 @@ def handle_drag(
     if grip is None or (isinstance(grip, GripHandle) and not grip.movable):
         raise ExposedError(f"handle {handle} can not move")
 
-    # Press at its middle, move with the button held, let go.
-    start: QPoint = grip.rect().center()
+    _mouse_drag(grip, by)
+    return tab_regions()
+
+
+# Function `stripe_drag()`:
+@exposed.changes
+def stripe_drag(
+    node: str, by: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a closed tab's stripe sideways, through Qt's mouse events,
+    as a person does (`T.g~6` #c15).
+
+    Arguments:
+    * `node` (`str`): The closed tab's node.
+    * `by` (`int`): How far to drag it, in pixels; negative is left.
+    * `window_number` (`int`): The window.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's regions, as
+      `tab_regions()`.
+
+    Raises:
+    * `ExposedError`: If the tab has no stripe, or it can not move.
+    """
+    top: window.Window = _window(window_number)
+    strip: window.ClosedStrip | None = top.strips.get(node)
+    if strip is None or not strip.movable:
+        raise ExposedError(f"{node} has no stripe that can move")
+    _mouse_drag(strip, by)
+    return tab_regions()
+
+
+# Function `_mouse_drag()`:
+def _mouse_drag(widget: QWidget, by: int) -> None:
+    """Press a widget's middle, move sideways with the button held,
+    let go, through Qt's mouse events.
+
+    Arguments:
+    * `widget` (`QWidget`): The handle or stripe.
+    * `by` (`int`): How far, in pixels; negative is left.
+    """
+    start: QPoint = widget.rect().center()
     end: QPoint = start + QPoint(by, 0)
     kind: QEvent.Type
     at: QPoint
@@ -233,11 +273,11 @@ def handle_drag(
             else Qt.MouseButton.LeftButton
         )
         QApplication.sendEvent(
-            grip,
+            widget,
             QMouseEvent(
                 kind,
                 QPointF(at),
-                QPointF(grip.mapToGlobal(at)),
+                QPointF(widget.mapToGlobal(at)),
                 Qt.MouseButton.LeftButton
                 if kind != QEvent.Type.MouseMove
                 else Qt.MouseButton.NoButton,
@@ -246,7 +286,6 @@ def handle_drag(
             ),
         )
     QApplication.processEvents()
-    return tab_regions()
 
 
 # Function `window_resize()`:
@@ -311,7 +350,7 @@ def replay(file: str, upto: int = 0) -> list[str]:
     started from the recording's layout (`T.g~6` #b94).
 
     Arguments:
-    * `file` (`str`): The recording (`.reg`).
+    * `file` (`str`): The recording (`.rec`).
     * `upto` (`int`): How many steps to replay, 0 for all.
 
     Returns:

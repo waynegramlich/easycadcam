@@ -2532,22 +2532,34 @@ class GripHandle(QSplitterHandle):
             line.end()
             return
         super().paintEvent(event)
-        painter: QPainter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self.palette().color(self.foregroundRole()))
-        across: bool = self.orientation() == Qt.Orientation.Horizontal
-        step: int = GRIP_DOT + GRIP_GAP
-        length: int = GRIP_DOTS * step - GRIP_GAP
-        middle_x: int = self.width() // 2
-        middle_y: int = self.height() // 2
-        index: int
-        for index in range(GRIP_DOTS):
-            along: int = index * step - length // 2
-            x: int = middle_x - GRIP_DOT // 2 + (0 if across else along)
-            y: int = middle_y - GRIP_DOT // 2 + (along if across else 0)
-            painter.drawEllipse(x, y, GRIP_DOT, GRIP_DOT)
-        painter.end()
+        draw_grip(self, across=self.orientation() == Qt.Orientation.Horizontal)
+
+
+# Function `draw_grip()`:
+def draw_grip(widget: QWidget, *, across: bool) -> None:
+    """Draw a grip's dots at a widget's middle: a handle's, or a closed
+    tab's stripe's (`T.g~6` #c15).
+
+    Arguments:
+    * `widget` (`QWidget`): The widget, being painted.
+    * `across` (`bool`): True for dots one above another (a slider
+      that moves sideways).
+    """
+    painter: QPainter = QPainter(widget)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(widget.palette().color(widget.foregroundRole()))
+    step: int = GRIP_DOT + GRIP_GAP
+    length: int = GRIP_DOTS * step - GRIP_GAP
+    middle_x: int = widget.width() // 2
+    middle_y: int = widget.height() // 2
+    index: int
+    for index in range(GRIP_DOTS):
+        along: int = index * step - length // 2
+        x: int = middle_x - GRIP_DOT // 2 + (0 if across else along)
+        y: int = middle_y - GRIP_DOT // 2 + (along if across else 0)
+        painter.drawEllipse(x, y, GRIP_DOT, GRIP_DOT)
+    painter.end()
 
 
 # Class `GripSplitter`:

@@ -2,7 +2,15 @@
 
 import unittest
 
-from scraftcam.tabs import LAST_EYE, TREE, Closed, Tabs, TabsError
+from scraftcam.tabs import (
+    LAST_EYE,
+    TREE,
+    Closed,
+    Shape,
+    Tabs,
+    TabsError,
+    shapes,
+)
 
 
 class TabsTest(unittest.TestCase):
@@ -199,6 +207,40 @@ class TabsTest(unittest.TestCase):
         self.assertEqual(self.tabs.state(), [])
         with self.assertRaises(TabsError):
             self.tabs.click(0, "a")
+
+
+class ShapesTest(unittest.TestCase):
+    """What sits under each tab (#c03, #c06, #c07)."""
+
+    def test_shapes(self) -> None:
+        """A stripe gives way only to an open view beside it; with
+        none, a block."""
+        o: Shape = Shape.OPEN
+        cases: list[tuple[list[bool], list[Shape]]] = [
+            # One closed between two open: centred.
+            ([True, False, True], [o, Shape.CENTRE, o]),
+            # Two closed between open views: right, then left.
+            (
+                [True, False, False, True],
+                [o, Shape.RIGHT, Shape.LEFT, o],
+            ),
+            # Three: the middle a block.
+            (
+                [True, False, False, False, True],
+                [o, Shape.RIGHT, Shape.BLOCK, Shape.LEFT, o],
+            ),
+            # At the left end beside another closed tab: a block.
+            ([False, False, True], [Shape.BLOCK, Shape.LEFT, o]),
+            # At either end beside an open view: a stripe.
+            ([False, True, False], [Shape.LEFT, o, Shape.RIGHT]),
+            # Alone open.
+            ([True], [o]),
+        ]
+        eyes: list[bool]
+        wanted: list[Shape]
+        for eyes, wanted in cases:
+            with self.subTest(eyes=eyes):
+                self.assertEqual(shapes(eyes), wanted)
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@ measurements are in the window's own pixels, left to right.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 from ..packages import require
-from ..tabs import TREE, Tab
+from ..tabs import Shape, Tab, shapes
 
 if TYPE_CHECKING:
     from .window import Window
@@ -117,98 +117,126 @@ def measure(top: Window) -> list[dict[str, object]]:
 
 # Function `problems()`:
 def problems(top: Window) -> list[str]:
-    """Say where the window's tabs and regions disagree.
+    """Say where the window's tabs and regions break the rules: tabs
+    and regions in order without overlapping, and each tab where its
+    shape puts it (`placed()`).
 
     Arguments:
     * `top` (`Window`): The window.
 
     Returns:
-    * (`list[str]`): Each disagreement, empty when there is none.
+    * (`list[str]`): Each problem, empty when there is none.
     """
     found: list[str] = []
     measured: list[dict[str, object]] = measure(top)
-    last_tab: int = -(10**9)
-    last_region: int = -(10**9)
-
-    # The tree's place when its region is narrower than its tab.
-    squeezed: int = next(
-        (
-            place
-            for place, item in enumerate(measured)
-            if item["node"] == TREE
-            and isinstance(item["region"], tuple)
-            and isinstance(item["least"], int)
-            and item["region"][1] < item["least"]
-        ),
-        -2,
+    found_shapes: list[Shape] = shapes(
+        [tab.eye for tab in top.tab_holder.tabs]
     )
-    place: int
+    spans: list[tuple[tuple[int, int], tuple[int, int], int] | None] = []
     item: dict[str, object]
-    for place, item in enumerate(measured):
+    for item in measured:
         tab: object = item["tab"]
         region: object = item["region"]
-        if not isinstance(tab, tuple) or not isinstance(region, tuple):
+        least: object = item["least"]
+        if (
+            isinstance(tab, tuple)
+            and isinstance(region, tuple)
+            and isinstance(least, int)
+        ):
+            spans.append((tab, region, least))
+        else:
+            spans.append(None)
             found.append(f"{item['node']}: no tab drawn or no region shown")
+
+    # Hard: a tab reaching past its region, which others give way to.
+    hard: list[bool] = [
+        span is not None
+        and (
+            span[0][0] < span[1][0]
+            or span[0][0] + span[0][1] > span[1][0] + span[1][1]
+        )
+        for span in spans
+    ]
+    last_tab: int = -(10**9)
+    last_region: int = -(10**9)
+    place: int
+    for place, item in enumerate(measured):
+        span: tuple[tuple[int, int], tuple[int, int], int] | None = spans[
+            place
+        ]
+        if span is None:
             continue
-
-        # In order: no tab or region overlaps the one before it.
-        if tab[0] < last_tab:
-            found.append(f"{item['node']}: tab at {tab[0]} overlaps")
-        if region[0] < last_region:
-            found.append(f"{item['node']}: region at {region[0]} overlaps")
-        last_tab = tab[0] + tab[1]
-        last_region = region[0] + region[1]
-
-        # Over its region, as its width allows.
-        trouble: str = misplaced(
-            tab,
-            region,
-            item["least"] if isinstance(item["least"], int) else 0,
-            beside_squeezed=abs(place - squeezed) == 1,
+        if span[0][0] < last_tab:
+            found.append(f"{item['node']}: tab at {span[0][0]} overlaps")
+        if span[1][0] < last_region:
+            found.append(f"{item['node']}: region at {span[1][0]} overlaps")
+        last_tab = span[0][0] + span[0][1]
+        last_region = span[1][0] + span[1][1]
+        trouble: str = placed(
+            span,
+            found_shapes[place],
+            given_left=place > 0 and hard[place - 1],
+            given_right=place + 1 < len(hard) and hard[place + 1],
         )
         if trouble:
             found.append(f"{item['node']}: {trouble}")
     return found
 
 
-# Function `misplaced()`:
-def misplaced(
-    tab: tuple[int, int],
-    region: tuple[int, int],
-    least: int,
+# Function `placed()`:
+def placed(
+    span: tuple[tuple[int, int], tuple[int, int], int],
+    shape: Shape,
     *,
-    beside_squeezed: bool,
+    given_left: bool,
+    given_right: bool,
 ) -> str:
-    """Say how a tab is not where its region puts it.
+    """Say how a tab is not where its shape puts it (#c06, #c07): a
+    stripe at its tab's left, centre or right; a block exactly under
+    it; an open view under its tab, edges lined up but where a
+    neighbour's tab hangs over it; the squeezed tree's sliver at
+    least partly under its tab (#b89, #c08).
 
     Arguments:
-    * `tab` (`tuple[int, int]`): The tab's left edge and width.
-    * `region` (`tuple[int, int]`): Its region's left edge and width.
-    * `least` (`int`): The tab's least width.
-    * `beside_squeezed` (`bool`): Whether the tab is beside the
-      tree, squeezed or closed narrower than its own tab.
+    * `span` (`tuple[...]`): The tab's (left, width), its region's
+      (left, width), and the tab's least width.
+    * `shape` (`Shape`): What should sit under it.
+    * `given_left` (`bool`): Whether the tab on its left hangs over
+      its region.
+    * `given_right` (`bool`): Likewise on its right.
 
     Returns:
     * (`str`): What is wrong, or "".
     """
+    tab: tuple[int, int] = span[0]
+    region: tuple[int, int] = span[1]
+    least: int = span[2]
     tab_end: int = tab[0] + tab[1]
     region_end: int = region[0] + region[1]
-
-    # Wide enough: the tab exactly over its region, or, beside a
-    # squeezed tree, within it, moved aside (#b89).
-    if region[1] >= least:
-        within: bool = region[0] <= tab[0] and tab_end <= region_end
-        if tab == region or (within and beside_squeezed):
-            return ""
-        return (
-            f"tab at {tab[0]} width {tab[1]}, "
-            f"region at {region[0]} width {region[1]}"
-        )
-
-    # Squeezed: the region lies within the tab (#b89).
-    if tab[0] <= region[0] and region_end <= tab_end:
-        return ""
-    return (
-        f"squeezed region at {region[0]} width {region[1]} is outside "
-        f"its tab at {tab[0]} width {tab[1]}"
+    said: str = (
+        f"{shape} tab at {tab[0]} width {tab[1]}, "
+        f"region at {region[0]} width {region[1]}"
     )
+    good: bool
+    match shape:
+        case Shape.LEFT:
+            good = region[0] == tab[0] and region_end <= tab_end
+        case Shape.RIGHT:
+            good = region_end == tab_end and tab[0] <= region[0]
+        case Shape.CENTRE:
+            good = abs((region[0] + region_end) - (tab[0] + tab_end)) <= 1
+        case Shape.BLOCK:
+            good = tab == region
+        case Shape.OPEN if tab[0] < region[0] or tab_end > region_end:
+            good = tab[0] < region_end and region[0] < tab_end
+        case Shape.OPEN:
+            good = (
+                tab[1] >= least
+                and (tab[0] == region[0] or given_left)
+                and (tab_end == region_end or given_right)
+                and region[0] <= tab[0]
+                and tab_end <= region_end
+            )
+        case _:
+            assert_never(shape)
+    return "" if good else said
