@@ -446,12 +446,34 @@ def chapters(book: Path) -> list[Path]:
     found: list[Path] = []
     entry: Path
     for entry in sorted(book.iterdir()):
+        if editors_own(entry):
+            continue
         if entry.is_dir():
             inner: Path = entry / CONTENTS
             found.extend([inner] if inner.exists() else chapters(entry))
         elif entry.suffix == ".md" and entry.name != CONTENTS:
             found.append(entry)
     return found
+
+
+def editors_own(path: Path) -> bool:
+    """Tell whether a file is an editor's own, not a page: hidden
+    (Emacs's `.#NAME` lock), or a backup (`NAME~`, `#NAME#`) (#a70).
+
+    Arguments:
+    * `path` (`Path`):
+      The file.
+
+    Returns:
+    * (`bool`): True to leave it out.
+    """
+    name: str = path.name
+    own: bool = (
+        name.startswith(".")
+        or name.endswith("~")
+        or (name.startswith("#") and name.endswith("#"))
+    )
+    return own
 
 
 def documents(paths: Sequence[Path]) -> list[Path]:
@@ -468,7 +490,13 @@ def documents(paths: Sequence[Path]) -> list[Path]:
     found: list[Path] = []
     path: Path
     for path in paths:
-        found.extend(sorted(path.rglob("*.md")) if path.is_dir() else [path])
+        found.extend(
+            sorted(
+                each for each in path.rglob("*.md") if not editors_own(each)
+            )
+            if path.is_dir()
+            else [path]
+        )
     return found
 
 

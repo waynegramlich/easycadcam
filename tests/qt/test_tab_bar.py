@@ -12,7 +12,6 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDropEvent,
     QMouseEvent,
-    QScreen,
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -24,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam import books
+from scraftcam import books, history
 from scraftcam.gui import tab_bar as tab_bar_module
 from scraftcam.gui import window
 from scraftcam.gui.app import App
@@ -37,7 +36,7 @@ from scraftcam.gui.tab_bar import (
     watching,
 )
 from scraftcam.gui.tree import ROOT_PATH, Node
-from scraftcam.gui.views import NODE_MIME, Panel
+from scraftcam.gui.views import DROP_TAKEN, NODE_MIME, Panel
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.test_gui_machines import control
@@ -53,18 +52,29 @@ class FakeDrag:  # pylint: disable=too-few-public-methods
     Attributes:
     * `inside` (`bool`): Whether the pointer ends over our windows.
     * `done` (`Qt.DropAction`): What the drop did.
+    * `drop_on` (`TabBar | None`): A bar the drag is dropped on, at its
+      start, before it ends as told (#b43), or `None`.
     * `data` (`list[QMimeData]`): Each drag's data.
     """
 
-    def __init__(self, *, inside: bool, done: Qt.DropAction) -> None:
+    def __init__(
+        self,
+        *,
+        inside: bool,
+        done: Qt.DropAction,
+        drop_on: TabBar | None = None,
+    ) -> None:
         """Make the stand in.
 
         Arguments:
         * `inside` (`bool`): Whether the pointer ends over our windows.
         * `done` (`Qt.DropAction`): What the drop did.
+        * `drop_on` (`TabBar | None`): A bar to drop on first, or
+          `None`.
         """
         self.inside: bool = inside
         self.done: Qt.DropAction = done
+        self.drop_on: TabBar | None = drop_on
         self.data: list[QMimeData] = []
 
     def __call__(
@@ -80,9 +90,14 @@ class FakeDrag:  # pylint: disable=too-few-public-methods
         Returns:
         * (`Qt.DropAction`): `done`.
         """
+        # As `run_drag()` starts a drag; then the drop, if any; then
+        # the end as told.
+        DROP_TAKEN[0] = False
         data: QMimeData | None = drag.mimeData()
         assert data is not None
         self.data.append(data)
+        if self.drop_on is not None:
+            drop(self.drop_on, data, 0.0)
         DRAG_INSIDE[0] = self.inside
         return self.done
 
@@ -217,6 +232,19 @@ class TabBarTest(TabsCase):
         self.addCleanup(second.close)
         self.assertIs(second.tab_panels["a"], panel)
         self.assertEqual(self.names(), ["(tree)", "b"])
+
+    def test_drop_on_own_bar_reported_untaken(self) -> None:
+        """A tab dropped on its own bar is reordered, and no window is
+        made, though Qt reports the drag as not taken and the pointer
+        as gone (as on Wayland, #b43)."""
+        fake: FakeDrag = FakeDrag(
+            inside=False,
+            done=Qt.DropAction.IgnoreAction,
+            drop_on=self.top.tab_bar,
+        )
+        self.drag_frame(2, fake)
+        self.assertEqual(len(window.WINDOWS), 1)
+        self.assertEqual(self.names(), ["b", "(tree)", "a"])
 
     def test_mouse_drag_springs_back(self) -> None:
         """Refused or cancelled (Escape) over a window, it springs
@@ -416,47 +444,6 @@ class TabWindowTest(TabsCase):
             self.assertNotIn(str(docs / "one.md"), nodes)
             self.assertNotIn(str(docs / "two.md"), nodes)
 
-    def test_outline_editor_waits(self) -> None:
-        """A tool's outline editor is built only when its [Outline] tab
-        is opened, in that tab's place, or when it is asked for (#b22).
-        """
-        window.WINDOWS.clear()
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
-        top: window.Window = window.Window(model)
-        drill: str = next(
-            path
-            for path in top.tree.nodes
-            if "/tools/drills/" in path and path.endswith("_drill.toml")
-        )
-        top.click_node(drill)
-        panel: Panel = top.tab_panels[drill]
-        waiting: QWidget | None = panel.outline_waiting
-        assert waiting is not None
-        place: int = panel.tabs.indexOf(waiting)
-        self.assertEqual(panel.tabs.tabText(place), "Outline")
-
-        # Opened: built in its place, and shown.
-        panel.tabs.setCurrentIndex(place)
-        self.assertIsNone(panel.outline_waiting)
-        built: object = panel.tabs.widget(place)
-        self.assertIs(built, panel.outline)
-        self.assertIs(panel.tabs.currentWidget(), built)
-
-        # Another tool: asked for, built at once.
-        mill: str = next(
-            path
-            for path in top.tree.nodes
-            if "/tools/end_mills/" in path
-            and path.endswith(".toml")
-            and "outline" not in path
-            and "kind" not in path
-        )
-        top.click_node(mill)
-        other: Panel = top.tab_panels[mill]
-        self.assertIsNotNone(other.outline_waiting)
-        self.assertIsNotNone(other.outline)
-        self.assertIsNone(other.outline_waiting)
-
     def test_running_machine_moved_keeps_its_window_open(self) -> None:
         """A running machine's tab moved to another window keeps that
         window from closing; the window it left may close, and the
@@ -488,51 +475,6 @@ class TabWindowTest(TabsCase):
         busy.clear()
         second.close()
         self.assertNotIn(second, window.WINDOWS)
-
-    def test_keys_while_typing(self) -> None:
-        """Ctrl+Tab and Ctrl+W work with the cursor in a field, in the
-        outline editor's table, or in a document (#b06, #b32)."""
-        window.WINDOWS.clear()
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
-        top: window.Window = window.Window(model)
-        top.show()
-        top.activateWindow()
-        QTest.qWaitForWindowActive(top, 1000)
-        drill: str = next(
-            path
-            for path in top.tree.nodes
-            if "/tools/drills/" in path and path.endswith("_drill.toml")
-        )
-        top.click_node(drill)
-        panel: Panel = top.tab_panels[drill]
-        field: QLineEdit | None = panel.findChild(QLineEdit)
-        editor: object = panel.outline
-        assert field is not None and editor is not None
-        table: QWidget = editor.values.table  # type: ignore[attr-defined]
-        targets: list[tuple[str, QWidget]] = [
-            ("field", field),
-            ("table", table),
-            ("text", panel.text),
-        ]
-        name: str
-        target: QWidget
-        for name, target in targets:
-            before: int = top.tab_holder.focus
-            target.setFocus()
-            QTest.keyClick(
-                target, Qt.Key.Key_Tab, Qt.KeyboardModifier.ControlModifier
-            )
-            self.assertNotEqual(top.tab_holder.focus, before, name)
-            top.tab_name(
-                [tab.node for tab in top.tab_holder.tabs].index(drill)
-            )
-
-        # Ctrl+W from inside a field closes the tab.
-        field.setFocus()
-        QTest.keyClick(
-            field, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier
-        )
-        self.assertIsNone(model.tabs.find(drill))
 
     def test_undo_redo_keep_tabs_tidy(self) -> None:
         """[Undo] and [Redo] put the tree's selection back and close or
@@ -601,42 +543,26 @@ class TabWindowTest(TabsCase):
             [tab.node for tab in second.tab_holder.tabs], ["(tree)"]
         )
 
-    def test_widen_for_new_tab(self) -> None:
-        """A new tab's panel gets the shown panels' average width, the
-        others keep theirs, and the window asks to widen (#b10, #b21).
-        """
+    def test_new_tab_never_resizes(self) -> None:
+        """A new tab never resizes the window: the panels shown share
+        its width, the new one scrolled into view; past their least
+        widths they scroll sideways (#b50)."""
         self.top.resize(1000, 600)
         qt_app.process_events()
-        self.top.fit_tree()
-        before: list[int] = self.top.splitter.sizes()
-        with mock.patch.object(window.Window, "fit_width") as fit:
-            self.top.click_node("c")
-        fit.assert_called_once()
-        wanted: list[int] = fit.call_args.args[0]
-        tree_at: int = self.top.splitter.indexOf(self.top.tree_pane)
-        kept: list[int] = [
-            size for index, size in enumerate(before) if index != tree_at
-        ]
-        c_at: int = self.top.splitter.indexOf(self.top.tab_panels["c"])
-        self.assertEqual(wanted[c_at], sum(kept) // len(kept))
-        self.assertGreater(sum(wanted), sum(before))
+        width: int = self.top.width()
+        self.top.click_node("c")
+        qt_app.process_events()
+        self.assertEqual(self.top.width(), width)
+        shares: list[int] = [self.width_of(node) for node in ("a", "b", "c")]
+        self.assertLessEqual(max(shares) - min(shares), 2)
 
-        # The window asks for the panels' widths plus the tree's, held
-        # to the screen's width (the offscreen screen is narrow).
-        self.top.wanted = wanted
-        self.top.resize_to_wanted()
-        screen: QScreen | None = self.top.screen()
-        assert screen is not None
-        most: int = screen.availableGeometry().width()
-        self.assertEqual(self.top.width(), most)
-
-        # With no screen to hold it, it widens to what the panels want.
-        self.top.resize(1000, 600)
-        self.top.wanted = wanted
-        with mock.patch.object(window.Window, "screen", return_value=None):
-            self.top.resize_to_wanted()
-        self.assertGreater(self.top.width(), 1000)
-        self.assertGreaterEqual(self.top.width(), sum(wanted))
+        # Too narrow for them all: they scroll, the window keeps its
+        # width.
+        narrow: int = self.top.minimumSizeHint().width()
+        self.top.resize(narrow, 600)
+        qt_app.process_events()
+        self.assertEqual(self.top.width(), narrow)
+        self.assertGreater(self.top.panes.horizontalScrollBar().maximum(), 0)
 
     def test_close_window_drops_its_tabs(self) -> None:
         """Closing a window closes its tabs and panels; its items can
@@ -645,11 +571,37 @@ class TabWindowTest(TabsCase):
         panel: object = second.tab_panels["b"]
         second.close()
         qt_app.process_events()
+        self.assertFalse(second.machine_timer.isActive())
         self.assertEqual(len(self.model.tabs.windows), 1)
         self.assertIsNone(self.model.tabs.find("b"))
         self.assertNotIn(second, window.WINDOWS)
         self.top.click_node("b")
         self.assertIsNot(self.top.tab_panels["b"], panel)
+
+    def test_tree_only_window_redraws(self) -> None:
+        """A window holding only its tree tab redraws on every message
+        without failing, so a drag over the tree is not broken (#b53).
+        """
+        second: window.Window = self.top.tab_to_desktop(0)
+        self.addCleanup(second.close)
+        self.assertEqual(second.panels, [])
+        self.model.say("Can not drop here: it is already in this shop.")
+        second.show_new_buttons()
+        self.assertIs(second.here(), second)
+
+    def test_tree_drag_tidy(self) -> None:
+        """A tree drag's refusal is worked out once per place, and its
+        message goes when the drag ends (#b52, #b53)."""
+        item: QTreeWidgetItem | None = self.top.tree.item_at_path(ROOT_PATH)
+        assert item is not None
+        self.top.tree.setCurrentItem(item)
+        self.model.say("Can not drop here: it is already here.", problem=True)
+        self.top.tree.drop_said = "it is already here."
+        fake: FakeDrag = FakeDrag(inside=True, done=Qt.DropAction.IgnoreAction)
+        with mock.patch.object(tab_bar_module, "run_drag", fake):
+            self.top.tree.startDrag(Qt.DropAction.CopyAction)
+        self.assertEqual(self.model.latest().text, "")
+        self.assertEqual(self.top.tree.drop_said, "")
 
     def test_tree_tab_to_desktop(self) -> None:
         """The tree tab dropped on the desktop: a new window with its
@@ -739,6 +691,275 @@ class TabWindowTest(TabsCase):
             self.assertEqual(restyled.call_count, 0)
             panel.set_current(False)
             self.assertEqual(restyled.call_count, 1)
+
+
+class PanelTest(TabsCase):
+    """Panels shown in tabs: fields, roles, keys, the outline editor,
+    the message (#b42, #b44-#b46, #b22)."""
+
+    def test_arrows_between_fields(self) -> None:
+        """Up and Down move between one-line fields, the cursor at the
+        same place (#b44)."""
+        window.WINDOWS.clear()
+        top: window.Window = window.Window(
+            App(EXAMPLE_SHOP / "shop.toml", None)
+        )
+        top.show()
+        top.activateWindow()
+        QTest.qWaitForWindowActive(top, 1000)
+        drill: str = next(
+            path for path in top.tree.nodes if path.endswith("_drill.toml")
+        )
+        top.click_node(drill)
+        panel: Panel = top.tab_panels[drill]
+        lines: list[QLineEdit] = [
+            entry
+            for entry in panel.entries.values()
+            if isinstance(entry, QLineEdit)
+        ]
+        first: QLineEdit = lines[0]
+        first.setFocus()
+        first.setCursorPosition(2)
+        QTest.keyClick(first, Qt.Key.Key_Down)
+        self.assertTrue(lines[1].hasFocus())
+        self.assertEqual(
+            lines[1].cursorPosition(), min(2, len(lines[1].text()))
+        )
+        QTest.keyClick(lines[1], Qt.Key.Key_Up)
+        self.assertTrue(first.hasFocus())
+        QTest.keyClick(first, Qt.Key.Key_Up)
+        self.assertTrue(first.hasFocus())
+
+    def test_tool_or_template(self) -> None:
+        """A tool's panel says "Tool" and what it is made from; its
+        kind's outline says "Template", its tab name too (#b45)."""
+        window.WINDOWS.clear()
+        top: window.Window = window.Window(
+            App(EXAMPLE_SHOP / "shop.toml", None)
+        )
+        drill: str = next(
+            path for path in top.tree.nodes if path.endswith("_drill.toml")
+        )
+        outline: str = next(
+            path
+            for path in top.tree.nodes
+            if path.endswith("drills/drill.outline.toml")
+        )
+        top.click_node(drill)
+        tool_line: str = top.tab_panels[drill].role_line.text()
+        self.assertIn("Tool", tool_line)
+        self.assertIn("made from the Drill outline", tool_line)
+        top.click_node(outline)
+        template_line: str = top.tab_panels[outline].role_line.text()
+        self.assertIn("Template", template_line)
+        self.assertIn("every drill is made from it", template_line)
+        place: int = [tab.node for tab in top.tab_holder.tabs].index(outline)
+        self.assertTrue(top.tab_bar.names[place].text().endswith("(template)"))
+        self.assertFalse(
+            top.tab_panels[str(ROOT_PATH)].role_line.isVisibleTo(
+                top.tab_panels[str(ROOT_PATH)]
+            )
+        )
+
+    def test_keys_while_typing(self) -> None:
+        """Ctrl+Tab and Ctrl+W work with the cursor in a field, in the
+        outline editor's table, or in a document (#b06, #b32)."""
+        window.WINDOWS.clear()
+        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        top: window.Window = window.Window(model)
+        top.show()
+        top.activateWindow()
+        QTest.qWaitForWindowActive(top, 1000)
+        drill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/drills/" in path and path.endswith("_drill.toml")
+        )
+        top.click_node(drill)
+        panel: Panel = top.tab_panels[drill]
+        field: QLineEdit | None = panel.findChild(QLineEdit)
+        editor: object = panel.outline
+        assert field is not None and editor is not None
+        table: QWidget = editor.values.table  # type: ignore[attr-defined]
+        targets: list[tuple[str, QWidget]] = [
+            ("field", field),
+            ("table", table),
+            ("text", panel.text),
+        ]
+        name: str
+        target: QWidget
+        for name, target in targets:
+            before: int = top.tab_holder.focus
+            target.setFocus()
+            QTest.keyClick(
+                target, Qt.Key.Key_Tab, Qt.KeyboardModifier.ControlModifier
+            )
+            self.assertNotEqual(top.tab_holder.focus, before, name)
+            top.tab_name(
+                [tab.node for tab in top.tab_holder.tabs].index(drill)
+            )
+
+        # Ctrl+W from inside a field closes the tab.
+        field.setFocus()
+        QTest.keyClick(
+            field, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier
+        )
+        self.assertIsNone(model.tabs.find(drill))
+
+    def test_outline_editor_waits(self) -> None:
+        """A tool's outline editor is built only when its [Outline] tab
+        is opened, in that tab's place, or when it is asked for (#b22).
+        """
+        window.WINDOWS.clear()
+        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        top: window.Window = window.Window(model)
+        drill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/drills/" in path and path.endswith("_drill.toml")
+        )
+        top.click_node(drill)
+        panel: Panel = top.tab_panels[drill]
+        waiting: QWidget | None = panel.outline_waiting
+        assert waiting is not None
+        place: int = panel.tabs.indexOf(waiting)
+        self.assertEqual(panel.tabs.tabText(place), "Outline")
+
+        # Opened: built in its place, and shown.
+        panel.tabs.setCurrentIndex(place)
+        self.assertIsNone(panel.outline_waiting)
+        built: object = panel.tabs.widget(place)
+        self.assertIs(built, panel.outline)
+        self.assertIs(panel.tabs.currentWidget(), built)
+
+        # Another tool: asked for, built at once.
+        mill: str = next(
+            path
+            for path in top.tree.nodes
+            if "/tools/end_mills/" in path
+            and path.endswith(".toml")
+            and "outline" not in path
+            and "kind" not in path
+        )
+        top.click_node(mill)
+        other: Panel = top.tab_panels[mill]
+        self.assertIsNotNone(other.outline_waiting)
+        self.assertIsNotNone(other.outline)
+        self.assertIsNone(other.outline_waiting)
+
+    def test_long_message_shortened(self) -> None:
+        """A long message is shortened in the middle, its start and end
+        shown, the whole in its tooltip (#b42)."""
+        self.top.resize(600, 400)
+        qt_app.process_events()
+        long: str = "The start. " + "x" * 300 + " The end."
+        self.model.say(long)
+        qt_app.process_events()
+        shown: str = self.top.message_label.text()
+        self.assertEqual(self.top.message_label.toolTip(), long)
+        self.assertIn("…", shown)
+        self.assertTrue(shown.startswith("The start"))
+        self.assertTrue(shown.endswith("The end."))
+
+
+class UndoTabsTest(TabsCase):
+    """[Undo] and [Redo] of tab and window changes (#b54)."""
+
+    def nodes(self, top: window.Window | None = None) -> list[str]:
+        """Return a window's tabs, eyes shown as " (hidden)".
+
+        Arguments:
+        * `top` (`window.Window | None`): The window; the first if
+          `None`.
+
+        Returns:
+        * (`list[str]`): Its tabs.
+        """
+        shown: window.Window = self.top if top is None else top
+        return [
+            tab.node if tab.eye else f"{tab.node} (hidden)"
+            for tab in shown.tab_holder.tabs
+        ]
+
+    def test_move_undone(self) -> None:
+        """A tab moved, undone and redone; the Undo line says what."""
+        self.top.move_tab(2, self.top, 0)
+        self.assertEqual(self.nodes(), ["b", "(tree)", "a"])
+        self.assertEqual(
+            self.model.history.undo_text(), "Undo: moved the b tab"
+        )
+        self.model.history.undo()
+        self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+        self.model.history.redo()
+        self.assertEqual(self.nodes(), ["b", "(tree)", "a"])
+
+    def test_runs_merge_edits_apart(self) -> None:
+        """Eye clicks on one tab are one entry; a file change between
+        them is its own (#b54b)."""
+        depth: int = len(self.model.history.done)
+        self.top.tab_eye(1)
+        self.top.tab_eye(1)
+        self.top.tab_eye(1)
+        self.assertEqual(len(self.model.history.done), depth + 1)
+        with tempfile.TemporaryDirectory() as temporary:
+            notes: Path = Path(temporary) / "notes.txt"
+            with self.model.history.action("wrote notes") as action:
+                action.touch(notes)
+                notes.write_text("x")
+            self.top.tab_eye(1)
+            self.assertEqual(len(self.model.history.done), depth + 3)
+            self.model.history.undo()
+            self.assertEqual(self.nodes(), ["(tree)", "a (hidden)", "b"])
+            self.model.history.undo()
+            self.assertFalse(notes.exists())
+            self.model.history.undo()
+            self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+
+    def test_desktop_undone(self) -> None:
+        """A tab dropped on the desktop: undone, its window goes and
+        the same panel comes back; redone, a window again."""
+        panel: Panel = self.top.tab_panels["b"]
+        self.top.tab_to_desktop(2)
+        self.assertEqual(len(window.WINDOWS), 2)
+        self.model.history.undo()
+        self.assertEqual(len(window.WINDOWS), 1)
+        self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+        self.assertIs(self.top.tab_panels["b"], panel)
+        self.model.history.redo()
+        self.assertEqual(len(window.WINDOWS), 2)
+        self.assertIs(window.WINDOWS[1].tab_panels["b"], panel)
+
+    def test_closed_window_undone(self) -> None:
+        """A window closed by its X comes back with its tabs."""
+        second: window.Window = self.top.tab_to_desktop(2)
+        second.close()
+        self.assertEqual(len(window.WINDOWS), 1)
+        self.assertEqual(
+            self.model.history.undo_text(), "Undo: closed a window"
+        )
+        self.model.history.undo()
+        self.assertEqual(len(window.WINDOWS), 2)
+        self.assertIn("b", self.nodes(window.WINDOWS[1]))
+
+    def test_browsing_not_recorded(self) -> None:
+        """A tree click that opens or focuses a tab is browsing: not
+        in the History (#b54a2)."""
+        depth: int = len(self.model.history.done)
+        self.top.click_node("c")
+        self.top.click_node("a")
+        self.top.tab_name(2)
+        self.assertEqual(len(self.model.history.done), depth)
+
+    def test_not_kept_across_restarts(self) -> None:
+        """Tab entries are not saved with the History (#b54c)."""
+        self.top.move_tab(2, self.top, 0)
+        with tempfile.TemporaryDirectory() as temporary:
+            history.save_history(self.model.history, Path(temporary))
+            kept: history.History = history.History()
+            history.load_history(kept, Path(temporary))
+        self.assertFalse(
+            any(entry.layout_before is not None for entry in kept.done)
+        )
 
 
 if __name__ == "__main__":

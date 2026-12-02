@@ -29,6 +29,11 @@ TREE: str = "(tree)"
 LAST_EYE: str = "A window always shows at least one tab."
 
 
+# Every window's tabs, for [Undo] (#b54): per window, its tabs as
+# (node, eye), then the focused one's place.
+Snapshot = tuple[tuple[tuple[tuple[str, bool], ...], int], ...]
+
+
 # Class `TabsError`:
 class TabsError(Exception):
     """A change the rules refuse; its message says why."""
@@ -582,6 +587,17 @@ class Tabs:
         found: tuple[int, int] | None = self.find(old)
         if found is not None:
             self.windows[found[0]].tabs[found[1]].node = new
+
+    def snapshot(self) -> Snapshot:
+        """Return every window's tabs as they are, for [Undo] (#b54).
+
+        Returns:
+        * (`Snapshot`): Per window, its tabs (node, eye) and focus.
+        """
+        return tuple(
+            (tuple((tab.node, tab.eye) for tab in holder.tabs), holder.focus)
+            for holder in self.windows
+        )
 
     def state(self) -> list[dict[str, object]]:
         """Describe every window's tabs, for MCP and tests.

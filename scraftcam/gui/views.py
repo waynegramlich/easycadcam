@@ -124,6 +124,7 @@ from PySide6.QtGui import (  # noqa: E402
     QDragMoveEvent,
     QDropEvent,
     QFont,
+    QKeyEvent,
     QPainter,
     QPaintEvent,
     QPen,
@@ -163,6 +164,12 @@ ITEM_MIME: str = "application/x-scraftcam-item"
 
 # Every dragged node's path, one a line, for a tab bar (`T.g~6` #a98).
 NODE_MIME: str = "application/x-scraftcam-node"
+
+# Whether one of our windows took the drag under way: a drop on our
+# own tab bar, tree or window, accepted or refused.  Only a drag no
+# window took, let go outside them, makes a new window (#b43: on
+# Wayland a drop on our own bar can still be reported as not taken).
+DROP_TAKEN: list[bool] = [False]
 
 
 # Class `ShopAction`:
@@ -291,6 +298,45 @@ def item_text(node: Node) -> str:
         case _:
             assert_never(node.kind)
     return text
+
+
+# A role line's badge: its word, bold and boxed (#b45).
+ROLE_BADGE: str = (
+    '<span style="font-weight: bold; border: 1px solid; '
+    'padding: 0px 4px;">&nbsp;{}&nbsp;</span>'
+)
+
+
+# Function `role_kind()`:
+def role_kind(outline: Path) -> str:
+    """Return the kind an outline file draws, in words.
+
+    Arguments:
+    * `outline` (`Path`): `KIND.outline.toml`.
+
+    Returns:
+    * (`str`): E.g. "end mill".
+    """
+    return outline.name.removesuffix(OUTLINE_SUFFIX).replace("_", " ")
+
+
+# Function `field_label()`:
+def field_label(row: "Row") -> QLabel:
+    """Return a field's label: its key, then its letter, the outline's
+    (`OAL`) where it has one, else the old sketches' (#b46).
+
+    Arguments:
+    * `row` (`Row`): The field.
+
+    Returns:
+    * (`QLabel`): The label, its meaning in its tooltip.
+    """
+    letter: str = row.schema.short or row.schema.letter
+    label: QLabel = QLabel(
+        f"{row.schema.key} ({letter})" if letter else row.schema.key
+    )
+    label.setToolTip(row.schema.meaning)
+    return label
 
 
 # A field's ▶ is named this, then its key, for MCP (`field_help`).
@@ -691,6 +737,9 @@ class Panel(QFrame):
     * `text` (`QPlainTextEdit`): What the item holds, read only (for
       a shop file, what its fields do not show).
     * `node` (`Node | None`): The item shown, if any.
+    * `role_line` (`QLabel`): Under the path, for a tool or a kind's
+      outline: a "Tool" or "Template" badge in words and what it is
+      made from or makes (#b45).
     * `path_line` (`PathLabel`): Where it is on disk, under the title
       (#a57).
     * `history` (`History`): Where its changes are recorded, for
@@ -816,6 +865,8 @@ class Panel(QFrame):
     * `open_path` (`Callable[[str], None]`): Shows the tree item at
       a path (the window's), as a tool's link to its outline (#757).
     * `outline_path` (`Path | None`): Its outline file.
+    * `outlined` (`bool`): True when the item is a tool with an
+      outline: its lettered fields show read only (#b46).
     * `outline_waiting` (`QWidget | None`): The stand in for a tool's
       [Outline] tab until it is first opened or its editor is asked
       for (`outline`); building an editor is slow (`T.g~6` #b22).
@@ -895,6 +946,10 @@ class Panel(QFrame):
         self.path_line: PathLabel = PathLabel()
         self.path_line.hide()
         layout.addWidget(self.path_line)
+        self.role_line: QLabel = QLabel()
+        self.role_line.setTextFormat(Qt.TextFormat.RichText)
+        self.role_line.hide()
+        layout.addWidget(self.role_line)
         self.edit_button: QPushButton = QPushButton(EDIT)
         self.pages_button: QPushButton = QPushButton(OPEN_PAGES)
         self.remove_button: QPushButton = QPushButton("Remove from Tree")
@@ -954,6 +1009,7 @@ class Panel(QFrame):
         self.own: QWidget | None = None
         self._outline: OutlineEditor | None = None
         self.outline_waiting: QWidget | None = None
+        self.outlined: bool = False
         self.outline_path: Path | None = None
         self.outline_item: Path | None = None
         self.pages: QWidget | None = None
@@ -975,6 +1031,18 @@ class Panel(QFrame):
         """
         if event.type() == QEvent.Type.MouseButtonPress:
             self.clicked.emit()
+        elif (
+            event.type() == QEvent.Type.KeyPress
+            and isinstance(watched, QLineEdit)
+            and isinstance(event, QKeyEvent)
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+            and event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down)
+        ):
+            # Up and Down move between the one-line fields, the cursor
+            # at the same place (#b44).
+            return self.step_field(
+                watched, -1 if event.key() == Qt.Key.Key_Up else 1
+            )
         elif event.type() == QEvent.Type.FocusOut:
             key: str
             entry: Entry
@@ -982,6 +1050,47 @@ class Panel(QFrame):
                 if entry is watched:
                     self.write(key)
         return super().eventFilter(watched, event)
+
+    def field_meaning(self, row: "Row") -> str:
+        """Return a field's tooltip: its meaning, and for a tool's
+        lettered size where it is changed (#b46).
+
+        Arguments:
+        * `row` (`Row`): The field.
+
+        Returns:
+        * (`str`): The tooltip.
+        """
+        if self.outlined and row.schema.short:
+            return f"{row.schema.meaning}  Changed in the [Outline] tab."
+        return row.schema.meaning
+
+    def step_field(self, entry: QLineEdit, step: int) -> bool:
+        """Move to the one-line field above (-1) or below (1), the
+        cursor at the same place; none there: stay (#b44).
+
+        Arguments:
+        * `entry` (`QLineEdit`): The field with the cursor.
+        * `step` (`int`): -1 or 1.
+
+        Returns:
+        * (`bool`): True: the key is used up.
+        """
+        lines: list[QLineEdit] = [
+            each
+            for each in self.entries.values()
+            if isinstance(each, QLineEdit) and each.isVisibleTo(self)
+        ]
+        if entry not in lines:
+            return False
+        place: int = lines.index(entry) + step
+        if 0 <= place < len(lines):
+            target: QLineEdit = lines[place]
+            target.setFocus(Qt.FocusReason.OtherFocusReason)
+            target.setCursorPosition(
+                min(entry.cursorPosition(), len(target.text()))
+            )
+        return True
 
     def mousePressEvent(self, event: object) -> None:
         """Make this the current panel when it is clicked.
@@ -1170,6 +1279,30 @@ class Panel(QFrame):
                 else str(where)
             )
             self.path_line.set_path(shown, str(where))
+
+    def show_role_line(self) -> None:
+        """Say whether the item is a tool or a template, and its kind's
+        outline (#b45): "[Tool] A drill, made from the Drill outline.",
+        or "[Template] The Drill outline: every drill is made from
+        it."; nothing for anything else."""
+        # A kind's outline, or a tool made from one.
+        text: str = ""
+        if self.node is not None and self.node.kind == OUTLINE:
+            kind: str = role_kind(self.node.path)
+            text = (
+                f"{ROLE_BADGE.format('Template')} The {kind.capitalize()} "
+                f"outline: every {kind} is made from it."
+            )
+        elif self.node is not None and self.outlined:
+            outline: Path | None = outline_of(self.node.path, self.item)
+            if outline is not None:
+                kind = role_kind(outline)
+                text = (
+                    f"{ROLE_BADGE.format('Tool')} A {kind}, made from the "
+                    f"{kind.capitalize()} outline."
+                )
+        self.role_line.setText(text)
+        self.role_line.setVisible(bool(text))
 
     def show_origin(self) -> None:
         """Say how the item stands against where it was copied from,
@@ -1385,6 +1518,7 @@ class Panel(QFrame):
         )
         self.pages_button.setVisible(self.item.get("kind") == "catalog")
         self.show_path_line()
+        self.show_role_line()
         self.show_origin()
         self.show_comparison()
         self.show_hide_button()
@@ -1949,13 +2083,15 @@ class Panel(QFrame):
         )
         self.item = {}
         self.rows = []
+        self.outlined = False
         if node.kind in (SHOP, FILE) and node.path.suffix == ".toml":
             self.item = read_item(node.path)[0]
             self.rows = rows(self.item, units)
 
-            # A tool's letters are in its [Outline] tab's table (#735).
-            if outline_of(node.path, self.item) is not None:
-                self.rows = [row for row in self.rows if not row.schema.short]
+            # A tool's lettered sizes are changed in its [Outline] tab's
+            # table (#735); here they show, with their letters, read
+            # only (#b46).
+            self.outlined = outline_of(node.path, self.item) is not None
         self._show_edit_row()
         self.show_outline_of(node)
         self.show_sketches(sketches(self.item) if self.rows else [])
@@ -2070,9 +2206,7 @@ class Panel(QFrame):
         row: Row
         for number, row in enumerate(self.rows):
             key: str = row.schema.key
-            letter: str = row.schema.letter
-            label: QLabel = QLabel(f"{key} ({letter})" if letter else key)
-            label.setToolTip(row.schema.meaning)
+            label: QLabel = field_label(row)
             entry: Entry
             if key == "notes":
                 entry = QPlainTextEdit(row.text)
@@ -2085,12 +2219,14 @@ class Panel(QFrame):
                 entry = self._choice_entry(row)
             else:
                 entry = QLineEdit(row.text)
+                entry.installEventFilter(self)
                 entry.textEdited.connect(functools.partial(self.typed, key))
                 entry.editingFinished.connect(
                     functools.partial(self.write, key)
                 )
-            read_only(entry, not (row.editable and self.editing))
-            entry.setToolTip(row.schema.meaning)
+            in_outline: bool = self.outlined and bool(row.schema.short)
+            read_only(entry, in_outline or not (row.editable and self.editing))
+            entry.setToolTip(self.field_meaning(row))
             shown: QLabel = QLabel(row.shown)
             shown.setStyleSheet(f"color: {colors().quiet}")
 
@@ -2138,7 +2274,7 @@ class Panel(QFrame):
         """
         entry: Entry = self.entries[row.schema.key]
         entry.setStyleSheet(bad_style() if row.problem else "")
-        entry.setToolTip(row.problem or row.schema.meaning)
+        entry.setToolTip(row.problem or self.field_meaning(row))
         self.shown[row.schema.key].setText(row.shown)
 
     def _choice_entry(self, row: Row) -> QComboBox:
@@ -2417,6 +2553,10 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
     * `say_drop` (`Callable[[str], None]`): Says why a drop is
       refused on the top line (#a45).
     * `drop_said` (`str`): The refusal said last, said once.
+    * `drop_checked` (`dict[tuple[tuple[Path, ...], Path], str]`): The
+      drag's refusals worked out so far, by items and place (#b53).
+    * `drop_data` (`QMimeData | None`): The drag they belong to (its
+      data, kept, so another drag starts afresh).
     """
 
     def __init__(self) -> None:
@@ -2435,6 +2575,8 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.say_drop: Callable[[str], None] = no_machine
         self.drop_said: str = ""
         self.drag_out: Callable[[QMimeData], None] | None = None
+        self.drop_checked: dict[tuple[tuple[Path, ...], Path], str] = {}
+        self.drop_data: QMimeData | None = None
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -2741,6 +2883,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         * `event` (`QDragEnterEvent`): The drag.
         """
         if event.mimeData().hasFormat(ITEM_MIME):
+            self.drop_checked = {}
             event.acceptProposedAction()
         else:
             event.ignore()
@@ -2756,7 +2899,15 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         if found is None:
             event.ignore()
             return
-        problem: str = self.drop_problem(*found)
+        # Worked out once per item and place, not on every move: it
+        # compares files (#b53).
+        if event.mimeData() is not self.drop_data:
+            self.drop_data = event.mimeData()
+            self.drop_checked = {}
+        where: tuple[tuple[Path, ...], Path] = (tuple(found[0]), found[1])
+        if where not in self.drop_checked:
+            self.drop_checked[where] = self.drop_problem(*found)
+        problem: str = self.drop_checked[where]
         QToolTip.showText(
             self.viewport().mapToGlobal(event.position().toPoint()),
             problem or f"Copy into {found[1].name}",
@@ -2782,6 +2933,8 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         """
         found: tuple[list[Path], Path] | None = self.drop_place(event)
         QToolTip.hideText()
+        DROP_TAKEN[0] = True
+        self.drop_checked = {}
         if found is None or self.drop_problem(*found):
             event.ignore()
             return

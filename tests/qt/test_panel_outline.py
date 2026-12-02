@@ -5,7 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QTableWidget, QTableWidgetItem
+from PySide6.QtWidgets import (
+    QLabel,
+    QLineEdit,
+    QTableWidget,
+    QTableWidgetItem,
+)
 
 from scraftcam.exposed import steps
 from scraftcam.gui import outline_exposed, tutorial
@@ -205,7 +210,18 @@ class OutlineTabTest(unittest.TestCase):
             )
         self.assertEqual(rows["D"], ("1/4 in", "1/4 in"))
         self.assertEqual(rows["LOC"][0], "3/4 in")
-        self.assertNotIn("D", [r.schema.short for r in self.panel.rows])
+
+        # In [Fields] too, with its letter, but changed only in the
+        # [Outline] tab's table (#b46).
+        diameter: object = self.panel.entries["diameter"]
+        assert isinstance(diameter, QLineEdit)
+        self.assertTrue(diameter.isReadOnly())
+        self.assertIn("[Outline] tab", diameter.toolTip())
+        labels: list[str] = [
+            label.text() for label in self.panel.fields.findChildren(QLabel)
+        ]
+        self.assertIn("diameter (D)", labels)
+        self.assertIn("overall_length (OAL)", labels)
 
         # [Allow Changes], then a new diameter: in the tool's file
         # only; an angle for a length is refused.

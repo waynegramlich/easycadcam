@@ -156,5 +156,15 @@ class TestCheck(unittest.TestCase):
         self.assertNotIn(short, [note.path for note in notes])
 
 
+class EditorFilesTest(unittest.TestCase):
+    """An editor's lock and backup files are not pages (#a70)."""
+
+    def test_editors_own(self) -> None:
+        """Hidden files, `NAME~` and `#NAME#` are left out."""
+        for name in (".#basics.md", "basics.md~", "#basics.md#"):
+            self.assertTrue(doc_check.editors_own(Path(name)), name)
+        self.assertFalse(doc_check.editors_own(Path("basics.md")))
+
+
 if __name__ == "__main__":
     unittest.main()

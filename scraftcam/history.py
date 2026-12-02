@@ -120,6 +120,9 @@ class Entry:  # pylint: disable=too-many-instance-attributes
     * `after` (`Focus`): The tree's focus after it.
     * `too_big` (`str`): The file too big to keep (over `MOST_KEPT`,
       #a39), "" when all were kept: then it can not be undone.
+    * `layout_before` (`object`): The windows' tabs before a tab or
+      window change, opaque here (`T.g~6` #b54); `None` for none.
+    * `layout_after` (`object`): The same, after it.
 
     Constructor:
     * `Entry(text, source, key, changes, made)`
@@ -135,6 +138,8 @@ class Entry:  # pylint: disable=too-many-instance-attributes
     # Remaining attributes (alphabetized):
     after: Focus = field(init=False, default=Focus())
     before: Focus = field(init=False, default=Focus())
+    layout_after: object = field(init=False, default=None)
+    layout_before: object = field(init=False, default=None)
     too_big: str = field(init=False, default="")
 
     # Function `Entry.label()`:
@@ -349,6 +354,15 @@ class Action:
             self.history.add(entry)
 
 
+# Function `no_layout()`:
+def no_layout(_layout: object) -> None:
+    """Put no layout back: a History with no GUI (#b54).
+
+    Arguments:
+    * `_layout` (`object`): Unused.
+    """
+
+
 # Class `History`:
 class History:
     """The GUI's changes, to undo and redo.
@@ -362,6 +376,8 @@ class History:
     * `sealed` (`bool`): Whether the last entry is closed to merging.
     * `source` (`Source`): Who is making changes now.
     * `undone` (`list[Entry]`): What may be redone, the next last.
+    * `put_layout` (`Callable[[object], None]`): Puts the windows'
+      tabs back as an entry kept them (set by the GUI, #b54).
     """
 
     # Function `History.__init__()`:
@@ -373,6 +389,7 @@ class History:
         self.focus: Callable[[], Focus] = no_focus
         self.source: Source = Source.GUI
         self.undone: list[Entry] = []
+        self.put_layout: Callable[[object], None] = no_layout
 
     # Function `History.listen()`:
     def listen(self, listener: Callable[[], None]) -> None:
@@ -461,12 +478,16 @@ class History:
             ]
             last.text = entry.text
             last.after = entry.after
+            if entry.layout_after is not None:
+                if last.layout_before is None:
+                    last.layout_before = entry.layout_before
+                last.layout_after = entry.layout_after
             last.made.extend(
                 directory
                 for directory in entry.made
                 if directory not in last.made
             )
-            if not last.changes:
+            if not last.changes and last.layout_before == last.layout_after:
                 self.done.pop()
         else:
             self.done.append(entry)
@@ -512,6 +533,8 @@ class History:
         for directory in reversed(entry.made):
             if directory.is_dir() and not any(directory.iterdir()):
                 directory.rmdir()
+        if entry.layout_before is not None:
+            self.put_layout(entry.layout_before)
         self.undone.append(entry)
         self.sealed = True
         self.tell()
@@ -525,6 +548,8 @@ class History:
             directory.mkdir(exist_ok=True)
         for change in entry.changes:
             put(change.path, change.after)
+        if entry.layout_after is not None:
+            self.put_layout(entry.layout_after)
         self.done.append(entry)
         self.sealed = True
         self.tell()
@@ -608,7 +633,8 @@ def save_history(history: History, directory: Path) -> None:
         f"format = {HISTORY_FORMAT}",
     ]
     for side, entries in (("done", history.done), ("undone", history.undone)):
-        for entry in entries:
+        # Tab and window changes are not kept across restarts (#b54c).
+        for entry in [each for each in entries if each.layout_before is None]:
             lines.extend(
                 [
                     "",

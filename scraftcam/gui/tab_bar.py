@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from scraftcam.gui.theme import colors
-from scraftcam.gui.views import NODE_MIME
+from scraftcam.gui.views import DROP_TAKEN, NODE_MIME
 from scraftcam.packages import require
 from scraftcam.tabs import TabWindow
 
@@ -482,10 +482,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         drag: QDrag = QDrag(self)
         drag.setMimeData(data)
         drag.setPixmap(self.frames[place].grab())
-        done: Qt.DropAction = run_drag(
-            drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction
-        )
-        if done == Qt.DropAction.IgnoreAction and not DRAG_INSIDE[0]:
+        run_drag(drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction)
+        if left_outside():
             self.on_desktop(place)
 
     def place_at(self, x: float) -> int:
@@ -529,7 +527,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
-        # Where it lands; a tab from its bar and place.
+        # Taken here, whatever Qt reports to the drag (#b43); where it
+        # lands; a tab from its bar and place.
+        DROP_TAKEN[0] = True
         at: int = self.place_at(event.position().x())
         data: QMimeData = event.mimeData()
         if data.hasFormat(TAB_MIME):
@@ -569,9 +569,23 @@ def run_drag(
       (then `DRAG_INSIDE` is False).
     """
     DRAG_INSIDE[0] = True
+    DROP_TAKEN[0] = False
     with watching():
         done: Qt.DropAction = drag.exec(actions, default)
     return done
+
+
+# Function `left_outside()`:
+def left_outside() -> bool:
+    """Tell whether the drag just ended was let go outside our windows:
+    no window of ours took it, and the pointer had left them (#b43).
+    A drag cancelled (Escape) over a window springs back.
+
+    Returns:
+    * (`bool`): True for a drop on the desktop.
+    """
+    outside: bool = not DROP_TAKEN[0] and not DRAG_INSIDE[0]
+    return outside
 
 
 # Function `_application()`:

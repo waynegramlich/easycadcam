@@ -33,13 +33,13 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Protocol, assert_never
 
-from ..history import Focus
+from ..history import Entry, Focus
 from ..packages import require
 from ..seen import Fresh
 from ..settings import SettingsError, read_settings
 from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
 from ..sources import SourcesError
-from ..tabs import TREE, Tab, TabsError, TabWindow
+from ..tabs import TREE, Snapshot, Tab, TabsError, TabWindow
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -69,11 +69,20 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
-from .tab_bar import DRAG_INSIDE, KEPT_SHOWN, TAB_MIME, TabBar
+from .tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
 from .theme import colors
-from .tree import BOOK, DOCUMENT, ROOT_PATH, SHOPS_PATH, Node, edit_path
-from .undo_bar import UndoBar
+from .tree import (
+    BOOK,
+    DOCUMENT,
+    OUTLINE,
+    ROOT_PATH,
+    SHOPS_PATH,
+    Node,
+    edit_path,
+)
+from .undo_bar import ShortLabel, UndoBar
 from .views import (
+    DROP_TAKEN,
     NODE_MIME,
     Panel,
     ShopAction,
@@ -106,7 +115,6 @@ from PySide6.QtGui import (  # noqa: E402
     QFontMetrics,
     QKeySequence,
     QResizeEvent,
-    QScreen,
     QShortcut,
 )
 from PySide6.QtWidgets import (  # noqa: E402
@@ -115,12 +123,13 @@ from PySide6.QtWidgets import (  # noqa: E402
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLayout,
     QLineEdit,
     QPushButton,
-    QSizePolicy,
+    QScrollArea,
     QSplitter,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -514,6 +523,67 @@ def restore_layout(first: "Window") -> None:
         top.show()
 
 
+# True while [Undo] or [Redo] puts tabs back: nothing is recorded.
+PUTTING: list[bool] = [False]
+
+
+# Function `put_tabs()`:
+def put_tabs(model: App, kept: object) -> None:
+    """Put every window's tabs back as [Undo] or [Redo] kept them
+    (#b54): windows made or closed to match (never one whose machine
+    runs, nor moved or resized: the desktop places a new one), panels
+    moved with their tabs, others shown afresh.
+
+    Arguments:
+    * `model` (`App`): The model every window shows.
+    * `kept` (`object`): A `Snapshot` from `Tabs.snapshot()`.
+    """
+    # As many windows as were kept.
+    if not isinstance(kept, tuple):
+        return
+    snapshot: Snapshot = kept
+    PUTTING[0] = True
+    try:
+        while len(WINDOWS) < len(snapshot):
+            Window(model).show()
+
+        # Panels go to the window their tab is in, before any window
+        # closes (its panels would go with it).
+        top: Window
+        for top, (tabs, _focus) in zip(WINDOWS, snapshot, strict=False):
+            node: str
+            for node, _eye in tabs:
+                holder: Window | None = next(
+                    (other for other in WINDOWS if node in other.tab_panels),
+                    None,
+                )
+                if holder is not None and holder is not top:
+                    holder.hand_over(node, top)
+        for extra in list(reversed(WINDOWS))[: len(WINDOWS) - len(snapshot)]:
+            if not extra.busy():
+                extra.close()
+        set_tabs(snapshot)
+    finally:
+        PUTTING[0] = False
+
+
+# Function `set_tabs()`:
+def set_tabs(snapshot: Snapshot) -> None:
+    """Give each window the tabs kept for it, and let its panels
+    follow.
+
+    Arguments:
+    * `snapshot` (`Snapshot`): Every window's tabs and focus.
+    """
+    top: Window
+    for top, (tabs, focus) in zip(WINDOWS, snapshot, strict=False):
+        top.tab_holder.tabs = [Tab(node, eye) for node, eye in tabs]
+        top.tab_holder.focus = min(focus, len(tabs) - 1)
+        top.tab_holder.keep_shown()
+    for top in WINDOWS:
+        top.show_tabs()
+
+
 # Function `machine_controls()`:
 def machine_controls() -> list[MachineControl]:
     """Return every machine connected, in every window (#134).
@@ -581,7 +651,8 @@ class Window(QWidget):
     * `controls` (`set[str]`): The machines this window controls.
     * `buttons` (`dict[str, QPushButton]`): The top line's buttons,
       by label (for the command port's `press`).
-    * `message_label` (`QLabel`): The latest message.
+    * `message_label` (`ShortLabel`): The latest message, shortened
+      in the middle, in full in its tooltip (#b42).
     * `panels` (`list[Panel]`): The panels, left to right, one per
       tab but the tree's (#G12).
     * `machines` (`list[MachineControl]`): The machines connected to
@@ -604,6 +675,8 @@ class Window(QWidget):
       tabs' bars up to date.
     * `blink` (`bool`): Which half of a blink it is (a waiting
       machine's bar).
+    * `panes` (`QScrollArea`): The tree and panels, scrolling
+      sideways when they can share the width no more (#b50).
     * `tab_bar` (`TabBar`): The window's tabs (`T.g~6` #G12), drawn
       from `tab_holder`.
     * `tab_holder` (`TabWindow`): Its tabs in `model.tabs`.
@@ -639,16 +712,16 @@ class Window(QWidget):
         # The top line, left to right.
         top: QHBoxLayout = QHBoxLayout()
         self.add_button(top, "Stop All", self.stop_all)
-        self.message_label: QLabel = QLabel()
-        self.message_label.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
-        top.addWidget(self.message_label, 1)
+        # The message, shortened in the middle, in full in its tooltip,
+        # with twice the Undo line's room (#b42).
+        self.message_label: ShortLabel = ShortLabel()
+        top.addWidget(self.message_label, 2)
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
 
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
+        self.panes: QScrollArea = self.make_panes()
         self.anchor: str = ""
         self.walking: bool = False
         self.tree: TreeView = TreeView()
@@ -671,6 +744,7 @@ class Window(QWidget):
         # Its tabs, kept in `model.tabs` at its place in `WINDOWS`
         # (#G11, #G12).
         first_window: bool = not model.tabs.windows
+        model.history.put_layout = functools.partial(put_tabs, model)
         self.tab_holder: TabWindow = (
             model.tabs.windows[model.tabs.new_window()]
             if holder is None
@@ -682,7 +756,7 @@ class Window(QWidget):
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.addLayout(top)
         layout.addWidget(self.tab_bar)
-        layout.addWidget(self.splitter, 1)
+        layout.addWidget(self.panes, 1)
 
         # [Stop All] follows the machines, which change on their own.
         self.blink: bool = False
@@ -743,8 +817,7 @@ class Window(QWidget):
         model: App = self.model
         self.setWindowTitle(model.title())
         latest: Message = model.latest()
-        self.message_label.setText(latest.text)
-        self.message_label.setToolTip(latest.text)
+        self.message_label.show_text(latest.text)
         problem: str = colors().problem
         self.message_label.setStyleSheet(
             f"color: {problem}" if latest.problem else ""
@@ -939,48 +1012,13 @@ class Window(QWidget):
         top.show()
 
     def fit_width(self, sizes: list[int]) -> None:
-        """Make the window as wide as the tree and panels want (#177-#180).
-
-        So adding or closing a panel keeps the
-        other panels' widths, and the total width on the screen.  A
-        maximized or full screen window keeps its size, and the panels
-        share it; the window never grows past the screen, nor shrinks
-        below what it needs.
+        """Give the splitter these sizes; the window itself is never
+        resized or moved: that is the user's (#b50).
 
         Arguments:
-        * `sizes` (`list[int]`): The splitter's sizes wanted: the
-          tree's (0 when hidden), then each panel's.
+        * `sizes` (`list[int]`): The splitter's sizes wanted.
         """
-        # The splitter's sizes now, shared in today's width; again once
-        # the window has its new width (`resizeEvent()`).  The width is
-        # found once Qt has laid out the panels again (its minimum).
         self.splitter.setSizes(sizes)
-        if self.isMaximized() or self.isFullScreen():
-            return
-        self.wanted = sizes
-        QTimer.singleShot(0, self.resize_to_wanted)
-
-    def resize_to_wanted(self) -> None:
-        """Resize the window for the sizes `fit_width()` wanted."""
-        sizes: list[int] = self.wanted
-        if not sizes:
-            return
-        shown: int = sum(1 for size in sizes if size > 0)
-        handles: int = self.splitter.handleWidth() * max(0, shown - 1)
-        frame: int = self.width() - self.splitter.width()
-        width: int = sum(sizes) + handles + frame
-        screen: QScreen | None = self.screen()
-        if screen is not None:
-            width = min(width, screen.availableGeometry().width())
-        width = max(width, self.minimumSizeHint().width())
-        self.resize(width, self.height())
-
-        # The compositor may refuse; forget the sizes wanted soon.
-        QTimer.singleShot(FIT_MS, self.forget_wanted)
-
-    def forget_wanted(self) -> None:
-        """Forget the sizes `fit_width()` wanted, once they are set."""
-        self.wanted = []
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Give the panels the widths `fit_width()` wanted (#177-#180).
@@ -1051,6 +1089,21 @@ class Window(QWidget):
         shown: Node | None = self.tree.nodes.get(node)
         return shown is None or machine_item(shown).keep_shown
 
+    def make_panes(self) -> QScrollArea:
+        """Return the area holding the tree and panels, which scroll
+        sideways once they can share the window's width no more: the
+        window is never widened (#b50).
+
+        Returns:
+        * (`QScrollArea`): The area, the splitter in it.
+        """
+        panes: QScrollArea = QScrollArea()
+        panes.setWidget(self.splitter)
+        panes.setWidgetResizable(True)
+        panes.setFrameShape(QFrame.Shape.NoFrame)
+        panes.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        return panes
+
     def make_tab_bar(self) -> TabBar:
         """Return the window's tab bar, its clicks and drops connected;
         the window takes drags too, so that one dropped off the bar
@@ -1090,12 +1143,20 @@ class Window(QWidget):
         """
         drag: QDrag = QDrag(self.tree)
         drag.setMimeData(data)
-        done: Qt.DropAction = tab_bar.run_drag(
+        tab_bar.run_drag(
             drag,
             Qt.DropAction.CopyAction | Qt.DropAction.MoveAction,
             Qt.DropAction.CopyAction,
         )
-        if done != Qt.DropAction.IgnoreAction or DRAG_INSIDE[0]:
+        # The drop's refusal, said on the top line while dragging, goes
+        # with the drag (#b52).
+        self.tree.drop_checked = {}
+        if self.tree.drop_said:
+            self.tree.drop_said = ""
+            if self.model.latest().text.startswith("Can not drop here"):
+                self.model.clear_problem()
+                self.model.changed()
+        if not tab_bar.left_outside():
             return
         self.nodes_left(bytes(data.data(NODE_MIME).data()).decode())
 
@@ -1130,6 +1191,38 @@ class Window(QWidget):
         holder: TabWindow = self.tab_holder
         if not holder.tabs[holder.focus].is_tree():
             self.tab_close(holder.focus)
+
+    def tab_title(self, node: str) -> str:
+        """Return a tab's name in plain words, for the Undo line.
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+
+        Returns:
+        * (`str`): Its item's label, or the node itself.
+        """
+        if node == TREE:
+            return "Tree"
+        shown: Node | None = self.tree.nodes.get(node)
+        return node if shown is None else shown.label()
+
+    def record_tabs(self, before: Snapshot, text: str, key: str) -> None:
+        """Record a change of the windows' tabs for [Undo] and [Redo],
+        if there was one (#b54).
+
+        Arguments:
+        * `before` (`Snapshot`): The tabs before it.
+        * `text` (`str`): What was done, in plain words.
+        * `key` (`str`): Changes with the same key, one after another,
+          merge into one entry (a tab dragged back and forth); "" never.
+        """
+        after: Snapshot = self.model.tabs.snapshot()
+        if after == before or PUTTING[0]:
+            return
+        entry: Entry = Entry(text, self.model.history.source, key, [], [])
+        entry.layout_before = before
+        entry.layout_after = after
+        self.model.history.add(entry)
 
     def tab_window(self) -> TabWindow:
         """Return this window's tabs in the model (#G12).
@@ -1226,41 +1319,21 @@ class Window(QWidget):
         return widths
 
     def widen_for(self, made: list[Panel], widths: dict[QWidget, int]) -> None:
-        """Give new panels the average width of those shown, the others
-        keeping the widths they had before; the window widens for them
-        when the desktop lets it (#b10, #180, #b21).
+        """Share the window's width among the panels shown, new ones
+        too, and scroll the last new one into view; the window never
+        grows (#b50).  Past each panel's least width the panels scroll
+        sideways in `panes`.
 
         Arguments:
         * `made` (`list[Panel]`): The panels just made.
-        * `widths` (`dict[QWidget, int]`): The widths before they were
-          made.
+        * `widths` (`dict[QWidget, int]`): The widths before (unused
+          now that the width is shared; kept for its callers).
         """
-        # Only when there are new ones; the first fills the window.
+        del widths
         if not made:
             return
-        sizes: list[int] = [
-            widths.get(widget, 0) if widget is not None else 0
-            for widget in (
-                self.splitter.widget(index)
-                for index in range(self.splitter.count())
-            )
-        ]
-        tree_at: int = self.splitter.indexOf(self.tree_pane)
-        kept: list[int] = [
-            size
-            for index, size in enumerate(sizes)
-            if index != tree_at
-            and size > 0
-            and self.splitter.widget(index) not in made
-        ]
-        if not kept:
-            self.fit_tree()
-            return
-        each: int = sum(kept) // len(kept)
-        panel: Panel
-        for panel in made:
-            sizes[self.splitter.indexOf(panel)] = each
-        self.fit_width(sizes)
+        self.fit_tree()
+        self.panes.ensureWidgetVisible(made[-1])
 
     def draw_bar(self) -> None:
         """Draw the tab bar: each tab's name, and why its eye is
@@ -1276,6 +1349,8 @@ class Window(QWidget):
                 if tab.node == TREE
                 else tab.node
                 if node is None
+                else f"{node.label()} (template)"
+                if node.kind == OUTLINE
                 else node.label()
             )
             problems.append(
@@ -1383,17 +1458,25 @@ class Window(QWidget):
         * `target` (`Window`): The window it is dropped on.
         * `at` (`int`): Where it lands on that bar.
         """
-        node: str = self.tab_holder.tabs[place].node
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(self.tab_holder.tabs[place].node)
+        text: str = f"moved the {title} tab"
+        key: str = f"move {self.tab_holder.tabs[place].node}"
+        before: Snapshot = self.model.tabs.snapshot()
         try:
-            self.model.tabs.move(
-                self.tab_number(), place, to=target.tab_number(), at=at
-            )
-        except TabsError as error:
-            self.model.say(str(error), problem=True)
-            return
-        self.hand_over(node, target)
-        self.show_tabs()
-        target.show_tabs()
+            node: str = self.tab_holder.tabs[place].node
+            try:
+                self.model.tabs.move(
+                    self.tab_number(), place, to=target.tab_number(), at=at
+                )
+            except TabsError as error:
+                self.model.say(str(error), problem=True)
+                return
+            self.hand_over(node, target)
+            self.show_tabs()
+            target.show_tabs()
+        finally:
+            self.record_tabs(before, text, key)
 
     def tab_dropped(self, source: TabBar, place: int, at: int) -> None:
         """A tab dragged from a bar was dropped on this window's bar.
@@ -1435,6 +1518,7 @@ class Window(QWidget):
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
+        DROP_TAKEN[0] = True
         event.ignore()
 
     def tab_to_desktop(self, place: int) -> "Window":
@@ -1447,16 +1531,24 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        node: str = self.tab_holder.tabs[place].node
-        number: int = self.model.tabs.to_desktop(self.tab_number(), place)
-        top: Window = Window(
-            self.model, holder=self.model.tabs.windows[number]
-        )
-        self.hand_over(node, top)
-        self.show_tabs()
-        top.show_tabs()
-        top.show()
-        return top
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(self.tab_holder.tabs[place].node)
+        text: str = f"moved the {title} tab to a new window"
+        key: str = ""
+        before: Snapshot = self.model.tabs.snapshot()
+        try:
+            node: str = self.tab_holder.tabs[place].node
+            number: int = self.model.tabs.to_desktop(self.tab_number(), place)
+            top: Window = Window(
+                self.model, holder=self.model.tabs.windows[number]
+            )
+            self.hand_over(node, top)
+            self.show_tabs()
+            top.show_tabs()
+            top.show()
+            return top
+        finally:
+            self.record_tabs(before, text, key)
 
     def node_to_tabs(self, node: str, at: int) -> None:
         """Drop a tree node on this window's tab bar (#a98): its tab
@@ -1466,17 +1558,25 @@ class Window(QWidget):
         * `node` (`str`): The node's path.
         * `at` (`int`): Where it lands on the bar.
         """
-        found: tuple[int, int] | None = self.model.tabs.find(node)
-        source: Window | None = (
-            None
-            if found is None
-            else self.window_of(self.model.tabs.windows[found[0]])
-        )
-        self.model.tabs.open_at(self.tab_number(), node, at=at)
-        if source is not None and source is not self:
-            source.hand_over(node, self)
-            source.show_tabs()
-        self.show_tabs()
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(node)
+        text: str = f"dropped {title} on the tab bar"
+        key: str = ""
+        before: Snapshot = self.model.tabs.snapshot()
+        try:
+            found: tuple[int, int] | None = self.model.tabs.find(node)
+            source: Window | None = (
+                None
+                if found is None
+                else self.window_of(self.model.tabs.windows[found[0]])
+            )
+            self.model.tabs.open_at(self.tab_number(), node, at=at)
+            if source is not None and source is not self:
+                source.hand_over(node, self)
+                source.show_tabs()
+            self.show_tabs()
+        finally:
+            self.record_tabs(before, text, key)
 
     def node_to_desktop(self, node: str) -> "Window":
         """Drop a tree node on the desktop (#a98): a new window with
@@ -1488,22 +1588,30 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        found: tuple[int, int] | None = self.model.tabs.find(node)
-        source: Window | None = (
-            None
-            if found is None
-            else self.window_of(self.model.tabs.windows[found[0]])
-        )
-        number: int = self.model.tabs.node_to_desktop(node)
-        top: Window = Window(
-            self.model, holder=self.model.tabs.windows[number]
-        )
-        if source is not None:
-            source.hand_over(node, top)
-            source.show_tabs()
-        top.show_tabs()
-        top.show()
-        return top
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(node)
+        text: str = f"opened {title} in a new window"
+        key: str = ""
+        before: Snapshot = self.model.tabs.snapshot()
+        try:
+            found: tuple[int, int] | None = self.model.tabs.find(node)
+            source: Window | None = (
+                None
+                if found is None
+                else self.window_of(self.model.tabs.windows[found[0]])
+            )
+            number: int = self.model.tabs.node_to_desktop(node)
+            top: Window = Window(
+                self.model, holder=self.model.tabs.windows[number]
+            )
+            if source is not None:
+                source.hand_over(node, top)
+                source.show_tabs()
+            top.show_tabs()
+            top.show()
+            return top
+        finally:
+            self.record_tabs(before, text, key)
 
     def tab_name(self, place: int) -> None:
         """A tab's name was clicked: it shows and is focused (#b09).
@@ -1520,11 +1628,20 @@ class Window(QWidget):
         Arguments:
         * `place` (`int`): The tab's place.
         """
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(self.tab_holder.tabs[place].node)
+        verb: str = "hid" if self.tab_holder.tabs[place].eye else "showed"
+        text: str = f"{verb} the {title} tab"
+        key: str = f"eye {self.tab_holder.tabs[place].node}"
+        before: Snapshot = self.model.tabs.snapshot()
         try:
-            self.model.tabs.toggle_eye(self.tab_number(), place)
-        except TabsError as error:
-            self.model.say(str(error), problem=True)
-        self.show_tabs()
+            try:
+                self.model.tabs.toggle_eye(self.tab_number(), place)
+            except TabsError as error:
+                self.model.say(str(error), problem=True)
+            self.show_tabs()
+        finally:
+            self.record_tabs(before, text, key)
 
     def tab_close(self, place: int) -> None:
         """A tab's X was clicked: it closes (#b05).
@@ -1532,23 +1649,31 @@ class Window(QWidget):
         Arguments:
         * `place` (`int`): The tab's place.
         """
-        # A running machine's X is refused (#b08h; greyed in #G15).
-        node: str = self.tab_holder.tabs[place].node
-        panel: Panel | None = self.tab_panels.get(node)
-        if panel is not None and any(
-            is_active(machine) for machine in panel.machines
-        ):
-            self.model.say(
-                f"{panel.machines[0].name} is running: stop it before "
-                "closing its tab.",
-                problem=True,
-            )
-            return
+        # Recorded for [Undo] (#b54).
+        title: str = self.tab_title(self.tab_holder.tabs[place].node)
+        text: str = f"closed the {title} tab"
+        key: str = ""
+        before: Snapshot = self.model.tabs.snapshot()
         try:
-            self.model.tabs.close(self.tab_number(), place)
-        except TabsError as error:
-            self.model.say(str(error), problem=True)
-        self.show_tabs()
+            # A running machine's X is refused (#b08h; greyed in #G15).
+            node: str = self.tab_holder.tabs[place].node
+            panel: Panel | None = self.tab_panels.get(node)
+            if panel is not None and any(
+                is_active(machine) for machine in panel.machines
+            ):
+                self.model.say(
+                    f"{panel.machines[0].name} is running: stop it before "
+                    "closing its tab.",
+                    problem=True,
+                )
+                return
+            try:
+                self.model.tabs.close(self.tab_number(), place)
+            except TabsError as error:
+                self.model.say(str(error), problem=True)
+            self.show_tabs()
+        finally:
+            self.record_tabs(before, text, key)
 
     def select_item(self, item: QTreeWidgetItem) -> None:
         """Show a tree item in the current panel (#122).
@@ -1668,7 +1793,10 @@ class Window(QWidget):
         if anchor is None:
             return None
         order: list[Node] = anchor.walk()
-        shown: Node | None = self.panels[self.current].node
+        # A window holding only its tree tab has no panel (#b53).
+        shown: Node | None = (
+            self.panels[self.current].node if self.panels else None
+        )
         here: int = next(
             (
                 index
@@ -1907,6 +2035,16 @@ class Window(QWidget):
         * `machine` (`MachineControl`): The controls.
         """
         self.machines.append(machine)
+
+    def here(self) -> QWidget:
+        """Return where a form floats: the current panel, or the window
+        when it holds only its tree tab.
+
+        Returns:
+        * (`QWidget`): The panel or the window.
+        """
+        here: QWidget = self.panels[self.current] if self.panels else self
+        return here
 
     def free_panel(self) -> Panel:
         """Return the current panel: the focused tab's (#G12).
@@ -2311,7 +2449,7 @@ class Window(QWidget):
         """Ask which shop to add to the tree, there or new ([Add Shop],
         #G2)."""
         dialog: AddShopDialog = AddShopDialog(self, self.model)
-        prompt.float_in(self.panels[self.current], dialog)
+        prompt.float_in(self.here(), dialog)
 
     def selected_shop(self) -> Path | None:
         """Return the shop of the current panel's item (#G2).
@@ -2332,21 +2470,21 @@ class Window(QWidget):
         dialog: CopyShopDialog = CopyShopDialog(
             self, self.model, shop=self.selected_shop()
         )
-        prompt.float_in(self.panels[self.current], dialog)
+        prompt.float_in(self.here(), dialog)
 
     def new_machine(self) -> None:
         """Ask about the new machine, and make it ([New Machine], #141)."""
         dialog: NewMachineDialog = NewMachineDialog(
             self, self.model, shop=self.selected_shop()
         )
-        prompt.float_in(self.panels[self.current], dialog)
+        prompt.float_in(self.here(), dialog)
 
     def new_catalog(self) -> None:
         """Ask about the new catalog, and make it ([New Catalog])."""
         dialog: NewCatalogDialog = NewCatalogDialog(
             self, self.model, shop=self.selected_shop()
         )
-        prompt.float_in(self.panels[self.current], dialog)
+        prompt.float_in(self.here(), dialog)
 
     def offer_ignores(self) -> None:
         """Offer to keep catalogs' `pages/` out of version control (#51)."""
@@ -2357,7 +2495,7 @@ class Window(QWidget):
             return
         lines: str = "\n".join(f"{path}:  {line}" for path, line in needed)
         if not prompt.ask_yes_no(
-            self.panels[self.current],
+            self.here(),
             "Keep the PDFs out of version control?",
             "A catalog's PDF and its pages are never under version "
             f"control.  Add these lines?\n\n{lines}",
@@ -2397,15 +2535,20 @@ class Window(QWidget):
             event.ignore()
             return
 
-        # Closed, with its tabs; its machines go to the oldest row
-        # left (#184).
+        # Closed, with its tabs and its machine timer (whose ticks would
+        # redraw tabs no longer there); its machines go to the oldest
+        # row left (#184).
+        self.machine_timer.stop()
         self.model.forget(self.redraw)
+        before: Snapshot = self.model.tabs.snapshot()
         if self in WINDOWS:
             # Its tabs may have gone with the model's other windows.
             with contextlib.suppress(TabsError):
                 self.model.tabs.close_window(self.tab_number())
             WINDOWS.remove(self)
         if WINDOWS:
+            # Recorded for [Undo] by a window still open (#b54).
+            WINDOWS[0].record_tabs(before, "closed a window", "")
             WINDOWS[0].machines += self.machines
             WINDOWS[0].controls |= self.controls
             self.machines = []
