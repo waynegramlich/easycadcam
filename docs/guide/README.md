@@ -1,0 +1,11 @@
+# Guide
+
+<!-- Auto generated table of contents starts here. -->
+
+* [The Tree](the_tree.md)
+* [Documents](documents/README.md) (1 page)
+  * [Books](documents/books.md)
+
+<!-- Auto generated table of contents ends here. -->
+
+The ideas behind *scraftcam*'s GUI, one page each.

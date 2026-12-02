@@ -9,7 +9,34 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 * The Requirements are in `Details.md` (drafted by Claude from
   #c42-#c78, #a70-#a74; reviewed by the user).  The build is
-  #D1-#D14 below, in order; next is #D1.  No issue is open.
+  #D1-#D14 below, in order.
+* 2026-12-02 14:44-14:54: #D1-#D6 built and committed; the four
+  checkers clean, every new test mutation-checked.
+  * #D1: `docs/introduction.md`; `doc_check.name_problems()`
+    (`GOOD_NAME`, `CAPITALIZED` with their `.html`), inline HTML.
+  * #D2: `scraftcam/dir_order.py` (`ordered()`, `Order`,
+    `first_names()`, `editors_own()` moved here); `_order.toml` is
+    `first = [...]`; `doc_check.order_problems()`.
+  * #D3: `scraftcam/docs_html.py` (`generate()`, `Generated`,
+    `stale()`, `reading_order()`, `summary()`, `to_html()`);
+    `markdown_it` in `pins.toml`, `mypy.ini` and `.pylintrc` paths.
+    `docs/_order.toml`, `docs/guide/_order.toml`, a new
+    `docs/guide/README.md` (a directory of pages needs one).
+  * #D4: `scraftcam/doc_contents.py` (`with_contents()`, `START`,
+    `END`); `docs/README.md`'s hand list under "## Contents" became
+    the markers.
+  * #D5: `navigation()`, `nav_bar()`: [Home] [Up] [Prev] [Next]
+    (greyed when none) and the linked path, top and bottom.
+  * #D6: `git_hooks/pre-commit` (the existing `core.hooksPath`, not
+    `githooks/`): regenerates, then stops the commit to have them
+    added; `ShippedTest.test_up_to_date`;
+    `.github/workflows/documents.yml` runs the document tests.
+    `tests/scratch_dir.py` (`ScratchDirTest`) shared by them.
+* #c79 fixed (the PyPI link and its stray `*`s in
+  `docs/downloading.md`).  #c81 agreed and done: `docs/guide/documents/`
+  (`README.md`, was `documents.md`; `books.md`) nests Books under
+  Documents.  #c80 (hand edits found only by line shape): a proposal
+  is with the user (#c82a: committed after these).
 * `T.g~6`'s tab work is committed (`25245b6`); the documentation
   pauses `T.g~6` (the user, 2026-12-02).
 

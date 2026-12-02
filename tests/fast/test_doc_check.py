@@ -1,10 +1,10 @@
 """Tests for `scraftcam.doc_check`: the documents' checker (#944)."""
 
-import tempfile
 import unittest
 from pathlib import Path
 
 from scraftcam import doc_check
+from tests.scratch_dir import ScratchDirTest
 
 
 class TestAnchors(unittest.TestCase):
@@ -46,21 +46,8 @@ class TestAnchors(unittest.TestCase):
         self.assertEqual([str(problem) for problem in problems], [])
 
 
-class TestCheck(unittest.TestCase):
+class TestCheck(ScratchDirTest):
     """Links, images, syntax and books, in a scratch directory."""
-
-    def setUp(self) -> None:
-        """Make a scratch directory, removed after each test."""
-        # `enterContext()` is the `with`; pylint does not know it.
-        # pylint: disable-next=consider-using-with
-        self.top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
-
-    def write(self, name: str, text: str) -> Path:
-        """Write a scratch file and return its path."""
-        path: Path = self.top / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-        return path
 
     def messages(self, *paths: Path) -> list[str]:
         """Return the problems' `LINE: MESSAGE` parts."""
@@ -110,7 +97,9 @@ class TestCheck(unittest.TestCase):
             "```mermaid\n"
             "graph\n"
             "```\n"
-            "`[^1]` and `<div>` as code are fine.\n",
+            "`[^1]` and `<div>` as code are fine.\n"
+            "Inline <b>bold</b>, an <!-- inline comment --> and "
+            "<https://example.com>.\n",
         )
         self.assertEqual(
             self.messages(page),
@@ -120,6 +109,58 @@ class TestCheck(unittest.TestCase):
                 "page.md:3: math: GitHub only",
                 "page.md:4: an HTML block",
                 "page.md:6: `mermaid` code: GitHub only",
+                "page.md:10: inline HTML",
+            ],
+        )
+
+    def test_orders(self) -> None:
+        """A stale `_order.toml` is found, below the top too."""
+        self.write("README.md", "# Top\n")
+        self.write("guide/_order.toml", 'first = ["gone.md"]\n')
+        self.assertEqual(
+            [
+                f"{problem.path.relative_to(self.top)}: {problem.message}"
+                for problem in doc_check.check([self.top])
+            ],
+            ["guide/_order.toml: `gone.md` is not there (stale)"],
+        )
+
+    def test_names(self) -> None:
+        """Capitals, `-` and case-only twins are refused (#a73)."""
+        self.write("README.md", "# Top\n")
+        self.write("SUMMARY.md", "* [Top](README.md)\n")
+        self.write("good_name.md", "# Good\n")
+        self.write("Bad.md", "# Bad\n")
+        self.write("bad-name.md", "# Bad\n")
+        self.write("Sub/page.md", "# Page\n")
+        self.write("other/inner/Old_Page.md", "# Old\n")
+        self.write("good.svg", "<svg/>\n")
+        self.write(".#good_name.md", "lock\n")
+        problems: list[str] = [
+            f"{problem.path.relative_to(self.top)}: {problem.message}"
+            for problem in doc_check.name_problems(self.top)
+        ]
+        self.assertEqual(
+            problems,
+            [
+                "Bad.md: not lower case with `_` (#a73)",
+                "Sub: not lower case with `_` (#a73)",
+                "bad-name.md: not lower case with `_` (#a73)",
+                "other/inner/Old_Page.md: not lower case with `_` (#a73)",
+            ],
+        )
+
+    def test_case_twins(self) -> None:
+        """Two names differing only in case are refused (#a73)."""
+        self.write("page.md", "# Page\n")
+        if (self.top / "PAGE.md").exists():
+            self.skipTest("this file system ignores case")
+        self.write("Page.md", "# Page\n")
+        self.assertIn(
+            "page.md: differs from `Page.md` only in case",
+            [
+                f"{problem.path.name}: {problem.message}"
+                for problem in doc_check.name_problems(self.top)
             ],
         )
 
@@ -154,16 +195,6 @@ class TestCheck(unittest.TestCase):
         self.assertEqual([note.path for note in notes], [long])
         self.assertEqual(notes[0].message, f"{most + 1} lines, over {most}")
         self.assertNotIn(short, [note.path for note in notes])
-
-
-class EditorFilesTest(unittest.TestCase):
-    """An editor's lock and backup files are not pages (#a70)."""
-
-    def test_editors_own(self) -> None:
-        """Hidden files, `NAME~` and `#NAME#` are left out."""
-        for name in (".#basics.md", "basics.md~", "#basics.md#"):
-            self.assertTrue(doc_check.editors_own(Path(name)), name)
-        self.assertFalse(doc_check.editors_own(Path("basics.md")))
 
 
 if __name__ == "__main__":

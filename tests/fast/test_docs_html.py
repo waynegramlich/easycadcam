@@ -1,0 +1,188 @@
+"""Tests for `scraftcam.docs_html`: `SUMMARY.md` and HTML (#c58)."""
+
+import contextlib
+import io
+import unittest
+from pathlib import Path
+
+from scraftcam import doc_contents, docs_html
+from tests.scratch_dir import ScratchDirTest
+
+START: str = doc_contents.START
+END: str = doc_contents.END
+
+
+class GenerateTest(ScratchDirTest):
+    """A scratch tree of pages, generated."""
+
+    def test_summary(self) -> None:
+        """Pages in order, a directory's pages under its README."""
+        self.write("README.md", "# *Top*\n")
+        self.write("b.md", "Text\n\n## B `Page`\n")
+        self.write("a.md", "# A\n")
+        self.write("guide/README.md", "# Guide\n")
+        self.write("guide/one.md", "# One\n")
+        self.write("pictures/x.svg", "<svg/>\n")
+        self.write("_order.toml", 'first = ["b.md"]\n')
+        generated: docs_html.Generated = docs_html.generate(self.top)
+        self.assertEqual(generated.problems, ())
+        text: str = generated.files[self.top / "SUMMARY.md"]
+        self.assertEqual(
+            text.splitlines()[0:1] + text.splitlines()[4:],
+            [
+                "# Top",
+                "* [Top](README.md)",
+                "* [B Page](b.md)",
+                "* [Guide](guide/README.md)",
+                "  * [One](guide/one.md)",
+                "* [A](a.md)",
+            ],
+        )
+
+    def test_navigation(self) -> None:
+        """[Home] [Up] [Prev] [Next] and the path, top and bottom;
+        reading order is directories first (`dir_order`)."""
+        self.write("README.md", "# Top\n")
+        self.write("a.md", "# A\n")
+        self.write("guide/README.md", "# Guide\n")
+        self.write("guide/one.md", "# One\n")
+        self.write("guide/deep/README.md", "# Deep\n")
+        self.write("guide/deep/two.md", "# Two\n")
+        self.write("_order.toml", 'first = ["guide"]\n')
+        files: dict[Path, str] = docs_html.generate(self.top).files
+
+        def nav_bar(name: str) -> str:
+            """Return a page's bar, checked to be there twice."""
+            page: str = files[self.top / name]
+            start: int = page.index('<nav class="bar">')
+            found: str = page[start : page.index("</nav>", start) + 6]
+            self.assertEqual(page.count(found), 2, name)
+            return found
+
+        self.assertEqual(
+            nav_bar("guide/deep/two.html"),
+            '<nav class="bar"><a href="../../README.html">Home</a> '
+            '<a href="README.html">Up</a> '
+            '<a href="README.html">Prev</a> '
+            '<a href="../one.html">Next</a> '
+            '<span class="path"><a href="../../README.html">Top</a>'
+            ' &rsaquo; <a href="../README.html">Guide</a>'
+            ' &rsaquo; <a href="README.html">Deep</a>'
+            " &rsaquo; Two</span></nav>",
+        )
+        self.assertEqual(
+            nav_bar("README.html"),
+            '<nav class="bar"><span class="off">Home</span> '
+            '<span class="off">Up</span> '
+            '<span class="off">Prev</span> '
+            '<a href="guide/README.html">Next</a> '
+            '<span class="path">Top</span></nav>',
+        )
+        self.assertIn('<a href="README.html">Up</a>', nav_bar("a.html"))
+        self.assertIn('<a href="guide/one.html">Prev</a>', nav_bar("a.html"))
+        self.assertIn('<span class="off">Next</span>', nav_bar("a.html"))
+        self.assertIn(
+            '<a href="README.html">Up</a>', nav_bar("guide/one.html")
+        )
+        self.assertIn("Contents</span>", nav_bar("SUMMARY.html"))
+
+    def test_missing_readme(self) -> None:
+        """A directory of pages needs its `README.md`; nothing is made."""
+        self.write("README.md", "# Top\n")
+        self.write("guide/one.md", "# One\n")
+        generated: docs_html.Generated = docs_html.generate(self.top)
+        self.assertEqual(
+            generated.problems, ("guide: pages but no `README.md`",)
+        )
+        self.assertEqual(generated.files, {})
+
+    def test_hand_edited_contents(self) -> None:
+        """A hand-edited table of contents stops everything."""
+        self.write("README.md", "# Top\n\n" + START + "\nMine.\n" + END + "\n")
+        generated: docs_html.Generated = docs_html.generate(self.top)
+        self.assertEqual(len(generated.problems), 1)
+        self.assertIn("edited by hand", generated.problems[0])
+        self.assertEqual(generated.files, {})
+
+    def test_html(self) -> None:
+        """Headings get GitHub's anchors; `.md` links become `.html`."""
+        page: str = docs_html.to_html(
+            "# Notes\n"
+            "## Notes\n"
+            "## Speeds & `Feeds`\n"
+            "[a](other.md#x) [b](sub/README.md) [c](#notes-1) "
+            "[d](https://example.com/x.md) ![e](x.svg)\n"
+            "\n"
+            "| A | B |\n"
+            "|---|---|\n"
+            "| 1 | 2 |\n",
+            "Notes & More",
+        )
+        for wanted in (
+            '<h1 id="notes">',
+            '<h2 id="notes-1">',
+            '<h2 id="speeds--feeds">',
+            'href="other.html#x"',
+            'href="sub/README.html"',
+            'href="#notes-1"',
+            'href="https://example.com/x.md"',
+            'src="x.svg"',
+            "<td>2</td>",
+            "<title>Notes &amp; More</title>",
+        ):
+            self.assertIn(wanted, page)
+
+    def test_stale(self) -> None:
+        """Generated files are stale until written, then current; a
+        title changed changes the lists that show it."""
+        self.write("README.md", "# Top\n")
+        self.write("one.md", "# One\n")
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(docs_html.main([str(self.top)]), 0)
+        self.assertIn("SUMMARY.html", printed.getvalue())
+        generated: docs_html.Generated = docs_html.generate(self.top)
+        self.assertEqual(docs_html.stale(generated), [])
+        self.write("two.md", "# Two\n")
+        self.write("one.md", "# One, changed\n")
+        self.assertEqual(
+            docs_html.stale(docs_html.generate(self.top)),
+            [
+                self.top / "README.html",
+                self.top / "README.md",
+                self.top / "SUMMARY.html",
+                self.top / "SUMMARY.md",
+                self.top / "one.html",
+                self.top / "two.html",
+            ],
+        )
+
+        # A new order changes the lists and bars, not the pages.
+        with contextlib.redirect_stdout(io.StringIO()):
+            docs_html.main([str(self.top)])
+        self.write("_order.toml", 'first = ["two.md"]\n')
+        self.assertEqual(
+            docs_html.stale(docs_html.generate(self.top)),
+            [
+                self.top / "README.html",
+                self.top / "README.md",
+                self.top / "SUMMARY.html",
+                self.top / "SUMMARY.md",
+                self.top / "one.html",
+                self.top / "two.html",
+            ],
+        )
+
+
+class ShippedTest(unittest.TestCase):
+    """The shipped documents' generated files (#c59)."""
+
+    def test_up_to_date(self) -> None:
+        """`docs/`'s generated files match its pages (if not:
+        `python3 -m scraftcam.docs_html`)."""
+        generated: docs_html.Generated = docs_html.generate(docs_html.DOCS)
+        self.assertEqual(generated.problems, ())
+        self.assertEqual(docs_html.stale(generated), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

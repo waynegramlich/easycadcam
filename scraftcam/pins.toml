@@ -33,3 +33,13 @@
 # Speech to text for recordings (`T.mi~7` #521): Whisper, run locally.
 [faster_whisper]
 "faster-whisper>=1.1" = []
+
+# The documents' HTML copies (`T.d~8` #c58), `python3 -m
+# scraftcam.docs_html`.
+[markdown_it]
+"markdown-it-py==4.3.0" = [
+    "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",
+]
+"mdurl==0.1.2" = [
+    "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+]

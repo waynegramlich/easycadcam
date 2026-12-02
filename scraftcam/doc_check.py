@@ -13,6 +13,12 @@ they keep to what both show.  The checks:
   hold their calls in them).
 * Books (#954): a directory holding `SUMMARY.md` lists each of its
   chapters (every other `.md` in it) exactly once.
+* Names (#a73): under a directory checked, files and directories
+  are lower case with `_` (only `README.md` and `SUMMARY.md` have
+  capitals), and no two in a directory differ only in case.
+* Inline HTML (#c71): only comments, as in blocks.
+* Orders (#c69): each directory's `_order.toml` is readable and
+  names only what is there (`dir_order`).
 * Long pages (#a87): a page of the one-screen set (`docs/`) over
   `MOST_LINES` is noted, a reminder to split it, never a problem.
 
@@ -26,6 +32,8 @@ import sys
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .dir_order import ORDER_FILE, Order, editors_own, ordered
 
 # The shipped documents, relative to the repository's top directory.
 TOP: Path = Path(__file__).resolve().parent.parent
@@ -57,6 +65,16 @@ ALERT: re.Pattern[str] = re.compile(
     r"^ {0,3}>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]", re.IGNORECASE
 )
 HTML_BLOCK: re.Pattern[str] = re.compile(r"^ {0,3}<(/?[A-Za-z]|!(?!--))")
+HTML_TAG: re.Pattern[str] = re.compile(
+    r"</?[A-Za-z][A-Za-z0-9-]*(\s[^>]*)?/?>"
+)
+
+# A good name (#a73), and the names allowed capitals (the two pages
+# and their HTML).
+GOOD_NAME: re.Pattern[str] = re.compile(r"^[a-z0-9_][a-z0-9_.]*$")
+CAPITALIZED: frozenset[str] = frozenset(
+    ("README.md", "SUMMARY.md", "README.html", "SUMMARY.html")
+)
 NOT_BLOCK_START: re.Pattern[str] = re.compile(
     r"^ {0,3}([*+-]\s|\d+[.)]\s|>|\||#)"
 )
@@ -302,6 +320,66 @@ def syntax_problems(path: Path, text: str) -> list[Problem]:
             problems.append(Problem(path, number, "math: GitHub only"))
         if HTML_BLOCK.match(prose):
             problems.append(Problem(path, number, "an HTML block"))
+        elif HTML_TAG.search(prose):
+            problems.append(Problem(path, number, "inline HTML"))
+    return problems
+
+
+def name_problems(top: Path) -> list[Problem]:
+    """Return the badly named files and directories under one (#a73).
+
+    Arguments:
+    * `top` (`Path`):
+      The directory; its own name is not checked.
+
+    Returns:
+    * (`list[Problem]`): a name with capitals or other characters
+      than lower case letters, digits, `_` and `.` (but
+      `CAPITALIZED`), and names that differ only in case.
+    """
+    # Each directory's entries, editors' own files left out.
+    problems: list[Problem] = []
+    folded: dict[str, Path] = {}
+    entry: Path
+    for entry in sorted(top.iterdir()):
+        if editors_own(entry):
+            continue
+        name: str = entry.name
+        if name not in CAPITALIZED and not GOOD_NAME.match(name):
+            problems.append(
+                Problem(entry, 0, "not lower case with `_` (#a73)")
+            )
+        twin: Path | None = folded.get(name.lower())
+        if twin is not None:
+            problems.append(
+                Problem(entry, 0, f"differs from `{twin.name}` only in case")
+            )
+        folded[name.lower()] = entry
+        if entry.is_dir():
+            problems.extend(name_problems(entry))
+    return problems
+
+
+def order_problems(top: Path) -> list[Problem]:
+    """Return the problems of the `_order.toml` files in a directory
+    and below it (#c69).
+
+    Arguments:
+    * `top` (`Path`):
+      The directory.
+
+    Returns:
+    * (`list[Problem]`): one per problem, given on `_order.toml`.
+    """
+    # Every directory, in its own order.
+    order: Order = ordered(top)
+    problems: list[Problem] = [
+        Problem(top / ORDER_FILE, 0, problem) for problem in order.problems
+    ]
+    entry: Path
+    for entry in order.entries:
+        if entry.is_dir():
+            problems.extend(order_problems(entry))
     return problems
 
 
@@ -456,26 +534,6 @@ def chapters(book: Path) -> list[Path]:
     return found
 
 
-def editors_own(path: Path) -> bool:
-    """Tell whether a file is an editor's own, not a page: hidden
-    (Emacs's `.#NAME` lock), or a backup (`NAME~`, `#NAME#`) (#a70).
-
-    Arguments:
-    * `path` (`Path`):
-      The file.
-
-    Returns:
-    * (`bool`): True to leave it out.
-    """
-    name: str = path.name
-    own: bool = (
-        name.startswith(".")
-        or name.endswith("~")
-        or (name.startswith("#") and name.endswith("#"))
-    )
-    return own
-
-
 def documents(paths: Sequence[Path]) -> list[Path]:
     """Return the documents named, directories searched for `*.md`.
 
@@ -510,8 +568,14 @@ def check(paths: Sequence[Path]) -> list[Problem]:
     Returns:
     * (`list[Problem]`): in document and line order.
     """
-    # Each document is checked alone; a `SUMMARY.md` also as a book.
+    # The directories' names; then each document alone, and a
+    # `SUMMARY.md` also as a book.
     problems: list[Problem] = []
+    named: Path
+    for named in paths:
+        if named.is_dir():
+            problems.extend(name_problems(named))
+            problems.extend(order_problems(named))
     anchor_cache: dict[Path, list[str]] = {}
     path: Path
     for path in documents(paths):

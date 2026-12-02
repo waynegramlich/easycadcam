@@ -24,7 +24,7 @@ Installing Python is platform dependent.
 ## Download *scraftcam* from PyPi
 
 *scraftcam* is available from the [Python Package Index](https://pypi.org) at
-[SCraftCAM*](https:pypi.org/scraftcam).  While*scraftcam* is 100% Python code,
+[*scraftcam*](https://pypi.org/project/scraftcam/).  While *scraftcam* is 100% Python code,
 it does depend upon [SolidCraft](https://solidcraft.io/) which is written in
 rust and needs to be compiled.  *scraftcam* takes care of downloading the
 correct verion of *scraftcam* for you machine architecture.

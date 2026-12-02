@@ -8,10 +8,18 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
 
 ## Contents
 
-* [Downloading](downloading.md)
-* [Basics](basics.md)
+<!-- Auto generated table of contents starts here. -->
+
+* [Introduction](introduction.md)
+* [Downloading scraftcam](downloading.md)
+* [scraftcam Basics](basics.md)
 * [Shops](shops.md)
 * [Outline Editor](outline_editor.md)
+* [Guide](guide/README.md) (1 section, 2 pages)
+  * [The Tree](guide/the_tree.md)
+  * [Documents](guide/documents/README.md) (1 page)
+
+<!-- Auto generated table of contents ends here. -->
 
 <!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->
 

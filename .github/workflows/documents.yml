@@ -1,0 +1,32 @@
+# Check the documents (`T.d~8` #c59): links, names and syntax
+# (`scraftcam.doc_check`), and that the generated files
+# (`docs/SUMMARY.md`, tables of contents, `.html`) are up to date.
+# The tests fetch `markdown-it-py` themselves (`scraftcam.packages`).
+name: documents
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Document tests
+        run: >
+          python -m unittest tests.fast.test_docs_html
+          tests.fast.test_doc_contents tests.fast.test_doc_check
+          tests.fast.test_dir_order tests.fast.test_books

@@ -1,10 +1,10 @@
 # Configuration for `pylint`.
 
 [MAIN]
-# `PySide6`, where `scraftcam.packages` installs it for this Python
-# (`current` is a link to its directory; see `mypy.ini` if `pylint`
-# can not find it).
-init-hook = import pathlib, sys; sys.path.insert(0, str(pathlib.Path.home() / ".scraftcam/packages/current/PySide6"))
+# `PySide6` and `markdown_it`, where `scraftcam.packages` installs
+# them for this Python (`current` is a link to its directory; see
+# `mypy.ini` if `pylint` can not find one).
+init-hook = import pathlib, sys; current = pathlib.Path.home() / ".scraftcam/packages/current"; sys.path[0:0] = [str(current / "PySide6"), str(current / "markdown_it")]
 # `PySide6` is compiled, so `pylint` may load it to see its names
 # (agreed with the user, 2026-11-12).
 extension-pkg-allow-list = PySide6
