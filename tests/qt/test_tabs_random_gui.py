@@ -6,7 +6,7 @@ import unittest
 
 from PySide6.QtWidgets import QWidget
 
-from scraftcam.gui import window
+from scraftcam.gui import measure, window
 from scraftcam.gui.app import App
 from scraftcam.tabs import TabWindow
 from tests import qt_app
@@ -78,6 +78,23 @@ def drifted(model: App) -> str:
     return ""
 
 
+# Function `misplaced()`:
+def misplaced() -> str:
+    """Say where a window's tabs are not over their regions, measured
+    in pixels (#b93), "" when they all are.
+
+    Returns:
+    * (`str`): What is wrong, or "".
+    """
+    number: int
+    top: window.Window
+    for number, top in enumerate(window.WINDOWS):
+        found: list[str] = measure.problems(top)
+        if found:
+            return f"window {number}: {'; '.join(found)}"
+    return ""
+
+
 class RandomGuiTest(unittest.TestCase):
     """Random tab actions keep the panels in step with the tabs."""
 
@@ -145,7 +162,7 @@ class RandomGuiTest(unittest.TestCase):
             done: list[str] = []
             for _ in range(STEPS):
                 done.append(self.step(chance))
-                problem: str = drifted(model)
+                problem: str = drifted(model) or misplaced()
                 if problem:
                     self.fail(
                         f"seed {seed}, after {len(done)} steps: {problem}\n"

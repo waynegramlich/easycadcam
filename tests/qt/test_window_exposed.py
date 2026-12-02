@@ -191,6 +191,31 @@ class ExposedTest(unittest.TestCase):
         with self.assertRaises(ExposedError):
             exposed.call("tab_close", {"node": "(tree)"})
 
+    def test_handle_drag_and_resize(self) -> None:
+        """A handle dragged through Qt's mouse events moves the regions
+        on each side; a window resized; both answer with the measured
+        regions, which line up (#b93, #b95)."""
+        self.top.click_node("tools/a.toml")
+        self.top.resize(900, 400)
+        qt_app.process_events()
+        before: list[int] = self.top.splitter.sizes()
+        told: object = exposed.call("handle_drag", {"handle": 1, "by": 40})
+        assert isinstance(told, list)
+        after: list[int] = self.top.splitter.sizes()
+        self.assertEqual(after[0], before[0] + 40)
+        self.assertEqual(after[1], before[1] - 40)
+        self.assertEqual(told[0]["problems"], [])
+
+        # A handle that is not there, refused.
+        with self.assertRaises(ExposedError):
+            exposed.call("handle_drag", {"handle": 5, "by": 10})
+
+        # Wider: the regions still line up.
+        told = exposed.call("window_resize", {"width": 1000, "height": 400})
+        assert isinstance(told, list)
+        self.assertEqual(told[0]["width"], 1000)
+        self.assertEqual(told[0]["problems"], [])
+
     def test_tab_drags(self) -> None:
         """Tabs dragged along a bar, to another window, to the desktop;
         tree nodes dropped on a bar or the desktop (#G13)."""

@@ -126,6 +126,7 @@ from PySide6.QtGui import (  # noqa: E402
     QDropEvent,
     QFont,
     QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
@@ -2459,6 +2460,8 @@ class GripHandle(QSplitterHandle):
 
     Attributes:
     * `movable` (`bool`): Whether it can move; set by its window.
+    * `pressed_at` (`int`): Where it was when the mouse pressed it,
+      -1 when not pressed (for the recording, `T.g~6` #b94).
     """
 
     def __init__(self, orientation: Qt.Orientation, parent: QSplitter) -> None:
@@ -2470,6 +2473,25 @@ class GripHandle(QSplitterHandle):
         """
         super().__init__(orientation, parent)
         self.movable: bool = True
+        self.pressed_at: int = -1
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Remember where it was when pressed (Qt's override, #b94).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The press.
+        """
+        self.pressed_at = self.pos().x()
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """Forget the press (Qt's override, #b94).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The release.
+        """
+        super().mouseReleaseEvent(event)
+        self.pressed_at = -1
 
     def set_movable(self, movable: bool) -> None:
         """Say whether it can move: if not, it takes no room and

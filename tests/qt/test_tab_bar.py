@@ -43,8 +43,8 @@ from PySide6.QtWidgets import (
 )
 
 from scraftcam import books, history
+from scraftcam.gui import measure, window
 from scraftcam.gui import tab_bar as tab_bar_module
-from scraftcam.gui import window
 from scraftcam.gui.app import App
 from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.tab_bar import (
@@ -1245,6 +1245,22 @@ class RegionsTest(TabsCase):
         self.top.tab_eye(1)
         self.top.tab_eye(2)
         self.assertEqual(movable(), [True, False])
+
+    def test_closed_tree_beside_a_strip(self) -> None:
+        """The tree closed at the left, `a` closed beside it: `a`'s
+        strip widens to make room for the tree's tab, so every tab
+        stays over its own region (#b93, #b97a)."""
+        self.top.tab_eye(0)
+        self.top.tab_eye(1)
+        qt_app.process_events()
+        self.assertEqual(measure.problems(self.top), [])
+        strip: QLabel = self.top.strips["a"]
+        self.assertGreater(strip.width(), self.top.tab_bar.least_width(1))
+
+        # `a` opened again: its strip goes, nothing drifts.
+        self.top.tab_eye(1)
+        qt_app.process_events()
+        self.assertEqual(measure.problems(self.top), [])
 
     def test_tree_sliver(self) -> None:
         """The open tree squeezes to a green sliver; its tab keeps its

@@ -25,6 +25,32 @@ next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
   351 old files in the user's `~/.scraftcam/drive/` from earlier
   test runs, left for the user.
 
+## Recording and Measuring (2026-12-02, #b93-#b97)
+
+* #b93: `gui/measure.py` (`measure()`, `problems()`): each tab
+  against its region in pixels; MCP `tab_regions`;
+  `test_tabs_random_gui` checks it after every step (it found the
+  user's bug at once: seeds 9 and 10).
+* #b97a (agreed): beside the closed tree, a closed neighbour's strip
+  widens by its share of the tree tab's overhang; beside the open
+  tree, the tree keeps a closed neighbour's share as least width
+  (`Window.tree_overhang()`, `tree_kept()`); the tree's tab is
+  centred but takes no more than each neighbour's slack
+  (`TabBar.slack()`, `tree_start()`, `make_room()`).
+* #b95: MCP `handle_drag handle= by=` (Qt mouse events on the
+  handle) and `window_resize width= height=`; #b94 added
+  `window_close`, `recording_file`, `replay file= [upto=]`.
+* #b94: every shown run records into
+  `/tmp/scraftcam_YYYY-MM-DD_HH:MM.reg` (the user's place and
+  name; headless runs never), TOML: the starting layout, then
+  `[[steps]]` (time, MCP call, arguments, problems after it).
+  `gui/gui_recorder.py`; `window.recorded()` decorates the tab
+  methods; handles (`GripHandle.pressed_at`), spontaneous resizes
+  and closes, [Undo]/[Redo]; `put_tabs` and the layout restore are
+  quiet.  To replay: `python3 -m scraftcam.gui.gui_recorder layout
+  FILE HOME` into a scratch home, start the GUI there, MCP `replay`.
+  A tree click is recorded as `select path=NODE`.  Not yet tried live.
+
 ## How Claude Works Here (the user, 2026-12-01)
 
 * No memory files of Claude's own: a lasting rule is proposed for

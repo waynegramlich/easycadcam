@@ -16,11 +16,11 @@ from typing import cast
 
 from scraftcam.exposed import exposed
 from scraftcam.exposed.exposed import ExposedError
-from scraftcam.gui import window
+from scraftcam.gui import gui_recorder, measure, window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.prompt import FloatingBox
-from scraftcam.gui.views import HELP_ARROW, Panel, entry_text
+from scraftcam.gui.views import HELP_ARROW, GripHandle, Panel, entry_text
 from scraftcam.history import Source
 from scraftcam.packages import require
 
@@ -28,6 +28,7 @@ from scraftcam.packages import require
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
+    QEvent,
     QItemSelectionModel,
     QMimeData,
     QPoint,
@@ -35,10 +36,15 @@ from PySide6.QtCore import (  # noqa: E402
     Qt,
     QTimer,
 )
-from PySide6.QtGui import QDragMoveEvent, QDropEvent  # noqa: E402
+from PySide6.QtGui import (  # noqa: E402
+    QDragMoveEvent,
+    QDropEvent,
+    QMouseEvent,
+)
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QAbstractButton,
+    QApplication,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -48,6 +54,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLineEdit,
     QMenu,
     QPushButton,
+    QSplitterHandle,
     QToolButton,
     QTreeWidgetItem,
     QWidget,
@@ -155,6 +162,183 @@ def tabs() -> list[dict[str, object]]:
       after one whose eye is closed) and the focused tab's node.
     """
     return _model().tabs.state()
+
+
+# Function `tab_regions()`:
+@exposed.reads
+def tab_regions() -> list[dict[str, object]]:
+    """Tell where every window's tabs and regions are, and where they
+    disagree (`T.g~6` #b93).
+
+    Returns:
+    * (`list[dict[str, object]]`): Per window, its `width`, the
+      splitter's `sizes`, each tab's measurements (`measure.measure()`:
+      node, eye, least width, tab and region as (left, width), how far
+      its content is scrolled sideways) and the `problems` found.
+    """
+    return [
+        {
+            "width": top.width(),
+            "sizes": top.splitter.sizes(),
+            "tabs": measure.measure(top),
+            "problems": measure.problems(top),
+        }
+        for top in window.WINDOWS
+    ]
+
+
+# Function `handle_drag()`:
+@exposed.changes
+def handle_drag(
+    handle: int, by: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Drag a handle between two regions sideways, through Qt's mouse
+    events, as a person does (`T.g~6` #b95).
+
+    Arguments:
+    * `handle` (`int`): The handle, from 1: the one left of region
+      `handle` (region 0 has none).
+    * `by` (`int`): How far to drag it, in pixels; negative is left.
+    * `window_number` (`int`): The window.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's regions, as
+      `tab_regions()`.
+
+    Raises:
+    * `ExposedError`: If there is no such handle, or it can not move.
+    """
+    top: window.Window = _window(window_number)
+    if not 1 <= handle < top.splitter.count():
+        raise ExposedError(
+            f"no handle {handle}; there are {top.splitter.count() - 1}"
+        )
+    grip: QSplitterHandle | None = top.splitter.handle(handle)
+    if grip is None or (isinstance(grip, GripHandle) and not grip.movable):
+        raise ExposedError(f"handle {handle} can not move")
+
+    # Press at its middle, move with the button held, let go.
+    start: QPoint = grip.rect().center()
+    end: QPoint = start + QPoint(by, 0)
+    kind: QEvent.Type
+    at: QPoint
+    for kind, at in (
+        (QEvent.Type.MouseButtonPress, start),
+        (QEvent.Type.MouseMove, end),
+        (QEvent.Type.MouseButtonRelease, end),
+    ):
+        held: Qt.MouseButton = (
+            Qt.MouseButton.NoButton
+            if kind == QEvent.Type.MouseButtonRelease
+            else Qt.MouseButton.LeftButton
+        )
+        QApplication.sendEvent(
+            grip,
+            QMouseEvent(
+                kind,
+                QPointF(at),
+                QPointF(grip.mapToGlobal(at)),
+                Qt.MouseButton.LeftButton
+                if kind != QEvent.Type.MouseMove
+                else Qt.MouseButton.NoButton,
+                held,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
+    QApplication.processEvents()
+    return tab_regions()
+
+
+# Function `window_resize()`:
+@exposed.changes
+def window_resize(
+    width: int, height: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Resize a window, as a person does by its edge (`T.g~6` #b95);
+    it never goes below its least size.
+
+    Arguments:
+    * `width` (`int`): The width wanted, in pixels.
+    * `height` (`int`): The height wanted, in pixels.
+    * `window_number` (`int`): The window.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's regions, as
+      `tab_regions()`.
+    """
+    _window(window_number).resize(width, height)
+    QApplication.processEvents()
+    return tab_regions()
+
+
+# Function `window_close()`:
+@exposed.changes
+def window_close(window_number: int = 0) -> list[dict[str, object]]:
+    """Close a window, as its own [x] does (`T.g~6` #b94); refused
+    while it controls a running machine.
+
+    Arguments:
+    * `window_number` (`int`): The window.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    _window(window_number).close()
+    QApplication.processEvents()
+    return tabs()
+
+
+# Function `recording_file()`:
+@exposed.reads
+def recording_file() -> str:
+    """Tell where this run of the GUI is being recorded (`T.g~6`
+    #b94).
+
+    Returns:
+    * (`str`): The recording's file, "" when none is made.
+    """
+    return (
+        ""
+        if not gui_recorder.RECORDING
+        else str(gui_recorder.RECORDING[0].path)
+    )
+
+
+# Function `replay()`:
+@exposed.changes
+def replay(file: str, upto: int = 0) -> list[str]:
+    """Replay a recording's steps in this GUI, which should have
+    started from the recording's layout (`T.g~6` #b94).
+
+    Arguments:
+    * `file` (`str`): The recording (`.reg`).
+    * `upto` (`int`): How many steps to replay, 0 for all.
+
+    Returns:
+    * (`list[str]`): Per step, its number and call, then what was
+      wrong after it when recorded and now (`tab_regions()`'s
+      problems), or what refused it.
+    """
+    told: list[str] = []
+    steps: list[dict[str, object]] = gui_recorder.steps(Path(file))
+    number: int
+    step: dict[str, object]
+    for number, step in enumerate(steps[: upto or None], start=1):
+        call: object = step.get("call", "")
+        arguments: object = step.get("arguments", {})
+        if not isinstance(arguments, dict):
+            arguments = {}
+        line: str = f"step {number}: {call} {arguments}"
+        try:
+            exposed.call(str(call), arguments)
+        except ExposedError as error:
+            told.append(f"{line}: refused: {error}")
+            continue
+        QApplication.processEvents()
+        now: list[str] = window.problems_now()
+        then: object = step.get("problems", [])
+        told.append(f"{line}: recorded {then}, now {now}")
+    return told
 
 
 # Function `_tab_place()`:

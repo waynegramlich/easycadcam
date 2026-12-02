@@ -31,7 +31,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING, Protocol, assert_never
+from typing import (
+    TYPE_CHECKING,
+    Concatenate,
+    ParamSpec,
+    Protocol,
+    TypeVar,
+    assert_never,
+)
 
 from ..history import Entry, Focus
 from ..packages import require
@@ -45,7 +52,7 @@ from ..tabs import TREE, Snapshot, Tab, TabsError, TabWindow
 # fetches the PDF packages.
 if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
-from . import prompt, tab_bar, theme
+from . import gui_recorder, measure, prompt, tab_bar, theme
 from .app import (
     NEW_MACHINE_KINDS,
     UNITS,
@@ -62,7 +69,8 @@ from .doc_viewer import DocView
 from .editor import HINT, editor_command
 from .fetching import Fetcher
 from .fields import shop_units
-from .layout import read_layout, save_layout
+from .gui_recorder import Call
+from .layout import layout_path, read_layout, save_layout
 from .machines import (
     MachineControl,
     is_active,
@@ -104,6 +112,7 @@ from PySide6.QtCore import (  # noqa: E402
     QMimeData,
     QObject,
     QPoint,
+    QSize,
     Qt,
     QTimer,
     QUrl,
@@ -487,7 +496,15 @@ def run(
         control: MachineControl | None = makers.first("")
         if control is not None:
             first.connect_machine(control)
-    restore_layout(first)
+    layout: str = ""
+    if model.keep_layout and model.shop is not None:
+        kept: Path = layout_path(model.shop)
+        layout = kept.read_text(encoding="utf-8") if kept.is_file() else ""
+    with gui_recorder.quiet():
+        restore_layout(first)
+    # Shown runs are recorded; headless ones are tests (#b94).
+    if not headless:
+        begin_recording(model, layout)
     stopper: Stopper = Stopper()
 
     # The root page from the start, unless the first panel is an
@@ -699,6 +716,8 @@ def put_tabs(model: App, kept: object) -> None:
         return
     snapshot: Snapshot = kept
     PUTTING[0] = True
+    quieted: contextlib.ExitStack = contextlib.ExitStack()
+    quieted.enter_context(gui_recorder.quiet())
     try:
         while len(WINDOWS) < len(snapshot):
             Window(model).show()
@@ -721,6 +740,7 @@ def put_tabs(model: App, kept: object) -> None:
         set_tabs(snapshot)
     finally:
         PUTTING[0] = False
+        quieted.close()
 
 
 # Function `set_tabs()`:
@@ -798,6 +818,77 @@ class Stopper(QObject):
 # Class `Window`:
 # A window holds a widget for each thing it shows, and a method for
 # each button and each thing it follows.
+# The recorded methods' arguments and results.
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+# Function `recorded()`:
+def recorded(
+    call: Call,
+) -> Callable[
+    [Callable[Concatenate["Window", P], R]],
+    Callable[Concatenate["Window", P], R],
+]:
+    """Return a decorator recording a window's method as the MCP call
+    that does the same (`T.g~6` #b94).
+
+    Arguments:
+    * `call` (`Call`): The MCP call.
+
+    Returns:
+    * (`Callable[...]`): The decorator.
+    """
+
+    def wrap(
+        method: Callable[Concatenate["Window", P], R],
+    ) -> Callable[Concatenate["Window", P], R]:
+        """Wrap the method."""
+
+        def recording(
+            self: "Window", /, *args: P.args, **kwargs: P.kwargs
+        ) -> R:
+            """Record the call, then make it."""
+
+            def arguments() -> dict[str, object]:
+                """Return the MCP call's arguments, before the action."""
+                return self.recorded_arguments(call, tuple(args))
+
+            with gui_recorder.step(call, arguments):
+                return method(self, *args, **kwargs)
+
+        functools.update_wrapper(recording, method)
+        return recording
+
+    return wrap
+
+
+# Function `problems_now()`:
+def problems_now() -> list[str]:
+    """Say where any window's tabs and regions disagree (#b93).
+
+    Returns:
+    * (`list[str]`): Each disagreement, with its window's number.
+    """
+    return [
+        f"window {number}: {problem}"
+        for number, top in enumerate(WINDOWS)
+        for problem in measure.problems(top)
+    ]
+
+
+# Function `begin_recording()`:
+def begin_recording(model: App, layout: str) -> None:
+    """Record this run of the GUI (`T.g~6` #b94), saying where.
+
+    Arguments:
+    * `model` (`App`): What every window shows.
+    * `layout` (`str`): The layout file's text it started from.
+    """
+    path: Path = gui_recorder.begin(layout, problems_now, shop=model.shop)
+    print(f"Recording the GUI in {path}", file=sys.stderr)
+
+
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Window(QWidget):
     """One window of the GUI.
@@ -890,6 +981,8 @@ class Window(QWidget):
             model.history, self.show_undone, one_line=True
         )
         self.undo_bar.setMinimumWidth(UNDO_WIDTH)
+        self.undo_bar.undo_button.pressed.connect(self.undo_pressed)
+        self.undo_bar.redo_button.pressed.connect(self.redo_pressed)
         top.insertWidget(1, self.undo_bar, 1)
         model.history.focus = self.focus
         # The tabs are lined up over the panes once Qt has placed
@@ -1205,6 +1298,50 @@ class Window(QWidget):
         if self.wanted:
             QTimer.singleShot(0, self.set_wanted)
 
+        # Recorded when the person did it (#b94).
+        if event.spontaneous():
+            size: QSize = event.size()
+
+            def arguments() -> dict[str, object]:
+                """Return the new size."""
+                return {
+                    "width": size.width(),
+                    "height": size.height(),
+                    "window_number": (
+                        WINDOWS.index(self) if self in WINDOWS else 0
+                    ),
+                }
+
+            with gui_recorder.step(
+                Call.WINDOW_RESIZE, arguments, key=f"resize {id(self)}"
+            ):
+                pass
+
+    def undo_pressed(self) -> None:
+        """Record [Undo] pressed (#b94)."""
+        self.history_pressed("Undo")
+
+    def redo_pressed(self) -> None:
+        """Record [Redo] pressed (#b94)."""
+        self.history_pressed("Redo")
+
+    def history_pressed(self, label: str) -> None:
+        """Record [Undo] or [Redo] pressed (#b94).
+
+        Arguments:
+        * `label` (`str`): "Undo" or "Redo".
+        """
+
+        def arguments() -> dict[str, object]:
+            """Return the button and window."""
+            return {
+                "label": label,
+                "window_number": WINDOWS.index(self) if self in WINDOWS else 0,
+            }
+
+        with gui_recorder.step(Call.HISTORY_BUTTON, arguments):
+            pass
+
     def set_wanted(self) -> None:
         """Set the splitter's sizes to those wanted, once."""
         if self.wanted:
@@ -1322,6 +1459,7 @@ class Window(QWidget):
         # Its tabs follow the panes (#b58) and the focus (#b57).
         self.watch_pane(self.splitter)
         self.watch_pane(self.tree_pane)
+        self.splitter.splitterMoved.connect(self.handle_moved)
         watch_pane_focus()
 
         # Which tabs' machines run, as last drawn (#b07); closed tabs'
@@ -1448,6 +1586,88 @@ class Window(QWidget):
         """
         return self.model.tabs.number(self.tab_holder)
 
+    def recorded_arguments(
+        self, call: Call, args: tuple[object, ...]
+    ) -> dict[str, object]:
+        """Return the MCP call's arguments for a recorded method's
+        (#b94): a tab by its node, a window by its number.
+
+        Arguments:
+        * `call` (`Call`): The MCP call.
+        * `args` (`tuple[object, ...]`): The method's arguments.
+
+        Returns:
+        * (`dict[str, object]`): The call's arguments.
+        """
+        tabs: list[Tab] = self.tab_holder.tabs
+        number: int = WINDOWS.index(self) if self in WINDOWS else 0
+        place: object = args[0] if args else -1
+        node: str = (
+            tabs[place].node
+            if isinstance(place, int) and 0 <= place < len(tabs)
+            else str(place)
+        )
+        match call:
+            case (
+                Call.TAB_NAME
+                | Call.TAB_EYE
+                | Call.TAB_CLOSE
+                | Call.TAB_TO_DESKTOP
+            ):
+                return {"node": node, "window_number": number}
+            case Call.TAB_DRAG:
+                target: object = args[1]
+                return {
+                    "node": node,
+                    "to_window": (
+                        WINDOWS.index(target)
+                        if isinstance(target, Window) and target in WINDOWS
+                        else 0
+                    ),
+                    "at": args[2],
+                    "window_number": number,
+                }
+            case Call.NODE_TO_TABS:
+                return {"path": node, "at": args[1], "window_number": number}
+            case Call.NODE_TO_DESKTOP | Call.SELECT:
+                return {"path": node, "window_number": number}
+            case (
+                Call.HANDLE_DRAG
+                | Call.HISTORY_BUTTON
+                | Call.WINDOW_CLOSE
+                | Call.WINDOW_RESIZE
+            ):
+                return {"window_number": number}
+            case _:
+                assert_never(call)
+
+    def handle_moved(self, position: int, index: int) -> None:
+        """Record a handle dragged by the person, one step however many
+        moves it takes (#b94).
+
+        Arguments:
+        * `position` (`int`): Where the handle now is.
+        * `index` (`int`): The handle, from 1.
+        """
+        grip: QSplitterHandle | None = self.splitter.handle(index)
+        if not isinstance(grip, GripHandle) or grip.pressed_at < 0:
+            return
+        start: int = grip.pressed_at
+
+        def arguments() -> dict[str, object]:
+            """Return the drag so far."""
+            return {
+                "handle": index,
+                "by": position - start,
+                "window_number": WINDOWS.index(self) if self in WINDOWS else 0,
+            }
+
+        with gui_recorder.step(
+            Call.HANDLE_DRAG, arguments, key=f"handle {id(self)} {index}"
+        ):
+            pass
+
+    @recorded(Call.SELECT)
     def click_node(self, node: str) -> None:
         """Give a node clicked in this window's tree its tab, or focus
         the one it has, wherever it is (#b08a, #b08b).
@@ -1599,7 +1819,12 @@ class Window(QWidget):
         self.tab_bar.show_tabs(holder, titles, problems, running)
 
         # Each closed tab's strip exactly its tab's least width, its
-        # name as on the tab (#b68).
+        # name as on the tab (#b68); beside the closed tree, wider by
+        # its share of the tree tab's overhang (#b97a).
+        tree_closed: bool = any(
+            tab.is_tree() and not tab.eye for tab in holder.tabs
+        )
+        widened: dict[int, int] = self.tree_overhang() if tree_closed else {}
         for place, tab in enumerate(holder.tabs):
             strip: ClosedStrip | None = self.strips.get(tab.node)
             if strip is not None and tab.is_tree():
@@ -1613,7 +1838,9 @@ class Window(QWidget):
                 strip.setFixedWidth(HANDLE_WIDTH)
             elif strip is not None:
                 strip.setText(titles[place])
-                strip.setFixedWidth(self.tab_bar.least_width(place))
+                strip.setFixedWidth(
+                    self.tab_bar.least_width(place) + widened.get(place, 0)
+                )
         self.set_least_widths()
         self.show_movable_handles()
         self.line_up_tabs()
@@ -1663,7 +1890,9 @@ class Window(QWidget):
                     else self.tab_panels[tab.node]
                 )
                 pane.setMinimumWidth(
-                    SLIVER if tab.is_tree() else least + extra.get(place, 0)
+                    SLIVER + self.tree_kept()
+                    if tab.is_tree()
+                    else least + extra.get(place, 0)
                 )
 
         # With the handles between the regions: the splitter's least
@@ -1697,12 +1926,16 @@ class Window(QWidget):
             hidden.setVisible(not squeezed)
 
     def tree_overhang(self) -> dict[int, int]:
-        """Return the room the tree's tab may take from its open
-        neighbours when the tree is squeezed to its sliver: half from
-        each, or all from the one at an end (#b88, #b89).
+        """Return the room the tree's tab may take from its neighbours
+        when the tree is squeezed to its sliver or closed to its band:
+        half from each (the left one the odd pixel, as the tab is
+        centred), or all from the one at an end (#b88, #b89).  An open
+        neighbour's least width grows by its share; a closed one's
+        strip widens by it beside the closed tree, and beside the open
+        tree the tree keeps that share itself (#b97a).
 
         Returns:
-        * (`dict[int, int]`): Extra least width, by neighbour's place.
+        * (`dict[int, int]`): Extra width, by neighbour's place.
         """
         tabs: list[Tab] = self.tab_holder.tabs
         tree: int = next(
@@ -1713,11 +1946,28 @@ class Window(QWidget):
         region: int = SLIVER if tabs[tree].eye else HANDLE_WIDTH
         over: int = max(0, self.tab_bar.least_width(tree) - region)
         sides: list[int] = [
-            place
-            for place in (tree - 1, tree + 1)
-            if 0 <= place < len(tabs) and tabs[place].eye
+            place for place in (tree - 1, tree + 1) if 0 <= place < len(tabs)
         ]
-        return {place: over // max(1, len(sides)) for place in sides}
+        if len(sides) == 2:
+            return {sides[0]: over - over // 2, sides[1]: over // 2}
+        return {place: over for place in sides}
+
+    def tree_kept(self) -> int:
+        """Return the share of the open tree's overhang that its closed
+        neighbours can not give, which the tree keeps as least width
+        (#b97a).
+
+        Returns:
+        * (`int`): The extra width, 0 when the tree is closed.
+        """
+        tabs: list[Tab] = self.tab_holder.tabs
+        if not any(tab.is_tree() and tab.eye for tab in tabs):
+            return 0
+        return sum(
+            extra
+            for place, extra in self.tree_overhang().items()
+            if not tabs[place].eye
+        )
 
     def strip_for(self, node: str) -> "ClosedStrip":
         """Return a closed tab's strip, made the first time (#b68).
@@ -1836,6 +2086,7 @@ class Window(QWidget):
         )
         return found
 
+    @recorded(Call.TAB_DRAG)
     def move_tab(self, place: int, target: "Window", at: int) -> None:
         """Drop one of this window's tabs on a window's tab bar (#b08d,
         #b08f); a refusal is said on the top line (#b08g).
@@ -1953,6 +2204,7 @@ class Window(QWidget):
             return None
         return max(0, min(inside.x(), self.tab_bar.width() - 1))
 
+    @recorded(Call.TAB_TO_DESKTOP)
     def tab_to_desktop(self, place: int) -> "Window":
         """Drop one of this window's tabs on the desktop: a new window
         (#b08d).
@@ -1982,6 +2234,7 @@ class Window(QWidget):
         finally:
             self.record_tabs(before, text, key)
 
+    @recorded(Call.NODE_TO_TABS)
     def node_to_tabs(self, node: str, at: int) -> None:
         """Drop a tree node on this window's tab bar (#a98): its tab
         opens there, or moves there with its panel.
@@ -2010,6 +2263,7 @@ class Window(QWidget):
         finally:
             self.record_tabs(before, text, key)
 
+    @recorded(Call.NODE_TO_DESKTOP)
     def node_to_desktop(self, node: str) -> "Window":
         """Drop a tree node on the desktop (#a98): a new window with
         its tab.
@@ -2045,6 +2299,7 @@ class Window(QWidget):
         finally:
             self.record_tabs(before, text, key)
 
+    @recorded(Call.TAB_NAME)
     def tab_name(self, place: int) -> None:
         """A tab's name was clicked: it shows and is focused (#b09).
 
@@ -2054,6 +2309,7 @@ class Window(QWidget):
         self.model.tabs.click_tab(self.tab_number(), place)
         self.show_tabs()
 
+    @recorded(Call.TAB_EYE)
     def tab_eye(self, place: int) -> None:
         """A tab's eye was clicked: its view shows or hides (#b03).
 
@@ -2075,6 +2331,7 @@ class Window(QWidget):
         finally:
             self.record_tabs(before, text, key)
 
+    @recorded(Call.TAB_CLOSE)
     def tab_close(self, place: int) -> None:
         """A tab's X was clicked: it closes (#b05).
 
@@ -2959,6 +3216,17 @@ class Window(QWidget):
         * `event` (`QCloseEvent`): Accepted, or ignored with the
           reason on the top line.
         """
+        # Recorded when the person closed it (#b94).
+        if event.spontaneous() and self in WINDOWS:
+            number: int = WINDOWS.index(self)
+
+            def arguments() -> dict[str, object]:
+                """Return the window's number."""
+                return {"window_number": number}
+
+            with gui_recorder.step(Call.WINDOW_CLOSE, arguments):
+                pass
+
         # Refused while a machine is active, naming each one and why,
         # their windows brought forward; no question (#606, #611).
         refusal: str = self.busy()
