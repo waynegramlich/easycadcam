@@ -19,8 +19,11 @@ are sticky (code comments cite them); the next is in
   cursor: an insertion marker on tab bars and a "Let go: new window"
   strip along the window's edges while a drag is outside (option 1);
   #b55 a panel narrower than its content scrolls inside itself
-  (option 1), so the outline editor shares the width too.  Then a
-  short tour of these.
+  (option 1), so the outline editor shares the width too.  Also
+  #b59 (tour log, 17:20): a light/dark switch redraws windows already
+  closed (`window.redraw_windows()` walks top-level widgets, a closed
+  `Window` among them) and fails "That window is closed."; redraw only
+  `WINDOWS`.  Then a short tour of these.
 * Tour notes: the user runs Kubuntu (KDE Plasma, Wayland); T8 and
   T12 could not be toured; light/dark by `plasma-apply-colorscheme
   BreezeLight` / `BreezeDark` (followed live).  A tour GUI may still
