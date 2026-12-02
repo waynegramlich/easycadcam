@@ -1,8 +1,18 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651), Open so that reminders can be added.  Issue
-numbers are shared by every task; the next is in
-`TASKS/Issue_Counter.md`.
+Made 2026-11-24 (#651); squeezed 2026-12-02 (before `/clear`), the
+history in `hg` and `git` (the full earlier version: `git show
+25245b6:TASKS/8_Documentation/Context.md`).  Issue numbers are
+shared by every task; the next is in `TASKS/Issue_Counter.md`.
+
+## Where It Stands (2026-12-02; resume here after `/clear`)
+
+* The Requirements are in `Details.md` (drafted by Claude from
+  #c42-#c78, #a70-#a74; reviewed by the user).  The build is
+  #D1-#D14 below, in order; next is #D1.  No issue is open.
+* `T.g~6`'s tab work is committed (`25245b6`); the documentation
+  pauses `T.g~6` (the user, 2026-12-02).
+
 
 ## Reminders
 
@@ -133,195 +143,104 @@ numbers are shared by every task; the next is in
   while one runs (`client call status` first); a change needing a
   restart waits for the user to exit (2026-11-29).
 
-## Steps (in order; changes expected)
+## Earlier Steps (#S1-#S18, 2026-11-29)
 
-* #S1-#S6 done: the exploration above.
-* #S7-#S9 done 2026-11-29 (history in `hg`, `git`):
-  * `scraftcam/doc_check.py` (`python3 -m scraftcam.doc_check`):
-    links, anchors (`anchors()`, GitHub's rule), local `.svg`
-    images, GitHub-only syntax, books; `broken()` is shared with
-    the viewer.  `DOCUMENTS` includes `scraftcam/docs`.
-  * `scraftcam/books.py`: `DOCS`, `ROOT_PAGE`, `GUIDE`; a book's
-    `chapters()`, `reading_order()`, `place()` (Prev, Next, Up).
-  * `gui/doc_viewer.py`: `DocBrowser` (sharp `.svg` on white,
-    shrunk to fit to 0.6, Ctrl+wheel zoom; headings named; its own
-    absolute `page` URL; reread on save, #956; broken links red
-    with " (broken link)", #957) and `DocView` ([Back] [Forward]
-    [Home], `BookButtons` [Prev] [Up] [Next], the full path).
-  * Tree: `Kind.DOCUMENT` (`.md`), `Kind.BOOK` (a directory with
-    `CONTENTS.md`, chapters under it); the Guide is the root's
-    first child; the root's panel shows `ROOT_PAGE` in front, and
-    the GUI opens on it (#955).  Tests comparing whole trees use
-    `qt_app.without_guide()`.
-  * `~/bin/scraftcam` links to `scraftcam/run.py` (#958).
-  * Left: an inner book's contents has no [Up] to the outer book.
-* Next, in this order (2026-11-29; #959-#967):
-  * #S11 Starting a shop, three sub-steps checkpointed in turn, one
-    git commit at the end:
-    * #S11a Home shop (named in `~/.scraftcam/settings.toml`)
-      editable; the library shop read-only; every edit, [New] and
-      copy writes only into the home shop.  Built 2026-11-29: the
-      home shop is the one opened (`last_shop`); `app.LIBRARY` (the
-      example shop) is a second root, `App.library_root`, unless it
-      is the shop opened, then alone and labelled the library.
-      `tree.ShopRole` (`HOME` "my shop", `LIBRARY` "library", ", read
-      only" added unless `.allow_edits`); `shop_tree(shop, role, *,
-      guide)`: the Guide under the first root only.  Read only is
-      still `shops.is_read_only()` (by place).  Tests comparing
-      trees use `qt_app.shop_alone()` (no Guide, no library).
-    * #S11b Ghosts: library items the home shop lacks, greyed in
-      place with check boxes; checking copies the item and what it
-      needs (its kind's template and declaration, its material,
-      #963); unchecking an unchanged item makes it a ghost again,
-      an edited one is refused with the reason in the panel
-      (#967); [Show Ghosts] on the top line.  Built 2026-11-29:
-      `scraftcam/ghosts.py` (`GHOSTED` tools, tooling; an item is
-      a `.toml` and its companions, same name up to the first dot;
-      `missing()`, `needs()` kind template, assembly parts,
-      material; `adopt()` never overwrites; `drop_problem()`
-      changed or needed; `drop()`).  `Node.library_file`,
-      `is_ghost()`; `tree.add_ghosts()` puts ghosts in place (kind
-      declarations hidden).  `App.show_ghosts`, `adopt()`,
-      `drop()` (refusal said in red on the top line, not the
-      panel).  `TreeView.mark_ghost()` greys and boxes;
-      `Window.check_item()` defers to `apply_check()`: adopting
-      inside `itemChanged` refilled the tree and crashed Qt.  A
-      ghost's click shows the library's copy.
-    * #S11c [New Shop]: an empty shop (standard directories; name
-      and units in the panel), which becomes the home shop (#964),
-      its ghosts ready to check.  Built 2026-11-29: `App.new_shop()`
-      (`SHOP_DIRECTORIES`, a five-line `shop.toml`, `UNITS` in/mm,
-      the place checked by `copy_problem()`, its directory added
-      to the settings, opened); `NewShopDialog(CopyShopDialog)`
-      in the panel (`prompt.show_in()`); [New Shop] beside [Copy
-      Shop] (`add_button(index=)`).
-    * #969 (2026-11-29): an item that may not become a ghost again
-      (needed, or changed) has its box locked and greyed, the
-      reason in its tooltip (`Node.keep_reason`, `LOCKED_ROLE`,
-      `LockedBoxDelegate` veils the box: Qt's style drew disabled
-      boxes as enabled); the top line's refusal is only a fallback.
-      The GUI design rules went into `T.g~6`'s `Details.md`.
-    * Tour 1 (2026-11-29) found #970: the viewer's path set the
-      panel's width; now `PathLabel` (shortened in the middle,
-      tooltip, [Copy Path], no minimum).  #971: forms float inside
-      the window (`prompt.float_in()`, `FloatingBox`: title drags,
-      corner grip, kept inside, blocks nothing, `PLACES` remembers
-      each kind's last place); [New Shop], [Copy Shop], [New
-      Machine], [New Catalog] use it; `run_in()` questions still
-      shade.  The doc buttons (80 px each) still set ~274 px.
-    * #S11 ready for the tour (again); the tour paused at step 2.
+* #S1-#S9 and #S11 (home shop, library, ghosts, [New Shop]) done:
+  `doc_check.py`, `books.py`, `gui/doc_viewer.py` (`DocBrowser`,
+  `DocView`, `PathLabel`), `Kind.DOCUMENT`, `Kind.BOOK`,
+  `prompt.float_in()`.  The ghosts and the Copy Items form were
+  replaced by copying between shop roots (#981-#986, `T.g~6`).
+* #S12 moved to `T.g~6`; #S13 and #S18 fold into #D8-#D10; #S10
+  (the root page, the user's), #S14 search, #S15-#S17 tutorials
+  still stand.  #972 (the doc buttons set the panel's least width)
+  was never answered.
+* Shop management (#973-#a18: every shop a root, sources, New and
+  Changed, History, Undo) moved to `T.g~6`, whose `Details.md` and
+  `Context.md` hold what is in force.
 
-## Open: Copying Between Shops (2026-11-29, paused for the user)
+## One Set of Documents (2026-11-30)
 
-The user may change the ghost design again (#973: their right).
-Built and checkpointed in `hg`, not yet in `git`: #S11a-c, #969,
-#970, #971.  Waiting on the user, in order:
+* `docs/` at the repository's top, `docs/README.md` the only README;
+  `books.DOCS` looks for a package `docs/` first.  Pages fit one
+  screen (`doc_check` notes pages over 30 lines); [A−] [A+].
+* `SUMMARY.md` was hand-written (#a90); it is now to be generated
+  (#c66).  #a70, #a71 done, #a72 closed, #a73 decided, #a74 waits
+  for `T.tfo~6.5`.
 
-* #972 the doc buttons (80 px each) set the panel's least width:
-  a. wrap to a second row (recommended); b. symbols with
-  tooltips; c. leave.
-* #973 (agreed): a floating "Copy Items" form replaces the ghosts
-  in the tree; the tree shows only real items; `ghosts.py`'s
-  `missing()`, `needs()`, `adopt()` are reused.
-* #974 (agreed it matters, no design yet): make copying updates
-  easy.  Claude's proposal (#977): the To shop records each copy's
-  origin (From shop, path, SHA-256 of what was copied, date) in
-  `.copies.toml`, not in the item; that base gives four states:
-  same; update available (From changed, safe one-click); edited
-  by you (kept); both changed (never overwritten silently).  The
-  hash is the truth; dates only for show (git and copies reset
-  them).  The user asked for an edit date and SHA-256 per item.
-* #975: every shop is its own root (no "home shop"); [Add Shop]
-  (open or new; [New Shop] folds in), [Rename Shop], [Remove Shop]
-  (from the tree only), the list in the settings; the library
-  always there, read only.  No copying until two shops are there
-  (#978: does the library count?  recommended yes).
-* #976 (agreed): a copy is a real copy; removing is a [Delete] in
-  the item's panel later, not an uncheck.
-* #979: items matched across shops by path; a rename shows as
-  missing (acceptable for now?).
-* #980 choosing From and To: a two-column form, From left, To
-  right, a shop picker above each tree, an arrow and [⇄] swap;
-  checks on the left, states against the right; later
-  right-click "Copy to ▸ shop".  The user had not settled this.
-* Proposed sub-steps once agreed: the origin record; shops in the
-  tree; the two-column form.
-  * #S12 [New] on a template: a tool from its defaults, opened for
-    editing; greyed with why in a locked shop (#961).
-  * #S13 kind pages (outline, shop, drill): Claude drafts them from
-    the code in a Kinds book, the user corrects.
-  * #S14 search.
-  * #S10 the root page: the user's, later; `docs/README.md` a stub.
-  * #S15 the first outline tutorial, made for real (#571).
-  * #S16 tutorials from a page (#951, #953).
-  * #S17 whole-GUI tutorials (#952).
-  * #S18 node documentation: icon, kind lookup, generators; hooks
-    the #S13 pages to their nodes.
-* Decided: shops stand alone (`T.mdtas~5.6` #62), each holding its
-  own templates (#959); the shipped example shop is the library,
-  the first source of ghosts (#965); ghosts for tools, tooling and
-  materials first, machines too later, since it harms nothing
-  (#966).  Browsing other shops locked behind [Unlock] (#960)
-  comes later.
+## Notes Behind the Requirements (2026-12-02)
 
-## Modeless GUI and Shop Management (2026-11-30)
+* The user's Firefox (snap 161) has Markdown Reader 2.17.1 in the
+  profile in use, GitLab Markdown Viewer in another; plugins are a
+  patchwork (Safari has none free), hence the `.html` (#c56a).  Snap
+  Firefox can not open hidden directories (#c78).
+* `markdown-it-py` 4.3.0 (needs `mdurl`), tried in the scratchpad:
+  tables need `.enable("table")`; `![alt](x.svg)` becomes `<img>`;
+  no heading ids (ours, #942); `.md` links rewritten by us.
+* The `pre-commit` hook needs `core.hooksPath` per clone; Claude's
+  `hg` checkpoints do not pass through it (harmless; the staleness
+  test catches it).
+* Vim saves and Emacs saves rename files: watch the directory, not
+  the file.  Vim needs gvim or a terminal (Konsole, Windows
+  Terminal, macOS Terminal).
+* Items already have `description` (23 files) and `notes` (28).
+* The user: "really, really easy for people to document things";
+  readers must know the GUI plays tutorials; using the SolidCraft
+  team's tools (mdBook?) is a plus; the user expects to change the
+  navigation bar as we go.
 
-* Agreed (#981-#986): modeless; one Undo for the whole GUI; copying
-  by drag between shop roots or [Copy to ▸ shop] (no ghosts, no
-  Copy Items form); a copy's update state shown in its panel.  The
-  rules are in `T.g~6`'s `Details.md`.  #987: what of #S11
-  survives is open.
-* #988 agreed: every shop a root; [Add Shop]; rename in the root's
-  panel; [Remove from Tree].  #989 open (maybe hiding instead).
-* #994: the library is one source among many (posted shops,
-  vendors' templates), all followed read only.  #996 New and
-  Changed both flagged; #997 [Next New] and [Prev New] in the tree
-  view; #999 the first sight of a shop is a baseline, nothing New.
-* #995 (the user): `~/.scraftcam/` should be deletable without
-  much harm; important state belongs under the person's own `git`
-  or `hg`.  Where "seen" lives is open (#a02-#a04).
-* #990-#992 (History, its life, renames) revisited after this.
-* Numbering: after #999 comes #a01.
-* #988 in the user's answers meant #998 (agreed).  #a02 agreed:
-  `~/.scraftcam/` is a cache; what people make is under `git` or
-  `hg`.  #a03: no concept of a user; whoever can reach a repository
-  is one.  #a04: the library updates arrive as new PyPI versions;
-  other sources by URL (GitHub, vendors).  Proposals #a05-#a09.
-* #a05, #a06, #a08, #a09 agreed: no extra mark on what people made;
-  the shops and sources list and the hidden nodes in the shop's
-  repository (`sources.toml`), "seen" in `~/.scraftcam/`; followed
-  sources cached in `~/.scraftcam/sources/` from their URLs; nothing
-  from a followed source runs a command (`post_processor` unset).
-  #a07: a release manifest (item, SHA-256, version), a private TOML
-  format; the user suggests an underscore prefix for private files.
-  Everything we store is TOML.  Open: #a10-#a13.
-* #990: [Undo] and [Redo] always in the tree view, elsewhere where
-  it makes sense.  #991 agreed: History in `~/.scraftcam/` per
-  shop, trimmed.  #a14 agreed: the outline editor keeps its fine
-  Undo; History takes one entry per file change.  #a13: #S11 was
-  already in `git` (`07cef40`).
-* #a15 agreed: the documentation steps pause; the GUI work runs as
-  `T.g~6`'s steps, named #G1-#Gn (#a19); #S12 [New] on a template
-  moves there.  #a17 agreed: one History for the whole GUI, shared
-  by every window.  #a18 agreed: Undo covers what the GUI writes to
-  shops and adding or removing a shop; not layout, never a machine;
-  an entry whose file changed outside the GUI is greyed with why.
 
-## One Set of Documents (2026-11-30 evening, #a70-#a90)
+## Implementation Steps (#D1-#D14, drafted 2026-12-02)
 
-* One set for GitHub, PyPI and the GUI: `docs/` at the repository's
-  top; `docs/README.md` is the only README (GitHub shows it when there
-  is no top-level one; the old top-level README is appended to it for
-  the user to sort).  `books.DOCS` looks for a package `docs/` first
-  (a future build copies it in), else the repository's.  No symlinks
-  (#a79-#a82: Windows, relative links).
-* Pages fit one screen (the user's strategy); `doc_check` notes pages
-  in `docs/` over 30 lines (#a87), never a failure.  [A−] [A+] in the
-  viewer beside Ctrl+wheel (#a86b).
-* Books use mdBook/GitBook's `SUMMARY.md` (#a90): one at `docs/`,
-  links into subdirectories; `CONTENTS` is now `"SUMMARY.md"`, the
-  Guide's own `CONTENTS.md` gone.  Not yet read: part headings, `---`,
-  `[Draft]()`.  Inner books still work but are not needed (#a89 moot).
-* Open: #a70 the `~` backups, #a71 the two downloading pages, #a73 file
-  naming; three tests fail only on `docs/README.md:13-14`'s links to
-  unwritten `shops.md`, `outline_editor.md`.
+From the Requirements in `Details.md`.  Steps are #D1-#Dn (the old
+#S13 kind pages and #S18 node documentation fold into #D8-#D10;
+#S14 search and #S15-#S17 tutorials stand).  Every GUI action gets
+its MCP call as it is built (`T.g~6` #0); each step ends with the
+four checkers clean and its tests mutation-checked.
+
+* #D1 Names: `docs/Introduction.md` -> `introduction.md` (and its
+  link); the checker refuses capitals (but `README.md`,
+  `SUMMARY.md`) and case-only collisions, skips `*~`, `#*#`, `.#*`,
+  allows HTML comments only (#a73, #a70, #c71).
+* #D2 The order rule, no Qt: `_order.toml` names first, then
+  directories, then files, alphabetical; stale names reported
+  (#c69, #c72).  Shared by the documents and the tree.
+* #D3 The generator (`python3 -m scraftcam.docs_html`):
+  `markdown-it-py` through `packages.require`
+  (`MarkdownIt("commonmark").enable("table")`), `.md` links to
+  `.html`, heading anchors by `doc_check.anchors()`, `SUMMARY.md`
+  from the directories with titles from first headings (#c58,
+  #c66).
+* #D4 Mini tables of contents in each directory's `README.md`,
+  between the two comments, just after the title; two levels,
+  "Tools (3 sections, 12 pages)"; refuse rather than overwrite a
+  hand-edited one (#c67, #c68, #c73).
+* #D5 The navigation bar in each `.html`, top and bottom: [Home]
+  [Up] [Prev] [Next] and the linked path (#c47).
+* #D6 Keeping it in sync: the staleness test (fast group, CI), a
+  tracked `githooks/pre-commit` (`git config core.hooksPath
+  githooks`), reruns on page or `_order.toml` changes (#c59).
+* #D7 The GUI's tree uses #D2's order (#c70).
+* #D8 The mirror and lookup: `docs/shop/...` at the example shop's
+  relative places; a node finds its item page, else its kind page;
+  stubs; generated kind pages (fields, letters, drawing) between
+  markers, a stub until hand text is added (#c48, #c49, #c44).
+* #D9 The tree's document icon (our own SVG): three lines or a red
+  "?", closed or open lock badge; click opens the page (#c61).
+* #D10 The user's pages: read-only shipped pages; a kind's page
+  copied with its template (`_copies.toml` states); item pages; the
+  "?" click's template (`description`, `notes` once, the kind's
+  fields); stale `.html` regenerated at startup and on save (#c42,
+  #c43, #c60, #c62, #c65, #c74).
+* #D11 Editing: the editor setting and its first-time in-window
+  pop-up (`$VISUAL`/`$EDITOR`, what is installed); Emacs, Vim (gvim
+  or a terminal), VS Code, Other `{file}`; the plain built-in [Edit]
+  tab; saves noticed by watching the directory (#c63, #c64).
+* #D12 Tutorials made known: the box on each tutorial page, links
+  on kind pages and in tables of contents from the kinds a tutorial
+  declares, [▶ Play] in the GUI (#c52, #c75, #c76).
+* #D13 Outside readers: PyPI's front page with absolute links to
+  the release's tag at build time; [Open in Browser] copying the
+  `.html` to a visible directory (#c77, #c78).
+* #D14 The shipped pages written: every shipped node documented
+  (Claude drafts from the code, the user corrects); the user's own
+  pages (`downloading.md`, `basics.md`) are the user's (#c48).
