@@ -7,11 +7,14 @@ from unittest import mock
 
 from PySide6.QtCore import QByteArray, QEvent, QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import (
+    QColor,
     QDrag,
     QDragEnterEvent,
     QDragLeaveEvent,
     QDropEvent,
+    QImage,
     QMouseEvent,
+    QPixmap,
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -245,6 +248,24 @@ class TabBarTest(TabsCase):
         self.drag_frame(2, fake)
         self.assertEqual(len(window.WINDOWS), 1)
         self.assertEqual(self.names(), ["b", "(tree)", "a"])
+
+    def test_new_window_cursor(self) -> None:
+        """Where nothing takes a drag, its cursor is a green "+": let go
+        for a new window (#b53)."""
+        drag: QDrag = QDrag(self.top.tab_bar)
+        drag.setMimeData(QMimeData())
+        ignored: Qt.DropAction = Qt.DropAction.IgnoreAction
+        with mock.patch.object(QDrag, "exec", return_value=ignored):
+            tab_bar_module.run_drag(
+                drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction
+            )
+        cursor: QPixmap = drag.dragCursor(ignored)
+        self.assertFalse(cursor.isNull())
+        image: QImage = cursor.toImage()
+        centre: QColor = image.pixelColor(
+            image.width() // 2, image.height() // 2
+        )
+        self.assertEqual(centre.name(), "#ffffff")
 
     def test_mouse_drag_springs_back(self) -> None:
         """Refused or cancelled (Escape) over a window, it springs

@@ -6,23 +6,30 @@ force and where things stand; the history is in `hg` and `git`
 are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
 
-## Where It Stands (2026-12-01 14:20)
+## Where It Stands (2026-12-01 17:15; resume here after `/clear`)
 
-* #G1-#G15 built, tested, committed (last: `72b4ab2`, then the lazy
-  outline editor and #b30-#b40 to commit).  Both suites green: fast
-  489, qt 520 (11 skipped).  Next: #G16, the user's on-screen tour
-  from a scratch copy (the user will try more than the checklist).
-* Left for the tour (no headless test reaches them): Escape in a
-  real drag (#b20), Wayland raising another window (#b18), the
-  window widening (#b21), whether the look reads clearly; an [Undo]
-  with no recorded focus opens the changed file's folder tab (#a16).
-* `docs/basics.md`: the user's text, then Claude's proposal after
-  `<!-- Proposed Replacement -->` (#a97); the user will rewrite it.
-* Old open items: #a68 (circles now say "draggable"), #207 (done:
-  `test_gui_layout`), #208 (done), #163 tables in a shop item, #164
-  a Tool Table tab, #165 the Job tab (waits on `T.npfetc~5.4`), the
-  user's test shops in `/tmp/garage_shop`, `/tmp/copy_shop`,
-  `/tmp/fred` (delete when the user says).
+* #G1-#G17 built, tested, committed (#G17, fixes from the tour:
+  `45e5a61`, then items 4-5 and the tour findings in the next
+  commit).  Both suites green (qt 533, fast 490, 11 skipped).
+* Next, #G18 (agreed 17:14, the user's order): #b57 clicking in a
+  panel highlights its tab (redraw the bar when focus changes);
+  #b58 each shown tab spans the top of its own panel, edges lined up,
+  following the splitter; hidden tabs narrow at the bar's right end
+  (option 1); #b56 our own drop feedback, as KWin ignores Qt's drag
+  cursor: an insertion marker on tab bars and a "Let go: new window"
+  strip along the window's edges while a drag is outside (option 1);
+  #b55 a panel narrower than its content scrolls inside itself
+  (option 1), so the outline editor shares the width too.  Then a
+  short tour of these.
+* Tour notes: the user runs Kubuntu (KDE Plasma, Wayland); T8 and
+  T12 could not be toured; light/dark by `plasma-apply-colorscheme
+  BreezeLight` / `BreezeDark` (followed live).  A tour GUI may still
+  be running from 17:08 (port 8790): the user exits it.
+* Later, outside this task: #b48 Claude draws every tool template
+  (`T.tfo~6.5`); #b47 "Outline" to become "2D editor", gradually.
+  `docs/basics.md`: the user is editing it (an Emacs lock seen).
+  351 old files in the user's `~/.scraftcam/drive/` from earlier
+  test runs, left for the user.
 
 ## How Claude Works Here (the user, 2026-12-01)
 
@@ -230,3 +237,19 @@ are sticky (code comments cite them); the next is in
   before the name, the "+" cursor outside the windows
   (`QDrag.setDragCursor`), "no" rather than "move" over a panel.
   Then item 5 (#b49), item 6 (a short tour).
+* #G17 item 4 rest, item 5 (17:04-17:08): #b51 the tree's circle in a
+  kept space before the name (`DragCircles` shifts the row by
+  `ROW_ROOM`, `sizeHint()`); the "+" cursor (`new_window_cursor()`,
+  set for IgnoreAction in `run_drag()`; Wayland to be seen); "no"
+  over a panel left out: refusing the drag over the window would make
+  an off-bar drop depend on the watcher alone (#b43's weakness).
+  #b49: `test_start_call_stop` patches `client.DRIVE` into its scratch
+  directory (kept for the whole test); 351 old files in the user's
+  `~/.scraftcam/drive/` from earlier runs, left for the user.
+* Tour of #G17 (17:10): S1 Undo with tabs works; S2 a closed window
+  undone works; S5 circles better; S6 KDE light/dark followed live.
+  Found: #b55 some panels (the outline editor) will not shrink, so
+  the row scrolls; #b56 no green "+" and drop feedback does not
+  update on KDE Wayland; #b57 clicking in a panel does not highlight
+  its tab; #b58 the user: a shown tab should span the top of its own
+  panel (tab edges line up with the panel's).

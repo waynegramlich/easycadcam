@@ -112,6 +112,7 @@ from PySide6.QtCore import (  # noqa: E402
     QPersistentModelIndex,
     QPointF,
     QRect,
+    QSize,
     Qt,
     QTimer,
     Signal,
@@ -2496,14 +2497,17 @@ def splitter(orientation: Qt.Orientation) -> QSplitter:
 
 
 # The drag circle on a tree row under the pointer, its diameter in
-# pixels (`T.g~6` #a68).
+# pixels (`T.g~6` #a68), and the space kept for it before the name.
 ROW_CIRCLE: float = 8.0
+ROW_ROOM: int = 14
 
 
 # Class `DragCircles`:
 class DragCircles(QStyledItemDelegate):
-    """Draws a tree row as Qt does, plus a yellow circle at its right
-    while the pointer is over it: it can be dragged (`T.g~6` #a68)."""
+    """Draws a tree row as Qt does, after a small space at its front,
+    where a yellow circle shows while the pointer is over it: it can be
+    dragged (`T.g~6` #a68, #b51).  The space is always kept, so the
+    name never moves."""
 
     def paint(
         self,
@@ -2511,28 +2515,50 @@ class DragCircles(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        """Draw the row, then its circle under the pointer (Qt's
-        override).
+        """Draw the row after the space, then the circle in it under the
+        pointer (Qt's override).
 
         Arguments:
         * `painter` (`QPainter`): Draws.
         * `option` (`QStyleOptionViewItem`): The row's place and state.
         * `index` (`QModelIndex | QPersistentModelIndex`): The row.
         """
-        super().paint(painter, option, index)
+        # The row itself, moved right by the space.
+        rect: QRect = option.rect
+        shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
+        shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
+        super().paint(painter, shifted, index)
         if not option.state & QStyle.StateFlag.State_MouseOver:
             return
-        rect: QRect = option.rect
+
+        # The circle in the space.
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor(colors().ink), 1.0))
         painter.setBrush(QBrush(QColor(colors().handle)))
         painter.drawEllipse(
-            QPointF(rect.right() - ROW_CIRCLE, rect.center().y() + 0.5),
+            QPointF(rect.left() + ROW_ROOM / 2.0, rect.center().y() + 0.5),
             ROW_CIRCLE / 2.0,
             ROW_CIRCLE / 2.0,
         )
         painter.restore()
+
+    def sizeHint(
+        self,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> QSize:
+        """Return a row's size, the space included (Qt's override).
+
+        Arguments:
+        * `option` (`QStyleOptionViewItem`): The row's place and state.
+        * `index` (`QModelIndex | QPersistentModelIndex`): The row.
+
+        Returns:
+        * (`QSize`): Its size.
+        """
+        size: QSize = super().sizeHint(option, index)
+        return QSize(size.width() + ROW_ROOM, size.height())
 
 
 # Class `TreeView`:

@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scraftcam.exposed import client, exposed
 from scraftcam.exposed.exposed import ExposedError
@@ -424,21 +425,31 @@ class RunTest(unittest.TestCase):
     def test_start_call_stop(self) -> None:
         """The client starts the GUI, calls `status`, and stops it."""
         port: int = free_port()
-        with tempfile.TemporaryDirectory() as temporary:
-            # No shop there: refused, and stopped again (#718).
-            refused: int = free_port()
-            with self.assertRaises(client.ClientError):
-                client.start(refused, Path(temporary) / "none", gui=True)
+        # A scratch directory lasting as long as the test, since
+        # stopping the GUI at its cleanup reads the `.pid` there.
+        # pylint: disable-next=consider-using-with
+        temporary: str = self.enterContext(tempfile.TemporaryDirectory())
 
-            # The example shop, opened over MCP and not remembered.
-            started: str = client.start(port, EXAMPLE_SHOP, gui=True)
-            self.addCleanup(client.stop, port)
-            self.assertIn("status:", started)
-            status: object = json.loads(
-                client.tool(port, "call", {"name": "status", "arguments": {}})
-            )
-            assert isinstance(status, dict)
-            self.assertEqual(len(status["windows"]), 1)
+        # The client's process files in the scratch directory, not
+        # the real `~/.scraftcam/drive/` (#b49).
+        self.enterContext(
+            mock.patch.object(client, "DRIVE", Path(temporary) / "drive")
+        )
+
+        # No shop there: refused, and stopped again (#718).
+        refused: int = free_port()
+        with self.assertRaises(client.ClientError):
+            client.start(refused, Path(temporary) / "none", gui=True)
+
+        # The example shop, opened over MCP and not remembered.
+        started: str = client.start(port, EXAMPLE_SHOP, gui=True)
+        self.addCleanup(client.stop, port)
+        self.assertIn("status:", started)
+        status: object = json.loads(
+            client.tool(port, "call", {"name": "status", "arguments": {}})
+        )
+        assert isinstance(status, dict)
+        self.assertEqual(len(status["windows"]), 1)
 
     def test_tutorial(self) -> None:
         """`--headless --tutorial` checks a recording (#595)."""

@@ -43,6 +43,7 @@ from PySide6.QtGui import (  # noqa: E402
     QPaintEvent,
     QPalette,
     QPen,
+    QPixmap,
 )
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -78,6 +79,10 @@ BARS: dict[int, "TabBar"] = {}
 # refused there springs back, one dropped elsewhere (the desktop)
 # makes a new window (#b08d, #b08g).  Kept by `DragWatcher`.
 DRAG_INSIDE: list[bool] = [False]
+
+# The cursor shown where letting go makes a new window (#b53).
+CURSOR_SIZE: int = 24
+NEW_WINDOW_GREEN: str = "#2e9d3a"
 
 # What the eye and the X say under the pointer.
 SHOW: str = "Show this tab's view"
@@ -570,9 +575,40 @@ def run_drag(
     """
     DRAG_INSIDE[0] = True
     DROP_TAKEN[0] = False
+    drag.setDragCursor(new_window_cursor(), Qt.DropAction.IgnoreAction)
     with watching():
         done: Qt.DropAction = drag.exec(actions, default)
     return done
+
+
+# Function `new_window_cursor()`:
+def new_window_cursor() -> QPixmap:
+    """Return the cursor a drag shows where nothing takes it, outside
+    our windows: a green circle with a white "+", meaning "let go for a
+    new window" (#b53; the "+" says it without color).
+
+    Returns:
+    * (`QPixmap`): The cursor's picture.
+    """
+    size: int = CURSOR_SIZE
+    picture: QPixmap = QPixmap(size, size)
+    picture.fill(QColor(0, 0, 0, 0))
+    painter: QPainter = QPainter(picture)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor("black"), 1.0))
+    painter.setBrush(QBrush(QColor(NEW_WINDOW_GREEN)))
+    painter.drawEllipse(QRectF(1.0, 1.0, size - 2.0, size - 2.0))
+    painter.setPen(QPen(QColor("white"), 3.0))
+    middle: float = size / 2.0
+    arm: float = size / 4.0
+    painter.drawLine(
+        QPointF(middle - arm, middle), QPointF(middle + arm, middle)
+    )
+    painter.drawLine(
+        QPointF(middle, middle - arm), QPointF(middle, middle + arm)
+    )
+    painter.end()
+    return picture
 
 
 # Function `left_outside()`:

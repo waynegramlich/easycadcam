@@ -17,7 +17,7 @@ from scraftcam.gui import theme, window
 from scraftcam.gui.app import App
 from scraftcam.gui.tab_bar import DragCircle, EyeButton, TabFrame
 from scraftcam.gui.theme import colors
-from scraftcam.gui.views import DragCircles
+from scraftcam.gui.views import ROW_ROOM, DragCircles
 from tests import qt_app
 
 # A picture's size for one tree row, in pixels.
@@ -133,12 +133,14 @@ class LooksTest(unittest.TestCase):
         return image
 
     def test_tree_circle_only_under_pointer(self) -> None:
-        """The yellow circle at a row's right end, only while the
-        pointer is over it (#a68, #b17)."""
+        """The yellow circle in the space before a row's name, only while
+        the pointer is over it (#a68, #b17, #b51)."""
         yellow: QColor = QColor(colors().handle)
+        front: QRect = QRect(0, 0, ROW_ROOM, ROW_HEIGHT)
         end: QRect = QRect(ROW_WIDTH - 16, 0, 16, ROW_HEIGHT)
-        self.assertTrue(has_colour(self.row(hovered=True), yellow, end))
-        self.assertFalse(has_colour(self.row(hovered=False), yellow, end))
+        self.assertTrue(has_colour(self.row(hovered=True), yellow, front))
+        self.assertFalse(has_colour(self.row(hovered=False), yellow, front))
+        self.assertFalse(has_colour(self.row(hovered=True), yellow, end))
 
     def test_tab_circle(self) -> None:
         """Each tab's circle is yellow (#a68)."""
