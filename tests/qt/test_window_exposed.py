@@ -191,6 +191,71 @@ class ExposedTest(unittest.TestCase):
         with self.assertRaises(ExposedError):
             exposed.call("tab_close", {"node": "(tree)"})
 
+    def test_tab_view_and_picture(self) -> None:
+        """`tab_view` tells a tab's eye as the model has it and as
+        drawn, and what its view shows; `tab_picture` saves a PNG
+        (#c35)."""
+        self.top.click_node("tools/a.toml")
+        told: object = exposed.call("tab_view", {"node": "(tree)"})
+        assert isinstance(told, dict)
+        self.assertEqual(
+            (told["model_eye"], told["eye_drawn_open"]), (True, True)
+        )
+        shows: object = told["shows"]
+        assert isinstance(shows, dict)
+        self.assertIn("rows_in_sight", shows)
+        exposed.call("tab_eye", {"node": "(tree)"})
+        told = exposed.call("tab_view", {"node": "(tree)"})
+        assert isinstance(told, dict)
+        self.assertEqual(
+            (told["model_eye"], told["eye_drawn_open"]), (False, False)
+        )
+        self.assertEqual(told["region_widget"], "ClosedStrip")
+        with mock.patch.object(
+            window_exposed,
+            "SHOTS",
+            Path(self.enterContext(tempfile.TemporaryDirectory())),  # pylint: disable=consider-using-with
+        ):
+            path: object = exposed.call(
+                "tab_picture", {"node": "tools/a.toml"}
+            )
+        assert isinstance(path, str)
+        self.assertTrue(path.endswith(".png"))
+
+    def test_selected_tabs_together(self) -> None:
+        """Two selected tabs go to a new window together, beside its
+        own tree tab; the selection clears; one [Undo] brings both
+        back; selecting in another window clears the first's (#c19,
+        #c20, #c22, #c27)."""
+        a: str = "tools/a.toml"
+        b: str = "tools/b.toml"
+        self.top.click_node(a)
+        self.top.click_node(b)
+        exposed.call("tab_select", {"node": a})
+        told: object = exposed.call("tab_select", {"node": b})
+        assert isinstance(told, list)
+        self.assertEqual(told[0]["selected"], [a, b])
+        exposed.call("tab_to_desktop", {"node": a})
+        self.assertEqual(
+            [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
+            ["(tree)", a, b],
+        )
+        self.assertEqual(self.top.selected, set())
+
+        # Selecting in the new window clears nothing here; back here,
+        # it clears the new window's.
+        exposed.call("tab_select", {"node": a, "window_number": 1})
+        exposed.call("tab_select", {"node": "(tree)"})
+        self.assertEqual(window.WINDOWS[1].selected, set())
+
+        # One [Undo] step for both: the new window goes (the made-up
+        # items' tabs close, as their items are not there, #b12).
+        self.assertIn(
+            "moved 2 tabs to a new window", self.top.undo_bar.line.full
+        )
+        exposed.call("history_button", {"label": "Undo"})
+        self.assertEqual(len(window.WINDOWS), 1)
+
     def test_handle_drag_and_resize(self) -> None:
         """A handle dragged through Qt's mouse events moves the regions
         on each side; a window resized; both answer with the measured

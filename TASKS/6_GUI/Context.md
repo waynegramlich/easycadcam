@@ -6,8 +6,13 @@ force and where things stand; the history is in `hg` and `git`
 `72b4ab2`).  Issue numbers are sticky (code comments cite them); the
 next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
 
-## Where It Stands (2026-12-01 23:00; resume here after `/clear`)
+## Where It Stands (2026-12-02 11:05; resume here after `/clear`)
 
+* 2026-12-02: #c02-#c36 (closed tabs encroach, several tabs
+  selected and dragged, eyes copied, `tab_view`/`tab_picture`, no
+  sliver) built, toured by the user and committed after this note;
+  qt 562 and fast 494 green (11 skipped), four checkers clean.
+  Open: #c32 (where a leaving tab's width goes), #b80.
 * #G1-#G20 built, tested and committed (last `a36a795`; qt 555 and
   fast 490 green, 11 skipped).  #G18-#G20 (this evening): tab focus
   from any press, drop feedback of our own, tabs over regions, the
@@ -85,6 +90,49 @@ next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
   sideways cursor, `Window.move_stripe()`/`stripe_dragged()`); the
   handles beside a stripe are plain lines.  MCP `stripe_drag node=
   by=`, recorded as `stripe_drag`.  Not yet seen by the user.
+
+## Selecting and Dragging Several Tabs (2026-12-02, agreed, not built)
+
+* #c19a a click on a tab's yellow circle toggles it: hollow when
+  not selected, filled when selected, several at once.  #c20a
+  dragging a selected tab's circle takes every selected tab, in
+  order: on the desktop, one new window (with its own tree tab); on
+  a bar, together at the marker; one [Undo]; an unselected tab drags
+  alone.  #c21a a selected tree tab stays in its window (it moves
+  only along its own bar).  #c22a the selection clears after a drop.
+* #c23a the "no" cursor over other programs is KDE's (Firefox does
+  the same); #c25a the drag picture is the tab(s) alone over our
+  windows, plus "Let go: new window" outside them (fallback: one
+  picture saying so); #c26a several tabs drawn in a row.
+* #c27a each window its own selection, a drag takes only its own
+  window's; the user added: clicking a circle in another window
+  clears the previous window's circles (one window selects at a
+  time).  #c28 (the user's): a running machine's tab has a red
+  circle; any click on it only says "Operating machines can not be
+  selected." (top line; tooltip too); it can not be dragged.  A tab
+  selected when its machine starts is unselected and turns red.
+* Built 2026-12-02 09:38-09:43 (not yet tried by the user):
+  `Tabs.move_many()`, `to_desktop_many()`; `DragCircle` (owner,
+  place, selected, running; click toggles, press and move drags);
+  `TabBar.on_circle`, `selected`, `running`, `row_picture()`,
+  `DRAGGING`/`DRAG_PICTURES` switched by `show_strips()`;
+  `Window.selected`, `circle_clicked()`, `dragged_nodes()`; MCP
+  `tab_select`.  Whether KDE redraws the picture mid-drag is
+  untried (#c25 fallback b).
+* #c29a a drop anywhere over a window lands on its bar at the place
+  nearest the pointer (the marker shows as soon as the drag is over
+  it), own window too; #c30a a tree item over the tree is left to
+  the tree (`Window.beside_bar(point, data)`).
+* #c33/#c34a (the user): a tab's eye is copied from the drag site
+  to the drop site (`Tabs.move()` keeps it; the target keeps a view,
+  #b08i).  #c35a: MCP `tab_view node=` (model eye vs the eye drawn,
+  shape, region, what the view shows: tree rows or sliver, panel
+  title and inner tab, strip) and `tab_picture node=` (PNG in
+  `~/.scraftcam/screenshots/`, read with Read).
+* #c36 (the user): an open tab is never narrower than its tab, the
+  tree's too; one that is would be a bug.  The open tree's sliver
+  (#b88, #c04a) is gone (`show_sliver()`, `SLIVER`); `measure`
+  reports any open view narrower than its tab.
 
 ## How Claude Works Here (the user, 2026-12-01)
 

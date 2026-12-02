@@ -41,6 +41,7 @@ from PySide6.QtGui import (  # noqa: E402
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFont,
     QFontMetrics,
     QMouseEvent,
     QPainter,
@@ -78,6 +79,13 @@ KEPT_SHOWN: str = "A running machine stays in view"
 # A dragged tab's data: its bar's number in `BARS`, then its place.
 TAB_MIME: str = "application/x-scraftcam-tab"
 
+# What a tab's circle says (#c19, #c28).
+SELECT: str = (
+    "Click to select this tab (filled) or not (hollow); dragging a "
+    "selected tab takes every selected tab"
+)
+RUNNING_SELECT: str = "Operating machines can not be selected."
+
 # Every bar made, by number, so a drop finds the bar dragged from;
 # the numbers given out.
 BARS: dict[int, "TabBar"] = {}
@@ -102,6 +110,11 @@ EDGE: int = 6
 LET_GO: str = "Let go: new window"
 OUTSIDE_MS: int = 60
 
+# The drag under way and its two pictures: over our windows, and
+# outside them with what letting go does (#c25).
+DRAGGING: list[QDrag] = []
+DRAG_PICTURES: list[QPixmap] = []
+
 # The new window strips shown, by window (#b56).
 STRIPS: dict[int, list[QWidget]] = {}
 
@@ -122,25 +135,95 @@ DRAG: str = (
 
 # Class `DragCircle`:
 class DragCircle(QWidget):
-    """The yellow circle that says a tab can be dragged (#a68)."""
+    """The yellow circle that says a tab can be dragged (#a68): hollow
+    when the tab is not selected, filled when it is (#c19); red for a
+    running machine's tab, which can be neither selected nor dragged
+    (#c28).  A click toggles the selection; a press and move drags.
 
-    def __init__(self) -> None:
-        """Make the circle, its size fixed."""
+    Attributes:
+    * `owner` (`TabBar | None`): Its bar, `None` for one drawn alone.
+    * `place` (`int`): Its tab's place.
+    * `selected` (`bool`): Whether its tab is selected.
+    * `running` (`bool`): Whether its tab's machine runs.
+    * `pressed` (`QPoint | None`): Where the left button went down,
+      until it is released or a drag starts.
+    """
+
+    def __init__(
+        self,
+        owner: "TabBar | None" = None,
+        place: int = -1,
+        *,
+        selected: bool = False,
+        running: bool = False,
+    ) -> None:
+        """Make the circle, its size fixed.
+
+        Arguments:
+        * `owner` (`TabBar | None`): Its bar.
+        * `place` (`int`): Its tab's place.
+        * `selected` (`bool`): Whether its tab is selected.
+        * `running` (`bool`): Whether its tab's machine runs.
+        """
         super().__init__()
+        self.owner: TabBar | None = owner
+        self.place: int = place
+        self.selected: bool = selected
+        self.running: bool = running
+        self.pressed: QPoint | None = None
         self.setFixedSize(CIRCLE + 2, CIRCLE + 2)
-        self.setToolTip(DRAG)
+        self.setToolTip(RUNNING_SELECT if running else SELECT)
 
     def paintEvent(self, _event: QPaintEvent) -> None:
-        """Draw the circle in the outline editor's handle colour.
+        """Draw the circle: in the outline editor's handle colour,
+        filled when selected, hollow when not; red when running.
 
         Arguments:
         * `_event` (`QPaintEvent`): Unused.
         """
         painter: QPainter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(colors().ink), 1.0))
-        painter.setBrush(QBrush(QColor(colors().handle)))
+        colour: QColor = QColor(
+            colors().problem if self.running else colors().handle
+        )
+        filled: bool = self.selected or self.running
+        painter.setPen(QPen(QColor(colors().ink) if filled else colour, 1.5))
+        painter.setBrush(QBrush(colour) if filled else Qt.BrushStyle.NoBrush)
         painter.drawEllipse(QRectF(1.0, 1.0, CIRCLE, CIRCLE))
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Note where the left button went down (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The press.
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.pressed = event.position().toPoint()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Drag the tab once the pointer has moved far enough (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The move.
+        """
+        if self.pressed is None or self.owner is None:
+            return
+        moved: QPoint = event.position().toPoint() - self.pressed
+        if moved.manhattanLength() >= QApplication.startDragDistance():
+            self.pressed = None
+            self.owner.drag_tab(self.place)
+
+    def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
+        """A press and release with no drag toggles the selection (Qt's
+        override).
+
+        Arguments:
+        * `_event` (`QMouseEvent`): Unused.
+        """
+        if self.pressed is not None and self.owner is not None:
+            self.pressed = None
+            self.owner.on_circle(self.place)
 
 
 # Class `DragWatcher`:
@@ -198,6 +281,10 @@ def show_strips(shown: bool) -> None:
     Arguments:
     * `shown` (`bool`): True to show them, False to take them away.
     """
+    # The drag's picture says what letting go does (#c25).
+    if DRAGGING and len(DRAG_PICTURES) == 2:
+        DRAGGING[0].setPixmap(DRAG_PICTURES[1 if shown else 0])
+
     # Away.
     strip: QWidget
     for strips in STRIPS.values():
@@ -538,6 +625,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.on_tab_drop: Callable[[TabBar, int, int], None] = _nothing3
         self.on_node_drop: Callable[[str, int], None] = _nothing2
         self.on_desktop: Callable[[int], None] = _nothing1
+        self.on_circle: Callable[[int], None] = _nothing1
+        self.selected: list[bool] = []
+        self.running: list[bool] = []
         self.frames: list[TabFrame] = []
         self.eyes: list[EyeButton] = []
         self.names: list[ShortenedName] = []
@@ -561,6 +651,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         titles: list[str],
         eye_problems: list[str],
         running: list[bool] | None = None,
+        selected: list[bool] | None = None,
     ) -> None:
         """Draw a window's tabs afresh.
 
@@ -574,7 +665,13 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * `running` (`list[bool] | None`):
           Whether each tab's machine is running (#b07); `None` for
           none.
+        * `selected` (`list[bool] | None`):
+          Whether each tab is selected (#c19); `None` for none.
         """
+        count: int = len(holder.tabs)
+        self.running = [False] * count if running is None else list(running)
+        self.selected = [False] * count if selected is None else list(selected)
+
         # The old tabs go.
         frame: TabFrame
         for frame in self.frames:
@@ -663,7 +760,14 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         layout: QHBoxLayout = QHBoxLayout(frame)
         layout.setContentsMargins(3, 1, 3, 1)
         layout.setSpacing(3)
-        layout.addWidget(DragCircle())
+        layout.addWidget(
+            DragCircle(
+                self,
+                place,
+                selected=self.selected[place],
+                running=running,
+            )
+        )
 
         # The eye.
         eye_button: EyeButton = EyeButton()
@@ -709,12 +813,36 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `place` (`int`): The tab's place.
         """
+        # A running machine's tab stays (#c28).
+        if self.running[place]:
+            self.on_circle(place)
+            return
         data: QMimeData = QMimeData()
         data.setData(TAB_MIME, QByteArray(f"{self.number} {place}".encode()))
         drag: QDrag = QDrag(self)
         drag.setMimeData(data)
-        drag.setPixmap(self.frames[place].grab())
-        run_drag(drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction)
+
+        # Its picture: the tab, or every selected tab in a row (#c26);
+        # outside our windows, with what letting go does (#c25).
+        places: list[int] = (
+            [index for index, chosen in enumerate(self.selected) if chosen]
+            if self.selected[place]
+            else [place]
+        )
+        pictures: list[QPixmap] = [
+            self.frames[index].grab() for index in places
+        ]
+        DRAG_PICTURES[:] = [
+            row_picture(pictures, ""),
+            row_picture(pictures, LET_GO),
+        ]
+        DRAGGING[:] = [drag]
+        drag.setPixmap(DRAG_PICTURES[0])
+        try:
+            run_drag(drag, Qt.DropAction.MoveAction, Qt.DropAction.MoveAction)
+        finally:
+            DRAGGING.clear()
+            DRAG_PICTURES.clear()
         if left_outside():
             self.on_desktop(place)
 
@@ -1003,6 +1131,44 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         for offset, path in enumerate(paths):
             self.on_node_drop(path, at + offset)
         return True
+
+
+# Function `row_picture()`:
+def row_picture(pictures: list[QPixmap], words: str) -> QPixmap:
+    """Return tabs' pictures in a row, translucent, with words under
+    them (#c25, #c26).
+
+    Arguments:
+    * `pictures` (`list[QPixmap]`): The tabs' pictures.
+    * `words` (`str`): What letting go does, "" for none.
+
+    Returns:
+    * (`QPixmap`): The drag's picture.
+    """
+    width: int = sum(picture.width() for picture in pictures) + TAB_GAP * (
+        len(pictures) - 1
+    )
+    high: int = max((picture.height() for picture in pictures), default=0)
+    room: int = 0 if not words else QFontMetrics(QFont()).height() + 6
+    if words:
+        width = max(width, QFontMetrics(QFont()).horizontalAdvance(words) + 12)
+    made: QPixmap = QPixmap(max(1, width), max(1, high + room))
+    made.fill(QColor(0, 0, 0, 0))
+    painter: QPainter = QPainter(made)
+    painter.setOpacity(0.8)
+    left: int = 0
+    picture: QPixmap
+    for picture in pictures:
+        painter.drawPixmap(left, 0, picture)
+        left += picture.width() + TAB_GAP
+    if words:
+        painter.fillRect(0, high, width, room, QColor(NEW_WINDOW_GREEN))
+        painter.setPen(QColor("white"))
+        painter.drawText(
+            0, high, width, room, Qt.AlignmentFlag.AlignCenter, words
+        )
+    painter.end()
+    return made
 
 
 # Function `run_drag()`:

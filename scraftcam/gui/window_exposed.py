@@ -19,10 +19,13 @@ from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import gui_recorder, measure, window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
+from scraftcam.gui.outline_exposed import SHOTS
 from scraftcam.gui.prompt import FloatingBox
+from scraftcam.gui.tab_bar import EyeButton, TabBar
 from scraftcam.gui.views import HELP_ARROW, GripHandle, Panel, entry_text
 from scraftcam.history import Source
 from scraftcam.packages import require
+from scraftcam.tabs import Tab, shapes
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -33,6 +36,7 @@ from PySide6.QtCore import (  # noqa: E402
     QMimeData,
     QPoint,
     QPointF,
+    QRect,
     Qt,
     QTimer,
 )
@@ -56,6 +60,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QPushButton,
     QSplitterHandle,
     QToolButton,
+    QTreeWidget,
     QTreeWidgetItem,
     QWidget,
 )
@@ -380,6 +385,145 @@ def replay(file: str, upto: int = 0) -> list[str]:
     return told
 
 
+# Function `tab_view()`:
+@exposed.reads
+def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
+    """Tell everything about one tab and what its view shows, for
+    debugging together (`T.g~6` #c35).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The model's eye and focus; the tab_bar's
+      eye button (drawn open, enabled, tooltip), circle (selected,
+      running) and tab place; the shape under it; its region's
+      widget, shown, place and least width; and what the view shows
+      (`_view_shows()`).
+    """
+    top: window.Window = _window(window_number)
+    place: int = _tab_place(node, window_number)
+    tab: Tab = top.tab_holder.tabs[place]
+    tab_bar: TabBar = top.tab_bar
+    region: QWidget | None = measure.region_of(top, tab)
+    told: dict[str, object] = {
+        "node": tab.node,
+        "place": place,
+        "model_eye": tab.eye,
+        "focused": place == top.tab_holder.focus,
+        "shape": str(shapes([one.eye for one in top.tab_holder.tabs])[place]),
+        "selected": tab.node in top.selected,
+        "running": top.tab_running(tab.node),
+    }
+    if place < len(tab_bar.eyes):
+        eye: EyeButton = tab_bar.eyes[place]
+        told["eye_drawn_open"] = eye.opened
+        told["eye_enabled"] = eye.isEnabled()
+        told["eye_tooltip"] = eye.toolTip()
+        frame: QWidget = tab_bar.frames[place]
+        told["tab"] = (measure.left_of(top, frame), frame.width())
+        told["tab_name"] = tab_bar.names[place].text()
+    told["region_widget"] = "" if region is None else type(region).__name__
+    told["region_shown"] = region is not None and region.isVisible()
+    told["region"] = (
+        None
+        if region is None
+        else (measure.left_of(top, region), region.width(), region.height())
+    )
+    told["region_least"] = 0 if region is None else region.minimumWidth()
+    told["shows"] = _view_shows(top, tab, region)
+    return told
+
+
+# Function `_view_shows()`:
+def _view_shows(
+    top: window.Window, tab: Tab, region: QWidget | None
+) -> dict[str, object]:
+    """Tell what a tab's region shows on the screen.
+
+    Arguments:
+    * `top` (`window.Window`): The window.
+    * `tab` (`Tab`): The tab.
+    * `region` (`QWidget | None`): Its region.
+
+    Returns:
+    * (`dict[str, object]`): For a closed tab its strip's text,
+      tooltip and whether it is a slider; for the tree whether it is
+      a sliver with its contents hidden and the rows in sight; for a
+      panel its title, inner tab, scroll and visibility.
+    """
+    if isinstance(region, window.ClosedStrip):
+        return {
+            "strip_text": region.text(),
+            "strip_tooltip": region.toolTip(),
+            "slider": region.movable,
+        }
+    if tab.is_tree():
+        rows_tree: QTreeWidget = top.tree
+        rows: list[str] = []
+        item: QTreeWidgetItem | None = rows_tree.topLevelItem(0)
+        while item is not None and len(rows) < 12:
+            if rows_tree.visualItemRect(item).intersects(
+                rows_tree.viewport().rect()
+            ):
+                rows.append(item.text(0))
+            item = rows_tree.itemBelow(item)
+        return {
+            "sliver": top.tree_pane.autoFillBackground(),
+            "tree_widget_shown": rows_tree.isVisible(),
+            "tree_width": rows_tree.width(),
+            "rows_in_sight": rows,
+        }
+    panel: Panel | None = top.tab_panels.get(tab.node)
+    if panel is None:
+        return {"panel": None}
+    inner: str = (
+        panel.tabs.tabText(panel.tabs.currentIndex())
+        if panel.tabs.count()
+        else ""
+    )
+    return {
+        "panel_title": panel.title.text(),
+        "panel_shown": panel.isVisible(),
+        "inner_tab": inner,
+        "scrolled": panel.scroller.horizontalScrollBar().value(),
+        "content_width": panel.inner.width(),
+    }
+
+
+# Function `tab_picture()`:
+@exposed.reads
+def tab_picture(node: str, window_number: int = 0) -> str:
+    """Save a picture of a tab and its region, as on the screen, to
+    look at while debugging (`T.g~6` #c35).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The PNG's path, in `~/.scraftcam/screenshots/`.
+    """
+    top: window.Window = _window(window_number)
+    place: int = _tab_place(node, window_number)
+    tab: Tab = top.tab_holder.tabs[place]
+    shown: QRect = QRect()
+    widget: QWidget | None
+    for widget in (top.tab_bar.frames[place], measure.region_of(top, tab)):
+        if widget is not None and widget.isVisible():
+            shown = shown.united(
+                QRect(widget.mapTo(top, QPoint(0, 0)), widget.size())
+            )
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    name: str = "".join(
+        letter if letter.isalnum() else "_" for letter in tab.node
+    )[-40:]
+    path: Path = SHOTS / f"window{window_number}_{name}.png"
+    top.grab(shown.adjusted(-4, -4, 4, 4)).save(str(path))
+    return str(path)
+
+
 # Function `_tab_place()`:
 def _tab_place(node: str, window_number: int) -> int:
     """Return the place of a node's tab in a window.
@@ -446,6 +590,30 @@ def tab_eye(node: str, window_number: int = 0) -> list[dict[str, object]]:
         raise ExposedError(f"Its eye is greyed: {eye.toolTip()}")
     cast(QAbstractButton, eye).click()
     return tabs()
+
+
+# Function `tab_select()`:
+@exposed.changes
+def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Click a tab's yellow circle: it is selected, or no longer; a
+    running machine's tab only says why it can not be (`T.g~6` #c19,
+    #c28).
+
+    Arguments:
+    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`,
+      each with its `selected` nodes.
+    """
+    top: window.Window = _window(window_number)
+    top.circle_clicked(_tab_place(node, window_number))
+    told: list[dict[str, object]] = tabs()
+    shown: dict[str, object]
+    for shown, other in zip(told, window.WINDOWS, strict=False):
+        shown["selected"] = sorted(other.selected)
+    return told
 
 
 # Function `tab_close()`:

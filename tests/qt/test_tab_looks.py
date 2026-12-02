@@ -143,7 +143,8 @@ class LooksTest(unittest.TestCase):
         self.assertFalse(has_colour(self.row(hovered=True), yellow, end))
 
     def test_tab_circle(self) -> None:
-        """Each tab's circle is yellow (#a68)."""
+        """Each tab's circle is yellow (#a68): hollow, filled once its
+        tab is selected (#c19)."""
         circle: DragCircle | None = self.top.tab_bar.frames[0].findChild(
             DragCircle
         )
@@ -152,7 +153,15 @@ class LooksTest(unittest.TestCase):
         middle: QRect = QRect(
             image.width() // 2 - 1, image.height() // 2 - 1, 3, 3
         )
-        self.assertTrue(has_colour(image, QColor(colors().handle), middle))
+        yellow: QColor = QColor(colors().handle)
+        self.assertFalse(has_colour(image, yellow, middle))
+        self.top.circle_clicked(0)
+        qt_app.process_events()
+        chosen: DragCircle | None = self.top.tab_bar.frames[0].findChild(
+            DragCircle
+        )
+        assert chosen is not None
+        self.assertTrue(has_colour(chosen.grab().toImage(), yellow, middle))
 
     def test_eye_open_and_closed(self) -> None:
         """An open eye has a pupil in its middle; a closed one has
@@ -303,7 +312,7 @@ class DarkLooksTest(unittest.TestCase):
 
     def test_dark_circle(self) -> None:
         """The drag circle is the dark scheme's yellow."""
-        circle: DragCircle = DragCircle()
+        circle: DragCircle = DragCircle(selected=True)
         circle.setPalette(self.palette)
         circle.setAutoFillBackground(True)
         image: QImage = circle.grab().toImage()

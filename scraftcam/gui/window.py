@@ -185,10 +185,6 @@ DIRECTORY_WIDTH: int = 360
 # its labels (#22); the user can drag it wider.
 TREE_MOST: float = 0.5
 
-# The narrowest the open tree is squeezed: a sliver of its green, to
-# say it is there (`T.g~6` #b88).
-SLIVER: int = 8
-
 # A closed tab's stripe's width, a handle's (#c02).
 STRIPE: int = HANDLE_WIDTH
 
@@ -1038,6 +1034,8 @@ class Window(QWidget):
       (`line_up_tabs()`) once Qt has placed them (#b58).
     * `pane_watcher` (`PaneWatcher`): Starts `line_up_timer` when a
       pane or the splitter moves, resizes, shows or hides (#b58).
+    * `selected` (`set[str]`): The tabs whose circles are selected
+      (#c19); only one window has any (#c27).
     * `strips` (`dict[str, ClosedStrip]`): Each closed tab's strip,
       by its node (#b68).
     """
@@ -1559,6 +1557,7 @@ class Window(QWidget):
         made.on_tab_drop = self.tab_dropped
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
+        made.on_circle = self.circle_clicked
         self.setAcceptDrops(True)
 
         # Its tabs follow the panes (#b58) and the focus (#b57).
@@ -1571,6 +1570,7 @@ class Window(QWidget):
         # strips (#b68).
         self.running_tabs: frozenset[str] = frozenset()
         self.strips: dict[str, ClosedStrip] = {}
+        self.selected: set[str] = set()
 
         # The browser's keys (#b06), named in the tabs' tooltips.
         key: str
@@ -1715,6 +1715,7 @@ class Window(QWidget):
         match call:
             case (
                 Call.TAB_NAME
+                | Call.TAB_SELECT
                 | Call.TAB_EYE
                 | Call.TAB_CLOSE
                 | Call.TAB_TO_DESKTOP
@@ -1922,7 +1923,20 @@ class Window(QWidget):
             for tab, busy in zip(holder.tabs, running, strict=True)
             if busy
         )
-        self.tab_bar.show_tabs(holder, titles, problems, running)
+        # A running machine's tab is never selected (#c28).
+        self.selected -= {
+            tab.node
+            for tab, busy in zip(holder.tabs, running, strict=True)
+            if busy
+        }
+        self.selected &= {tab.node for tab in holder.tabs}
+        self.tab_bar.show_tabs(
+            holder,
+            titles,
+            problems,
+            running,
+            [tab.node in self.selected for tab in holder.tabs],
+        )
 
         # Each closed tab's strip: a thin stripe, or a block its tab's
         # least width showing its name (#c03, #c06, #c09); the tree's
@@ -1990,8 +2004,9 @@ class Window(QWidget):
         self.splitter.refresh()
 
     def set_least_widths(self) -> None:
-        """Give each open pane its tab's least width (the open tree its
-        sliver's) plus the room its neighbours' tabs hang over it
+        """Give each open pane, the tree's too, its tab's least width
+        (an open view is never narrower than its tab, #c36) plus the
+        room its neighbours' tabs hang over it
         (`overhangs()`), and the window their sum (#b69, #b74-#b79,
         #c06): the splitter's handles stop there, the window refuses to
         shrink below it, and Qt widens the window, only as far as
@@ -2011,9 +2026,7 @@ class Window(QWidget):
             pane: QWidget = (
                 self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
             )
-            wanted: int = (SLIVER if tab.is_tree() else least) + extra.get(
-                place, 0
-            )
+            wanted: int = least + extra.get(place, 0)
             pane.setMinimumWidth(wanted)
             total += wanted
 
@@ -2023,37 +2036,13 @@ class Window(QWidget):
         total += self.splitter.handleWidth() * max(0, len(holder.tabs) - 1)
         self.splitter.setMinimumWidth(total)
 
-    def show_sliver(self) -> None:
-        """Show the open tree, squeezed squeezeder than its tab, as a
-        sliver of its green, its contents hidden (#b88)."""
-        place: int = self.tab_bar.tree_place
-        if place < 0 or place >= len(self.tab_bar.frames):
-            return
-        squeezed: bool = self.tree_pane.width() < self.tab_bar.least_width(
-            place
-        )
-        if squeezed == self.tree_pane.autoFillBackground():
-            return
-        green: QPalette = self.tree_pane.palette()
-        green.setColor(QPalette.ColorRole.Window, QColor(colors().tree_tab))
-        self.tree_pane.setPalette(green)
-        self.tree_pane.setAutoFillBackground(squeezed)
-        hidden: QWidget
-        for hidden in (
-            self.tree,
-            self.buttons[PREV_NEW],
-            self.buttons[NEXT_NEW],
-            self.buttons[CLEAR_NEW],
-        ):
-            hidden.setVisible(not squeezed)
-
     def overhangs(self) -> dict[int, int]:
         """Return the room each open view keeps for the tabs hanging
         over it (#c06): a closed tab's stripe gives its tab's extra
         width to the open views beside it, half to each when centred
-        (the left one the odd pixel, as the tab is centred, #c07); the
-        open tree, squeezed to its sliver, likewise only to open views,
-        keeping it itself when it has none (#b88, #b89, #c08).
+        (the left one the odd pixel, as the tab is centred, #c07).  The
+        open tree is like any open view: never narrower than its tab
+        (#c36; its sliver, #b88, is gone).
 
         Returns:
         * (`dict[int, int]`): Extra least width, by open view's place.
@@ -2072,20 +2061,6 @@ class Window(QWidget):
             least: int = self.tab_bar.least_width(place)
             over: int = max(0, least - STRIPE)
             match shape:
-                case Shape.OPEN if tabs[place].is_tree():
-                    over = max(0, least - SLIVER)
-                    sides: list[int] = [
-                        side
-                        for side in (place - 1, place + 1)
-                        if 0 <= side < len(tabs) and found[side] is Shape.OPEN
-                    ]
-                    if len(sides) == 2:
-                        give(sides[0], over - over // 2)
-                        give(sides[1], over // 2)
-                    elif sides:
-                        give(sides[0], over)
-                    else:
-                        give(place, over)
                 case Shape.OPEN | Shape.BLOCK:
                     pass
                 case Shape.CENTRE:
@@ -2182,7 +2157,6 @@ class Window(QWidget):
         """Give the bar each tab's region's place (its pane, or its
         strip when closed), so that every tab spans the top of its own
         region, edges lined up (#b58, #b66)."""
-        self.show_sliver()
         holder: TabWindow = self.tab_holder
         origin: int = self.tab_bar.mapTo(self, QPoint(0, 0)).x()
         spans: list[tuple[int, int] | None] = []
@@ -2282,6 +2256,46 @@ class Window(QWidget):
         )
         return found
 
+    @recorded(Call.TAB_SELECT)
+    def circle_clicked(self, place: int) -> None:
+        """A tab's circle was clicked: it is selected, or no longer;
+        a running machine's tab only says why it can not be (#c19,
+        #c27, #c28).  Selecting here clears every other window's.
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        """
+        node: str = self.tab_holder.tabs[place].node
+        if self.tab_running(node):
+            self.model.say(tab_bar.RUNNING_SELECT, problem=True)
+            return
+        other: Window
+        for other in WINDOWS:
+            if other is not self and other.selected:
+                other.selected.clear()
+                other.show_tabs()
+        self.selected ^= {node}
+        self.show_tabs()
+
+    def dragged_nodes(self, place: int) -> list[str]:
+        """Return the tabs a drag of one tab takes: every selected tab,
+        in order, when it is selected; else only it (#c20).
+
+        Arguments:
+        * `place` (`int`): The tab dragged.
+
+        Returns:
+        * (`list[str]`): Their nodes.
+        """
+        node: str = self.tab_holder.tabs[place].node
+        if node not in self.selected:
+            return [node]
+        return [
+            tab.node
+            for tab in self.tab_holder.tabs
+            if tab.node in self.selected
+        ]
+
     @recorded(Call.TAB_DRAG)
     def move_tab(self, place: int, target: "Window", at: int) -> None:
         """Drop one of this window's tabs on a window's tab bar (#b08d,
@@ -2292,21 +2306,35 @@ class Window(QWidget):
         * `target` (`Window`): The window it is dropped on.
         * `at` (`int`): Where it lands on that bar.
         """
-        # Recorded for [Undo] (#b54).
+        # Recorded for [Undo] (#b54), as one step for several (#c20).
+        nodes: list[str] = self.dragged_nodes(place)
         title: str = self.tab_title(self.tab_holder.tabs[place].node)
-        text: str = f"moved the {title} tab"
-        key: str = f"move {self.tab_holder.tabs[place].node}"
+        text: str = (
+            f"moved the {title} tab"
+            if len(nodes) == 1
+            else f"moved {len(nodes)} tabs"
+        )
+        key: str = f"move {' '.join(nodes)}"
         before: Snapshot = self.model.tabs.snapshot()
         try:
-            node: str = self.tab_holder.tabs[place].node
             try:
-                self.model.tabs.move(
-                    self.tab_number(), place, to=target.tab_number(), at=at
-                )
+                if len(nodes) == 1:
+                    self.model.tabs.move(
+                        self.tab_number(), place, to=target.tab_number(), at=at
+                    )
+                else:
+                    self.model.tabs.move_many(
+                        self.tab_number(), nodes, to=target.tab_number(), at=at
+                    )
             except TabsError as error:
                 self.model.say(str(error), problem=True)
                 return
-            self.hand_over(node, target)
+            node: str
+            for node in nodes:
+                if target is not self and node != TREE:
+                    self.hand_over(node, target)
+            if len(nodes) > 1:
+                self.selected.clear()
             self.show_tabs()
             target.show_tabs()
         finally:
@@ -2346,15 +2374,17 @@ class Window(QWidget):
             event.acceptProposedAction()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """Show the bar's marker for a drag level with the bar, beside
-        it: there a drop lands at the bar's nearer end, as a browser's
-        does (Qt's override).
+        """Show the bar's marker for a drag anywhere over the window,
+        at the place nearest the pointer along the bar (#c29) (Qt's
+        override).
 
         Arguments:
         * `event` (`QDragMoveEvent`): The drag.
         """
         event.acceptProposedAction()
-        x: int | None = self.beside_bar(event.position().toPoint())
+        x: int | None = self.beside_bar(
+            event.position().toPoint(), event.mimeData()
+        )
         if x is None:
             self.tab_bar.mark.hide()
         else:
@@ -2370,34 +2400,44 @@ class Window(QWidget):
         self.tab_bar.mark.hide()
 
     def dropEvent(self, event: QDropEvent) -> None:
-        """A drop level with the tab bar, beside it, lands at the bar's
-        nearer end; elsewhere off the bar it is refused and springs
-        back (#b08g) (Qt's override).
+        """A drop anywhere over the window lands on its bar, at the
+        place nearest the pointer (#c29); a tree item over the tree is
+        left to the tree (#c30) (Qt's override).
 
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
         DROP_TAKEN[0] = True
         self.tab_bar.mark.hide()
-        x: int | None = self.beside_bar(event.position().toPoint())
+        x: int | None = self.beside_bar(
+            event.position().toPoint(), event.mimeData()
+        )
         if x is not None and self.tab_bar.take_drop(event.mimeData(), x):
             event.acceptProposedAction()
             return
         event.ignore()
 
-    def beside_bar(self, point: QPoint) -> int | None:
-        """Return where along the bar a point level with it lands, kept
-        to the bar's ends, or `None` off its height.
+    def beside_bar(self, point: QPoint, data: QMimeData) -> int | None:
+        """Return where along the bar a drop at a point lands: the
+        pointer's x, kept to the bar's ends, anywhere over the window
+        (#c29); `None` for a tree item over the tree, which the tree
+        handles (#c30).
 
         Arguments:
         * `point` (`QPoint`): The point, in the window.
+        * `data` (`QMimeData`): What is dragged.
 
         Returns:
         * (`int | None`): Its x along the bar, or `None`.
         """
-        inside: QPoint = self.tab_bar.mapFrom(self, point)
-        if not 0 <= inside.y() < self.tab_bar.height():
+        tree: QWidget = self.tree_pane
+        if (
+            data.hasFormat(NODE_MIME)
+            and tree.isVisible()
+            and tree.rect().contains(tree.mapFrom(self, point))
+        ):
             return None
+        inside: QPoint = self.tab_bar.mapFrom(self, point)
         return max(0, min(inside.x(), self.tab_bar.width() - 1))
 
     @recorded(Call.TAB_TO_DESKTOP)
@@ -2411,18 +2451,30 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        # Recorded for [Undo] (#b54).
+        # Recorded for [Undo] (#b54), as one step for several (#c20).
+        nodes: list[str] = self.dragged_nodes(place)
         title: str = self.tab_title(self.tab_holder.tabs[place].node)
-        text: str = f"moved the {title} tab to a new window"
+        text: str = (
+            f"moved the {title} tab to a new window"
+            if len(nodes) == 1
+            else f"moved {len(nodes)} tabs to a new window"
+        )
         key: str = ""
         before: Snapshot = self.model.tabs.snapshot()
         try:
-            node: str = self.tab_holder.tabs[place].node
-            number: int = self.model.tabs.to_desktop(self.tab_number(), place)
+            number: int = (
+                self.model.tabs.to_desktop(self.tab_number(), place)
+                if len(nodes) == 1
+                else self.model.tabs.to_desktop_many(self.tab_number(), nodes)
+            )
             top: Window = Window(
                 self.model, holder=self.model.tabs.windows[number]
             )
-            self.hand_over(node, top)
+            node: str
+            for node in nodes:
+                if node != TREE:
+                    self.hand_over(node, top)
+            self.selected.clear()
             self.show_tabs()
             top.show_tabs()
             top.show()

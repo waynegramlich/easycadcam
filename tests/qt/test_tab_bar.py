@@ -450,7 +450,8 @@ class TabBarTest(TabsCase):
         self.assertIn(node, second.tab_panels)
 
     def test_drop_off_bar(self) -> None:
-        """A tab dropped on the window off its bar springs back."""
+        """A tab dropped anywhere on the window lands on its bar, at the
+        place nearest the pointer (#c29)."""
         data: QMimeData = QMimeData()
         data.setData(
             TAB_MIME, QByteArray(f"{self.top.tab_bar.number} 1".encode())
@@ -463,8 +464,8 @@ class TabBarTest(TabsCase):
             Qt.KeyboardModifier.NoModifier,
         )
         self.top.dropEvent(event)
-        self.assertFalse(event.isAccepted())
-        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertTrue(event.isAccepted())
+        self.assertEqual(self.names(), ["a", "(tree)", "b"])
 
     def test_place_at(self) -> None:
         """A drop lands before the first tab whose middle is right."""
@@ -1313,10 +1314,10 @@ class RegionsTest(TabsCase):
             [window.STRIPE, self.top.tab_bar.least_width(2), window.STRIPE],
         )
 
-    def test_tree_beside_a_closed_tab(self) -> None:
-        """The open tree with only a closed neighbour can not squeeze
-        to its sliver: its tab may hang over open views only, and `a`'s
-        tab hangs over it (#c08)."""
+    def test_open_tree_never_narrow(self) -> None:
+        """The open tree, squeezed by its handle, stops at its tab's
+        width plus what a closed neighbour's tab hangs over it, like
+        any open view; its contents always show (#c36)."""
         self.top.resize(900, 400)
         self.top.tab_eye(1)
         qt_app.process_events()
@@ -1330,39 +1331,21 @@ class RegionsTest(TabsCase):
             self.top.tree_pane.width(),
             self.top.tab_bar.least_width(0) + over - over // 2,
         )
-        self.assertFalse(self.top.tree_pane.autoFillBackground())
+        self.assertFalse(self.top.tree.isHidden())
         self.assertEqual(measure.problems(self.top), [])
 
-    def test_tree_sliver(self) -> None:
-        """The open tree squeezes to a green sliver; its tab keeps its
-        least width and the next tab moves aside, never below its own
-        (#b88, #b89)."""
-        self.top.resize(900, 400)
+        # `a` open again: the tree stops at its own tab's width.
+        self.top.tab_eye(1)
         qt_app.process_events()
-        splitter: QSplitter = self.top.splitter
-        sizes: list[int] = splitter.sizes()
+        sizes = splitter.sizes()
         splitter.setSizes([0, sizes[0] + sizes[1], sizes[2]])
         qt_app.process_events()
         qt_app.process_events()
-        self.assertEqual(self.top.tree_pane.width(), window.SLIVER)
-        self.assertTrue(self.top.tree_pane.autoFillBackground())
-        self.assertTrue(self.top.tree.isHidden())
-        tab_bar: TabBar = self.top.tab_bar
-        tree_tab: QRect = tab_bar.frames[0].geometry()
-        self.assertEqual(tree_tab.width(), tab_bar.least_width(0))
-        self.assertGreaterEqual(
-            tab_bar.frames[1].geometry().left(), tree_tab.right()
+        self.assertEqual(
+            self.top.tree_pane.width(), self.top.tab_bar.least_width(0)
         )
-        self.assertGreaterEqual(
-            tab_bar.frames[1].width(), tab_bar.least_width(1)
-        )
-
-        # Widened again: the tree shows.
-        splitter.setSizes([300, sizes[1], sizes[2]])
-        qt_app.process_events()
-        qt_app.process_events()
         self.assertFalse(self.top.tree.isHidden())
-        self.assertFalse(self.top.tree_pane.autoFillBackground())
+        self.assertEqual(measure.problems(self.top), [])
 
     def test_tree_closed(self) -> None:
         """The tree closed is a green band a handle wide, its tab
@@ -1396,7 +1379,7 @@ class RegionsTest(TabsCase):
 
     def test_drop_beside_the_bar(self) -> None:
         """A tab dropped level with the bar, left or right of it, lands
-        at that end, as in a browser; lower down it springs back."""
+        at that end, as in a browser; lower down too (#c29)."""
         tab_bar: TabBar = self.top.tab_bar
         level: int = tab_bar.mapTo(self.top, QPoint(0, 2)).y()
         data: QMimeData = QMimeData()
@@ -1419,7 +1402,7 @@ class RegionsTest(TabsCase):
         data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 0".encode()))
         self.assertTrue(drop_at(float(self.top.width() - 1), float(level)))
         self.assertEqual(self.names(), ["(tree)", "a", "b"])
-        self.assertFalse(drop_at(5.0, 300.0))
+        self.assertTrue(drop_at(5.0, 300.0))
 
     def test_tree_tab_green(self) -> None:
         """The tree tab is green, darker when focused (#b72)."""

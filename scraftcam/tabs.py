@@ -13,8 +13,8 @@ without Qt:
   open tab is closed, hidden or moved away, the tree tab's eye
   opens; the tree tab's eye can not close while it is the only one
   open.
-* A tab moved to another window, or onto the desktop, shows, and has
-  the focus (#b08d, #b08f).
+* A tab moved to another window, or onto the desktop, keeps its eye,
+  open or closed, and has the focus (#b08d, #b08f, #c33, #c34).
 * What sits under a closed tab (#c03, #c06): its tab gives the width
   it needs only to an open view beside it.  With open views on both
   sides, a thin stripe at its centre, half from each (#c07); with
@@ -198,6 +198,9 @@ class Closed:
 
 # Class `Tabs`:
 @dataclass(slots=True)
+# One public method per rule the GUI's tabs follow; splitting them
+# would scatter the rules.
+# pylint: disable-next=too-many-public-methods
 class Tabs:
     """Every window's tabs, kept to the rules in the module docstring.
 
@@ -437,14 +440,88 @@ class Tabs:
             holder.focus = holder.tabs.index(focused)
             return
 
-        # Moved, it shows and is focused; the window left keeps a
-        # focus and a view.
-        tab.eye = True
+        # Moved, it keeps its eye, as copied (#c33, #c34) and is
+        # focused; both windows keep a focus and a view (#b08i).
         target.focus = at
+        target.keep_shown()
         if holder.focus > place:
             holder.focus -= 1
         holder.fix_focus()
         holder.keep_shown()
+
+    def move_many(
+        self, window: int, nodes: list[str], *, to: int, at: int
+    ) -> None:
+        """Drop several of a window's tabs onto a window's tab bar
+        together, in their order (#c20): within the window they land
+        together at `at`, keeping their eyes; to another window they
+        show there, the first focused, and the tree tab stays (#c21).
+
+        Arguments:
+        * `window` (`int`):
+          The window they are dragged from.
+        * `nodes` (`list[str]`):
+          Their nodes.
+        * `to` (`int`):
+          The window they are dropped on.
+        * `at` (`int`):
+          The place they land, counted before they leave.
+        """
+        holder: TabWindow = self._window(window)
+        moving: list[Tab] = [tab for tab in holder.tabs if tab.node in nodes]
+
+        # Within the window: taken out, put back together.
+        if to == window:
+            focused: Tab = holder.tabs[holder.focus]
+            before: int = sum(
+                1
+                for place, tab in enumerate(holder.tabs)
+                if tab.node in nodes and place < at
+            )
+            rest: list[Tab] = [
+                tab for tab in holder.tabs if tab.node not in nodes
+            ]
+            landing: int = min(max(at - before, 0), len(rest))
+            holder.tabs[:] = rest[:landing] + moving + rest[landing:]
+            holder.focus = holder.tabs.index(focused)
+            return
+
+        # To another window, one after another, the tree tab left.
+        offset: int = 0
+        tab: Tab
+        for tab in moving:
+            if tab.is_tree():
+                continue
+            self.move(window, holder.tabs.index(tab), to=to, at=at + offset)
+            offset += 1
+        target: TabWindow = self._window(to)
+        target.focus = min(max(at, 0), len(target.tabs) - 1)
+
+    def to_desktop_many(self, window: int, nodes: list[str]) -> int:
+        """Drop several tabs on the desktop: one new window holding them
+        all, in order, beside its own hidden tree tab; the tree tab
+        stays in its window (#c20, #c21).
+
+        Arguments:
+        * `window` (`int`):
+          The window they are dragged from.
+        * `nodes` (`list[str]`):
+          Their nodes.
+
+        Returns:
+        * (`int`): The new window's place.
+        """
+        holder: TabWindow = self._window(window)
+        moving: list[str] = [
+            tab.node
+            for tab in holder.tabs
+            if tab.node in nodes and not tab.is_tree()
+        ]
+        if not moving:
+            return self.new_window(tree_eye=True)
+        new: int = self.new_window(tree_eye=False)
+        self.move_many(window, moving, to=new, at=1)
+        return new
 
     def to_desktop(self, window: int, place: int) -> int:
         """Drop a tab on the desktop: a new window (#b08d).

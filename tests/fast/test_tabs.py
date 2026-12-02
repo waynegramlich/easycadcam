@@ -104,11 +104,12 @@ class TabsTest(unittest.TestCase):
         self.assertEqual(self.names(), ["b", "a (hidden)", TREE])
 
     def test_to_another_window(self) -> None:
-        """A moved tab shows and is focused there (#b08f)."""
+        """A moved tab keeps its eye, closed here, as copied, and is
+        focused there (#b08f, #c33, #c34)."""
         self.tabs.new_window()
         self.tabs.toggle_eye(0, 1)
         self.tabs.move(0, 1, to=1, at=0)
-        self.assertEqual(self.names(1), ["a", TREE])
+        self.assertEqual(self.names(1), ["a (hidden)", TREE])
         self.assertEqual(self.focus(1), "a")
         self.assertEqual(self.names(), [TREE, "b"])
         self.assertEqual(self.focus(), "b")
@@ -125,6 +126,13 @@ class TabsTest(unittest.TestCase):
         self.assertEqual(self.tabs.to_desktop(0, 0), 2)
         self.assertEqual(self.names(2), [TREE])
         self.assertEqual(self.names(), [f"{TREE} (hidden)", "a"])
+
+    def test_closed_to_desktop(self) -> None:
+        """A closed tab dropped on the desktop arrives closed; its new
+        window's tree shows, so the window shows a view (#b08i, #c34)."""
+        self.tabs.toggle_eye(0, 2)
+        number: int = self.tabs.to_desktop(0, 2)
+        self.assertEqual(self.names(number), [TREE, "b (hidden)"])
 
     def test_last_moved_away(self) -> None:
         """A window left with no view shows its tree (#b08i)."""
@@ -207,6 +215,40 @@ class TabsTest(unittest.TestCase):
         self.assertEqual(self.tabs.state(), [])
         with self.assertRaises(TabsError):
             self.tabs.click(0, "a")
+
+
+class ManyTest(unittest.TestCase):
+    """Several tabs dragged together (#c20, #c21)."""
+
+    def setUp(self) -> None:
+        """One window: the tree, then a, b, c, d."""
+        self.tabs: Tabs = Tabs()
+        self.tabs.new_window()
+        node: str
+        for node in ("a", "b", "c", "d"):
+            self.tabs.click(0, node)
+
+    def nodes(self, window: int) -> list[str]:
+        """Return a window's tabs.
+
+        Arguments:
+        * `window` (`int`): The window.
+
+        Returns:
+        * (`list[str]`): Its nodes.
+        """
+        return [tab.node for tab in self.tabs.windows[window].tabs]
+
+    def test_reorder_together(self) -> None:
+        """Within the window, the tabs land together at the place."""
+        self.tabs.move_many(0, ["a", "c"], to=0, at=5)
+        self.assertEqual(self.nodes(0), [TREE, "b", "d", "a", "c"])
+
+    def test_to_desktop(self) -> None:
+        """One new window holds them all; the tree tab stays."""
+        number: int = self.tabs.to_desktop_many(0, [TREE, "b", "d"])
+        self.assertEqual(self.nodes(number), [TREE, "b", "d"])
+        self.assertEqual(self.nodes(0), [TREE, "a", "c"])
 
 
 class ShapesTest(unittest.TestCase):

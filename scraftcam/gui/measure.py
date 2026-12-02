@@ -194,8 +194,8 @@ def placed(
     """Say how a tab is not where its shape puts it (#c06, #c07): a
     stripe at its tab's left, centre or right; a block exactly under
     it; an open view under its tab, edges lined up but where a
-    neighbour's tab hangs over it; the squeezed tree's sliver at
-    least partly under its tab (#b89, #c08).
+    neighbour's tab hangs over it, never narrower than its tab
+    (#c36).
 
     Arguments:
     * `span` (`tuple[...]`): The tab's (left, width), its region's
@@ -228,7 +228,8 @@ def placed(
         case Shape.BLOCK:
             good = tab == region
         case Shape.OPEN if tab[0] < region[0] or tab_end > region_end:
-            good = tab[0] < region_end and region[0] < tab_end
+            # An open view is never narrower than its tab (#c36).
+            good = False
         case Shape.OPEN:
             good = (
                 tab[1] >= least
