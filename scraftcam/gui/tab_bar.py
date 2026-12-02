@@ -40,6 +40,7 @@ from PySide6.QtGui import (  # noqa: E402
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFontMetrics,
     QMouseEvent,
     QPainter,
     QPainterPath,
@@ -102,6 +103,10 @@ OUTSIDE_MS: int = 60
 
 # The new window strips shown, by window (#b56).
 STRIPS: dict[int, list[QWidget]] = {}
+
+# A tab's name keeps at least its first letters, then "..." (#b64).
+KEPT_LETTERS: int = 3
+ELLIPSIS: str = "\u2026"
 
 # What the eye and the X say under the pointer.
 SHOW: str = "Show this tab's view"
@@ -262,6 +267,73 @@ def watching() -> Iterator[None]:
             owner.mark.hide()
 
 
+# Class `ShortenedName`:
+class ShortenedName(QLabel):
+    """A tab's name, shortened with "..." to the room it has, never to
+    fewer than its first `keep` characters (#b64).  `text()` stays
+    the whole name.
+
+    Attributes:
+    * `keep` (`int`): How many leading characters always show.
+    """
+
+    def __init__(self, text: str, keep: int) -> None:
+        """Make the name.
+
+        Arguments:
+        * `text` (`str`): The whole name.
+        * `keep` (`int`): How many leading characters always show.
+        """
+        super().__init__(text)
+        self.keep: int = keep
+
+    def minimumSizeHint(self) -> QSize:
+        """Return its least size: the kept characters and "..." (Qt's
+        override).
+
+        Returns:
+        * (`QSize`): The size.
+        """
+        whole: QSize = super().minimumSizeHint()
+        text: str = self.text()
+        least: str = (
+            text if len(text) <= self.keep else text[: self.keep] + ELLIPSIS
+        )
+        return QSize(
+            self.fontMetrics().horizontalAdvance(least), whole.height()
+        )
+
+    def shown(self) -> str:
+        """Return the name as it fits its width now.
+
+        Returns:
+        * (`str`): The whole name, or its start and "...".
+        """
+        text: str = self.text()
+        metrics: QFontMetrics = self.fontMetrics()
+        if metrics.horizontalAdvance(text) <= self.width():
+            return text
+        fitted: str = metrics.elidedText(
+            text, Qt.TextElideMode.ElideRight, self.width()
+        )
+        least: str = text[: self.keep] + ELLIPSIS
+        return fitted if len(fitted) > len(least) else least
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        """Draw the name as it fits (Qt's override).
+
+        Arguments:
+        * `_event` (`QPaintEvent`): Unused.
+        """
+        painter: QPainter = QPainter(self)
+        painter.setPen(self.palette().color(self.foregroundRole()))
+        painter.drawText(
+            self.rect(),
+            int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+            self.shown(),
+        )
+
+
 # Class `TabFrame`:
 class TabFrame(QFrame):
     """One tab: a press and a move drag it; a press and a release on
@@ -391,10 +463,8 @@ class EyeButton(QToolButton):
             painter.drawLine(QPointF(x, y), QPointF(x, y + 3.0))
 
 
-# The room between tabs, and the least width of a shown tab: its
-# circle and eye (#b58).
+# The room between tabs, when they sit at their own widths.
 TAB_GAP: int = 2
-MIN_TAB: int = 40
 
 
 # Function `_left_edge()`:
@@ -429,16 +499,16 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
       place when it is dropped on the desktop (#b08d).
     * `frames` (`list[TabFrame]`): The tabs drawn, left to right.
     * `eyes` (`list[EyeButton]`): Their eyes.
-    * `names` (`list[QLabel]`): Their names.
+    * `names` (`list[ShortenedName]`): Their names.
     * `closers` (`list[QToolButton | None]`): Their Xs (`None` for
       the tree tab).
     * `number` (`int`): Its key in `BARS`, carried by its dragged
       tabs.
     * `mark` (`QWidget`): The insertion marker, shown where a drag
       over the bar would land (#b56).
-    * `spans` (`list[tuple[int, int] | None]`): Each tab's pane's
-      left edge and width in the bar, `None` for a hidden one
-      (`set_spans()`, #b58); empty until the window gives them.
+    * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
+      left edge and width in the bar (`set_spans()`, #b58), `None`
+      for one not yet placed; empty until the window gives them.
     """
 
     def __init__(
@@ -466,7 +536,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.on_desktop: Callable[[int], None] = _nothing1
         self.frames: list[TabFrame] = []
         self.eyes: list[EyeButton] = []
-        self.names: list[QLabel] = []
+        self.names: list[ShortenedName] = []
         self.closers: list[QToolButton | None] = []
         self.spans: list[tuple[int, int] | None] = []
         self.mark: QWidget = QWidget(self)
@@ -569,6 +639,17 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             if focused
             else QPalette.ColorRole.Button
         )
+        if tree:
+            # The tree tab is green, darker with a bold edge when
+            # focused (#b72).
+            green: QPalette = frame.palette()
+            green.setColor(
+                frame.backgroundRole(),
+                QColor(colors().tree_focus if focused else colors().tree_tab),
+            )
+            frame.setPalette(green)
+            if focused:
+                frame.setLineWidth(2)
         layout: QHBoxLayout = QHBoxLayout(frame)
         layout.setContentsMargins(3, 1, 3, 1)
         layout.setSpacing(3)
@@ -583,10 +664,11 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         layout.addWidget(eye_button)
 
         # The name; the X.
-        name: QLabel = QLabel(f"{RUNNING_MARK} {title}" if running else title)
+        mark: str = f"{RUNNING_MARK} " if running else ""
+        name: ShortenedName = ShortenedName(
+            f"{mark}{title}", len(mark) + KEPT_LETTERS
+        )
         name.setToolTip(DRAG)
-        # A tab narrower than its name clips it (#b58).
-        name.setMinimumWidth(1)
         if running:
             name.setStyleSheet(f"color: {colors().problem}")
         layout.addWidget(name)
@@ -643,6 +725,18 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 return place
         return len(self.frames)
 
+    def least_width(self, place: int) -> int:
+        """Return a tab's least width: its circle, eye, the first
+        letters of its name and "...", and its X (#b64, #b65).
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+
+        Returns:
+        * (`int`): The width, in pixels.
+        """
+        return self.frames[place].minimumSizeHint().width()
+
     def set_spans(self, spans: list[tuple[int, int] | None]) -> None:
         """Place the tabs over their panes (#b58).
 
@@ -654,12 +748,10 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.line_up()
 
     def line_up(self) -> None:
-        """Place the tabs: each shown one spans the top of its pane,
-        edges lined up with it; hidden ones at their own width at the
-        bar's right end, in order (#b58, option 1); those whose panes
-        are scrolled out of view at the nearer end (#b60, option a).
-        Until the window gives the spans, the tabs sit left to right
-        at their own widths.
+        """Place the tabs: each exactly over its own region (an open
+        pane, or a closed tab's strip), edges lined up, in the user's
+        order (#b58, #b66).  Until the window gives the regions, the
+        tabs sit left to right at their own widths.
         """
         height: int = self.height()
         frame: TabFrame
@@ -674,41 +766,16 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 left += own + TAB_GAP
             return
 
-        # Where each goes: over its pane; or, hidden or with too
-        # little of its pane in view, at its own width at the nearer
-        # end (#b60).
-        width: int = self.width()
-        lefts: list[int] = []
-        rights: list[int] = []
+        # Each over its own region, never narrower than its least
+        # width; the order never changes (#b66, #b70).
         span: tuple[int, int] | None
         for place, span in enumerate(self.spans):
-            if span is None or span[0] > width - MIN_TAB:
-                rights.append(place)
-            elif span[0] + span[1] < MIN_TAB:
-                lefts.append(place)
-
-        # Those at the ends, in order.
-        start: int = 0
-        for place in lefts:
             frame = self.frames[place]
-            natural: int = frame.sizeHint().width()
-            frame.setGeometry(start, 0, natural, height)
-            start += natural + TAB_GAP
-        limit: int = width
-        for place in reversed(rights):
-            frame = self.frames[place]
-            natural = frame.sizeHint().width()
-            limit -= natural
-            frame.setGeometry(limit, 0, natural, height)
-            limit -= TAB_GAP
-
-        # The rest over their panes, between the ends.
-        for place, frame in enumerate(self.frames):
-            span = self.spans[place]
-            if span is not None and place not in lefts + rights:
-                x: int = max(span[0], start)
-                right: int = min(span[0] + span[1], limit)
-                frame.setGeometry(x, 0, max(right - x, MIN_TAB), height)
+            least: int = self.least_width(place)
+            if span is None:
+                frame.setGeometry(0, 0, least, height)
+            else:
+                frame.setGeometry(span[0], 0, max(span[1], least), height)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Place the tabs again for the new width (Qt's override).

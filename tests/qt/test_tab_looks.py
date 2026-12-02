@@ -171,20 +171,28 @@ class LooksTest(unittest.TestCase):
 
     def test_focused_tab_highlighted(self) -> None:
         """Only the focused tab is drawn in the highlight colour, as a
-        browser's is (#b19)."""
-        frames: list[TabFrame] = self.top.tab_bar.frames
+        browser's is (#b19); the tree tab is green, darker when focused
+        (#b72)."""
         highlight: QColor = self.top.palette().color(
             QPalette.ColorRole.Highlight
         )
-        focused: int = self.top.tab_holder.focus
-        for place, frame in enumerate(frames):
-            image: QImage = frame.grab().toImage()
-            corner: QColor = image.pixelColor(
-                image.width() - 3, image.height() // 2
-            )
-            self.assertEqual(
-                near(corner, highlight, 10), place == focused, place
-            )
+        tree_tab: QColor = QColor(colors().tree_tab)
+        tree_focus: QColor = QColor(colors().tree_focus)
+        for focused in (0, 1):
+            self.top.tab_name(focused)
+            frames: list[TabFrame] = self.top.tab_bar.frames
+            for place, frame in enumerate(frames):
+                image: QImage = frame.grab().toImage()
+                corner: QColor = image.pixelColor(
+                    image.width() - 3, image.height() // 2
+                )
+                if place == 0:
+                    green: QColor = tree_focus if focused == 0 else tree_tab
+                    self.assertTrue(near(corner, green, 10), place)
+                else:
+                    self.assertEqual(
+                        near(corner, highlight, 10), place == focused, place
+                    )
 
     def tab_shapes(self, sheet: str) -> bool:
         """Tell whether an inner tab bar draws tab shapes: an edge down

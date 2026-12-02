@@ -25,7 +25,24 @@ are sticky (code comments cite them); the next is in
 * The tour of #G18 (18:51): R1 and R2 led to the redesign below; R3-R7
   not yet toured.  A tour GUI may still be running (port 8790, from
   the scratchpad): the user exits it.
-* Next: #G19b (below).
+* #G19b-#G19e built (20:14-20:31, hg only; qt suite 551 green):
+  `tab_bar.ShortenedName` (`keep` letters, `shown()`), `least_width()`
+  (the frame's `minimumSizeHint()`); `line_up()` one rule, tab i over
+  span i; `window.ClosedStrip`, `Window.strips`, `strip_for()` (a
+  closed tab's region; its pane hidden at the splitter's end);
+  `theme.Colors.tree_tab`/`tree_focus`; `Window.set_least_widths()`
+  (each open pane's minimum its tab's; the splitter's minimum the sum
+  and handles, which the layout makes the window's); `Window.panes`,
+  `scroll_to`, `LEAST_PANEL` gone.  Found: a window re-activated sent
+  a FocusIn that moved the tab focus to the tree; now only presses and
+  Tab/Shift+Tab focus-ins count (`window.user_chose()`, `USER_FOCUS`).
+* #G19f done (20:33-20:35): all four checkers clean over the seven
+  changed files; qt 551 and fast 490 green.  #b80 (pre-existing, from
+  `fb23909`): `pylint -j 1` duplicate-code, the "Garage" shop set-up
+  in `test_gui_window.py:689-698` and `test_tab_bar.py:607-616`; a
+  shared helper in `tests/qt_app.py` would fix it.
+* Next: #G19g the tour (a new tour GUI: the 18:51 one runs old code),
+  its fixes, then the commit.
 * Tour notes: the user runs Kubuntu (KDE Plasma, Wayland);
   light/dark by `plasma-apply-colorscheme BreezeLight` / `BreezeDark`.
 * Later, outside this task: #b48 Claude draws every tool template

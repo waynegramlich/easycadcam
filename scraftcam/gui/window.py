@@ -112,9 +112,11 @@ from PySide6.QtGui import (  # noqa: E402
     QDrag,
     QDragEnterEvent,
     QDropEvent,
+    QFocusEvent,
     QFont,
     QFontMetrics,
     QKeySequence,
+    QPalette,
     QResizeEvent,
     QShortcut,
 )
@@ -124,13 +126,11 @@ from PySide6.QtWidgets import (  # noqa: E402
     QDialog,
     QDialogButtonBox,
     QFormLayout,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QLayout,
     QLineEdit,
     QPushButton,
-    QScrollArea,
     QSplitter,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -259,7 +259,7 @@ class PaneFocus(QObject):
         * (`bool`): False, so the event goes on as before.
         """
         if (
-            event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.FocusIn)
+            user_chose(event)
             and isinstance(watched, QWidget)
             and watched.isWidgetType()
         ):
@@ -267,6 +267,27 @@ class PaneFocus(QObject):
             if isinstance(top, Window) and top in WINDOWS:
                 top.focus_pane(watched)
         return False
+
+
+# Class `ClosedStrip`:
+class ClosedStrip(QLabel):
+    """A closed tab's region: a shaded strip exactly its tab's least
+    width, its name written left to right and cut off (#b68)."""
+
+    def __init__(self, title: str) -> None:
+        """Make the strip.
+
+        Arguments:
+        * `title` (`str`): The tab's name.
+        """
+        super().__init__(title)
+        self.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+        )
+        self.setMinimumWidth(1)
+        self.setAutoFillBackground(True)
+        self.setBackgroundRole(QPalette.ColorRole.Mid)
+        self.setMargin(4)
 
 
 # Class `PaneWatcher`:
@@ -313,6 +334,34 @@ PANE_CHANGES: frozenset[QEvent.Type] = frozenset(
         QEvent.Type.Hide,
     )
 )
+
+
+# The focus changes the user makes from the keyboard: a window made
+# active again, or a widget refocused by the program, is not the user
+# choosing a pane (#b57).
+USER_FOCUS: frozenset[Qt.FocusReason] = frozenset(
+    (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason)
+)
+
+
+# Function `user_chose()`:
+def user_chose(event: QEvent) -> bool:
+    """Tell whether an event is the user choosing where to work: a
+    press, or a focus change from the keyboard (#b57).
+
+    Arguments:
+    * `event` (`QEvent`): Any event.
+
+    Returns:
+    * (`bool`): True for a press or a Tab/Shift+Tab focus-in.
+    """
+    if event.type() == QEvent.Type.MouseButtonPress:
+        return True
+    return (
+        isinstance(event, QFocusEvent)
+        and event.type() == QEvent.Type.FocusIn
+        and event.reason() in USER_FOCUS
+    )
 
 
 # The one `PaneFocus`, installed on the application by the first
@@ -772,8 +821,6 @@ class Window(QWidget):
       tabs' bars up to date.
     * `blink` (`bool`): Which half of a blink it is (a waiting
       machine's bar).
-    * `panes` (`QScrollArea`): The tree and panels, scrolling
-      sideways when they can share the width no more (#b50).
     * `tab_bar` (`TabBar`): The window's tabs (`T.g~6` #G12), drawn
       from `tab_holder`.
     * `tab_holder` (`TabWindow`): Its tabs in `model.tabs`.
@@ -785,9 +832,8 @@ class Window(QWidget):
       (`line_up_tabs()`) once Qt has placed them (#b58).
     * `pane_watcher` (`PaneWatcher`): Starts `line_up_timer` when a
       pane or the splitter moves, resizes, shows or hides (#b58).
-    * `scroll_to` (`QWidget | None`): A pane (a new panel, or one
-      whose tab was clicked) to scroll into view at the next line-up
-      (#b60, #b61).
+    * `strips` (`dict[str, ClosedStrip]`): Each closed tab's strip,
+      by its node (#b68).
     """
 
     def __init__(
@@ -825,7 +871,6 @@ class Window(QWidget):
 
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
-        self.panes: QScrollArea = self.make_panes()
         self.anchor: str = ""
         self.walking: bool = False
         self.tree: TreeView = TreeView()
@@ -840,7 +885,6 @@ class Window(QWidget):
         # The tabs are lined up over the panes once Qt has placed
         # them (#b58).
         self.line_up_timer: QTimer = self.make_line_up()
-        self.scroll_to: QWidget | None = None
         self.pane_watcher: PaneWatcher = PaneWatcher(self, self.line_up_timer)
         self.tree_pane: QWidget = self.make_tree_pane()
         self.splitter.addWidget(self.tree_pane)
@@ -865,7 +909,7 @@ class Window(QWidget):
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.addLayout(top)
         layout.addWidget(self.tab_bar)
-        layout.addWidget(self.panes, 1)
+        layout.addWidget(self.splitter, 1)
 
         # [Stop All] follows the machines, which change on their own.
         self.blink: bool = False
@@ -1014,11 +1058,19 @@ class Window(QWidget):
             if index != tree_at
             and widget is not None
             and not widget.isHidden()
+            and not isinstance(widget, ClosedStrip)
         ]
-        each: int = (total - tree_width) // max(1, len(shown))
+
+        # Closed tabs' strips keep their own width (#b68).
         fitted: list[int] = [0] * self.splitter.count()
-        fitted[tree_at] = tree_width
+        strips: int = 0
         index: int
+        for index, widget in enumerate(widgets):
+            if isinstance(widget, ClosedStrip) and not widget.isHidden():
+                fitted[index] = widget.width()
+                strips += widget.width()
+        each: int = (total - tree_width - strips) // max(1, len(shown))
+        fitted[tree_at] = tree_width
         for index in shown:
             fitted[index] = each
         self.splitter.setSizes(fitted)
@@ -1239,27 +1291,6 @@ class Window(QWidget):
         timer.timeout.connect(self.line_up_tabs)
         return timer
 
-    def make_panes(self) -> QScrollArea:
-        """Return the area holding the tree and panels, which scroll
-        sideways once they can share the window's width no more: the
-        window is never widened (#b50).
-
-        Returns:
-        * (`QScrollArea`): The area, the splitter in it.
-        """
-        panes: QScrollArea = QScrollArea()
-        panes.setWidget(self.splitter)
-        panes.setWidgetResizable(True)
-        panes.setFrameShape(QFrame.Shape.NoFrame)
-        panes.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-
-        # The user's own scrolling (dragging, clicking, the wheel) wins
-        # over a new panel's (#b61).
-        panes.horizontalScrollBar().actionTriggered.connect(
-            self.stop_scrolling
-        )
-        return panes
-
     def make_tab_bar(self) -> TabBar:
         """Return the window's tab bar, its clicks and drops connected;
         the window takes drags too, so that one dropped off the bar
@@ -1279,8 +1310,10 @@ class Window(QWidget):
         self.watch_pane(self.tree_pane)
         watch_pane_focus()
 
-        # Which tabs' machines run, as last drawn (#b07).
+        # Which tabs' machines run, as last drawn (#b07); closed tabs'
+        # strips (#b68).
         self.running_tabs: frozenset[str] = frozenset()
+        self.strips: dict[str, ClosedStrip] = {}
 
         # The browser's keys (#b06), named in the tabs' tooltips.
         key: str
@@ -1445,16 +1478,27 @@ class Window(QWidget):
             self.tab_panel(node)
         self.panels = [self.tab_panels[node] for node in nodes]
 
-        # In the tabs' order, each shown by its eye; the focus.
+        # In the tabs' order, each tab's region: its pane, or, its eye
+        # closed, a strip in its place (#b66, #b68); the focus.
         tree_was_hidden: bool = self.tree_pane.isHidden()
         place: int
         for place, tab in enumerate(holder.tabs):
             widget: QWidget = (
                 self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
             )
-            self.splitter.insertWidget(place, widget)
+            region: QWidget = widget if tab.eye else self.strip_for(tab.node)
+            self.splitter.insertWidget(place, region)
+            if region is not widget:
+                self.splitter.insertWidget(self.splitter.count(), widget)
             widget.setVisible(tab.eye)
-            self.watch_pane(widget)
+            region.setVisible(True)
+            self.watch_pane(region)
+        closed: set[str] = {tab.node for tab in holder.tabs if not tab.eye}
+        for node in [node for node in self.strips if node not in closed]:
+            gone: ClosedStrip = self.strips.pop(node)
+            gone.hide()
+            gone.setParent(None)
+            gone.deleteLater()
         if tree_was_hidden and not self.tree_pane.isHidden():
             self.fit_tree()
         self.widen_for([self.tab_panels[node] for node in made], widths)
@@ -1495,11 +1539,6 @@ class Window(QWidget):
         if not made:
             return
         self.fit_tree()
-
-        # Scrolled to once Qt has placed it (`line_up_tabs()`): now,
-        # its place is not yet known (#b61).
-        self.scroll_to = made[-1]
-        self.line_up_timer.start()
 
     def draw_bar(self) -> None:
         """Draw the tab bar: each tab's name, and why its eye is
@@ -1544,73 +1583,80 @@ class Window(QWidget):
             if busy
         )
         self.tab_bar.show_tabs(holder, titles, problems, running)
+
+        # Each closed tab's strip exactly its tab's least width, its
+        # name as on the tab (#b68).
+        for place, tab in enumerate(holder.tabs):
+            strip: ClosedStrip | None = self.strips.get(tab.node)
+            if strip is not None:
+                strip.setText(titles[place])
+                strip.setFixedWidth(self.tab_bar.least_width(place))
+        self.set_least_widths()
         self.line_up_tabs()
         self.line_up_timer.start()
 
-    def line_up_tabs(self) -> None:
-        """Give the bar each tab's pane's place, so that a shown tab
-        spans the top of its own pane, edges lined up (#b58)."""
-        # A new panel scrolled into view, now that it is placed; kept
-        # until it is wholly in view, as the splitter may grow after
-        # (#b61).
-        if self.scroll_to is not None:
-            if self.is_pane(self.scroll_to):
-                self.panes.ensureWidgetVisible(self.scroll_to, 0, 0)
-            if self.scrolled_to():
-                self.scroll_to = None
+    def set_least_widths(self) -> None:
+        """Give each open pane its tab's least width, and the window
+        their sum (#b69, #b74-#b79): the splitter's handles stop
+        there, the window refuses to shrink below it, and Qt widens
+        the window, only as far as needed, when an action raises it.
+        """
+        holder: TabWindow = self.tab_holder
+        total: int = 0
+        place: int
+        tab: Tab
+        for place, tab in enumerate(holder.tabs):
+            least: int = self.tab_bar.least_width(place)
+            total += least
+            if tab.eye:
+                pane: QWidget = (
+                    self.tree_pane
+                    if tab.is_tree()
+                    else self.tab_panels[tab.node]
+                )
+                pane.setMinimumWidth(least)
 
+        # With the handles between the regions: the splitter's least
+        # width, which the window's layout makes the window's (with the
+        # top line's, if wider).
+        total += self.splitter.handleWidth() * max(0, len(holder.tabs) - 1)
+        self.splitter.setMinimumWidth(total)
+
+    def strip_for(self, node: str) -> "ClosedStrip":
+        """Return a closed tab's strip, made the first time (#b68).
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+
+        Returns:
+        * (`ClosedStrip`): Its strip.
+        """
+        if node not in self.strips:
+            self.strips[node] = ClosedStrip(node)
+        return self.strips[node]
+
+    def line_up_tabs(self) -> None:
+        """Give the bar each tab's region's place (its pane, or its
+        strip when closed), so that every tab spans the top of its own
+        region, edges lined up (#b58, #b66)."""
         holder: TabWindow = self.tab_holder
         origin: int = self.tab_bar.mapTo(self, QPoint(0, 0)).x()
         spans: list[tuple[int, int] | None] = []
         tab: Tab
         for tab in holder.tabs:
             widget: QWidget | None = (
-                self.tree_pane
+                self.strips.get(tab.node)
+                if not tab.eye
+                else self.tree_pane
                 if tab.is_tree()
                 else self.tab_panels.get(tab.node)
             )
-            if widget is None or not tab.eye or widget.isHidden():
+            if widget is None or widget.isHidden():
                 spans.append(None)
             else:
                 left: int = widget.mapTo(self, QPoint(0, 0)).x() - origin
                 spans.append((left, widget.width()))
         self.tab_bar.set_spans(spans)
-
-    def scrolled_to(self) -> bool:
-        """Tell whether `scroll_to` needs no more scrolling: gone,
-        wholly in view, or wider than the view (#b61).
-
-        Returns:
-        * (`bool`): True when it is done with.
-        """
-        panel: QWidget | None = self.scroll_to
-        if panel is None or not self.is_pane(panel):
-            return True
-        viewport: QWidget = self.panes.viewport()
-        left: int = panel.mapTo(viewport, QPoint(0, 0)).x()
-        return (
-            panel.width() >= viewport.width()
-            or 0 <= left <= viewport.width() - panel.width()
-        )
-
-    def is_pane(self, widget: QWidget) -> bool:
-        """Tell whether a widget is one of this window's panes.
-
-        Arguments:
-        * `widget` (`QWidget`): The widget.
-
-        Returns:
-        * (`bool`): True for the tree's pane or a panel.
-        """
-        return widget is self.tree_pane or widget in self.panels
-
-    def stop_scrolling(self, _action: int = 0) -> None:
-        """Leave the panels where the user scrolled them (#b61).
-
-        Arguments:
-        * `_action` (`int`): The scroll bar's action (unused).
-        """
-        self.scroll_to = None
 
     def watch_pane(self, widget: QWidget) -> None:
         """Line the tabs up again whenever a pane, or the splitter
@@ -1864,14 +1910,6 @@ class Window(QWidget):
         """
         self.model.tabs.click_tab(self.tab_number(), place)
         self.show_tabs()
-
-        # Its pane scrolled into view, as when its panel was made
-        # (#b60).
-        node: str = self.tab_holder.tabs[place].node
-        self.scroll_to = (
-            self.tree_pane if node == TREE else self.tab_panels.get(node)
-        )
-        self.line_up_timer.start()
 
     def tab_eye(self, place: int) -> None:
         """A tab's eye was clicked: its view shows or hides (#b03).

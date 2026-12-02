@@ -726,12 +726,6 @@ def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     return outline if outline.is_file() else None
 
 
-# A panel's least width: past it, the panels scroll sideways in their
-# window; narrower than its content, a panel scrolls inside itself
-# (#b55).
-LEAST_PANEL: int = 240
-
-
 # Class `Panel`:
 # A panel shows an item, a machine, the guide or the `machines/`
 # summary, each with its own few methods, so the counts are fine.
@@ -954,7 +948,8 @@ class Panel(QFrame):
 
         # Everything inside a scroll area, so that a panel narrower
         # than its content scrolls inside itself, and the panels share
-        # the window's width down to `LEAST_PANEL` (#b55).
+        # the window's width down to its tab's least width (#b55,
+        # #b69).
         self.inner: QWidget = QWidget()
         self.scroller: QScrollArea = QScrollArea()
         self.scroller.setFrameShape(QFrame.Shape.NoFrame)
@@ -963,7 +958,6 @@ class Panel(QFrame):
         outer: QVBoxLayout = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(self.scroller)
-        self.setMinimumWidth(LEAST_PANEL)
         layout: QVBoxLayout = QVBoxLayout(self.inner)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addLayout(self._make_title_line())

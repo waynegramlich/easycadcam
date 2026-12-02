@@ -21,6 +21,8 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFocusEvent,
+    QFontMetrics,
     QImage,
     QMouseEvent,
     QPalette,
@@ -28,7 +30,6 @@ from PySide6.QtGui import (
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QAbstractSlider,
     QApplication,
     QHBoxLayout,
     QLabel,
@@ -47,12 +48,14 @@ from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.tab_bar import (
     DRAG_INSIDE,
     TAB_MIME,
+    ShortenedName,
     TabBar,
     TabFrame,
     watching,
 )
+from scraftcam.gui.theme import colors
 from scraftcam.gui.tree import ROOT_PATH, Node
-from scraftcam.gui.views import DROP_TAKEN, LEAST_PANEL, NODE_MIME, Panel
+from scraftcam.gui.views import DROP_TAKEN, NODE_MIME, Panel
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.test_gui_machines import control
@@ -666,10 +669,11 @@ class TabWindowTest(TabsCase):
             [tab.node for tab in second.tab_holder.tabs], ["(tree)"]
         )
 
-    def test_new_tab_never_resizes(self) -> None:
-        """A new tab never resizes the window: the panels shown share
-        its width, the new one scrolled into view; past their least
-        widths they scroll sideways (#b50)."""
+    def test_window_least_width(self) -> None:
+        """With room, a new tab leaves the window's width alone and the
+        panels share it; the window refuses to shrink below the sum of
+        its tabs' least widths, and widens exactly to it when a new tab
+        or a tab dropped in needs more (#b74-#b79)."""
         self.top.resize(1000, 600)
         qt_app.process_events()
         width: int = self.top.width()
@@ -679,13 +683,35 @@ class TabWindowTest(TabsCase):
         shares: list[int] = [self.width_of(node) for node in ("a", "b", "c")]
         self.assertLessEqual(max(shares) - min(shares), 2)
 
-        # Too narrow for them all: they scroll, the window keeps its
-        # width.
-        narrow: int = self.top.minimumSizeHint().width()
-        self.top.resize(narrow, 600)
+        # Shrinking stops at the sum of the least widths.
+        tab_bar: TabBar = self.top.tab_bar
+        least: int = sum(
+            tab_bar.least_width(place) for place in range(len(tab_bar.frames))
+        )
+        self.assertGreaterEqual(self.top.minimumWidth(), least)
+        self.top.resize(100, 600)
         qt_app.process_events()
-        self.assertEqual(self.top.width(), narrow)
-        self.assertGreater(self.top.panes.horizontalScrollBar().maximum(), 0)
+        self.assertEqual(self.top.width(), self.top.minimumWidth())
+
+        # A new tab at the least width: wider, exactly to the new sum.
+        before: int = self.top.width()
+        self.top.click_node("d")
+        qt_app.process_events()
+        self.assertGreater(self.top.width(), before)
+        self.assertEqual(self.top.width(), self.top.minimumWidth())
+
+        # A tab dropped into a window at its least width widens it.
+        second: window.Window = self.top.tab_to_desktop(4)
+        self.addCleanup(second.close)
+        second.show()
+        second.resize(100, 600)
+        qt_app.process_events()
+        narrow: int = second.width()
+        least_before: int = second.splitter.minimumWidth()
+        second.tab_dropped(self.top.tab_bar, 3, 1)
+        qt_app.process_events()
+        self.assertGreater(second.splitter.minimumWidth(), least_before)
+        self.assertEqual(second.width(), max(narrow, second.minimumWidth()))
 
     def test_close_window_drops_its_tabs(self) -> None:
         """Closing a window closes its tabs and panels; its items can
@@ -741,18 +767,23 @@ class TabWindowTest(TabsCase):
             pane_edges(self.top, panes[1])[0],
         )
 
-        # Tab `a` hidden: at its own width, at the right end; `b`
-        # stops short of it.
+        # Tab `a` closed: its strip keeps its place, exactly its
+        # tab's least width, and its tab sits over it; `b` over its
+        # panel still (#b66, #b68).
         self.top.tab_eye(1)
         qt_app.process_events()
-        hidden: QRect = tab_bar.frames[1].geometry()
-        self.assertEqual(hidden.right() + 1, tab_bar.width())
-        self.assertEqual(hidden.width(), tab_bar.frames[1].sizeHint().width())
-        self.assertLess(tab_bar.frames[2].geometry().right(), hidden.left())
+        strip: QWidget = self.top.strips["a"]
+        closed: QRect = tab_bar.frames[1].geometry()
+        self.assertEqual(
+            (closed.left(), closed.right() + 1),
+            pane_edges(self.top, strip),
+        )
+        self.assertEqual(strip.width(), tab_bar.least_width(1))
         self.assertEqual(
             tab_bar.frames[2].geometry().left(),
             pane_edges(self.top, panes[2])[0],
         )
+        self.assertLess(closed.right(), tab_bar.frames[2].geometry().left())
 
     def test_press_in_pane_focuses_tab(self) -> None:
         """A press anywhere in a panel or the tree, even on a child
@@ -778,6 +809,23 @@ class TabWindowTest(TabsCase):
         self.assertEqual(
             tab_bar.frames[0].backgroundRole(), QPalette.ColorRole.Highlight
         )
+
+        # The window made active again focuses nothing new; the Tab
+        # key moving into a pane does (#b57).
+        self.top.tab_name(2)
+        viewport: QWidget = self.top.tree.viewport()
+        QApplication.sendEvent(
+            viewport,
+            QFocusEvent(
+                QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason
+            ),
+        )
+        self.assertEqual(self.top.tab_holder.focus, 2)
+        QApplication.sendEvent(
+            viewport,
+            QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason),
+        )
+        self.assertEqual(self.top.tab_holder.focus, 0)
 
         # A press on the top line changes nothing.
         QTest.mousePress(self.top.message_label, Qt.MouseButton.LeftButton)
@@ -1070,60 +1118,94 @@ class PanelTest(TabsCase):
         qt_app.process_events()
         self.assertLess(panel.width(), 1000)
         self.assertGreater(panel.scroller.horizontalScrollBar().maximum(), 0)
-        self.assertLessEqual(panel.minimumSizeHint().width(), LEAST_PANEL)
+        self.assertEqual(panel.minimumWidth(), self.top.tab_bar.least_width(1))
 
-    def test_new_panel_scrolled_into_view(self) -> None:
-        """A new tab's panel, past the window's width, is scrolled
-        into view once Qt has placed it (#b61)."""
-        self.top.resize(700, 400)
-        qt_app.process_events()
-        self.top.click_node("c")
-        self.top.click_node("d")
-        qt_app.process_events()
-        panel: Panel = self.top.tab_panels["d"]
-        viewport: QWidget = self.top.panes.viewport()
-        left: int = panel.mapTo(viewport, QPoint(0, 0)).x()
-        self.assertGreater(self.top.panes.horizontalScrollBar().value(), 0)
-        self.assertGreaterEqual(left, 0)
-        self.assertLessEqual(left + panel.width(), viewport.width())
 
-        # The user's own scrolling stops a new panel's.
-        self.top.scroll_to = panel
-        self.top.panes.horizontalScrollBar().triggerAction(
-            QAbstractSlider.SliderAction.SliderPageStepSub
-        )
-        self.assertIsNone(self.top.scroll_to)
+class LeastWidthTest(TabsCase):
+    """A tab's least width and its shortened name (#G19b)."""
 
-    def test_tabs_out_of_view_at_the_ends(self) -> None:
-        """A tab whose pane is scrolled out of view sits at its own
-        width at the nearer end of the bar; clicking it scrolls its
-        pane back into view (#b60)."""
-        self.top.resize(700, 400)
-        qt_app.process_events()
-        self.top.click_node("c")
-        self.top.click_node("d")
+    def test_least_width(self) -> None:
+        """A tab's least width keeps its circle, eye, three letters and
+        "...", and X: less than its whole name needs."""
+        self.top.click_node("abcdefghijklmnop")
         qt_app.process_events()
         tab_bar: TabBar = self.top.tab_bar
-        self.assertLess(pane_edges(self.top, self.top.tree_pane)[1], 0)
-        tree_tab: QRect = tab_bar.frames[0].geometry()
-        self.assertEqual(tree_tab.left(), 0)
+        place: int = len(tab_bar.frames) - 1
+        name: ShortenedName = tab_bar.names[place]
+        metrics: QFontMetrics = name.fontMetrics()
         self.assertEqual(
-            tree_tab.width(), tab_bar.frames[0].sizeHint().width()
+            name.minimumSizeHint().width(),
+            metrics.horizontalAdvance("abc\u2026"),
+        )
+        least: int = tab_bar.least_width(place)
+        self.assertLess(least, tab_bar.frames[place].sizeHint().width())
+        closer: QToolButton | None = tab_bar.closers[place]
+        assert closer is not None
+        self.assertGreater(
+            least,
+            name.minimumSizeHint().width() + closer.sizeHint().width(),
         )
 
-        # Clicked, the tree is scrolled back, its tab over it.
-        self.top.tab_name(0)
+    def test_shortened(self) -> None:
+        """Narrow, the name shows its start and "...", never fewer than
+        its kept letters; wide, all of it; `text()` is always whole."""
+        name: ShortenedName = ShortenedName("abcdefghijklmnop", 3)
+        name.resize(name.minimumSizeHint().width(), 20)
+        self.assertEqual(name.shown(), "abc\u2026")
+        name.resize(2, 20)
+        self.assertEqual(name.shown(), "abc\u2026")
+        name.resize(1000, 20)
+        self.assertEqual(name.shown(), "abcdefghijklmnop")
+        self.assertEqual(name.text(), "abcdefghijklmnop")
+
+    def test_running_mark_kept(self) -> None:
+        """A running tab keeps its mark as well as three letters."""
+        name: ShortenedName = ShortenedName("\u25b6 abcdefgh", 5)
+        name.resize(2, 20)
+        self.assertEqual(name.shown(), "\u25b6 abc\u2026")
+
+    def test_short_name_whole(self) -> None:
+        """A name no longer than the kept letters shows whole."""
+        name: ShortenedName = ShortenedName("ab", 3)
+        self.assertEqual(
+            name.minimumSizeHint().width(),
+            name.fontMetrics().horizontalAdvance("ab"),
+        )
+
+
+class RegionsTest(TabsCase):
+    """Closed tabs' strips and the green tree tab (#G19d)."""
+
+    def test_strip_shows_the_name(self) -> None:
+        """A closed tab's strip shows its name; opening the eye takes
+        the strip away and shows the panel in its place."""
+        self.top.tab_eye(1)
         qt_app.process_events()
-        self.assertEqual(self.top.panes.horizontalScrollBar().value(), 0)
+        strip: QLabel = self.top.strips["a"]
+        self.assertEqual(strip.text(), self.top.tab_bar.names[1].text())
+        self.assertEqual(self.top.splitter.indexOf(strip), 1)
+        self.top.tab_eye(1)
+        qt_app.process_events()
+        self.assertNotIn("a", self.top.strips)
         self.assertEqual(
-            tab_bar.frames[0].geometry().right() + 1,
-            pane_edges(self.top, self.top.tree_pane)[1],
+            self.top.splitter.indexOf(self.top.tab_panels["a"]), 1
         )
 
-        # Now `d` is out of view on the right: at the right end.
+    def test_tree_tab_green(self) -> None:
+        """The tree tab is green, darker when focused (#b72)."""
+        tab_bar: TabBar = self.top.tab_bar
+        frame: TabFrame = tab_bar.frames[0]
         self.assertEqual(
-            tab_bar.frames[4].geometry().right() + 1, tab_bar.width()
+            frame.palette().color(frame.backgroundRole()).name(),
+            colors().tree_tab,
         )
+        self.top.tab_name(0)
+        frame = tab_bar.frames[0]
+        self.assertEqual(
+            frame.palette().color(frame.backgroundRole()).name(),
+            colors().tree_focus,
+        )
+        self.assertIsNone(tab_bar.closers[0])
 
 
 class UndoTabsTest(TabsCase):

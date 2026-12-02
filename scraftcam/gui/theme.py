@@ -46,10 +46,14 @@ class Colors:  # pylint: disable=too-many-instance-attributes
     * `handle` (`str`): Every circle that selects or drags (#237).
     * `x_axis` (`str`): The X axis of a drawing (light red).
     * `y_axis` (`str`): The Y axis of a drawing (light green).
+    * `tree_tab` (`str`): The tree tab's background, so it stands
+      out as special (#b72): a soft green, unlike the "Let go" strip's.
+    * `tree_focus` (`str`): The tree tab's background when focused
+      (#b72): a darker green.
 
     Constructor:
     * `Colors(problem, bad, quiet, paper, ink, tool, pocket,
-      warning, handle, x_axis, y_axis)`
+      warning, handle, x_axis, y_axis, tree_tab, tree_focus)`
     """
 
     # Constructor arguments:
@@ -64,6 +68,8 @@ class Colors:  # pylint: disable=too-many-instance-attributes
     handle: str = field(init=True)
     x_axis: str = field(init=True)
     y_axis: str = field(init=True)
+    tree_tab: str = field(init=True)
+    tree_focus: str = field(init=True)
 
 
 # The two schemes.  `LIGHT`'s sketch colors are those the sketches are
@@ -80,6 +86,8 @@ LIGHT: Colors = Colors(
     handle="#f2c200",
     x_axis="#e87070",
     y_axis="#5cb85c",
+    tree_tab="#d4ead0",
+    tree_focus="#8cc480",
 )
 DARK: Colors = Colors(
     problem="#ff6b6b",
@@ -93,6 +101,8 @@ DARK: Colors = Colors(
     handle="#d9b300",
     x_axis="#d46a6a",
     y_axis="#6abf6a",
+    tree_tab="#2e4a2c",
+    tree_focus="#4f8045",
 )
 
 # What the windows do when the scheme changes, set by `follow()`.
