@@ -12,7 +12,11 @@ next is in `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
   selected and dragged, eyes copied, `tab_view`/`tab_picture`, no
   sliver) built, toured by the user and committed after this note;
   qt 562 and fast 494 green (11 skipped), four checkers clean.
-  Open: #c32 (where a leaving tab's width goes), #b80.
+  Then #c32a: a region that leaves the splitter gives its width
+  (and handle) to the nearest open views beside it, half each
+  (`Window.give_to_neighbours()`, `open_beside()`, `shown_widths()`;
+  `test_leaving_tab_widens_its_neighbours`, mutation-checked).  #b80:
+  `qt_app.garage()`, `example_drill()`; `pylint -j 1` clean.
 * #G1-#G20 built, tested and committed (last `a36a795`; qt 555 and
   fast 490 green, 11 skipped).  #G18-#G20 (this evening): tab focus
   from any press, drop feedback of our own, tabs over regions, the

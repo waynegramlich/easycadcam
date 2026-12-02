@@ -297,10 +297,9 @@ class AppTest(unittest.TestCase):
         origin recorded; a second drop refused; [Undo] takes it away
         (#G3)."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: app.App = app.App(place / "shop.toml", None)
+            place: Path
+            model: app.App
+            place, model = qt_app.garage(temporary)
             drill: Path = next(
                 (app.LIBRARY.parent / "tools" / "drills").glob("*_drill.toml")
             )

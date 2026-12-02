@@ -626,13 +626,10 @@ class TabWindowTest(TabsCase):
         """[Undo] and [Redo] put the tree's selection back and close or
         reopen the made item's tab, opening no other tab (#b39)."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
-            drill: Path = next(
-                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
-            )
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
+            drill: Path = qt_app.example_drill()
             model.copy_item(drill, place)
             window.WINDOWS.clear()
             top: window.Window = window.Window(model)
@@ -1313,6 +1310,28 @@ class RegionsTest(TabsCase):
             [self.top.strips[node].width() for node in ("a", "b", "c")],
             [window.STRIPE, self.top.tab_bar.least_width(2), window.STRIPE],
         )
+
+    def test_leaving_tab_widens_its_neighbours(self) -> None:
+        """A tab that leaves gives its width to the open views beside
+        it, half each; views further away keep theirs (#c32)."""
+        self.top.click_node("c")
+        self.top.click_node("d")
+        self.top.resize(1400, 400)
+        qt_app.process_events()
+        panes: list[QWidget] = [
+            self.top.tree_pane,
+            *(self.top.tab_panels[node] for node in ("a", "b", "c", "d")),
+        ]
+        before: list[int] = [pane.width() for pane in panes]
+        self.top.tab_close(2)
+        qt_app.process_events()
+        after: list[int] = [pane.width() for pane in panes]
+        self.assertEqual(after[0], before[0])
+        self.assertEqual(after[4], before[4])
+        gained: int = before[2] + self.top.splitter.handleWidth()
+        self.assertEqual(after[1], before[1] + gained - gained // 2)
+        self.assertEqual(after[3], before[3] + gained // 2)
+        self.assertEqual(measure.problems(self.top), [])
 
     def test_open_tree_never_narrow(self) -> None:
         """The open tree, squeezed by its handle, stops at its tab's

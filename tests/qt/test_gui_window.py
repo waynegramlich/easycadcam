@@ -442,15 +442,12 @@ class CopyToTest(unittest.TestCase):
     def test_copy_to(self) -> None:
         """The menu lists the shop; choosing it copies the drill."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            drill: Path = next(
-                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
-            )
+            drill: Path = qt_app.example_drill()
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.select_item(item)
@@ -496,10 +493,9 @@ class CopyToTest(unittest.TestCase):
         """A drill dropped on a shop's root is copied; dragged over it
         again, the refusal is said on the top line (#a45)."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
             window: Window = Window(model)
             self.addCleanup(window.close)
             # A drill dropped on the shop's root is copied.
@@ -548,10 +544,7 @@ class NextNewTest(unittest.TestCase):
         """Drills unseen: [Next New] shows the first, marking it seen;
         [Clear New] clears the rest; [Undo] brings the marks back."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
+            model: App = qt_app.garage(temporary)[1]
             model.seen_directory = Path(temporary) / "seen"
 
             # Seen: everything but three drills.
@@ -610,9 +603,7 @@ class HideTest(unittest.TestCase):
             model.reload_tree()
             window: Window = Window(model)
             self.addCleanup(window.close)
-            drill: Path = next(
-                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
-            )
+            drill: Path = qt_app.example_drill()
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.select_item(item)
@@ -688,13 +679,10 @@ class NewToolTest(unittest.TestCase):
         """A drill made from the outline's defaults, shown at once;
         greyed in a read only shop; [Undo] takes it away."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
-            drill: Path = next(
-                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
-            )
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
+            drill: Path = qt_app.example_drill()
             model.copy_item(drill, place)
             window: Window = Window(model)
             self.addCleanup(window.close)
@@ -742,15 +730,12 @@ class UndoShowsTest(unittest.TestCase):
         """Undoing a copy puts the tree back as it was before it (the
         drill selected, #a59); redoing it, as it was after."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path = Path(temporary).resolve() / "garage"
-            place.mkdir()
-            (place / "shop.toml").write_text('name = "Garage"\n')
-            model: App = App(place / "shop.toml", None)
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            drill: Path = next(
-                (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml")
-            )
+            drill: Path = qt_app.example_drill()
             item = window.tree.item_at_path(drill)
             assert item is not None
             window.tree.setCurrentItem(item)

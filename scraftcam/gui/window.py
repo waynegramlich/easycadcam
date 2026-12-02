@@ -1801,6 +1801,9 @@ class Window(QWidget):
         splitter holds the tree and the panels in the tabs' order,
         each shown by its tab's eye (#G12).
         """
+        # The regions shown and their widths, before any go (#c32).
+        before: list[tuple[QWidget, int]] = self.shown_widths()
+
         # A panel per tab; those of closed tabs go.
         holder: TabWindow = self.tab_window()
         nodes: list[str] = [
@@ -1840,6 +1843,8 @@ class Window(QWidget):
             gone.hide()
             gone.setParent(None)
             gone.deleteLater()
+        if not made:
+            self.give_to_neighbours(before)
         if tree_was_hidden and not self.tree_pane.isHidden():
             self.fit_tree()
         self.widen_for([self.tab_panels[node] for node in made], widths)
@@ -1849,6 +1854,110 @@ class Window(QWidget):
         elif self.panels:
             self.current = min(self.current, len(self.panels) - 1)
         self.draw_bar()
+
+    def shown_widths(self) -> list[tuple[QWidget, int]]:
+        """Return the splitter's shown widgets and their widths, in
+        order.
+
+        Returns:
+        * (`list[tuple[QWidget, int]]`): Each shown widget and its
+          width.
+        """
+        shown: list[tuple[QWidget, int]] = []
+        index: int
+        size: int
+        for index, size in enumerate(self.splitter.sizes()):
+            widget: QWidget | None = self.splitter.widget(index)
+            if widget is not None and not widget.isHidden():
+                shown.append((widget, size))
+        return shown
+
+    def give_to_neighbours(self, before: list[tuple[QWidget, int]]) -> None:
+        """Give each region that went its width (and its handle's) to
+        the nearest open views beside it, half to each, the left one
+        the odd pixel, so that views further away keep theirs (#c32).
+
+        Arguments:
+        * `before` (`list[tuple[QWidget, int]]`): The shown widgets
+          and their widths before the change, in order.
+        """
+        # The regions still shown; only a region that left the
+        # splitter (its tab gone) gives its width: a closed eye's
+        # panel stays, hidden, beside its strip.
+        now: dict[QWidget, int] = dict(self.shown_widths())
+        went: set[QWidget] = {
+            widget
+            for widget, _width in before
+            if self.splitter.indexOf(widget) < 0
+        }
+        if not went:
+            return
+        widths: dict[QWidget, int] = {
+            widget: width for widget, width in before if widget in now
+        }
+        if not widths:
+            return
+
+        # Each region that went: its width to its open neighbours.
+        handle: int = self.splitter.handleWidth()
+        place: int
+        gone: QWidget
+        for place, (gone, width) in enumerate(before):
+            if gone not in went:
+                continue
+            sides: list[QWidget] = [
+                side
+                for side in (
+                    self.open_beside(before, now, range(place - 1, -1, -1)),
+                    self.open_beside(
+                        before, now, range(place + 1, len(before))
+                    ),
+                )
+                if side is not None
+            ]
+            if not sides:
+                continue
+            share: int = (width + handle) // len(sides)
+            widths[sides[0]] += width + handle - share * (len(sides) - 1)
+            if len(sides) == 2:
+                widths[sides[1]] += share
+
+        # The splitter given them, new and hidden regions as they are.
+        sizes: list[int] = []
+        index: int
+        size: int
+        for index, size in enumerate(self.splitter.sizes()):
+            widget: QWidget | None = self.splitter.widget(index)
+            sizes.append(
+                widths.get(widget, size) if widget is not None else size
+            )
+        self.splitter.setSizes(sizes)
+
+    @staticmethod
+    def open_beside(
+        before: list[tuple[QWidget, int]],
+        now: dict[QWidget, int],
+        places: range,
+    ) -> QWidget | None:
+        """Return the nearest open view still shown, looking through
+        `before` at `places` in turn (#c32).
+
+        Arguments:
+        * `before` (`list[tuple[QWidget, int]]`): The shown widgets
+          before the change, in order.
+        * `now` (`dict[QWidget, int]`): The widgets shown now.
+        * `places` (`range`): The places to look, nearest first.
+
+        Returns:
+        * (`QWidget | None`): The open view, or `None` if there is
+          none on that side.
+        """
+        place: int
+        for place in places:
+            widget: QWidget = before[place][0]
+            if widget in now and not isinstance(widget, ClosedStrip):
+                return widget
+        return None
 
     def splitter_widths(self) -> dict[QWidget, int]:
         """Return each of the splitter's widgets' widths now.

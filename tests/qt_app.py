@@ -15,6 +15,7 @@ from scraftcam import books
 from scraftcam.gui import app, prompt, window
 from scraftcam.hmi import machine_panel
 from scraftcam.hmi.hmi_machine import HMIMachine
+from scraftcam.shops import EXAMPLE_SHOP
 
 # Offscreen, before the one `QApplication` is made; the HMI's
 # questions answered from `prompt.ANSWERS`.
@@ -59,6 +60,33 @@ def shop_alone(test: unittest.TestCase) -> None:
     test.enterContext(
         mock.patch.object(app, "LIBRARY", Path("/no/library/shop.toml"))
     )
+
+
+# Function `garage()`:
+def garage(temporary: str) -> tuple[Path, app.App]:
+    """Make an empty shop named "Garage" and open it.
+
+    Arguments:
+    * `temporary` (`str`): The temporary directory it goes in.
+
+    Returns:
+    * (`tuple[Path, app.App]`): The shop's directory and the model
+      opened on it.
+    """
+    place: Path = Path(temporary).resolve() / "garage"
+    place.mkdir()
+    (place / "shop.toml").write_text('name = "Garage"\n')
+    return place, app.App(place / "shop.toml", None)
+
+
+# Function `example_drill()`:
+def example_drill() -> Path:
+    """The example shop's first drill, as `glob()` finds it.
+
+    Returns:
+    * (`Path`): The drill's `.toml`.
+    """
+    return next((EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml"))
 
 
 # Function `make_hmi()`:
