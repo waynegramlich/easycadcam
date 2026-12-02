@@ -8,6 +8,7 @@ clicks; the window changes the model and redraws it.
 """
 
 import functools
+import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
@@ -29,12 +30,14 @@ from PySide6.QtCore import (  # noqa: E402
     QRectF,
     QSize,
     Qt,
+    QTimer,
 )
 from PySide6.QtGui import (  # noqa: E402
     QBrush,
     QColor,
     QDrag,
     QDragEnterEvent,
+    QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
     QMouseEvent,
@@ -44,6 +47,7 @@ from PySide6.QtGui import (  # noqa: E402
     QPalette,
     QPen,
     QPixmap,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -72,8 +76,10 @@ KEPT_SHOWN: str = "A running machine stays in view"
 # A dragged tab's data: its bar's number in `BARS`, then its place.
 TAB_MIME: str = "application/x-scraftcam-tab"
 
-# Every bar made, by number, so a drop finds the bar dragged from.
+# Every bar made, by number, so a drop finds the bar dragged from;
+# the numbers given out.
 BARS: dict[int, "TabBar"] = {}
+BAR_NUMBERS: Iterator[int] = itertools.count(1)
 
 # Whether a drag's pointer was last over one of our windows: a drag
 # refused there springs back, one dropped elsewhere (the desktop)
@@ -83,6 +89,19 @@ DRAG_INSIDE: list[bool] = [False]
 # The cursor shown where letting go makes a new window (#b53).
 CURSOR_SIZE: int = 24
 NEW_WINDOW_GREEN: str = "#2e9d3a"
+
+# Our own drop feedback, since KWin on Wayland ignores Qt's drag
+# cursor (#b56): the insertion marker's width; the new window
+# strips' width, words and wait after a drag leaves our windows (a
+# move between two of our widgets leaves one before entering the
+# next).
+MARK_WIDTH: int = 4
+EDGE: int = 6
+LET_GO: str = "Let go: new window"
+OUTSIDE_MS: int = 60
+
+# The new window strips shown, by window (#b56).
+STRIPS: dict[int, list[QWidget]] = {}
 
 # What the eye and the X say under the pointer.
 SHOW: str = "Show this tab's view"
@@ -120,7 +139,26 @@ class DragCircle(QWidget):
 
 # Class `DragWatcher`:
 class DragWatcher(QObject):
-    """Keeps `DRAG_INSIDE` as drags enter and leave our widgets."""
+    """Keeps `DRAG_INSIDE` as drags enter and leave our widgets, and
+    shows the new window strips while a drag is outside them (#b56).
+
+    Attributes:
+    * `outside` (`QTimer`): Started when a drag leaves a widget; when
+      it fires with the drag still outside, the strips show.
+    """
+
+    def __init__(self) -> None:
+        """Make the watcher and its timer."""
+        super().__init__()
+        self.outside: QTimer = QTimer(self)
+        self.outside.setSingleShot(True)
+        self.outside.setInterval(OUTSIDE_MS)
+        self.outside.timeout.connect(self.check_outside)
+
+    def check_outside(self) -> None:
+        """Show the strips if the drag is still outside our windows."""
+        if not DRAG_INSIDE[0]:
+            show_strips(True)
 
     def eventFilter(self, _watched: QObject, event: QEvent) -> bool:
         """Note a drag entering or leaving any of our widgets (Qt's
@@ -136,9 +174,66 @@ class DragWatcher(QObject):
         kind: QEvent.Type = event.type()
         if kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove):
             DRAG_INSIDE[0] = True
+            self.outside.stop()
+            if STRIPS:
+                show_strips(False)
         elif kind == QEvent.Type.DragLeave:
             DRAG_INSIDE[0] = False
+            self.outside.start()
         return False
+
+
+# Function `show_strips()`:
+def show_strips(shown: bool) -> None:
+    """Show or take away the new window strips: green along each of
+    our windows' edges, "Let go: new window" along the bottom, while a
+    drag is outside them (#b56); they never take the mouse.
+
+    Arguments:
+    * `shown` (`bool`): True to show them, False to take them away.
+    """
+    # Away.
+    strip: QWidget
+    for strips in STRIPS.values():
+        for strip in strips:
+            strip.hide()
+            strip.deleteLater()
+    STRIPS.clear()
+    if not shown:
+        return
+
+    # Along each window holding a bar.
+    tops: dict[int, QWidget] = {
+        id(owner.window()): owner.window()
+        for owner in BARS.values()
+        if not owner.window().isHidden()
+    }
+    top: QWidget
+    for key, top in tops.items():
+        style: str = (
+            f"background: {NEW_WINDOW_GREEN}; color: white; font-weight: bold"
+        )
+        words: QLabel = QLabel(LET_GO, top)
+        words.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tall: int = words.sizeHint().height() + 4
+        width: int = top.width()
+        height: int = top.height()
+        made: list[QWidget] = [words]
+        words.setGeometry(0, height - tall, width, tall)
+        place: tuple[int, int, int, int]
+        for place in (
+            (0, 0, width, EDGE),
+            (0, 0, EDGE, height),
+            (width - EDGE, 0, EDGE, height),
+        ):
+            made.append(QLabel(top))
+            made[-1].setGeometry(*place)
+        for strip in made:
+            strip.setStyleSheet(style)
+            strip.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            strip.show()
+            strip.raise_()
+        STRIPS[key] = made
 
 
 # Function `watching()`:
@@ -160,6 +255,11 @@ def watching() -> Iterator[None]:
     finally:
         if application is not None:
             application.removeEventFilter(watcher)
+        watcher.outside.stop()
+        show_strips(False)
+        owner: TabBar
+        for owner in BARS.values():
+            owner.mark.hide()
 
 
 # Class `TabFrame`:
@@ -291,6 +391,25 @@ class EyeButton(QToolButton):
             painter.drawLine(QPointF(x, y), QPointF(x, y + 3.0))
 
 
+# The room between tabs, and the least width of a shown tab: its
+# circle and eye (#b58).
+TAB_GAP: int = 2
+MIN_TAB: int = 40
+
+
+# Function `_left_edge()`:
+def _left_edge(item: tuple[int, QWidget]) -> int:
+    """Return a numbered tab's left edge, to sort tabs by place.
+
+    Arguments:
+    * `item` (`tuple[int, QWidget]`): A tab's place and frame.
+
+    Returns:
+    * (`int`): Its frame's left edge in the bar.
+    """
+    return item[1].geometry().left()
+
+
 # Class `TabBar`:
 # Each tab's widgets are kept in parallel lists, one per kind.
 class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
@@ -313,7 +432,13 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `names` (`list[QLabel]`): Their names.
     * `closers` (`list[QToolButton | None]`): Their Xs (`None` for
       the tree tab).
-    * `row` (`QHBoxLayout`): The bar's layout, a stretch at its end.
+    * `number` (`int`): Its key in `BARS`, carried by its dragged
+      tabs.
+    * `mark` (`QWidget`): The insertion marker, shown where a drag
+      over the bar would land (#b56).
+    * `spans` (`list[tuple[int, int] | None]`): Each tab's pane's
+      left edge and width in the bar, `None` for a hidden one
+      (`set_spans()`, #b58); empty until the window gives them.
     """
 
     def __init__(
@@ -343,13 +468,16 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.eyes: list[EyeButton] = []
         self.names: list[QLabel] = []
         self.closers: list[QToolButton | None] = []
-        self.row: QHBoxLayout = QHBoxLayout(self)
-        self.row.setContentsMargins(0, 0, 0, 0)
-        self.row.setSpacing(2)
-        self.row.addStretch(1)
+        self.spans: list[tuple[int, int] | None] = []
+        self.mark: QWidget = QWidget(self)
+        self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.mark.hide()
         self.setAcceptDrops(True)
-        BARS[id(self)] = self
-        self.destroyed.connect(functools.partial(BARS.pop, id(self), None))
+        # Numbered, never by `id()`: a closed bar's late `destroyed`
+        # could otherwise drop a newer bar given the same `id()`.
+        self.number: int = next(BAR_NUMBERS)
+        BARS[self.number] = self
+        self.destroyed.connect(functools.partial(BARS.pop, self.number, None))
 
     def show_tabs(
         self,
@@ -374,7 +502,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         # The old tabs go.
         frame: TabFrame
         for frame in self.frames:
-            self.row.removeWidget(frame)
             frame.hide()
             frame.setParent(None)
             frame.deleteLater()
@@ -395,6 +522,11 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 focused=place == holder.focus,
                 running=running is not None and running[place],
             )
+
+        # As high as a tab; placed over the panes, as last known.
+        if self.frames:
+            self.setFixedHeight(self.frames[0].sizeHint().height())
+        self.line_up()
 
     def add_tab(  # pylint: disable=too-many-arguments
         self,
@@ -453,6 +585,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         # The name; the X.
         name: QLabel = QLabel(f"{RUNNING_MARK} {title}" if running else title)
         name.setToolTip(DRAG)
+        # A tab narrower than its name clips it (#b58).
+        name.setMinimumWidth(1)
         if running:
             name.setStyleSheet(f"color: {colors().problem}")
         layout.addWidget(name)
@@ -467,8 +601,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             closer.clicked.connect(functools.partial(self.on_close, place))
             layout.addWidget(closer)
 
-        # Kept, before the stretch.
-        self.row.insertWidget(len(self.frames), frame)
+        # Kept; placed by `line_up()`.
+        frame.setParent(self)
+        frame.show()
         self.frames.append(frame)
         self.eyes.append(eye_button)
         self.names.append(name)
@@ -483,7 +618,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * `place` (`int`): The tab's place.
         """
         data: QMimeData = QMimeData()
-        data.setData(TAB_MIME, QByteArray(f"{id(self)} {place}".encode()))
+        data.setData(TAB_MIME, QByteArray(f"{self.number} {place}".encode()))
         drag: QDrag = QDrag(self)
         drag.setMimeData(data)
         drag.setPixmap(self.frames[place].grab())
@@ -501,10 +636,88 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`int`): The place.
         """
-        place: int = sum(
-            1 for frame in self.frames if frame.geometry().center().x() < x
-        )
-        return place
+        place: int
+        frame: TabFrame
+        for place, frame in sorted(enumerate(self.frames), key=_left_edge):
+            if frame.geometry().center().x() >= x:
+                return place
+        return len(self.frames)
+
+    def set_spans(self, spans: list[tuple[int, int] | None]) -> None:
+        """Place the tabs over their panes (#b58).
+
+        Arguments:
+        * `spans` (`list[tuple[int, int] | None]`): Each tab's pane's
+          left edge and width in the bar, `None` for a hidden one.
+        """
+        self.spans = spans
+        self.line_up()
+
+    def line_up(self) -> None:
+        """Place the tabs: each shown one spans the top of its pane,
+        edges lined up with it; hidden ones at their own width at the
+        bar's right end, in order (#b58, option 1); those whose panes
+        are scrolled out of view at the nearer end (#b60, option a).
+        Until the window gives the spans, the tabs sit left to right
+        at their own widths.
+        """
+        height: int = self.height()
+        frame: TabFrame
+        place: int
+
+        # No spans yet (or stale): left to right.
+        if len(self.spans) != len(self.frames):
+            left: int = 0
+            for frame in self.frames:
+                own: int = frame.sizeHint().width()
+                frame.setGeometry(left, 0, own, height)
+                left += own + TAB_GAP
+            return
+
+        # Where each goes: over its pane; or, hidden or with too
+        # little of its pane in view, at its own width at the nearer
+        # end (#b60).
+        width: int = self.width()
+        lefts: list[int] = []
+        rights: list[int] = []
+        span: tuple[int, int] | None
+        for place, span in enumerate(self.spans):
+            if span is None or span[0] > width - MIN_TAB:
+                rights.append(place)
+            elif span[0] + span[1] < MIN_TAB:
+                lefts.append(place)
+
+        # Those at the ends, in order.
+        start: int = 0
+        for place in lefts:
+            frame = self.frames[place]
+            natural: int = frame.sizeHint().width()
+            frame.setGeometry(start, 0, natural, height)
+            start += natural + TAB_GAP
+        limit: int = width
+        for place in reversed(rights):
+            frame = self.frames[place]
+            natural = frame.sizeHint().width()
+            limit -= natural
+            frame.setGeometry(limit, 0, natural, height)
+            limit -= TAB_GAP
+
+        # The rest over their panes, between the ends.
+        for place, frame in enumerate(self.frames):
+            span = self.spans[place]
+            if span is not None and place not in lefts + rights:
+                x: int = max(span[0], start)
+                right: int = min(span[0] + span[1], limit)
+                frame.setGeometry(x, 0, max(right - x, MIN_TAB), height)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Place the tabs again for the new width (Qt's override).
+
+        Arguments:
+        * `event` (`QResizeEvent`): The resize.
+        """
+        super().resizeEvent(event)
+        self.line_up()
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         """Take a dragged tab or tree node (Qt's override).
@@ -516,14 +729,49 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             NODE_MIME
         ):
             event.acceptProposedAction()
+            self.show_mark(self.place_at(event.position().x()))
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """Keep taking it while it moves (Qt's override).
+        """Keep taking it while it moves, the marker following (Qt's
+        override).
 
         Arguments:
         * `event` (`QDragMoveEvent`): The drag.
         """
         event.acceptProposedAction()
+        self.show_mark(self.place_at(event.position().x()))
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """Take the marker away (Qt's override).
+
+        Arguments:
+        * `event` (`QDragLeaveEvent`): The leave.
+        """
+        super().dragLeaveEvent(event)
+        self.mark.hide()
+
+    def show_mark(self, place: int) -> None:
+        """Show the insertion marker where a drop would land: just left
+        of the tab now at `place`, or right of the last (#b56).
+
+        Arguments:
+        * `place` (`int`): Where the drop would land.
+        """
+        if not self.frames:
+            self.mark.hide()
+            return
+        x: int = (
+            self.frames[place].geometry().left() - TAB_GAP // 2
+            if place < len(self.frames)
+            else self.frames[-1].geometry().right() + 1 + TAB_GAP // 2
+        )
+        x = min(max(x - MARK_WIDTH // 2, 0), self.width() - MARK_WIDTH)
+        self.mark.setStyleSheet(
+            f"background: {colors().handle}; border: 1px solid {colors().ink}"
+        )
+        self.mark.setGeometry(x, 0, MARK_WIDTH, self.height())
+        self.mark.show()
+        self.mark.raise_()
 
     def dropEvent(self, event: QDropEvent) -> None:
         """Move a dropped tab here, or open dropped nodes here (Qt's
@@ -535,6 +783,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         # Taken here, whatever Qt reports to the drag (#b43); where it
         # lands; a tab from its bar and place.
         DROP_TAKEN[0] = True
+        self.mark.hide()
         at: int = self.place_at(event.position().x())
         data: QMimeData = event.mimeData()
         if data.hasFormat(TAB_MIME):

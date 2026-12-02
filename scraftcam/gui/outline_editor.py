@@ -130,6 +130,7 @@ from .dimensions import (  # noqa: E402
     tip_on_origin,
     without_marks,
 )
+from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 from .hides import (  # noqa: E402
     HIDE_X,
     HIDE_Y,
@@ -5172,7 +5173,7 @@ class OutlineEditor(QWidget):
         self.view: OutlineView = OutlineView(self.drawing)
 
         # The buttons in tabs (#319) over the status line.
-        self.button_tabs: QTabWidget = QTabWidget()
+        self.button_tabs: QTabWidget = ShownPageTabs()
         self.button_tabs.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
         )
@@ -5225,12 +5226,13 @@ class OutlineEditor(QWidget):
         for word in ("Grid", "Snap"):
             self.button_actions[word].setChecked(True)
 
-        # Each tab a row of buttons; `buttons` keeps a word's first.
+        # Each tab a row of buttons, wrapping onto more lines when
+        # narrow (#b62); `buttons` keeps a word's first.
         title: str
         words: tuple[str, ...]
         for title, words in BUTTON_TABS:
             page: QWidget = QWidget()
-            row: QHBoxLayout = QHBoxLayout(page)
+            row: FlowLayout = FlowLayout(page)
             row.setContentsMargins(2, 2, 2, 2)
             for word in words:
                 button: QToolButton = QToolButton()
@@ -5240,7 +5242,6 @@ class OutlineEditor(QWidget):
                 self.buttons.setdefault(word, button)
             if title == "Draw":
                 self.add_vertex_name(row)
-            row.addStretch(1)
             self.button_tabs.addTab(page, title)
 
         # What each button does.
@@ -5271,21 +5272,26 @@ class OutlineEditor(QWidget):
             self.button_actions[word].triggered.connect(does_it)
 
     # Method `OutlineEditor.add_vertex_name()`:
-    def add_vertex_name(self, row: QHBoxLayout) -> None:
+    def add_vertex_name(self, row: FlowLayout) -> None:
         """Add the chosen corner's name to a row of buttons (#795):
         shown when one corner is chosen, renamed by typing a new one
         and pressing Enter.
 
         Arguments:
-        * `row` (`QHBoxLayout`): The [Draw] tab's row.
+        * `row` (`FlowLayout`): The [Draw] tab's row; the label and
+          the name wrap together.
         """
-        row.addWidget(QLabel("Vertex:"))
+        pair: QWidget = QWidget()
+        both: QHBoxLayout = QHBoxLayout(pair)
+        both.setContentsMargins(0, 0, 0, 0)
+        both.addWidget(QLabel("Vertex:"))
         self.vertex_name.setMaximumWidth(90)
         self.vertex_name.setToolTip(
             "The chosen corner's name: type a new one and press Enter."
         )
         self.vertex_name.returnPressed.connect(self.rename_vertex)
-        row.addWidget(self.vertex_name)
+        both.addWidget(self.vertex_name)
+        row.addWidget(pair)
 
     # Method `OutlineEditor.chosen_corner()`:
     def chosen_corner(self) -> int:

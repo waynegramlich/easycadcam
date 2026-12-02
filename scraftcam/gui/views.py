@@ -726,6 +726,12 @@ def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     return outline if outline.is_file() else None
 
 
+# A panel's least width: past it, the panels scroll sideways in their
+# window; narrower than its content, a panel scrolls inside itself
+# (#b55).
+LEAST_PANEL: int = 240
+
+
 # Class `Panel`:
 # A panel shows an item, a machine, the guide or the `machines/`
 # summary, each with its own few methods, so the counts are fine.
@@ -758,6 +764,10 @@ class Panel(QFrame):
       own panel, by name (set by the window).
     * `guide` (`QLabel`): The guide shown at start, until an item or
       machine is (#139).
+    * `inner` (`QWidget`): Holds everything shown, inside `scroller`
+      (#b55).
+    * `scroller` (`QScrollArea`): Scrolls `inner` when the panel is
+      narrower (or shorter) than it (#b55).
     * `copied` (`QLabel`): Which template a machine's controller
       was copied from (#151), hidden when none.
     * `missing` (`QLabel`): The fields the item needs to run that it
@@ -941,7 +951,20 @@ class Panel(QFrame):
         self.sketch: QWidget = sketch_box()
         self.views: list[QSvgWidget] = []
         self.text: QPlainTextEdit = text_view()
-        layout: QVBoxLayout = QVBoxLayout(self)
+
+        # Everything inside a scroll area, so that a panel narrower
+        # than its content scrolls inside itself, and the panels share
+        # the window's width down to `LEAST_PANEL` (#b55).
+        self.inner: QWidget = QWidget()
+        self.scroller: QScrollArea = QScrollArea()
+        self.scroller.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroller.setWidgetResizable(True)
+        self.scroller.setWidget(self.inner)
+        outer: QVBoxLayout = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.scroller)
+        self.setMinimumWidth(LEAST_PANEL)
+        layout: QVBoxLayout = QVBoxLayout(self.inner)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addLayout(self._make_title_line())
         self.path_line: PathLabel = PathLabel()
@@ -949,6 +972,8 @@ class Panel(QFrame):
         layout.addWidget(self.path_line)
         self.role_line: QLabel = QLabel()
         self.role_line.setTextFormat(Qt.TextFormat.RichText)
+        # Wrapped, so that it never sets the panel's width (#b62).
+        self.role_line.setWordWrap(True)
         self.role_line.hide()
         layout.addWidget(self.role_line)
         self.edit_button: QPushButton = QPushButton(EDIT)
@@ -2124,7 +2149,7 @@ class Panel(QFrame):
         """
         # Lay the panel out first: with no text below, nothing else
         # makes Qt size the lines before they are measured (#148).
-        panel_layout: QLayout | None = self.layout()
+        panel_layout: QLayout | None = self.inner.layout()
         if panel_layout is not None:
             panel_layout.activate()
         self.split.refresh()
@@ -2407,7 +2432,7 @@ class Panel(QFrame):
         * `found` (`list[FollowUp]`): What to show; none takes the
           list away.
         """
-        layout: QLayout | None = self.layout()
+        layout: QLayout | None = self.inner.layout()
         assert isinstance(layout, QVBoxLayout)
         if self.follow_up is not None:
             layout.removeWidget(self.follow_up)

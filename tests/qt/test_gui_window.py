@@ -27,6 +27,7 @@ from scraftcam.gui.window import (
     CopyShopDialog,
     RemoveShopDialog,
     Window,
+    redraw_windows,
 )
 from scraftcam.seen import Seen
 from scraftcam.settings import Settings, settings_file, write_settings
@@ -80,6 +81,20 @@ class WindowTest(unittest.TestCase):
         self.assertIn("bold", second.buttons["Stop All"].styleSheet())
         second.buttons["Stop All"].click()
         self.assertFalse(first.buttons["Stop All"].isEnabled())
+
+    def test_redraw_skips_closed_windows(self) -> None:
+        """A light/dark switch redraws only open windows (#b59)."""
+        model: App = App(None, None)
+        first: Window = Window(model)
+        second: Window = Window(model)
+        first.show()
+        second.show()
+        self.assertTrue(second.close())
+
+        # The closed window is still a top level widget; redrawing it
+        # failed "That window is closed.".
+        redraw_windows()
+        self.assertEqual(first.tree.version, model.tree_version)
 
     def test_tree_and_panels(self) -> None:
         """The tree tab's eye toggles the tree; a panel per tab (#G12)."""

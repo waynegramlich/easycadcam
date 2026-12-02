@@ -5,21 +5,34 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QByteArray, QEvent, QMimeData, QPoint, QPointF, Qt
+from PySide6.QtCore import (
+    QByteArray,
+    QEvent,
+    QMimeData,
+    QPoint,
+    QPointF,
+    QRect,
+    Qt,
+)
 from PySide6.QtGui import (
     QColor,
     QDrag,
     QDragEnterEvent,
     QDragLeaveEvent,
+    QDragMoveEvent,
     QDropEvent,
     QImage,
     QMouseEvent,
+    QPalette,
     QPixmap,
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
+    QAbstractSlider,
     QApplication,
     QHBoxLayout,
+    QLabel,
+    QLayout,
     QLineEdit,
     QToolButton,
     QTreeWidgetItem,
@@ -39,7 +52,7 @@ from scraftcam.gui.tab_bar import (
     watching,
 )
 from scraftcam.gui.tree import ROOT_PATH, Node
-from scraftcam.gui.views import DROP_TAKEN, NODE_MIME, Panel
+from scraftcam.gui.views import DROP_TAKEN, LEAST_PANEL, NODE_MIME, Panel
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.test_gui_machines import control
@@ -145,6 +158,24 @@ def drop(tab_bar: TabBar, data: QMimeData, x: float) -> None:
     tab_bar.dropEvent(event)
 
 
+# Function `pane_edges()`:
+def pane_edges(top: window.Window, widget: QWidget) -> tuple[int, int]:
+    """Return a pane's left and right edges in its window's tab bar.
+
+    Arguments:
+    * `top` (`window.Window`): The window.
+    * `widget` (`QWidget`): The pane.
+
+    Returns:
+    * (`tuple[int, int]`): Its left and right edges.
+    """
+    left: int = (
+        widget.mapTo(top, QPoint(0, 0)).x()
+        - top.tab_bar.mapTo(top, QPoint(0, 0)).x()
+    )
+    return left, left + widget.width()
+
+
 class TabsCase(unittest.TestCase):
     """A window with tabs, for the tests below."""
 
@@ -178,7 +209,7 @@ class TabBarTest(TabsCase):
         """A tab dropped left of the first lands first."""
         tab_bar: TabBar = self.top.tab_bar
         data: QMimeData = QMimeData()
-        data.setData(TAB_MIME, QByteArray(f"{id(tab_bar)} 2".encode()))
+        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
         drop(tab_bar, data, 0.0)
         self.assertEqual(self.names(), ["b", "(tree)", "a"])
         self.assertEqual(
@@ -267,6 +298,77 @@ class TabBarTest(TabsCase):
         )
         self.assertEqual(centre.name(), "#ffffff")
 
+    def test_insertion_marker(self) -> None:
+        """A tab dragged over a bar shows a marker where it would land;
+        leaving or dropping takes it away (#b56)."""
+        self.top.resize(1200, 600)
+        qt_app.process_events()
+        tab_bar: TabBar = self.top.tab_bar
+        data: QMimeData = QMimeData()
+        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
+
+        # Over the left part of tab `a`: just left of it.
+        at: QPoint = QPoint(tab_bar.frames[1].geometry().left() + 3, 5)
+        moving: QDragMoveEvent = QDragMoveEvent(
+            at,
+            Qt.DropAction.MoveAction,
+            data,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        tab_bar.dragMoveEvent(moving)
+        self.assertTrue(tab_bar.mark.isVisibleTo(tab_bar))
+        middle: int = tab_bar.mark.geometry().center().x()
+        self.assertLessEqual(
+            abs(middle - tab_bar.frames[1].geometry().left()), 3
+        )
+
+        # Leaving takes it away; so does a drop.
+        tab_bar.dragLeaveEvent(QDragLeaveEvent())
+        self.assertFalse(tab_bar.mark.isVisibleTo(tab_bar))
+        tab_bar.dragMoveEvent(moving)
+        drop(tab_bar, data, float(at.x()))
+        self.assertFalse(tab_bar.mark.isVisibleTo(tab_bar))
+
+    def test_new_window_strips(self) -> None:
+        """While a drag is outside our windows, each window shows "Let
+        go: new window" strips; coming back takes them away, and a
+        quick move between two widgets never shows them (#b56)."""
+        watcher: tab_bar_module.DragWatcher = tab_bar_module.DragWatcher()
+        leave: QEvent = QEvent(QEvent.Type.DragLeave)
+        enter: QEvent = QEvent(QEvent.Type.DragEnter)
+
+        # Out, and staying out: the timer runs out, the strips show
+        # (its slot called here: a timer's firing is not dependable
+        # within a long suite).
+        watcher.eventFilter(self.top, leave)
+        self.assertTrue(watcher.outside.isActive())
+        watcher.outside.stop()
+        watcher.check_outside()
+        strips: list[QWidget] = tab_bar_module.STRIPS[id(self.top)]
+        words: list[str] = [
+            strip.text() for strip in strips if isinstance(strip, QLabel)
+        ]
+        self.assertIn(tab_bar_module.LET_GO, words)
+        self.assertTrue(all(strip.isVisibleTo(self.top) for strip in strips))
+
+        # Back in: gone.
+        watcher.eventFilter(self.top, enter)
+        self.assertEqual(tab_bar_module.STRIPS, {})
+
+        # Out and straight back in: the timer stops; were it to fire
+        # late, nothing shows.
+        watcher.eventFilter(self.top, leave)
+        watcher.eventFilter(self.top, enter)
+        self.assertFalse(watcher.outside.isActive())
+        watcher.check_outside()
+        self.assertEqual(tab_bar_module.STRIPS, {})
+
+        # The drag's end takes them away too.
+        with watching():
+            tab_bar_module.show_strips(True)
+        self.assertEqual(tab_bar_module.STRIPS, {})
+
     def test_mouse_drag_springs_back(self) -> None:
         """Refused or cancelled (Escape) over a window, it springs
         back (#b08g)."""
@@ -329,7 +431,7 @@ class TabBarTest(TabsCase):
         """A tab dropped on the window off its bar springs back."""
         data: QMimeData = QMimeData()
         data.setData(
-            TAB_MIME, QByteArray(f"{id(self.top.tab_bar)} 1".encode())
+            TAB_MIME, QByteArray(f"{self.top.tab_bar.number} 1".encode())
         )
         event: QDropEvent = QDropEvent(
             QPointF(5.0, 300.0),
@@ -610,6 +712,77 @@ class TabWindowTest(TabsCase):
         second.show_new_buttons()
         self.assertIs(second.here(), second)
 
+    def test_tabs_span_their_panes(self) -> None:
+        """Each shown tab spans the top of its own pane, edges lined
+        up, also after the splitter moves; a hidden tab sits at its
+        own width at the tab_bar's right end (#b58)."""
+        self.top.resize(1200, 600)
+        qt_app.process_events()
+        tab_bar: TabBar = self.top.tab_bar
+        panes: list[QWidget] = [
+            self.top.tree_pane,
+            self.top.tab_panels["a"],
+            self.top.tab_panels["b"],
+        ]
+        place: int
+        for place, pane in enumerate(panes):
+            geometry: QRect = tab_bar.frames[place].geometry()
+            self.assertEqual(
+                (geometry.left(), geometry.right() + 1),
+                pane_edges(self.top, pane),
+            )
+
+        # The splitter moved: the tabs follow.
+        sizes: list[int] = self.top.splitter.sizes()
+        self.top.splitter.setSizes([sizes[0] + 100, sizes[1] - 100, sizes[2]])
+        qt_app.process_events()
+        self.assertEqual(
+            tab_bar.frames[1].geometry().left(),
+            pane_edges(self.top, panes[1])[0],
+        )
+
+        # Tab `a` hidden: at its own width, at the right end; `b`
+        # stops short of it.
+        self.top.tab_eye(1)
+        qt_app.process_events()
+        hidden: QRect = tab_bar.frames[1].geometry()
+        self.assertEqual(hidden.right() + 1, tab_bar.width())
+        self.assertEqual(hidden.width(), tab_bar.frames[1].sizeHint().width())
+        self.assertLess(tab_bar.frames[2].geometry().right(), hidden.left())
+        self.assertEqual(
+            tab_bar.frames[2].geometry().left(),
+            pane_edges(self.top, panes[2])[0],
+        )
+
+    def test_press_in_pane_focuses_tab(self) -> None:
+        """A press anywhere in a panel or the tree, even on a child
+        widget that takes the press, focuses and highlights its tab
+        (#b57)."""
+        tab_bar: TabBar = self.top.tab_bar
+        self.assertEqual(self.top.tab_holder.focus, 2)
+
+        # A press on a widget inside panel `a`.
+        inner: QWidget = self.top.tab_panels["a"].tabs.tabBar()
+        QTest.mousePress(inner, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.top.tab_holder.focus, 1)
+        self.assertEqual(
+            tab_bar.frames[1].backgroundRole(), QPalette.ColorRole.Highlight
+        )
+        self.assertEqual(
+            tab_bar.frames[2].backgroundRole(), QPalette.ColorRole.Button
+        )
+
+        # A press on the tree's rows focuses the tree tab.
+        QTest.mousePress(self.top.tree.viewport(), Qt.MouseButton.LeftButton)
+        self.assertEqual(self.top.tab_holder.focus, 0)
+        self.assertEqual(
+            tab_bar.frames[0].backgroundRole(), QPalette.ColorRole.Highlight
+        )
+
+        # A press on the top line changes nothing.
+        QTest.mousePress(self.top.message_label, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.top.tab_holder.focus, 0)
+
     def test_tree_drag_tidy(self) -> None:
         """A tree drag's refusal is worked out once per place, and its
         message goes when the drag ends (#b52, #b53)."""
@@ -881,6 +1054,76 @@ class PanelTest(TabsCase):
         self.assertIn("…", shown)
         self.assertTrue(shown.startswith("The start"))
         self.assertTrue(shown.endswith("The end."))
+
+    def test_wide_panel_scrolls_inside(self) -> None:
+        """A panel narrower than its content scrolls inside itself, so
+        the panels still share the window's width (#b55)."""
+        self.top.resize(1000, 600)
+        qt_app.process_events()
+        panel: Panel = self.top.tab_panels["a"]
+        wide: QWidget = QWidget()
+        wide.setMinimumWidth(2000)
+        layout: QLayout | None = panel.inner.layout()
+        assert layout is not None
+        layout.addWidget(wide)
+        self.top.fit_tree()
+        qt_app.process_events()
+        self.assertLess(panel.width(), 1000)
+        self.assertGreater(panel.scroller.horizontalScrollBar().maximum(), 0)
+        self.assertLessEqual(panel.minimumSizeHint().width(), LEAST_PANEL)
+
+    def test_new_panel_scrolled_into_view(self) -> None:
+        """A new tab's panel, past the window's width, is scrolled
+        into view once Qt has placed it (#b61)."""
+        self.top.resize(700, 400)
+        qt_app.process_events()
+        self.top.click_node("c")
+        self.top.click_node("d")
+        qt_app.process_events()
+        panel: Panel = self.top.tab_panels["d"]
+        viewport: QWidget = self.top.panes.viewport()
+        left: int = panel.mapTo(viewport, QPoint(0, 0)).x()
+        self.assertGreater(self.top.panes.horizontalScrollBar().value(), 0)
+        self.assertGreaterEqual(left, 0)
+        self.assertLessEqual(left + panel.width(), viewport.width())
+
+        # The user's own scrolling stops a new panel's.
+        self.top.scroll_to = panel
+        self.top.panes.horizontalScrollBar().triggerAction(
+            QAbstractSlider.SliderAction.SliderPageStepSub
+        )
+        self.assertIsNone(self.top.scroll_to)
+
+    def test_tabs_out_of_view_at_the_ends(self) -> None:
+        """A tab whose pane is scrolled out of view sits at its own
+        width at the nearer end of the bar; clicking it scrolls its
+        pane back into view (#b60)."""
+        self.top.resize(700, 400)
+        qt_app.process_events()
+        self.top.click_node("c")
+        self.top.click_node("d")
+        qt_app.process_events()
+        tab_bar: TabBar = self.top.tab_bar
+        self.assertLess(pane_edges(self.top, self.top.tree_pane)[1], 0)
+        tree_tab: QRect = tab_bar.frames[0].geometry()
+        self.assertEqual(tree_tab.left(), 0)
+        self.assertEqual(
+            tree_tab.width(), tab_bar.frames[0].sizeHint().width()
+        )
+
+        # Clicked, the tree is scrolled back, its tab over it.
+        self.top.tab_name(0)
+        qt_app.process_events()
+        self.assertEqual(self.top.panes.horizontalScrollBar().value(), 0)
+        self.assertEqual(
+            tab_bar.frames[0].geometry().right() + 1,
+            pane_edges(self.top, self.top.tree_pane)[1],
+        )
+
+        # Now `d` is out of view on the right: at the right end.
+        self.assertEqual(
+            tab_bar.frames[4].geometry().right() + 1, tab_bar.width()
+        )
 
 
 class UndoTabsTest(TabsCase):

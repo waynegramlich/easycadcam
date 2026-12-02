@@ -101,6 +101,7 @@ from PySide6.QtCore import (  # noqa: E402
     QEvent,
     QMimeData,
     QObject,
+    QPoint,
     Qt,
     QTimer,
     QUrl,
@@ -222,15 +223,111 @@ def make_application(*, headless: bool) -> QApplication:
 
 # Function `redraw_windows()`:
 def redraw_windows() -> None:
-    """Draw every window again, in the scheme now in use (#24)."""
-    widget: QWidget
-    for widget in QApplication.topLevelWidgets():
-        if isinstance(widget, Window):
-            widget.tree.version = -1
-            widget.redraw()
-            panel: Panel
-            for panel in widget.panels:
-                panel.restyle()
+    """Draw every open window again, in the scheme now in use (#24).
+
+    Only `WINDOWS`: a closed window is still a top level widget until
+    it is deleted, and redrawing it fails "That window is closed."
+    (#b59).
+    """
+    top: Window
+    for top in WINDOWS:
+        top.tree.version = -1
+        top.redraw()
+        panel: Panel
+        for panel in top.panels:
+            panel.restyle()
+
+
+# Class `PaneFocus`:
+class PaneFocus(QObject):
+    """Watch every press and focus change: the pane (tree or panel)
+    it lands in gives its tab the focus, highlighted at once (#b57).
+
+    A press is seen here before the widget under the pointer takes
+    it, so fields, buttons and the outline editor count too.
+    """
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Focus the tab of the pane a press or the focus lands in.
+
+        Arguments:
+        * `watched` (`QObject`): The object the event is for.
+        * `event` (`QEvent`): Any event; only presses and focus-ins
+          matter.
+
+        Returns:
+        * (`bool`): False, so the event goes on as before.
+        """
+        if (
+            event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.FocusIn)
+            and isinstance(watched, QWidget)
+            and watched.isWidgetType()
+        ):
+            top: QWidget = watched.window()
+            if isinstance(top, Window) and top in WINDOWS:
+                top.focus_pane(watched)
+        return False
+
+
+# Class `PaneWatcher`:
+class PaneWatcher(QObject):
+    """Start a window's line-up timer whenever a pane or its splitter
+    moves, resizes, shows or hides (#b58).
+
+    Attributes:
+    * `timer` (`QTimer`): The window's `line_up_timer`.
+    """
+
+    def __init__(self, parent: QObject, timer: QTimer) -> None:
+        """Watch for the window.
+
+        Arguments:
+        * `parent` (`QObject`): The window, which owns it.
+        * `timer` (`QTimer`): Its line-up timer.
+        """
+        super().__init__(parent)
+        self.timer: QTimer = timer
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Start the timer on a move, resize, show or hide.
+
+        Arguments:
+        * `watched` (`QObject`): A pane or the splitter (unused).
+        * `event` (`QEvent`): Any event.
+
+        Returns:
+        * (`bool`): False, so the event goes on.
+        """
+        del watched
+        if event.type() in PANE_CHANGES:
+            self.timer.start()
+        return False
+
+
+# The events after which the tabs are lined up again (#b58).
+PANE_CHANGES: frozenset[QEvent.Type] = frozenset(
+    (
+        QEvent.Type.Move,
+        QEvent.Type.Resize,
+        QEvent.Type.Show,
+        QEvent.Type.Hide,
+    )
+)
+
+
+# The one `PaneFocus`, installed on the application by the first
+# window (#b57).
+PANE_FOCUS: list[PaneFocus] = []
+
+
+# Function `watch_pane_focus()`:
+def watch_pane_focus() -> None:
+    """Install the one `PaneFocus` on the application, once."""
+    application: object = QApplication.instance()
+    if PANE_FOCUS or not isinstance(application, QApplication):
+        return
+    PANE_FOCUS.append(PaneFocus(application))
+    application.installEventFilter(PANE_FOCUS[0])
 
 
 # Function `delete_windows()`:
@@ -684,6 +781,13 @@ class Window(QWidget):
       node (#G12).
     * `running_tabs` (`frozenset[str]`): The tabs whose machines ran
       when the bar was last drawn (#b07).
+    * `line_up_timer` (`QTimer`): Lines the tabs up over the panes
+      (`line_up_tabs()`) once Qt has placed them (#b58).
+    * `pane_watcher` (`PaneWatcher`): Starts `line_up_timer` when a
+      pane or the splitter moves, resizes, shows or hides (#b58).
+    * `scroll_to` (`QWidget | None`): A pane (a new panel, or one
+      whose tab was clicked) to scroll into view at the next line-up
+      (#b60, #b61).
     """
 
     def __init__(
@@ -733,6 +837,11 @@ class Window(QWidget):
         self.undo_bar.setMinimumWidth(UNDO_WIDTH)
         top.insertWidget(1, self.undo_bar, 1)
         model.history.focus = self.focus
+        # The tabs are lined up over the panes once Qt has placed
+        # them (#b58).
+        self.line_up_timer: QTimer = self.make_line_up()
+        self.scroll_to: QWidget | None = None
+        self.pane_watcher: PaneWatcher = PaneWatcher(self, self.line_up_timer)
         self.tree_pane: QWidget = self.make_tree_pane()
         self.splitter.addWidget(self.tree_pane)
         self.panels: list[Panel] = []
@@ -1051,6 +1160,7 @@ class Window(QWidget):
         * `panel` (`Panel`): The panel.
         """
         self.current = self.panels.index(panel)
+        before: int = self.tab_holder.focus
         node: str
         for node, shown in self.tab_panels.items():
             if shown is panel:
@@ -1059,6 +1169,32 @@ class Window(QWidget):
         other: Panel
         for other in self.panels:
             other.set_current(other is panel)
+
+        # The focused tab is highlighted at once (#b57).
+        if self.tab_holder.focus != before:
+            self.draw_bar()
+
+    def focus_pane(self, widget: QWidget) -> None:
+        """Give the focus to the tab of the pane holding a widget
+        just pressed or focused: the tree's or a panel's (#b57).
+
+        Arguments:
+        * `widget` (`QWidget`): The widget; outside every pane (the
+          top line, the tab bar) it changes nothing.
+        """
+        # The splitter's child it is inside, if any.
+        pane: QWidget | None = widget
+        while pane is not None and pane.parentWidget() is not self.splitter:
+            pane = pane.parentWidget()
+
+        # Its tab takes the focus.
+        if isinstance(pane, Panel) and pane in self.panels:
+            self.make_current(pane)
+        elif pane is self.tree_pane:
+            nodes: list[str] = [tab.node for tab in self.tab_holder.tabs]
+            if TREE in nodes and self.tab_holder.focus != nodes.index(TREE):
+                self.tab_holder.focus = nodes.index(TREE)
+                self.draw_bar()
 
     def tab_running(self, node: str) -> bool:
         """Tell whether a tab's machine is running (#b07).
@@ -1089,6 +1225,20 @@ class Window(QWidget):
         shown: Node | None = self.tree.nodes.get(node)
         return shown is None or machine_item(shown).keep_shown
 
+    def make_line_up(self) -> QTimer:
+        """Return the timer that lines the tabs up over the panes, once
+        Qt has placed them (#b58).
+
+        Returns:
+        * (`QTimer`): The timer, single shot, calling
+          `line_up_tabs()`.
+        """
+        timer: QTimer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.setInterval(0)
+        timer.timeout.connect(self.line_up_tabs)
+        return timer
+
     def make_panes(self) -> QScrollArea:
         """Return the area holding the tree and panels, which scroll
         sideways once they can share the window's width no more: the
@@ -1102,6 +1252,12 @@ class Window(QWidget):
         panes.setWidgetResizable(True)
         panes.setFrameShape(QFrame.Shape.NoFrame)
         panes.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        # The user's own scrolling (dragging, clicking, the wheel) wins
+        # over a new panel's (#b61).
+        panes.horizontalScrollBar().actionTriggered.connect(
+            self.stop_scrolling
+        )
         return panes
 
     def make_tab_bar(self) -> TabBar:
@@ -1117,6 +1273,11 @@ class Window(QWidget):
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
         self.setAcceptDrops(True)
+
+        # Its tabs follow the panes (#b58) and the focus (#b57).
+        self.watch_pane(self.splitter)
+        self.watch_pane(self.tree_pane)
+        watch_pane_focus()
 
         # Which tabs' machines run, as last drawn (#b07).
         self.running_tabs: frozenset[str] = frozenset()
@@ -1293,6 +1454,7 @@ class Window(QWidget):
             )
             self.splitter.insertWidget(place, widget)
             widget.setVisible(tab.eye)
+            self.watch_pane(widget)
         if tree_was_hidden and not self.tree_pane.isHidden():
             self.fit_tree()
         self.widen_for([self.tab_panels[node] for node in made], widths)
@@ -1333,7 +1495,11 @@ class Window(QWidget):
         if not made:
             return
         self.fit_tree()
-        self.panes.ensureWidgetVisible(made[-1])
+
+        # Scrolled to once Qt has placed it (`line_up_tabs()`): now,
+        # its place is not yet known (#b61).
+        self.scroll_to = made[-1]
+        self.line_up_timer.start()
 
     def draw_bar(self) -> None:
         """Draw the tab bar: each tab's name, and why its eye is
@@ -1378,6 +1544,83 @@ class Window(QWidget):
             if busy
         )
         self.tab_bar.show_tabs(holder, titles, problems, running)
+        self.line_up_tabs()
+        self.line_up_timer.start()
+
+    def line_up_tabs(self) -> None:
+        """Give the bar each tab's pane's place, so that a shown tab
+        spans the top of its own pane, edges lined up (#b58)."""
+        # A new panel scrolled into view, now that it is placed; kept
+        # until it is wholly in view, as the splitter may grow after
+        # (#b61).
+        if self.scroll_to is not None:
+            if self.is_pane(self.scroll_to):
+                self.panes.ensureWidgetVisible(self.scroll_to, 0, 0)
+            if self.scrolled_to():
+                self.scroll_to = None
+
+        holder: TabWindow = self.tab_holder
+        origin: int = self.tab_bar.mapTo(self, QPoint(0, 0)).x()
+        spans: list[tuple[int, int] | None] = []
+        tab: Tab
+        for tab in holder.tabs:
+            widget: QWidget | None = (
+                self.tree_pane
+                if tab.is_tree()
+                else self.tab_panels.get(tab.node)
+            )
+            if widget is None or not tab.eye or widget.isHidden():
+                spans.append(None)
+            else:
+                left: int = widget.mapTo(self, QPoint(0, 0)).x() - origin
+                spans.append((left, widget.width()))
+        self.tab_bar.set_spans(spans)
+
+    def scrolled_to(self) -> bool:
+        """Tell whether `scroll_to` needs no more scrolling: gone,
+        wholly in view, or wider than the view (#b61).
+
+        Returns:
+        * (`bool`): True when it is done with.
+        """
+        panel: QWidget | None = self.scroll_to
+        if panel is None or not self.is_pane(panel):
+            return True
+        viewport: QWidget = self.panes.viewport()
+        left: int = panel.mapTo(viewport, QPoint(0, 0)).x()
+        return (
+            panel.width() >= viewport.width()
+            or 0 <= left <= viewport.width() - panel.width()
+        )
+
+    def is_pane(self, widget: QWidget) -> bool:
+        """Tell whether a widget is one of this window's panes.
+
+        Arguments:
+        * `widget` (`QWidget`): The widget.
+
+        Returns:
+        * (`bool`): True for the tree's pane or a panel.
+        """
+        return widget is self.tree_pane or widget in self.panels
+
+    def stop_scrolling(self, _action: int = 0) -> None:
+        """Leave the panels where the user scrolled them (#b61).
+
+        Arguments:
+        * `_action` (`int`): The scroll bar's action (unused).
+        """
+        self.scroll_to = None
+
+    def watch_pane(self, widget: QWidget) -> None:
+        """Line the tabs up again whenever a pane, or the splitter
+        holding them, moves, resizes, shows or hides (#b58).
+
+        Arguments:
+        * `widget` (`QWidget`): The pane or the splitter; installing
+          twice is harmless.
+        """
+        widget.installEventFilter(self.pane_watcher)
 
     def tab_panel(self, node: str) -> Panel:
         """Return a tab's panel, made and filled when it has none.
@@ -1621,6 +1864,14 @@ class Window(QWidget):
         """
         self.model.tabs.click_tab(self.tab_number(), place)
         self.show_tabs()
+
+        # Its pane scrolled into view, as when its panel was made
+        # (#b60).
+        node: str = self.tab_holder.tabs[place].node
+        self.scroll_to = (
+            self.tree_pane if node == TREE else self.tab_panels.get(node)
+        )
+        self.line_up_timer.start()
 
     def tab_eye(self, place: int) -> None:
         """A tab's eye was clicked: its view shows or hides (#b03).

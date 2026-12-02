@@ -6,33 +6,82 @@ force and where things stand; the history is in `hg` and `git`
 are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #G1-#Gn (the user).
 
-## Where It Stands (2026-12-01 17:15; resume here after `/clear`)
+## Where It Stands (2026-12-01 20:15; resume here after `/clear`)
 
-* #G1-#G17 built, tested, committed (#G17, fixes from the tour:
-  `45e5a61`, then items 4-5 and the tour findings in the next
-  commit).  Both suites green (qt 533, fast 490, 11 skipped).
-* Next, #G18 (agreed 17:14, the user's order): #b57 clicking in a
-  panel highlights its tab (redraw the bar when focus changes);
-  #b58 each shown tab spans the top of its own panel, edges lined up,
-  following the splitter; hidden tabs narrow at the bar's right end
-  (option 1); #b56 our own drop feedback, as KWin ignores Qt's drag
-  cursor: an insertion marker on tab bars and a "Let go: new window"
-  strip along the window's edges while a drag is outside (option 1);
-  #b55 a panel narrower than its content scrolls inside itself
-  (option 1), so the outline editor shares the width too.  Also
-  #b59 (tour log, 17:20): a light/dark switch redraws windows already
-  closed (`window.redraw_windows()` walks top-level widgets, a closed
-  `Window` among them) and fails "That window is closed."; redraw only
-  `WINDOWS`.  Then a short tour of these.
-* Tour notes: the user runs Kubuntu (KDE Plasma, Wayland); T8 and
-  T12 could not be toured; light/dark by `plasma-apply-colorscheme
-  BreezeLight` / `BreezeDark` (followed live).  A tour GUI may still
-  be running from 17:08 (port 8790): the user exits it.
+* #G1-#G18 built and committed (#G18 in the commit after `6a9cebe`;
+  qt suite 547 green, 11 skipped).  #G18: #b59 redraw only
+  `WINDOWS`; #b57 `PaneFocus` (an application filter on presses and
+  focus-ins, ~1.8 us per event, measured), `Window.focus_pane()`;
+  #b56 `TabBar.mark` (insertion marker), `show_strips()`/`STRIPS`
+  ("Let go: new window" after `OUTSIDE_MS` outside; its test calls
+  the timer's slot, as timers did not fire within the long suite);
+  bars keyed by a counted `TabBar.number`, not `id()`; #b55
+  `Panel.inner` in `Panel.scroller`; #b62 `gui/flow_layout.py`
+  (`FlowLayout`, `ShownPageTabs`) for the outline editor's button
+  tabs, least width 824 -> 203 px, `role_line` wraps.  Built, then
+  replaced by the design below: #b58 (tabs over panes, hidden ones at
+  the right end), #b60 (tabs out of view at the bar's ends), #b61
+  (`scroll_to`), `LEAST_PANEL`, the sideways `Window.panes`.
+* The tour of #G18 (18:51): R1 and R2 led to the redesign below; R3-R7
+  not yet toured.  A tour GUI may still be running (port 8790, from
+  the scratchpad): the user exits it.
+* Next: #G19b (below).
+* Tour notes: the user runs Kubuntu (KDE Plasma, Wayland);
+  light/dark by `plasma-apply-colorscheme BreezeLight` / `BreezeDark`.
 * Later, outside this task: #b48 Claude draws every tool template
   (`T.tfo~6.5`); #b47 "Outline" to become "2D editor", gradually.
-  `docs/basics.md`: the user is editing it (an Emacs lock seen).
   351 old files in the user's `~/.scraftcam/drive/` from earlier
   test runs, left for the user.
+
+## Tabs Over Regions (agreed 2026-12-01 evening, #b64-#b79)
+
+From the tour of #G18: the user's order of tabs is never changed,
+whatever is hidden, narrow or scrolled.  This replaces #b58's
+"hidden tabs at the right end", #b60a and #b50's sideways scroll bar.
+
+* Tab i sits exactly over region i of the splitter, edges lined up,
+  closed tabs included; the order never changes (#b66, #b70).
+* A tab's least width: circle, eye, the name's first three letters
+  and "..." (and "▶" when running), the X (#b64, #b65).  Longer
+  names are shortened only when short of room.
+* A closed tab's region is a strip exactly its least width, showing
+  its name left to right, cut off (#b68).
+* The tree tab: green (soft; darker with a bold edge when focused;
+  light and dark; unlike the "Let go" green), no X, never closed;
+  its least width circle, eye, "Tre..."; the tree scrolls inside
+  itself (#b71, #b72).
+* An open panel is at least its tab's least width; its content
+  scrolls inside (#b55, #b69a); `LEAST_PANEL` goes (#b74).
+* A new or reopened tab gets an equal share; the user adjusts with
+  the splitter handles (#b73c).
+* A window's minimum width is the sum of its regions' least widths
+  (and the handles): it refuses to shrink below it and widens only as
+  far as an action needs (a new tab, an eye opened, a tab dropped in,
+  a layout restored), even past the screen: the user un-maximizes
+  and moves it (#b74-#b79).  #b50 becomes: the program never shrinks
+  or moves a window, and widens one only as far as an action needs.
+* Several windows: each its own sum; a tab moved in widens the target
+  if needed, the source never shrinks by itself (#b79).
+
+## #G19 Steps (agreed 2026-12-01 20:10)
+
+* #G19a this section and the counter (#b80); in the commit.
+* #G19b `TabBar.least_width(place)` and names cut with
+  `QFontMetrics.elidedText()`, never below three letters; tests.
+* #G19c `line_up()`: tab i over region i, closed ones included; the
+  #b58 right end, the #b60 ends, `MIN_TAB` and the scrolling on a tab
+  click go; old tests rewritten.
+* #G19d a closed eye collapses its pane to a strip (its name, cut
+  off) instead of hiding it; the tree tab green, no X, never closed;
+  `test_tab_looks` pictures, light and dark.
+* #G19e least widths on every pane, the window's minimum the sum,
+  set after every tab change; equal shares (`fit_tree()`); the
+  sideways `Window.panes`, `scroll_to`, `scrolled_to()`,
+  `stop_scrolling()` go; tests: shrinking stops, a new tab widens to
+  exactly the minimum, a tab moved in widens the target, a restore.
+* #G19f the checkers, the full qt suite, mutation checks, the MCP
+  audit (the tree tab's eye goes).
+* #G19g the tour (R1-R7 adjusted), fixes, the commit.
 
 ## How Claude Works Here (the user, 2026-12-01)
 
