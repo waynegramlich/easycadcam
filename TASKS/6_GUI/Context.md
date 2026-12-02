@@ -41,8 +41,25 @@ are sticky (code comments cite them); the next is in
   `fb23909`): `pylint -j 1` duplicate-code, the "Garage" shop set-up
   in `test_gui_window.py:689-698` and `test_tab_bar.py:607-616`; a
   shared helper in `tests/qt_app.py` would fix it.
-* Next: #G19g the tour (a new tour GUI: the 18:51 one runs old code),
-  its fixes, then the commit.
+* #G19 committed (`595e492`); its tour led to #b81-#b90.
+* #G20b-#G20d built (21:20-21:32, hg only; qt 554 green):
+  `views.GripHandle.set_movable()` (no width, no paint, no mouse),
+  `Window.show_movable_handles()`; `window.SLIVER` (8), the tree's
+  least width, `show_sliver()` (green, its contents hidden while
+  narrower than its tab), `tree_overhang()` (its tab's room added to
+  its open neighbours' least widths); `TabBar.tree_place`, `line_up()`
+  centres the tree tab over a narrower region and pushes the others
+  aside; the tree closed has no region (`boundary()`, `region_of()`),
+  regions placed by a running count in `show_tabs()`.
+* #G20e done 21:34.  The tour (21:40-22:30) found #b91 (immovable
+  handles: a 2 px divider line, `views.DIVIDER`, painted darker) and
+  #b92b (the tree closed: a green band a handle wide, its tab centred;
+  `boundary()`/`region_of()` gone); then the insertion marker centred
+  in the gap, and a drop level with the bar, beside it, lands at that
+  end (`TabBar.take_drop()`, `Window.beside_bar()`).  The user: "very
+  natural and very browser tab like".  qt 555, fast 490 green.
+* Next: the commit (#G20f), then later: R1-R8 not all toured (#b56's
+  strips on KDE Wayland, R8 light/dark).
 * Tour notes: the user runs Kubuntu (KDE Plasma, Wayland);
   light/dark by `plasma-apply-colorscheme BreezeLight` / `BreezeDark`.
 * Later, outside this task: #b48 Claude draws every tool template
@@ -99,6 +116,44 @@ whatever is hidden, narrow or scrolled.  This replaces #b58's
 * #G19f the checkers, the full qt suite, mutation checks, the MCP
   audit (the tree tab's eye goes).
 * #G19g the tour (R1-R7 adjusted), fixes, the commit.
+
+## The Tree and Handles (agreed 2026-12-01 21:00, #b81-#b90)
+
+From the #G19g tour: a handle that can not move looked broken.
+
+* #b86: a handle is shown only when it can move: an open region
+  somewhere on each side of it; others are not drawn at all.
+* #b84b: every tab but the tree exactly covers its region; a closed
+  one its strip (its least width, its name); strips in a row side by
+  side (#b85).
+* The tree (green, may sit at any place in the order) is the one
+  exception:
+  * Open: squeezable from either side down to an 8 px green sliver
+    (#b88a); narrower than its tab, the tab overhangs both neighbours
+    equally, centred (#b89a).
+  * Closed (its eye kept): no region; with open views on both sides,
+    the handle between them sits under the middle of the tree tab;
+    with one, that one takes the space under it.  Neighbouring strips
+    keep their width and shift; the nearest open panel gives up the
+    room (#b90a).  The user may change #b89/#b90 after trying them.
+* #b82 (the handle "unstuck" after a resize) not reproduced; #b83
+  (one open view always) stands unless the user says otherwise.
+
+## #G20 Steps (proposed 2026-12-01 21:00)
+
+* #G20a this section, the counter (#b91).
+* #G20b handles: `GripHandle` drawn with no width, no grip and no
+  mouse when it can not move (#b86), recomputed after every tab
+  change; tests: tree open alone shows no handle; a strip between
+  two open panels keeps both.
+* #G20c the tree open: least width the sliver, its tab centred over
+  it and its neighbours' tabs moved aside; the window's least width
+  counts the tree tab; tests.
+* #G20d the tree closed: no strip; its tab over the handle between
+  its open neighbours, or over the one open neighbour; strips shift;
+  tests, the random GUI test's invariant.
+* #G20e the checkers, the qt and fast suites, mutation checks.
+* #G20f the tour (R1-R8 and the tree), fixes, the commit.
 
 ## How Claude Works Here (the user, 2026-12-01)
 

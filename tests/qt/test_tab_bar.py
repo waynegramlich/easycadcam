@@ -35,6 +35,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QLayout,
     QLineEdit,
+    QSplitter,
+    QSplitterHandle,
     QToolButton,
     QTreeWidgetItem,
     QWidget,
@@ -55,8 +57,16 @@ from scraftcam.gui.tab_bar import (
 )
 from scraftcam.gui.theme import colors
 from scraftcam.gui.tree import ROOT_PATH, Node
-from scraftcam.gui.views import DROP_TAKEN, NODE_MIME, Panel
+from scraftcam.gui.views import (
+    DIVIDER,
+    DROP_TAKEN,
+    HANDLE_WIDTH,
+    NODE_MIME,
+    GripHandle,
+    Panel,
+)
 from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.tabs import TREE
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 
@@ -321,10 +331,14 @@ class TabBarTest(TabsCase):
         )
         tab_bar.dragMoveEvent(moving)
         self.assertTrue(tab_bar.mark.isVisibleTo(tab_bar))
+        # Centred over the gap between the two tabs, whatever its width.
         middle: int = tab_bar.mark.geometry().center().x()
-        self.assertLessEqual(
-            abs(middle - tab_bar.frames[1].geometry().left()), 3
-        )
+        gap: int = (
+            tab_bar.frames[0].geometry().right()
+            + 1
+            + tab_bar.frames[1].geometry().left()
+        ) // 2
+        self.assertLessEqual(abs(middle - gap), 1)
 
         # Leaving takes it away; so does a drop.
         tab_bar.dragLeaveEvent(QDragLeaveEvent())
@@ -1118,7 +1132,12 @@ class PanelTest(TabsCase):
         qt_app.process_events()
         self.assertLess(panel.width(), 1000)
         self.assertGreater(panel.scroller.horizontalScrollBar().maximum(), 0)
-        self.assertEqual(panel.minimumWidth(), self.top.tab_bar.least_width(1))
+        # Its tab's least width, and room for the tree's tab (#b89).
+        self.assertEqual(
+            panel.minimumWidth(),
+            self.top.tab_bar.least_width(1)
+            + self.top.tree_overhang().get(1, 0),
+        )
 
 
 class LeastWidthTest(TabsCase):
@@ -1190,6 +1209,130 @@ class RegionsTest(TabsCase):
         self.assertEqual(
             self.top.splitter.indexOf(self.top.tab_panels["a"]), 1
         )
+
+    def test_only_movable_handles(self) -> None:
+        """A handle is there only when it can move: an open region on
+        each side; one that can not is a thin divider line that takes
+        no mouse (#b86, #b91)."""
+        splitter: QSplitter = self.top.splitter
+
+        def movable() -> list[bool]:
+            """Return whether each region's left handle can move."""
+            qt_app.process_events()
+            found: list[bool] = []
+            index: int
+            for index in range(1, 3):
+                handle: QSplitterHandle | None = splitter.handle(index)
+                assert isinstance(handle, GripHandle)
+                found.append(handle.movable)
+                self.assertEqual(
+                    handle.width(), HANDLE_WIDTH if handle.movable else DIVIDER
+                )
+            return found
+
+        # The tree alone open: no handle.
+        self.top.tab_eye(1)
+        self.top.tab_eye(2)
+        self.assertEqual(movable(), [False, False])
+
+        # `b` open again: `a`'s strip between two open regions, both its
+        # handles movable.
+        self.top.tab_eye(2)
+        self.assertEqual(movable(), [True, True])
+
+        # `a` open, `b` closed at the end: only the handle between open
+        # regions.
+        self.top.tab_eye(1)
+        self.top.tab_eye(2)
+        self.assertEqual(movable(), [True, False])
+
+    def test_tree_sliver(self) -> None:
+        """The open tree squeezes to a green sliver; its tab keeps its
+        least width and the next tab moves aside, never below its own
+        (#b88, #b89)."""
+        self.top.resize(900, 400)
+        qt_app.process_events()
+        splitter: QSplitter = self.top.splitter
+        sizes: list[int] = splitter.sizes()
+        splitter.setSizes([0, sizes[0] + sizes[1], sizes[2]])
+        qt_app.process_events()
+        qt_app.process_events()
+        self.assertEqual(self.top.tree_pane.width(), window.SLIVER)
+        self.assertTrue(self.top.tree_pane.autoFillBackground())
+        self.assertTrue(self.top.tree.isHidden())
+        tab_bar: TabBar = self.top.tab_bar
+        tree_tab: QRect = tab_bar.frames[0].geometry()
+        self.assertEqual(tree_tab.width(), tab_bar.least_width(0))
+        self.assertGreaterEqual(
+            tab_bar.frames[1].geometry().left(), tree_tab.right()
+        )
+        self.assertGreaterEqual(
+            tab_bar.frames[1].width(), tab_bar.least_width(1)
+        )
+
+        # Widened again: the tree shows.
+        splitter.setSizes([300, sizes[1], sizes[2]])
+        qt_app.process_events()
+        qt_app.process_events()
+        self.assertFalse(self.top.tree.isHidden())
+        self.assertFalse(self.top.tree_pane.autoFillBackground())
+
+    def test_tree_closed(self) -> None:
+        """The tree closed is a green band a handle wide, its tab
+        centred over it: at the left end, then moved between `a` and
+        `b` (#b92)."""
+        self.top.resize(900, 400)
+        self.top.tab_eye(0)
+        qt_app.process_events()
+        qt_app.process_events()
+        self.assertTrue(self.top.tree_pane.isHidden())
+        band: QLabel = self.top.strips[TREE]
+        self.assertEqual(band.width(), HANDLE_WIDTH)
+        self.assertEqual(band.text(), "")
+        tab_bar: TabBar = self.top.tab_bar
+        self.assertEqual(tab_bar.frames[0].geometry().left(), 0)
+        self.assertGreaterEqual(
+            tab_bar.frames[1].geometry().left(),
+            tab_bar.frames[0].geometry().right(),
+        )
+
+        # Moved between `a` and `b`: centred over its band.
+        self.top.tab_dropped(tab_bar, 0, 2)
+        qt_app.process_events()
+        qt_app.process_events()
+        self.assertEqual(
+            [tab.node for tab in self.top.tab_holder.tabs], ["a", TREE, "b"]
+        )
+        middle: int = pane_edges(self.top, band)[0] + band.width() // 2
+        centre: int = tab_bar.frames[1].geometry().center().x()
+        self.assertLessEqual(abs(centre - middle), 2)
+
+    def test_drop_beside_the_bar(self) -> None:
+        """A tab dropped level with the bar, left or right of it, lands
+        at that end, as in a browser; lower down it springs back."""
+        tab_bar: TabBar = self.top.tab_bar
+        level: int = tab_bar.mapTo(self.top, QPoint(0, 2)).y()
+        data: QMimeData = QMimeData()
+        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
+
+        def drop_at(x: float, y: float) -> bool:
+            """Drop the tab on the window; tell whether it was taken."""
+            event: QDropEvent = QDropEvent(
+                QPointF(x, y),
+                Qt.DropAction.MoveAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            self.top.dropEvent(event)
+            return event.isAccepted()
+
+        self.assertTrue(drop_at(1.0, float(level)))
+        self.assertEqual(self.names(), ["b", "(tree)", "a"])
+        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 0".encode()))
+        self.assertTrue(drop_at(float(self.top.width() - 1), float(level)))
+        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertFalse(drop_at(5.0, 300.0))
 
     def test_tree_tab_green(self) -> None:
         """The tree tab is green, darker when focused (#b72)."""

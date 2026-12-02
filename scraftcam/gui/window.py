@@ -83,7 +83,9 @@ from .tree import (
 from .undo_bar import ShortLabel, UndoBar
 from .views import (
     DROP_TAKEN,
+    HANDLE_WIDTH,
     NODE_MIME,
+    GripHandle,
     Panel,
     ShopAction,
     TreeView,
@@ -108,9 +110,12 @@ from PySide6.QtCore import (  # noqa: E402
 )
 from PySide6.QtGui import (  # noqa: E402
     QCloseEvent,
+    QColor,
     QDesktopServices,
     QDrag,
     QDragEnterEvent,
+    QDragLeaveEvent,
+    QDragMoveEvent,
     QDropEvent,
     QFocusEvent,
     QFont,
@@ -132,6 +137,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLineEdit,
     QPushButton,
     QSplitter,
+    QSplitterHandle,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
@@ -157,6 +163,10 @@ DIRECTORY_WIDTH: int = 360
 # The most of the window's width the tree takes when it is fitted to
 # its labels (#22); the user can drag it wider.
 TREE_MOST: float = 0.5
+
+# The narrowest the open tree is squeezed: a sliver of its green, to
+# say it is there (`T.g~6` #b88).
+SLIVER: int = 8
 
 # The least width of [Undo] [Redo] and their line on the top line, in
 # pixels (#b16).
@@ -1047,7 +1057,11 @@ class Window(QWidget):
         sizes: list[int] = self.splitter.sizes()
         total: int = sum(sizes) or WIDTH
         tree_at: int = self.splitter.indexOf(self.tree_pane)
-        tree_width: int = min(self.tree.wanted_width(), int(total * TREE_MOST))
+        tree_width: int = (
+            0
+            if self.tree_pane.isHidden()
+            else min(self.tree.wanted_width(), int(total * TREE_MOST))
+        )
         widgets: list[QWidget | None] = [
             self.splitter.widget(index)
             for index in range(self.splitter.count())
@@ -1480,6 +1494,8 @@ class Window(QWidget):
 
         # In the tabs' order, each tab's region: its pane, or, its eye
         # closed, a strip in its place (#b66, #b68); the focus.
+        # Every tab's region in its place; panes not shown sit hidden
+        # after them.
         tree_was_hidden: bool = self.tree_pane.isHidden()
         place: int
         for place, tab in enumerate(holder.tabs):
@@ -1488,8 +1504,6 @@ class Window(QWidget):
             )
             region: QWidget = widget if tab.eye else self.strip_for(tab.node)
             self.splitter.insertWidget(place, region)
-            if region is not widget:
-                self.splitter.insertWidget(self.splitter.count(), widget)
             widget.setVisible(tab.eye)
             region.setVisible(True)
             self.watch_pane(region)
@@ -1588,12 +1602,45 @@ class Window(QWidget):
         # name as on the tab (#b68).
         for place, tab in enumerate(holder.tabs):
             strip: ClosedStrip | None = self.strips.get(tab.node)
-            if strip is not None:
+            if strip is not None and tab.is_tree():
+                # The tree closed: a green band a handle wide (#b92).
+                strip.setText("")
+                green: QPalette = strip.palette()
+                green.setColor(
+                    QPalette.ColorRole.Mid, QColor(colors().tree_tab)
+                )
+                strip.setPalette(green)
+                strip.setFixedWidth(HANDLE_WIDTH)
+            elif strip is not None:
                 strip.setText(titles[place])
                 strip.setFixedWidth(self.tab_bar.least_width(place))
         self.set_least_widths()
+        self.show_movable_handles()
         self.line_up_tabs()
         self.line_up_timer.start()
+
+    def show_movable_handles(self) -> None:
+        """Show only the handles that can move: those with an open
+        region (not a closed tab's strip) somewhere on each side (#b86).
+        """
+        count: int = self.splitter.count()
+        widgets: list[QWidget | None] = [
+            self.splitter.widget(index) for index in range(count)
+        ]
+        open_at: list[bool] = [
+            widget is not None
+            and not widget.isHidden()
+            and not isinstance(widget, ClosedStrip)
+            for widget in widgets
+        ]
+        index: int
+        for index in range(1, count):
+            handle: QSplitterHandle | None = self.splitter.handle(index)
+            if isinstance(handle, GripHandle):
+                handle.set_movable(
+                    any(open_at[:index]) and any(open_at[index:])
+                )
+        self.splitter.refresh()
 
     def set_least_widths(self) -> None:
         """Give each open pane its tab's least width, and the window
@@ -1605,6 +1652,7 @@ class Window(QWidget):
         total: int = 0
         place: int
         tab: Tab
+        extra: dict[int, int] = self.tree_overhang()
         for place, tab in enumerate(holder.tabs):
             least: int = self.tab_bar.least_width(place)
             total += least
@@ -1614,13 +1662,62 @@ class Window(QWidget):
                     if tab.is_tree()
                     else self.tab_panels[tab.node]
                 )
-                pane.setMinimumWidth(least)
+                pane.setMinimumWidth(
+                    SLIVER if tab.is_tree() else least + extra.get(place, 0)
+                )
 
         # With the handles between the regions: the splitter's least
         # width, which the window's layout makes the window's (with the
         # top line's, if wider).
         total += self.splitter.handleWidth() * max(0, len(holder.tabs) - 1)
         self.splitter.setMinimumWidth(total)
+
+    def show_sliver(self) -> None:
+        """Show the open tree, squeezed squeezeder than its tab, as a
+        sliver of its green, its contents hidden (#b88)."""
+        place: int = self.tab_bar.tree_place
+        if place < 0 or place >= len(self.tab_bar.frames):
+            return
+        squeezed: bool = self.tree_pane.width() < self.tab_bar.least_width(
+            place
+        )
+        if squeezed == self.tree_pane.autoFillBackground():
+            return
+        green: QPalette = self.tree_pane.palette()
+        green.setColor(QPalette.ColorRole.Window, QColor(colors().tree_tab))
+        self.tree_pane.setPalette(green)
+        self.tree_pane.setAutoFillBackground(squeezed)
+        hidden: QWidget
+        for hidden in (
+            self.tree,
+            self.buttons[PREV_NEW],
+            self.buttons[NEXT_NEW],
+            self.buttons[CLEAR_NEW],
+        ):
+            hidden.setVisible(not squeezed)
+
+    def tree_overhang(self) -> dict[int, int]:
+        """Return the room the tree's tab may take from its open
+        neighbours when the tree is squeezed to its sliver: half from
+        each, or all from the one at an end (#b88, #b89).
+
+        Returns:
+        * (`dict[int, int]`): Extra least width, by neighbour's place.
+        """
+        tabs: list[Tab] = self.tab_holder.tabs
+        tree: int = next(
+            (place for place, tab in enumerate(tabs) if tab.is_tree()), -1
+        )
+        if tree < 0:
+            return {}
+        region: int = SLIVER if tabs[tree].eye else HANDLE_WIDTH
+        over: int = max(0, self.tab_bar.least_width(tree) - region)
+        sides: list[int] = [
+            place
+            for place in (tree - 1, tree + 1)
+            if 0 <= place < len(tabs) and tabs[place].eye
+        ]
+        return {place: over // max(1, len(sides)) for place in sides}
 
     def strip_for(self, node: str) -> "ClosedStrip":
         """Return a closed tab's strip, made the first time (#b68).
@@ -1639,6 +1736,7 @@ class Window(QWidget):
         """Give the bar each tab's region's place (its pane, or its
         strip when closed), so that every tab spans the top of its own
         region, edges lined up (#b58, #b66)."""
+        self.show_sliver()
         holder: TabWindow = self.tab_holder
         origin: int = self.tab_bar.mapTo(self, QPoint(0, 0)).x()
         spans: list[tuple[int, int] | None] = []
@@ -1800,15 +1898,60 @@ class Window(QWidget):
         if data.hasFormat(TAB_MIME) or data.hasFormat(NODE_MIME):
             event.acceptProposedAction()
 
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        """Show the bar's marker for a drag level with the bar, beside
+        it: there a drop lands at the bar's nearer end, as a browser's
+        does (Qt's override).
+
+        Arguments:
+        * `event` (`QDragMoveEvent`): The drag.
+        """
+        event.acceptProposedAction()
+        x: int | None = self.beside_bar(event.position().toPoint())
+        if x is None:
+            self.tab_bar.mark.hide()
+        else:
+            self.tab_bar.show_mark(self.tab_bar.place_at(x))
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """Take the bar's marker away (Qt's override).
+
+        Arguments:
+        * `event` (`QDragLeaveEvent`): The leave.
+        """
+        super().dragLeaveEvent(event)
+        self.tab_bar.mark.hide()
+
     def dropEvent(self, event: QDropEvent) -> None:
-        """Refuse a drop off the tab bar: it springs back (#b08g)
-        (Qt's override).
+        """A drop level with the tab bar, beside it, lands at the bar's
+        nearer end; elsewhere off the bar it is refused and springs
+        back (#b08g) (Qt's override).
 
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
         DROP_TAKEN[0] = True
+        self.tab_bar.mark.hide()
+        x: int | None = self.beside_bar(event.position().toPoint())
+        if x is not None and self.tab_bar.take_drop(event.mimeData(), x):
+            event.acceptProposedAction()
+            return
         event.ignore()
+
+    def beside_bar(self, point: QPoint) -> int | None:
+        """Return where along the bar a point level with it lands, kept
+        to the bar's ends, or `None` off its height.
+
+        Arguments:
+        * `point` (`QPoint`): The point, in the window.
+
+        Returns:
+        * (`int | None`): Its x along the bar, or `None`.
+        """
+        inside: QPoint = self.tab_bar.mapFrom(self, point)
+        if not 0 <= inside.y() < self.tab_bar.height():
+            return None
+        return max(0, min(inside.x(), self.tab_bar.width() - 1))
 
     def tab_to_desktop(self, place: int) -> "Window":
         """Drop one of this window's tabs on the desktop: a new window

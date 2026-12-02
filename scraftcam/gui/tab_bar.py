@@ -504,6 +504,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
       the tree tab).
     * `number` (`int`): Its key in `BARS`, carried by its dragged
       tabs.
+    * `tree_place` (`int`): The tree tab's place, -1 for none.
     * `mark` (`QWidget`): The insertion marker, shown where a drag
       over the bar would land (#b56).
     * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
@@ -539,6 +540,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.names: list[ShortenedName] = []
         self.closers: list[QToolButton | None] = []
         self.spans: list[tuple[int, int] | None] = []
+        self.tree_place: int = -1
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.mark.hide()
@@ -580,7 +582,11 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.names = []
         self.closers = []
 
-        # Each tab, before the stretch at the end.
+        # Each tab, before the stretch at the end; where the tree's is.
+        self.tree_place = next(
+            (place for place, tab in enumerate(holder.tabs) if tab.is_tree()),
+            -1,
+        )
         place: int
         for place, tab in enumerate(holder.tabs):
             self.add_tab(
@@ -767,15 +773,46 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             return
 
         # Each over its own region, never narrower than its least
-        # width; the order never changes (#b66, #b70).
+        # width; the order never changes (#b66, #b70).  The tree's
+        # tab, wider than its squeezed region, is centred over it
+        # (#b89).
+        places: list[list[int]] = []
         span: tuple[int, int] | None
         for place, span in enumerate(self.spans):
-            frame = self.frames[place]
             least: int = self.least_width(place)
-            if span is None:
-                frame.setGeometry(0, 0, least, height)
-            else:
-                frame.setGeometry(span[0], 0, max(span[1], least), height)
+            start: int = 0 if span is None else span[0]
+            end: int = start + (least if span is None else span[1])
+            if end - start < least:
+                if place == self.tree_place:
+                    start = (start + end - least) // 2
+                    start = max(0, min(start, self.width() - least))
+                end = start + least
+            places.append([start, end])
+
+        # Its neighbours make room: those after it pushed right, those
+        # before it pushed left, each kept to its least width.
+        tree: int = self.tree_place
+        if 0 <= tree < len(places):
+            index: int
+            for index in range(tree + 1, len(places)):
+                places[index][0] = max(places[index][0], places[index - 1][1])
+                places[index][1] = max(
+                    places[index][1],
+                    places[index][0] + self.least_width(index),
+                )
+            for index in reversed(range(tree)):
+                places[index][1] = min(places[index][1], places[index + 1][0])
+                places[index][0] = min(
+                    places[index][0],
+                    places[index][1] - self.least_width(index),
+                )
+        for place, frame in enumerate(self.frames):
+            frame.setGeometry(
+                places[place][0],
+                0,
+                places[place][1] - places[place][0],
+                height,
+            )
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Place the tabs again for the new width (Qt's override).
@@ -827,10 +864,19 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         if not self.frames:
             self.mark.hide()
             return
+        # The middle of the gap before the tab at `place`, whatever
+        # the gap: a handle, a divider or none.
         x: int = (
-            self.frames[place].geometry().left() - TAB_GAP // 2
-            if place < len(self.frames)
-            else self.frames[-1].geometry().right() + 1 + TAB_GAP // 2
+            self.frames[0].geometry().left()
+            if place == 0
+            else self.frames[-1].geometry().right() + 1
+            if place >= len(self.frames)
+            else (
+                self.frames[place - 1].geometry().right()
+                + 1
+                + self.frames[place].geometry().left()
+            )
+            // 2
         )
         x = min(max(x - MARK_WIDTH // 2, 0), self.width() - MARK_WIDTH)
         self.mark.setStyleSheet(
@@ -847,28 +893,42 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
+        if self.take_drop(event.mimeData(), event.position().x()):
+            event.acceptProposedAction()
+
+    def take_drop(self, data: QMimeData, x: float) -> bool:
+        """Take a dropped tab or tree nodes at an x along the bar; the
+        window calls it too, for a drop level with the bar beside it
+        (#b56).
+
+        Arguments:
+        * `data` (`QMimeData`): What was dropped.
+        * `x` (`float`): Where, along the bar.
+
+        Returns:
+        * (`bool`): True when it was taken.
+        """
         # Taken here, whatever Qt reports to the drag (#b43); where it
         # lands; a tab from its bar and place.
         DROP_TAKEN[0] = True
         self.mark.hide()
-        at: int = self.place_at(event.position().x())
-        data: QMimeData = event.mimeData()
+        at: int = self.place_at(x)
         if data.hasFormat(TAB_MIME):
             number, place = bytes(data.data(TAB_MIME).data()).split()
             source: TabBar | None = BARS.get(int(number))
-            if source is not None:
-                event.acceptProposedAction()
-                self.on_tab_drop(source, int(place), at)
-            return
+            if source is None:
+                return False
+            self.on_tab_drop(source, int(place), at)
+            return True
 
         # Tree nodes, each in turn.
         paths: list[str] = (
             bytes(data.data(NODE_MIME).data()).decode().splitlines()
         )
-        event.acceptProposedAction()
         path: str
         for offset, path in enumerate(paths):
             self.on_node_drop(path, at + offset)
+        return True
 
 
 # Function `run_drag()`:

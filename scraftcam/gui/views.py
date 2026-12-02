@@ -201,6 +201,10 @@ OPEN_PAGES: str = "Open Pages"
 # colors, so it shows in light and dark mode alike (#25).
 HANDLE_WIDTH: int = 7
 
+# An immovable handle's width: a plain line dividing two regions,
+# like the gap between their tabs (`T.g~6` #b91).
+DIVIDER: int = 2
+
 # A field's entry: a line, the notes' lines, or a closed choice's
 # drop-down (#148).
 Entry = QLineEdit | QPlainTextEdit | QComboBox
@@ -2450,16 +2454,61 @@ def bad_style() -> str:
 # Class `GripHandle`:
 class GripHandle(QSplitterHandle):
     """A splitter's handle with a grip: a few dots at its middle (#44).
+    A handle that can not move is not there at all: no width, no grip,
+    no mouse (`T.g~6` #b86).
 
-    Attributes: none of its own.
+    Attributes:
+    * `movable` (`bool`): Whether it can move; set by its window.
     """
 
+    def __init__(self, orientation: Qt.Orientation, parent: QSplitter) -> None:
+        """Make the handle, movable until told otherwise.
+
+        Arguments:
+        * `orientation` (`Qt.Orientation`): Its splitter's.
+        * `parent` (`QSplitter`): Its splitter.
+        """
+        super().__init__(orientation, parent)
+        self.movable: bool = True
+
+    def set_movable(self, movable: bool) -> None:
+        """Say whether it can move: if not, it takes no room and
+        ignores the mouse (#b86).
+
+        Arguments:
+        * `movable` (`bool`): Whether it can move.
+        """
+        if movable == self.movable:
+            return
+        self.movable = movable
+        self.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, not movable
+        )
+        self.updateGeometry()
+
+    def sizeHint(self) -> QSize:
+        """Return its size: a thin divider when it can not move (Qt's
+        override, #b91).
+
+        Returns:
+        * (`QSize`): The size.
+        """
+        return super().sizeHint() if self.movable else QSize(DIVIDER, 0)
+
     def paintEvent(self, event: QPaintEvent) -> None:
-        """Draw the handle as the style says, then the grip's dots.
+        """Draw the handle as the style says, then the grip's dots;
+        nothing when it can not move.
 
         Arguments:
         * `event` (`QPaintEvent`): What to paint.
         """
+        if not self.movable:
+            # A plain line: the regions' edge, not a slider (#b91).
+            line: QPainter = QPainter(self)
+            mid: QColor = self.palette().color(self.backgroundRole()).darker()
+            line.fillRect(self.rect(), mid)
+            line.end()
+            return
         super().paintEvent(event)
         painter: QPainter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
