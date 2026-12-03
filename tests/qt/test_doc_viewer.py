@@ -83,8 +83,8 @@ class DocViewTest(unittest.TestCase):
             "# Other\n\n" + "text\n\n" * 200 + "## Far Away\n",
             encoding="utf-8",
         )
-        # A page we ship (read only): no [Edit] (`T.d~8` #L7), so the
-        # buttons fit the width the drawings are measured in.
+        # A page we ship (read only), its buttons fitting the width
+        # the drawings are measured in.
         with mock.patch.object(doc_viewer, "is_read_only", return_value=True):
             self.view: doc_viewer.DocView = doc_viewer.DocView(
                 self.top / "page.md"
@@ -133,8 +133,9 @@ class DocViewTest(unittest.TestCase):
         )
 
     def test_edit_button(self) -> None:
-        """[Edit] shows only on a page that may change (`T.d~8` #L7)."""
-        self.assertTrue(self.view.edit_button.isHidden())
+        """[Edit] shows on every page, shipped ones too (`T.d~8`
+        #d58)."""
+        self.assertFalse(self.view.edit_button.isHidden())
         mine: doc_viewer.DocView = doc_viewer.DocView(self.top / "page.md")
         self.addCleanup(mine.deleteLater)
         self.assertFalse(mine.edit_button.isHidden())
@@ -142,18 +143,6 @@ class DocViewTest(unittest.TestCase):
         mine.edit.connect(pressed.append)
         mine.edit_button.click()
         self.assertEqual(pressed, [str(self.top / "page.md")])
-
-    def test_zoom_buttons(self) -> None:
-        """[A+] enlarges the text and drawings a step, [A−] undoes it
-        (#a86b)."""
-        browser: doc_viewer.DocBrowser = self.view.browser
-        size: float = browser.font().pointSizeF()
-        self.view.zoom.larger.click()
-        self.assertGreater(browser.font().pointSizeF(), size)
-        self.assertAlmostEqual(browser.zoom, doc_viewer.ZOOM_STEP)
-        self.view.zoom.smaller.click()
-        self.assertAlmostEqual(browser.font().pointSizeF(), size)
-        self.assertAlmostEqual(browser.zoom, 1.0)
 
     def test_history(self) -> None:
         """A link goes to the other page's heading; [Back] and

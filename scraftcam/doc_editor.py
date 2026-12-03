@@ -83,7 +83,12 @@ def choices(
         named: str = environment.get(variable, "").strip()
         if named:
             found.append(Choice(f"${variable} ({named})", own(named, which)))
-    if which("emacs"):
+    if which("emacsclient"):
+        # The user's running Emacs, in its own frame, not waited for
+        # (#d60); a new Emacs when none runs a server.
+        emacs: str = f"emacsclient --reuse-frame --no-wait -a emacs {FILE}"
+        found.append(Choice("Emacs", emacs))
+    elif which("emacs"):
         found.append(Choice("Emacs", f"emacs {FILE}"))
     if which("gvim"):
         found.append(Choice("Vim", f"gvim {FILE}"))

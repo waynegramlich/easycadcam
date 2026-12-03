@@ -24,14 +24,16 @@ class ChoicesTest(unittest.TestCase):
         """`$VISUAL`, `$EDITOR`, then Emacs, gvim, VS Code; once each."""
         found: list[doc_editor.Choice] = doc_editor.choices(
             {"VISUAL": "code", "EDITOR": "vim"},
-            installed("emacs", "gvim", "vim", "code", "konsole"),
+            installed(
+                "emacs", "emacsclient", "gvim", "vim", "code", "konsole"
+            ),
         )
         self.assertEqual(
             [choice.command for choice in found],
             [
                 "code {file}",
                 "konsole -e vim {file}",
-                "emacs {file}",
+                "emacsclient --reuse-frame --no-wait -a emacs {file}",
                 "gvim {file}",
             ],
         )

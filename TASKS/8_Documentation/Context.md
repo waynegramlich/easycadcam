@@ -19,6 +19,60 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `~/scraftcam/shops/test` is converted; backups of the older
   layouts are in the session's scratchpad (gone after a reboot).
 
+## Tour, 2026-12-02 night (resume here)
+
+* Set up on port 8765 (`.mcp.json`'s, so Claude calls it directly):
+  scratch repo, home `.../scratchpad/tour/user/.scraftcam`, shops
+  `.../tour/user/scraftcam/shops/test` (a copy of the user's).
+* #d58 (built, checkpointed, not committed): [A−] [A+] gone
+  (Ctrl+wheel stays); [Edit] on every page, shipped ones too; Emacs
+  is `konsole -e emacsclient -t -a '' {file}` (the user's Emacs
+  needs `server-start`, else a second one starts).  The user: works
+  well enough.
+* Open: #d45-#d49 (tree observations: the `test` shop's nodes show
+  the example shop's pages; tools point at their kind's page; "?"
+  everywhere; "(file)" label suffixes; no git in the scratch shop),
+  #d50-#d56 (things to try), #d59 ([Edit] on shipped pages greyed
+  for real users later?).
+* #d60 (2026-12-03, before the tour, so the user can write pages in
+  parallel): Emacs is `emacsclient --reuse-frame --no-wait -a emacs
+  {file}`, the user's own running Emacs (it needs `server-start`;
+  without a server a new Emacs starts).  A settings file holding
+  the old `konsole -e emacsclient -t` command is not converted: the
+  tour's set-up writes a fresh one.
+  Tried 2026-12-03: the page opens in the user's frame (#d63);
+  commit after the tour (#d64).
+* Tour 2026-12-03 07:18: port 8765, this session's scratchpad
+  `tour/` (repo copied without `untracked/`, `SharsMD/`, `build/`:
+  `/tmp` is a 4.9G tmpfs, 4.3G of it old sessions' scratchpads,
+  #d65).  No editor set, so the first [Edit] asks.
+* Tour results (2026-12-03): #d50, #d51 [Edit] opens the page in
+  the user's Emacs; #d53 [Add Shop] (Foo) and [Copy Shop] (Bar)
+  work; #d54 drags unchanged; #d55 the window never widens (#972
+  not seen); #d56 light/dark is a command-line flag, not a GUI
+  control.  #d65 `/tmp` scrubbed (old scratchpads and recordings).
+* The Steps left (the user codes by #Dnn), in order:
+  * #D15 (#d66): after [Copy to my shop] the tree opens down to the
+    copy, scrolls to it, highlights it; after 5 s closes what it
+    opened and scrolls back; a press in the tree meanwhile leaves it.
+    MCP call and tests.
+  * #D16 (#d69-#d71): one name checker for every name field ([Copy
+    to my shop], [New Shop], [Copy Shop], new items): names
+    `[A-Za-z0-9_]+`, no leading or trailing `_`, case kept but
+    compared ignoring case (Windows); a bad or taken name turns the
+    field red, its button greyed with a tooltip; filled with the
+    same name or the next free one (`vise_2`).  `doc_check`'s #a73
+    rule relaxed to allow capitals in item and shop directories
+    (case twins still flagged); shipped page files stay lower case.
+  * #D17 (#d67): [Copy to my shop] on a page copies the object the
+    page belongs to and everything under it (a template: outlines,
+    `.kind.toml`, `README.md`, `instances/`) under the chosen name,
+    files named after the object renamed with it; each file in
+    `_copies.toml`, the origin the shop's name ("Home shop").
+  * #D14: the shipped pages, with #S10 (the root page's draft).
+  * Separately: #S14 search, #S15-#S17 tutorials, #d61 user notes,
+    #d27 deferred.  #d68 agreed: Claude reads the tour's `.rec`.
+
 ## The Layout As Built
 
 * Every item a directory, `NAME/NAME.toml` with its `.svg` and its
