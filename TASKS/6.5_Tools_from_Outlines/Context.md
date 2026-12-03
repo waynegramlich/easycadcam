@@ -116,10 +116,11 @@ the next sticky number, never a fresh 1, 2, 3.
 
 ## From `T.toasl~6.8` (closed 2026-11-29)
 
-* #727: the four kinds with no outline (corner rounding mill,
-  double angle cutter, single and double countersinks) keep their
-  fields in `shops.py`; each gets a `KIND.kind.toml` declaration
-  (#726, `shops.declared_kind()`) when its outline is drawn.
+* #727 done 2026-12-03 (`88b39a6`, `T.d~8` #d90-#d93): the corner
+  rounding mill, double angle cutter and single and double
+  countersinks have outlines (Claude's, from `cutter_models`; their
+  labels for the user to tidy in the editor) and `.kind.toml`s;
+  test `tests/qt/test_round_tool_outlines.py`.
 * #878: a size field's `meaning` is written in the declaration and
   again as its letter's `help` in the outline; make the outline
   the one place.
