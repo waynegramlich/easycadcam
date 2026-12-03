@@ -340,23 +340,22 @@ class WindowTest(unittest.TestCase):
             )
             dialog: CopyShopDialog = CopyShopDialog(window, model)
 
-            # No name, then a bad one: [Copy] grey, saying why.
-            dialog.directory.setEditText(str(top / "shops"))
+            # Always into the user's shops (`T.d~8` #L5); no name,
+            # then a bad one: [Copy] grey, saying why.
+            shops: Path = (top / "scraftcam" / "shops").resolve()
+            self.assertEqual(dialog.holder, str(shops))
             self.assertFalse(dialog.copy_button.isEnabled())
             dialog.name.setText("my/shop")
             self.assertIn("letters", dialog.problem.text())
             dialog.name.setText("mine")
             self.assertEqual(dialog.problem.text(), "")
 
-            # [Copy]: the copy is shown, and offered next time.
+            # [Copy]: the copy is shown; a second one by its name is
+            # refused.
             dialog.copy_button.click()
             self.assertEqual(model.shop_title, "mine")
-            self.assertTrue((top / "shops/mine/shop.toml").is_file())
+            self.assertTrue((shops / "mine/shop.toml").is_file())
             again: CopyShopDialog = CopyShopDialog(window, model)
-            self.assertEqual(
-                again.directory.itemText(0), str((top / "shops").resolve())
-            )
-            again.directory.setEditText(str(top / "shops"))
             again.name.setText("mine")
             self.assertIn("not empty", again.problem.text())
 
@@ -448,7 +447,7 @@ class RunTest(unittest.TestCase):
             with mock.patch("scraftcam.run.settings_file") as where:
                 where.return_value = settings
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
-                write_settings(Settings((), top), settings)
+                write_settings(Settings(top), settings)
                 self.assertEqual(run.start_file(), shop)
                 settings.write_text("last_shop = [")
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
@@ -906,20 +905,18 @@ class NewShopTest(unittest.TestCase):
             )
             dialog: AddShopDialog = AddShopDialog(window, model)
 
-            # In: empty at first, [Make] greyed; then the place shown
-            # in full (#a60).
-            self.assertEqual(dialog.directory.currentText(), "")
+            # In: always the user's shops (`T.d~8` #L5); [Make] greyed
+            # until named, then the place shown in full (#a60).
+            shops: Path = top / "scraftcam" / "shops"
+            self.assertEqual(dialog.holder, str(shops))
             self.assertFalse(dialog.copy_button.isEnabled())
-            dialog.directory.setEditText(str(top / "shops"))
             dialog.name.setText("garage")
-            self.assertEqual(
-                dialog.target.text(), f"Makes {top / 'shops' / 'garage'}"
-            )
+            self.assertEqual(dialog.target.text(), f"Makes {shops / 'garage'}")
             dialog.units.setCurrentText("mm")
             dialog.copy_button.click()
 
             # Shown as the first shop, the library beside it.
-            shop: Path = top / "shops" / "garage" / "shop.toml"
+            shop: Path = shops / "garage" / "shop.toml"
             self.assertEqual(model.shop, shop)
             self.assertIn('units = "mm"', shop.read_text())
             self.assertTrue((shop.parent / "tools" / "materials").is_dir())
@@ -928,11 +925,10 @@ class NewShopTest(unittest.TestCase):
             self.assertEqual(model.shop_root.label(), "garage (shop)")
 
             # A shop that is there is added, not made.
-            other: Path = top / "shops" / "bench"
+            other: Path = shops / "bench"
             other.mkdir()
             (other / "shop.toml").write_text('name = "bench"\n')
             adding: AddShopDialog = AddShopDialog(window, model)
-            adding.directory.setEditText(str(top / "shops"))
             adding.name.setText("bench")
             self.assertEqual(adding.copy_button.text(), "Add")
             self.assertFalse(adding.units.isEnabled())
@@ -953,9 +949,9 @@ class NewShopTest(unittest.TestCase):
 
             # Refused: bad units, a place already used.
             with self.assertRaises(ValueError):
-                model.new_shop(top / "shops", "other", "cm")
+                model.new_shop("other", "cm")
             with self.assertRaises(ValueError):
-                model.new_shop(top / "shops", "garage", "in")
+                model.new_shop("garage", "in")
 
 
 if __name__ == "__main__":

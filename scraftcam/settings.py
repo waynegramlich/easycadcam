@@ -1,23 +1,22 @@
-"""The user's settings: where their shops are (`T.toasl~6.8` #S1).
+"""The user's settings, and where their shops are (`T.toasl~6.8`
+#S1, `T.d~8` #L5).
 
-`~/.scraftcam/settings.toml` lists the directories that hold shops,
-searched in order like `PATH` (#433, #702), and the shop shown last
-(#704):
+The user's own shops are each a directory in one real directory,
+`~/scraftcam/shops/` (`shops_directory()`, #d24, #d35a), whose
+`README.md` is the user's page about them, made from a short
+template of ours on the first start (`make_shops_directory()`).
+`~/.scraftcam/settings.toml` holds the shop shown last (#704), the
+shops shown in the tree, in order (`T.g~6` #G2), and the editor:
 
 ```toml
-shop_directories = ["~/shops", "~/work/shops"]
-last_shop = "~/shops/my_shop"
-shops = ["~/shops/my_shop", "~/work/shops/bench"]
+last_shop = "~/scraftcam/shops/garage"
+shops = ["~/scraftcam/shops/garage", "~/scraftcam/shops/work"]
+editor = "emacs {file}"
 ```
 
-`shops` lists the shops shown in the tree, each its own root, in
-order (`T.g~6` #G2); the library is always shown too and is never
-listed.
-
-Each directory under a shop directory that has a `shop.toml` is a
-shop.  The example shop is always listed first and is never in the
-file.  With no file, it is the only shop (#682); the file is written
-by the first [Copy Shop].
+The library (the example shop) is always shown too and is never
+listed.  With no file, it is the only shop (#682).  An older file's
+`shop_directories` is read past and dropped when it is next written.
 """
 
 import json
@@ -43,8 +42,6 @@ class Settings:
     """What `settings.toml` holds.
 
     Attributes:
-    * `shop_directories` (`tuple[Path, ...]`):
-      The directories that hold shops, in search order.
     * `last_shop` (`Path | None`):
       The directory of the shop shown last, or `None` for none yet.
     * `shops` (`tuple[Path, ...]`):
@@ -55,11 +52,10 @@ class Settings:
       "" until one is chosen (`T.d~8` #c63, `doc_editor`).
 
     Constructor:
-    * `Settings(shop_directories=(), last_shop=None, shops=(), editor="")`
+    * `Settings(last_shop=None, shops=(), editor="")`
     """
 
     # Constructor arguments:
-    shop_directories: tuple[Path, ...] = field(init=True, default=())
     last_shop: Path | None = field(init=True, default=None)
     shops: tuple[Path, ...] = field(init=True, default=())
     editor: str = field(init=True, default="")
@@ -106,18 +102,6 @@ def read_settings(path: Path) -> Settings:
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise SettingsError(f"{path}: {error}") from error
 
-    # `shop_directories`: a list of strings.
-    raw: object = data.get("shop_directories", [])
-    if not isinstance(raw, list) or not all(
-        isinstance(entry, str) for entry in raw
-    ):
-        raise SettingsError(
-            f"{path}: shop_directories must be a list of directories"
-        )
-    directories: tuple[Path, ...] = tuple(
-        Path(str(entry)).expanduser() for entry in raw
-    )
-
     # `last_shop`: a string, if there.
     last: object = data.get("last_shop")
     if last is not None and not isinstance(last, str):
@@ -135,7 +119,6 @@ def read_settings(path: Path) -> Settings:
     if not isinstance(editor, str):
         raise SettingsError(f"{path}: editor must be a command")
     return Settings(
-        directories,
         None if last is None else Path(last).expanduser(),
         tuple(Path(str(entry)).expanduser() for entry in listed),
         editor,
@@ -152,15 +135,7 @@ def settings_text(settings: Settings) -> str:
     Returns:
     * (`str`): The TOML (each path a JSON string, which TOML reads).
     """
-    lines: list[str] = [
-        "# The directories that hold shops, searched in order, and the",
-        "# shop shown last (written by scraftcam).",
-        "shop_directories = ["
-        + ", ".join(
-            json.dumps(str(path)) for path in settings.shop_directories
-        )
-        + "]",
-    ]
+    lines: list[str] = ["# The shop shown last (written by scraftcam)."]
     if settings.last_shop is not None:
         lines.append(f"last_shop = {json.dumps(str(settings.last_shop))}")
     lines.extend(
@@ -196,30 +171,6 @@ def write_settings(settings: Settings, path: Path) -> None:
     path.write_text(settings_text(settings), encoding="utf-8")
 
 
-# Function `find_shops()`:
-def find_shops(settings: Settings) -> list[Path]:
-    """Return every shop's `shop.toml`: the example shop's first.
-
-    Arguments:
-    * `settings` (`Settings`): Where to look.
-
-    Returns:
-    * (`list[Path]`): The example shop's, then each shop directory's
-      shops in name order, the directories in their order; a
-      directory that is not there is skipped.
-    """
-    found: list[Path] = [EXAMPLE_SHOP / SHOP_FILE]
-    directory: Path
-    for directory in settings.shop_directories:
-        if not directory.is_dir():
-            continue
-        shop: Path
-        for shop in sorted(directory.iterdir()):
-            if (shop / SHOP_FILE).is_file():
-                found.append(shop / SHOP_FILE)
-    return found
-
-
 # Function `start_shop()`:
 def start_shop(settings: Settings) -> Path:
     """Return the `shop.toml` to show at start (#704).
@@ -235,3 +186,51 @@ def start_shop(settings: Settings) -> Path:
     if last is not None and (last / SHOP_FILE).is_file():
         return last / SHOP_FILE
     return EXAMPLE_SHOP / SHOP_FILE
+
+
+# Function `shops_directory()`:
+def shops_directory(settings: Path) -> Path:
+    """Return the directory of the user's own shops (`T.d~8` #L5).
+
+    Arguments:
+    * `settings` (`Path`): The settings file, `HOME/.scraftcam/
+      settings.toml` (a test's home is a scratch directory).
+
+    Returns:
+    * (`Path`): `HOME/scraftcam/shops`.
+    """
+    return settings.parent.parent / "scraftcam" / "shops"
+
+
+# The first text of the shops' page, the user's to change (#d24).
+SHOPS_PAGE: str = """\
+# My Shops
+
+These are my shops, each a directory here: its machines, tools and
+tooling, and its own pages.  This page is mine to write: what each
+shop is for, where it is, and who works in it.
+
+*scraftcam* made this page on its first start; it never changes it.
+"""
+
+
+# Function `make_shops_directory()`:
+def make_shops_directory(settings: Path) -> Path:
+    """Make the directory of the user's shops, with its page, unless
+    they are there (on each start, `T.d~8` #L5).
+
+    Arguments:
+    * `settings` (`Path`): The settings file.
+
+    Returns:
+    * (`Path`): The directory.
+
+    Raises:
+    * `OSError`: If it can not be made.
+    """
+    directory: Path = shops_directory(settings)
+    directory.mkdir(parents=True, exist_ok=True)
+    page: Path = directory / "README.md"
+    if not page.exists():
+        page.write_text(SHOPS_PAGE, encoding="utf-8")
+    return directory

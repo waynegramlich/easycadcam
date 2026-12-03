@@ -7,9 +7,10 @@ from pathlib import Path
 from scraftcam.settings import (
     Settings,
     SettingsError,
-    find_shops,
+    make_shops_directory,
     read_settings,
     settings_file,
+    shops_directory,
     start_shop,
     write_settings,
 )
@@ -38,15 +39,14 @@ class TestSettings(unittest.TestCase):
         """With no file, only the example shop, which is shown (#682)."""
         settings: Settings = read_settings(self.file)
         self.assertEqual(settings, Settings())
-        self.assertEqual(find_shops(settings), [EXAMPLE_SHOP_FILE])
         self.assertEqual(start_shop(settings), EXAMPLE_SHOP_FILE)
         self.assertFalse(self.file.exists())
 
     def test_round_trip(self) -> None:
         """What is written reads back the same."""
         settings: Settings = Settings(
-            (self.home / "shops", self.home / 'odd "name"'),
-            self.home / "shops" / "mine",
+            self.home / "scraftcam" / "shops" / "mine",
+            (self.home / 'odd "name"',),
         )
         write_settings(settings, self.file)
         self.assertEqual(read_settings(self.file), settings)
@@ -59,52 +59,47 @@ class TestSettings(unittest.TestCase):
         with self.assertRaises(SettingsError):
             read_settings(self.file)
 
-    def test_find_and_start(self) -> None:
-        """Shops in directory order, then name order; the last shown."""
-        first: Path = self.home / "a"
-        second: Path = self.home / "b"
-        zebra: Path = self.shop(first / "zebra")
-        apple: Path = self.shop(first / "apple")
-        (first / "not_a_shop").mkdir()
-        other: Path = self.shop(second / "other")
-        settings: Settings = Settings(
-            (first, self.home / "missing", second), other
-        )
-        self.assertEqual(
-            find_shops(settings),
-            [
-                EXAMPLE_SHOP_FILE,
-                apple / "shop.toml",
-                zebra / "shop.toml",
-                other / "shop.toml",
-            ],
-        )
-        self.assertEqual(start_shop(settings), other / "shop.toml")
-
-        # A last shop that is gone: the example shop.
-        gone: Settings = Settings((first,), self.home / "gone")
+    def test_start(self) -> None:
+        """The last shop shown, while it is there."""
+        other: Path = self.shop(self.home / "b" / "other")
+        self.assertEqual(start_shop(Settings(other)), other / "shop.toml")
+        gone: Settings = Settings(self.home / "gone")
         self.assertEqual(start_shop(gone), EXAMPLE_SHOP_FILE)
 
-    def test_tilde(self) -> None:
-        """`~` is the user's home."""
+    def test_older_file(self) -> None:
+        """An older file's `shop_directories` is read past, and
+        dropped when the file is written (`T.d~8` #L5); `~` is the
+        user's home."""
         self.file.parent.mkdir(parents=True)
         self.file.write_text(
-            'shop_directories = ["~/shops"]\n', encoding="utf-8"
+            'shop_directories = ["~/shops"]\nlast_shop = "~/shops/a"\n',
+            encoding="utf-8",
         )
-        self.assertEqual(
-            read_settings(self.file).shop_directories,
-            (Path.home() / "shops",),
-        )
+        settings: Settings = read_settings(self.file)
+        self.assertEqual(settings.last_shop, Path.home() / "shops" / "a")
+        write_settings(settings, self.file)
+        self.assertNotIn("shop_directories", self.file.read_text())
+
+    def test_shops_directory(self) -> None:
+        """The user's shops are in `HOME/scraftcam/shops/`, made with
+        a page of the user's that is never written again (#L5)."""
+        place: Path = self.home / "scraftcam" / "shops"
+        self.assertEqual(shops_directory(self.file), place)
+        self.assertEqual(make_shops_directory(self.file), place)
+        page: Path = place / "README.md"
+        self.assertTrue(page.read_text().startswith("# My Shops\n"))
+        page.write_text("# Mine\n")
+        make_shops_directory(self.file)
+        self.assertEqual(page.read_text(), "# Mine\n")
 
     def test_bad(self) -> None:
         """A bad file is refused, naming it."""
         self.file.parent.mkdir(parents=True)
         text: str
         for text in (
-            "shop_directories = [",
-            'shop_directories = "~/shops"\n',
-            "shop_directories = [1]\n",
+            "last_shop = [",
             "last_shop = 3\n",
+            'shops = "~/shops"\n',
         ):
             self.file.write_text(text, encoding="utf-8")
             with self.assertRaises(SettingsError) as caught:

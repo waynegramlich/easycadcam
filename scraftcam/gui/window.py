@@ -192,9 +192,6 @@ WIDTH: int = 720
 HEIGHT: int = 480
 
 
-# The least width of `CopyShopDialog`'s directory, in pixels.
-DIRECTORY_WIDTH: int = 360
-
 # The most of the window's width the tree takes when it is fitted to
 # its labels (#22); the user can drag it wider.
 TREE_MOST: float = 0.5
@@ -3933,25 +3930,9 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.problem.setObjectName("problem")
         self.problem.setWordWrap(True)
 
-        # The directory: the shop directories, or one typed.
-        self.directory: QComboBox = QComboBox()
-        self.directory.setEditable(True)
-        self.directory.setMinimumWidth(DIRECTORY_WIDTH)
-        place: str
-        for place in shop_directories(model):
-            self.directory.addItem(place)
-        self.directory.currentTextChanged.connect(self.check)
-
-        # Nothing chosen yet: never the place of the shop shown by
-        # accident (#a60); the full place shown as it is typed.
-        self.directory.setCurrentIndex(-1)
-        self.directory.setEditText("")
-        typed: QLineEdit | None = self.directory.lineEdit()
-        if typed is not None:
-            typed.setPlaceholderText(
-                "choose or type the directory that holds shops"
-            )
-        form.addRow("In:", self.directory)
+        # The place: always the user's shops (`T.d~8` #L5, #d35a).
+        self.holder: str = shops_place_text(model)
+        form.addRow("In:", QLabel(self.holder or "(no place for shops)"))
         form.addRow(self.target)
         self.problem.setStyleSheet(f"color: {colors().problem}")
         form.addRow(self.problem)
@@ -3965,17 +3946,16 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.check()
 
     def check(self) -> None:
-        """Say where it goes and what is wrong with the place, greying
+        """Say where it goes and what is wrong with the name, greying
         [Copy] until nothing is."""
-        place: str = self.directory.currentText().strip()
         name: str = self.name.text().strip()
         self.target.setText(
-            f"Makes {Path(place).expanduser() / name}"
-            if place and name
-            else ""
+            f"Makes {Path(self.holder) / name}" if self.holder and name else ""
         )
-        problem: str = copy_problem(
-            self.directory.currentText(), self.name.text()
+        problem: str = (
+            copy_problem(self.holder, self.name.text())
+            if self.holder
+            else "There is no place for shops (no settings file)."
         ) or (self.model.name_problem(name) if name else "")
         self.problem.setText(problem)
         self.copy_button.setEnabled(not problem)
@@ -3983,11 +3963,7 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def copy_shop(self) -> None:
         """Copy the shop ([Copy]); on a problem, say so and stay."""
         try:
-            self.model.copy_shop(
-                Path(self.directory.currentText().strip()),
-                self.name.text(),
-                shop=self.shop,
-            )
+            self.model.copy_shop(self.name.text(), shop=self.shop)
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
             show_problem(self, str(error))
@@ -4058,12 +4034,10 @@ class AddShopDialog(CopyShopDialog):
         """Return the shop's directory, as typed.
 
         Returns:
-        * (`Path`): The directory under "In:" named "Name:".
+        * (`Path`): The one in the user's shops (`T.d~8` #L5) named
+          "Name:".
         """
-        return (
-            Path(self.directory.currentText().strip()).expanduser()
-            / self.name.text().strip()
-        )
+        return Path(self.holder) / self.name.text().strip()
 
     def is_there(self) -> bool:
         """Return whether a shop is already at the place.
@@ -4109,11 +4083,7 @@ class AddShopDialog(CopyShopDialog):
             if self.is_there():
                 self.model.add_shop(self.place())
             else:
-                self.model.new_shop(
-                    Path(self.directory.currentText().strip()),
-                    self.name.text(),
-                    self.units.currentText(),
-                )
+                self.model.new_shop(self.name.text(), self.units.currentText())
         except (ValueError, OSError, SettingsError) as error:
             self.model.say(str(error), problem=True)
             show_problem(self, str(error))
@@ -4251,26 +4221,22 @@ class AddSourceDialog(QDialog):
         self.accept()
 
 
-# Function `shop_directories()`:
-def shop_directories(model: App) -> list[str]:
-    """Return where [Copy Shop] offers to put a copy.
+# Function `shops_place_text()`:
+def shops_place_text(model: App) -> str:
+    """Return where new and copied shops go, as text (`T.d~8` #L5).
 
     Arguments:
     * `model` (`App`): What every window shows, for its settings.
 
     Returns:
-    * (`list[str]`): The settings' shop directories, else `~/shops`.
+    * (`str`): `~/scraftcam/shops/`'s path; "" when there is none
+      (no settings file), said on the top line.
     """
-    found: list[str] = []
-    if model.settings is not None:
-        try:
-            found = [
-                str(place)
-                for place in read_settings(model.settings).shop_directories
-            ]
-        except SettingsError as error:
-            model.say(str(error), problem=True)
-    return found or [str(Path.home() / "shops")]
+    try:
+        return str(model.shops_place())
+    except (ValueError, OSError) as error:
+        model.say(str(error), problem=True)
+        return ""
 
 
 # Class `NewCatalogDialog`:

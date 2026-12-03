@@ -96,12 +96,13 @@ class ExposedTest(unittest.TestCase):
         that works clears the red top line (tour 3)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
+            self.model.settings = settings_file(top)
             exposed.call("select", {"path": "/(scraftcam)/(shops)"})
             exposed.call("panel_button", {"label": "Add Shop"})
-            exposed.call("form_fill", {"field": "In", "text": str(top)})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
-            mine: Path = top / "mine" / "shop.toml"
+            # Always in the user's shops (`T.d~8` #L5).
+            mine: Path = top / "scraftcam" / "shops" / "mine" / "shop.toml"
             self.assertTrue(mine.is_file())
             exposed.call("select", {"path": str(mine)})
             exposed.call("panel_button", {"label": "Add Source"})
@@ -120,13 +121,12 @@ class ExposedTest(unittest.TestCase):
         again, refused as the same; one edited, refused by name (#a69)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            self.model.settings = top / "settings.toml"
+            self.model.settings = settings_file(top)
             exposed.call("select", {"path": "/(scraftcam)/(shops)"})
             exposed.call("panel_button", {"label": "Add Shop"})
-            exposed.call("form_fill", {"field": "In", "text": str(top)})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
-            mine: Path = top / "mine"
+            mine: Path = top / "scraftcam" / "shops" / "mine"
             first: Path = mine / "tools" / "a.toml"
             first.parent.mkdir(parents=True, exist_ok=True)
             first.write_text("x = 1\n")

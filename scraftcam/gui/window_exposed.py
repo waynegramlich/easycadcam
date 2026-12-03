@@ -889,11 +889,11 @@ def open_shop(shop: str, remember: bool = True) -> str:
 
 # Function `copy_shop()`:
 @exposed.changes
-def copy_shop(directory: str, name: str) -> str:
-    """Copy the shop shown to `directory/name`, as [Copy Shop] does.
+def copy_shop(name: str) -> str:
+    """Copy the shop shown into the user's shops (`~/scraftcam/shops/`,
+    `T.d~8` #L5) as `name`, as [Copy Shop] does.
 
     Arguments:
-    * `directory` (`str`): A directory that holds shops.
     * `name` (`str`): The copy's name, also its directory's.
 
     Returns:
@@ -903,7 +903,7 @@ def copy_shop(directory: str, name: str) -> str:
     * `ExposedError`: If it can not be copied there, and why.
     """
     try:
-        file: Path = _model().copy_shop(Path(directory), name)
+        file: Path = _model().copy_shop(name)
     except (ValueError, OSError) as error:
         raise ExposedError(str(error)) from error
     return str(file)

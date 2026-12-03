@@ -38,6 +38,7 @@ from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
     SettingsError,
+    make_shops_directory,
     read_settings,
     write_settings,
 )
@@ -750,17 +751,15 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.reload_tree()
         return file.resolve()
 
-    def copy_shop(
-        self, directory: Path, name: str, *, shop: Path | None = None
-    ) -> Path:
-        """Copy the shop shown to `directory/name`, and show the copy.
+    def copy_shop(self, name: str, *, shop: Path | None = None) -> Path:
+        """Copy the shop shown into the user's shops, as `name`, and
+        show the copy.
 
         [Copy Shop] (#709, #710): the copy leaves `.allow_edits` out
-        (#717), takes `name` as its name, adds `directory` to the
-        settings' shop directories, and is remembered as the last.
+        (#717), takes `name` as its name, goes in `~/scraftcam/shops/`
+        (`T.d~8` #L5, #d35a), and is remembered as the last.
 
         Arguments:
-        * `directory` (`Path`): A directory that holds shops.
         * `name` (`str`): The copy's name, also its directory's.
 
         * `shop` (`Path | None`): The shop's `shop.toml`, `None` for
@@ -777,14 +776,14 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         shop = self.shop if shop is None else shop
         if shop is None:
             raise ValueError("there is no shop to copy")
-        problem: str = copy_problem(str(directory), name) or self.name_problem(
+        holder: Path = self.shops_place()
+        problem: str = copy_problem(str(holder), name) or self.name_problem(
             name
         )
         if problem:
             raise ValueError(problem)
 
         # The copy, named (its first `name =` line), never unlocked.
-        holder: Path = directory.expanduser().resolve()
         target: Path = holder / name
         if target.is_dir():
             target.rmdir()  # Empty: `copy_problem()` said so.
@@ -806,8 +805,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             encoding="utf-8",
         )
 
-        # Its directory among the shop directories, then shown.
-        self._remember_directory(holder)
+        # Shown, and remembered as the last.
         self.open_shop(file)
         self.say(
             " ".join(
@@ -1639,34 +1637,29 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.reload_tree()
         self.say(f"Removed {place.name} from the tree; its files are kept.")
 
-    def _remember_directory(self, holder: Path) -> None:
-        """Add a directory to the settings' shop directories.
+    def shops_place(self) -> Path:
+        """Return the directory of the user's own shops, made with its
+        page if need be (`T.d~8` #L5, #d35a).
 
-        Arguments:
-        * `holder` (`Path`): A directory that holds shops.
+        Returns:
+        * (`Path`): `~/scraftcam/shops/` (its home that of the
+          settings file).
 
         Raises:
-        * `SettingsError`: If the settings file can not be read.
-        * `OSError`: If it can not be written.
+        * `ValueError`: With no settings file (no home for shops).
+        * `OSError`: If it can not be made.
         """
         if self.settings is None:
-            return
-        old: Settings = read_settings(self.settings)
-        if holder not in old.shop_directories:
-            write_settings(
-                dataclasses.replace(
-                    old, shop_directories=(*old.shop_directories, holder)
-                ),
-                self.settings,
-            )
+            raise ValueError("there is no settings file, so no shops place")
+        return make_shops_directory(self.settings).resolve()
 
-    def new_shop(self, directory: Path, name: str, units: str) -> Path:
-        """Make an empty shop at `directory/name`, and show it first,
+    def new_shop(self, name: str, units: str) -> Path:
+        """Make an empty shop in `~/scraftcam/shops/` (`T.d~8` #L5),
+        named `name`, and show it first,
         ready for items copied in ([Add Shop] with a new name, #G2;
         `T.d~8` #S11c, #964); [Undo] takes it away.
 
         Arguments:
-        * `directory` (`Path`): A directory that holds shops.
         * `name` (`str`): The shop's name, also its directory's.
         * `units` (`str`): Its units, `"in"` or `"mm"`.
 
@@ -1679,7 +1672,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `OSError`: If it can not be written.
         """
         # The place, as [Copy Shop] checks it, and the units.
-        problem: str = copy_problem(str(directory), name) or self.name_problem(
+        holder: Path = self.shops_place()
+        problem: str = copy_problem(str(holder), name) or self.name_problem(
             name
         )
         if problem:
@@ -1688,7 +1682,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             raise ValueError(f"units must be one of {', '.join(UNITS)}")
 
         # Its directories, and a `shop.toml` naming it.
-        holder: Path = directory.expanduser().resolve()
         target: Path = holder / name
         file: Path = target / SHOP_FILE
         with self.history.action(f"made shop {name}") as action:
@@ -1709,8 +1702,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 encoding="utf-8",
             )
 
-            # Remembered, then shown.
-            self._remember_directory(holder)
+            # Shown, and remembered as the last.
             self.open_shop(file)
         self.say(
             f"Made {target}.  Drag the library's items your shop has into it."

@@ -94,6 +94,7 @@ from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
 from scraftcam.seen import SEEN_DIRECTORY  # noqa: E402
 from scraftcam.settings import (  # noqa: E402
     SettingsError,
+    make_shops_directory,
     read_settings,
     settings_file,
     start_shop,
@@ -260,6 +261,15 @@ def main(arguments: list[str]) -> int:
         model.keep_history(HOME_DIRECTORY / "history")
         model.fetch_at_start = True
     model.settings = settings_file()
+
+    # The user's shops' place and its page, on the first shown start
+    # (`T.d~8` #L5; headless runs, as tests, leave the home alone); a
+    # problem is said, the GUI starts anyway.
+    if not options.headless:
+        try:
+            make_shops_directory(model.settings)
+        except OSError as error:
+            model.say(f"No place for your shops: {error}", problem=True)
 
     # The shops the settings list, now that it is known (#G2).
     model.reload_tree()

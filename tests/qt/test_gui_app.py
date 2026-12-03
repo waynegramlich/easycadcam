@@ -240,8 +240,10 @@ class AppTest(unittest.TestCase):
             model: app.App = app.App(garage / "shop.toml", None)
             self.assertIn("already in the tree", model.name_problem("GARAGE"))
             self.assertEqual(model.name_problem("Garage", garage), "")
-            with self.assertRaises(ValueError):
-                model.new_shop(top / "more", "garage", "in")
+            model.settings = settings_file(top)
+            with self.assertRaises(ValueError) as clash:
+                model.new_shop("garage", "in")
+            self.assertIn("already in the tree", str(clash.exception))
 
             # The library's drills, all at once.
             drills: Path = app.LIBRARY.parent / "tools" / "drill"
@@ -269,7 +271,7 @@ class AppTest(unittest.TestCase):
                 place.mkdir()
                 (place / "shop.toml").write_text(f'name = "{name}"\n')
                 places.append(place.resolve())
-            settings: Path = top / "settings.toml"
+            settings: Path = settings_file(top)
             write_settings(Settings(shops=tuple(places)), settings)
             model: app.App = app.App(None, None)
             model.settings = settings
@@ -379,8 +381,11 @@ class CopyShopTest(unittest.TestCase):
             with mock.patch.object(
                 shutil, "copytree", wraps=shutil.copytree
             ) as copying:
-                copied: Path = model.copy_shop(top / "shops", "mine")
-            self.assertEqual(copied, (top / "shops/mine/shop.toml").resolve())
+                copied: Path = model.copy_shop("mine")
+            # In the user's shops, with their page (`T.d~8` #L5).
+            mine: Path = top / "scraftcam/shops/mine/shop.toml"
+            self.assertEqual(copied, mine.resolve())
+            self.assertTrue((top / "scraftcam/shops/README.md").is_file())
             self.assertEqual(model.shop_title, "mine")
             self.assertIn("Copied to", model.messages[-1].text)
             ignore = copying.call_args_list[0].kwargs["ignore"]
@@ -393,16 +398,13 @@ class CopyShopTest(unittest.TestCase):
                 (copied.parent / "tools/drill/drill.outline.toml").is_file()
             )
 
-            # Remembered: its directory, and as the last shop.
+            # Remembered as the last shop.
             remembered: Settings = read_settings(model.settings)
-            self.assertEqual(
-                remembered.shop_directories, ((top / "shops").resolve(),)
-            )
             self.assertEqual(start_shop(remembered), copied)
 
             # Not twice to one place.
             with self.assertRaises(ValueError):
-                model.copy_shop(top / "shops", "mine")
+                model.copy_shop("mine")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,27 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 21:06; resume here after `/clear`)
+## Where It Stands (2026-12-02 21:35; resume here after `/clear`)
+
+* #L5 (21:23-21:35, not committed): the user's shops are in one
+  real directory, `HOME/scraftcam/shops/` (`settings.shops_directory()`
+  from the settings file's home, `make_shops_directory()` with the
+  user's `README.md` from `SHOPS_PAGE`, never rewritten), made at a
+  shown start (`run.py`; headless runs leave the home alone).
+  `shop_directories` is gone (an older file's is read past, dropped
+  on writing); `find_shops()` gone (unused).  `App.shops_place()`;
+  `new_shop(name, units)`, `copy_shop(name)` (MCP too) always put
+  shops there; the [Copy Shop]/[Add Shop] forms show "In:" as a
+  fixed line (`shops_place_text()`, `holder`); `DIRECTORY_WIDTH`
+  gone.  The user's `~/shops/test` moved to `~/scraftcam/shops/test`
+  (backups of `~/shops` and the settings in the scratchpad), the
+  settings updated.  Tests: settings files always via
+  `settings_file(scratch)`.  fast and qt green; checkers clean
+  (but #b80); mutation-checked.
+* #d35a agreed; #d36 (the Guide in the tree, gates #L6) asked, not
+  answered.  Next: #L6 with #L7 together (the user).
+
+## Where It Stood (21:06)
 
 * #L3 with #L4 (#d32b, one step), 20:54-21:18, not committed:
   `scraftcam/README.md` is the root page, the Guide's pages in
