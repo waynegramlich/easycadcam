@@ -10,22 +10,21 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
 
 <!-- Auto generated table of contents starts here. -->
 
-* [Introduction](introduction.md)
-* [Downloading scraftcam](downloading.md)
-* [scraftcam Basics](basics.md)
-* [Shops](shops.md)
-* [Outline Editor](outline_editor.md)
-* [Guide](guide/README.md) (1 section, 2 pages)
-  * [The Tree](guide/the_tree.md)
-  * [Documents](guide/documents/README.md) (1 page)
-* [The Shop](shop/README.md) (18 sections)
-  * [Controllers](shop/controllers/README.md)
-  * [Machines](shop/machines/README.md)
-  * [Stock](shop/stock/README.md) (1 section)
-  * [Tooling](shop/tooling/README.md) (3 sections)
-  * [Tools](shop/tools/README.md) (9 sections)
+* [Documents](docs/README.md) (2 sections, 7 pages)
+  * [Introduction](docs/introduction.md)
+  * [Downloading scraftcam](docs/downloading.md)
+  * [scraftcam Basics](docs/basics.md)
+  * [Shops](docs/shops.md)
+  * [Outline Editor](docs/outline_editor.md)
+  * [Guide](docs/guide/README.md) (1 section, 2 pages)
+* [The Shop](example_shop/README.md) (18 sections)
+  * [Controllers](example_shop/controllers/README.md)
+  * [Machines](example_shop/machines/README.md)
+  * [Stock](example_shop/stock/README.md) (1 section)
+  * [Tooling](example_shop/tooling/README.md) (3 sections)
+  * [Tools](example_shop/tools/README.md) (9 sections)
 
-<!-- Fingerprint: a1cef5a9 -->
+<!-- Fingerprint: 042ce920 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->

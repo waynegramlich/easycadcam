@@ -8,7 +8,7 @@ from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
-MIRROR: Path = doc_pages.MIRROR
+SHIPPED_SHOP: Path = doc_pages.SHIPPED_SHOP
 
 
 class NodePageTest(ScratchDirTest):
@@ -24,21 +24,21 @@ class NodePageTest(ScratchDirTest):
         own: Path = self.write(
             tool_at("tools", "drill", "b"), 'kind = "drill"\n'
         )
-        self.write("tools/drill/instances/b/b.md", "# B\n")
+        self.write("tools/drill/instances/b/README.md", "# B\n")
         rounding: Path = self.write(
             tool_at("tools", "corner_rounding_mill", "c"),
             'kind = "corner_rounding_mill"\n',
         )
         odd: Path = self.write("tools/d.toml", "x = \n")
         cases: dict[Path, Path] = {
-            drill: MIRROR / "tools/drill/README.md",
-            own: shop / "tools/drill/instances/b/b.md",
-            rounding: MIRROR / "tools/corner_rounding_mill/README.md",
-            odd: MIRROR / "tools/README.md",
-            shop / "tools/drill": MIRROR / "tools/drill/README.md",
-            shop / "shop.toml": MIRROR / "README.md",
-            shop: MIRROR / "README.md",
-            Path("/elsewhere/x.toml"): MIRROR / "README.md",
+            drill: SHIPPED_SHOP / "tools/drill/README.md",
+            own: shop / "tools/drill/instances/b/README.md",
+            rounding: SHIPPED_SHOP / "tools/corner_rounding_mill/README.md",
+            odd: SHIPPED_SHOP / "tools/README.md",
+            shop / "tools/drill": SHIPPED_SHOP / "tools/drill/README.md",
+            shop / "shop.toml": SHIPPED_SHOP / "README.md",
+            shop: SHIPPED_SHOP / "README.md",
+            Path("/elsewhere/x.toml"): SHIPPED_SHOP / "README.md",
         }
         path: Path
         page: Path
@@ -49,7 +49,9 @@ class NodePageTest(ScratchDirTest):
         """Every place of the example shop has its page (#c48)."""
         place: Path
         for place in doc_pages.places(EXAMPLE_SHOP):
-            self.assertTrue((MIRROR / place / "README.md").is_file(), place)
+            self.assertTrue(
+                (SHIPPED_SHOP / place / "README.md").is_file(), place
+            )
 
     def test_kinds(self) -> None:
         """A kind directory by its outline; a loose kind; the top."""
@@ -74,17 +76,25 @@ class PageStateTest(ScratchDirTest):
     def test_states(self) -> None:
         """Ours or the user's; written or not; the icon to match."""
         shop: Path = self.top
-        drill: Path = self.write("tools/drill/a.toml", 'kind = "drill"\n')
-        own: Path = self.write("tools/drill/b.toml", 'kind = "drill"\n')
-        self.write("tools/drill/b.md", "# B\n\nMine.\n")
-        bare: Path = self.write("tools/drill/c.toml", 'kind = "drill"\n')
-        self.write("tools/drill/c.md", "# C\n")
+        drill: Path = self.write(
+            tool_at("tools", "drill", "a"), 'kind = "drill"\n'
+        )
+        own: Path = self.write(
+            tool_at("tools", "drill", "b"), 'kind = "drill"\n'
+        )
+        self.write("tools/drill/instances/b/README.md", "# B\n\nMine.\n")
+        bare: Path = self.write(
+            tool_at("tools", "drill", "c"), 'kind = "drill"\n'
+        )
+        self.write("tools/drill/instances/c/README.md", "# C\n")
         state: doc_pages.PageState = doc_pages.page_state(drill, shop)
-        self.assertEqual(state.page, MIRROR / "tools/drill/README.md")
+        self.assertEqual(state.page, SHIPPED_SHOP / "tools/drill/README.md")
         self.assertTrue(state.ours)
         self.assertEqual(
             doc_pages.page_state(own, shop),
-            doc_pages.PageState(shop / "tools/drill/b.md", True, False),
+            doc_pages.PageState(
+                shop / "tools/drill/instances/b/README.md", True, False
+            ),
         )
         self.assertFalse(doc_pages.page_state(bare, shop).written)
 
@@ -108,19 +118,19 @@ class ItemPageTest(ScratchDirTest):
     """An item's own page, made from its file (#c42, #c43)."""
 
     def test_item_page(self) -> None:
-        """Title, kind link, description, notes, values (long keys);
+        """Title, description, notes, values (long keys), no link up;
         an existing page is never overwritten."""
         item: Path = self.write(
-            "tools/drill/a.toml",
+            tool_at("tools", "drill", "a"),
             'kind = "drill"\nname = "Little drill"\n'
             'description = "For holes."\nnotes = "Keep sharp."\n'
             'D = "1/8 in"\nholder = ["r8", "er32"]\n',
         )
-        page: Path = doc_pages.make_item_page(item, self.top)
-        self.assertEqual(page, item.with_suffix(".md"))
+        page: Path = doc_pages.make_item_page(item)
+        self.assertEqual(page, item.parent / "README.md")
         text: str = page.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Little drill\n"))
-        self.assertIn("docs/shop/tools/drill/README.md)", text)
+        self.assertNotIn("](", text)  # No link up (#d19, #L3).
         for wanted in (
             "For holes.",
             "## Notes\n\nKeep sharp.",
@@ -129,10 +139,10 @@ class ItemPageTest(ScratchDirTest):
             self.assertIn(wanted, text)
         self.assertNotIn("| `description` |", text)
         page.write_text("# Mine\n", encoding="utf-8")
-        doc_pages.make_item_page(item, self.top)
+        doc_pages.make_item_page(item)
         self.assertEqual(page.read_text(encoding="utf-8"), "# Mine\n")
         self.assertIn(
-            "| `holder` | r8, er32 |", doc_pages.item_page_text(item, self.top)
+            "| `holder` | r8, er32 |", doc_pages.item_page_text(item)
         )
 
 
@@ -154,7 +164,7 @@ class GeneratedTest(unittest.TestCase):
         """Only hand text outside the title and generated parts."""
         stub: str = doc_pages.with_generated("# Drills\n", ["drill"])
         listed: str = doc_contents.with_contents(
-            MIRROR / "tools/README.md", "# Tools\n"
+            SHIPPED_SHOP / "tools/README.md", "# Tools\n"
         )[0]
         self.assertFalse(doc_pages.is_written(stub))
         self.assertFalse(doc_pages.is_written(listed))

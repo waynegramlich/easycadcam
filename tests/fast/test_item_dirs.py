@@ -18,6 +18,11 @@ def flatten(shop: Path) -> None:
     `.toml` with its companions beside it; a template's tools and
     files in a directory named for its kind in the plural, or loose
     in `tools/` when it has no outline."""
+    # The oldest layout had no pages beside the objects (#L3).
+    page: Path
+    for page in sorted(shop.rglob("README.*")):
+        page.unlink()
+
     # Under `tools/` and `tooling/`: templates to plural directories.
     top: str
     for top in item_dirs.TEMPLATED:
@@ -55,11 +60,11 @@ def flatten(shop: Path) -> None:
 
 
 def files(shop: Path) -> set[str]:
-    """Return a shop's files, relative to it."""
+    """Return a shop's files, relative to it, but its pages."""
     return {
         path.relative_to(shop).as_posix()
         for path in shop.rglob("*")
-        if path.is_file()
+        if path.is_file() and not path.name.startswith("README.")
     }
 
 
@@ -129,6 +134,25 @@ class ItemDirsTest(unittest.TestCase):
         self.assertEqual(list(found), [new])
         self.assertEqual(found[new].from_path, new)
         self.assertEqual(found[new].from_shop, "Library")
+
+    def test_item_pages(self) -> None:
+        """An item's own page, `NAME.md` beside it in the oldest
+        layout, becomes its directory's `README.md` (#L3)."""
+        flatten(self.shop)
+        (self.shop / "machines/shop_mill.md").write_text("# Mill\n")
+        item_dirs.convert(self.shop)
+        page: Path = self.shop / "machines/shop_mill/README.md"
+        self.assertEqual(page.read_text(encoding="utf-8"), "# Mill\n")
+        self.assertEqual(item_dirs.loose_items(self.shop), [])
+
+        # Its page in the layout of #L1 and #L2 is named too.
+        page.rename(page.with_name("shop_mill.md"))
+        self.assertEqual(
+            item_dirs.loose_items(self.shop),
+            [page.with_name("shop_mill.md")],
+        )
+        item_dirs.convert(self.shop)
+        self.assertTrue(page.is_file())
 
     def test_older_layout(self) -> None:
         """A shop still in the older layout is refused, each item

@@ -150,3 +150,50 @@ def sort_key(entry: Path) -> tuple[bool, str, str]:
       name ignoring case, then the name.
     """
     return not entry.is_dir(), entry.name.lower(), entry.name
+
+
+def is_code(directory: Path) -> bool:
+    """Tell whether a directory is code, not pages: a Python package
+    (`__init__.py`) or its cache (`T.d~8` #L4: the package is the
+    documents' root, its code directories are not pages).
+
+    Arguments:
+    * `directory` (`Path`):
+      The directory.
+
+    Returns:
+    * (`bool`): True to leave it out of the documents.
+    """
+    return (
+        directory.name == "__pycache__"
+        or (directory / "__init__.py").is_file()
+    )
+
+
+def pages(top: Path, pattern: str = "*.md") -> list[Path]:
+    """Return the pages in a tree of documents, sorted: those not an
+    editor's own, nor in a hidden or code directory below the top.
+
+    Arguments:
+    * `top` (`Path`):
+      The tree's top (itself may be code: the package).
+    * `pattern` (`str`):
+      The pages' names (`*.steps.md` for tutorials).
+
+    Returns:
+    * (`list[Path]`): The pages.
+    """
+    found: list[Path] = []
+    path: Path
+    for path in top.rglob(pattern):
+        between: list[Path] = [
+            parent
+            for parent in path.parents
+            if parent != top and top in parent.parents
+        ]
+        if not editors_own(path) and not any(
+            is_code(parent) or parent.name.startswith(".")
+            for parent in between
+        ):
+            found.append(path)
+    return sorted(found)

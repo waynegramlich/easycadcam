@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from scraftcam.doc_editor import BUILT_IN_NAME
-from scraftcam.doc_pages import MIRROR, PageState
+from scraftcam.doc_pages import SHIPPED_SHOP, PageState
 from scraftcam.gui import prompt, window, window_exposed
 from scraftcam.gui.app import App
 from scraftcam.gui.views import DOC_ROLE, PageEdit, Panel
@@ -35,18 +35,27 @@ class DocIconTest(unittest.TestCase):
         # pylint: disable-next=consider-using-with
         temporary: str = self.enterContext(tempfile.TemporaryDirectory())
         self.place: Path = qt_app.garage(temporary)[0]
-        drills: Path = self.place / "tools" / "drill"
-        drills.mkdir(parents=True)
-        self.own: Path = drills / "own.toml"
-        self.own.write_text('kind = "drill"\nname = "Own"\n')
-        (drills / "own.md").write_text("# Own\n\nMine.\n")
-        self.plain: Path = drills / "plain.toml"
-        self.plain.write_text('kind = "drill"\nname = "Plain"\n')
-        self.blank: Path = drills / "blank.toml"
-        self.blank.write_text('kind = "drill"\nname = "Blank"\n')
-        (drills / "blank.md").write_text("# Blank\n")
-        self.odd: Path = self.place / "tools" / "odd.toml"
-        self.odd.write_text('kind = "widget"\nname = "Odd"\n')
+        # Each tool its own directory in its kind's `instances/`, its
+        # page that directory's `README.md` (`T.d~8` #L2, #L3).
+        drills: Path = self.place / "tools" / "drill" / "instances"
+
+        def tool(where: Path, name: str, page: str = "") -> Path:
+            """Write a tool (and its page, if given)."""
+            home: Path = where / name
+            home.mkdir(parents=True)
+            (home / f"{name}.toml").write_text(
+                f'kind = "{where.parent.name}"\nname = "{name.title()}"\n'
+            )
+            if page:
+                (home / "README.md").write_text(page)
+            return home / f"{name}.toml"
+
+        self.own: Path = tool(drills, "own", "# Own\n\nMine.\n")
+        self.plain: Path = tool(drills, "plain")
+        self.blank: Path = tool(drills, "blank", "# Blank\n")
+        self.odd: Path = tool(
+            self.place / "tools" / "widget" / "instances", "odd"
+        )
         model: App = App(self.place / "shop.toml", None)
         self.top: window.Window = window.Window(model)
         self.top.show()
@@ -60,14 +69,14 @@ class DocIconTest(unittest.TestCase):
     def test_states(self) -> None:
         """Each shop item's icon: its page, written, whose; the
         shop's pages' `.html` made at the start (#c65)."""
-        self.assertTrue(self.own.with_suffix(".html").is_file())
+        self.assertTrue((self.own.parent / "README.html").is_file())
         self.assertEqual(
             self.state(self.own),
-            PageState(self.own.with_suffix(".md"), True, False),
+            PageState(self.own.parent / "README.md", True, False),
         )
         plain: object = self.state(self.plain)
         assert isinstance(plain, PageState)
-        self.assertEqual(plain.page, MIRROR / "tools/drill/README.md")
+        self.assertEqual(plain.page, SHIPPED_SHOP / "tools/drill/README.md")
         self.assertTrue(plain.ours)
 
     def shown(self) -> str:
@@ -79,12 +88,16 @@ class DocIconTest(unittest.TestCase):
         return str(window_exposed.select(str(path))["label"])
 
     def test_press_opens_the_page(self) -> None:
-        """Pressing a written page's icon opens the page's item."""
-        own_page: str = self.label(self.own.with_suffix(".md"))
+        """Pressing a written page's icon selects its node and shows
+        the page in its [Page] tab (`T.d~8` #d33a)."""
         self.label(self.plain)
         found: dict[str, object] = window_exposed.doc_page(str(self.own))
         self.assertEqual(found["written"], True)
-        self.assertEqual(self.shown(), own_page)
+        panel: Panel = self.top.panels[self.top.current]
+        assert panel.node is not None
+        self.assertEqual(panel.node.path.resolve(), self.own.resolve())
+        self.assertIs(panel.tabs.currentWidget(), panel.page_view)
+        self.assertEqual(panel.page_shown, self.own.parent / "README.md")
 
     def test_question_makes_the_page(self) -> None:
         """A red "?" on an item makes its own page from its file and
@@ -92,7 +105,7 @@ class DocIconTest(unittest.TestCase):
         with mock.patch.object(self.top, "editor_command", return_value=""):
             found: dict[str, object] = window_exposed.doc_page(str(self.plain))
         self.assertIn("no editor is chosen yet", str(found["message"]))
-        made: str = self.plain.with_suffix(".md").read_text()
+        made: str = (self.plain.parent / "README.md").read_text()
         self.assertTrue(made.startswith("# Plain\n"))
         started: list[tuple[str, Path]] = []
 
@@ -107,11 +120,13 @@ class DocIconTest(unittest.TestCase):
             mock.patch.object(window, "edit", edit),
         ):
             found = window_exposed.doc_page(str(self.odd))
-        self.assertEqual(started, [("ed {file}", self.odd.with_suffix(".md"))])
-        self.assertIn("Editing odd.md", str(found["message"]))
+        self.assertEqual(
+            started, [("ed {file}", self.odd.parent / "README.md")]
+        )
+        self.assertIn("Editing README.md", str(found["message"]))
 
         # A page of its own with no text yet goes to the editor too.
-        self.odd.with_suffix(".md").write_text("# Odd\n")
+        (self.odd.parent / "README.md").write_text("# Odd\n")
         started.clear()
         with (
             mock.patch.object(
@@ -138,7 +153,7 @@ class DocIconTest(unittest.TestCase):
         self.assertIs(panel.tabs.currentWidget(), edit)
         edit.setPlainText("# Blank\n\nNow written.\n")
         self.assertEqual(
-            self.blank.with_suffix(".md").read_text(),
+            (self.blank.parent / "README.md").read_text(),
             "# Blank\n\nNow written.\n",
         )
 

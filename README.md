@@ -10,7 +10,7 @@ on LinuxCNC.
 This page is the same on GitHub and PyPI.  Its links go to this
 release's documents on GitHub.
 
-* [The documents](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/docs/README.md)
-* [Downloading scraftcam](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/docs/downloading.md)
+* [The documents](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/scraftcam/README.md)
+* [Downloading scraftcam](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/scraftcam/docs/downloading.md)
 * [The source](https://github.com/waynegramlich/scraftcam/tree/v0.1.0)
 * [The license](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/LICENSE) (MIT No Attribution)

@@ -17,16 +17,11 @@ from pathlib import Path
 
 from .doc_check import CONTENTS, SCHEME, heading_text, prose_lines
 
-# scraftcam's own documents, its root page and its Guide (#946).
-# One set serves GitHub, PyPI and the GUI: the repository's
-# top-level `docs/`, which a built package will carry as its own
-# `docs/` (looked for first; no build exists yet).
-PACKAGE_DOCS: Path = Path(__file__).resolve().parent / "docs"
-DOCS: Path = (
-    PACKAGE_DOCS
-    if PACKAGE_DOCS.is_dir()
-    else Path(__file__).resolve().parent.parent / "docs"
-)
+# scraftcam's own documents, its root page and its Guide (#946):
+# the package itself is the root (`T.d~8` #L4, #d23a): its
+# `README.md`, the Guide's pages in `docs/`, the example shop's
+# beside its objects (#L3).  Code directories hold no pages.
+DOCS: Path = Path(__file__).resolve().parent
 ROOT_PAGE: Path = DOCS / "README.md"
 GUIDE: Path = DOCS / CONTENTS
 

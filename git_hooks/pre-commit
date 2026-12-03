@@ -1,6 +1,6 @@
 #!/bin/sh
 # Make the documents' generated files again before each commit
-# (`T.d~8` #c59): `docs/SUMMARY.md`, each `README.md`'s table of
+# (`T.d~8` #c59): `scraftcam/SUMMARY.md`, each `README.md`'s table of
 # contents and every `.html` (`python3 -m scraftcam.docs_html`).
 # When any was out of date, it is written and the commit stops, so
 # that the new files are looked over and added by hand; a problem

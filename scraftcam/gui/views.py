@@ -28,7 +28,13 @@ from typing import TYPE_CHECKING, assert_never
 
 from ..books import ROOT_PAGE
 from ..copying import COPYABLE
-from ..doc_pages import MIRROR, PageState, icon_svg, shop_page_state
+from ..doc_pages import (
+    SHIPPED_SHOP,
+    PageState,
+    icon_svg,
+    node_page,
+    shop_page_state,
+)
 from ..history import History
 from ..item_dirs import item_place, template_of
 from ..packages import require
@@ -258,6 +264,29 @@ DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 
 
 # Function `item_text()`:
+def own_page(node: Node) -> Path | None:
+    """Return a shop node's page, when it is written (`T.d~8` #L3):
+    its own `README.md`, else the shop's copy or the page we ship
+    (`doc_pages.node_page()`).
+
+    Arguments:
+    * `node` (`Node`): The item.
+
+    Returns:
+    * (`Path | None`): The page; `None` outside a shop, for a
+      document (it shows itself), or when the page is not there.
+    """
+    if node.kind in (DOCUMENT, BOOK):
+        return None
+    shop: Path = shop_of(node.path)
+    if not (
+        shop / "shop.toml"
+    ).is_file() or not node.path.resolve().is_relative_to(shop.resolve()):
+        return None
+    page: Path = node_page(node.path, shop)
+    return page if page.is_file() else None
+
+
 def item_text(node: Node) -> str:
     """Return what a panel shows for an item.
 
@@ -906,6 +935,10 @@ class Panel(QFrame):
       made for: a tool, or the outline file itself (#750, #751).
     * `page_edit` (`PageEdit | None`): A page's [Edit] tab, if shown
       (`T.d~8` #c64).
+    * `page_view` (`DocView | None`): The node's own page in its
+      [Page] tab, beside its other tabs, if it has one (`T.d~8` #L3,
+      #d33a).
+    * `page_shown` (`Path | None`): The page in [Page], if any.
     * `pages` (`QWidget | None`): A catalog's pages in `catxtract`,
       in the [Pages] tab ([Open Pages], #600), if open; closed (its
       marks saved) when the panel shows anything else.
@@ -1068,6 +1101,8 @@ class Panel(QFrame):
         self.outline_item: Path | None = None
         self.pages: QWidget | None = None
         self.page_edit: PageEdit | None = None
+        self.page_view: DocView | None = None
+        self.page_shown: Path | None = None
         layout.addWidget(self.tabs, 1)
         self.text.viewport().installEventFilter(self)
         self.set_current(False)
@@ -1613,7 +1648,7 @@ class Panel(QFrame):
         when it may not be copied (`T.d~8` #c89a)."""
         page: Path | None = self.shown_page()
         shipped: bool = page is not None and page.resolve().is_relative_to(
-            MIRROR.resolve()
+            SHIPPED_SHOP.resolve()
         )
         self.page_copy_button.setVisible(shipped)
         if page is None or not shipped:
@@ -1652,12 +1687,15 @@ class Panel(QFrame):
         self.show_edit_row_if_any()
 
     def shown_page(self) -> Path | None:
-        """Return the page this panel's viewer shows: a document's, or
-        the chapter a book shows (#b08c).
+        """Return the page this panel's viewer shows: a document's, the
+        chapter a book shows (#b08c), or the node's in [Page] (#d33a).
 
         Returns:
         * (`Path | None`): the page; `None` when no page is shown.
         """
+        if self.page_view is not None:
+            moved: str = self.page_view.browser.page.toLocalFile()
+            return Path(moved) if moved else self.page_shown
         if self.node is None or self.node.kind not in (DOCUMENT, BOOK):
             return None
         if isinstance(self.summary, DocView):
@@ -2174,12 +2212,55 @@ class Panel(QFrame):
             self.setStyleSheet(wanted)
 
     def show_node(self, node: Node, units: str = "in") -> None:
-        """Show an item.
+        """Show an item, and its page in [Page] (`T.d~8` #d33a).
 
         Arguments:
         * `node` (`Node`): The item.
         * `units` (`str`): The shop's units, `"in"` or `"mm"`.
         """
+        if self.node is None or self.node.path != node.path:
+            self.drop_page_view()
+        self._show_node(node, units)
+        self.show_page_view(node)
+
+    def show_page_view(self, node: Node) -> None:
+        """Show a shop node's page in a [Page] tab, and a page that may
+        change in an [Edit] tab after it (`T.d~8` #L3, #d33a): every
+        object's page is its directory's `README.md`, not a tree item.
+
+        Arguments:
+        * `node` (`Node`): The item shown.
+        """
+        page: Path | None = own_page(node)
+        if page is None or page == self.page_shown:
+            return
+        self.drop_page_view()
+        self.page_shown = page
+        self.page_view = DocView(page)
+        self.page_view.browser.leave = self.open_path
+        self.page_view.problem.connect(self.say)
+        self.page_view.told.connect(self.tell)
+        self.page_view.play.connect(self._play)
+        self.page_view.browser.sourceChanged.connect(self._page_changed)
+        self.tabs.addTab(self.page_view, "Page")
+        self.show_page_copy_button()
+        if self.page_edit is None and not is_read_only(page):
+            self.page_edit = PageEdit(page)
+            self.tabs.addTab(self.page_edit, "Edit")
+
+    def drop_page_view(self) -> None:
+        """Close the [Page] tab (and its [Edit]), if open."""
+        if self.page_view is not None:
+            index: int = self.tabs.indexOf(self.page_view)
+            if index >= 0:
+                self.tabs.removeTab(index)
+            self.page_view.deleteLater()
+            self.page_view = None
+            self.page_shown = None
+            self.drop_page_edit()
+
+    def _show_node(self, node: Node, units: str) -> None:
+        """Show an item (`show_node()` without its page)."""
         # The file holds what this panel just wrote: keep the rows,
         # and the cursor in them.  Another item may be changed at once
         # unless its shop is read only (no [Allow Changes], #a27).

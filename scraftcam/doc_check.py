@@ -33,7 +33,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .dir_order import ORDER_FILE, Order, editors_own, ordered
+from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
 
 # The shipped documents, relative to the repository's top directory.
 TOP: Path = Path(__file__).resolve().parent.parent
@@ -41,14 +41,16 @@ DOCUMENTS: tuple[str, ...] = (
     "Shops.md",
     "Tool_Models.md",
     "scraftcam/gui/README.md",
-    "docs",
+    "scraftcam/README.md",
+    "scraftcam/docs",
+    "scraftcam/example_shop",
 )
 
 # A book's table of contents.
 CONTENTS: str = "SUMMARY.md"
 
 # The pages meant to fit one screen, and their most lines (#a87).
-SHORT_PAGES: str = "docs"
+SHORT_PAGES: str = "scraftcam/docs"
 MOST_LINES: int = 30
 
 # Markdown's pieces, found line by line.
@@ -342,8 +344,10 @@ def name_problems(top: Path) -> list[Problem]:
     folded: dict[str, Path] = {}
     entry: Path
     for entry in sorted(top.iterdir()):
-        if editors_own(entry):
-            continue
+        if editors_own(entry) or (
+            is_code(entry) if entry.is_dir() else entry.suffix == ".py"
+        ):
+            continue  # Code, not documents (`T.d~8` #L4).
         name: str = entry.name
         if name not in CAPITALIZED and not GOOD_NAME.match(name):
             problems.append(
@@ -524,8 +528,8 @@ def chapters(book: Path) -> list[Path]:
     found: list[Path] = []
     entry: Path
     for entry in sorted(book.iterdir()):
-        if editors_own(entry):
-            continue
+        if editors_own(entry) or (entry.is_dir() and is_code(entry)):
+            continue  # A code directory holds no pages (`T.d~8` #L4).
         if entry.is_dir():
             inner: Path = entry / CONTENTS
             found.extend([inner] if inner.exists() else chapters(entry))
@@ -548,13 +552,7 @@ def documents(paths: Sequence[Path]) -> list[Path]:
     found: list[Path] = []
     path: Path
     for path in paths:
-        found.extend(
-            sorted(
-                each for each in path.rglob("*.md") if not editors_own(each)
-            )
-            if path.is_dir()
-            else [path]
-        )
+        found.extend(pages(path) if path.is_dir() else [path])
     return found
 
 

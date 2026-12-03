@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Each tree node's page (`T.d~8` #c44, #c48, #c49).
+"""Each tree node's page (`T.d~8` #c44, #c48, #c49, #L3).
 
-`docs/shop/` mirrors the example shop's directories: a directory's
-page (its kind's, as `tools/drill/`) is `docs/shop/DIRECTORY/
-README.md`, the shop's own `docs/shop/README.md`.  A tool still
-loose in `tools/` (its kind has no directory yet, #727) has its
-kind's page where that directory will be,
-`docs/shop/tools/KINDs/README.md`.  An item may have a page of its
-own beside its `.toml` (`NAME.md`), which comes first; then the
-shop's own copy of its kind's page, at the same place in the shop
-(`SHOP/tools/drill/README.md`, made by [Copy to my shop],
-`copy_page()`, #c89a); then the page we ship.
+Every object is a directory, and its page is that directory's
+`README.md`, beside it (#d19, #d22): the pages we ship are in the
+example shop (`SHIPPED_SHOP`), a kind's in its template directory
+(`tools/drill/README.md`), a place's in its directory
+(`machines/README.md`), the shop's in its top.  An item's own page
+(`NAME/README.md`) comes first; then the shop's own copy of the
+page at its place (`SHOP/machines/README.md`, made by [Copy to my
+shop], `copy_page()`, #c89a); then the page we ship.
 
 A kind's page holds a part generated from the software (its summary
 and fields, from `shops.KINDS`) between `START` and `END`, made
@@ -22,7 +20,6 @@ the example shop that has no page yet, and names it.
 """
 
 import datetime
-import os
 import re
 import sys
 import tomllib
@@ -31,8 +28,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import copying, doc_contents
-from .doc_check import TOP, prose_lines
-from .item_dirs import INSTANCES, item_file, item_place
+from .doc_check import prose_lines
+from .item_dirs import (
+    INSTANCES,
+    is_item_file,
+    item_file,
+    item_home,
+    item_place,
+)
 from .shops import (
     EXAMPLE_SHOP,
     KINDS,
@@ -43,8 +46,9 @@ from .shops import (
     long_keys,
 )
 
-# The mirror, and a directory's page.
-MIRROR: Path = TOP / "docs" / "shop"
+# The pages we ship, beside the example shop's objects (#L3), and a
+# directory's page.
+SHIPPED_SHOP: Path = EXAMPLE_SHOP
 README: str = "README.md"
 
 # The comments around the generated part.
@@ -70,13 +74,13 @@ def node_page(path: Path, shop: Path) -> Path:
     Returns:
     * (`Path`): the item's own page (`NAME.md` beside it) when it
       exists, else the shop's copy of its directory's page, else
-      that page in `MIRROR` (which may not exist yet); `MIRROR`'s
+      that page in `SHIPPED_SHOP` (which may not exist yet); `SHIPPED_SHOP`'s
       top page for what is outside the shop.
     """
     # An item's own page comes first, then the shop's copy (#c89a).
     if path.is_file():
-        own: Path = path.with_suffix(".md")
-        if path.suffix == ".toml" and own.is_file():
+        own: Path = item_home(path) / README
+        if is_item_file(path) and own.is_file():
             return own
     shipped: Path = kind_page(path, shop)
     copy: Path = copy_place(shipped, shop)
@@ -88,7 +92,7 @@ def copy_place(page: Path, shop: Path) -> Path:
 
     Arguments:
     * `page` (`Path`):
-      A page in `MIRROR`.
+      A page in `SHIPPED_SHOP`.
     * `shop` (`Path`):
       The shop's directory.
 
@@ -97,9 +101,9 @@ def copy_place(page: Path, shop: Path) -> Path:
       (`SHOP/tools/drill/README.md`).
 
     Raises:
-    * `ValueError`: If the page is not in `MIRROR`.
+    * `ValueError`: If the page is not in `SHIPPED_SHOP`.
     """
-    return shop / page.resolve().relative_to(MIRROR.resolve())
+    return shop / page.resolve().relative_to(SHIPPED_SHOP.resolve())
 
 
 def copy_problem(page: Path, shop: Path | None) -> str:
@@ -115,7 +119,7 @@ def copy_problem(page: Path, shop: Path | None) -> str:
     Returns:
     * (`str`): why not, or "" when it may be.
     """
-    if not page.resolve().is_relative_to(MIRROR.resolve()):
+    if not page.resolve().is_relative_to(SHIPPED_SHOP.resolve()):
         return "Only a page that ships with scraftcam is copied"
     if not page.is_file():
         return "The page is not written yet"
@@ -138,7 +142,7 @@ def copy_page(
 
     Arguments:
     * `page` (`Path`):
-      The page, in `MIRROR`.
+      The page, in `SHIPPED_SHOP`.
     * `shop` (`Path`):
       The shop's directory.
     * `today` (`datetime.date | None`):
@@ -162,8 +166,8 @@ def copy_page(
     found[relative] = copying.Origin(
         relative,
         SHIPPED,
-        str(MIRROR.resolve()),
-        page.resolve().relative_to(MIRROR.resolve()).as_posix(),
+        str(SHIPPED_SHOP.resolve()),
+        page.resolve().relative_to(SHIPPED_SHOP.resolve()).as_posix(),
         copying.digest(copy),
         (today or datetime.date.today()).isoformat(),
     )
@@ -174,7 +178,7 @@ def copy_page(
 
 
 def kind_page(path: Path, shop: Path) -> Path:
-    """Return the page in `MIRROR` for a shop's file or directory.
+    """Return the page in `SHIPPED_SHOP` for a shop's file or directory.
 
     Arguments:
     * `path` (`Path`):
@@ -189,14 +193,14 @@ def kind_page(path: Path, shop: Path) -> Path:
     try:
         place: Path = path.relative_to(shop)
     except ValueError:
-        return MIRROR / README
+        return SHIPPED_SHOP / README
     if path.is_file() or path.suffix == ".toml":
         place = item_place(place)  # An item is a directory (#L1, #L2).
-    return MIRROR / place / README
+    return SHIPPED_SHOP / place / README
 
 
 def places(shop: Path) -> list[Path]:
-    """Return every place of a shop that has a page in `MIRROR`.
+    """Return every place of a shop that has a page in `SHIPPED_SHOP`.
 
     Arguments:
     * `shop` (`Path`):
@@ -429,7 +433,7 @@ def page_state(path: Path, shop: Path) -> PageState:
         written: bool = is_written(page.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         written = False
-    ours: bool = page.resolve().is_relative_to(MIRROR.resolve())
+    ours: bool = page.resolve().is_relative_to(SHIPPED_SHOP.resolve())
     return PageState(page, written, ours)
 
 
@@ -497,18 +501,16 @@ def icon_svg(state: PageState) -> str:
     )
 
 
-def item_page_text(item: Path, shop: Path) -> str:
+def item_page_text(item: Path) -> str:
     """Return a new page for an item, from its file (#c42, #c43).
 
-    Its kind's page linked at its top, then its `description`, its
+    Its title, then its `description`, its
     `notes` (copied once: later notes are the page's), and the
     values of its kind's fields, as the file holds them now.
 
     Arguments:
     * `item` (`Path`):
       The item's `.toml`.
-    * `shop` (`Path`):
-      Its shop's directory.
 
     Returns:
     * (`str`): the page.
@@ -520,15 +522,10 @@ def item_page_text(item: Path, shop: Path) -> str:
         )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         data = {}
+    # No link up to its kind's page: links only go down, the tree
+    # leads up (`T.d~8` #d19, #L3; how a page links back is #d27).
     name: str = str(data.get("name", "")).strip() or item.stem
-    kinds: Path = kind_page(item, shop)
-    link: str = Path(os.path.relpath(kinds, item.parent)).as_posix()
-    lines: list[str] = [
-        f"# {name}",
-        "",
-        f"Its kind: [{kind_title(kinds)}]({link}).",
-        "",
-    ]
+    lines: list[str] = [f"# {name}", ""]
 
     # Its words, then its values.
     description: str = str(data.get("description", "")).strip()
@@ -566,30 +563,13 @@ def shown_value(value: object) -> str:
     return str(value)
 
 
-def kind_title(page: Path) -> str:
-    """Return a kind page's title, or its directory's name.
-
-    Arguments:
-    * `page` (`Path`):
-      The kind's page.
-
-    Returns:
-    * (`str`): its first heading when it can be read.
-    """
-    try:
-        return doc_contents.first_heading(page)
-    except (OSError, UnicodeDecodeError):
-        return page.parent.name
-
-
-def make_item_page(item: Path, shop: Path) -> Path:
-    """Write an item's own page beside it, unless it has one.
+def make_item_page(item: Path) -> Path:
+    """Write an item's own page, its directory's `README.md`, unless
+    it has one.
 
     Arguments:
     * `item` (`Path`):
       The item's `.toml`.
-    * `shop` (`Path`):
-      Its shop's directory.
 
     Returns:
     * (`Path`): the page (left alone when it was there).
@@ -597,9 +577,9 @@ def make_item_page(item: Path, shop: Path) -> Path:
     Raises:
     * `OSError`: If it can not be written.
     """
-    page: Path = item.with_suffix(".md")
+    page: Path = item_home(item) / README
     if not page.exists():
-        page.write_text(item_page_text(item, shop), encoding="utf-8")
+        page.write_text(item_page_text(item), encoding="utf-8")
     return page
 
 
@@ -619,7 +599,7 @@ def main(arguments: Sequence[str]) -> int:
         return 2
     place: Path
     for place in places(EXAMPLE_SHOP):
-        page: Path = MIRROR / place / README
+        page: Path = SHIPPED_SHOP / place / README
         if not page.exists():
             page.parent.mkdir(parents=True, exist_ok=True)
             page.write_text(stub(place, EXAMPLE_SHOP), encoding="utf-8")

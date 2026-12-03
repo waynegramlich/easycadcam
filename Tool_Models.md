@@ -189,7 +189,7 @@ An end mill: square, ball or bull nose (a square end with rounded
 corners), and perhaps a rougher, its sizes the letters of
 `end_mill.outline.toml`.
 
-![End Mill sketch](docs/tool_models/end_mill.svg)
+![End Mill sketch](scraftcam/docs/tool_models/end_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -271,7 +271,7 @@ unique_id = 1
 
 A twist drill, its sizes the letters of `drill.outline.toml`.
 
-![Drill sketch](docs/tool_models/drill.svg)
+![Drill sketch](scraftcam/docs/tool_models/drill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -353,7 +353,7 @@ unique_id = 1
 A chamfer mill (a V-bit), which bevels top edges, its sizes the letters
 of `chamfer_mill.outline.toml`.
 
-![Chamfer Mill sketch](docs/tool_models/chamfer_mill.svg)
+![Chamfer Mill sketch](scraftcam/docs/tool_models/chamfer_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -429,7 +429,7 @@ unique_id = 1
 A corner rounding mill, which rounds top edges over to its radius.  Its
 tip (a pilot) rides along the wall below.
 
-![Corner Rounding Mill sketch](docs/tool_models/corner_rounding_mill.svg)
+![Corner Rounding Mill sketch](scraftcam/docs/tool_models/corner_rounding_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -502,7 +502,7 @@ A pointed double angle shank cutter: a cone above and a cone below its
 widest point, on a thin neck, so it can chamfer bottom edges (back
 chamfering) as well as top ones.
 
-![Double Angle Cutter sketch](docs/tool_models/double_angle_cutter.svg)
+![Double Angle Cutter sketch](scraftcam/docs/tool_models/double_angle_cutter.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -587,7 +587,7 @@ width = "3/8 in"
 A combined drill and countersink on a shank: a small drill at its tip,
 joined to its body by a cone.  It can not go in a `tool_table` yet.
 
-![Single End Countersink sketch](docs/tool_models/single_countersink.svg)
+![Single End Countersink sketch](scraftcam/docs/tool_models/single_countersink.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -675,7 +675,7 @@ A combined drill and countersink, cut at both ends (a center drill).
 Its `shank` means nothing, since it is cut at both ends.  It can not go
 in a `tool_table` yet.
 
-![Double End Countersink sketch](docs/tool_models/double_countersink.svg)
+![Double End Countersink sketch](scraftcam/docs/tool_models/double_countersink.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -789,15 +789,15 @@ described in [Jaw Plate](#jaw-plate).
 
 Top:
 
-![Machine vise, top](docs/tool_models/machine_vise_top.svg)
+![Machine vise, top](scraftcam/docs/tool_models/machine_vise_top.svg)
 
 Back (the hexagon's end):
 
-![Machine vise, back](docs/tool_models/machine_vise_back.svg)
+![Machine vise, back](scraftcam/docs/tool_models/machine_vise_back.svg)
 
 Side (from -Y):
 
-![Machine vise, side](docs/tool_models/machine_vise_side.svg)
+![Machine vise, side](scraftcam/docs/tool_models/machine_vise_side.svg)
 
 | Letter | Units   | Description                                              |
 | ------ | ------- | -------------------------------------------------------- |
@@ -1193,11 +1193,11 @@ The sketches are of `tools.KURT_JAW_PLATE`, the plate on
 
 Top (clamping face down):
 
-![Jaw plate, top](docs/tool_models/jaw_plate_top.svg)
+![Jaw plate, top](scraftcam/docs/tool_models/jaw_plate_top.svg)
 
 Clamping face:
 
-![Jaw plate, face](docs/tool_models/jaw_plate_face.svg)
+![Jaw plate, face](scraftcam/docs/tool_models/jaw_plate_face.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -1311,11 +1311,11 @@ Hidden edges are dashed.
 
 Side:
 
-![Parallel, side](docs/tool_models/parallel_side.svg)
+![Parallel, side](scraftcam/docs/tool_models/parallel_side.svg)
 
 End:
 
-![Parallel, end](docs/tool_models/parallel_end.svg)
+![Parallel, end](scraftcam/docs/tool_models/parallel_end.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -1488,11 +1488,11 @@ key changes.  Turning it off is recommended:
 
 Top:
 
-![Grid plate, top](docs/tool_models/grid_plate_top.svg)
+![Grid plate, top](scraftcam/docs/tool_models/grid_plate_top.svg)
 
 Section A-A, across the upper left corner (2 times size):
 
-![Grid plate, section](docs/tool_models/grid_plate_section.svg)
+![Grid plate, section](scraftcam/docs/tool_models/grid_plate_section.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |

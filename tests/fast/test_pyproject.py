@@ -38,21 +38,18 @@ class PackagesTest(unittest.TestCase):
     """Every code package is listed, and `docs/` ships inside."""
 
     def test_every_package_listed(self) -> None:
-        """The listed packages are every directory of `scraftcam/`,
-        and of the top-level `docs/` as `scraftcam.docs`, so that the
-        build gives no warnings (#d02b)."""
+        """The listed packages are every directory of `scraftcam/`
+        (the documents are in it, `T.d~8` #L4), with no other place,
+        so that the build gives no warnings (#d02b)."""
         project: dict[str, object] = tomllib.loads(
             (TOP / "pyproject.toml").read_text(encoding="utf-8")
         )
         tool: object = project["tool"]
         assert isinstance(tool, dict)
         setup: dict[str, object] = tool["setuptools"]
-        found: list[str] = [
-            *places(TOP / "scraftcam", ("scraftcam",)),
-            *places(TOP / "docs", ("scraftcam", "docs")),
-        ]
+        found: list[str] = places(TOP / "scraftcam", ("scraftcam",))
         self.assertEqual(setup["packages"], sorted(found))
-        self.assertEqual(setup["package-dir"], {"scraftcam.docs": "docs"})
+        self.assertNotIn("package-dir", setup)
 
     def test_version_and_command(self) -> None:
         """The version comes from the package; `scraftcam` runs the

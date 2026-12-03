@@ -18,7 +18,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .dir_order import editors_own
+from .dir_order import pages
 from .doc_contents import after_title, replaced
 
 # A tutorial's name ends so.
@@ -78,16 +78,14 @@ def by_kind(top: Path) -> dict[str, list[Path]]:
 
     Arguments:
     * `top` (`Path`):
-      The directory (`docs/`).
+      The directory (the package, `T.d~8` #L4).
 
     Returns:
     * (`dict[str, list[Path]]`): each kind's tutorials, sorted.
     """
     found: dict[str, list[Path]] = {}
     page: Path
-    for page in sorted(top.rglob(f"*{SUFFIX}")):
-        if editors_own(page):
-            continue
+    for page in pages(top, f"*{SUFFIX}"):
         kind: str
         for kind in declared_kinds(page.read_text(encoding="utf-8")):
             found.setdefault(kind, []).append(page)

@@ -848,7 +848,9 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             continue  # A kind's declaration, not shown yet (#726).
         elif path.suffix == ".toml" and path != skip:
             children.append(toml_node(path))
-        elif path.suffix == ".md":
+        elif path.suffix == ".md" and path.name != "README.md":
+            # A directory's `README.md` is its own page, shown by its
+            # icon (`T.d~8` #L3).
             children.append(document_node(path))
 
     # Those `_order.toml` names first (an item by its directory's

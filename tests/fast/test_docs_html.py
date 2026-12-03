@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam import doc_contents, docs_html
+from scraftcam.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -89,13 +90,15 @@ class GenerateTest(ScratchDirTest):
     def test_kind_pages(self) -> None:
         """A `shop/` page gets its kinds' part (`doc_pages`, #c49)."""
         self.write("README.md", "# Top\n")
-        self.write("shop/README.md", "# The Shop\n")
-        self.write("shop/tools/README.md", "# Tools\n")
-        self.write("shop/tools/drill/README.md", "# Drills\n")
+        self.write("example_shop/README.md", "# The Shop\n")
+        self.write("example_shop/tools/README.md", "# Tools\n")
+        self.write("example_shop/tools/drill/README.md", "# Drills\n")
         files: dict[Path, str] = docs_html.generate(self.top).files
-        drills: str = files[self.top / "shop/tools/drill/README.md"]
+        drills: str = files[self.top / "example_shop/tools/drill/README.md"]
         self.assertIn("## The `drill` Kind", drills)
-        self.assertIn("## The `shop` Kind", files[self.top / "shop/README.md"])
+        self.assertIn(
+            "## The `shop` Kind", files[self.top / "example_shop/README.md"]
+        )
         self.assertNotIn("Kind", files[self.top / "README.md"])
 
     def test_missing_readme(self) -> None:
@@ -200,6 +203,15 @@ class ShopHtmlTest(ScratchDirTest):
         html: str = (self.top / "tools/a.html").read_text(encoding="utf-8")
         self.assertIn('href="b.html"', html)
         self.assertEqual(docs_html.refresh_shop(self.top), [])
+
+    def test_example_shop_left_alone(self) -> None:
+        """The example shop's pages are the package's, with bars: a
+        shop's refresh leaves them (`T.d~8` #L3)."""
+        page: Path = EXAMPLE_SHOP / "machines" / "README.html"
+        before: str = page.read_text(encoding="utf-8")
+        self.assertIn('<nav class="bar">', before)
+        self.assertEqual(docs_html.refresh_shop(EXAMPLE_SHOP), [])
+        self.assertEqual(page.read_text(encoding="utf-8"), before)
 
 
 class ShippedTest(unittest.TestCase):

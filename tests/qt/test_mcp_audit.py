@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.doc_pages import MIRROR
+from scraftcam.doc_pages import SHIPPED_SHOP
 from scraftcam.exposed import exposed
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
@@ -190,7 +190,7 @@ class PagesAuditTest(unittest.TestCase):
         shutil.copyfile(RECORDING, page)
         top.model.reload_tree()
         shown: list[str] = []
-        for path in (MIRROR / "tools" / "drill" / "README.md", page):
+        for path in (SHIPPED_SHOP / "tools" / "drill" / "README.md", page):
             window_exposed.select(str(path))
             shown.extend(missing(top))
         window_exposed.panel_button("▶ Play")

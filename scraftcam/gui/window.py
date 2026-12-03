@@ -51,7 +51,7 @@ from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
-from ..item_dirs import item_place
+from ..item_dirs import item_file, item_place
 from ..packages import require
 from ..seen import Fresh
 from ..settings import (
@@ -1389,7 +1389,7 @@ class Window(QWidget):
             and not is_read_only(path)
         ):
             try:
-                page: Path = make_item_page(path, shop_of(path))
+                page: Path = make_item_page(path)
             except OSError as error:
                 self.model.say(
                     f"Its page can not be made: {error}", problem=True
@@ -1398,21 +1398,37 @@ class Window(QWidget):
             self.edit_page(page)
             return
 
-        # The page's item, if the tree shows it.
-        item: QTreeWidgetItem | None = (
-            self.tree.item_at_path(state.page.resolve())
-            if state.page.is_file()
-            else None
-        )
-        if item is None:
-            why: str = (
-                "is not shown in the tree"
-                if state.page.is_file()
-                else "is not written yet"
+        # The node itself, its page in [Page] (`T.d~8` #d33a).
+        if not state.page.is_file():
+            self.model.say(
+                f"Its page is not written yet: {state.page}.", problem=True
             )
-            self.model.say(f"Its page {why}: {state.page}.", problem=True)
+            return
+        self.show_page_of(path, editing=False)
+
+    def show_page_of(self, path: Path, *, editing: bool) -> None:
+        """Select a node, and show its [Page] tab, or its [Edit] tab
+        (`T.d~8` #d33a); say so when it can not be.
+
+        Arguments:
+        * `path` (`Path`): The node's file or directory.
+        * `editing` (`bool`): True for [Edit].
+        """
+        item: QTreeWidgetItem | None = self.tree.item_at_path(path.resolve())
+        if item is None:
+            self.model.say(f"{path} is not shown in the tree.", problem=True)
             return
         self.select_item(item)
+        panel: Panel = self.panels[self.current]
+        shown: QWidget | None = panel.page_edit if editing else panel.page_view
+        if shown is None:
+            self.model.say(
+                f"{path.name} has no page to "
+                + ("edit here." if editing else "show."),
+                problem=True,
+            )
+            return
+        panel.tabs.setCurrentWidget(shown)
 
     def editor_command(self) -> str:
         """Return the user's editor command ("" when none is chosen).
@@ -1476,18 +1492,9 @@ class Window(QWidget):
             )
             return
         if command == BUILT_IN:
-            item: QTreeWidgetItem | None = self.tree.item_at_path(
-                page.resolve()
-            )
-            if item is not None:
-                self.select_item(item)
-                panel: Panel = self.panels[self.current]
-                if panel.page_edit is not None:
-                    panel.tabs.setCurrentWidget(panel.page_edit)
-                    return
-            self.model.say(
-                f"{page.name} is not shown in the tree.", problem=True
-            )
+            # The page's object: an item's file, or its directory.
+            owner: Path = item_file(page.parent) or page.parent
+            self.show_page_of(owner, editing=True)
             return
         try:
             edit(command, page)

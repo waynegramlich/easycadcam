@@ -28,7 +28,7 @@ from ..shops import (
 
 # The sketches that `Tool_Models.md` shows, one per kind (or view),
 # from the top of the tree.
-SKETCHES: Path = Path(__file__).resolve().parents[2] / "docs" / "tool_models"
+SKETCHES: Path = Path(__file__).resolve().parents[1] / "docs" / "tool_models"
 
 # The forms edited as one line of text.
 PLAIN: tuple[str, ...] = (

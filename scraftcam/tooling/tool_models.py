@@ -64,7 +64,7 @@ from .tools import (
 # Where the files go.
 HERE: Path = Path(__file__).resolve().parents[2]
 DOCUMENT: Path = HERE / "Tool_Models.md"
-SKETCHES: str = "docs/tool_models"
+SKETCHES: str = "scraftcam/docs/tool_models"
 
 # The size of a sketch, in pixels per inch of the sample, and around it.
 SCALE: float = 100.0

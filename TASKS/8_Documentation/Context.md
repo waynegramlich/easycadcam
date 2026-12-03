@@ -6,7 +6,36 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 20:40; resume here after `/clear`)
+## Where It Stands (2026-12-02 21:06; resume here after `/clear`)
+
+* #L3 with #L4 (#d32b, one step), 20:54-21:18, not committed:
+  `scraftcam/README.md` is the root page, the Guide's pages in
+  `scraftcam/docs/` (with a new `README.md`, "Documents"), the
+  generated `scraftcam/SUMMARY.md`; the top-level `docs/` is gone.
+  `docs/shop/` pages moved beside their objects in
+  `scraftcam/example_shop/` (`doc_pages.SHIPPED_SHOP`, was `MIRROR`).
+  `dir_order.is_code()` (a directory with `__init__.py`), `pages()`:
+  the generator, contents, tutorials and checker skip code.
+  `books.DOCS` is the package; `docs_html.with_kinds()` keys on the
+  tree's `example_shop/`.  An item's own page is its directory's
+  `README.md` (`make_item_page(item)`, no link up, #d19); the
+  converter renames `NAME/NAME.md`.  The tree hides `README.md`
+  (a directory's page).  pyproject: no `package-dir`, 66 packages.
+* #d33a (21:08-21:18): a shop node's panel shows its page in a
+  [Page] inner tab (`views.own_page()`, `Panel.show_page_view()`,
+  `page_view`, `page_shown`), with [Edit] when it may change; the
+  icon press selects the node and shows [Page]
+  (`Window.show_page_of(path, editing=)`); the built-in editor
+  opens [Edit] on the page's owner; [Copy to my shop] reads
+  [Page] (`shown_page()`).  `docs_html.refresh_shop()` leaves a
+  shop inside the package (the example shop's pages are the
+  package tree's, with bars).  fast and qt green, four checkers
+  clean, mutation-checked; the wheel ships the pages.  Not yet
+  seen on screen.
+
+* (Earlier:) #L2 done (`1b5a607`).
+
+## (Earlier) Where It Stood (20:40)
 
 * #L2 built 20:25-20:40 (not yet committed to git): each kind a
   template directory named in the singular under `tools/` or

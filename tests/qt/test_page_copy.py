@@ -8,7 +8,7 @@ from typing import cast
 from unittest import mock
 
 from scraftcam import copying
-from scraftcam.doc_pages import MIRROR, SHIPPED, node_page
+from scraftcam.doc_pages import SHIPPED, SHIPPED_SHOP, node_page
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
 from scraftcam.gui.views import COPY_PAGE, Panel
@@ -24,12 +24,12 @@ class PageCopyTest(unittest.TestCase):
         self.top: window.Window
         self.place, self.top = qt_app.garage_window(self)
         self.model: App = self.top.model
-        drills: Path = self.place / "tools" / "drill"
-        drills.mkdir(parents=True)
-        self.drill: Path = drills / "plain.toml"
+        self.drills: Path = self.place / "tools" / "drill"
+        (self.drills / "instances" / "plain").mkdir(parents=True)
+        self.drill: Path = self.drills / "instances" / "plain" / "plain.toml"
         self.drill.write_text('kind = "drill"\nname = "Plain"\n')
         self.model.reload_tree()
-        self.page: Path = MIRROR / "tools" / "drill" / "README.md"
+        self.page: Path = SHIPPED_SHOP / "tools" / "drill" / "README.md"
         self.copy: Path = self.place / "tools" / "drill" / "README.md"
 
     def panel(self) -> Panel:
@@ -39,8 +39,10 @@ class PageCopyTest(unittest.TestCase):
     def test_copy_and_undo(self) -> None:
         """The copy goes beside the items, is recorded, becomes their
         page, and greys the button; [Undo] takes it away."""
-        # The page we ship, its button live.
-        window_exposed.select(str(self.page))
+        # The drills' directory shows the page we ship in [Page]
+        # (`T.d~8` #d33a), its button live.
+        window_exposed.select(str(self.drills))
+        self.assertEqual(self.panel().page_shown, self.page)
         button = self.panel().page_copy_button
         self.assertTrue(button.isVisibleTo(self.panel()))
         self.assertTrue(button.isEnabled(), button.toolTip())
@@ -59,7 +61,7 @@ class PageCopyTest(unittest.TestCase):
                 {
                     "path": "tools/drill/README.md",
                     "from_shop": SHIPPED,
-                    "from_place": str(MIRROR.resolve()),
+                    "from_place": str(SHIPPED_SHOP.resolve()),
                     "from_path": "tools/drill/README.md",
                     "sha256": copying.digest(self.page),
                     "date": record["copies"][0]["date"],  # type: ignore[index]
@@ -70,11 +72,10 @@ class PageCopyTest(unittest.TestCase):
         self.assertFalse(button.isEnabled())
         self.assertIn("has it already", button.toolTip())
 
-        # The copy's own panel says how it stands.
-        window_exposed.select(str(self.copy))
-        found: dict[str, object] = window_exposed.panel_state()
-        self.assertIn(f"Same as in {SHIPPED}", str(found["origin"]))
-        self.assertEqual(found["page"], str(self.copy))
+        # Shown again, the directory's [Page] is the copy.
+        window_exposed.select(str(self.drill))
+        window_exposed.select(str(self.drills))
+        self.assertEqual(self.panel().page_shown, self.copy)
 
         # [Undo] takes it away.
         window_exposed.history_button("Undo")
@@ -84,7 +85,8 @@ class PageCopyTest(unittest.TestCase):
     def test_open_in_browser(self) -> None:
         """[Open in Browser] opens the page's `.html` where it is when
         its path is not hidden (`T.d~8` #D13)."""
-        window_exposed.select(str(self.page))
+        window_exposed.select(str(self.drills))
+        window_exposed.panel_tab("Page")
         with mock.patch(
             "PySide6.QtGui.QDesktopServices.openUrl", return_value=True
         ) as opened:
@@ -99,7 +101,7 @@ class PageCopyTest(unittest.TestCase):
     def test_greyed_without_a_shop(self) -> None:
         """No shop of one's own: greyed, saying why."""
         self.model.shop = None
-        window_exposed.select(str(self.page))
+        window_exposed.select(str(self.drills))
         button = self.panel().page_copy_button
         self.assertFalse(button.isEnabled())
         self.assertIn(

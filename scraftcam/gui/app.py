@@ -1377,7 +1377,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         shop], #c89a); [Undo] takes it away again.
 
         Arguments:
-        * `page` (`Path`): The page, in `doc_pages.MIRROR`.
+        * `page` (`Path`): The page, in `doc_pages.SHIPPED_SHOP`.
         """
         shop: Path | None = self.own_shop()
         if shop is None:

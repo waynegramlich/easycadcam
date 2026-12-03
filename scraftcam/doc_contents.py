@@ -20,7 +20,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from .dir_order import editors_own, ordered
+from .dir_order import editors_own, is_code, ordered, pages
 from .doc_check import CONTENTS, HEADING, heading_text, prose_lines
 
 # The comments around the list.
@@ -90,9 +90,9 @@ def has_pages(directory: Path) -> bool:
       The directory.
 
     Returns:
-    * (`bool`): True when some `.md` is in it.
+    * (`bool`): True when some `.md` is in it, and it is not code.
     """
-    return any(not editors_own(page) for page in directory.rglob("*.md"))
+    return not is_code(directory) and bool(pages(directory))
 
 
 def size(directory: Path) -> str:
@@ -108,15 +108,18 @@ def size(directory: Path) -> str:
       pages its `.md` files but `README.md` and `SUMMARY.md`.
     """
     # Count everything below.
-    pages: int = sum(1 for path in directory.rglob("*.md") if is_page(path))
-    sections: int = sum(
-        1
-        for path in directory.rglob("*")
-        if path.is_dir() and not editors_own(path) and has_pages(path)
+    count_pages: int = sum(1 for path in pages(directory) if is_page(path))
+    sections: int = len(
+        {
+            parent
+            for path in pages(directory)
+            for parent in path.parents
+            if directory in parent.parents and has_pages(parent)
+        }
     )
     parts: list[str] = [
         f"{count} {word}" + ("" if count == 1 else "s")
-        for count, word in ((sections, "section"), (pages, "page"))
+        for count, word in ((sections, "section"), (count_pages, "page"))
         if count
     ]
     return f"({', '.join(parts)})" if parts else ""

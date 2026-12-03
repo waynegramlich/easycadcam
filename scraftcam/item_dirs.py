@@ -39,8 +39,9 @@ SHOP_FILE: str = "shop.toml"
 # The record of copies (`copying.COPIES`).
 COPIES: str = "_copies.toml"
 
-# A template's directory of tools (#L2).
+# A template's directory of tools (#L2); an object's page (#L3).
 INSTANCES: str = "instances"
+README: str = "README.md"
 
 # The places whose items are directories side by side (#L1).
 FLAT_PLACES: tuple[str, ...] = (
@@ -250,6 +251,11 @@ def loose_items(shop: Path) -> list[Path]:
                 for path in directory.glob("*.toml")
                 if not path.name.startswith("_")
             ]
+            found += [  # An item's page, now `README.md` (#L3).
+                path
+                for path in directory.glob("*/*.md")
+                if path.parent.name == path.stem
+            ]
 
     # Under `tools/` and `tooling/`: `KIND/instances/NAME/NAME.toml`.
     top: str
@@ -269,6 +275,8 @@ def loose_items(shop: Path) -> list[Path]:
             if path.name.endswith(NOT_ITEMS):
                 if len(relative) != 2 or not template_file_in_place(path):
                     found.append(path)
+            elif path.suffix == ".md" and path.parent.name == path.stem:
+                found.append(path)  # An item's page, now `README.md`.
             elif path.suffix == ".toml" and not (
                 is_item_file(path)
                 and len(relative) == 4
@@ -409,6 +417,12 @@ def convert(shop: Path) -> list[tuple[Path, Path]]:
     for top in TEMPLATED:
         if (shop / top).is_dir():
             _to_templates(shop / top, moved)
+
+    # An item's own page is its directory's `README.md` (#L3).
+    page: Path
+    for page in sorted(shop.rglob("*.md")):
+        if page.parent.name == page.stem and item_file(page.parent):
+            _move(page, page.parent / README, moved)
     if moved:
         _repath_copies(shop, moved)
     return moved
