@@ -4,7 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from scraftcam import doc_contents, doc_pages
+from scraftcam import copying, doc_contents, doc_pages
 from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
@@ -183,27 +183,51 @@ class ObjectCopyTest(ScratchDirTest):
         self.assertEqual(moved["from_shop"], "Home shop")
         self.assertEqual(moved["from_path"], "tooling/vise/vise.assembly.toml")
 
-        # Taken, case ignored; the next offered; a bad name refused.
-        self.assertIn("taken", doc_pages.copy_problem(page, shop, "my_vise"))
-        self.assertEqual(doc_pages.copy_name(page, shop), "vise")
-        doc_pages.copy_page(page, shop, name="vise")
+        # Not twice, under any name; nor its tools (#D18).
+        self.assertIn(
+            "already, as My_Vise", doc_pages.copy_problem(page, shop, "v2")
+        )
+        self.assertFalse((top / "instances").exists())
+
+    def test_names_checked(self) -> None:
+        """A bad or taken name is refused, case ignored; the next free
+        one offered (#D16)."""
+        shop: Path = self.top
+        self.write("shop.toml", 'name = "Mine"\n')
+        self.write("tooling/VISE/README.md", "# Mine\n")
+        page: Path = doc_pages.SHIPPED_SHOP / "tooling" / "vise" / "README.md"
+        self.assertIn("taken", doc_pages.copy_problem(page, shop, "vise"))
         self.assertEqual(doc_pages.copy_name(page, shop), "vise_2")
         self.assertIn("start or end", doc_pages.copy_problem(page, shop, "_v"))
 
-    def test_kind_kept_its_name(self) -> None:
-        """A kind's template is copied only under its own name, until
-        its tools are renamed with it (#d73)."""
+    def test_kind_variant(self) -> None:
+        """A kind's template copies renamed as a variant of its kind:
+        its files keep `kind = "drill"`, `instances/` empty, nothing
+        left aside (#d79)."""
         shop: Path = self.top
         self.write("shop.toml", 'name = "Mine"\n')
         page: Path = doc_pages.SHIPPED_SHOP / "tools" / "drill" / "README.md"
-        self.assertIn(
-            "only under its own name", doc_pages.copy_problem(page, shop, "d2")
+        doc_pages.copy_page(page, shop, name="d2")
+        top: Path = shop / "tools" / "d2"
+        self.assertIn('kind = "drill"', (top / "d2.kind.toml").read_text())
+        self.assertEqual(list((top / "instances").iterdir()), [])
+        self.assertEqual(
+            copying.template_hash(top), copying.template_hash(page.parent)
         )
-        self.assertIn(
-            "only under its own name",
-            doc_pages.copy_problem(page, shop, "Drill"),
-        )
-        self.assertEqual(doc_pages.copy_problem(page, shop, "drill"), "")
+        self.assertEqual([path.name for path in top.parent.iterdir()], ["d2"])
+
+    def test_page_onto_same_template(self) -> None:
+        """Our page alone goes onto the same template only (#D19)."""
+        shop: Path = self.top
+        self.write("shop.toml", 'name = "Mine"\n')
+        page: Path = doc_pages.SHIPPED_SHOP / "tools" / "drill" / "README.md"
+        own: Path = shop / "tools" / "drill"
+        own.mkdir(parents=True)
+        for path in page.parent.glob("drill.*.toml"):
+            (own / path.name).write_bytes(path.read_bytes())
+        self.assertEqual(doc_pages.copy_problem(page, shop), "")
+        (own / "drill.outline.toml").write_text("# changed\n")
+        self.assertIn("differs from ours", doc_pages.copy_problem(page, shop))
 
     def test_page_alone(self) -> None:
         """With no name, the page alone is copied, as before."""

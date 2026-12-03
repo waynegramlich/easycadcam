@@ -102,6 +102,56 @@ def garage_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     return place, top
 
 
+# Function `drill_template()`:
+def drill_template(place: Path) -> None:
+    """Give a shop the example shop's drill template, its defining
+    files' text the same, so drills may be copied in (`T.d~8` #D18).
+
+    Arguments:
+    * `place` (`Path`): The shop's directory.
+    """
+    home: Path = EXAMPLE_SHOP / "tools" / "drill"
+    mine: Path = place / "tools" / "drill"
+    mine.mkdir(parents=True, exist_ok=True)
+    path: Path
+    for path in home.glob("drill.*.toml"):
+        (mine / path.name).write_bytes(path.read_bytes())
+
+
+# Function `garage_with_drill()`:
+def garage_with_drill(temporary: str) -> "tuple[Path, app.App]":
+    """Return the garage shop with the example shop's first drill
+    copied in, its template first (`T.d~8` #D18).
+
+    Arguments:
+    * `temporary` (`str`): A scratch directory.
+
+    Returns:
+    * (`tuple[Path, app.App]`): The shop's directory and the model.
+    """
+    place, model = garage(temporary)
+    copied_drill(model, place)
+    return place, model
+
+
+# Function `copied_drill()`:
+def copied_drill(model: "app.App", place: Path) -> Path:
+    """Copy the example shop's first drill into a shop, given our drill
+    template first (`T.d~8` #D18).
+
+    Arguments:
+    * `model` (`app.App`): The GUI's model.
+    * `place` (`Path`): The shop's directory.
+
+    Returns:
+    * (`Path`): The drill copied, in the example shop.
+    """
+    drill: Path = example_drill()
+    drill_template(place)
+    model.copy_item(drill, place)
+    return drill
+
+
 # Function `example_drill()`:
 def example_drill() -> Path:
     """The example shop's first drill, as `glob()` finds it.

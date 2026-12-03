@@ -462,6 +462,7 @@ class CopyToTest(unittest.TestCase):
             place: Path
             model: App
             place, model = qt_app.garage(temporary)
+            qt_app.drill_template(place)  # Drills go only there (#D18).
             window: Window = Window(model)
             self.addCleanup(window.close)
             drill: Path = qt_app.example_drill()
@@ -513,6 +514,7 @@ class CopyToTest(unittest.TestCase):
             place: Path
             model: App
             place, model = qt_app.garage(temporary)
+            qt_app.drill_template(place)  # Drills go only there (#D18).
             window: Window = Window(model)
             self.addCleanup(window.close)
             # A drill dropped on the shop's root is copied.
@@ -702,9 +704,7 @@ class NewToolTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             place: Path
             model: App
-            place, model = qt_app.garage(temporary)
-            drill: Path = qt_app.example_drill()
-            model.copy_item(drill, place)
+            place, model = qt_app.garage_with_drill(temporary)
             window: Window = Window(model)
             self.addCleanup(window.close)
             outline: Path = place / "tools" / "drill" / "drill.outline.toml"
@@ -761,6 +761,7 @@ class UndoShowsTest(unittest.TestCase):
             assert item is not None
             window.tree.setCurrentItem(item)
             window.select_item(item)
+            qt_app.drill_template(place)
             model.copy_item(drill, place)
             elsewhere = window.tree.item_at_path(place / "shop.toml")
             assert elsewhere is not None

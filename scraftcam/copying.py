@@ -25,8 +25,9 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from pathlib import Path
+from typing import cast
 
-from .item_dirs import item_home, template_of
+from .item_dirs import INSTANCES, item_home, template_of
 from .shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
@@ -107,7 +108,8 @@ def companions(item: Path) -> list[Path]:
 
 # Function `needs()`:
 def needs(item: Path, library: Path) -> list[Path]:
-    """Return the other items an item needs, from the library.
+    """Return the other items an item needs, from the library: an
+    assembly's parts and its material, never a tool's template.
 
     Arguments:
     * `item` (`Path`):
@@ -128,13 +130,8 @@ def needs(item: Path, library: Path) -> list[Path]:
         )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         data = {}
-    kind: object = data.get("kind")
-    holder: Path = template_of(item)  # The kind's directory.
-    if isinstance(kind, str) and not is_template(path):
-        wanted |= {
-            holder / f"{kind}{suffix}"
-            for suffix in (OUTLINE_SUFFIX, KIND_SUFFIX)
-        }
+    # A tool's template is never brought: it must be there already,
+    # matched by `template_hash()` (`T.d~8` #D18).
     if path.name.endswith(ASSEMBLY_SUFFIX):
         wanted |= {
             part.relative_to(library)
@@ -146,6 +143,143 @@ def needs(item: Path, library: Path) -> list[Path]:
         wanted.add(MATERIALS / name / f"{name}.toml")
     wanted.discard(item)
     return sorted(need for need in wanted if (library / need).is_file())
+
+
+# The suffixes of the files that define a template (`T.d~8` #D18).
+DEFINING: tuple[str, ...] = (KIND_SUFFIX, OUTLINE_SUFFIX, ASSEMBLY_SUFFIX)
+
+
+# Function `template_hash()`:
+def template_hash(directory: Path) -> str:
+    """Return a template's identity: the SHA-256 of its defining
+    `.toml` files' text (`T.d~8` #d83, #D18).
+
+    The files are its kind declaration, outlines and assembly, in
+    its directory (not `instances/`), CRLF read as LF; a file named
+    after the directory counts by the rest of its name, so a copy
+    renamed `drill_2` is the same template as `drill`.
+
+    Arguments:
+    * `directory` (`Path`): The template's directory.
+
+    Returns:
+    * (`str`): The hash in hex; "" when it has no defining file.
+    """
+    if not directory.is_dir():
+        return ""
+    found: list[tuple[str, bytes]] = []
+    path: Path
+    for path in directory.iterdir():
+        if path.is_file() and path.name.endswith(DEFINING):
+            stem, dot, rest = path.name.partition(".")
+            name: str = dot + rest if stem == directory.name else path.name
+            found.append((name, path.read_bytes().replace(b"\r\n", b"\n")))
+    if not found:
+        return ""
+    whole = hashlib.sha256()
+    text: bytes
+    for name, text in sorted(found):
+        whole.update(name.encode("utf-8") + b"\0" + text + b"\0")
+    return whole.hexdigest()
+
+
+# Function `templates()`:
+def templates(shop: Path) -> dict[str, Path]:
+    """Return a shop's templates by their identity (`template_hash()`).
+
+    Arguments:
+    * `shop` (`Path`): The shop's directory.
+
+    Returns:
+    * (`dict[str, Path]`): Each template's directory, relative to the
+      shop, by its hash; those with no defining file left out.
+    """
+    found: dict[str, Path] = {}
+    top: str
+    for top in COPYABLE:
+        directory: Path
+        for directory in sorted((shop / top).rglob("*")):
+            if not directory.is_dir() or INSTANCES in directory.parts:
+                continue
+            identity: str = template_hash(directory)
+            if identity:
+                found.setdefault(identity, directory.relative_to(shop))
+    return found
+
+
+# Function `place_in()`:
+def place_in(
+    relative: Path,
+    source: Path,
+    target: Path,
+    carried: frozenset[Path] = frozenset(),
+) -> Path | None:
+    """Return where a file of the From shop goes in the To shop: a
+    tool's into the template matching its own (#D18).
+
+    Arguments:
+    * `relative` (`Path`): The file, relative to the From shop.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+    * `carried` (`frozenset[Path]`): The templates the same drop
+      brings (`carried_templates()`), where their tools go.
+
+    Returns:
+    * (`Path | None`): Its place, relative to the To shop; `None` for
+      a tool whose template the To shop does not have.
+    """
+    parts: tuple[str, ...] = relative.parts
+    if INSTANCES not in parts:
+        return relative
+    index: int = parts.index(INSTANCES)
+    holder: Path = Path(*parts[:index])
+    identity: str = template_hash(source / holder)
+    if not identity:
+        # A template of no defining file: matched by its place.
+        return relative if (target / holder).is_dir() else None
+    found: Path | None = templates(target).get(identity)
+    if found is None and holder in carried:
+        found = holder  # Brought by the same drop.
+    return None if found is None else found / Path(*parts[index:])
+
+
+# Function `carried_templates()`:
+def carried_templates(items: list[Path]) -> frozenset[Path]:
+    """Return the templates a drop's items bring, by their directories.
+
+    Arguments:
+    * `items` (`list[Path]`): The items (`items_of()`), relative.
+
+    Returns:
+    * (`frozenset[Path]`): Each directory holding a defining file
+      carried, outside `instances/`.
+    """
+    return frozenset(
+        each.parent
+        for each in items
+        if each.name.endswith(DEFINING) and INSTANCES not in each.parts
+    )
+
+
+# Function `held_elsewhere()`:
+def held_elsewhere(relative: Path, source: Path, target: Path) -> bool:
+    """Return whether a template's defining file need not be copied:
+    the To shop has the same template under another name (#D18).
+
+    Arguments:
+    * `relative` (`Path`): The file, relative to the From shop.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
+    * (`bool`): True to leave it out.
+    """
+    if not relative.name.endswith(DEFINING) or INSTANCES in relative.parts:
+        return False
+    found: Path | None = templates(target).get(
+        template_hash(source / relative.parent)
+    )
+    return found is not None and found != relative.parent
 
 
 # Class `Origin`:
@@ -258,6 +392,32 @@ def items_of(item: Path, source: Path) -> list[Path]:
     return found
 
 
+# Function `copy_targets()`:
+def copy_targets(item: Path, source: Path, target: Path) -> list[Path]:
+    """Return every file a drop may write in the To shop, a tool's in
+    the template matching its own (for [Undo], #D18).
+
+    Arguments:
+    * `item` (`Path`): An item's `.toml`, a directory, or `.`.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
+    * (`list[Path]`): The files, in the To shop.
+    """
+    found: list[Path] = []
+    items: list[Path] = items_of(item, source)
+    carried: frozenset[Path] = carried_templates(items)
+    each: Path
+    for each in items:
+        file: Path
+        for file in item_files(each, source):
+            place: Path | None = place_in(file, source, target, carried)
+            if place is not None:
+                found.append(target / place)
+    return found
+
+
 # Function `same_here()`:
 def same_here(item: Path, source: Path, target: Path) -> bool:
     """Return whether a shop has an item already, the same as there.
@@ -270,12 +430,14 @@ def same_here(item: Path, source: Path, target: Path) -> bool:
     Returns:
     * (`bool`): True when every file of it is here, unchanged.
     """
-    return all(
-        (target / path.relative_to(source)).is_file()
-        and (target / path.relative_to(source)).read_bytes()
-        == path.read_bytes()
-        for path in companions(source / item)
-    )
+    path: Path
+    for path in companions(source / item):
+        place: Path | None = place_in(path.relative_to(source), source, target)
+        if place is None or not (target / place).is_file():
+            return False
+        if (target / place).read_bytes() != path.read_bytes():
+            return False
+    return True
 
 
 # Function `drop_problem()`:
@@ -334,9 +496,31 @@ def items_problem(item: Path, source: Path, target: Path) -> str:
     carried: list[Path] = items_of(item, source)
     if not carried:
         return "There are no tools or tooling in it to copy."
-    there: list[Path] = [each for each in carried if (target / each).exists()]
+    brought: frozenset[Path] = carried_templates(carried)
+    homeless: list[Path] = [
+        each
+        for each in carried
+        if place_in(each, source, target, brought) is None
+    ]
+    if homeless:
+        holder: Path = template_of(homeless[0])
+        return (
+            f"Copy the {holder.name} template into {shop_title(target)} "
+            "first: tools go only into the same template (#D18)."
+        )
+    there: list[Path] = [
+        each
+        for each in carried
+        if held_elsewhere(each, source, target)
+        or (
+            target / cast(Path, place_in(each, source, target, brought))
+        ).exists()
+    ]
     edited: list[Path] = [
-        each for each in there if not same_here(each, source, target)
+        each
+        for each in there
+        if not held_elsewhere(each, source, target)
+        and not same_here(each, source, target)
     ]
     if edited and carried == [item]:
         return (
@@ -443,20 +627,25 @@ def copy_item(
     found: dict[str, Origin] = origins(target)
     copied: list[Path] = []
     files: list[Path] = []
-    for each in items_of(item, source):
+    items: list[Path] = items_of(item, source)
+    carried: frozenset[Path] = carried_templates(items)
+    for each in items:
         files.extend(
             path for path in item_files(each, source) if path not in files
         )
     relative: Path
     for relative in files:
-        destination: Path = target / relative
+        place: Path | None = place_in(relative, source, target, carried)
+        if place is None or held_elsewhere(relative, source, target):
+            continue  # Refused already, or the same template is there.
+        destination: Path = target / place
         if destination.exists():
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / relative, destination)
-        copied.append(relative)
-        found[relative.as_posix()] = Origin(
-            relative.as_posix(),
+        copied.append(place)
+        found[place.as_posix()] = Origin(
+            place.as_posix(),
             shop_title(source),
             str(source.resolve()),
             relative.as_posix(),

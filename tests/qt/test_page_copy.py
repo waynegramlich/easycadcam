@@ -27,6 +27,7 @@ class PageCopyTest(unittest.TestCase):
         self.place, self.top = qt_app.garage_window(self)
         self.model: App = self.top.model
         self.drills: Path = self.place / "tools" / "drill"
+        qt_app.drill_template(self.place)  # Ours, so our page fits.
         (self.drills / "instances" / "plain").mkdir(parents=True)
         self.drill: Path = self.drills / "instances" / "plain" / "plain.toml"
         self.drill.write_text('kind = "drill"\nname = "Plain"\n')
@@ -177,14 +178,35 @@ class WholeCopyTest(unittest.TestCase):
             self.assertFalse(shut.isExpanded())
         self.assertEqual(tree.verticalScrollBar().value(), scroll)
 
-        # Taken now: the name offered again is red.
+        # Not copied twice, under any name: greyed, saying why (#D18).
         window_exposed.select(str(self.vise))
-        window_exposed.panel_copy_name("garage_vise")
-        self.assertTrue(self.name_state()["red"])
+        window_exposed.panel_copy_name("other_vise")
+        self.assertIn(
+            {
+                "label": COPY_PAGE,
+                "enabled": False,
+                "tooltip": "Your shop has this template already, as "
+                "Garage_Vise",
+            },
+            cast(list[object], window_exposed.panel_state()["buttons"]),
+        )
 
         # [Undo] takes the whole copy away.
         window_exposed.history_button("Undo")
-        self.assertFalse((top / "Garage_Vise.assembly.toml").exists())
+        self.assertFalse(top.exists())
+
+    def test_kind_copied_and_undone(self) -> None:
+        """A kind's template comes with an empty `instances/`; [Undo]
+        takes all of it away (#D18)."""
+        window_exposed.select(str(SHIPPED_SHOP / "tools" / "drill"))
+        window_exposed.panel_tab("Page")
+        window_exposed.panel_copy_name("my_drill")
+        window_exposed.panel_button(COPY_PAGE)
+        top: Path = self.place / "tools" / "my_drill"
+        self.assertTrue((top / "instances").is_dir())
+        self.assertTrue((top / "my_drill.kind.toml").is_file())
+        window_exposed.history_button("Undo")
+        self.assertFalse(top.exists())
 
     def test_pressed_tree_kept(self) -> None:
         """A press in the tree while shown leaves it open."""

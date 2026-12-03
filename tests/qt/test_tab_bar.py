@@ -632,9 +632,7 @@ class TabWindowTest(TabsCase):
         with tempfile.TemporaryDirectory() as temporary:
             place: Path
             model: App
-            place, model = qt_app.garage(temporary)
-            drill: Path = qt_app.example_drill()
-            model.copy_item(drill, place)
+            place, model = qt_app.garage_with_drill(temporary)
             window.WINDOWS.clear()
             top: window.Window = window.Window(model)
             outline: Path = place / "tools" / "drill" / "drill.outline.toml"

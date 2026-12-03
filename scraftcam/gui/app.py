@@ -1426,7 +1426,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         try:
             label: str = top.name if name else f"{top.parent.name}'s page"
             with self.history.action(f"copied {label}") as action:
-                action.touch(*targets, shop / copying.COPIES)
+                action.touch(
+                    *targets,
+                    *([top] if name else []),
+                    shop / copying.COPIES,
+                )
                 doc_pages.copy_page(page, shop, name=name)
         except (OSError, ValueError) as error:
             self.say(f"Not copied: {error}", problem=True)
@@ -1540,11 +1544,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             for path in paths:
                 source, item = dropped(path)
                 action.touch(
-                    *(
-                        target / file
-                        for each in copying.items_of(item, source)
-                        for file in copying.item_files(each, source)
-                    ),
+                    *copying.copy_targets(item, source, target),
                     target / copying.COPIES,
                 )
             for path in paths:
@@ -1583,11 +1583,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         )
         with self.history.action(f"copied {what} into {title}") as action:
             action.touch(
-                *(
-                    target / file
-                    for each in copying.items_of(item, source)
-                    for file in copying.item_files(each, source)
-                ),
+                *copying.copy_targets(item, source, target),
                 target / copying.COPIES,
             )
             copied: list[Path] = copying.copy_item(item, source, target)

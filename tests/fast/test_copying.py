@@ -43,15 +43,34 @@ class CopyingTest(unittest.TestCase):
         self.target.mkdir()
         (self.target / "shop.toml").write_text('name = "Garage"\n')
 
+    def template(self, name: str = "drill") -> None:
+        """Give the To shop the drill template, under a name, its
+        defining files' text the same (`T.d~8` #D18).
+
+        Arguments:
+        * `name` (`str`): The template's name there.
+        """
+        for suffix in (".outline.toml", ".kind.toml"):
+            path: Path = self.target / "tools" / name / f"{name}{suffix}"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(
+                (self.source / "tools/drill" / f"drill{suffix}").read_bytes()
+            )
+
     def test_copy_with_needs(self) -> None:
-        """The drill comes with its whole directory (`T.d~8` #L1), its
-        kind and its material."""
+        """The drill comes with its whole directory (`T.d~8` #L1) and
+        its material, into the template there."""
+        self.template()
         copied: list[Path] = copying.copy_item(
             DRILL, self.source, self.target, today=datetime.date(2026, 11, 30)
         )
         self.assertEqual(
             sorted(path.as_posix() for path in copied),
-            sorted(name for name in FROM if name.startswith("tools/")),
+            sorted(
+                name
+                for name in FROM
+                if name.startswith("tools/") and "drill/drill." not in name
+            ),
         )
 
         # Each file's origin is recorded, with its hash and date.
@@ -62,14 +81,11 @@ class CopyingTest(unittest.TestCase):
         self.assertEqual(origin.sha256, copying.digest(self.target / DRILL))
 
     def test_needs(self) -> None:
-        """A drill needs its kind and material; an assembly its parts."""
+        """A drill needs its material, never its template (#D18); an
+        assembly its parts."""
         self.assertEqual(
             [str(need) for need in copying.needs(DRILL, self.source)],
-            [
-                "tools/drill/drill.kind.toml",
-                "tools/drill/drill.outline.toml",
-                "tools/materials/hss/hss.toml",
-            ],
+            ["tools/materials/hss/hss.toml"],
         )
         vise: Path = Path("tooling/vise/vise.assembly.toml")
         self.assertEqual(
@@ -79,6 +95,7 @@ class CopyingTest(unittest.TestCase):
 
     def test_refusals(self) -> None:
         """Same shop, already here (same or edited) are refused."""
+        self.template()
         self.assertIn(
             "already in this shop",
             copying.drop_problem(DRILL, self.source, self.source),
@@ -98,6 +115,7 @@ class CopyingTest(unittest.TestCase):
     def test_states_and_update(self) -> None:
         """Same; update available (taken by [Update]); edited here;
         both changed; origin lost (#983)."""
+        self.template()
         copying.copy_item(DRILL, self.source, self.target)
         here: Path = self.target / DRILL
         there: Path = self.source / DRILL
@@ -127,6 +145,7 @@ class CopyingTest(unittest.TestCase):
     def test_both_changed(self) -> None:
         """Side by side, then [Keep Mine] (edited here) or [Take
         Theirs] (the same as there) (#a33)."""
+        self.template()
         copying.copy_item(DRILL, self.source, self.target)
         here: Path = self.target / DRILL
         there: Path = self.source / DRILL
@@ -147,6 +166,52 @@ class CopyingTest(unittest.TestCase):
         copying.take_theirs(here, self.target)
         self.assertEqual(here.read_text(), "theirs again\n")
         self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
+
+    def test_template_first(self) -> None:
+        """No template there, no tool: greyed, saying which (#D18)."""
+        self.assertIn(
+            "Copy the drill template into Garage first",
+            copying.drop_problem(DRILL, self.source, self.target),
+        )
+        with self.assertRaises(ValueError):
+            copying.copy_item(DRILL, self.source, self.target)
+
+    def test_into_a_renamed_template(self) -> None:
+        """A tool goes into the template matching its own by text, under
+        any name; one edited matches no more (#D18, #d83)."""
+        self.template("my_drill")
+        copying.copy_item(DRILL, self.source, self.target)
+        self.assertTrue(
+            (
+                self.target / "tools/my_drill/instances/a_drill/a_drill.toml"
+            ).is_file()
+        )
+        self.assertFalse((self.target / DRILL).exists())
+
+        # CRLF reads as LF; any other edit is a different template.
+        outline: Path = self.target / "tools/my_drill/my_drill.outline.toml"
+        outline.write_bytes(outline.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(
+            copying.template_hash(outline.parent),
+            copying.template_hash(self.source / "tools/drill"),
+        )
+        outline.write_text("# outline, edited\n")
+        self.assertNotEqual(
+            copying.template_hash(outline.parent),
+            copying.template_hash(self.source / "tools/drill"),
+        )
+
+    def test_same_template_not_twice(self) -> None:
+        """A drop bringing a template the shop has under another name
+        leaves it out; its tools go into the one there (#D18)."""
+        self.template("my_drill")
+        copying.copy_item(Path("tools/drill"), self.source, self.target)
+        self.assertFalse((self.target / "tools/drill").exists())
+        self.assertTrue(
+            (
+                self.target / "tools/my_drill/instances/a_drill/a_drill.toml"
+            ).is_file()
+        )
 
     def test_not_copied(self) -> None:
         """An item of the shop's own has no origin."""
@@ -200,6 +265,7 @@ class CopyingTest(unittest.TestCase):
         material: Path = self.target / "tools/materials/hss/hss.toml"
         material.parent.mkdir(parents=True)
         material.write_text("mine\n")
+        self.template()
         copied: list[Path] = copying.copy_item(DRILL, self.source, self.target)
         self.assertNotIn(Path("tools/materials/hss/hss.toml"), copied)
         self.assertEqual(material.read_text(), "mine\n")

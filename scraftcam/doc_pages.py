@@ -21,7 +21,9 @@ the example shop that has no page yet, and names it.
 
 import datetime
 import re
+import shutil
 import sys
+import tempfile
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -39,7 +41,6 @@ from .item_dirs import (
 )
 from .shops import (
     EXAMPLE_SHOP,
-    KIND_SUFFIX,
     KINDS,
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
@@ -150,7 +151,9 @@ def copy_name(page: Path, shop: Path) -> str:
     thing: Path | None = object_of(page)
     if thing is None:
         return ""
-    return names.free(thing.name, names.taken_in(copy_place(thing, shop)))
+    return names.free(
+        thing.name, names.taken_in(copy_place(thing, shop).parent)
+    )
 
 
 def copy_problem(page: Path, shop: Path | None, name: str = "") -> str:
@@ -199,17 +202,26 @@ def _place_problem(page: Path, shop: Path, name: str) -> str:
     if name:
         if thing is None:
             return "Only a page is copied from here"
+        # A template the shop has, under any name, is not copied
+        # again (`T.d~8` #D18); else a good, free name.
+        held: Path | None = copying.templates(shop).get(
+            copying.template_hash(thing)
+        )
+        if held is not None:
+            return f"Your shop has this template already, as {held.name}"
         place: Path = copy_place(thing, shop).parent
-        bad: str = names.problem(name, names.taken_in(place))
-        if bad or name == thing.name:
-            return bad
+        return names.problem(name, names.taken_in(place))
 
-        # A kind's tools name it inside their files: renamed only
-        # when they are renamed too (`T.d~8` #d73, #D18, not yet).
-        if any(thing.glob(f"*{KIND_SUFFIX}")):
+    # The page alone: onto the same template only (#D19).
+    if thing is not None and copying.template_hash(thing):
+        own: Path = copy_place(thing, shop)
+        if own.is_dir() and copying.template_hash(
+            own
+        ) != copying.template_hash(thing):
             return (
-                "For now a kind's template is copied only under its own "
-                f"name, {thing.name} (#D18)"
+                f"Your {own.name} template differs from ours (its "
+                "dimension options or drawing were changed), so our "
+                "page may not fit it"
             )
     copy: Path = copy_place(page, shop)
     if copy.exists():
@@ -247,6 +259,8 @@ def copy_files(
         if not source.is_file() or editors_own(source):
             continue
         relative: Path = source.relative_to(thing)
+        if relative.parts[0] == INSTANCES:
+            continue  # Tools are copied into it afterwards (#D18).
         if len(relative.parts) == 1:
             stem, dot, rest = relative.name.partition(".")
             if stem == thing.name:
@@ -289,16 +303,24 @@ def copy_page(
     if problem:
         raise ValueError(problem)
 
-    # Each file, then its origin, named by the shop it came from.
+    # An object is built aside, checked to be the same template, and
+    # only then moved in (#D18); a page alone is written at once.
+    pairs: list[tuple[Path, Path]] = copy_files(page, shop, name)
+    thing: Path | None = object_of(page) if name else None
+    if thing is not None:
+        _build_aside(thing, copy_place(thing, shop).parent / name, pairs)
+
+    # Each file's origin, named by the shop it came from.
     day: str = (today or datetime.date.today()).isoformat()
     found: dict[str, copying.Origin] = copying.origins(shop)
     home: Path = SHIPPED_SHOP.resolve()
     copied: Path = copy_place(page, shop)
     source: Path
     target: Path
-    for source, target in copy_files(page, shop, name):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
+    for source, target in pairs:
+        if thing is None:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
         if source == page:
             copied = target
         relative: str = target.relative_to(shop).as_posix()
@@ -314,6 +336,54 @@ def copy_page(
         copying.copies_text(found), encoding="utf-8"
     )
     return copied
+
+
+def _build_aside(
+    thing: Path, top: Path, pairs: list[tuple[Path, Path]]
+) -> None:
+    """Copy an object into a scratch directory beside its place, check
+    that it is the same template, and move it in (`T.d~8` #D18).
+
+    Arguments:
+    * `thing` (`Path`): The object, in `SHIPPED_SHOP`.
+    * `top` (`Path`): Its copy's directory, not there yet.
+    * `pairs` (`list[tuple[Path, Path]]`): Its files and their places
+      (`copy_files()`).
+
+    Raises:
+    * `ValueError`: If the copy is not the same template, or a
+      `.toml` of it does not read; nothing is left behind.
+    * `OSError`: If it can not be written.
+    """
+    top.parent.mkdir(parents=True, exist_ok=True)
+    aside: Path = Path(
+        tempfile.mkdtemp(prefix=f".{top.name}.", dir=top.parent)
+    )
+    try:
+        # The files, then an empty `instances/` for its tools.
+        source: Path
+        target: Path
+        for source, target in pairs:
+            staged: Path = aside / target.relative_to(top)
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.write_bytes(source.read_bytes())
+        if (thing / INSTANCES).is_dir():
+            (aside / INSTANCES).mkdir()
+
+        # Right, or not at all: every `.toml` reads, the same template.
+        toml: Path
+        for toml in aside.glob("*.toml"):
+            tomllib.loads(toml.read_text(encoding="utf-8"))
+        # Moved in under its name (one rename), then compared there,
+        # where its files are named after it.
+        aside.rename(top)
+        if copying.template_hash(top) != copying.template_hash(thing):
+            raise ValueError(f"the copy of {thing.name} is not the same")
+    except (ValueError, tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        for leftover in (top, aside):
+            if leftover.exists():
+                shutil.rmtree(leftover)
+        raise ValueError(f"not copied: {error}") from error
 
 
 def kind_page(path: Path, shop: Path) -> Path:
