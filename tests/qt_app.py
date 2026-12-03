@@ -12,7 +12,7 @@ from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
-from scraftcam import books
+from scraftcam import books, doc_pages, notes
 from scraftcam.gui import app, prompt, window
 from scraftcam.hmi import machine_panel
 from scraftcam.hmi.hmi_machine import HMIMachine
@@ -37,12 +37,16 @@ def process_events() -> None:
 # Function `close_every_window()`:
 def close_every_window() -> None:
     """Close and delete every window a test made, so that none keeps
-    its timers and listeners running into later tests."""
+    its timers and listeners running into later tests; the GUI's
+    module-wide choices (notes, the library's pages) go back to none
+    (`T.d~8` #S1, #S8)."""
     for top in QApplication.topLevelWidgets():
         if isinstance(top, window.Window):
             top.close()
             top.deleteLater()
     process_events()
+    notes.use_notes(None)
+    doc_pages.use_library(doc_pages.SHIPPED_SHOP)
 
 
 # Function `shop_alone()`:

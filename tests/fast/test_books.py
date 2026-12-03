@@ -55,6 +55,21 @@ class BooksTest(unittest.TestCase):
             [child.title for child in found[0].children], ["One A"]
         )
 
+    def test_prefix_chapter(self) -> None:
+        """mdBook's prefix chapter, a link alone on its line before the
+        list, is the first chapter (`T.d~8` #S7)."""
+        text: str = self.contents.read_text(encoding="utf-8")
+        self.contents.write_text(
+            text.replace(
+                "* [One](one.md)", "[One](one.md)\n\n* [Two](one_a.md)"
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [chapter.title for chapter in books.chapters(self.contents)],
+            ["One", "Two", "Inner"],
+        )
+
     def test_place(self) -> None:
         """Prev, Next and Up in reading order; an inner book's page
         belongs to the inner book; a page in no book has none."""

@@ -2,6 +2,8 @@
 
 import contextlib
 import io
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -17,7 +19,8 @@ class GenerateTest(ScratchDirTest):
     """A scratch tree of pages, generated."""
 
     def test_summary(self) -> None:
-        """Pages in order, a directory's pages under its README."""
+        """Pages in order, a directory's pages under its README; by
+        mdBook's rules, the top page a prefix chapter (`T.d~8` #S7)."""
         self.write("README.md", "# *Top*\n")
         self.write("b.md", "Text\n\n## B `Page`\n")
         self.write("a.md", "# A\n")
@@ -32,13 +35,63 @@ class GenerateTest(ScratchDirTest):
             text.splitlines()[0:1] + text.splitlines()[4:],
             [
                 "# Top",
-                "* [Top](README.md)",
+                "[Top](README.md)",
+                "",
                 "* [B Page](b.md)",
                 "* [Guide](guide/README.md)",
                 "  * [One](guide/one.md)",
                 "* [A](a.md)",
             ],
         )
+
+    def test_shop_summary(self) -> None:
+        """A shop with its own page gets its `SUMMARY.md`, a directory
+        without pages left out; one without a page gets none."""
+        self.write("README.md", "# My Shop\n")
+        self.write("shop.toml", 'name = "Mine"\n')
+        self.write("tools/README.md", "# Tools\n")
+        self.write("tools/drill/README.md", "# Drills\n")
+        self.write("stock/x.toml", "a = 1\n")
+        files: dict[Path, str] = docs_html.shop_html(self.top)
+        self.assertEqual(
+            files[self.top / "SUMMARY.md"].splitlines()[4:],
+            [
+                "[My Shop](README.md)",
+                "",
+                "* [Tools](tools/README.md)",
+                "  * [Drills](tools/drill/README.md)",
+            ],
+        )
+        self.assertIn(self.top / "SUMMARY.html", files)
+        (self.top / "README.md").unlink()
+        self.assertNotIn(
+            self.top / "SUMMARY.md", docs_html.shop_html(self.top)
+        )
+
+    def test_mdbook(self) -> None:
+        """`mdbook build` takes the package's `SUMMARY.md`, when
+        installed (`T.d~8` #S7)."""
+        mdbook: str | None = shutil.which("mdbook")
+        if mdbook is None:
+            self.skipTest("mdbook is not installed")
+        source: Path = Path(docs_html.DOCS)
+        book: Path = self.top / "book"
+        shutil.copytree(
+            source,
+            book / "src",
+            ignore=shutil.ignore_patterns("*.py", "__pycache__", "*.html"),
+        )
+        (book / "book.toml").write_text(
+            '[book]\ntitle = "scraftcam"\n', encoding="utf-8"
+        )
+        done: subprocess.CompletedProcess[str] = subprocess.run(
+            [mdbook, "build", str(book)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_navigation(self) -> None:
         """[Home] [Up] [Prev] [Next] and the path, top and bottom;

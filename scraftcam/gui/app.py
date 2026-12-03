@@ -896,7 +896,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         roots: PageRoots = self.page_roots()
         use_library(roots.library)
         use_notes(
-            None if self.settings is None else copies_home(self.settings)
+            None if self.settings is None else copies_home(self.settings),
+            self.history,
         )
         self.root = whole_tree(
             [

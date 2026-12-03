@@ -83,6 +83,74 @@ class NoteBarTest(ScratchDirTest):
         self.notes.edit_button.click()
         self.assertEqual(asked, [str(self.file)])
 
+    def press(self, button: str) -> None:
+        """Press [Undo] or [Redo] on the top line.
+
+        Arguments:
+        * `button` (`str`): "undo" or "redo".
+        """
+        line = self.top_window.undo_bar
+        (line.undo_button if button == "undo" else line.redo_button).click()
+        qt_app.process_events()
+
+    def texts(self) -> list[str]:
+        """Return the notes' texts in the file."""
+        return [note.text for note in notes.read_notes(self.file)]
+
+    def test_undo(self) -> None:
+        """[Undo] takes back typing (one step), then the note, each
+        time with the box and the words as they were; [Redo] puts
+        them back; the file stays private."""
+        words: str = self.notes.browser.toPlainText().split()[0]
+        window_exposed.page_select(words)
+        self.notes.note_button.click()
+        window_exposed.note_type("one")
+        window_exposed.note_type("one two")
+        self.assertEqual(self.texts(), ["one two"])
+
+        # The typing, as one step: the box shows the note as made.
+        self.press("undo")
+        self.assertEqual(self.texts(), [""])
+        self.assertFalse(self.notes.box.isHidden())
+        self.assertEqual(self.notes.box.toPlainText(), "")
+        self.assertEqual(self.notes.browser.textCursor().selectedText(), words)
+
+        # The note itself: its box closes, its words still selected.
+        self.press("undo")
+        self.assertEqual(self.texts(), [])
+        self.assertTrue(self.notes.box.isHidden())
+        self.assertEqual(self.notes.browser.textCursor().selectedText(), words)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+
+        # [Redo] twice: back as it was, its box open again.
+        self.press("redo")
+        self.assertFalse(self.notes.box.isHidden())
+        self.press("redo")
+        self.assertEqual(self.texts(), ["one two"])
+        self.assertEqual(self.notes.box.toPlainText(), "one two")
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+
+    def test_undo_steps(self) -> None:
+        """A second note is a step of its own, and so is typing in a
+        note opened again."""
+        words: list[str] = self.notes.browser.toPlainText().split()
+        window_exposed.page_select(words[0])
+        self.notes.note_button.click()
+        window_exposed.note_type("first")
+        window_exposed.page_select(words[1])
+        self.notes.note_button.click()
+        self.assertEqual(self.texts(), ["first", ""])
+        self.press("undo")
+        self.assertEqual(self.texts(), ["first"])
+
+        # The same note opened again: its new typing is a new step.
+        window_exposed.note_pick(0)
+        window_exposed.note_type("first, more")
+        window_exposed.note_pick(0)
+        window_exposed.note_type("first, more again")
+        self.press("undo")
+        self.assertEqual(self.texts(), ["first, more"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,6 +30,12 @@ ITEM: re.Pattern[str] = re.compile(
     r"^(\s*)[*+-]\s+\[([^\]]*)\]\(\s*<?([^)\s>]*)>?\s*\)"
 )
 
+# mdBook's prefix or suffix chapter: a link alone on its line, not in
+# the list (`T.d~8` #S7); its indent group is always empty.
+AFFIX: re.Pattern[str] = re.compile(
+    r"^()\[([^\]]*)\]\(\s*<?([^)\s>]*)>?\s*\)\s*$"
+)
+
 # An ATX heading's text.
 HEADING: re.Pattern[str] = re.compile(r"^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 
@@ -120,8 +126,9 @@ def chapters(contents: Path) -> list[Chapter]:
 
     Returns:
     * (`list[Chapter]`): the top chapters, each with the ones nested
-      under it; links to the web, to anchors alone, and to files
-      that do not exist are left out.
+      under it, mdBook's prefix and suffix chapters (links alone on
+      their lines) at the top too; links to the web, to anchors
+      alone, and to files that do not exist are left out.
     """
     # Each item goes under the nearest item before it that is less
     # indented.
@@ -134,7 +141,7 @@ def chapters(contents: Path) -> list[Chapter]:
     line: str
     language: str
     for _, line, language in prose_lines(text):
-        match: re.Match[str] | None = ITEM.match(line)
+        match: re.Match[str] | None = ITEM.match(line) or AFFIX.match(line)
         if language or not match:
             continue
         name: str = match[3].partition("#")[0]

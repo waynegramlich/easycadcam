@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .history import History
 from .page_search import Glob, shown_text
 
 # The notes file, in the directory of the user's copies.
@@ -57,18 +58,27 @@ is on; the text after it is yours to change. -->
 # none (headless runs, tests without a home).
 NOTES_HOME: list[Path] = []
 
+# The GUI's History, where notes' changes go (`use_notes()`, #S8).
+NOTES_HISTORY: list[History] = []
+
 
 # Function `use_notes()`:
-def use_notes(home: Path | None) -> None:
-    """Keep notes in a home's notes file, or none.
+def use_notes(home: Path | None, history: History | None = None) -> None:
+    """Keep notes in a home's notes file, or none, their changes in
+    the GUI's History (`T.d~8` #S8).
 
     Arguments:
     * `home` (`Path | None`): The user's copies' directory,
       `~/scraftcam`; `None` for no notes.
+    * `history` (`History | None`): Where notes' changes go, to be
+      undone; `None` for none.
     """
     NOTES_HOME.clear()
+    NOTES_HISTORY.clear()
     if home is not None:
         NOTES_HOME.append(home)
+    if history is not None:
+        NOTES_HISTORY.append(history)
 
 
 # Class `Note`:

@@ -8,7 +8,7 @@ from unittest import mock
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from scraftcam import books, doc_check
+from scraftcam import books, doc_check, notes
 from scraftcam.gui import doc_viewer, tree
 from tests import qt_app
 
@@ -69,7 +69,10 @@ class DocViewTest(unittest.TestCase):
     """A page, its anchors, drawings and history."""
 
     def setUp(self) -> None:
-        """Write two pages and two drawings in a scratch directory."""
+        """Write two pages and two drawings in a scratch directory; no
+        notes kept (an earlier test's App may have turned them on, and
+        their buttons widen the page's row, `T.d~8` #S6)."""
+        notes.use_notes(None)
         # pylint: disable-next=consider-using-with
         self.top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (self.top / "wide.svg").write_text(WIDE_SVG, encoding="utf-8")

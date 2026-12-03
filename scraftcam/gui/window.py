@@ -3505,6 +3505,23 @@ class Window(QWidget):
         )
 
     def show_undone(self, changed: list[Path], focus: Focus) -> None:
+        """Read the trees again after an undo or redo, put the tree's
+        focus back (`show_undone_tree()`), then the page's notes
+        (`T.d~8` #S8).
+
+        Arguments:
+        * `changed` (`list[Path]`): The files the undo or redo changed.
+        * `focus` (`Focus`): The focus to put back.
+        """
+        self.show_undone_tree(changed, focus)
+        panel: Panel
+        for panel in self.panels:
+            view: QWidget | None
+            for view in (panel.page_view, panel.summary):
+                if isinstance(view, DocView):
+                    view.notes.after_history()
+
+    def show_undone_tree(self, changed: list[Path], focus: Focus) -> None:
         """Read the trees again after an undo or redo, and put the
         tree's focus back as it was (#a59): its open branches, and its
         selected item or the nearest one above it still there; with no

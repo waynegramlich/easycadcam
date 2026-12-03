@@ -16,7 +16,8 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   `88b39a6` (every tool kind has an outline and a `.kind.toml`).
 * Next: this round's steps (below); #S1-#S3 built and committed
   2026-12-03 (`c9beb8c`); #S4-#S6 built and checkpointed
-  #S8 next (the user, before #S7).  Open questions: #e28-#e32.  The user writes
+  #S7 and #S8 built and
+  checkpointed; the #D18 rework next.  Open questions: #e28-#e32.  The user writes
   pages in Emacs meanwhile; Claude never regenerates pages while
   the user edits (the `pre-commit` hook does, #d78).
 * Set aside: the first #D18 build (file-text hash, `kind` kept),
@@ -71,11 +72,15 @@ checkpointed work.
   row): notes in the GUI (#e11.1): [Note] in the page's
   row for selected words, a text box under the page, a yellow
   underline, a [Notes] list; [Edit] opens the notes file.
-* #S7 (~20 min): `SUMMARY.md` by mdBook's rules (#e03.1), generated
+* #S7 (~20 min; built in ~3: the top page a prefix chapter,
+  `books.AFFIX`; each user shop's `SUMMARY.md` from `shop_html()`;
+  `test_mdbook` skips, mdbook not installed): `SUMMARY.md` by mdBook's rules (#e03.1), generated
   for the package and each shop; `mdbook build` tested when
   installed.  The user reads
   https://rust-lang.github.io/mdBook/format/summary.html.
-* #S8 (~20 min; #e35, the user 2026-12-03): full [Undo]/[Redo] for
+* #S8 (~20 min; built in ~6: `NoteBar.save()` in the History,
+  typing one step until the box closes, `after_history()` puts the
+  box, its text and the words back; #e35, the user 2026-12-03): full [Undo]/[Redo] for
   notes: [Undo] gets the user back to where they were (all but
   window placement, which Wayland does not allow): a note made,
   its text changed, the box and selection as they were.

@@ -13,6 +13,7 @@ notes file in the user's editor.  The notes are `notes.py`'s, in
 from pathlib import Path
 
 from ..notes import (
+    NOTES_HISTORY,
     NOTES_HOME,
     Note,
     find_note,
@@ -109,6 +110,9 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
       The pause after typing.
     * `editing` (`Note | None`):
       The note in the box, as last written.
+    * `undone` (`Note | None`):
+      The note whose box [Undo] closed, reopened when [Redo] brings
+      it back (`T.d~8` #S8).
     * `hits` (`list[QTextEdit.ExtraSelection]`):
       The search's marks, kept with the underlines.
     * `shown` (`list[Note]`):
@@ -138,6 +142,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.listing: QListWidget = QListWidget()
         self.timer: QTimer = QTimer(self)
         self.editing: Note | None = None
+        self.undone: Note | None = None
         self.hits: list[QTextEdit.ExtraSelection] = []
         self.shown: list[Note] = []
         self.timer.setSingleShot(True)
@@ -215,10 +220,85 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             else "Select the words to note first"
         )
 
+    def save(self, kept: list[Note], label: str, key: str) -> bool:
+        """Write the notes as one action in the GUI's History, which
+        [Undo] takes back (`T.d~8` #S8); a problem is said.
+
+        Arguments:
+        * `kept` (`list[Note]`): Every note.
+        * `label` (`str`): What was done, for [Undo]'s line.
+        * `key` (`str`): Actions with the same key merge (typing).
+
+        Returns:
+        * (`bool`): Whether they were written.
+        """
+        path: Path | None = self.notes_path()
+        if path is None:
+            return False
+        try:
+            # Made empty first, private, so that [Undo] empties it
+            # rather than removing it (a file made again by [Redo]
+            # would lose its mode 600).
+            if not path.exists():
+                write_notes(path, [])
+            if not NOTES_HISTORY:
+                write_notes(path, kept)
+                return True
+            with NOTES_HISTORY[0].action(label, key=key) as action:
+                action.touch(path)
+                write_notes(path, kept)
+        except OSError as error:
+            self.problem.emit(f"Notes not written: {error}")
+            return False
+        return True
+
+    def seal(self) -> None:
+        """End the merging of typing into one [Undo]."""
+        if NOTES_HISTORY:
+            NOTES_HISTORY[0].seal()
+
+    def after_history(self) -> None:
+        """Put the page's notes back as the file now has them, after
+        [Undo] or [Redo] (`T.d~8` #S8): the note being written shows
+        its text then, its words selected; a note no longer there
+        closes its box, its words still selected."""
+        self.timer.stop()
+        editing: Note | None = self.editing or self.undone
+        if editing is None:
+            self.show_notes()
+            return
+        found: Note | None = next(
+            (note for note in self.read() if same_place(note, editing)),
+            None,
+        )
+        span: tuple[int, int] | None = find_note(
+            editing, self.browser.toPlainText()
+        )
+        if span is not None:
+            cursor: QTextCursor = QTextCursor(self.browser.document())
+            cursor.setPosition(span[0])
+            cursor.setPosition(span[1], QTextCursor.MoveMode.KeepAnchor)
+            self.browser.setTextCursor(cursor)
+        if found is None:
+            self.editing = None
+            self.undone = editing  # [Redo] may bring it back.
+            self.box.hide()
+        else:
+            self.editing = found
+            self.undone = None
+            self.box.show()
+            self.box.blockSignals(True)
+            self.box.setPlainText(found.text)
+            self.box.blockSignals(False)
+        self.show_notes()
+        self.setVisible(self.box.isVisible() or self.listing.isVisible())
+
     def page_changed(self) -> None:
         """Show the new page's notes: underlines and list; the box
         closes."""
+        self.seal()
         self.editing = None
+        self.undone = None
         self.box.hide()
         self.hits = []
         self.show_notes()
@@ -306,10 +386,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             " ".join(after.split()[:4]),
             "",
         )
-        try:
-            write_notes(path, [*self.read(), note])
-        except OSError as error:
-            self.problem.emit(f"Note not made: {error}")
+        self.seal()
+        if not self.save([*self.read(), note], f'noted "{note.words}"', ""):
             return
         self.open_box(note)
 
@@ -319,6 +397,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `note` (`Note`): The note.
         """
+        self.seal()
         self.editing = note
         self.box.blockSignals(True)
         self.box.setPlainText(note.text)
@@ -357,10 +436,13 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             kept.append(changed)
         else:
             kept[index] = changed
-        try:
-            write_notes(path, kept)
-        except OSError as error:
-            self.problem.emit(f"Note not written: {error}")
+
+        # Typing in one note is one [Undo] until its box closes.
+        if not self.save(
+            kept,
+            f'note on "{changed.words}"',
+            f"note {changed.page} {changed.before} {changed.words}",
+        ):
             return
         self.editing = changed
         self.show_notes()
