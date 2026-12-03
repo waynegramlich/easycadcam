@@ -36,6 +36,7 @@ from ..doc_pages import (
 )
 from ..history import History
 from ..item_dirs import item_place, template_of
+from ..names import problem as name_rule
 from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
@@ -208,6 +209,10 @@ EDIT: str = "Edit TOML File"
 
 # [Copy to my shop]'s label, on a page we ship (`T.d~8` #c89a).
 COPY_PAGE: str = "Copy to my shop"
+
+# How long a copy is shown in the tree, and its highlight (#D15).
+REVEAL_MS: int = 5000
+REVEAL_COLOR: str = "#fff176"
 
 # A catalog's button, beside [Edit TOML File] (`T.c~6.3` #68).
 OPEN_PAGES: str = "Open Pages"
@@ -524,6 +529,31 @@ def no_new_problem(_path: Path) -> str:
 # Function `no_new_tool()`:
 def no_new_tool(_path: Path) -> None:
     """Do nothing: a panel's `new_tool` until the window's."""
+
+
+# Function `no_copy_name()`:
+def no_copy_name(_page: Path, _node: Path | None) -> str:
+    """Offer no name: a panel's `page_copy_offer` until the window's.
+
+    Returns:
+    * (`str`): "".
+    """
+    return ""
+
+
+# Function `no_page_copy_problem()`:
+def no_page_copy_problem(_page: Path, _name: str) -> str:
+    """Refuse: a panel's `page_copy_problem` until the window's.
+
+    Returns:
+    * (`str`): Why.
+    """
+    return "Not ready."
+
+
+# Function `no_page_copy()`:
+def no_page_copy(_page: Path, _name: str) -> None:
+    """Do nothing: a panel's `copy_page` until the window's."""
 
 
 # Function `no_name_problem()`:
@@ -867,10 +897,18 @@ class Panel(QFrame):
       a shop (set by the window).
     * `page_copy_button` (`QPushButton`): [Copy to my shop], on a
       page we ship, greyed with why (`T.d~8` #c89a).
-    * `page_copy_problem` (`Callable[[Path], str]`): Why a page may
-      not be copied, "" when it may (set by the window).
-    * `copy_page` (`Callable[[Path], None]`): What [Copy to my shop]
-      calls (set by the window).
+    * `page_copy_name` (`QLineEdit`): The copy's name, beside [Copy to
+      my shop] when the page's object is copied whole; red when the
+      name is bad or taken (`T.d~8` #D16).
+    * `page_copy_for` (`str`): The page the name was offered for.
+    * `page_copy_offer` (`Callable[[Path, Path | None], str]`): The
+      name offered for a page's copy, shown for a node, "" for a page
+      copied alone (set by the window).
+    * `page_copy_problem` (`Callable[[Path, str], str]`): Why a page
+      may not be copied under a name, "" when it may (set by the
+      window).
+    * `copy_page` (`Callable[[Path, str], None]`): What [Copy to my
+      shop] calls, with the name (set by the window).
     * `edit_page` (`Callable[[Path], None]`): What a page's [Edit]
       calls: the window's editing, in the editor chosen (`T.d~8`
       #L7).
@@ -1016,8 +1054,11 @@ class Panel(QFrame):
             no_targets
         )
         self.copy_to: Callable[[Path, Path], None] = no_copy
-        self.page_copy_problem: Callable[[Path], str] = no_new_problem
-        self.copy_page: Callable[[Path], None] = no_update
+        self.page_copy_offer: Callable[[Path, Path | None], str] = no_copy_name
+        self.page_copy_problem: Callable[[Path, str], str] = (
+            no_page_copy_problem
+        )
+        self.copy_page: Callable[[Path, str], None] = no_page_copy
         self.play_tutorial: Callable[[Path], None] = no_update
         self.edit_page: Callable[[Path], None] = no_update
         self.guide: QLabel = guide_label()
@@ -1071,6 +1112,8 @@ class Panel(QFrame):
         self.copy_button: QPushButton = QPushButton("Copy to ▸")
         self.copy_menu: QMenu = QMenu(self.copy_button)
         self.page_copy_button: QPushButton = QPushButton(COPY_PAGE)
+        self.page_copy_name: QLineEdit = QLineEdit()
+        self.page_copy_for: str = ""
         self.edit_row: QWidget = self._make_edit_row()
         layout.addWidget(self.edit_row)
         self.origin_line: QLabel = QLabel()
@@ -1351,6 +1394,9 @@ class Panel(QFrame):
         self.page_copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.page_copy_button.clicked.connect(self._press_copy_page)
         self.page_copy_button.hide()
+        self.page_copy_name.setPlaceholderText("name")
+        self.page_copy_name.textChanged.connect(self._copy_name_edited)
+        self.page_copy_name.hide()
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
         line.addWidget(self.remove_button)
@@ -1359,6 +1405,7 @@ class Panel(QFrame):
         for button in self.shop_buttons.values():
             line.addWidget(button)
         line.addWidget(self.copy_button)
+        line.addWidget(self.page_copy_name)
         line.addWidget(self.page_copy_button)
         line.addStretch(1)
         row.hide()
@@ -1676,20 +1723,60 @@ class Panel(QFrame):
         )
         self.page_copy_button.setVisible(shipped)
         if page is None or not shipped:
+            self.page_copy_name.hide()
             return
-        problem: str = self.page_copy_problem(page)
+
+        # The name, offered afresh for each page (#D16).
+        node: Path | None = None if self.node is None else self.node.path
+        if self.page_copy_for != str(page):
+            self.page_copy_for = str(page)
+            offer: str = self.page_copy_offer(page, node)
+            self.page_copy_name.setText(offer)
+            self.page_copy_name.setVisible(bool(offer))
+        whole: bool = not self.page_copy_name.isHidden()
+        name: str = self.page_copy_name.text() if whole else ""
+
+        # Greyed with why; the name red when it is the trouble.
+        problem: str = (
+            name_rule(name)
+            if whole and not name
+            else self.page_copy_problem(page, name)
+        )
         self.page_copy_button.setEnabled(not problem)
         self.page_copy_button.setToolTip(
             problem
-            or "Copy this page into your shop, to change it as you like"
+            or (
+                "Copy this, with everything under it, into your shop"
+                if whole
+                else "Copy this page into your shop, to change it as you like"
+            )
         )
+        bad: bool = whole and bool(problem) and "name" in problem.casefold()
+        self.page_copy_name.setStyleSheet(
+            f"color: {colors().problem}" if bad else ""
+        )
+        self.page_copy_name.setToolTip(problem if bad else "The copy's name")
+
+    def _copy_name_edited(self, _text: str) -> None:
+        """Check the copy's name as it is typed (#D16).
+
+        Arguments:
+        * `_text` (`str`): The name (the field holds it).
+        """
+        self.show_page_copy_button()
 
     def _press_copy_page(self) -> None:
         """Copy the page shown into the user's shop ([Copy to my
         shop])."""
         page: Path | None = self.shown_page()
         if page is not None:
-            self.copy_page(page)
+            name: str = (
+                ""
+                if self.page_copy_name.isHidden()
+                else self.page_copy_name.text()
+            )
+            self.copy_page(page, name)
+            self.page_copy_for = ""
             self.show_page_copy_button()
 
     def _play(self, page: str) -> None:
@@ -2972,6 +3059,103 @@ def no_doc(_path: Path, _state: PageState) -> None:
 
 
 # Class `TreeView`:
+# Class `Reveals`:
+class Reveals:
+    """Shows where a copy landed in a tree: the way to it opened, it
+    scrolled to and highlighted; after `REVEAL_MS` the tree is put
+    back, unless it was pressed meanwhile (`T.d~8` #D15).
+
+    Attributes:
+    * `tree` (`TreeView`): The tree.
+    * `version` (`int`): The model's `reveal_version` last shown.
+    * `opened` (`list[str]`): The paths of the items opened to show
+      the copy, innermost first.
+    * `scroll` (`int`): Where the tree was scrolled before.
+    * `pressed` (`bool`): True when the tree was pressed while the
+      copy was shown: it is then left as it is.
+    * `path` (`str`): The highlighted item's path ("" for none).
+    """
+
+    def __init__(self, tree: "TreeView") -> None:
+        """Nothing shown yet.
+
+        Arguments:
+        * `tree` (`TreeView`): The tree.
+        """
+        self.tree: TreeView = tree
+        self.version: int = 0
+        self.opened: list[str] = []
+        self.scroll: int = 0
+        self.pressed: bool = False
+        self.path: str = ""
+
+    def show(self, path: str) -> QTreeWidgetItem | None:
+        """Show where a copy landed: open the way to it, scroll to it
+        and highlight it; after `REVEAL_MS`, close what was opened and
+        scroll back, unless the tree was pressed meanwhile (`T.d~8`
+        #D15).
+
+        Arguments:
+        * `path` (`str`): The copy's file or directory.
+
+        Returns:
+        * (`QTreeWidgetItem | None`): Its item; `None` when the tree
+          does not show it.
+        """
+        # Its item: the path's own, else the first item in it.
+        item: QTreeWidgetItem | None = self.tree.item_at_path(Path(path))
+        if item is None:
+            items: QTreeWidgetItemIterator = QTreeWidgetItemIterator(self.tree)
+            while items.value() is not None:
+                if Path(str(items.value().data(0, PATH_ROLE))).parent == Path(
+                    path
+                ):
+                    item = items.value()
+                    break
+                items += 1
+        if item is None:
+            return None
+
+        # Open the way, remembering what was shut, then scroll to it.
+        self.scroll = self.tree.verticalScrollBar().value()
+        self.opened = []
+        parent: QTreeWidgetItem | None = item.parent()
+        while parent is not None:
+            if not parent.isExpanded():
+                parent.setExpanded(True)
+                self.opened.append(str(parent.data(0, PATH_ROLE)))
+            parent = parent.parent()
+        self.tree.scrollToItem(item)
+        self.pressed = False
+        self.path = str(item.data(0, PATH_ROLE))
+        item.setBackground(0, QBrush(QColor(REVEAL_COLOR)))
+        item.setForeground(0, QBrush(QColor("black")))
+        QTimer.singleShot(REVEAL_MS, self.tree, self.done)
+        return item
+
+    def done(self) -> None:
+        """Take the highlight away and, unless the tree was pressed,
+        close what `show()` opened and scroll back (#D15)."""
+        # The highlight, found again (the tree may have been refilled).
+        item: QTreeWidgetItem | None = self.tree.item_at_path(Path(self.path))
+        if item is not None:
+            item.setBackground(0, QBrush())
+            item.setForeground(0, QBrush())
+        self.path = ""
+        if self.pressed:
+            self.opened = []
+            return
+
+        # Close what was opened, innermost first, and scroll back.
+        path: str
+        for path in self.opened:
+            opened: QTreeWidgetItem | None = self.tree.item_at_path(Path(path))
+            if opened is not None:
+                opened.setExpanded(False)
+        self.opened = []
+        self.tree.verticalScrollBar().setValue(self.scroll)
+
+
 # Its state plus the window's hooks for drops (#G3, #a45).
 class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
     """The one tree: the shop's and the design's files.
@@ -2996,6 +3180,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
     * `open_doc` (`Callable[[Path, PageState], None]`): Opens a row's
       page (its node's path and page state),
       its document icon pressed (set by the window, `T.d~8` #c61).
+    * `reveals` (`Reveals`): Shows where a copy landed (#D15).
     """
 
     def __init__(self) -> None:
@@ -3017,6 +3202,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.drop_checked: dict[tuple[tuple[Path, ...], Path], str] = {}
         self.drop_data: QMimeData | None = None
         self.open_doc: Callable[[Path, PageState], None] = no_doc
+        self.reveals: Reveals = Reveals(self)
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -3034,6 +3220,9 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `event` (`QMouseEvent`): The press.
         """
+        # A press keeps the tree as it is now (#D15).
+        self.reveals.pressed = True
+
         # The icon of the row under the pointer.
         point: QPoint = event.position().toPoint()
         index: QModelIndex = self.indexAt(point)

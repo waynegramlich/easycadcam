@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
+from PySide6.QtCore import Qt
+
 from scraftcam import copying
-from scraftcam.doc_pages import SHIPPED, SHIPPED_SHOP, node_page
+from scraftcam.doc_pages import SHIPPED_SHOP, node_page
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
 from scraftcam.gui.views import COPY_PAGE, Panel
@@ -60,7 +62,7 @@ class PageCopyTest(unittest.TestCase):
             [
                 {
                     "path": "tools/drill/README.md",
-                    "from_shop": SHIPPED,
+                    "from_shop": "Home shop",
                     "from_place": str(SHIPPED_SHOP.resolve()),
                     "from_path": "tools/drill/README.md",
                     "sha256": copying.digest(self.page),
@@ -112,6 +114,91 @@ class PageCopyTest(unittest.TestCase):
             },
             cast(list[object], window_exposed.panel_state()["buttons"]),
         )
+
+
+class WholeCopyTest(unittest.TestCase):
+    """The Home shop's vise copied whole into the garage, under a name
+    checked as typed, then shown in the tree (`T.d~8` #D15-#D17)."""
+
+    def setUp(self) -> None:
+        """The garage shop in a window, the Home shop's vise shown."""
+        self.place: Path
+        self.top: window.Window
+        self.place, self.top = qt_app.garage_window(self)
+        self.vise: Path = SHIPPED_SHOP / "tooling" / "vise"
+        window_exposed.select(str(self.vise))
+        window_exposed.panel_tab("Page")
+
+    def name_state(self) -> dict[str, object]:
+        """Return how the copy's name stands."""
+        state: object = window_exposed.panel_state()["copy_name"]
+        self.assertIsInstance(state, dict)
+        return cast(dict[str, object], state)
+
+    def test_name_checked_as_typed(self) -> None:
+        """A bad name is red and greys the button, saying why."""
+        self.assertEqual(self.name_state()["text"], "vise")
+        self.assertFalse(self.name_state()["red"])
+        said: str = window_exposed.panel_copy_name("_vise")
+        self.assertIn("greyed: A name may not start or end", said)
+        self.assertTrue(self.name_state()["red"])
+        self.assertIn("start or end", str(self.name_state()["tooltip"]))
+        window_exposed.panel_copy_name("")
+        self.assertTrue(self.name_state()["red"])
+        window_exposed.panel_copy_name("Garage_Vise")
+        self.assertFalse(self.name_state()["red"])
+
+    def test_copy_shown_and_put_back(self) -> None:
+        """Copied whole, renamed; the tree opens to it, highlighted,
+        and is put back; [Undo] takes every file away."""
+        window_exposed.panel_copy_name("Garage_Vise")
+        tree = self.top.tree
+        scroll: int = tree.verticalScrollBar().value()
+        said: str = window_exposed.panel_button(COPY_PAGE)
+        self.assertIn("Copied to tooling/Garage_Vise", said)
+        top: Path = self.place / "tooling" / "Garage_Vise"
+        self.assertTrue((top / "Garage_Vise.assembly.toml").is_file())
+
+        # Shown: highlighted, the way to it open.
+        self.assertTrue(tree.reveals.path)
+        item = tree.item_at_path(Path(tree.reveals.path))
+        self.assertIsNotNone(item)
+        assert item is not None
+        self.assertNotEqual(item.background(0).style(), Qt.BrushStyle.NoBrush)
+        self.assertTrue(tree.reveals.opened)
+        opened: list[str] = list(tree.reveals.opened)
+
+        # Put back: no highlight, opened ones shut, scroll as before.
+        tree.reveals.done()
+        self.assertEqual(item.background(0).style(), Qt.BrushStyle.NoBrush)
+        for path in opened:
+            shut = tree.item_at_path(Path(path))
+            assert shut is not None
+            self.assertFalse(shut.isExpanded())
+        self.assertEqual(tree.verticalScrollBar().value(), scroll)
+
+        # Taken now: the name offered again is red.
+        window_exposed.select(str(self.vise))
+        window_exposed.panel_copy_name("garage_vise")
+        self.assertTrue(self.name_state()["red"])
+
+        # [Undo] takes the whole copy away.
+        window_exposed.history_button("Undo")
+        self.assertFalse((top / "Garage_Vise.assembly.toml").exists())
+
+    def test_pressed_tree_kept(self) -> None:
+        """A press in the tree while shown leaves it open."""
+        window_exposed.panel_copy_name("Garage_Vise")
+        window_exposed.panel_button(COPY_PAGE)
+        tree = self.top.tree
+        opened: list[str] = list(tree.reveals.opened)
+        self.assertTrue(opened)
+        tree.reveals.pressed = True
+        tree.reveals.done()
+        for path in opened:
+            kept = tree.item_at_path(Path(path))
+            assert kept is not None
+            self.assertTrue(kept.isExpanded())
 
 
 if __name__ == "__main__":

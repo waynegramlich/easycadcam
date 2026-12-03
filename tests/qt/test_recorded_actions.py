@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from scraftcam.doc_editor import BUILT_IN
+from scraftcam.doc_pages import SHIPPED_SHOP
 from scraftcam.exposed import exposed
 from scraftcam.gui import (
     gui_recorder,
@@ -22,9 +23,11 @@ from tests import qt_app
 require("PySide6")
 
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, Qt  # noqa: E402
+from PySide6.QtGui import QFocusEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
     QDialog,
     QFormLayout,
     QLineEdit,
@@ -149,6 +152,46 @@ class RecordedActionsTest(unittest.TestCase):
         self.assertEqual(
             exposed.call("shop_layout", {"shop": str(self.place)}),
             ["machines/old.toml"],
+        )
+
+
+class CopyNameRecordedTest(unittest.TestCase):
+    """The garage shop beside the Home shop, whose vise is copied."""
+
+    def setUp(self) -> None:
+        """The garage in a window."""
+        self.place: Path
+        self.top: window.Window
+        self.place, self.top = qt_app.garage_window(self)
+        self.addCleanup(gui_recorder.end)
+
+    def panel(self) -> Panel:
+        """Return the window's current panel."""
+        return self.top.panels[self.top.current]
+
+    def test_copy_name_recorded(self) -> None:
+        """The name typed beside [Copy to my shop] is recorded as
+        `panel_copy_name` when the field is left (`T.d~8` #D16)."""
+        path: Path = gui_recorder.begin(
+            "",
+            window.problems_now,
+            shop=None,
+            directory=self.place,
+        )
+        recorded_actions.watch(window.WINDOWS)
+        vise: Path = SHIPPED_SHOP / "tooling" / "vise"
+        exposed.call("select", {"path": str(vise)})
+        exposed.call("panel_tab", {"label": "Page"})
+        field: QLineEdit = self.panel().page_copy_name
+        self.assertTrue(field.isVisibleTo(self.panel()))
+        field.setText("Garage_Vise")
+        QApplication.sendEvent(field, QFocusEvent(QEvent.Type.FocusOut))
+        gui_recorder.end()
+        recorded: list[dict[str, object]] = gui_recorder.steps(path)
+        self.assertEqual(recorded[-1]["call"], "panel_copy_name")
+        self.assertEqual(
+            recorded[-1]["arguments"],
+            {"name": "Garage_Vise", "window_number": 0},
         )
 
 

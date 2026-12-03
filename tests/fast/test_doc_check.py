@@ -126,13 +126,16 @@ class TestCheck(ScratchDirTest):
         )
 
     def test_names(self) -> None:
-        """Capitals, `-` and case-only twins are refused (#a73)."""
+        """Capitals, `-` and case-only twins are refused (#a73); a
+        directory may have capitals, as a user names one (#D16)."""
         self.write("README.md", "# Top\n")
         self.write("SUMMARY.md", "* [Top](README.md)\n")
         self.write("good_name.md", "# Good\n")
         self.write("Bad.md", "# Bad\n")
         self.write("bad-name.md", "# Bad\n")
         self.write("Sub/page.md", "# Page\n")
+        self.write("Bad-Dir/page.md", "# Page\n")
+        self.write("_Under/page.md", "# Page\n")
         self.write("other/inner/Old_Page.md", "# Old\n")
         self.write("good.svg", "<svg/>\n")
         self.write(".#good_name.md", "lock\n")
@@ -143,8 +146,9 @@ class TestCheck(ScratchDirTest):
         self.assertEqual(
             problems,
             [
+                "Bad-Dir: not lower case with `_` (#a73)",
                 "Bad.md: not lower case with `_` (#a73)",
-                "Sub: not lower case with `_` (#a73)",
+                "_Under: not lower case with `_` (#a73)",
                 "bad-name.md: not lower case with `_` (#a73)",
                 "other/inner/Old_Page.md: not lower case with `_` (#a73)",
             ],

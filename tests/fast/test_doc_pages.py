@@ -1,5 +1,6 @@
 """Tests for `scraftcam.doc_pages`: each node's page (#c48, #c49)."""
 
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -143,6 +144,76 @@ class ItemPageTest(ScratchDirTest):
         self.assertEqual(page.read_text(encoding="utf-8"), "# Mine\n")
         self.assertIn(
             "| `holder` | r8, er32 |", doc_pages.item_page_text(item)
+        )
+
+
+class ObjectCopyTest(ScratchDirTest):
+    """[Copy to my shop] copies a page's object whole (`T.d~8` #D17)."""
+
+    def test_object_or_page(self) -> None:
+        """A template's page has an object; a place's and the shop's
+        do not."""
+        shipped: Path = doc_pages.SHIPPED_SHOP
+        vise: Path = shipped / "tooling" / "vise" / "README.md"
+        self.assertEqual(doc_pages.object_of(vise), vise.parent)
+        self.assertIsNone(doc_pages.object_of(shipped / "tools" / "README.md"))
+        self.assertIsNone(doc_pages.object_of(shipped / "README.md"))
+
+    def test_copy_whole_renamed(self) -> None:
+        """Every file comes, those named after it renamed, each
+        recorded as from the Home shop; the next is offered `_2`."""
+        shop: Path = self.top
+        self.write("shop.toml", 'name = "Mine"\n')
+        page: Path = doc_pages.SHIPPED_SHOP / "tooling" / "vise" / "README.md"
+        self.assertEqual(doc_pages.copy_name(page, shop), "vise")
+        copy: Path = doc_pages.copy_page(page, shop, name="My_Vise")
+        top: Path = shop / "tooling" / "My_Vise"
+        self.assertEqual(copy, top / "README.md")
+        self.assertTrue((top / "My_Vise.assembly.toml").is_file())
+        self.assertTrue((top / "vise_jaw.outline.toml").is_file())
+        self.assertFalse((top / "vise.assembly.toml").exists())
+        record: dict[str, object] = tomllib.loads(
+            (shop / "_copies.toml").read_text()
+        )
+        copies: list[dict[str, str]] = record["copies"]  # type: ignore[assignment]
+        by_path: dict[str, dict[str, str]] = {c["path"]: c for c in copies}
+        moved: dict[str, str] = by_path[
+            "tooling/My_Vise/My_Vise.assembly.toml"
+        ]
+        self.assertEqual(moved["from_shop"], "Home shop")
+        self.assertEqual(moved["from_path"], "tooling/vise/vise.assembly.toml")
+
+        # Taken, case ignored; the next offered; a bad name refused.
+        self.assertIn("taken", doc_pages.copy_problem(page, shop, "my_vise"))
+        self.assertEqual(doc_pages.copy_name(page, shop), "vise")
+        doc_pages.copy_page(page, shop, name="vise")
+        self.assertEqual(doc_pages.copy_name(page, shop), "vise_2")
+        self.assertIn("start or end", doc_pages.copy_problem(page, shop, "_v"))
+
+    def test_kind_kept_its_name(self) -> None:
+        """A kind's template is copied only under its own name, until
+        its tools are renamed with it (#d73)."""
+        shop: Path = self.top
+        self.write("shop.toml", 'name = "Mine"\n')
+        page: Path = doc_pages.SHIPPED_SHOP / "tools" / "drill" / "README.md"
+        self.assertIn(
+            "only under its own name", doc_pages.copy_problem(page, shop, "d2")
+        )
+        self.assertIn(
+            "only under its own name",
+            doc_pages.copy_problem(page, shop, "Drill"),
+        )
+        self.assertEqual(doc_pages.copy_problem(page, shop, "drill"), "")
+
+    def test_page_alone(self) -> None:
+        """With no name, the page alone is copied, as before."""
+        shop: Path = self.top
+        self.write("shop.toml", 'name = "Mine"\n')
+        page: Path = doc_pages.SHIPPED_SHOP / "tooling" / "vise" / "README.md"
+        copy: Path = doc_pages.copy_page(page, shop)
+        self.assertEqual(copy, shop / "tooling" / "vise" / "README.md")
+        self.assertEqual(
+            sorted(path.name for path in copy.parent.iterdir()), ["README.md"]
         )
 
 

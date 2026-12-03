@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import copying, doc_pages, sources
+from .. import names as dir_names
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
@@ -73,9 +74,6 @@ from .tree import (
 READ_ONLY: str = (
     "the example shop is read only: [Copy Shop] makes one of your own"
 )
-
-# A copied shop's name, which is its directory's too (#710).
-COPY_NAME: re.Pattern[str] = re.compile(r"[A-Za-z0-9_.-]+")
 
 # What the top line shows for a shop or a design that is missing.
 NONE_NAME: str = "(none)"
@@ -346,18 +344,21 @@ def copy_problem(directory: str, name: str) -> str:
     Returns:
     * (`str`): The problem, or "" when there is none.
     """
-    # The name: one directory's name; then a directory.
-    if not name.strip():
-        return "the copy needs a name"
-    if not COPY_NAME.fullmatch(name) or not directory.strip():
-        return (
-            "the copy needs a directory"
-            if COPY_NAME.fullmatch(name)
-            else "a name of letters, digits, `_`, `-` and `.`"
-        )
-
-    # The place: empty or not there, and under something makeable.
+    # The name, as every name a user gives, unlike any other there
+    # but in case, as on Windows (`T.d~8` #D16, #d71); a directory.
     target: Path = Path(directory).expanduser() / name
+    taken: list[str] = (
+        dir_names.taken_in(target.parent)
+        if directory.strip() and not target.exists()
+        else []
+    )
+    bad: str = dir_names.problem(name, taken)
+    if bad:
+        return bad
+    if not directory.strip():
+        return "the copy needs a directory"
+
+    # The place: empty or not there, under something makeable.
     if target.is_file():
         return f"{target} is a file"
     if target.is_dir() and any(target.iterdir()):
@@ -609,6 +610,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
       so windows rebuild their trees only when it changes.
+    * `revealed` (`str`): The path last copied in, for the windows'
+      trees to show (`T.d~8` #D15).
+    * `reveal_version` (`int`): Counts the reveals, so each is shown
+      once.
     * `tabs` (`Tabs`): Every window's tabs, kept to the rules of
       `scraftcam.tabs` (`T.g~6` #G11).
     * `closed_tabs` (`dict[str, Closed]`): The tabs closed because
@@ -651,6 +656,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     fetch_at_start: bool = field(init=False, default=False)
     shop_root: Node | None = field(init=False, default=None)
     tree_version: int = field(init=False, default=0)
+    revealed: str = field(init=False, default="")
+    reveal_version: int = field(init=False, default=0)
 
     def __post_init__(self) -> None:
         """Read the shop's name and the trees; say what is missing."""
@@ -1364,44 +1371,82 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """
         return None if self.shop is None else self.shop.parent
 
-    def page_copy_problem(self, page: Path) -> str:
+    def page_copy_problem(self, page: Path, name: str = "") -> str:
         """Return why [Copy to my shop] may not copy a page ("" when
-        it may, `T.d~8` #c89a).
+        it may, `T.d~8` #c89a, #D16).
 
         Arguments:
         * `page` (`Path`): A page we ship.
+        * `name` (`str`): The copy's name; "" copies the page alone.
 
         Returns:
         * (`str`): why not, for the greyed button's tooltip.
         """
-        return doc_pages.copy_problem(page, self.own_shop())
+        return doc_pages.copy_problem(page, self.own_shop(), name)
 
-    def copy_page(self, page: Path) -> None:
-        """Copy a page we ship into the user's shop ([Copy to my
-        shop], #c89a); [Undo] takes it away again.
+    def page_copy_name(self, page: Path, node: Path | None) -> str:
+        """Return the name offered for a copy of a page's object: its
+        own, or the next free one (#D16, #D17).
+
+        Arguments:
+        * `page` (`Path`): A page we ship.
+        * `node` (`Path | None`): The tree node showing it.
+
+        Returns:
+        * (`str`): the name; "" for a page copied alone: one shown
+          for a node of the user's own shop, or of no object.
+        """
+        shop: Path | None = self.own_shop()
+        if shop is None:
+            return ""
+        if node is not None and node.resolve().is_relative_to(shop.resolve()):
+            return ""
+        return doc_pages.copy_name(page, shop)
+
+    def copy_page(self, page: Path, name: str = "") -> None:
+        """Copy a page we ship, with the object it belongs to, into the
+        user's shop ([Copy to my shop], #c89a, #D17); [Undo] takes it
+        away again, and the tree shows where it went (#D15).
 
         Arguments:
         * `page` (`Path`): The page, in `doc_pages.SHIPPED_SHOP`.
+        * `name` (`str`): The copy's name; "" copies the page alone.
         """
         shop: Path | None = self.own_shop()
         if shop is None:
             self.say("No shop of your own is open.", problem=True)
             return
-        copy: Path = doc_pages.copy_place(page, shop)
+        targets: list[Path] = [
+            target for _, target in doc_pages.copy_files(page, shop, name)
+        ]
+        # The page alone, or the object under its name.
+        top: Path = targets[0]
+        if name:
+            top = doc_pages.copy_place(page, shop).parent.parent / name
         try:
-            with self.history.action(f"copied {copy.parent.name}'s page") as (
-                action
-            ):
-                action.touch(copy, shop / copying.COPIES)
-                doc_pages.copy_page(page, shop)
+            label: str = top.name if name else f"{top.parent.name}'s page"
+            with self.history.action(f"copied {label}") as action:
+                action.touch(*targets, shop / copying.COPIES)
+                doc_pages.copy_page(page, shop, name=name)
         except (OSError, ValueError) as error:
             self.say(f"Not copied: {error}", problem=True)
             return
         self.reload_tree()
         self.say(
-            f"Copied to {copy.relative_to(shop)}: your shop's page now, "
+            f"Copied to {top.relative_to(shop)}: your shop's now, "
             "yours to change."
         )
+        self.reveal(top if name else top.parent)
+
+    def reveal(self, path: Path) -> None:
+        """Have every window's tree show where something landed (#D15).
+
+        Arguments:
+        * `path` (`Path`): The file or directory.
+        """
+        self.revealed = str(path)
+        self.reveal_version += 1
+        self.changed()
 
     def update_copy(self, path: Path) -> None:
         """Take the newer files of a copied item ([Update], #G5); only

@@ -381,6 +381,8 @@ class CopyShopTest(unittest.TestCase):
                 "not a directory", app.copy_problem(str(top / "file"), "a")
             )
             self.assertEqual(app.copy_problem(str(top), "empty"), "")
+            self.assertIn("start or end", app.copy_problem(str(top), "_a"))
+            self.assertIn("taken", app.copy_problem(str(top), "Empty"))
             self.assertEqual(app.copy_problem(str(top / "new"), "mine"), "")
 
     def test_copy(self) -> None:

@@ -51,6 +51,36 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
   work; #d54 drags unchanged; #d55 the window never widens (#972
   not seen); #d56 light/dark is a command-line flag, not a GUI
   control.  #d65 `/tmp` scrubbed (old scratchpads and recordings).
+* #D15-#D17 built 2026-12-03 08:17-08:30, checked, tested,
+  mutation-checked, checkpointed; not committed, not yet tried by
+  the user.  `scraftcam/names.py` (`problem()`, `free()`,
+  `taken_in()`); `doc_pages.object_of()`, `copy_name()`,
+  `copy_files()`, `copy_page(name=)` (a name copies the object
+  whole; "" the page alone; origins "Home shop"); a page shown
+  from the user's own shop copies the page alone
+  (`App.page_copy_name()`); `views.Reveals` (the tree's reveal);
+  `Panel.page_copy_name` (the field); MCP `panel_copy_name`,
+  `panel_state` `copy_name`; recorded as `panel_copy_name`;
+  `app.copy_problem()` ([New Shop], [Copy Shop]) uses the rule, the
+  form's name red; `doc_check` allows capitals in directories.
+  Until #D18, a kind's template is copied only under its own exact
+  name (greyed otherwise, #d73).
+* Planned (the user, 2026-12-03; after the documents work):
+  * #D18 (#d73): a copy is right or does not happen: built aside,
+    the references the schema knows (`kind = ...`) renamed, checked
+    by the shop reader, compared with the original but the name,
+    then moved in with one [Undo].  The user: a template's identity
+    is its hash in `_copies.toml`, not its name, so a copy under any
+    name, and tools copied later, are matched to the right template
+    by hash.
+  * #D19 (#d17): the page alone is copied only onto the same
+    template: unchanged by hash, else the same fields and letters;
+    greyed otherwise, the tooltip in words ("template dimension
+    options differ"), never bare letters like `TD`.
+  * Then a tour of #D15-#D19 (#d74), then #D14.
+* Next (the user, #0): the documents themselves: how they are
+  organized, `SUMMARY.md`, so the user can edit pages while Claude
+  codes.
 * The Steps left (the user codes by #Dnn), in order:
   * #D15 (#d66): after [Copy to my shop] the tree opens down to the
     copy, scrolls to it, highlights it; after 5 s closes what it

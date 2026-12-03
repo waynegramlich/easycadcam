@@ -33,6 +33,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import names
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
 
 # The shipped documents, relative to the repository's top directory.
@@ -349,7 +350,13 @@ def name_problems(top: Path) -> list[Problem]:
         ):
             continue  # Code, not documents (`T.d~8` #L4).
         name: str = entry.name
-        if name not in CAPITALIZED and not GOOD_NAME.match(name):
+        # A directory may be named as a user names one: capitals kept,
+        # compared ignoring case (`T.d~8` #D16, #d70).
+        if (
+            name not in CAPITALIZED
+            and not GOOD_NAME.match(name)
+            and not (entry.is_dir() and names.GOOD.fullmatch(name))
+        ):
             problems.append(
                 Problem(entry, 0, "not lower case with `_` (#a73)")
             )

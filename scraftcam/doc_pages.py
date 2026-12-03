@@ -27,7 +27,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copying, doc_contents
+from . import copying, doc_contents, names
+from .dir_order import editors_own
 from .doc_check import prose_lines
 from .item_dirs import (
     INSTANCES,
@@ -38,6 +39,7 @@ from .item_dirs import (
 )
 from .shops import (
     EXAMPLE_SHOP,
+    KIND_SUFFIX,
     KINDS,
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
@@ -106,7 +108,52 @@ def copy_place(page: Path, shop: Path) -> Path:
     return shop / page.resolve().relative_to(SHIPPED_SHOP.resolve())
 
 
-def copy_problem(page: Path, shop: Path | None) -> str:
+def object_of(page: Path) -> Path | None:
+    """Return the object a page we ship belongs to, when it is one
+    to copy whole (`T.d~8` #D17).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+
+    Returns:
+    * (`Path | None`): its directory, when that holds more than
+      pages (an item's or template's files, `instances/`); `None`
+      for the shop's own page and a place's (`tools/`), whose page
+      alone is copied.
+    """
+    directory: Path = page.parent
+    if directory.resolve() == SHIPPED_SHOP.resolve():
+        return None
+    entry: Path
+    for entry in directory.iterdir():
+        if entry.is_dir() and entry.name == INSTANCES:
+            return directory
+        if entry.is_file() and entry.name.partition(".")[0] != "README":
+            return directory
+    return None
+
+
+def copy_name(page: Path, shop: Path) -> str:
+    """Return the name a copy is offered: the object's own, or the
+    next free one (`vise_2`, #d69).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`str`): the name; "" for a page copied alone.
+    """
+    thing: Path | None = object_of(page)
+    if thing is None:
+        return ""
+    return names.free(thing.name, names.taken_in(copy_place(thing, shop)))
+
+
+def copy_problem(page: Path, shop: Path | None, name: str = "") -> str:
     """Return why a page we ship may not be copied into a shop.
 
     Arguments:
@@ -115,6 +162,9 @@ def copy_problem(page: Path, shop: Path | None) -> str:
     * `shop` (`Path | None`):
       The shop's directory; `None` when no shop of the user's is
       open.
+    * `name` (`str`):
+      The copy's name: the page's object is copied whole under it;
+      "" copies the page alone.
 
     Returns:
     * (`str`): why not, or "" when it may be.
@@ -127,54 +177,143 @@ def copy_problem(page: Path, shop: Path | None) -> str:
         return "No shop of your own is open"
     if is_read_only(shop / "shop.toml"):
         return "This shop is read only: [Copy Shop] makes one of your own"
+    return _place_problem(page, shop, name)
+
+
+def _place_problem(page: Path, shop: Path, name: str) -> str:
+    """Return why a page (or its object, under a name) has no place
+    in a shop ("" when it has).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+    * `shop` (`Path`):
+      The shop's directory.
+    * `name` (`str`):
+      The copy's name; "" for the page alone.
+
+    Returns:
+    * (`str`): why not, or "".
+    """
+    thing: Path | None = object_of(page)
+    if name:
+        if thing is None:
+            return "Only a page is copied from here"
+        place: Path = copy_place(thing, shop).parent
+        bad: str = names.problem(name, names.taken_in(place))
+        if bad or name == thing.name:
+            return bad
+
+        # A kind's tools name it inside their files: renamed only
+        # when they are renamed too (`T.d~8` #d73, #D18, not yet).
+        if any(thing.glob(f"*{KIND_SUFFIX}")):
+            return (
+                "For now a kind's template is copied only under its own "
+                f"name, {thing.name} (#D18)"
+            )
     copy: Path = copy_place(page, shop)
     if copy.exists():
         return f"Your shop has it already: {copy.relative_to(shop)}"
     return ""
 
 
+def copy_files(
+    page: Path, shop: Path, name: str = ""
+) -> list[tuple[Path, Path]]:
+    """Return each file a copy brings and where it goes (#D17).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+    * `shop` (`Path`):
+      The shop's directory.
+    * `name` (`str`):
+      The copy's name: the page's object is copied whole under it;
+      "" copies the page alone.
+
+    Returns:
+    * (`list[tuple[Path, Path]]`): (from, to) pairs: the page alone,
+      or every file under its object, the object's directory and its
+      files named after it (`vise.assembly.toml`) given the new name.
+    """
+    thing: Path | None = object_of(page)
+    if thing is None or not name:
+        return [(page, copy_place(page, shop))]
+    new: str = name
+    top: Path = copy_place(thing, shop).parent / new
+    pairs: list[tuple[Path, Path]] = []
+    source: Path
+    for source in sorted(thing.rglob("*")):
+        if not source.is_file() or editors_own(source):
+            continue
+        relative: Path = source.relative_to(thing)
+        if len(relative.parts) == 1:
+            stem, dot, rest = relative.name.partition(".")
+            if stem == thing.name:
+                relative = Path(f"{new}{dot}{rest}")
+        pairs.append((source, top / relative))
+    return pairs
+
+
 def copy_page(
-    page: Path, shop: Path, *, today: datetime.date | None = None
+    page: Path,
+    shop: Path,
+    *,
+    name: str = "",
+    today: datetime.date | None = None,
 ) -> Path:
-    """Copy a page we ship into a shop, recording where it came from
-    in the shop's `_copies.toml`, so its state shows as any copy's
-    (#c60, #c62, #c89a).
+    """Copy a page we ship into a shop, with the object it belongs to
+    (#D17), recording where each file came from in the shop's
+    `_copies.toml`, so its state shows as any copy's (#c60, #c62,
+    #c89a).
 
     Arguments:
     * `page` (`Path`):
       The page, in `SHIPPED_SHOP`.
     * `shop` (`Path`):
       The shop's directory.
+    * `name` (`str`):
+      The copy's name: the page's object is copied whole under it;
+      "" copies the page alone.
     * `today` (`datetime.date | None`):
       The date to record, `None` for today.
 
     Returns:
-    * (`Path`): the copy.
+    * (`Path`): the copy of the page.
 
     Raises:
     * `ValueError`: If it may not be copied (`copy_problem()`).
     * `OSError`: If it can not be written.
     """
-    problem: str = copy_problem(page, shop)
+    problem: str = copy_problem(page, shop, name)
     if problem:
         raise ValueError(problem)
-    copy: Path = copy_place(page, shop)
-    copy.parent.mkdir(parents=True, exist_ok=True)
-    copy.write_bytes(page.read_bytes())
-    relative: str = copy.relative_to(shop).as_posix()
+
+    # Each file, then its origin, named by the shop it came from.
+    day: str = (today or datetime.date.today()).isoformat()
     found: dict[str, copying.Origin] = copying.origins(shop)
-    found[relative] = copying.Origin(
-        relative,
-        SHIPPED,
-        str(SHIPPED_SHOP.resolve()),
-        page.resolve().relative_to(SHIPPED_SHOP.resolve()).as_posix(),
-        copying.digest(copy),
-        (today or datetime.date.today()).isoformat(),
-    )
+    home: Path = SHIPPED_SHOP.resolve()
+    copied: Path = copy_place(page, shop)
+    source: Path
+    target: Path
+    for source, target in copy_files(page, shop, name):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+        if source == page:
+            copied = target
+        relative: str = target.relative_to(shop).as_posix()
+        found[relative] = copying.Origin(
+            relative,
+            copying.shop_title(SHIPPED_SHOP),
+            str(home),
+            source.resolve().relative_to(home).as_posix(),
+            copying.digest(target),
+            day,
+        )
     (shop / copying.COPIES).write_text(
         copying.copies_text(found), encoding="utf-8"
     )
-    return copy
+    return copied
 
 
 def kind_page(path: Path, shop: Path) -> Path:

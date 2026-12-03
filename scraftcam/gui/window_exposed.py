@@ -1167,7 +1167,9 @@ def panel_state(window_number: int = 0) -> dict[str, object]:
       and `tooltip`, in the order made); `origin` (how a copy stands,
       "" for none); `page` (the page shown, "" for none); `editable`
       (whether its viewer offers [Edit], `T.d~8` #d41); `editing`
-      (the file in the built-in [Edit] tab, "" for none).
+      (the file in the built-in [Edit] tab, "" for none); `copy_name`
+      (the name beside [Copy to my shop], `text`, `red` and
+      `tooltip`, `None` when not shown, `T.d~8` #D16).
     """
     panel: Panel = _panel(window_number)
     shown: list[int] = [
@@ -1202,6 +1204,15 @@ def panel_state(window_number: int = 0) -> dict[str, object]:
         ),
         "editing": (
             "" if panel.page_edit is None else str(panel.page_edit.path)
+        ),
+        "copy_name": (
+            {
+                "text": panel.page_copy_name.text(),
+                "red": bool(panel.page_copy_name.styleSheet()),
+                "tooltip": panel.page_copy_name.toolTip(),
+            }
+            if panel.page_copy_name.isVisibleTo(panel)
+            else None
         ),
     }
 
@@ -1325,6 +1336,33 @@ def panel_button(label: str, window_number: int = 0) -> str:
         raise ExposedError(f"`{label}` opens a menu: use `panel_menu`")
     found[0].click()
     return f"pressed {label}; {_model().latest().text}"
+
+
+# Function `panel_copy_name()`:
+@exposed.changes
+def panel_copy_name(name: str, window_number: int = 0) -> str:
+    """Type the name of the copy beside [Copy to my shop] (`T.d~8`
+    #D16): a bad or taken name turns it red and greys the button.
+
+    Arguments:
+    * `name` (`str`): The name, in place of what is there.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "typed NAME", then why [Copy to my shop] is greyed,
+      if it is.
+
+    Raises:
+    * `ExposedError`: If no name shows (the page is copied alone).
+    """
+    panel: Panel = _panel(window_number)
+    if not panel.page_copy_name.isVisibleTo(panel):
+        raise ExposedError("no copy name shows: the page is copied alone")
+    panel.page_copy_name.setText(name)
+    button: QPushButton = panel.page_copy_button
+    return f"typed {name}" + (
+        "" if button.isEnabled() else f"; greyed: {button.toolTip()}"
+    )
 
 
 # Function `panel_menu()`:

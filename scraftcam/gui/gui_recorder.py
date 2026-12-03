@@ -58,6 +58,7 @@ class Call(StrEnum):
     HISTORY_BUTTON = "history_button"
     NODE_TO_DESKTOP = "node_to_desktop"
     NODE_TO_TABS = "node_to_tabs"
+    PANEL_COPY_NAME = "panel_copy_name"
     PANEL_BUTTON = "panel_button"
     PANEL_TAB = "panel_tab"
     SELECT = "select"

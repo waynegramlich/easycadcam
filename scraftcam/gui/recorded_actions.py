@@ -10,7 +10,8 @@ recorded, records it where it is pressed:
   shop], [Add Shop], ...);
 * a panel's inner tab: `panel_tab label=` ([Fields], [Page], ...);
 * a form's button: `form_press label=`;
-* a form's field left after typing: `form_fill field= text=`.
+* a form's field left after typing: `form_fill field= text=`;
+  the name beside [Copy to my shop]: `panel_copy_name name=`.
 
 Each press is made inside its step, so that what it calls is not
 recorded again.
@@ -232,11 +233,29 @@ class ActionWatcher(QObject):
         return True
 
     def typed(self, field: QWidget) -> None:
-        """Record what a form's field holds as it is left.
+        """Record what a form's field holds as it is left; the name
+        beside [Copy to my shop] as `panel_copy_name` (`T.d~8` #D16).
 
         Arguments:
         * `field` (`QWidget`): The line or combo box.
         """
+        # The copy's name, in a panel.
+        owner: QWidget | None = field.parentWidget()
+        while owner is not None and not isinstance(owner, Panel):
+            owner = owner.parentWidget()
+        if isinstance(owner, Panel) and field is owner.page_copy_name:
+            name: str = owner.page_copy_name.text()
+            where: int = self.number(field)
+
+            def copy_arguments() -> dict[str, object]:
+                """Return the call's arguments."""
+                return {"name": name, "window_number": where}
+
+            with gui_recorder.step(Call.PANEL_COPY_NAME, copy_arguments):
+                pass
+            return
+
+        # A form's field.
         label: str = field_label(field)
         if not label:
             return

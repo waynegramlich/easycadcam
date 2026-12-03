@@ -1223,6 +1223,14 @@ class Window(QWidget):
             # The tabs follow their items: gone, back, renamed (#b12,
             # #b27).
             self.show_tabs()
+
+        # Where a copy landed, shown once (`T.d~8` #D15).
+        if self.tree.reveals.version != model.reveal_version:
+            self.tree.reveals.version = model.reveal_version
+            if model.revealed:
+                self.tree.reveals.show(model.revealed)
+
+        # The New buttons.
         self.show_new_buttons()
 
     def make_tree_pane(self) -> QWidget:
@@ -1334,6 +1342,7 @@ class Window(QWidget):
         panel.remove_shop = functools.partial(self.remove_shop, panel)
         panel.copy_targets = self.model.copy_targets
         panel.copy_to = self.copy_item
+        panel.page_copy_offer = self.model.page_copy_name
         panel.page_copy_problem = self.model.page_copy_problem
         panel.copy_page = self.model.copy_page
         panel.play_tutorial = self.play_tutorial
@@ -1921,6 +1930,7 @@ class Window(QWidget):
             case (
                 Call.PANEL_TAB
                 | Call.PANEL_BUTTON
+                | Call.PANEL_COPY_NAME
                 | Call.FORM_FILL
                 | Call.FORM_PRESS
             ):
@@ -3975,6 +3985,14 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         ) or (self.model.name_problem(name) if name else "")
         self.problem.setText(problem)
         self.copy_button.setEnabled(not problem)
+        self.copy_button.setToolTip(problem)
+
+        # The name red when it is the trouble (`T.d~8` #D16).
+        self.name.setStyleSheet(
+            f"color: {colors().problem}"
+            if problem and "name" in problem.casefold()
+            else ""
+        )
 
     def copy_shop(self) -> None:
         """Copy the shop ([Copy]); on a problem, say so and stay."""
