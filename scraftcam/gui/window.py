@@ -76,7 +76,7 @@ from ..tabs import (
 # fetches the PDF packages.
 if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
-from . import gui_recorder, measure, prompt, tab_bar, theme
+from . import gui_recorder, measure, prompt, recorded_actions, tab_bar, theme
 from .app import (
     NEW_MACHINE_KINDS,
     UNITS,
@@ -998,6 +998,7 @@ def begin_recording(model: App, layout: str) -> None:
     * `layout` (`str`): The layout file's text it started from.
     """
     path: Path = gui_recorder.begin(layout, problems_now, shop=model.shop)
+    recorded_actions.watch(WINDOWS)  # Presses in panels and forms.
     print(f"Recording the GUI in {path}", file=sys.stderr)
 
 
@@ -1366,6 +1367,7 @@ class Window(QWidget):
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
 
+    @recorded(Call.DOC_PAGE)
     def open_doc(self, path: Path, state: PageState) -> None:
         """Open a node's page, its document icon pressed (`T.d~8`
         #c61): the page's own item, as a click on it; a page not yet
@@ -1914,8 +1916,16 @@ class Window(QWidget):
                 }
             case Call.NODE_TO_TABS:
                 return {"path": node, "at": args[1], "window_number": number}
-            case Call.NODE_TO_DESKTOP | Call.SELECT:
+            case Call.NODE_TO_DESKTOP | Call.SELECT | Call.DOC_PAGE:
                 return {"path": node, "window_number": number}
+            case (
+                Call.PANEL_TAB
+                | Call.PANEL_BUTTON
+                | Call.FORM_FILL
+                | Call.FORM_PRESS
+            ):
+                # Recorded by `recorded_actions`, never by a method.
+                return {"window_number": number}
             case (
                 Call.HANDLE_DRAG
                 | Call.STRIPE_DRAG

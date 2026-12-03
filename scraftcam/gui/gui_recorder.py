@@ -51,10 +51,15 @@ QUIET_MS: int = 300
 class Call(StrEnum):
     """The MCP calls a recording holds (`window_exposed.py`)."""
 
+    DOC_PAGE = "doc_page"
+    FORM_FILL = "form_fill"
+    FORM_PRESS = "form_press"
     HANDLE_DRAG = "handle_drag"
     HISTORY_BUTTON = "history_button"
     NODE_TO_DESKTOP = "node_to_desktop"
     NODE_TO_TABS = "node_to_tabs"
+    PANEL_BUTTON = "panel_button"
+    PANEL_TAB = "panel_tab"
     SELECT = "select"
     STRIPE_DRAG = "stripe_drag"
     TAB_CLOSE = "tab_close"

@@ -1,0 +1,280 @@
+"""The person's presses in panels and forms, recorded as the MCP calls
+that do the same (`T.g~6` #b94, `T.d~8` #d39).
+
+A window's own methods record what they do (`window.recorded()`);
+what a press inside a panel or a form does is the panel's or the
+form's, so this filter, installed on the application while a run is
+recorded, records it where it is pressed:
+
+* a panel's button: `panel_button label=` ([Edit], [Copy to my
+  shop], [Add Shop], ...);
+* a panel's inner tab: `panel_tab label=` ([Fields], [Page], ...);
+* a form's button: `form_press label=`;
+* a form's field left after typing: `form_fill field= text=`.
+
+Each press is made inside its step, so that what it calls is not
+recorded again.
+"""
+
+from collections.abc import Sequence
+from typing import TypeVar
+
+from ..packages import require
+from . import gui_recorder
+from .gui_recorder import Call
+from .views import Panel
+
+# `PySide6` is put on `sys.path` before it is imported.
+require("PySide6")
+
+# pylint: disable=wrong-import-position,wrong-import-order
+from PySide6.QtCore import QEvent, QObject, Qt  # noqa: E402
+from PySide6.QtGui import QMouseEvent  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTabBar,
+    QTabWidget,
+    QWidget,
+)
+
+# pylint: enable=wrong-import-position,wrong-import-order
+
+# A kind of widget looked for.
+W = TypeVar("W", bound=QWidget)
+
+
+# Function `ancestor()`:
+def ancestor(widget: QWidget, kind: type[W]) -> W | None:
+    """Return a widget's nearest ancestor of a kind (itself included).
+
+    Arguments:
+    * `widget` (`QWidget`): The widget.
+    * `kind` (`type[W]`): The kind.
+
+    Returns:
+    * (`W | None`): The ancestor, or `None`.
+    """
+    place: QWidget | None = widget
+    while place is not None:
+        if isinstance(place, kind):
+            return place
+        place = place.parentWidget()
+    return None
+
+
+# Function `field_label()`:
+def field_label(field: QWidget) -> str:
+    """Return a form field's label, as `form_fill` names it.
+
+    Arguments:
+    * `field` (`QWidget`): A form's line or combo box.
+
+    Returns:
+    * (`str`): Its label without the colon; "" for none.
+    """
+    form: QDialog | None = ancestor(field, QDialog)
+    if form is None:
+        return ""
+    layout: QFormLayout
+    for layout in form.findChildren(QFormLayout):
+        place: QWidget | None = field
+        while place is not None and place is not form:
+            label: QWidget | None = layout.labelForField(place)
+            if isinstance(label, QLabel):
+                return label.text().rstrip(":")
+            place = place.parentWidget()
+    return ""
+
+
+# Class `ActionWatcher`:
+class ActionWatcher(QObject):
+    """Records presses in panels and forms while a run is recorded.
+
+    Attributes:
+    * `windows` (`Sequence[QWidget]`): The windows, numbered by place
+      (`window.WINDOWS`).
+
+    Constructor:
+    * `ActionWatcher(windows)`
+    """
+
+    def __init__(self, windows: Sequence[QWidget]) -> None:
+        """Watch, numbering windows by their place in `windows`.
+
+        Arguments:
+        * `windows` (`Sequence[QWidget]`): The windows.
+        """
+        super().__init__()
+        self.windows: Sequence[QWidget] = windows
+
+    def number(self, widget: QWidget) -> int:
+        """Return the number of the window a widget is in (0 if none).
+
+        Arguments:
+        * `widget` (`QWidget`): The widget.
+
+        Returns:
+        * (`int`): Its window's place in `windows`.
+        """
+        place: QWidget | None = widget
+        while place is not None:
+            if place in self.windows:
+                return list(self.windows).index(place)
+            place = place.parentWidget()
+        return 0
+
+    # Qt names it so.
+    def eventFilter(  # pylint: disable=invalid-name
+        self, watched: QObject, event: QEvent
+    ) -> bool:
+        """Record a press in a panel or a form, then make it.
+
+        Arguments:
+        * `watched` (`QObject`): What the event is for.
+        * `event` (`QEvent`): The event.
+
+        Returns:
+        * (`bool`): True when the press was made here.
+        """
+        if gui_recorder.recording() is None or not isinstance(
+            watched, QWidget
+        ):
+            return False
+        match event.type():
+            case QEvent.Type.MouseButtonRelease if isinstance(
+                watched, QPushButton
+            ):
+                return self.button(watched, event)
+            case QEvent.Type.MouseButtonPress if isinstance(watched, QTabBar):
+                return self.tab(watched, event)
+            case QEvent.Type.FocusOut if isinstance(
+                watched, (QLineEdit, QComboBox)
+            ):
+                self.typed(watched)
+        return False
+
+    def button(self, pressed: QPushButton, event: QEvent) -> bool:
+        """Record and make a press of a panel's or a form's button.
+
+        Arguments:
+        * `pressed` (`QPushButton`): The button released on.
+        * `event` (`QEvent`): The release.
+
+        Returns:
+        * (`bool`): True when it was pressed here.
+        """
+        # Only a left click let go over a labelled, plain button.
+        if (
+            not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+            or not pressed.rect().contains(event.position().toPoint())
+        ):
+            return False
+        if not pressed.isDown() or pressed.menu() is not None:
+            return False
+        if not pressed.text():
+            return False
+        call: Call
+        if ancestor(pressed, QDialog) is not None:
+            call = Call.FORM_PRESS
+        elif ancestor(pressed, Panel) is not None:
+            call = Call.PANEL_BUTTON
+        else:
+            return False
+        label: str = pressed.text()
+        number: int = self.number(pressed)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"label": label, "window_number": number}
+
+        with gui_recorder.step(call, arguments):
+            pressed.setDown(False)
+            pressed.click()
+        return True
+
+    def tab(self, tab_bar: QTabBar, event: QEvent) -> bool:
+        """Record and make a click on a panel's inner tab.
+
+        Arguments:
+        * `tab_bar` (`QTabBar`): The tab tab_bar pressed on.
+        * `event` (`QEvent`): The press.
+
+        Returns:
+        * (`bool`): True when the tab was chosen here.
+        """
+        tabs: QWidget | None = tab_bar.parentWidget()
+        if (
+            not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+            or not isinstance(tabs, QTabWidget)
+            or ancestor(tabs, Panel) is None
+        ):
+            return False
+        index: int = tab_bar.tabAt(event.position().toPoint())
+        if index < 0 or index == tabs.currentIndex():
+            return False
+        label: str = tab_bar.tabText(index)
+        number: int = self.number(tab_bar)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"label": label, "window_number": number}
+
+        with gui_recorder.step(Call.PANEL_TAB, arguments):
+            tabs.setCurrentIndex(index)
+        return True
+
+    def typed(self, field: QWidget) -> None:
+        """Record what a form's field holds as it is left.
+
+        Arguments:
+        * `field` (`QWidget`): The line or combo box.
+        """
+        label: str = field_label(field)
+        if not label:
+            return
+        text: str = (
+            field.text()
+            if isinstance(field, QLineEdit)
+            else field.currentText()
+            if isinstance(field, QComboBox)
+            else ""
+        )
+        number: int = self.number(field)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"field": label, "text": text, "window_number": number}
+
+        with gui_recorder.step(Call.FORM_FILL, arguments):
+            pass
+
+
+# The one watcher, once installed.
+WATCHERS: list[ActionWatcher] = []
+
+
+# Function `watch()`:
+def watch(windows: Sequence[QWidget]) -> ActionWatcher:
+    """Install the watcher on the application, once.
+
+    Arguments:
+    * `windows` (`Sequence[QWidget]`): The windows, by number.
+
+    Returns:
+    * (`ActionWatcher`): The watcher.
+    """
+    if not WATCHERS:
+        watcher: ActionWatcher = ActionWatcher(windows)
+        application: QApplication | None = QApplication.instance()  # type: ignore[assignment]
+        if application is not None:
+            application.installEventFilter(watcher)
+        WATCHERS.append(watcher)
+    return WATCHERS[0]

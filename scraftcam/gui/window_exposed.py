@@ -19,6 +19,7 @@ from scraftcam.exposed import exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import gui_recorder, measure, window
 from scraftcam.gui.app import App, Message
+from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.narration import NarrationPanel
 from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
@@ -31,10 +32,12 @@ from scraftcam.gui.views import (
     HELP_ARROW,
     GripHandle,
     Panel,
+    TreeView,
     doc_rect,
     entry_text,
 )
 from scraftcam.history import Source
+from scraftcam.item_dirs import SHOP_FILE, loose_items
 from scraftcam.packages import require
 from scraftcam.tabs import Tab, shapes
 
@@ -911,16 +914,66 @@ def copy_shop(name: str) -> str:
 
 # Function `tree()`:
 @exposed.reads
-def tree(window_number: int = 0) -> list[object]:
+def tree(window_number: int = 0, icons: bool = False) -> list[object]:
     """Tell what window `window_number`'s tree shows.
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
+    * `icons` (`bool`): True to give each item's document icon after
+      its label (`T.d~8` #d40): "[page PATH: written|?, ours|yours]".
 
     Returns:
     * (`list[object]`): Per root, its label, then a list per child.
     """
-    return _window(window_number).tree.labels()
+    shown: TreeView = _window(window_number).tree
+    if not icons:
+        return shown.labels()
+
+    def labelled(item: QTreeWidgetItem | None) -> list[object]:
+        """Return an item's label with its icon, then its children's."""
+        if item is None:
+            return []
+        label: str = item.text(0)
+        state: object = item.data(0, DOC_ROLE)
+        if isinstance(state, PageState):
+            label += (
+                f" [page {state.page}: "
+                f"{'written' if state.written else '?'}, "
+                f"{'ours' if state.ours else 'yours'}]"
+            )
+        children: list[object] = [
+            labelled(item.child(index)) for index in range(item.childCount())
+        ]
+        return [label, *children]
+
+    return [
+        labelled(shown.topLevelItem(index))
+        for index in range(shown.topLevelItemCount())
+    ]
+
+
+# Function `shop_layout()`:
+@exposed.reads
+def shop_layout(shop: str) -> list[str]:
+    """List a shop's files still in an older layout (`T.d~8` #d42):
+    an item not a directory of its own, a tool not in its kind's
+    `instances/`, an item's page not its `README.md`.
+
+    Arguments:
+    * `shop` (`str`): The shop's directory.
+
+    Returns:
+    * (`list[str]`): Each such file, relative to the shop; none when
+      the shop is in the layout of directories
+      (`python3 -m scraftcam.item_dirs SHOP_DIR` converts it).
+
+    Raises:
+    * `ExposedError`: If it is not a shop.
+    """
+    place: Path = Path(shop).expanduser()
+    if not (place / SHOP_FILE).is_file():
+        raise ExposedError(f"{shop}: no {SHOP_FILE}, not a shop")
+    return [path.relative_to(place).as_posix() for path in loose_items(place)]
 
 
 # Function `doc_page()`:
@@ -1112,7 +1165,9 @@ def panel_state(window_number: int = 0) -> dict[str, object]:
       none); `tabs` (the inner tabs showing) and `tab` (the one in
       front); `buttons` (each showing button's `label`, `enabled`
       and `tooltip`, in the order made); `origin` (how a copy stands,
-      "" for none); `page` (the page shown, "" for none).
+      "" for none); `page` (the page shown, "" for none); `editable`
+      (whether its viewer offers [Edit], `T.d~8` #d41); `editing`
+      (the file in the built-in [Edit] tab, "" for none).
     """
     panel: Panel = _panel(window_number)
     shown: list[int] = [
@@ -1141,6 +1196,13 @@ def panel_state(window_number: int = 0) -> dict[str, object]:
             else ""
         ),
         "page": "" if page is None else str(page),
+        "editable": any(
+            view.edit_button.isVisibleTo(view)
+            for view in panel.findChildren(DocView)
+        ),
+        "editing": (
+            "" if panel.page_edit is None else str(panel.page_edit.path)
+        ),
     }
 
 

@@ -6,7 +6,24 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 21:53; resume here after `/clear`)
+## Where It Stands (2026-12-02 22:08; resume here after `/clear`)
+
+* #L6/#L7 committed (`36abcf6`); The Layout #L1-#L7 is done.
+* MCP for the tour (22:00-22:08, not committed; #d39a-#d42a):
+  `gui/recorded_actions.py` `ActionWatcher` (installed by
+  `window.begin_recording()`, only while recording) records the
+  person's presses as MCP calls: `panel_button`, `panel_tab`,
+  `form_press` (the press made inside its step), `form_fill` (a
+  form's field left); `Window.open_doc()` is `@recorded(DOC_PAGE)`;
+  new `gui_recorder.Call` values.  `tree icons=true` gives each
+  item's icon ("[page PATH: written|?, ours|yours]");
+  `panel_state` adds `editable`, `editing`; new `shop_layout
+  shop=` (`item_dirs.loose_items`).  `tests/qt/test_recorded_actions.py`;
+  mutation-checked (four); fast and qt green; checkers clean.
+* Next (agreed order): the tour on the new layout (with #972), then
+  #D14 with #S10; #S14 and #S15-#S17 separately.
+
+## Where It Stood (21:53)
 
 * #L6 with #L7 (21:37-21:52, not committed; #d36a): the root
   "scraftcam" has its page (`Node.page` = `books.ROOT_PAGE`), its
