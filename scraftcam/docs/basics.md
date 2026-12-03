@@ -1,14 +1,32 @@
 # *scraftcam* Basics
 
 When you first start *scraftcam* you are presented with a simple window
-that contains a hierarchical tree.  Each node present in this tree can be
+that is loosely modeled on a typical web browser with tabs.  It contains:
+* Some standard buttons that are discussed in a section further below.
+* A green tab named `[Tree]` that contains a hierarchical tree where each
+  tree node has a name.
+  * Leaf tree nodes just have a name with no additional decoration.
+  * Non leaf tree nodes have a triangle that points to the right to hide the
+    children nodes and down to expose the children nodes.
+Each time you click on a tree node, the a new whitish tab is added to the
+right of the green `[Tree]` tab.  To dismiss a tab, click on the `X` in the
+tab.  Note, that the green `[Tree]` tab can only exiting the the window by
+clicking on the `X` in the upper right corner, which closes the window
+entirely.
+
+
+
+Each tab has the following:
+* A name for the ty
+
+ a hierarchical tree.  Each node present in this tree can be
 viewed by simply clicking on the text of the tree node.  If a node has
 children, it has a triangle just to the left of the text.  Clicking on
 the triangle toggles whether children are shown or not.
 
 Each node in the hierarchical tree has a viewer that appropriately presents
 the node information.  When you click on the text a node (not the triangle)
-it will place the appropriate viewer to the right of the hierarchical tree.
+it will place the appropriate viewer for to the right of the hierarchical tree.
 Multiple views can be present in present in the same window.
 
 Eventually, your viewer gets pretty long horizontally.  You can create a new

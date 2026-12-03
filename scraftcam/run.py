@@ -91,7 +91,8 @@ from scraftcam.gui.outline_panel import (  # noqa: E402
 )
 from scraftcam.home import HOME_DIRECTORY  # noqa: E402
 from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
-from scraftcam.page_copies import copy_pages  # noqa: E402
+from scraftcam.notes import refind_notes  # noqa: E402
+from scraftcam.page_copies import copies_home, copy_pages  # noqa: E402
 from scraftcam.seen import SEEN_DIRECTORY  # noqa: E402
 from scraftcam.settings import (  # noqa: E402
     SettingsError,
@@ -277,7 +278,8 @@ def main(arguments: list[str]) -> int:
     if not options.headless:
         try:
             copy_pages(model.settings)
-        except OSError as error:
+            refind_notes(copies_home(model.settings))
+        except (OSError, UnicodeDecodeError) as error:
             model.say(f"The pages were not copied: {error}", problem=True)
 
     # The shops the settings list, now that it is known (#G2).

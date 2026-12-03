@@ -15,7 +15,8 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   reveals the copy; one name rule, `scraftcam/names.py`);
   `88b39a6` (every tool kind has an outline and a `.kind.toml`).
 * Next: this round's steps (below); #S1-#S3 built and committed
-  2026-12-03, #S4 next.  Open questions: #e28-#e32.  The user writes
+  2026-12-03 (`c9beb8c`); #S4-#S6 built and checkpointed
+  #S8 next (the user, before #S7).  Open questions: #e28-#e32.  The user writes
   pages in Emacs meanwhile; Claude never regenerates pages while
   the user edits (the `pre-commit` hook does, #d78).
 * Set aside: the first #D18 build (file-text hash, `kind` kept),
@@ -49,24 +50,35 @@ checkpointed work.
   word matches anywhere, spaces literal; no index, scanned each
   time (#e02.1; an index, if ever, is the pages joined with their
   offsets).  The same matcher finds a note's words.
-* #S4 (~30 min): search in the GUI (#e01): one field, no shortcut;
+* #S4 (~30 min; built: `gui/page_find.py`, the search row above
+  the tree, [Next Hit], MCP `search`, `search_hit`; a note's hits
+  count for its page's node): search in the GUI (#e01): one field, no shortcut;
   the current page's hits first, [Next] on to the next node with
   hits in tree order, wrapping; counts on visible nodes; notes
   searched too (#e14.1).
-* #S5 (~25 min): the notes file `~/scraftcam/notes.md`, mode 600,
+* #S5 (~25 min; built: `notes.py`, `refind_notes()` at a shown
+  start; `rename_page()` waits for a GUI rename of pages, which
+  does not exist yet; #e34 deferred by the user, maybe met in
+  #S6/#S7): the notes file `~/scraftcam/notes.md`, mode 600,
   one Markdown file for all notes (#e08, #e24); a note keeps the
   words selected, a few around them and its heading, found again
   by the matcher; one not found is "detached", never dropped
   (#d96.1); a rename in the GUI rewrites its paths, one outside is
   re-found by its words (#e26); the GUI re-reads before each write
   (#e27).
-* #S6 (~35 min): notes in the GUI (#e11.1): [Note] in the page's
+* #S6 (~35 min; built in ~5: `gui/note_bar.py` in `DocView`, MCP
+  `page_select`, `note_type`, `note_pick`; [Edit Notes] in the box's
+  row): notes in the GUI (#e11.1): [Note] in the page's
   row for selected words, a text box under the page, a yellow
   underline, a [Notes] list; [Edit] opens the notes file.
 * #S7 (~20 min): `SUMMARY.md` by mdBook's rules (#e03.1), generated
   for the package and each shop; `mdbook build` tested when
   installed.  The user reads
   https://rust-lang.github.io/mdBook/format/summary.html.
+* #S8 (~20 min; #e35, the user 2026-12-03): full [Undo]/[Redo] for
+  notes: [Undo] gets the user back to where they were (all but
+  window placement, which Wayland does not allow): a note made,
+  its text changed, the box and selection as they were.
 * Then the #D18 rework (~40 min): a template's directory name is
   its name; a tool's `kind =` names its template, rewritten on a
   tool copy to the matching template; a smart hash (parsed TOML,

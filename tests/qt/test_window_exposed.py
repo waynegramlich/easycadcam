@@ -396,6 +396,7 @@ class ExposedTest(unittest.TestCase):
                         "Prev New",
                         "Next New",
                         "Clear New",
+                        "Next Hit",
                     ],
                     "tree": True,
                     "panels": 1,

@@ -69,6 +69,7 @@ from ..doc_check import SCHEME, anchors, broken  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
+from .note_bar import NoteBar  # noqa: E402
 from .theme import colors  # noqa: E402
 
 # Put after a broken link (#957).
@@ -697,6 +698,9 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
       Goes back a page.
     * `edit_button` (`QPushButton`):
       [Edit], on every page, shipped ones too (`T.d~8` #L7, #d58).
+    * `notes` (`NoteBar`):
+      The page's notes: [Note], [Notes], the box and the list
+      (`T.d~8` #S6).
     * `book` (`BookButtons`):
       [Prev], [Up] and [Next], shown in a book.
     * `browser` (`DocBrowser`):
@@ -762,6 +766,12 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         self.edit_button.clicked.connect(self._edit)
         self.browser.sourceChanged.connect(self.show_where)
 
+        # The page's notes (`T.d~8` #S6).
+        self.notes: NoteBar = NoteBar(self.browser)
+        self.notes.edit.connect(self.edit)
+        self.notes.problem.connect(self.problem)
+        self.browser.sourceChanged.connect(self._page_noted)
+
         # The buttons in a row above the page.
         buttons: QHBoxLayout = QHBoxLayout()
         button: QPushButton
@@ -770,13 +780,17 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         buttons.addWidget(self.book)
         buttons.addWidget(player)
         buttons.addWidget(self.edit_button)
+        buttons.addWidget(self.notes.note_button)
+        buttons.addWidget(self.notes.list_button)
         buttons.addWidget(browse)
         buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(buttons)
         layout.addWidget(self.browser, 1)
+        layout.addWidget(self.notes)
         self.browser.show_file(path)
+        self.notes.page_changed()
 
     def show_where(self) -> None:
         """Show where the page's file is, and its book's buttons."""
@@ -788,6 +802,10 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         self.where.set_path(str(shown), str(path))
         self.book.show_book(path)
+
+    def _page_noted(self, _source: QUrl) -> None:
+        """Show the notes of the page moved to (`T.d~8` #S6)."""
+        self.notes.page_changed()
 
     def _edit(self) -> None:
         """Ask for the page shown to be edited ([Edit])."""

@@ -52,8 +52,10 @@ from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
+from ..notes import Note, note_hits, notes_file, read_notes
 from ..packages import require
-from ..page_copies import is_source_checkout
+from ..page_copies import copies_home, is_source_checkout
+from ..page_search import Glob
 from ..seen import Fresh
 from ..settings import (
     Settings,
@@ -101,6 +103,14 @@ from .machines import (
     is_active,
     is_machines_directory,
     machine_item,
+)
+from .page_find import (
+    HIT_COLOR,
+    Found,
+    SearchRow,
+    count_text,
+    descendants,
+    next_span,
 )
 from .tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
 from .theme import colors
@@ -165,6 +175,8 @@ from PySide6.QtGui import (  # noqa: E402
     QPalette,
     QResizeEvent,
     QShortcut,
+    QTextCharFormat,
+    QTextCursor,
 )
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -179,7 +191,10 @@ from PySide6.QtWidgets import (  # noqa: E402
     QPushButton,
     QSplitter,
     QSplitterHandle,
+    QTextBrowser,
+    QTextEdit,
     QTreeWidgetItem,
+    QTreeWidgetItemIterator,
     QVBoxLayout,
     QWidget,
 )
@@ -244,6 +259,11 @@ ADD_SHOP: str = "Add Shop"
 PREV_NEW: str = "Prev New"
 NEXT_NEW: str = "Next New"
 CLEAR_NEW: str = "Clear New"
+
+# [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
+# pauses before the pages are searched.
+NEXT_HIT: str = "Next Hit"
+SEARCH_PAUSE_MS: int = 300
 
 
 # The browser's tab keys (`T.g~6` #b06).
@@ -1072,7 +1092,12 @@ class Window(QWidget):
       (#c19); only one window has any (#c27).
     * `strips` (`dict[str, ClosedStrip]`): Each closed tab's strip,
       by its node (#b68).
+    * `search` (`SearchRow`): The search over the pages, above the
+      tree (`T.d~8` #S4).
     """
+
+    # The search over the pages, made with the tree's pane (#S4).
+    search: SearchRow
 
     def __init__(
         self,
@@ -1225,6 +1250,8 @@ class Window(QWidget):
             roots: list[Node] = [] if model.root is None else [model.root]
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
+            if self.search.field.text():
+                self.run_search()  # The pages may have changed (#S4).
             if first:
                 for path in (ROOT_PATH, SHOPS_PATH):
                     opened: QTreeWidgetItem | None = self.tree.item_at_path(
@@ -1268,6 +1295,10 @@ class Window(QWidget):
         self.tree.drop = self.copy_items
         self.tree.say_drop = functools.partial(self.model.say, problem=True)
         self.tree.open_doc = self.open_doc
+
+        # The search over the pages (`T.d~8` #S4).
+        self.search = SearchRow(self)
+        self.make_search()
         pane: QWidget = QWidget()
         layout: QVBoxLayout = QVBoxLayout(pane)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -1279,11 +1310,249 @@ class Window(QWidget):
         self.add_button(line, CLEAR_NEW, self.clear_new)
         line.addStretch(1)
         layout.addLayout(line)
+
+        # The search: one field, [Next Hit], the count (`T.d~8` #S4).
+        found: QHBoxLayout = QHBoxLayout()
+        found.addWidget(self.search.field, 1)
+        self.add_button(found, NEXT_HIT, self.next_hit)
+        found.addWidget(self.search.count)
+        layout.addLayout(found)
+        self.show_search()
         layout.addWidget(self.tree, 1)
         return pane
 
+    def make_search(self) -> None:
+        """Set up the search field and the pause after typing
+        (`T.d~8` #S4); no shortcut (#e01)."""
+        self.search.field.setPlaceholderText("Search pages (* ? [abc])")
+        self.search.field.setClearButtonEnabled(True)
+        self.search.field.setToolTip(
+            "Find words in every page: * any run within a line, ? one "
+            "character, [abc] one of them; case ignored"
+        )
+        self.search.timer.setSingleShot(True)
+        self.search.timer.setInterval(SEARCH_PAUSE_MS)
+        self.search.timer.timeout.connect(self.run_search)
+        self.search.field.textChanged.connect(self._search_typed)
+        self.search.field.returnPressed.connect(self.next_hit)
+
+    def _search_typed(self, _text: str) -> None:
+        """Search once typing pauses."""
+        self.search.timer.start()
+
+    def run_search(self) -> None:
+        """Search every page for the field's glob, count the hits on the
+        nodes, and mark those of the page shown (`T.d~8` #S4)."""
+        self.search.timer.stop()
+        text: str = self.search.field.text()
+        self.search.found = None
+        if text.strip("*"):
+            self.search.found = Found(Glob(text))
+            self.search.found.scan(self.tree_nodes(), self.noted_hits())
+        self.show_counts()
+        self.mark_hits()
+        self.show_search()
+
+    def noted_hits(self) -> dict[Path, int]:
+        """Return the search's hits in the user's notes, by page
+        (`T.d~8` #S5, #e14.1); none without a home or notes.
+
+        Returns:
+        * (`dict[Path, int]`): The hits, by each note's page, resolved.
+        """
+        if self.model.settings is None or self.search.found is None:
+            return {}
+        home: Path = copies_home(self.model.settings)
+        try:
+            kept: list[Note] = read_notes(notes_file(home))
+        except (OSError, UnicodeDecodeError) as error:
+            self.model.say(f"Notes not searched: {error}", problem=True)
+            return {}
+        return {
+            (home / page).resolve(): hits
+            for page, hits in note_hits(self.search.found.glob, kept).items()
+        }
+
+    def tree_nodes(self) -> list[Node]:
+        """Return every node of the tree, in tree order.
+
+        Returns:
+        * (`list[Node]`): The nodes, open or not.
+        """
+        nodes: list[Node] = []
+        iterator: QTreeWidgetItemIterator = QTreeWidgetItemIterator(self.tree)
+        while iterator.value() is not None:
+            node: Node | None = self.tree.node_of(iterator.value())
+            if node is not None:
+                nodes.append(node)
+            iterator += 1
+        return nodes
+
+    def show_counts(self) -> None:
+        """Show each node's hits after its label; a closed node's also
+        those under it (`page_find.count_text()`)."""
+        counts: dict[str, int] = (
+            {} if self.search.found is None else self.search.found.counts
+        )
+        iterator: QTreeWidgetItemIterator = QTreeWidgetItemIterator(self.tree)
+        while iterator.value() is not None:
+            item: QTreeWidgetItem = iterator.value()
+            node: Node | None = self.tree.node_of(item)
+            if node is not None:
+                below: int = 0
+                if not item.isExpanded():
+                    below = sum(
+                        counts.get(str(each.path), 0)
+                        for each in descendants(node)
+                    )
+                item.setText(
+                    0,
+                    node.label()
+                    + count_text(counts.get(str(node.path), 0), below),
+                )
+            iterator += 1
+
+    def show_search(self) -> None:
+        """Say how many hits there are, [Next Hit] greyed without any."""
+        button: QPushButton = self.buttons[NEXT_HIT]
+        total: int = (
+            0 if self.search.found is None else self.search.found.total()
+        )
+        pages: int = (
+            0 if self.search.found is None else len(self.search.found.order)
+        )
+        self.search.count.setText(
+            "" if self.search.found is None else f"{total} in {pages} pages"
+        )
+        button.setEnabled(total > 0)
+        button.setToolTip(
+            "The next hit: this page's, then the next page's in the tree"
+            if total
+            else "Nothing found to step through"
+        )
+
+    def shown_browser(self) -> QTextBrowser | None:
+        """Return the viewer of the page the current panel shows.
+
+        Returns:
+        * (`QTextBrowser | None`): it; `None` when no page is shown.
+        """
+        if not self.panels:
+            return None
+        panel: Panel = self.panels[self.current]
+        if (
+            panel.page_view is not None
+            and panel.tabs.currentWidget() is panel.page_view
+        ):
+            return panel.page_view.browser
+        if isinstance(panel.summary, DocView):
+            return panel.summary.browser
+        return None
+
+    def mark_hits(self) -> list[tuple[int, int]]:
+        """Mark the hits in the page shown, as it is shown.
+
+        Returns:
+        * (`list[tuple[int, int]]`): The hits, in the viewer's text.
+        """
+        browser: QTextBrowser | None = self.shown_browser()
+        if browser is None:
+            return []
+        spans: list[tuple[int, int]] = (
+            []
+            if self.search.found is None
+            else self.search.found.glob.spans(browser.toPlainText())
+        )
+        look: QTextCharFormat = QTextCharFormat()
+        look.setBackground(QColor(HIT_COLOR))
+        look.setForeground(QColor("black"))
+        marks: list[QTextEdit.ExtraSelection] = []
+        start: int
+        end: int
+        for start, end in spans:
+            mark: QTextEdit.ExtraSelection = QTextEdit.ExtraSelection()
+            cursor: QTextCursor = QTextCursor(browser.document())
+            cursor.setPosition(start)
+            cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+            mark.cursor = cursor
+            mark.format = look
+            marks.append(mark)
+        view: QWidget | None = browser.parentWidget()
+        if isinstance(view, DocView):
+            view.notes.set_hits(marks)  # The notes' underlines kept.
+        else:
+            browser.setExtraSelections(marks)
+        return spans
+
+    def next_hit(self) -> None:
+        """Show the next hit ([Next Hit], Enter in the field): this
+        page's, then the first of the next node with hits in tree
+        order, wrapping (`T.d~8` #S4)."""
+        if self.search.timer.isActive():
+            self.run_search()
+        if self.search.found is None or not self.search.found.order:
+            return
+
+        # The page shown first, after the hit selected.
+        browser: QTextBrowser | None = self.shown_browser()
+        spans: list[tuple[int, int]] = []
+        if browser is not None:
+            spans = self.mark_hits()
+            cursor: QTextCursor = browser.textCursor()
+            at: int = cursor.selectionStart() if cursor.hasSelection() else -1
+            span: tuple[int, int] | None = next_span(spans, at)
+            if span is not None:
+                self.select_hit(browser, span)
+                return
+
+        # Else on to the next node with hits.
+        panel: Panel | None = (
+            self.panels[self.current] if self.panels else None
+        )
+        here: str = (
+            "" if panel is None or panel.node is None else str(panel.node.path)
+        )
+        # The current node's own page when it is not shown (its hits
+        # not in view), else the next node with hits.
+        target: str = (
+            here
+            if here in self.search.found.counts and not spans
+            else self.search.found.after(here)
+        )
+        item: QTreeWidgetItem | None = self.tree.nodes_item(target)
+        if item is None:
+            return
+        self.tree.scrollToItem(item)
+        self.tree.setCurrentItem(item)
+        node: Node | None = self.tree.node_of(item)
+        if node is not None and node.kind == DOCUMENT:
+            self.select_item(item)
+        else:
+            self.show_page_of(Path(target), editing=False)
+        browser = self.shown_browser()
+        if browser is not None:
+            first: tuple[int, int] | None = next_span(self.mark_hits(), -1)
+            if first is not None:
+                self.select_hit(browser, first)
+
+    def select_hit(self, browser: QTextBrowser, span: tuple[int, int]) -> None:
+        """Select a hit in a viewer, and scroll to it.
+
+        Arguments:
+        * `browser` (`QTextBrowser`): The viewer.
+        * `span` (`tuple[int, int]`): The hit's start and end.
+        """
+        cursor: QTextCursor = QTextCursor(browser.document())
+        cursor.setPosition(span[0])
+        cursor.setPosition(span[1], QTextCursor.MoveMode.KeepAnchor)
+        browser.setTextCursor(cursor)
+        browser.ensureCursorVisible()
+
     def tree_opened(self, _item: QTreeWidgetItem) -> None:
-        """Fit the tree again when a branch opens or closes (#43)."""
+        """Fit the tree again when a branch opens or closes (#43); a
+        search's counts follow (`T.d~8` #S4)."""
+        if self.search.found is not None:
+            self.show_counts()
         self.fit_tree()
 
     def fit_tree(self) -> None:

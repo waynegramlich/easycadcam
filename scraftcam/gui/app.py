@@ -36,7 +36,8 @@ from ..doc_pages import use_library
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
-from ..page_copies import PageRoots, package_roots, page_roots
+from ..notes import use_notes
+from ..page_copies import PageRoots, copies_home, package_roots, page_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -894,6 +895,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # copies or the package's (`T.d~8` #S1).
         roots: PageRoots = self.page_roots()
         use_library(roots.library)
+        use_notes(
+            None if self.settings is None else copies_home(self.settings)
+        )
         self.root = whole_tree(
             [
                 root

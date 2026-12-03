@@ -22,8 +22,10 @@ from scraftcam.gui.app import App, Message
 from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.narration import NarrationPanel
+from scraftcam.gui.note_bar import NoteBar
 from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
 from scraftcam.gui.outline_exposed import SHOTS
+from scraftcam.gui.page_find import Found
 from scraftcam.gui.prompt import FloatingBox
 from scraftcam.gui.tab_bar import EyeButton, TabBar
 from scraftcam.gui.tutorial_mouse import Pointer
@@ -58,6 +60,7 @@ from PySide6.QtGui import (  # noqa: E402
     QDragMoveEvent,
     QDropEvent,
     QMouseEvent,
+    QTextCursor,
 )
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
@@ -74,6 +77,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QPushButton,
     QSlider,
     QSplitterHandle,
+    QTextBrowser,
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -1012,6 +1016,177 @@ def doc_page(path: str, window_number: int = 0) -> dict[str, object]:
         "written": state.written,
         "ours": state.ours,
         "message": top.model.messages[-1].text if top.model.messages else "",
+    }
+
+
+# Function `search()`:
+@exposed.changes
+def search(text: str, window_number: int = 0) -> dict[str, object]:
+    """Type a glob in window `window_number`'s search field and search
+    every page at once (`T.d~8` #S4); [Next Hit] is `top_button`.
+
+    Arguments:
+    * `text` (`str`): The glob ("" clears the search).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `count` (what the window says),
+      `counts` (each node's hits, by path, in tree order) and
+      `marked` (the hits marked in the page shown).
+    """
+    top: window.Window = _window(window_number)
+    top.search.field.setText(text)
+    top.run_search()
+    found: Found | None = top.search.found
+    return {
+        "count": top.search.count.text(),
+        "counts": (
+            {}
+            if found is None
+            else {path: found.counts[path] for path in found.order}
+        ),
+        "marked": len(top.mark_hits()),
+    }
+
+
+# Function `search_hit()`:
+@exposed.reads
+def search_hit(window_number: int = 0) -> dict[str, object]:
+    """Return the hit selected in window `window_number`'s page shown
+    (`T.d~8` #S4).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `node` (the current panel's node's
+      path), `text` (the words selected) and `start` (where, in the
+      page's shown text; -1 for none).
+    """
+    top: window.Window = _window(window_number)
+    browser: QTextBrowser | None = top.shown_browser()
+    panel: Panel | None = top.panels[top.current] if top.panels else None
+    node: str = (
+        "" if panel is None or panel.node is None else str(panel.node.path)
+    )
+    if browser is None or not browser.textCursor().hasSelection():
+        return {"node": node, "text": "", "start": -1}
+    cursor: QTextCursor = browser.textCursor()
+    return {
+        "node": node,
+        "text": cursor.selectedText(),
+        "start": cursor.selectionStart(),
+    }
+
+
+# Function `shown_notes()`:
+def shown_notes(window_number: int) -> NoteBar:
+    """Return the notes of the page window `window_number` shows.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`NoteBar`): The page viewer's notes.
+
+    Raises:
+    * `ExposedError`: If no page is shown.
+    """
+    browser: QTextBrowser | None = _window(window_number).shown_browser()
+    view: QWidget | None = None if browser is None else browser.parentWidget()
+    if not isinstance(view, DocView):
+        raise ExposedError("no page is shown")
+    return view.notes
+
+
+# Function `page_select()`:
+@exposed.changes
+def page_select(
+    words: str, occurrence: int = 0, window_number: int = 0
+) -> dict[str, object]:
+    """Select words in the page shown, as a drag over them would
+    (`T.d~8` #S6).
+
+    Arguments:
+    * `words` (`str`): The words, as shown.
+    * `occurrence` (`int`): Which of their places, from 0.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `start` (where, in the shown text) and
+      `note` (whether [Note] may be pressed).
+
+    Raises:
+    * `ExposedError`: If no page is shown or the words are not there.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    text: str = notes.browser.toPlainText()
+    start: int = -1
+    for _ in range(occurrence + 1):
+        start = text.find(words, start + 1)
+        if start < 0:
+            raise ExposedError(f"{words!r} is not on the page that often")
+    cursor: QTextCursor = QTextCursor(notes.browser.document())
+    cursor.setPosition(start)
+    cursor.setPosition(start + len(words), QTextCursor.MoveMode.KeepAnchor)
+    notes.browser.setTextCursor(cursor)
+    return {"start": start, "note": notes.note_button.isEnabled()}
+
+
+# Function `note_type()`:
+@exposed.changes
+def note_type(text: str, window_number: int = 0) -> dict[str, object]:
+    """Type a note's text in the box under the page shown, and write
+    it at once rather than after the pause (`T.d~8` #S6).
+
+    Arguments:
+    * `text` (`str`): The note's whole text.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `notes` (the page's notes, as listed).
+
+    Raises:
+    * `ExposedError`: If no page is shown, or no note's box is open.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    if notes.editing is None or notes.box.isHidden():
+        raise ExposedError("no note is open: press [Note] first")
+    notes.box.setPlainText(text)
+    notes.write_box()
+    return {
+        "notes": [
+            notes.listing.item(row).text()
+            for row in range(notes.listing.count())
+        ]
+    }
+
+
+# Function `note_pick()`:
+@exposed.changes
+def note_pick(row: int, window_number: int = 0) -> dict[str, object]:
+    """Click the `row`th note in the page's [Notes] list (`T.d~8`
+    #S6): its words selected, its box opened.
+
+    Arguments:
+    * `row` (`int`): The row, from 0.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `words` (now selected, "" for a detached
+      note) and `text` (the box's).
+
+    Raises:
+    * `ExposedError`: If no page is shown or there is no such row.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    if not 0 <= row < notes.listing.count():
+        raise ExposedError(f"no note {row} in the list")
+    notes.pick(row)
+    cursor: QTextCursor = notes.browser.textCursor()
+    return {
+        "words": cursor.selectedText() if cursor.hasSelection() else "",
+        "text": notes.box.toPlainText(),
     }
 
 
