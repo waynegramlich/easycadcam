@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..history import History
+from ..item_dirs import is_item_file, item_home
 from ..packages import require
 from ..shops import HEADER
 from .fields import read_item, write_item
@@ -85,9 +86,9 @@ def is_template(path: Path) -> bool:
       `shop.toml`.
     """
     return (
-        path.suffix == ".toml"
-        and path.parent.name == "controllers"
-        and (path.parent.parent / "shop.toml").is_file()
+        is_item_file(path)
+        and path.parent.parent.name == "controllers"
+        and (path.parent.parent.parent / "shop.toml").is_file()
     )
 
 
@@ -120,7 +121,10 @@ def follow_ups(
     # Each machine made from it, and its value of each.
     found: list[FollowUp] = []
     path: Path
-    for path in sorted((template.parent.parent / "machines").glob("*.toml")):
+    machines: Path = item_home(template).parent.parent / "machines"
+    for path in sorted(machines.glob("*/*.toml")):
+        if not is_item_file(path):
+            continue
         item: dict[str, object] = read_item(path)[0]
         copy: object = item.get("controller")
         if not isinstance(copy, dict) or copy.get("template") != name:
@@ -182,9 +186,10 @@ def copied_from(machine: Path, item: dict[str, object]) -> str:
     if not isinstance(name, str) or not name:
         return ""
     path: Path
-    for path in sorted((machine.parent.parent / "controllers").glob("*.toml")):
-        if read_item(path)[0].get("name") == name:
-            return f"Copied from: {name} (controllers/{path.name})"
+    controllers: Path = item_home(machine).parent.parent / "controllers"
+    for path in sorted(controllers.glob("*/*.toml")):
+        if is_item_file(path) and read_item(path)[0].get("name") == name:
+            return f"Copied from: {name} (controllers/{path.parent.name})"
     return f"Copied from: {name}"
 
 

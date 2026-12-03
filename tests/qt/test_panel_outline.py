@@ -25,12 +25,22 @@ from tests import qt_app
 
 # The example shop's tools, an end mill and its kind's outline.
 TOOLS: Path = EXAMPLE_SHOP / "tools/end_mills"
-TOOL: str = "1_4_in_2_flute_carbide_end_mill.toml"
-OTHER_TOOL: str = "1_2_in_2_flute_carbide_end_mill.toml"
+TOOL: str = (
+    "1_4_in_2_flute_carbide_end_mill/1_4_in_2_flute_carbide_end_mill.toml"
+)
+OTHER_TOOL: str = (
+    "1_2_in_2_flute_carbide_end_mill/1_2_in_2_flute_carbide_end_mill.toml"
+)
 OUTLINE: str = "end_mill.outline.toml"
 
 # The kept recordings (`tests/qt/test_steps.py` replays them alone).
 RECORDINGS: Path = Path(__file__).resolve().parents[1] / "steps"
+
+
+def copy_item(item: str, directory: Path) -> None:
+    """Copy an example tool's directory (`T.d~8` #L1) into another."""
+    source: Path = (TOOLS / item).parent
+    shutil.copytree(source, directory / source.name)
 
 
 class OutlineTabTest(unittest.TestCase):
@@ -42,7 +52,7 @@ class OutlineTabTest(unittest.TestCase):
         # pylint: disable-next=consider-using-with
         made: str = self.enterContext(tempfile.TemporaryDirectory())
         self.directory: Path = Path(made)
-        shutil.copy(TOOLS / TOOL, self.directory)
+        copy_item(TOOL, self.directory)
         shutil.copy(TOOLS / OUTLINE, self.directory)
         self.tool: Path = self.directory / TOOL
         self.panel: Panel = Panel(1)
@@ -148,7 +158,7 @@ class OutlineTabTest(unittest.TestCase):
         """One panel: a tool, its kind's outline, another tool; each
         gets its own editor, though the file is the same (#750,
         #751)."""
-        shutil.copy(TOOLS / OTHER_TOOL, self.directory)
+        copy_item(OTHER_TOOL, self.directory)
         outline: Path = self.directory / OUTLINE
         self.panel.show_node(Node(TOOL, FILE, self.tool, ""), "in")
         first: OutlineEditor | None = self.panel.outline

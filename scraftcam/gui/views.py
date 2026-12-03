@@ -30,6 +30,7 @@ from ..books import ROOT_PAGE
 from ..copying import COPYABLE
 from ..doc_pages import MIRROR, PageState, icon_svg, shop_page_state
 from ..history import History
+from ..item_dirs import item_home
 from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
@@ -738,7 +739,7 @@ def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     kind: object = item.get("kind")
     if not isinstance(kind, str) or not kind:
         return None
-    outline: Path = path.parent / f"{kind}{OUTLINE_SUFFIX}"
+    outline: Path = item_home(path).parent / f"{kind}{OUTLINE_SUFFIX}"
     return outline if outline.is_file() else None
 
 
@@ -2945,7 +2946,10 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         path: str
         node: Node
         for path, node in self.nodes.items():
-            if node.kind != FILE or node.path.parent.name != "machines":
+            if (
+                node.kind != FILE
+                or item_home(node.path).parent.name != "machines"
+            ):
                 continue
             if path not in self.machine_names:
                 self.machine_names[path] = machine_item(node).name

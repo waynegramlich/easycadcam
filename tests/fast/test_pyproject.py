@@ -17,7 +17,10 @@ def places(root: Path, prefix: tuple[str, ...]) -> list[str]:
     * `prefix` (`tuple[str, ...]`): The package name it has.
 
     Returns:
-    * (`list[str]`): the names; caches and hidden ones left out.
+    * (`list[str]`): the names; caches and hidden ones left out, and
+      those whose names are no package's (a shop item's directory,
+      `T.d~8` #L1, may start with a digit): their files ship as the
+      data of the package above.
     """
     return [
         ".".join((*prefix, *place.relative_to(root).parts))
@@ -27,6 +30,7 @@ def places(root: Path, prefix: tuple[str, ...]) -> list[str]:
         and not any(
             part.startswith(".") for part in place.relative_to(root).parts
         )
+        and all(part.isidentifier() for part in place.relative_to(root).parts)
     ]
 
 

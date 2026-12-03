@@ -108,7 +108,7 @@ the unit that moves, so each is one directory.)
     outline yet too (corner rounding mill, double angle cutter,
     single and double countersinks: `README.md` and `instances/`,
     #d18a).
-  * Assumed (not yet answered): the shank drill has its own
+  * Agreed (2026-12-02, as assumed): the shank drill has its own
     template directory (#d16a); ball and roughing end mills stay in
     `end_mill/instances/` until the ball end mill is drawn (#d20a,
     #449, #453); a tooling template starts with an empty

@@ -27,17 +27,19 @@ yet, which is not a problem until a program is run on the machine.
 ```
 shop/
   shop.toml                the shop (`shop`)
-  controllers/linuxcnc.toml   a controller template (`controller`)
-  machines/shop_mill.toml     a machine, with its tool table (`machine`)
-  tools/countersink.toml      a tool of a kind with no outline
-  tools/drills/              a kind's directory: its tools, beside
-    drill.outline.toml        the kind's outline (#711)
-  tools/materials/carbide.toml  what tools are made of
-                              (`tool_material`; no outline, so no
-                              tools, #745)
-  tooling/grid_plates/grid_plate.toml  work holding (`grid_plate`)
-  stock/materials/cutting_data.toml   how to cut (`materials`)
-  stock/materials/6061_aluminum.toml  a material cut (`material`)
+  controllers/linuxcnc/    a controller template (`controller`):
+    linuxcnc.toml          each item a directory, its `.toml`
+                           named as it is (`T.d~8` #L1)
+  machines/shop_mill/      a machine, with its tool table
+    shop_mill.toml         (`machine`)
+  tools/countersink/       a tool of a kind with no outline
+  tools/drills/            a kind's directory: its tools, beside
+    drill.outline.toml     the kind's outline (#711)
+  tools/materials/carbide/ what tools are made of (`tool_material`;
+                           no outline, so no tools, #745)
+  tooling/grid_plates/grid_plate/  work holding (`grid_plate`)
+  stock/materials/cutting_data/    how to cut (`materials`)
+  stock/materials/6061_aluminum/   a material cut (`material`)
 ```
 
 * `scraftcam` names the directories; the files in them are named
@@ -161,7 +163,7 @@ whether a holder fits the spindle, nor a bore the collet or the tool.
   in `!`", the list is only the common ones, and a value ending in
   `!` is taken without a check (`interface = "HSK100A!"`).
 * Every problem is reported with its file, line and key, e.g.
-  `machines/shop_mill.toml:12: spindle.max_rpm: "5000" needs a
+  `machines/shop_mill/shop_mill.toml:12: spindle.max_rpm: "5000" needs a
   unit`.  Every problem found is reported, not only the first.
 
 ## `shop`

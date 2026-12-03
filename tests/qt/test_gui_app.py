@@ -301,7 +301,9 @@ class AppTest(unittest.TestCase):
             model: app.App
             place, model = qt_app.garage(temporary)
             drill: Path = next(
-                (app.LIBRARY.parent / "tools" / "drills").glob("*_drill.toml")
+                (app.LIBRARY.parent / "tools" / "drills").glob(
+                    "*_drill/*.toml"
+                )
             )
             targets: list[tuple[Path, str]] = model.copy_targets(drill)
             self.assertIn((place, ""), targets)

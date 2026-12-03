@@ -472,7 +472,7 @@ class ExposedTest(unittest.TestCase):
                 text.replace('name = "Home shop"', 'name = "Lab"', 1)
             )
             shutil.copy(
-                EXAMPLE_SHOP / "controllers/linuxcnc.toml",
+                EXAMPLE_SHOP / "controllers/linuxcnc/linuxcnc.toml",
                 directory / "controllers",
             )
             made: object = exposed.call(

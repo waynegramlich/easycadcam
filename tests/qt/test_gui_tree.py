@@ -113,16 +113,18 @@ class ShopTreeTest(unittest.TestCase):
                 (top / name).mkdir()
                 (top / name / "x.toml").write_text(f'name = "{name} x"\n')
             (top / "a.toml").write_text("x = 1\n")
-            (top / "m.toml").write_text("x = 1\n")
-            (top / "_order.toml").write_text('first = ["m.toml", "zeta"]\n')
+            (top / "m").mkdir()  # An item, named by its directory.
+            (top / "m" / "m.toml").write_text("x = 1\n")
+            (top / "_order.toml").write_text('first = ["m", "zeta"]\n')
             tools: Path = top / "tools"
             tools.mkdir()
-            for name, size in (("a.toml", "1/2 in"), ("b.toml", "1/8 in")):
-                (tools / name).write_text(
+            for name, size in (("a", "1/2 in"), ("b", "1/8 in")):
+                (tools / name).mkdir()
+                (tools / name / f"{name}.toml").write_text(
                     f'kind = "end_mill"\nD = "{size}"\nend = "square"\n'
                     'flutes = 2\nmaterial = "HSS"\n'
                 )
-            (tools / "_order.toml").write_text('first = ["a.toml"]\n')
+            (tools / "_order.toml").write_text('first = ["a"]\n')
             root: tree.Node = tree.shop_tree(top / "shop.toml")
             self.assertEqual(
                 [child.label() for child in root.children],

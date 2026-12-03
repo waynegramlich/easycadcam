@@ -111,7 +111,9 @@ def example_drill() -> Path:
     Returns:
     * (`Path`): The drill's `.toml`.
     """
-    return next((EXAMPLE_SHOP / "tools" / "drills").glob("*_drill.toml"))
+    return next(
+        (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill/*_drill.toml")
+    )
 
 
 # Function `make_hmi()`:

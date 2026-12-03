@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import copying, doc_contents
 from .doc_check import TOP, prose_lines
+from .item_dirs import is_item_file, item_file, item_home
 from .shops import (
     EXAMPLE_SHOP,
     KINDS,
@@ -190,7 +191,7 @@ def kind_page(path: Path, shop: Path) -> Path:
     except ValueError:
         return MIRROR / README
     if path.is_file() or path.suffix == ".toml":
-        place = place.parent
+        place = item_home(place).parent  # An item is a directory (#L1).
         if place == Path("tools"):
             kind: str = kind_of(path)
             if kind:
@@ -233,10 +234,16 @@ def places(shop: Path) -> list[Path]:
     found: set[Path] = {Path(".")}
     directory: Path
     for directory in shop.rglob("*"):
-        if directory.is_dir() and not directory.name.startswith((".", "_")):
+        if (
+            directory.is_dir()
+            and not directory.name.startswith((".", "_"))
+            and item_file(directory) is None  # An item (#L1).
+        ):
             found.add(directory.relative_to(shop))
     tool: Path
-    for tool in (shop / "tools").glob("*.toml"):
+    for tool in (shop / "tools").glob("*/*.toml"):
+        if not is_item_file(tool):
+            continue
         kind: str = kind_of(tool)
         if kind:
             found.add(Path("tools") / f"{kind}s")

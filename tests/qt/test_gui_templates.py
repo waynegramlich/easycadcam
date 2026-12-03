@@ -11,6 +11,7 @@ from scraftcam.gui.app import App
 from scraftcam.gui.fields import read_item
 from scraftcam.gui.tree import FILE, Node
 from scraftcam.gui.views import Panel
+from scraftcam.item_dirs import item_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -51,9 +52,9 @@ class FollowUpTest(unittest.TestCase):
         shutil.copytree(
             SHOP, self.top, ignore=shutil.ignore_patterns("catalogs")
         )
-        self.template: Path = self.top / "controllers" / "linuxcnc.toml"
-        self.mill: Path = self.top / "machines" / "shop_mill.toml"
-        self.router: Path = self.top / "machines" / "shop_router.toml"
+        self.template: Path = self.top / item_at("controllers", "linuxcnc")
+        self.mill: Path = self.top / item_at("machines", "shop_mill")
+        self.router: Path = self.top / item_at("machines", "shop_router")
         text: str = self.router.read_text(encoding="utf-8")
         self.router.write_text(
             text.replace("T{number:02d} M6 G43", "T{number:02d} M6 G43 (own)"),
@@ -86,7 +87,7 @@ class FollowUpTest(unittest.TestCase):
         """A change in the template's panel lists them, to update."""
         model: App = App(self.top / "shop.toml", None)
         model.new_machine("Big mill", "mill", "LinuxCNC")
-        big: Path = self.top / "machines" / "big_mill.toml"
+        big: Path = self.top / "machines" / "big_mill" / "big_mill.toml"
         panel: Panel = Panel(1)
         panel.show_node(Node("linuxcnc.toml", FILE, self.template, ""))
         panel.set_editing(True)
@@ -135,7 +136,7 @@ class VersionTest(unittest.TestCase):
         shutil.copytree(
             SHOP, top / "shop", ignore=shutil.ignore_patterns("catalogs")
         )
-        template: Path = top / "shop" / "controllers" / "linuxcnc.toml"
+        template: Path = top / "shop" / item_at("controllers", "linuxcnc")
         panel: Panel = Panel(1)
         panel.show_node(Node("linuxcnc.toml", FILE, template, ""))
         panel.set_editing(True)

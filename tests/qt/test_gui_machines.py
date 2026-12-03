@@ -13,6 +13,7 @@ from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl, Report, no_report
 from scraftcam.gui.views import Panel, ShopAction
 from scraftcam.gui.window import NewMachineDialog, Window
+from scraftcam.item_dirs import item_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -137,12 +138,13 @@ class MachineItemTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / "shop.toml").write_text('name = "Home"\n')
-            (top / "machines").mkdir()
-            (top / "machines" / "saw.toml").write_text(
+            (top / "machines" / "saw").mkdir(parents=True)
+            (top / "machines" / "bad").mkdir()
+            (top / "machines" / "saw" / "saw.toml").write_text(
                 'name = "Band saw"\nmachine = "bandsaw"\n'
                 'notes = "Cuts stock.\\nSecond line."\n'
             )
-            (top / "machines" / "bad.toml").write_text("name = \n")
+            (top / "machines" / "bad" / "bad.toml").write_text("name = \n")
             node: tree.Node = machines_node(top)
             items: dict[str, machines.MachineItem] = {
                 item.name: item
@@ -214,7 +216,7 @@ class SummaryTest(unittest.TestCase):
         # Opening the mill shows it in its own tab's panel; again, that
         # panel is made current (#G12); the router is not connected,
         # and is said so.
-        mill_file: str = str(SHOP.resolve() / "machines" / "shop_mill.toml")
+        mill_file: str = str(SHOP.resolve() / item_at("machines", "shop_mill"))
         top.open_machine("Shop mill")
         mill_panel: Panel = top.tab_panels[mill_file]
         self.assertEqual(mill_panel.machines, [mill])
@@ -230,7 +232,7 @@ class SummaryTest(unittest.TestCase):
             top.connected_name(top.tree.nodes[mill_file]), "Shop mill"
         )
         router_file: str = str(
-            SHOP.resolve() / "machines" / "shop_router.toml"
+            SHOP.resolve() / "machines" / "shop_router" / "shop_router.toml"
         )
         self.assertEqual(top.connected_name(top.tree.nodes[router_file]), "")
         busy.clear()
@@ -262,7 +264,7 @@ class NewMachineTest(unittest.TestCase):
             dialog: NewMachineDialog = NewMachineDialog(window, model)
             dialog.name.setText("Big mill")
             dialog.make_machine()
-            path: Path = (top / "machines" / "big_mill.toml").resolve()
+            path: Path = (top / item_at("machines", "big_mill")).resolve()
             text: str = path.read_text(encoding="utf-8")
             self.assertIn('template = "LinuxCNC"', text)
             self.assertIn("[controller]", text)

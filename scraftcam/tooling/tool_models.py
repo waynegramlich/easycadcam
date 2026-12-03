@@ -3141,7 +3141,7 @@ def grid_plate_section() -> str:
         "    ModelCache().insert(PyBind(transport), plate)\n"
     )
     toml: str = (
-        (shops.EXAMPLE_SHOP / "tooling/grid_plates/grid_plate.toml")
+        (shops.EXAMPLE_SHOP / "tooling/grid_plates/grid_plate/grid_plate.toml")
         .read_text(encoding="utf-8")
         .split("\n", 1)[1]
     )

@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from pathlib import Path
 
+from .item_dirs import item_home
 from .shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
@@ -77,7 +78,8 @@ def is_template(path: Path) -> bool:
 
 # Function `companions()`:
 def companions(item: Path) -> list[Path]:
-    """Return an item's files: it and those beside it named alike.
+    """Return an item's files: all of its directory, or else it and
+    those beside it named alike.
 
     Arguments:
     * `item` (`Path`):
@@ -86,9 +88,16 @@ def companions(item: Path) -> list[Path]:
     Returns:
     * (`list[Path]`): sorted, the item included.
     """
-    # Every file in its directory with the same name up to the dot.
+    # An item that is a directory brings all of it (`T.d~8` #L1).
     if not item.parent.is_dir():
         return [item]
+    if item_home(item) != item:
+        return sorted(
+            path for path in item.parent.rglob("*") if path.is_file()
+        )
+
+    # Else every file in its directory with the same name up to the
+    # dot.
     return sorted(
         path
         for path in item.parent.iterdir()
@@ -120,9 +129,10 @@ def needs(item: Path, library: Path) -> list[Path]:
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         data = {}
     kind: object = data.get("kind")
+    holder: Path = item_home(item).parent  # The kind's directory.
     if isinstance(kind, str) and not is_template(path):
         wanted |= {
-            item.parent / f"{kind}{suffix}"
+            holder / f"{kind}{suffix}"
             for suffix in (OUTLINE_SUFFIX, KIND_SUFFIX)
         }
     if path.name.endswith(ASSEMBLY_SUFFIX):
@@ -132,7 +142,8 @@ def needs(item: Path, library: Path) -> list[Path]:
         }
     material: object = data.get("material")
     if isinstance(material, str) and material:
-        wanted.add(MATERIALS / f"{material.lower()}.toml")
+        name: str = material.lower()
+        wanted.add(MATERIALS / name / f"{name}.toml")
     wanted.discard(item)
     return sorted(need for need in wanted if (library / need).is_file())
 

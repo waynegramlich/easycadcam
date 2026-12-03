@@ -639,7 +639,9 @@ class TabWindowTest(TabsCase):
             top.tree.setCurrentItem(item)
             top.select_item(item)
             top.free_panel().new_button.click()
-            made: str = str(place / "tools" / "drills" / "new_drill.toml")
+            made: str = str(
+                place / "tools" / "drills" / "new_drill" / "new_drill.toml"
+            )
             before: list[str] = [tab.node for tab in top.tab_holder.tabs]
             self.assertIn(made, before)
 

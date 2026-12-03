@@ -40,6 +40,7 @@ from typing import Any, TypeAlias, cast
 
 from .appearance import color_problem, hatch_problem
 from .home import HOME_DIRECTORY
+from .item_dirs import is_item_file, item_home, loose_items
 from .machine import DrillCycle, Machine, ToolEntry, ToolKind
 
 # The format version that this module reads and describes.
@@ -636,7 +637,7 @@ def material_looks(shop: Path) -> dict[str, tuple[str, str]]:
     directory: str
     for directory in ("stock/materials", "tools/materials"):
         file: Path
-        for file in sorted((shop / directory).glob("*.toml")):
+        for file in sorted((shop / directory).glob("*/*.toml")):
             try:
                 data: dict[str, object] = tomllib.loads(
                     file.read_text(encoding="utf-8")
@@ -670,10 +671,12 @@ def kind_directory(directory: Path, top: Path) -> bool:
     return directory == top or any(directory.glob(f"*{OUTLINE_SUFFIX}"))
 
 
+# Each item is a directory, `NAME/NAME.toml` (`T.d~8` #L1); a tool
+# or tooling item may be one level down, in its kind's directory.
 ITEM_PATTERNS: dict[str, tuple[str, ...]] = {
     "catalogs": (f"*/*/{CATALOG}",),
-    "tools": ("*.toml", "*/*.toml"),
-    "tooling": ("*.toml", "*/*.toml"),
+    "tools": ("*/*.toml", "*/*/*.toml"),
+    "tooling": ("*/*.toml", "*/*/*.toml"),
 }
 
 
@@ -2231,17 +2234,19 @@ yet, which is not a problem until a program is run on the machine.
 ```
 shop/
   shop.toml                the shop (`shop`)
-  controllers/linuxcnc.toml   a controller template (`controller`)
-  machines/shop_mill.toml     a machine, with its tool table (`machine`)
-  tools/countersink.toml      a tool of a kind with no outline
-  tools/drills/              a kind's directory: its tools, beside
-    drill.outline.toml        the kind's outline (#711)
-  tools/materials/carbide.toml  what tools are made of
-                              (`tool_material`; no outline, so no
-                              tools, #745)
-  tooling/grid_plates/grid_plate.toml  work holding (`grid_plate`)
-  stock/materials/cutting_data.toml   how to cut (`materials`)
-  stock/materials/6061_aluminum.toml  a material cut (`material`)
+  controllers/linuxcnc/    a controller template (`controller`):
+    linuxcnc.toml          each item a directory, its `.toml`
+                           named as it is (`T.d~8` #L1)
+  machines/shop_mill/      a machine, with its tool table
+    shop_mill.toml         (`machine`)
+  tools/countersink/       a tool of a kind with no outline
+  tools/drills/            a kind's directory: its tools, beside
+    drill.outline.toml     the kind's outline (#711)
+  tools/materials/carbide/ what tools are made of (`tool_material`;
+                           no outline, so no tools, #745)
+  tooling/grid_plates/grid_plate/  work holding (`grid_plate`)
+  stock/materials/cutting_data/    how to cut (`materials`)
+  stock/materials/6061_aluminum/   a material cut (`material`)
 ```
 
 * `scraftcam` names the directories; the files in them are named
@@ -2345,7 +2350,7 @@ whether a holder fits the spindle, nor a bore the collet or the tool.
   in `!`", the list is only the common ones, and a value ending in
   `!` is taken without a check (`interface = "HSK100A!"`).
 * Every problem is reported with its file, line and key, e.g.
-  `machines/shop_mill.toml:12: spindle.max_rpm: "5000" needs a
+  `machines/shop_mill/shop_mill.toml:12: spindle.max_rpm: "5000" needs a
   unit`.  Every problem found is reported, not only the first.
 """
 
@@ -2879,7 +2884,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         for directory, kinds in SHOP_DIRECTORIES:
             path: Path
             patterns: tuple[str, ...] = ITEM_PATTERNS.get(
-                directory, ("*.toml",)
+                directory, ("*/*.toml",)
             )
             paths: list[Path] = sorted(
                 path
@@ -2893,13 +2898,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
                     continue  # A drawing, assembly or declaration: no item.
                 if path.name.startswith("_"):
                     continue  # scraftcam's own (`_order.toml`, #c70).
+                if directory != "catalogs" and not is_item_file(path):
+                    continue  # A file inside an item's directory.
                 if directory == "tools" and not kind_directory(
-                    path.parent, self.directory / directory
+                    path.parent.parent, self.directory / directory
                 ):
                     continue  # Such as `tools/materials/`.
                 item: dict[str, object] | None = self.item(path, kinds)
                 if item is not None:
                     found.setdefault(str(item["kind"]), []).append(item)
+
+        # Items in the older layout are not read: say how to convert.
+        loose: Path
+        for loose in loose_items(self.directory):
+            self.problems.append(
+                f"{loose.relative_to(self.directory)}: an item in the "
+                "older layout; each item is now a directory "
+                "(`python3 -m scraftcam.item_dirs SHOP_DIR` converts it)"
+            )
 
         # The shop, as the CNC side uses it.
         shop["machines"] = found.get("machine", [])
@@ -3000,7 +3016,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`set[str]`): The outline's formula letters (#722).
         """
-        outline: Path = Path(source.shown).parent / (
+        outline: Path = item_home(Path(source.shown)).parent / (
             kind.kind + OUTLINE_SUFFIX
         )
         if not outline.is_file():
@@ -3091,7 +3107,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         if kind not in kinds:
             self.problems.append(
                 f"{shown}:1: kind: a `{kind}` does not belong in "
-                f"{path.parent.name}/ (it holds "
+                f"{item_home(path).parent.name}/ (it holds "
                 + ", ".join(f"`{one}`" for one in kinds)
                 + ")"
             )

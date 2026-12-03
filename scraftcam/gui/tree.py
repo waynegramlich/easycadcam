@@ -34,6 +34,7 @@ from typing import Final
 from .. import books
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
+from ..item_dirs import item_file, item_home
 from ..seen import Fresh
 from ..shops import (
     ASSEMBLY_SUFFIX,
@@ -828,8 +829,13 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         # #a10: `_copies.toml`), never shown.
         if path.name.startswith("_"):
             continue
+        own: Path | None = item_file(path) if path.is_dir() else None
         if path.is_dir() and (path / CONTENTS).is_file():
             children.append(book_node(path / CONTENTS))
+        elif own is not None:
+            # An item is a directory, shown as its `.toml` (`T.d~8`
+            # #L1).
+            children.append(toml_node(own))
         elif path.is_dir():
             branch: Node = Node(path.name, DIRECTORY, path)
             branch.about = about_directory(path)
@@ -846,14 +852,15 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         elif path.suffix == ".md":
             children.append(document_node(path))
 
-    # Those `_order.toml` names first, but tools (#c83a); then
+    # Those `_order.toml` names first (an item by its directory's
+    # name, `T.d~8` #L1), but tools (#c83a); then
     # directories (as `entries()` gives them); then the files by what
     # they show.
     named: list[Node] = [
         child
         for name in first
         for child in children
-        if child.path.name == name and not child.tool
+        if item_home(child.path).name == name and not child.tool
     ]
     taken: set[int] = {id(child) for child in named}
     rest: list[Node] = [child for child in children if id(child) not in taken]

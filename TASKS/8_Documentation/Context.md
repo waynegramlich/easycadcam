@@ -6,18 +6,39 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 19:00; resume here after `/clear`)
+## Where It Stands (2026-12-02 20:18; resume here after `/clear`)
 
-* Next: #L1 of "The Layout" (`Details.md`, agreed 2026-12-02): every
-  object in the tree a directory, its page its `README.md`.  Then
-  #L2-#L7, each tested, checkers clean, mutation-checked and
-  committed (the user commits after every step).  #D14 (writing the
-  shipped pages) waits for the layout (#d17a, assumed).
-* Not yet answered (written into `Details.md` as "Assumed"): #d16a
-  the shank drill its own template, #d17a the layout before the
-  pages, #d20a ball and roughing end mills stay in `end_mill/`,
-  #d21a tooling templates start with an empty `instances/`.
-  Deferred: #d27 how a page links back to its kind's page (links
+* #L1 done 19:53-20:18: every item is
+  a directory, `NAME/NAME.toml` with its `.svg` (and later pages)
+  inside.  `scraftcam/item_dirs.py`: `is_item_file()` (never
+  `shop.toml`), `item_file()`, `item_home()`, `new_item_file()`,
+  `item_at()`, `loose_items()`, `convert()`; `python3 -m
+  scraftcam.item_dirs SHOP_DIR` converts an older shop (51 files of
+  the example shop moved).  The reader reads only the new layout and
+  names each loose item with that command.  The tree shows an item
+  directory as its `.toml` node (a node's tree parent is
+  `item_home(path).parent`); new tools and machines are made as
+  directories; copying brings an item's whole directory; the
+  outline, kind declaration and tool SVGs are found one level up.
+  Catalogs (`catalogs/VENDOR/EDITION/catalog.toml`) are unchanged.
+  `pyproject.toml`: a directory whose name is no identifier (an
+  item starting with a digit) is no package; its files ship by
+  `scraftcam.example_shop`'s `**` globs (70 packages; `uv build`
+  clean, every file but `.allow_edits` shipped).
+  `tests/fast/test_item_dirs.py` (flatten and convert round trip);
+  mutation-checked (three).  fast and qt green; ruff, mypy, pylint
+  clean (but #b80's duplicate-code, older).
+* #d28 (the user): `~/shops/test` converted by Claude (51 files;
+  a backup in the session's scratchpad).  `_order.toml` names an
+  item by its directory (`gui/tree.py` `shop_children()`,
+  `test_order_file`, mutation-checked).
+* The user (2026-12-02): #d16a, #d17a, #d20a, #d21a as assumed;
+  `T.g~6`'s tours wait until the layout is done (debug the new
+  layout, not the old); `T.tfo~6.5` on hold.
+* Next: #L2 (template directories and `instances/`), then #L3-#L7,
+  each tested, checkers clean, mutation-checked and
+  committed.  #D14 (writing the shipped pages) after #L7.
+* Deferred: #d27 how a page links back to its kind's page (links
   only go down, #d19; the upward link in `item_page_text()` goes in
   #L3).
 * Why the layout (the user): the old one predates copying between

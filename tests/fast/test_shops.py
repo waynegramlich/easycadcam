@@ -9,6 +9,7 @@ from typing import Any, cast
 from unittest import mock
 
 from scraftcam import shops
+from scraftcam.item_dirs import item_at
 
 # A `kind` line that does not belong in a location.
 KIND_MACHINE: str = 'kind = "machine"'
@@ -174,18 +175,24 @@ class TestReader(CopiedShop):
     """Reading the example shop, and copies of it with problems."""
 
     # The files changed most.
-    MILL: str = "machines/shop_mill.toml"
-    ROUTER: str = "machines/shop_router.toml"
-    LINUXCNC: str = "controllers/linuxcnc.toml"
-    END_MILL: str = "tools/end_mills/1_4_in_2_flute_carbide_end_mill.toml"
-    ROUTER_MILL: str = "tools/end_mills/1_2_in_2_flute_carbide_end_mill.toml"
-    BALL_MILL: str = "tools/end_mills/1_4_in_2_flute_hss_ball_end_mill.toml"
-    DRILL: str = "tools/drills/15_64_in_hss_jobber_drill.toml"
+    MILL: str = item_at("machines", "shop_mill")
+    ROUTER: str = item_at("machines", "shop_router")
+    LINUXCNC: str = item_at("controllers", "linuxcnc")
+    END_MILL: str = item_at(
+        "tools/end_mills", "1_4_in_2_flute_carbide_end_mill"
+    )
+    ROUTER_MILL: str = item_at(
+        "tools/end_mills", "1_2_in_2_flute_carbide_end_mill"
+    )
+    BALL_MILL: str = item_at(
+        "tools/end_mills", "1_4_in_2_flute_hss_ball_end_mill"
+    )
+    DRILL: str = item_at("tools/drills", "15_64_in_hss_jobber_drill")
 
     def test_material_in_both_lists(self) -> None:
         """A name in both material lists is refused (#802)."""
         self.change(
-            "tools/materials/carbide.toml",
+            item_at("tools/materials", "carbide"),
             'name = "carbide"',
             'name = "Aluminum"',
         )
@@ -197,7 +204,7 @@ class TestReader(CopiedShop):
 
     def test_material_appearance(self) -> None:
         """A material's colour and hatch are checked (#803, #804)."""
-        name: str = "stock/materials/aluminum.toml"
+        name: str = item_at("stock/materials", "aluminum")
         self.change(
             name,
             'color = "R80% G82% B85%"',
@@ -243,7 +250,9 @@ class TestReader(CopiedShop):
         # The layout of #S7: `tools/materials/` has no outline, so
         # holds no tools (#745); the shank drill's outline is beside
         # the drill's (#747); the grid plate is in `grid_plates/`.
-        self.assertTrue((EXAMPLES / "tools/materials/hss.toml").is_file())
+        self.assertTrue(
+            (EXAMPLES / item_at("tools/materials", "hss")).is_file()
+        )
         self.assertFalse(
             shops.kind_directory(
                 EXAMPLES / "tools/materials", EXAMPLES / "tools"
@@ -256,10 +265,10 @@ class TestReader(CopiedShop):
             (EXAMPLES / "tools/drills/shank_drill.outline.toml").is_file()
         )
         self.assertTrue(
-            (EXAMPLES / "stock/materials/cutting_data.toml").is_file()
+            (EXAMPLES / item_at("stock/materials", "cutting_data")).is_file()
         )
         self.assertTrue(
-            (EXAMPLES / "tooling/grid_plates/grid_plate.toml").is_file()
+            (EXAMPLES / item_at("tooling/grid_plates", "grid_plate")).is_file()
         )
 
     def test_syntax_error(self) -> None:
@@ -546,19 +555,22 @@ class TestReader(CopiedShop):
 
     def test_names(self) -> None:
         """Names unique in a kind; files where they belong."""
-        shutil.copy(
-            self.directory / self.LINUXCNC, self.directory / "tools/x.toml"
-        )
+        (self.directory / "tools/x").mkdir()
         shutil.copy(
             self.directory / self.LINUXCNC,
-            self.directory / "controllers/again.toml",
+            self.directory / item_at("tools", "x"),
+        )
+        (self.directory / "controllers/again").mkdir()
+        shutil.copy(
+            self.directory / self.LINUXCNC,
+            self.directory / item_at("controllers", "again"),
         )
         problems = self.problems()
         self.assertEqual(
             [p.split(": ")[:2] for p in problems],
             [
-                ["controllers/linuxcnc.toml:1", "name"],
-                ["tools/x.toml:1", "kind"],
+                ["controllers/linuxcnc/linuxcnc.toml:1", "name"],
+                ["tools/x/x.toml:1", "kind"],
             ],
         )
         self.assertIn("also the name of another `controller`", problems[0])
@@ -655,12 +667,12 @@ class TestCNCMachine(CopiedShop):
 
     def test_cnc_needs_preferences(self) -> None:
         """A machine with no preferences can not be run."""
-        text = (self.directory / "machines/shop_router.toml").read_text(
+        text = (self.directory / item_at("machines", "shop_router")).read_text(
             "utf-8"
         )
         start = text.index("[preferences]")
         end = text.find("\n[", start) + 1 or len(text)
-        (self.directory / "machines/shop_router.toml").write_text(
+        (self.directory / item_at("machines", "shop_router")).write_text(
             text[:start] + text[end:], encoding="utf-8"
         )
         shop = shops.read(self.directory)
@@ -958,7 +970,7 @@ class TestMarkdown(unittest.TestCase):
 class TestOutlineLetters(CopiedShop):
     """A tool is checked against its own shop's outline (#721-#729)."""
 
-    DRILL: str = "tools/drills/15_64_in_hss_jobber_drill.toml"
+    DRILL: str = item_at("tools/drills", "15_64_in_hss_jobber_drill")
     OUTLINE: str = "tools/drills/drill.outline.toml"
 
     def test_letters(self) -> None:
@@ -1005,7 +1017,7 @@ class TestOutlineLetters(CopiedShop):
         self.assertTrue(any("`W` is missing" in each for each in found))
         self.change(self.DRILL, 'D = "15/64 in"', 'D = "15/64 in"\nW = "1 mm"')
         self.change(
-            "tools/drills/1_8_in_cobalt_jobber_drill.toml",
+            item_at("tools/drills", "1_8_in_cobalt_jobber_drill"),
             'D = "1/8 in"',
             'D = "1/8 in"\nW = "0.01 in"',
         )

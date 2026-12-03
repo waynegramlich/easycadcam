@@ -21,12 +21,8 @@ import tomllib
 from pathlib import Path
 
 from scraftcam.gui.outline_editor import tool_svg
-from scraftcam.shops import (
-    EXAMPLE_SHOP,
-    KIND_SUFFIX,
-    OUTLINE_SUFFIX,
-    is_read_only,
-)
+from scraftcam.item_dirs import is_item_file
+from scraftcam.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
 
 
 # Function `tool_values()`:
@@ -74,16 +70,15 @@ def kind_tools(outline: Path) -> list[Path]:
     * `outline` (`Path`): A kind's `KIND.outline.toml`.
 
     Returns:
-    * (`list[Path]`): The `.toml` files beside it whose `kind` is
+    * (`list[Path]`): The tools' `.toml` files beside it whose `kind` is
       `KIND`, sorted.
     """
     kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
     tools: list[Path] = []
     tool: Path
-    for tool in sorted(outline.parent.glob("*.toml")):
-        if tool.name.endswith((OUTLINE_SUFFIX, KIND_SUFFIX)):
-            # An outline, or its kind's declaration, is no tool
-            # (`T.toasl~6.8` #726).
+    for tool in sorted(outline.parent.glob("*/*.toml")):
+        if not is_item_file(tool):
+            # Each tool is a directory of its own (`T.d~8` #L1).
             continue
         with tool.open("rb") as file:
             item: dict[str, object] = tomllib.load(file)

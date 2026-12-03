@@ -80,11 +80,31 @@ packages = [
     "scraftcam.docs.tool_models",
     "scraftcam.example_shop",
     "scraftcam.example_shop.controllers",
+    "scraftcam.example_shop.controllers.linuxcnc",
     "scraftcam.example_shop.machines",
+    "scraftcam.example_shop.machines.shop_mill",
+    "scraftcam.example_shop.machines.shop_router",
     "scraftcam.example_shop.stock",
     "scraftcam.example_shop.stock.materials",
+    "scraftcam.example_shop.stock.materials.acetal",
+    "scraftcam.example_shop.stock.materials.acrylic",
+    "scraftcam.example_shop.stock.materials.aluminum",
+    "scraftcam.example_shop.stock.materials.brass",
+    "scraftcam.example_shop.stock.materials.cast_iron",
+    "scraftcam.example_shop.stock.materials.copper",
+    "scraftcam.example_shop.stock.materials.cutting_data",
+    "scraftcam.example_shop.stock.materials.hdpe",
+    "scraftcam.example_shop.stock.materials.medium_cast_iron",
+    "scraftcam.example_shop.stock.materials.o1_tool_steel",
+    "scraftcam.example_shop.stock.materials.plastic",
+    "scraftcam.example_shop.stock.materials.soft_cast_iron",
+    "scraftcam.example_shop.stock.materials.stainless_steel",
+    "scraftcam.example_shop.stock.materials.steel",
+    "scraftcam.example_shop.stock.materials.titanium",
+    "scraftcam.example_shop.stock.materials.wood",
     "scraftcam.example_shop.tooling",
     "scraftcam.example_shop.tooling.grid_plates",
+    "scraftcam.example_shop.tooling.grid_plates.grid_plate",
     "scraftcam.example_shop.tooling.vises",
     "scraftcam.example_shop.tooling.z_setters",
     "scraftcam.example_shop.tools",
@@ -92,6 +112,9 @@ packages = [
     "scraftcam.example_shop.tools.drills",
     "scraftcam.example_shop.tools.end_mills",
     "scraftcam.example_shop.tools.materials",
+    "scraftcam.example_shop.tools.materials.carbide",
+    "scraftcam.example_shop.tools.materials.cobalt",
+    "scraftcam.example_shop.tools.materials.hss",
     "scraftcam.exposed",
     "scraftcam.gui",
     "scraftcam.hmi",
@@ -109,6 +132,9 @@ packages = [
 # The files beside the code, and every page and drawing of `docs/`.
 [tool.setuptools.package-data]
 "*" = ["*.toml", "*.json", "*.md", "*.html", "*.svg", "*.ini", "*.tbl"]
+# A shop item is a directory (`T.d~8` #L1); one whose name starts
+# with a digit is no package, so its files are its parent's data.
+"scraftcam.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
 
 [tool.setuptools.dynamic]
 version = { attr = "scraftcam.__version__" }

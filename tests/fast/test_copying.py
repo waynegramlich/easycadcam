@@ -12,15 +12,16 @@ FROM: dict[str, str] = {
     "shop.toml": 'name = "Library"\n',
     "tools/drills/drill.outline.toml": "# outline\n",
     "tools/drills/drill.kind.toml": "# declaration\n",
-    "tools/drills/a_drill.toml": 'kind = "drill"\nmaterial = "HSS"\n',
-    "tools/drills/a_drill.svg": "<svg/>\n",
-    "tools/materials/hss.toml": 'name = "HSS"\n',
+    "tools/drills/a_drill/a_drill.toml": 'kind = "drill"\nmaterial = "HSS"\n',
+    "tools/drills/a_drill/a_drill.svg": "<svg/>\n",
+    "tools/drills/a_drill/docs/notes.md": "# Notes\n",
+    "tools/materials/hss/hss.toml": 'name = "HSS"\n',
     "tooling/vises/vise.assembly.toml": "# assembly\n",
     "tooling/vises/jaw.outline.toml": "# jaw\n",
 }
 
 # The drill and what it needs.
-DRILL: Path = Path("tools/drills/a_drill.toml")
+DRILL: Path = Path("tools/drills/a_drill/a_drill.toml")
 
 
 class CopyingTest(unittest.TestCase):
@@ -41,7 +42,8 @@ class CopyingTest(unittest.TestCase):
         (self.target / "shop.toml").write_text('name = "Garage"\n')
 
     def test_copy_with_needs(self) -> None:
-        """The drill comes with its companions, kind and material."""
+        """The drill comes with its whole directory (`T.d~8` #L1), its
+        kind and its material."""
         copied: list[Path] = copying.copy_item(
             DRILL, self.source, self.target, today=datetime.date(2026, 11, 30)
         )
@@ -64,7 +66,7 @@ class CopyingTest(unittest.TestCase):
             [
                 "tools/drills/drill.kind.toml",
                 "tools/drills/drill.outline.toml",
-                "tools/materials/hss.toml",
+                "tools/materials/hss/hss.toml",
             ],
         )
         vise: Path = Path("tooling/vises/vise.assembly.toml")
@@ -193,11 +195,11 @@ class CopyingTest(unittest.TestCase):
 
     def test_never_overwrites_a_need(self) -> None:
         """A need the shop has already is kept as it is."""
-        material: Path = self.target / "tools/materials/hss.toml"
+        material: Path = self.target / "tools/materials/hss/hss.toml"
         material.parent.mkdir(parents=True)
         material.write_text("mine\n")
         copied: list[Path] = copying.copy_item(DRILL, self.source, self.target)
-        self.assertNotIn(Path("tools/materials/hss.toml"), copied)
+        self.assertNotIn(Path("tools/materials/hss/hss.toml"), copied)
         self.assertEqual(material.read_text(), "mine\n")
 
 

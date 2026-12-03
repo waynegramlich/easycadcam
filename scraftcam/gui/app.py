@@ -33,6 +33,7 @@ from typing import assert_never
 from .. import copying, doc_pages, sources
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
+from ..item_dirs import is_item_file, new_item_file
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -380,7 +381,9 @@ def controller_templates(shop: Path) -> dict[str, Path]:
     """
     templates: dict[str, Path] = {}
     path: Path
-    for path in sorted((shop.parent / CONTROLLERS).glob("*.toml")):
+    for path in sorted((shop.parent / CONTROLLERS).glob("*/*.toml")):
+        if not is_item_file(path):
+            continue
         try:
             with path.open("rb") as file:
                 item: dict[str, object] = tomllib.load(file)
@@ -1760,11 +1763,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # A name and file not yet used, the next free `unique_id`.
         shop: Path = shop_of(outline)
         name: str = f"New {kind.replace('_', ' ')}"
-        path: Path = outline.parent / file_name(name)
+        path: Path = new_item_file(outline.parent, file_name(name))
         number: int = 2
-        while path.exists():
+        while path.parent.exists():
             name = f"New {kind.replace('_', ' ')} {number}"
-            path = outline.parent / file_name(name)
+            path = new_item_file(outline.parent, file_name(name))
             number += 1
         item: dict[str, object] = {
             "name": name,
@@ -1775,7 +1778,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             **values,
         }
         with self.history.action(f"made {name}") as action:
-            action.touch(path)
+            action.touch(path.parent)
+            path.parent.mkdir()
             path.write_text(item_text(item), encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()
@@ -1820,12 +1824,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             copied: dict[str, object] = tomllib.load(file)
         text: str = new_machine_text(name, kind, copied)
         directory: Path = shop.parent / MACHINES
-        path: Path = directory / file_name(name)
-        if path.exists():
-            raise ValueError(f"{path} already exists")
+        path: Path = new_item_file(directory, file_name(name))
+        if path.parent.exists():
+            raise ValueError(f"{path.parent} already exists")
         with self.history.action(f"made machine {name}") as action:
-            action.touch(path)
-            directory.mkdir(exist_ok=True)
+            action.touch(path.parent)
+            path.parent.mkdir(parents=True)
             path.write_text(text, encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()
