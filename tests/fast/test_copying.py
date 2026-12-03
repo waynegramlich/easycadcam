@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import copying
+from scraftcam import copying, template_id
 
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {
@@ -177,8 +177,8 @@ class CopyingTest(unittest.TestCase):
             copying.copy_item(DRILL, self.source, self.target)
 
     def test_into_a_renamed_template(self) -> None:
-        """A tool goes into the template matching its own by text, under
-        any name; one edited matches no more (#D18, #d83)."""
+        """A tool goes into the template matching its own, under any
+        name, and names it; one edited matches no more (#D18, #d88)."""
         self.template("my_drill")
         copying.copy_item(DRILL, self.source, self.target)
         self.assertTrue(
@@ -188,17 +188,35 @@ class CopyingTest(unittest.TestCase):
         )
         self.assertFalse((self.target / DRILL).exists())
 
-        # CRLF reads as LF; any other edit is a different template.
-        outline: Path = self.target / "tools/my_drill/my_drill.outline.toml"
-        outline.write_bytes(outline.read_bytes().replace(b"\n", b"\r\n"))
-        self.assertEqual(
-            copying.template_hash(outline.parent),
-            copying.template_hash(self.source / "tools/drill"),
+        # Its tool names it (#d88).
+        self.assertIn(
+            'kind = "my_drill"',
+            (
+                self.target / "tools/my_drill/instances/a_drill/a_drill.toml"
+            ).read_text(encoding="utf-8"),
         )
-        outline.write_text("# outline, edited\n")
+
+        # Read as TOML: CRLF, comments, spacing, key order and its own
+        # `kind =` do not count; a changed value does (#d89).
+        outline: Path = self.target / "tools/my_drill/my_drill.outline.toml"
+        outline.write_bytes(
+            b"# A comment.\r\n" + outline.read_bytes().replace(b"\n", b"\r\n")
+        )
+        declaration: Path = outline.with_name("my_drill.kind.toml")
+        declaration.write_text(
+            declaration.read_text(encoding="utf-8").replace(
+                'kind = "drill"', 'kind = "my_drill"'
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            template_id.template_hash(outline.parent),
+            template_id.template_hash(self.source / "tools/drill"),
+        )
+        outline.write_text("format = 99\n")
         self.assertNotEqual(
-            copying.template_hash(outline.parent),
-            copying.template_hash(self.source / "tools/drill"),
+            template_id.template_hash(outline.parent),
+            template_id.template_hash(self.source / "tools/drill"),
         )
 
     def test_same_template_not_twice(self) -> None:

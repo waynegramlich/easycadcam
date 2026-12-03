@@ -35,6 +35,7 @@ from .shops import (
     SHOP_FILE,
     is_read_only,
 )
+from .template_id import DEFINING, template_hash, with_kind
 
 # The record of copies, at the top of the shop they went to.
 COPIES: str = "_copies.toml"
@@ -145,44 +146,6 @@ def needs(item: Path, library: Path) -> list[Path]:
     return sorted(need for need in wanted if (library / need).is_file())
 
 
-# The suffixes of the files that define a template (`T.d~8` #D18).
-DEFINING: tuple[str, ...] = (KIND_SUFFIX, OUTLINE_SUFFIX, ASSEMBLY_SUFFIX)
-
-
-# Function `template_hash()`:
-def template_hash(directory: Path) -> str:
-    """Return a template's identity: the SHA-256 of its defining
-    `.toml` files' text (`T.d~8` #d83, #D18).
-
-    The files are its kind declaration, outlines and assembly, in
-    its directory (not `instances/`), CRLF read as LF; a file named
-    after the directory counts by the rest of its name, so a copy
-    renamed `drill_2` is the same template as `drill`.
-
-    Arguments:
-    * `directory` (`Path`): The template's directory.
-
-    Returns:
-    * (`str`): The hash in hex; "" when it has no defining file.
-    """
-    if not directory.is_dir():
-        return ""
-    found: list[tuple[str, bytes]] = []
-    path: Path
-    for path in directory.iterdir():
-        if path.is_file() and path.name.endswith(DEFINING):
-            stem, dot, rest = path.name.partition(".")
-            name: str = dot + rest if stem == directory.name else path.name
-            found.append((name, path.read_bytes().replace(b"\r\n", b"\n")))
-    if not found:
-        return ""
-    whole = hashlib.sha256()
-    text: bytes
-    for name, text in sorted(found):
-        whole.update(name.encode("utf-8") + b"\0" + text + b"\0")
-    return whole.hexdigest()
-
-
 # Function `templates()`:
 def templates(shop: Path) -> dict[str, Path]:
     """Return a shop's templates by their identity (`template_hash()`).
@@ -282,6 +245,29 @@ def held_elsewhere(relative: Path, source: Path, target: Path) -> bool:
     return found is not None and found != relative.parent
 
 
+# Function `renamed_kind()`:
+def renamed_kind(place: Path, target: Path) -> None:
+    """Make a tool just copied name the template it landed in (#D18,
+    #d88): its `kind =` is its template's directory's name.
+
+    Arguments:
+    * `place` (`Path`): The file, relative to the To shop.
+    * `target` (`Path`): The To shop's directory.
+
+    Raises:
+    * `OSError`: If it can not be read or written.
+    """
+    parts: tuple[str, ...] = place.parts
+    if INSTANCES not in parts or place.suffix != ".toml":
+        return
+    template: str = parts[parts.index(INSTANCES) - 1]
+    path: Path = target / place
+    text: str = path.read_text(encoding="utf-8")
+    changed: str = with_kind(text, template)
+    if changed != text:
+        path.write_text(changed, encoding="utf-8")
+
+
 # Class `Origin`:
 @dataclass(frozen=True, slots=True)
 class Origin:
@@ -314,7 +300,8 @@ ORIGIN_FIELDS: tuple[str, ...] = tuple(item.name for item in fields(Origin))
 
 # Function `digest()`:
 def digest(path: Path) -> str:
-    """Return a file's SHA-256, in hex.
+    """Return a file's SHA-256, in hex; a tool's `kind =` line left
+    out, since a copy names its own template there (#D18).
 
     Arguments:
     * `path` (`Path`): The file.
@@ -322,7 +309,13 @@ def digest(path: Path) -> str:
     Returns:
     * (`str`): Its contents' hash.
     """
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data: bytes = path.read_bytes()
+    if path.suffix == ".toml" and INSTANCES in path.parts:
+        try:
+            data = with_kind(data.decode("utf-8"), "").encode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    return hashlib.sha256(data).hexdigest()
 
 
 # Function `shop_title()`:
@@ -643,6 +636,7 @@ def copy_item(
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / relative, destination)
+        renamed_kind(place, target)
         copied.append(place)
         found[place.as_posix()] = Origin(
             place.as_posix(),
@@ -792,6 +786,7 @@ def update_item(
         origin: Origin = found[key]
         there: Path = Path(origin.from_place) / origin.from_path
         shutil.copy2(there, file)
+        renamed_kind(Path(origin.path), target)
         found[key] = Origin(
             origin.path,
             origin.from_shop,
@@ -867,7 +862,7 @@ def differing(path: Path, target: Path) -> list[tuple[Path, Origin]]:
             continue
         there: Path = Path(origin.from_place) / origin.from_path
         if there.is_file() and (
-            not file.is_file() or file.read_bytes() != there.read_bytes()
+            not file.is_file() or digest(file) != digest(there)
         ):
             pairs.append((file, origin))
     return pairs
@@ -894,6 +889,7 @@ def take_theirs(
     written: list[Path] = []
     for file, origin in differing(path, target):
         shutil.copy2(Path(origin.from_place) / origin.from_path, file)
+        renamed_kind(Path(origin.path), target)
         found[origin.path] = dataclasses.replace(
             origin, sha256=digest(file), date=day
         )

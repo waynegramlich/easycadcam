@@ -21,9 +21,11 @@ item per line (`WIDTH`).
 import datetime
 import json
 from collections.abc import Iterator
+from pathlib import Path
 
 from .shop_schema import schema_line
 from .shops import BARE_KEY, HEADER, KINDS, TableField, TableKind
+from .template_id import template_dir, with_kind
 
 # The widest line written, and the widest piece of a wrapped string.
 WIDTH: int = 79
@@ -285,3 +287,26 @@ def item_text(item: dict[str, object]) -> str:
     lines: list[str] = [schema_line(kind_name)]
     lines.extend(table_lines(item, KINDS[kind_name], (), header=True))
     return "\n".join(lines) + "\n"
+
+
+# Function `item_file_text()`:
+def item_file_text(item: dict[str, object], path: Path) -> str:
+    """Write one shop file for its place: a tool's `kind =` names its
+    template's directory, which may be a renamed copy of ours
+    (`T.d~8` #D18, #d88).
+
+    Arguments:
+    * `item` (`dict[str, object]`): The item, its `kind` one of ours.
+    * `path` (`Path`): Where it is written.
+
+    Returns:
+    * (`str`): The file's text.
+
+    Raises:
+    * `ValueError`: If its `kind` is not one of `KINDS`.
+    """
+    text: str = item_text(item)
+    template: Path | None = template_dir(path)
+    if template is None or template.name == item.get("kind"):
+        return text
+    return with_kind(text, template.name)

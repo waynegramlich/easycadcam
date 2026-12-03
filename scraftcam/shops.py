@@ -48,6 +48,7 @@ from .item_dirs import (
     template_of,
 )
 from .machine import DrillCycle, Machine, ToolEntry, ToolKind
+from .template_id import template_dir, template_kind
 
 # The format version that this module reads and describes.
 FORMAT_VERSION: str = "0.0.1"
@@ -2727,8 +2728,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
             return None
         source: _Source = _Source(shown, _Scanner(text).document())
 
-        # Check it against its own kind.
+        # Check it against its own kind; a tool's `kind` names its
+        # template, which is one of ours by hash (`T.d~8` #D18).
         kind: object = data.get("kind")
+        template: Path | None = template_dir(file)
+        if kind not in KINDS and template is not None:
+            ours: str = template_kind(template)
+            if ours in KINDS and kind == template.name:
+                kind = data["kind"] = ours
         if kind not in KINDS:
             known: str = ", ".join(KINDS)
             self.problem(source, ("kind",), f"is not one of {known}")

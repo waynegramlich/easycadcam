@@ -14,7 +14,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..shop_writer import is_table, item_text, table_lines
+from ..shop_writer import is_table, item_file_text, table_lines
 from ..shops import (
     HEADER,
     KINDS,
@@ -362,7 +362,7 @@ def write_item(path: Path, item: dict[str, object]) -> str:
     Returns:
     * (`str`): The text the file now holds.
     """
-    text: str = item_text(item)
+    text: str = item_file_text(item, path)
     try:
         old: str = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):

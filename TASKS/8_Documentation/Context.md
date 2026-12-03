@@ -16,8 +16,10 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   `88b39a6` (every tool kind has an outline and a `.kind.toml`).
 * Next: this round's steps (below); #S1-#S3 built and committed
   2026-12-03 (`c9beb8c`); #S4-#S6 built and checkpointed
-  #S7 and #S8 built and
-  checkpointed; the #D18 rework next.  Open questions: #e28-#e32.  The user writes
+  #S7, #S8 committed (`7e2203a`);
+  #S9 (was #D18) and #S10 (was #D19) built and checkpointed, not
+  committed; #S11 (was #D14) next.  Coding steps are #Sn, never #Dn
+  (the user, 2026-12-03).  Open questions: #e28-#e32.  The user writes
   pages in Emacs meanwhile; Claude never regenerates pages while
   the user edits (the `pre-commit` hook does, #d78).
 * Set aside: the first #D18 build (file-text hash, `kind` kept),
@@ -84,7 +86,13 @@ checkpointed work.
   notes: [Undo] gets the user back to where they were (all but
   window placement, which Wayland does not allow): a note made,
   its text changed, the box and selection as they were.
-* Then the #D18 rework (~40 min): a template's directory name is
+* #S9, was #D18 (~40 min; built: `template_id.py` (hash of
+  parsed TOML, the declaration's `kind` left out; `template_kind()`
+  by hash, else the declaration's), `copying.renamed_kind()` on
+  copy and [Update], item hashes leave out `kind =`, the reader
+  resolves a tool's `kind` through its template,
+  `shop_writer.item_file_text()` keeps the template's name; the
+  first build's copy aside, `_N` and empty `instances/` kept): a template's directory name is
   its name; a tool's `kind =` names its template, rewritten on a
   tool copy to the matching template; a smart hash (parsed TOML,
   comments and the self-name ignored) identifies templates; the
@@ -92,9 +100,11 @@ checkpointed work.
   by hash; a template copies with an empty `instances/`, not twice
   under any name, `_N` on a clash; tools only into a matching
   template; built aside, checked, moved in, one [Undo] (#d79-#d89).
-  #D19: our page alone only onto the same template, else greyed
-  ("template dimension options differ", never bare letters).
-* Then #D14: the shipped pages, with the root page's draft.
+* #S10, was #D19 (~10 min; built: `doc_pages.page_template()`,
+  `page_copy_place()`, `template_id.dimension_options()`): our page
+  alone only onto the same template, under any name; greyed
+  otherwise ("dimension options differ", never bare letters).
+* #S11, was #D14: the shipped pages, with the root page's draft.
 * Later: #e06 (the link checker: no `..`), #e07 (going up), #e09
   (PDF), #e12 (search result details); tutorials; #d27 (a page's
   link back up); #d61 is #S5-#S6.

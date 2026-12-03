@@ -4,7 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from scraftcam import copying, doc_contents, doc_pages
+from scraftcam import doc_contents, doc_pages, template_id
 from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
@@ -212,22 +212,44 @@ class ObjectCopyTest(ScratchDirTest):
         self.assertIn('kind = "drill"', (top / "d2.kind.toml").read_text())
         self.assertEqual(list((top / "instances").iterdir()), [])
         self.assertEqual(
-            copying.template_hash(top), copying.template_hash(page.parent)
+            template_id.template_hash(top),
+            template_id.template_hash(page.parent),
         )
         self.assertEqual([path.name for path in top.parent.iterdir()], ["d2"])
 
     def test_page_onto_same_template(self) -> None:
-        """Our page alone goes onto the same template only (#D19)."""
+        """Our page alone goes onto the same template only, under any
+        name: by hash, else asking the same of its tools; refused in
+        words, never bare letters (`T.d~8` #S10, was #D19)."""
         shop: Path = self.top
         self.write("shop.toml", 'name = "Mine"\n')
         page: Path = doc_pages.SHIPPED_SHOP / "tools" / "drill" / "README.md"
-        own: Path = shop / "tools" / "drill"
+        own: Path = shop / "tools" / "my_drill"
         own.mkdir(parents=True)
         for path in page.parent.glob("drill.*.toml"):
-            (own / path.name).write_bytes(path.read_bytes())
+            (own / path.name.replace("drill", "my_drill", 1)).write_bytes(
+                path.read_bytes()
+            )
         self.assertEqual(doc_pages.copy_problem(page, shop), "")
-        (own / "drill.outline.toml").write_text("# changed\n")
-        self.assertIn("differs from ours", doc_pages.copy_problem(page, shop))
+        self.assertEqual(doc_pages.copy_page(page, shop), own / "README.md")
+        (own / "README.md").unlink()
+
+        # A changed drawing, the same letters and fields: it fits.
+        outline: Path = own / "my_drill.outline.toml"
+        text: str = outline.read_text(encoding="utf-8")
+        outline.write_text(
+            text.replace('default = "1/4 in"', 'default = "3/8 in"', 1),
+            encoding="utf-8",
+        )
+        self.assertEqual(doc_pages.copy_problem(page, shop), "")
+
+        # Another letter: it does not, said in words.
+        outline.write_text(
+            text + '\n[letters.XX]\nkey = "extra"\n', encoding="utf-8"
+        )
+        problem: str = doc_pages.copy_problem(page, shop)
+        self.assertIn("dimension options differ", problem)
+        self.assertNotIn("XX", problem)
 
     def test_page_alone(self) -> None:
         """With no name, the page alone is copied, as before."""

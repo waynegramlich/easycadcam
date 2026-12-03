@@ -8,16 +8,34 @@ that is loosely modeled on a typical web browser with tabs.  It contains:
   * Leaf tree nodes just have a name with no additional decoration.
   * Non leaf tree nodes have a triangle that points to the right to hide the
     children nodes and down to expose the children nodes.
+
 Each time you click on a tree node, the a new whitish tab is added to the
 right of the green `[Tree]` tab.  To dismiss a tab, click on the `X` in the
-tab.  Note, that the green `[Tree]` tab can only exiting the the window by
-clicking on the `X` in the upper right corner, which closes the window
-entirely.
-
-
+tab.  Note, that the green `[Tree]` tab can only removed by closing the entire
+by clicking on the `X` in the upper right corner
 
 Each tab has the following:
-* A name for the ty
+- A name that matches the corresponding tree node shown in the `[Tree]` tab.
+- It has a "eye" icon that can be toggled between open and closed by clicking
+  on it.  When open, the tree node content is shown below the tab.  When
+  closed, the content is no longer shown and other tabs may expand to show
+  more of their content.
+- There is a little "document" icon that allows you to edit the document.  The
+  icon is red if the document is empty and white otherwise. If you click on it,
+  another tab shows up to the right of the current tab containing a basic
+  text editor.  A "red" icon means document is empty and it is white otherwise.
+- There is a little music note icon used to access personal notes about the
+  document.  Note content is present if there are two oval noteheads on the
+  staff line and one oval notehead otherwise.
+- There yellow "drag circle" that is discussed immediately below.
+
+A yellow "drag circle" is used for two purposes:
+- It can be clicked to select and deselect the object is attached to.
+- It can be used to drag the object to another location.
+
+For window tabs, the yellow drag circle 
+
+<!-- The stuff below is old and is scheduled to be eventually deleted. -->
 
  a hierarchical tree.  Each node present in this tree can be
 viewed by simply clicking on the text of the tree node.  If a node has

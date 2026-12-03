@@ -48,7 +48,7 @@ from ..settings import (
     shops_directory,
     write_settings,
 )
-from ..shop_writer import item_text
+from ..shop_writer import item_file_text, item_text
 from ..shops import (
     ALLOW_EDITS,
     CATALOG,
@@ -1903,7 +1903,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(f"made {name}") as action:
             action.touch(path.parent)
             path.parent.mkdir(parents=True)
-            path.write_text(item_text(item), encoding="utf-8")
+            path.write_text(item_file_text(item, path), encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Made {path.name}: fill in its fields.")

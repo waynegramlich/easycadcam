@@ -29,7 +29,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copying, doc_contents, names
+from . import copying, doc_contents, names, template_id
 from .dir_order import editors_own
 from .doc_check import prose_lines
 from .item_dirs import (
@@ -258,28 +258,87 @@ def _place_problem(page: Path, shop: Path, name: str) -> str:
         # A template the shop has, under any name, is not copied
         # again (`T.d~8` #D18); else a good, free name.
         held: Path | None = copying.templates(shop).get(
-            copying.template_hash(thing)
+            template_id.template_hash(thing)
         )
         if held is not None:
             return f"Your shop has this template already, as {held.name}"
         place: Path = copy_place(thing, shop).parent
         return names.problem(name, names.taken_in(place))
 
-    # The page alone: onto the same template only (#D19).
-    if thing is not None and copying.template_hash(thing):
-        own: Path = copy_place(thing, shop)
-        if own.is_dir() and copying.template_hash(
-            own
-        ) != copying.template_hash(thing):
+    # The page alone: onto the same template only, under any name:
+    # unchanged by hash, else asking the same of its tools (`T.d~8`
+    # #S10, was #D19).
+    if thing is not None and template_id.template_hash(thing):
+        own: Path = page_template(thing, shop)
+        if (
+            own.is_dir()
+            and template_id.template_hash(own)
+            != template_id.template_hash(thing)
+            and template_id.dimension_options(own)
+            != template_id.dimension_options(thing)
+        ):
             return (
-                f"Your {own.name} template differs from ours (its "
-                "dimension options or drawing were changed), so our "
-                "page may not fit it"
+                f"Your {own.name} template's dimension options differ "
+                "from ours, so our page would not fit it"
             )
-    copy: Path = copy_place(page, shop)
+    copy: Path = page_copy_place(page, shop)
     if copy.exists():
         return f"Your shop has it already: {copy.relative_to(shop)}"
     return ""
+
+
+def page_template(thing: Path, shop: Path) -> Path:
+    """Return the shop's template that our template's page goes onto:
+    the one matching it by hash, under any name; else the one of its
+    name, else one declaring its kind (`T.d~8` #S10).
+
+    Arguments:
+    * `thing` (`Path`):
+      Our template's directory, in `SHIPPED_SHOP`.
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`Path`): its directory in the shop (which may not exist).
+    """
+    held: Path | None = copying.templates(shop).get(
+        template_id.template_hash(thing)
+    )
+    if held is not None:
+        return shop / held
+
+    # Changed since copied: the one of its name, else of its kind.
+    named: Path = copy_place(thing, shop)
+    if named.is_dir():
+        return named
+    kin: list[Path] = sorted(
+        directory
+        for directory in named.parent.glob("*")
+        if directory.is_dir()
+        and template_id.template_kind(directory) == thing.name
+    )
+    return kin[0] if kin else named
+
+
+def page_copy_place(page: Path, shop: Path) -> Path:
+    """Return where our page alone goes in a shop: beside the shop's
+    matching template, whatever its name (`T.d~8` #S10).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`Path`): the copy's place.
+    """
+    thing: Path | None = object_of(page)
+    if thing is None or not template_id.template_hash(thing):
+        return copy_place(page, shop)
+    return page_template(thing, shop) / page.resolve().relative_to(
+        thing.resolve()
+    )
 
 
 def copy_files(
@@ -303,7 +362,7 @@ def copy_files(
     """
     thing: Path | None = object_of(page)
     if thing is None or not name:
-        return [(page, copy_place(page, shop))]
+        return [(page, page_copy_place(page, shop))]
     new: str = name
     top: Path = copy_place(thing, shop).parent / new
     pairs: list[tuple[Path, Path]] = []
@@ -430,7 +489,7 @@ def _build_aside(
         # Moved in under its name (one rename), then compared there,
         # where its files are named after it.
         aside.rename(top)
-        if copying.template_hash(top) != copying.template_hash(thing):
+        if template_id.template_hash(top) != template_id.template_hash(thing):
             raise ValueError(f"the copy of {thing.name} is not the same")
     except (ValueError, tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         for leftover in (top, aside):
