@@ -1,91 +1,77 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-02 15:35 (the history in
+Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 `hg` and `git`; earlier versions: `git show
-33ba4c3:TASKS/8_Documentation/Context.md`, and `25245b6`).  Issue
-numbers are shared by every task; the next is in
+3154222:TASKS/8_Documentation/Context.md`, `33ba4c3`, `25245b6`).
+Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 16:29; resume here after `/clear`)
+## Where It Stands (2026-12-02 19:00; resume here after `/clear`)
 
-* The Requirements are in `Details.md`; the build is #D1-#D14
-  (below).  #D1-#D12 committed (`dc45351`), except [▶ Play].
-* Built 2026-12-02 16:19-16:29, not yet committed or seen by the
-  user (checkers clean, new tests mutation-checked):
-  * #c92a: `gui/editor.py` and its test are gone; [Edit TOML File]
-    (`Window.edit()`) uses the page editor's choice
-    (`editor_command() or choose_editor()`); the built-in tab, or
-    none, falls back to the desktop's editor.
-  * #D11: "Other..." (`doc_editor.OTHER_NAME`) asks for a command
-    (`prompt.ask_text()`).
-  * #D10: [Copy to my shop] (`views.COPY_PAGE`,
-    `Panel.show_page_copy_button()`, `shown_page()`: a book's
-    chapter too) calls `App.copy_page()` (one [Undo]):
-    `doc_pages.copy_place()`, `copy_problem()`, `copy_page()` record
-    the origin (`SHIPPED`) in `_copies.toml`; `node_page()` looks up
-    own page, the shop's copy, then ours; the copy's panel shows its
-    copy state.  `tests/qt/test_page_copy.py`.
-  * #D13 (browser half): `scraftcam/doc_browser.py` (`VISIBLE` =
-    `~/scraftcam/pages/`, #c95, `browser_file()` copies a hidden tree's
-    `.html`/`.svg`); `doc_viewer.BrowseButton` [Open in Browser]
-    (refreshes a shop's `.html` first), `DocView.problem`.
-    `tests/fast/test_doc_browser.py`.
-* #D12 built 17:00-17:04 (not yet committed or seen): a tutorial
-  page's [▶ Play] (`doc_viewer.PlayButton`, `DocView.play`,
-  `Panel.play_tutorial`) runs `Window.play_tutorial()`:
-  `OutlinePanel(None, page, ...)` in a new tab beside the page.
-  `narration.NarrationPanel` now has [⏮ Start] [◀ Prev]
-  [▶ Play]/[■ Stop] [Next ▶] [End ⏭] and a speed slider (`SPEEDS`;
-  MCP `tutorial_speed`); a step with no own text shows "Step N";
-  `tutorial.show_panel()` shows the panel (it stayed hidden in an
-  editor already on screen).  `tests/qt/test_play_tutorial.py`.
-  `docs/` holds no tutorial yet (#S15).
-* #c97 (the user: rationalize) built 17:20-17:23: a recording's
-  closing TOML may hold `viewport = [w, h]` (`Recording.viewport`,
-  written by `Recorder`; `move_a_corner` is `[1278, 500]`, an editor
-  in a 1280x800 window); `tutorial.scale()` sets
-  `OutlineView.pixel_scale` (visible over recorded viewport), and
-  `zoom()` divides by it, so pixel tolerances, the grid and recorded
-  zooms act as recorded at any size.  Also fixed: `DocBrowser`'s
-  `scroll_to` timer outliving the browser.
-* #c98 (the user's mouse) built 17:24-17:28: `gui/tutorial_mouse.py`
-  `MouseFigure` (L, middle = wheel, R; "^^"/"vv" squares; a click
-  flashes `FLASH_MS`, held stays lit, wheel forward lights up and
-  middle), `Pointer` (a triangle over the viewport, mouse passes
-  through, lit while held), `MouseWatcher` (heeds events only while
-  `NarrationPanel.running`: Qt 6's `QTest` events are spontaneous);
-  drags glide in `outline_exposed.GLIDE_STEPS` moves over
-  `OutlineView.glide_ms` (`narration.GLIDE_MS` over the speed); the
-  panel never starts a step inside another.  Not yet seen on screen.
-* #D13's PyPI half, part (17:36-17:40): `pyproject.toml`
-  (setuptools, MIT-0, no dependencies: `pins.toml` fetches them;
-  explicit `packages`, `docs/` shipped as `scraftcam.docs`;
-  `.allow_edits` left out; command `scraftcam` =
-  `run.console()`); `tests/fast/test_pyproject.py`.  Built in the
-  scratchpad: `twine check` passes; a venv install finds its docs
-  and a read-only example shop.  Left: #d01 (agreed, in `Details.md`'s
-  "Releases on PyPI"): a short top-level `README.md` with absolute
-  links to the tag becomes `readme` (today `docs/README.md`); setuptools warns
-  that `docs/` subdirectories are "absent from packages" (still
-  shipped).  Nothing uploaded.
-* 18:05-18:14, MCP and the build (not yet committed): #d02b every
-  directory of `scraftcam/` and `docs/` a listed package, no build
-  warnings; the #d01 front page `README.md` (a draft, links to tag
-  `v0.1.0`) is `readme`.  #d03 MCP `panel_state` (tabs, buttons
-  with enabled and tooltip, copy state, page shown); #d04
-  `tutorial_state` (steps, done, playing, speed, mouse lit and held,
-  pointer, scale, glide); #d05 `wheel editor= target= notches=`;
-  #d06 [Open in Browser] says what it opened (`DocView.told`,
-  `Panel.tell`); #d07 `test_mcp_audit` also visits a shipped page,
-  a tutorial's page and a playing tutorial, and checks sliders.
-  `qt_app.garage_window()`.  Fixed: a flash cut short by an earlier
-  one's timer (`MouseFigure.timer`).  qt 577 green (11 skipped).
-* Answered: #c93b build the player now, steps titled "Step 1" ...
-  "Step N" until the text is written; #c94a a new tab beside the
-  page; #c95 only `~/scraftcam/` and `~/.scraftcam/` may be used;
-  #c96b the shop index (#464) goes into the shop's copied
-  `README.md` between generated markers.  PyPI's
-  front page (#D13) waits for a `pyproject.toml`.  Then #D14.
+* Next: #L1 of "The Layout" (`Details.md`, agreed 2026-12-02): every
+  object in the tree a directory, its page its `README.md`.  Then
+  #L2-#L7, each tested, checkers clean, mutation-checked and
+  committed (the user commits after every step).  #D14 (writing the
+  shipped pages) waits for the layout (#d17a, assumed).
+* Not yet answered (written into `Details.md` as "Assumed"): #d16a
+  the shank drill its own template, #d17a the layout before the
+  pages, #d20a ball and roughing end mills stay in `end_mill/`,
+  #d21a tooling templates start with an empty `instances/`.
+  Deferred: #d27 how a page links back to its kind's page (links
+  only go down, #d19; the upward link in `item_page_text()` goes in
+  #L3).
+* Why the layout (the user): the old one predates copying between
+  shops (sources, drag and drop, [Copy to ▸]); now a template or a
+  tool with its pages is the unit that moves, so each is one
+  directory.  Links only to the same directory or below, so a copied
+  directory keeps working.
+* The tour's setup (#c99b): a scratch copy and home under the
+  scratchpad (`tour/pkg`, `tour/home` with `packages` linked,
+  `tour/garage` holding `move_a_corner.steps.md` and a drill),
+  `--mcp 8790 --wait`, `client call start home= shop=`.  Its
+  findings became The Layout.
+* Committed today: `3154222` (#c92a, #D10-#D13, #c97, #c98,
+  `pyproject.toml`, the front page, the clean build, #d03-#d07);
+  then the layout's decisions, task notes only.
+
+## Built 2026-12-02 (after #D9)
+
+* #c92a: `gui/editor.py` gone; [Edit TOML File] (`Window.edit()`)
+  uses the page editor's choice (`editor_command() or
+  choose_editor()`); "Other..." asks for a command
+  (`doc_editor.OTHER_NAME`, `prompt.ask_text()`, #D11).
+* #D10: [Copy to my shop] (`views.COPY_PAGE`,
+  `Panel.show_page_copy_button()`, `shown_page()`) ->
+  `App.copy_page()` -> `doc_pages.copy_place()`, `copy_problem()`,
+  `copy_page()` (origin `SHIPPED` in `_copies.toml`); `node_page()`:
+  own page, the shop's copy, ours.  The Layout makes it moot (#L3).
+* #D13: `scraftcam/doc_browser.py` (`VISIBLE` =
+  `~/scraftcam/pages/`, #c95); `doc_viewer.BrowseButton` [Open in
+  Browser], `DocView.problem`/`told`, `Panel.tell`.
+  `pyproject.toml`: every directory of `scraftcam/` and `docs/` a
+  listed package (no build warnings, #d02b), `docs/` shipped as
+  `scraftcam.docs`, command `scraftcam` = `run.console()`; the
+  front page `README.md` (#d01, "Releases on PyPI" in `Details.md`;
+  links to tag `v0.1.0`, not yet pushed).  Nothing uploaded.
+  `tests/fast/test_pyproject.py`, `test_doc_browser.py`.
+* #D12: [▶ Play] (`doc_viewer.PlayButton`, `DocView.play`,
+  `Panel.play_tutorial`, `Window.play_tutorial()`: `OutlinePanel` in
+  a new tab beside the page, #c94a).  `narration.NarrationPanel`:
+  [⏮ Start] [◀ Prev] [▶ Play]/[■ Stop] [Next ▶] [End ⏭], speed
+  slider (`SPEEDS`), "Step N" for a step with no text (#c93b).
+* #c97: `Recording.viewport` (`viewport = [w, h]` in the closing
+  TOML; `Recorder` writes it; `move_a_corner` `[1278, 500]`);
+  `tutorial.scale()` sets `OutlineView.pixel_scale`, which `zoom()`
+  divides by, so a replay acts as recorded at any size.
+* #c98: `gui/tutorial_mouse.py`: `MouseFigure` (L, middle = wheel,
+  R, "^^"/"vv"; flashes with one restartable `timer`), `Pointer`
+  (over the viewport, mouse passes through), `MouseWatcher` (heeds
+  events only while `NarrationPanel.running`); drags glide
+  (`OutlineView.glide_ms`, `outline_exposed.GLIDE_STEPS`).
+* MCP (#d03-#d07): `panel_state`, `tutorial_state`,
+  `tutorial_speed`, `wheel editor= target= notches=`;
+  `test_mcp_audit` visits pages and a playing tutorial, and checks
+  sliders.  `qt_app.garage_window()`.  qt 577 green (11 skipped).
 
 ## Built (#D1-#D12, 2026-12-02; history in `hg` and `git`)
 
@@ -308,58 +294,8 @@ numbers are shared by every task; the next is in
   navigation bar as we go.
 
 
-## Implementation Steps (#D1-#D14, drafted 2026-12-02)
+## Implementation Steps
 
-From the Requirements in `Details.md`.  Steps are #D1-#Dn (the old
-#S13 kind pages and #S18 node documentation fold into #D8-#D10;
-#S14 search and #S15-#S17 tutorials stand).  Every GUI action gets
-its MCP call as it is built (`T.g~6` #0); each step ends with the
-four checkers clean and its tests mutation-checked.
-
-* #D1 Names: `docs/Introduction.md` -> `introduction.md` (and its
-  link); the checker refuses capitals (but `README.md`,
-  `SUMMARY.md`) and case-only collisions, skips `*~`, `#*#`, `.#*`,
-  allows HTML comments only (#a73, #a70, #c71).
-* #D2 The order rule, no Qt: `_order.toml` names first, then
-  directories, then files, alphabetical; stale names reported
-  (#c69, #c72).  Shared by the documents and the tree.
-* #D3 The generator (`python3 -m scraftcam.docs_html`):
-  `markdown-it-py` through `packages.require`
-  (`MarkdownIt("commonmark").enable("table")`), `.md` links to
-  `.html`, heading anchors by `doc_check.anchors()`, `SUMMARY.md`
-  from the directories with titles from first headings (#c58,
-  #c66).
-* #D4 Mini tables of contents in each directory's `README.md`,
-  between the two comments, just after the title; two levels,
-  "Tools (3 sections, 12 pages)"; refuse rather than overwrite a
-  hand-edited one (#c67, #c68, #c73).
-* #D5 The navigation bar in each `.html`, top and bottom: [Home]
-  [Up] [Prev] [Next] and the linked path (#c47).
-* #D6 Keeping it in sync: the staleness test (fast group, CI), a
-  tracked `githooks/pre-commit` (`git config core.hooksPath
-  githooks`), reruns on page or `_order.toml` changes (#c59).
-* #D7 The GUI's tree uses #D2's order (#c70).
-* #D8 The mirror and lookup: `docs/shop/...` at the example shop's
-  relative places; a node finds its item page, else its kind page;
-  stubs; generated kind pages (fields, letters, drawing) between
-  markers, a stub until hand text is added (#c48, #c49, #c44).
-* #D9 The tree's document icon (our own SVG): three lines or a red
-  "?", closed or open lock badge; click opens the page (#c61).
-* #D10 The user's pages: read-only shipped pages; a kind's page
-  copied with its template (`_copies.toml` states); item pages; the
-  "?" click's template (`description`, `notes` once, the kind's
-  fields); stale `.html` regenerated at startup and on save (#c42,
-  #c43, #c60, #c62, #c65, #c74).
-* #D11 Editing: the editor setting and its first-time in-window
-  pop-up (`$VISUAL`/`$EDITOR`, what is installed); Emacs, Vim (gvim
-  or a terminal), VS Code, Other `{file}`; the plain built-in [Edit]
-  tab; saves noticed by watching the directory (#c63, #c64).
-* #D12 Tutorials made known: the box on each tutorial page, links
-  on kind pages and in tables of contents from the kinds a tutorial
-  declares, [▶ Play] in the GUI (#c52, #c75, #c76).
-* #D13 Outside readers: PyPI's front page with absolute links to
-  the release's tag at build time; [Open in Browser] copying the
-  `.html` to a visible directory (#c77, #c78).
-* #D14 The shipped pages written: every shipped node documented
-  (Claude drafts from the code, the user corrects); the user's own
-  pages (`downloading.md`, `basics.md`) are the user's (#c48).
+* #D1-#D13 built (#D13's PyPI half: the package builds; uploading
+  waits).  #D14 (the shipped pages) waits for The Layout's #L1-#L7
+  (`Details.md`).

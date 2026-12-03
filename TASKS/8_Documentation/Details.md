@@ -65,12 +65,71 @@ are in `Context.md`.)
 * File names are lower case with `_`; only `README.md` and
   `SUMMARY.md` have capitals (#a73).
 
+### The Layout
+
+(Agreed 2026-12-02, #d08-#d26, after the tour; it replaces the
+`docs/shop/` mirror of #c48 and #c49.  The old layout predates
+copying between shops: now a template, or a tool, with its pages is
+the unit that moves, so each is one directory.)
+
+* Documents hang off the real tree, one to one: there is no
+  documents sub-tree, and no "Documentation" node (#d09a).
+* Every object in the tree is a directory, and its page is that
+  directory's `README.md` (#d19, #d22a).  More pages may sit beside
+  it or in a `docs/` subdirectory, as the author likes.  Links point
+  only to the same directory or below, so that a directory copied
+  to another shop keeps working; going up is the tree's job, and the
+  generated HTML's [Up] (#d19).
+* The root `scraftcam` is the package: `scraftcam/README.md` is the
+  root's page, and the Guide's pages (introduction, downloading,
+  basics, the outline editor, the Guide) are in `scraftcam/docs/`
+  (#d23a).  The top-level `docs/` goes; the top-level `README.md`
+  stays the GitHub and PyPI front page (#d01).
+* "Shops" is a real directory, `~/scraftcam/shops/`, holding the
+  user's own shops (garage, work, a friend's), each in its own
+  directory; its `README.md` is the user's page about them, made from
+  a short template of ours on the first start (#d24).  [New Shop]
+  and [Copy Shop] put shops there; followed sources (cached in
+  `~/.scraftcam/`) and the library (in the package) still show under
+  "Shops", read only (#d25a).
+* A shop's directories:
+  * The shop: `README.md` (its generated index inside, #c96b),
+    `shop.toml`.
+  * Kinds with no template stay flat, each item a directory:
+    `controllers/`, `machines/`, `stock/materials/`,
+    `tools/materials/`.
+  * A template is a directory, named in the singular for the
+    template, under `tools/` or `tooling/`: its `README.md`, its
+    outline (or assembly and part outlines), its `.kind.toml`, and
+    `instances/` (#d14a), which holds one directory per tool:
+    `tools/drill/instances/15_64_in_hss_jobber_drill/` with its
+    `.toml`, `.svg` and `README.md`.
+  * Every tool kind gets its template directory now, those with no
+    outline yet too (corner rounding mill, double angle cutter,
+    single and double countersinks: `README.md` and `instances/`,
+    #d18a).
+  * Assumed (not yet answered): the shank drill has its own
+    template directory (#d16a); ball and roughing end mills stay in
+    `end_mill/instances/` until the ball end mill is drawn (#d20a,
+    #449, #453); a tooling template starts with an empty
+    `instances/` (#d21a); the layout comes before the shipped pages
+    are written (#d17a).
+* The tree gives every node a page icon, the root and "Shops" too
+  (#d08).  [Edit] is a button on a page that may change, opening the
+  user's chosen editor (Emacs, Vim, VS Code, "Other..."), asked for
+  once; the built-in [Edit] tab only when chosen (#d10).
+* The steps (#d26a), each tested and committed before the next:
+  #L1 every object a directory (#d22); #L2 template directories
+  and `instances/` (#d14, #d18); #L3 pages beside their objects,
+  the mirror gone (#d12); #L4 the root's page and
+  `scraftcam/docs/` (#d23); #L5 `~/scraftcam/shops/` (#d24, #d25);
+  #L6 page icons on every node, the "Documentation" node gone
+  (#d08, #d09); #L7 [Edit] opens the chosen editor (#d10).
+
 ### Structure and Navigation
 
-* `docs/` mirrors the tree we ship: the Guide, the kinds and the
-  structure above them.  A kind's page lives once, at the example
-  shop's relative place (`docs/shop/tools/drills/README.md`) (#c48,
-  #c49).
+* The kinds' pages were mirrored in `docs/shop/` (#c48, #c49):
+  replaced by The Layout above.
 * Order is alphabetical, directories before files, unless a
   directory's `_order.toml` names some first (#c69, #c72); the GUI's
   tree uses the same rule (#c70).
@@ -102,10 +161,13 @@ are in `Context.md`.)
 
 * Shipped pages are read only.  A user copies a page into their own
   shop with its kind's template, a complete copy whose update state
-  is shown like any copy's (#c60, #c62).
-* An item may have its own page beside its `.toml`, its kind's page
-  linked at its top.  Clicking a red "?" makes the page from a
-  template (the item's `description`, its `notes` copied once, the
+  is shown like any copy's (#c60, #c62); in The Layout the page is
+  in the template's directory, so it comes with it.
+* An item may have its own page (in The Layout, its directory's
+  `README.md`).  Its kind's page was linked at its top; in The
+  Layout links only go down (#d19), so the link is dropped in #L3
+  and the tree leads up to it instead; how a page links back to its
+  kind's page is for later (#d27).  Clicking a red "?" makes the page from a template (the item's `description`, its `notes` copied once, the
   kind's fields) and opens it for editing (#c42, #c43, #c74).
 * Documenting must be really, really easy.  Pages are edited in the
   user's own editor (Emacs, Vim and VS Code supported), else in a
