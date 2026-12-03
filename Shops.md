@@ -863,8 +863,9 @@ vendor_pn = "416-3509"
 ## `corner_rounding_mill`
 
 A corner rounding mill, which rounds top edges over to its radius.  Its
-tip (a pilot) rides along the wall below.  It has a `name` even when it
-is not a file of its own.
+tip (a pilot) rides along the wall below; its sizes the letters of
+`corner_rounding_mill.outline.toml`.  It has a `name` even when it is
+not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -875,14 +876,14 @@ is not a file of its own.
 |                   |                      |          | not a T number).      |
 | `description`     | string               | no       | What it is, in a few  |
 |                   |                      |          | words.                |
-| `radius`          | length               | yes      | The radius it rounds  |
+| `R`               | length               | yes      | The radius it rounds  |
 |                   |                      |          | edges to.             |
-| `tip_diameter`    | length               | yes      | The diameter at its   |
+| `TD`              | length               | yes      | The diameter at its   |
 |                   |                      |          | tip.                  |
 | `flutes`          | integer              | no       | How many flutes.      |
-| `shank`           | length               | no       | The shank diameter,   |
+| `SD`              | length               | no       | The shank diameter,   |
 |                   |                      |          | if not `diameter`.    |
-| `overall_length`  | length               | yes      | Its whole length      |
+| `OAL`             | length               | yes      | Its whole length      |
 |                   |                      |          | (OAL).                |
 | `holder`          | holder list          | no       | What holds it, from   |
 |                   |                      |          | the spindle to its    |
@@ -917,11 +918,11 @@ is not a file of its own.
 ```toml
 name = "1/16 in radius carbide corner rounding mill"
 unique_id = 8
-radius = "0.0625 in"
-tip_diameter = "0.0469 in"
+R = "0.0625 in"
+TD = "0.0469 in"
 flutes = 2
-shank = "3/16 in"
-overall_length = "2 in"
+SD = "3/16 in"
+OAL = "2 in"
 material = "carbide"
 vendor = "Shars Tool"
 vendor_pn = "417-1112"
@@ -931,8 +932,9 @@ vendor_pn = "417-1112"
 
 A pointed double angle shank cutter: a cone above and a cone below its
 widest point, on a thin neck, so it can chamfer bottom edges (back
-chamfering) as well as top ones.  It has a `name` even when it is not a
-file of its own.
+chamfering) as well as top ones; its sizes the letters of
+`double_angle_cutter.outline.toml`.  It has a `name` even when it is not
+a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -943,21 +945,21 @@ file of its own.
 |                   |                      |          | not a T number).      |
 | `description`     | string               | no       | What it is, in a few  |
 |                   |                      |          | words.                |
-| `diameter`        | length               | yes      | The cutting diameter. |
-| `angle`           | angle                | yes      | The included angle of |
+| `D`               | length               | yes      | The cutting diameter. |
+| `A`               | angle                | yes      | The included angle of |
 |                   |                      |          | the two cones         |
 |                   |                      |          | together.             |
-| `width`           | length               | yes      | The height of the     |
+| `W`               | length               | yes      | The height of the     |
 |                   |                      |          | cutter (L2), point to |
 |                   |                      |          | point.                |
-| `neck_diameter`   | length               | no       | The neck's diameter.  |
-| `neck_length`     | length               | no       | The neck's length     |
+| `ND`              | length               | no       | The neck's diameter.  |
+| `NL`              | length               | no       | The neck's length     |
 |                   |                      |          | (L3), from the shank  |
 |                   |                      |          | to the cutter.        |
 | `flutes`          | integer              | no       | How many flutes.      |
-| `shank`           | length               | no       | The shank diameter,   |
+| `SD`              | length               | no       | The shank diameter,   |
 |                   |                      |          | if not `diameter`.    |
-| `overall_length`  | length               | yes      | Its whole length      |
+| `OAL`             | length               | yes      | Its whole length      |
 |                   |                      |          | (OAL).                |
 | `holder`          | holder list          | no       | What holds it, from   |
 |                   |                      |          | the spindle to its    |
@@ -992,14 +994,14 @@ file of its own.
 ```toml
 name = "1/4 in 90 deg double angle shank cutter"
 unique_id = 9
-diameter = "1/4 in"
-angle = "90 deg"
-width = "0.125 in"
-neck_diameter = "1/8 in"
-neck_length = "0.625 in"
+D = "1/4 in"
+A = "90 deg"
+W = "0.125 in"
+ND = "1/8 in"
+NL = "0.625 in"
 flutes = 4
-shank = "1/4 in"
-overall_length = "2-1/2 in"
+SD = "1/4 in"
+OAL = "2-1/2 in"
 material = "carbide"
 vendor = "Shars Tool"
 vendor_pn = "436-4296"
@@ -1008,8 +1010,9 @@ vendor_pn = "436-4296"
 ## `single_countersink`
 
 A combined drill and countersink on a shank: a small drill at its tip,
-joined to its body by a cone.  It can not go in a `tool_table` yet.  It
-has a `name` even when it is not a file of its own.
+joined to its body by a cone.  It can not go in a `tool_table` yet; its
+sizes the letters of `single_countersink.outline.toml`.  It has a `name`
+even when it is not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -1020,25 +1023,25 @@ has a `name` even when it is not a file of its own.
 |                   |                      |          | not a T number).      |
 | `description`     | string               | no       | What it is, in a few  |
 |                   |                      |          | words.                |
-| `diameter`        | length               | yes      | The cutting diameter. |
-| `drill_diameter`  | length               | yes      | The diameter of the   |
+| `D`               | length               | yes      | The cutting diameter. |
+| `DD`              | length               | yes      | The diameter of the   |
 |                   |                      |          | small drill at its    |
 |                   |                      |          | tip.                  |
-| `drill_length`    | length               | no       | How far the small     |
+| `DL`              | length               | no       | How far the small     |
 |                   |                      |          | drill reaches from    |
 |                   |                      |          | its tip (its diameter |
 |                   |                      |          | if not given).        |
-| `angle`           | angle                | yes      | The countersink's     |
+| `A`               | angle                | yes      | The countersink's     |
 |                   |                      |          | included angle.       |
-| `point_angle`     | angle                | no       | The included angle of |
+| `PA`              | angle                | no       | The included angle of |
 |                   |                      |          | the small drill's     |
 |                   |                      |          | point (90 deg if not  |
 |                   |                      |          | given).               |
 | `flutes`          | integer              | no       | How many flutes (2 if |
 |                   |                      |          | not given).           |
-| `shank`           | length               | no       | The shank diameter,   |
+| `SD`              | length               | no       | The shank diameter,   |
 |                   |                      |          | if not `diameter`.    |
-| `overall_length`  | length               | yes      | Its whole length      |
+| `OAL`             | length               | yes      | Its whole length      |
 |                   |                      |          | (OAL).                |
 | `holder`          | holder list          | no       | What holds it, from   |
 |                   |                      |          | the spindle to its    |
@@ -1073,10 +1076,10 @@ has a `name` even when it is not a file of its own.
 ```toml
 name = "1/4 in 60 deg single end countersink"
 unique_id = 10
-diameter = "1/4 in"
-drill_diameter = "3/32 in"
-angle = "60 deg"
-overall_length = "2 in"
+D = "1/4 in"
+DD = "3/32 in"
+A = "60 deg"
+OAL = "2 in"
 material = "HSS"
 ```
 
@@ -1084,8 +1087,9 @@ material = "HSS"
 
 A combined drill and countersink, cut at both ends (a center drill).
 Its `shank` means nothing, since it is cut at both ends.  It can not go
-in a `tool_table` yet.  It has a `name` even when it is not a file of
-its own.
+in a `tool_table` yet; its sizes the letters of
+`double_countersink.outline.toml`.  It has a `name` even when it is not
+a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -1096,17 +1100,17 @@ its own.
 |                   |                      |          | not a T number).      |
 | `description`     | string               | no       | What it is, in a few  |
 |                   |                      |          | words.                |
-| `diameter`        | length               | yes      | The cutting diameter. |
-| `drill_diameter`  | length               | yes      | The diameter of the   |
+| `D`               | length               | yes      | The cutting diameter. |
+| `DD`              | length               | yes      | The diameter of the   |
 |                   |                      |          | small drill at its    |
 |                   |                      |          | tip.                  |
-| `drill_length`    | length               | no       | How far the small     |
+| `DL`              | length               | no       | How far the small     |
 |                   |                      |          | drill reaches from    |
 |                   |                      |          | its tip (its diameter |
 |                   |                      |          | if not given).        |
-| `angle`           | angle                | yes      | The countersink's     |
+| `A`               | angle                | yes      | The countersink's     |
 |                   |                      |          | included angle.       |
-| `point_angle`     | angle                | no       | The included angle of |
+| `PA`              | angle                | no       | The included angle of |
 |                   |                      |          | the small drill's     |
 |                   |                      |          | point (90 deg if not  |
 |                   |                      |          | given).               |
@@ -1114,7 +1118,7 @@ its own.
 |                   |                      |          | not given).           |
 | `shank`           | length               | no       | The shank diameter,   |
 |                   |                      |          | if not `diameter`.    |
-| `overall_length`  | length               | yes      | Its whole length      |
+| `OAL`             | length               | yes      | Its whole length      |
 |                   |                      |          | (OAL).                |
 | `holder`          | holder list          | no       | What holds it, from   |
 |                   |                      |          | the spindle to its    |
@@ -1149,10 +1153,10 @@ its own.
 ```toml
 name = "#3 60 deg double end countersink"
 unique_id = 11
-diameter = "1/4 in"
-drill_diameter = "7/64 in"
-angle = "60 deg"
-overall_length = "2 in"
+D = "1/4 in"
+DD = "7/64 in"
+A = "60 deg"
+OAL = "2 in"
 material = "HSS"
 ```
 

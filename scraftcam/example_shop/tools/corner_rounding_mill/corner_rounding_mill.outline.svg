@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="63.1786mm" height="120.75mm" viewBox="-11.6667 -47.3333 28.0794 53.6667">
+<rect x="-11.6667" y="-47.3333" width="28.0794" height="53.6667" class="paper" fill="white"/>
+<path d="M 0 0 L 1 0 A 6 6 0 0 1 7 -6 L 9 -6 L 9 -40 L 0 -40 L 0 0" class="ink" fill="none" stroke="black" stroke-width="0.2667" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 0 L -1 0" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1 0 A 6 6 0 0 0 -7 -6" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -7 -6 L -9 -6" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -9 -6 L -9 -40" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -9 -40 L 0 -40" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1 0.6667 L -1 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1 0.6667 L 1 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1 3 L -1.8413 3" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.8413 3 L 1 3" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1 3 L 0.3333 2.7778 L 0.3333 3.2222 L -1 3" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1 3 L -0.3333 3.2222 L -0.3333 2.7778 L 1 3" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>TD: Tip diameter = 0.0469 in.  The pilot&#x27;s diameter, at the tip, which rides along the wall below.</title>
+<rect x="-2.4444" y="1" width="4.7619" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.6667 2.3333 L -0.6667 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.1111 2.3333 L -0.2222 2.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.0952 2.3333 L 0.0952 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.0952 2.3333 L 0.5397 2.3333 L 0.7302 2.3968 L 0.8571 2.5238 L 0.9206 2.6508 L 0.9841 2.8413 L 0.9841 3.1587 L 0.9206 3.3492 L 0.8571 3.4762 L 0.7302 3.6032 L 0.5397 3.6667 L 0.0952 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -1.6667 0 L -2.6667 0" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.6667 -6 L -2.6667 -6" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2 0 L -2 -1.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2 -4.3333 L -2 -6" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2 0 L -2.2222 -1.3333 L -1.7778 -1.3333 L -2 0" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2 -6 L -1.7778 -4.6667 L -2.2222 -4.6667 L -2 -6" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>R: Radius = 1/16 in.  The radius it rounds an edge over to.</title>
+<rect x="-3.746" y="-5" width="3.5556" height="4" fill="none" pointer-events="all"/>
+<path d="M -2.4127 -3.6667 L -2.4127 -2.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2.4127 -3.6667 L -1.8413 -3.6667 L -1.6508 -3.6032 L -1.5873 -3.5397 L -1.5238 -3.4127 L -1.5238 -3.2857 L -1.5873 -3.1587 L -1.6508 -3.0952 L -1.8413 -3.0317 L -2.4127 -3.0317" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.9683 -3.0317 L -1.5238 -2.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 1 0 L 1 -6 L 7 -6" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 7 0 L 0.8717 -6.1283" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.7574 -4.2426 L 3.8573 -3.457 L 3.543 -3.1427 L 2.7574 -4.2426" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>R: Radius = 1/16 in.  The radius it rounds an edge over to.</title>
+<rect x="-2.0124" y="-9.2663" width="3.5556" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.679 -7.933 L -0.679 -6.5997" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.679 -7.933 L -0.1076 -7.933 L 0.0829 -7.8695 L 0.1464 -7.806 L 0.2099 -7.679 L 0.2099 -7.552 L 0.1464 -7.4251 L 0.0829 -7.3616 L -0.1076 -7.2981 L -0.679 -7.2981" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.2346 -7.2981 L 0.2099 -6.5997" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -9 -40.6667 L -9 -44.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 9 -40.6667 L 9 -44.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -9 -44 L -1.9683 -44" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.9683 -44 L 9 -44" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -9 -44 L -7.6667 -44.2222 L -7.6667 -43.7778 L -9 -44" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 9 -44 L 7.6667 -43.7778 L 7.6667 -44.2222 L 9 -44" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>SD: Shank diameter = 3/16 in.  The shank&#x27;s diameter.</title>
+<rect x="-2.4444" y="-46" width="4.8889" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.2222 -44.4762 L -0.3492 -44.6032 L -0.5397 -44.6667 L -0.7937 -44.6667 L -0.9841 -44.6032 L -1.1111 -44.4762 L -1.1111 -44.3492 L -1.0476 -44.2222 L -0.9841 -44.1587 L -0.8571 -44.0952 L -0.4762 -43.9683 L -0.3492 -43.9048 L -0.2857 -43.8413 L -0.2222 -43.7143 L -0.2222 -43.5238 L -0.3492 -43.3968 L -0.5397 -43.3333 L -0.7937 -43.3333 L -0.9841 -43.3968 L -1.1111 -43.5238" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.2222 -44.6667 L 0.2222 -43.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.2222 -44.6667 L 0.6667 -44.6667 L 0.8571 -44.6032 L 0.9841 -44.4762 L 1.0476 -44.3492 L 1.1111 -44.1587 L 1.1111 -43.8413 L 1.0476 -43.6508 L 0.9841 -43.5238 L 0.8571 -43.3968 L 0.6667 -43.3333 L 0.2222 -43.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 1.6667 0 L 12.6667 0" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 9.6667 -40 L 12.6667 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 0 L 12 -18.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 -21.3333 L 12 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 0 L 11.7778 -1.3333 L 12.2222 -1.3333 L 12 0" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 -40 L 12.2222 -38.6667 L 11.7778 -38.6667 L 12 -40" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>OAL: Overall length = 2 in.  From the tip to the end of the shank.</title>
+<rect x="9.0476" y="-22" width="6.0317" height="4" fill="none" pointer-events="all"/>
+<path d="M 10.7619 -20.6667 L 10.6349 -20.6032 L 10.5079 -20.4762 L 10.4444 -20.3492 L 10.381 -20.1587 L 10.381 -19.8413 L 10.4444 -19.6508 L 10.5079 -19.5238 L 10.6349 -19.3968 L 10.7619 -19.3333 L 11.0159 -19.3333 L 11.1429 -19.3968 L 11.2698 -19.5238 L 11.3333 -19.6508 L 11.3968 -19.8413 L 11.3968 -20.1587 L 11.3333 -20.3492 L 11.2698 -20.4762 L 11.1429 -20.6032 L 11.0159 -20.6667 L 10.7619 -20.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.1587 -20.6667 L 11.6508 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.1587 -20.6667 L 12.6667 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 11.8413 -19.7778 L 12.4762 -19.7778" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.9841 -20.6667 L 12.9841 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.9841 -19.3333 L 13.746 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

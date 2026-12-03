@@ -111,9 +111,9 @@ class ItemDirsTest(unittest.TestCase):
         before: set[str] = files(self.shop)
         flatten(self.shop)
         self.assertNotEqual(files(self.shop), before)
-        self.assertEqual(len(item_dirs.loose_items(self.shop)), 54)
+        self.assertEqual(len(item_dirs.loose_items(self.shop)), 62)
         moved: list[tuple[Path, Path]] = item_dirs.convert(self.shop)
-        self.assertEqual(len(moved), 102)  # Into directories, then templates.
+        self.assertEqual(len(moved), 118)  # Into directories, then templates.
         self.assertEqual(files(self.shop), before)
         shops.read(self.shop / "shop.toml")
         self.assertEqual(item_dirs.convert(self.shop), [])
@@ -183,7 +183,7 @@ class ItemDirsTest(unittest.TestCase):
             self.assertEqual(item_dirs.loose_items(self.shop), [])
             self.assertEqual(item_dirs.main([str(self.shop / "tools")]), 1)
             self.assertEqual(item_dirs.main([]), 1)
-        self.assertIn("102 files moved", said.getvalue())
+        self.assertIn("118 files moved", said.getvalue())
         self.assertIn("no shop.toml, not a shop", said.getvalue())
 
 

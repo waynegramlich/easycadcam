@@ -4,7 +4,7 @@
 
 ## The `double_angle_cutter` Kind
 
-A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones.
+A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|
@@ -13,11 +13,11 @@ A pointed double angle shank cutter: a cone above and a cone below its widest po
 | `diameter` | D | yes | The cutting diameter. |
 | `angle` | A | yes | The included angle of the two cones together. |
 | `width` | W | yes | The height of the cutter (L2), point to point. |
-| `neck_diameter` | N |  | The neck's diameter. |
-| `neck_length` | Nl |  | The neck's length (L3), from the shank to the cutter. |
+| `neck_diameter` | ND |  | The neck's diameter. |
+| `neck_length` | NL |  | The neck's length (L3), from the shank to the cutter. |
 | `flutes` |  |  | How many flutes. |
-| `shank` | S |  | The shank diameter, if not `diameter`. |
-| `overall_length` | O | yes | Its whole length (OAL). |
+| `shank` | SD |  | The shank diameter, if not `diameter`. |
+| `overall_length` | OAL | yes | Its whole length (OAL). |
 | `holder` |  |  | What holds it, from the spindle to its bore (see Tool Holders). |
 | `material` |  | yes | What it is made of. |
 | `grade` |  |  | The grade (`M2`, `M42`, ...). |

@@ -1,0 +1,266 @@
+kind = "outline"
+version = 7
+revolve = true
+
+[letters.D]
+key = "diameter"
+name = "Diameter"
+default = "3/4 in"
+help = "The body's diameter, where the cones meet it at each end."
+
+[letters.DD]
+key = "drill_diameter"
+name = "Drill diameter"
+default = "3/8 in"
+help = "The small drill's diameter."
+
+[letters.DL]
+key = "drill_length"
+name = "Drill length"
+default = "1/2 in"
+help = "How far the small drill reaches, from its tip to the cone."
+
+[letters.TF]
+name = "Tip flat"
+formula = "DD / 20"
+help = "The small flat across the drill's tip, as drawn."
+
+[letters.A]
+key = "angle"
+name = "Angle"
+default = "60 deg"
+help = "The countersink's included angle (60 deg, 82 deg, 90 deg, 100 deg)."
+
+[letters.HA]
+name = "Half angle"
+formula = "A / 2"
+help = "Half of the countersink's angle, from the axis, as drawn."
+
+[letters.PA]
+key = "point_angle"
+name = "Point angle"
+default = "90 deg"
+help = "The included angle of the small drill's point."
+
+[letters.HPA]
+name = "Half point angle"
+formula = "PA / 2"
+help = "Half of the point angle, from the axis, as drawn."
+
+[letters.OAL]
+key = "overall_length"
+name = "Overall length"
+default = "3 in"
+help = "From one drill's tip to the other's."
+
+[[vertices]]
+name = "V1"
+at = [0.0, 0.0]
+
+[[vertices]]
+name = "V2"
+at = [0.5, 0.0]
+
+[[vertices]]
+name = "V3"
+at = [3.0, 3.0]
+
+[[vertices]]
+name = "V4"
+at = [3.0, 8.0]
+
+[[vertices]]
+name = "V5"
+at = [8.0, 14.0]
+
+[[vertices]]
+name = "V6"
+at = [8.0, 26.0]
+
+[[vertices]]
+name = "V7"
+at = [3.0, 32.0]
+
+[[vertices]]
+name = "V8"
+at = [3.0, 37.0]
+
+[[vertices]]
+name = "V9"
+at = [0.5, 40.0]
+
+[[vertices]]
+name = "V10"
+at = [0.0, 40.0]
+
+[[polygons]]
+name = "outline"
+vertices = ["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"]
+
+[[revolved]]
+shape = "outline"
+role = "other"
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V1"
+to = "V2"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "TF"
+kind = "diameter"
+from = "origin"
+to = "V2"
+offset = -3.0
+along = 0.5
+
+[[dimensions]]
+letter = "DD"
+kind = "diameter"
+from = "origin"
+to = "V3"
+offset = -6.0
+along = 0.5
+
+[[dimensions]]
+letter = "HPA"
+kind = "angle"
+from = "V2-V3"
+to = "y_axis"
+offset = 3.0
+along = 0.5
+rays = [1, 1]
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V3"
+to = "V4"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "DL"
+kind = "vertical"
+from = "origin"
+to = "V4"
+offset = 6.0
+along = 0.5
+
+[[dimensions]]
+letter = "D"
+kind = "diameter"
+from = "origin"
+to = "V5"
+offset = -10.0
+along = 0.5
+
+[[dimensions]]
+letter = "HA"
+kind = "angle"
+from = "V4-V5"
+to = "y_axis"
+offset = 5.0
+along = 0.5
+rays = [1, 1]
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V5"
+to = "V6"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "OAL"
+kind = "vertical"
+from = "origin"
+to = "V10"
+offset = 12.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V10"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V9"
+to = "V10"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "TF"
+kind = "diameter"
+from = "origin"
+to = "V9"
+offset = 43.0
+along = 0.5
+
+[[dimensions]]
+letter = "DD"
+kind = "diameter"
+from = "origin"
+to = "V8"
+offset = 46.0
+along = 0.5
+
+[[dimensions]]
+letter = "HPA"
+kind = "angle"
+from = "y_axis"
+to = "V8-V9"
+offset = 3.0
+along = 0.5
+rays = [1, 1]
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V7"
+to = "V8"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "DL"
+kind = "vertical"
+from = "V7"
+to = "V10"
+offset = 6.0
+along = 0.5
+
+[[dimensions]]
+letter = "HA"
+kind = "angle"
+from = "y_axis"
+to = "V6-V7"
+offset = 5.0
+along = 0.5
+rays = [1, 1]

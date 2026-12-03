@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60.9286mm" height="141mm" viewBox="-10.6667 -49.3333 27.0794 62.6667">
+<rect x="-10.6667" y="-49.3333" width="27.0794" height="62.6667" class="paper" fill="white"/>
+<path d="M 0 0 L 0.5 0 L 3 -3 L 3 -8 L 8 -14 L 8 -26 L 3 -32 L 3 -37 L 0.5 -40 L 0 -40 L 0 0" class="ink" fill="none" stroke="black" stroke-width="0.2667" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 0 L -0.5 0" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 0 L -3 -3" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -3 L -3 -8" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -8 L -8 -14" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -8 -14 L -8 -26" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -8 -26 L -3 -32" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -32 L -3 -37" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -37 L -0.5 -40" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 -40 L 0 -40" class="ink" fill="none" stroke="black" stroke-dasharray="1.3333 0.6667" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 0.6667 L -0.5 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.5 0.6667 L 0.5 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 3 L -1.746 3" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.746 3 L 0.5 3" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 3 L 0.8333 2.7778 L 0.8333 3.2222 L -0.5 3" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.5 3 L -0.8333 3.2222 L -0.8333 2.7778 L 0.5 3" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>TF: Tip flat = DD / 20.  The small flat across the drill&#x27;s tip, as drawn.</title>
+<rect x="-2.3492" y="1" width="4.6984" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.5714 2.3333 L -0.5714 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.0159 2.3333 L -0.127 2.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 2.3333 L 0.1905 3.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 2.3333 L 1.0159 2.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 2.9683 L 0.6984 2.9683" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -3 -2.3333 L -3 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3 -2.3333 L 3 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 6 L -2 6" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2 6 L 3 6" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 6 L -1.6667 5.7778 L -1.6667 6.2222 L -3 6" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3 6 L 1.6667 6.2222 L 1.6667 5.7778 L 3 6" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>DD: Drill diameter = 3/8 in.  The small drill&#x27;s diameter.</title>
+<rect x="-2.4127" y="4" width="4.8889" height="4" fill="none" pointer-events="all"/>
+<path d="M -1.0794 5.3333 L -1.0794 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.0794 5.3333 L -0.6349 5.3333 L -0.4444 5.3968 L -0.3175 5.5238 L -0.254 5.6508 L -0.1905 5.8413 L -0.1905 6.1587 L -0.254 6.3492 L -0.3175 6.4762 L -0.4444 6.6032 L -0.6349 6.6667 L -1.0794 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.254 5.3333 L 0.254 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.254 5.3333 L 0.6984 5.3333 L 0.8889 5.3968 L 1.0159 5.5238 L 1.0794 5.6508 L 1.1429 5.8413 L 1.1429 6.1587 L 1.0794 6.3492 L 1.0159 6.4762 L 0.8889 6.6032 L 0.6984 6.6667 L 0.254 6.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 1.9206 -1.7047 A 3 3 0 0 0 0 -2.4" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.9206 -1.7047 L 0.754 -2.3875 L 1.0385 -2.729 L 1.9206 -1.7047" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 -2.4 L 1.3333 -2.6222 L 1.3333 -2.1778 L 0 -2.4" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>HPA: Half point angle = PA / 2.  Half of the point angle, from the axis, as drawn.</title>
+<rect x="-1.5407" y="-5.4745" width="6.2222" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.2074 -4.1412 L -0.2074 -2.8078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.6815 -4.1412 L 0.6815 -2.8078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.2074 -3.5063 L 0.6815 -3.5063" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.1895 -4.1412 L 1.1895 -2.8078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.1895 -4.1412 L 1.7609 -4.1412 L 1.9514 -4.0777 L 2.0149 -4.0142 L 2.0784 -3.8872 L 2.0784 -3.6967 L 2.0149 -3.5697 L 1.9514 -3.5063 L 1.7609 -3.4428 L 1.1895 -3.4428" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.8403 -4.1412 L 2.3323 -2.8078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.8403 -4.1412 L 3.3482 -2.8078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.5228 -3.2523 L 3.1577 -3.2523" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 1.1667 0 L 6.6667 0" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3.6667 -8 L 6.6667 -8" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 0 L 6 -2.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -5.3333 L 6 -8" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 0 L 5.7778 -1.3333 L 6.2222 -1.3333 L 6 0" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -8 L 6.2222 -6.6667 L 5.7778 -6.6667 L 6 -8" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>DL: Drill length = 1/2 in.  How far the small drill reaches, from its tip to the cone.</title>
+<rect x="3.7143" y="-6" width="4.7619" height="4" fill="none" pointer-events="all"/>
+<path d="M 5.0476 -4.6667 L 5.0476 -3.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 5.0476 -4.6667 L 5.4921 -4.6667 L 5.6825 -4.6032 L 5.8095 -4.4762 L 5.873 -4.3492 L 5.9365 -4.1587 L 5.9365 -3.8413 L 5.873 -3.6508 L 5.8095 -3.5238 L 5.6825 -3.3968 L 5.4921 -3.3333 L 5.0476 -3.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.381 -4.6667 L 6.381 -3.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.381 -3.3333 L 7.1429 -3.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -8 -13.3333 L -8 10.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 8 -13.3333 L 8 10.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -8 10 L -1.3333 10" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.3333 10 L 8 10" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -8 10 L -6.6667 9.7778 L -6.6667 10.2222 L -8 10" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 8 10 L 6.6667 10.2222 L 6.6667 9.7778 L 8 10" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>D: Diameter = 3/4 in.  The body&#x27;s diameter, where the cones meet it at each end.</title>
+<rect x="-1.746" y="8" width="3.5556" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.4127 9.3333 L -0.4127 10.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.4127 9.3333 L 0.0317 9.3333 L 0.2222 9.3968 L 0.3492 9.5238 L 0.4127 9.6508 L 0.4762 9.8413 L 0.4762 10.1587 L 0.4127 10.3492 L 0.3492 10.4762 L 0.2222 10.6032 L 0.0317 10.6667 L -0.4127 10.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 3.2009 -8.2411 A 5 5 0 0 0 0 -9.4" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3.2009 -8.2411 L 2.0344 -8.924 L 2.3189 -9.2654 L 3.2009 -8.2411" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 -9.4 L 1.3333 -9.6222 L 1.3333 -9.1778 L 0 -9.4" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>HA: Half angle = A / 2.  Half of the countersink&#x27;s angle, from the axis, as drawn.</title>
+<rect x="-0.1932" y="-12.3551" width="4.8889" height="4" fill="none" pointer-events="all"/>
+<path d="M 1.1402 -11.0217 L 1.1402 -9.6884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.029 -11.0217 L 2.029 -9.6884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.1402 -10.3868 L 2.029 -10.3868" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.8544 -11.0217 L 2.3465 -9.6884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.8544 -11.0217 L 3.3624 -9.6884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2.537 -10.1328 L 3.1719 -10.1328" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 1.1667 0 L 12.6667 0" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.1667 -40 L 12.6667 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 0 L 12 -18.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 -21.3333 L 12 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 0 L 11.7778 -1.3333 L 12.2222 -1.3333 L 12 0" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12 -40 L 12.2222 -38.6667 L 11.7778 -38.6667 L 12 -40" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>OAL: Overall length = 3 in.  From one drill&#x27;s tip to the other&#x27;s.</title>
+<rect x="9.0476" y="-22" width="6.0317" height="4" fill="none" pointer-events="all"/>
+<path d="M 10.7619 -20.6667 L 10.6349 -20.6032 L 10.5079 -20.4762 L 10.4444 -20.3492 L 10.381 -20.1587 L 10.381 -19.8413 L 10.4444 -19.6508 L 10.5079 -19.5238 L 10.6349 -19.3968 L 10.7619 -19.3333 L 11.0159 -19.3333 L 11.1429 -19.3968 L 11.2698 -19.5238 L 11.3333 -19.6508 L 11.3968 -19.8413 L 11.3968 -20.1587 L 11.3333 -20.3492 L 11.2698 -20.4762 L 11.1429 -20.6032 L 11.0159 -20.6667 L 10.7619 -20.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.1587 -20.6667 L 11.6508 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.1587 -20.6667 L 12.6667 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 11.8413 -19.7778 L 12.4762 -19.7778" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.9841 -20.6667 L 12.9841 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 12.9841 -19.3333 L 13.746 -19.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -0.5 -40.6667 L -0.5 -43.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.5 -40.6667 L 0.5 -43.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 -43 L -1.746 -43" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.746 -43 L 0.5 -43" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.5 -43 L 0.8333 -43.2222 L 0.8333 -42.7778 L -0.5 -43" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.5 -43 L -0.8333 -42.7778 L -0.8333 -43.2222 L 0.5 -43" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>TF: Tip flat = DD / 20.  The small flat across the drill&#x27;s tip, as drawn.</title>
+<rect x="-2.3492" y="-45" width="4.6984" height="4" fill="none" pointer-events="all"/>
+<path d="M -0.5714 -43.6667 L -0.5714 -42.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.0159 -43.6667 L -0.127 -43.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 -43.6667 L 0.1905 -42.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 -43.6667 L 1.0159 -43.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.1905 -43.0317 L 0.6984 -43.0317" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M -3 -37.6667 L -3 -46.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3 -37.6667 L 3 -46.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -46 L -2 -46" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 2 -46 L 3 -46" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3 -46 L -1.6667 -46.2222 L -1.6667 -45.7778 L -3 -46" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3 -46 L 1.6667 -45.7778 L 1.6667 -46.2222 L 3 -46" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>DD: Drill diameter = 3/8 in.  The small drill&#x27;s diameter.</title>
+<rect x="-2.4127" y="-48" width="4.8889" height="4" fill="none" pointer-events="all"/>
+<path d="M -1.0794 -46.6667 L -1.0794 -45.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.0794 -46.6667 L -0.6349 -46.6667 L -0.4444 -46.6032 L -0.3175 -46.4762 L -0.254 -46.3492 L -0.1905 -46.1587 L -0.1905 -45.8413 L -0.254 -45.6508 L -0.3175 -45.5238 L -0.4444 -45.3968 L -0.6349 -45.3333 L -1.0794 -45.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.254 -46.6667 L 0.254 -45.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0.254 -46.6667 L 0.6984 -46.6667 L 0.8889 -46.6032 L 1.0159 -46.4762 L 1.0794 -46.3492 L 1.1429 -46.1587 L 1.1429 -45.8413 L 1.0794 -45.6508 L 1.0159 -45.5238 L 0.8889 -45.3968 L 0.6984 -45.3333 L 0.254 -45.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 0 -43.6 A 3 3 0 0 0 -1.9206 -42.9047" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 -43.6 L -1.3333 -43.3778 L -1.3333 -43.8222 L 0 -43.6" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.9206 -42.9047 L -1.0385 -43.929 L -0.754 -43.5875 L -1.9206 -42.9047" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>HPA: Half point angle = PA / 2.  Half of the point angle, from the axis, as drawn.</title>
+<rect x="-4.491" y="-46.6745" width="6.2222" height="4" fill="none" pointer-events="all"/>
+<path d="M -3.1577 -45.3412 L -3.1577 -44.0078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2.2688 -45.3412 L -2.2688 -44.0078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3.1577 -44.7063 L -2.2688 -44.7063" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.7609 -45.3412 L -1.7609 -44.0078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.7609 -45.3412 L -1.1895 -45.3412 L -0.999 -45.2777 L -0.9355 -45.2142 L -0.872 -45.0872 L -0.872 -44.8967 L -0.9355 -44.7697 L -0.999 -44.7063 L -1.1895 -44.6428 L -1.7609 -44.6428" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.1101 -45.3412 L -0.618 -44.0078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.1101 -45.3412 L 0.3978 -44.0078" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -0.4276 -44.4523 L 0.2074 -44.4523" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 0 -40.6 L -2.3473 -43.4168" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 3.6667 -32 L 6.6667 -32" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1.1667 -40 L 6.6667 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -32 L 6 -34.6667" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -37.3333 L 6 -40" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -32 L 5.7778 -33.3333 L 6.2222 -33.3333 L 6 -32" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6 -40 L 6.2222 -38.6667 L 5.7778 -38.6667 L 6 -40" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>DL: Drill length = 1/2 in.  How far the small drill reaches, from its tip to the cone.</title>
+<rect x="3.7143" y="-38" width="4.7619" height="4" fill="none" pointer-events="all"/>
+<path d="M 5.0476 -36.6667 L 5.0476 -35.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 5.0476 -36.6667 L 5.4921 -36.6667 L 5.6825 -36.6032 L 5.8095 -36.4762 L 5.873 -36.3492 L 5.9365 -36.1587 L 5.9365 -35.8413 L 5.873 -35.6508 L 5.8095 -35.5238 L 5.6825 -35.3968 L 5.4921 -35.3333 L 5.0476 -35.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.381 -36.6667 L 6.381 -35.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 6.381 -35.3333 L 7.1429 -35.3333" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 0 -40.6 A 5 5 0 0 0 -3.2009 -39.4411" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 0 -40.6 L -1.3333 -40.3778 L -1.3333 -40.8222 L 0 -40.6" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3.2009 -39.4411 L -2.3189 -40.4654 L -2.0344 -40.124 L -3.2009 -39.4411" class="ink solid" fill="black" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<title>HA: Half angle = A / 2.  Half of the countersink&#x27;s angle, from the axis, as drawn.</title>
+<rect x="-4.5052" y="-43.5551" width="4.8889" height="4" fill="none" pointer-events="all"/>
+<path d="M -3.1719 -42.2217 L -3.1719 -40.8884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -2.283 -42.2217 L -2.283 -40.8884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -3.1719 -41.5868 L -2.283 -41.5868" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.4576 -42.2217 L -1.9656 -40.8884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.4576 -42.2217 L -0.9497 -40.8884" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -1.7751 -41.3328 L -1.1402 -41.3328" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M 0 -35.6 L -3.6277 -39.9533" class="ink" fill="none" stroke="black" stroke-width="0.1333" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

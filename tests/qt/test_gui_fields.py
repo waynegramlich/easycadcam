@@ -73,7 +73,9 @@ class FieldsTest(unittest.TestCase):
         changed: dict[str, object] | None = fields.with_value(self.item, row)
         self.assertIsNotNone(changed)
         assert changed is not None
-        self.assertEqual(changed["radius"], "2 mm")
+        self.assertEqual(
+            changed["R"], "2 mm"
+        )  # Its letter in the file (#d90).
 
     def test_numbers_and_empty(self) -> None:
         """Whole numbers are typed bare; an empty optional field goes."""
@@ -136,7 +138,7 @@ class PanelFieldsTest(unittest.TestCase):
             panel.typed("radius", "1/8 in")
             panel.write("radius")
             with path.open("rb") as file:
-                self.assertEqual(tomllib.load(file)["radius"], "1/8 in")
+                self.assertEqual(tomllib.load(file)["R"], "1/8 in")
 
             # In the History (#G1): undone, the file is as it was.
             self.assertIn("changed radius", panel.history.undo_text())

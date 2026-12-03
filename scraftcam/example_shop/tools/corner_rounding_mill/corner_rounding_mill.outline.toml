@@ -1,0 +1,163 @@
+kind = "outline"
+version = 7
+revolve = true
+
+[letters.R]
+key = "radius"
+name = "Radius"
+default = "1/16 in"
+help = "The radius it rounds an edge over to."
+
+[letters.TD]
+key = "tip_diameter"
+name = "Tip diameter"
+default = "0.0469 in"
+help = "The pilot's diameter, at the tip, which rides along the wall below."
+
+[letters.SD]
+key = "shank"
+name = "Shank diameter"
+default = "3/16 in"
+help = "The shank's diameter."
+
+[letters.OAL]
+key = "overall_length"
+name = "Overall length"
+default = "2 in"
+help = "From the tip to the end of the shank."
+
+[[vertices]]
+name = "V1"
+at = [0.0, 0.0]
+
+[[vertices]]
+name = "V2"
+at = [1.0, 0.0]
+
+[[vertices]]
+name = "V3"
+at = [1.0, 6.0]
+
+[[vertices]]
+name = "V4"
+at = [9.0, 6.0]
+
+[[vertices]]
+name = "V5"
+at = [9.0, 40.0]
+
+[[vertices]]
+name = "V6"
+at = [0.0, 40.0]
+
+[[polygons]]
+name = "outline"
+vertices = ["V1", "V2", "V3", "V4", "V5", "V6"]
+
+[[revolved]]
+shape = "outline"
+role = "other"
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V1"
+to = "V2"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "TD"
+kind = "diameter"
+from = "origin"
+to = "V2"
+offset = -3.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V2"
+to = "V3"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "R"
+kind = "vertical"
+from = "V2"
+to = "V3"
+offset = -2.0
+along = 0.5
+
+[[dimensions]]
+letter = "R"
+kind = "radius"
+from = "V3"
+to = "V3"
+offset = 6.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V3"
+to = "V4"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "SD"
+kind = "diameter"
+from = "origin"
+to = "V4"
+offset = 44.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V4"
+to = "V5"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "OAL"
+kind = "vertical"
+from = "origin"
+to = "V5"
+offset = 12.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V5"
+to = "V6"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V6"
+offset = 0.0
+along = 0.5

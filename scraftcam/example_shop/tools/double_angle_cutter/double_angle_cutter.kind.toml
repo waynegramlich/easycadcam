@@ -1,0 +1,61 @@
+# The double angle cutter kind: what its tools have besides the
+# letters of `double_angle_cutter.outline.toml` and what every tool
+# has (`shops._tool_fields()`), read by `shops.declared_kind()`
+# (`T.toasl~6.8` #726, #727).
+
+format = 1
+kind = "double_angle_cutter"
+summary = "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`."
+example = '''
+name = "1/4 in 90 deg double angle shank cutter"
+unique_id = 9
+D = "1/4 in"
+A = "90 deg"
+W = "0.125 in"
+ND = "1/8 in"
+NL = "0.625 in"
+flutes = 4
+SD = "1/4 in"
+OAL = "2-1/2 in"
+material = "carbide"
+vendor = "Shars Tool"
+vendor_pn = "436-4296"
+'''
+
+[[fields]]
+key = "diameter"
+form = "length"
+meaning = "The cutting diameter."
+required = true
+letter = "D"
+
+[[fields]]
+key = "angle"
+form = "angle"
+meaning = "The included angle of the two cones together."
+required = true
+letter = "A"
+
+[[fields]]
+key = "width"
+form = "length"
+meaning = "The height of the cutter (L2), point to point."
+required = true
+letter = "W"
+
+[[fields]]
+key = "neck_diameter"
+form = "length"
+meaning = "The neck's diameter."
+letter = "N"
+
+[[fields]]
+key = "neck_length"
+form = "length"
+meaning = "The neck's length (L3), from the shank to the cutter."
+letter = "Nl"
+
+[[fields]]
+key = "flutes"
+form = "integer"
+meaning = "How many flutes."

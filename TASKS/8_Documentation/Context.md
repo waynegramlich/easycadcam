@@ -78,6 +78,53 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
     greyed otherwise, the tooltip in words ("template dimension
     options differ"), never bare letters like `TD`.
   * Then a tour of #D15-#D19 (#d74), then #D14.
+  * #D18 settled (#d79-#d84, 2026-12-03): a renamed template is a
+    variant of its kind (files keep `kind = "drill"`, only names
+    change); a template copies with an empty `instances/`; refused
+    when the shop has one whose defining `.toml` text (kind,
+    outline, assembly, part outlines; CRLF taken as LF, nothing
+    else) is identical, under any name; a tool copies only into the
+    one template matching its own by that hash, else greyed ("Copy
+    the drill template into your shop first"), no template brought
+    along any more; built aside, checked, moved in, one [Undo].
+    #D19 uses the same test.
+  * #D18, #D19 built 2026-12-03 09:15-09:23 (checked, tested,
+    mutation-checked, checkpointed, not committed):
+    `copying.template_hash()`, `templates()`, `place_in()`,
+    `carried_templates()`, `held_elsewhere()`, `copy_targets()`;
+    `needs()` no longer brings templates; a drop carrying a template
+    puts its tools there; a directory with no defining files (the
+    package's kind) is matched by its place.  `doc_pages`: built
+    aside (`_build_aside()`), refused when held ("as NAME"), #D19
+    "differs from ours"; [Undo] removes the whole copy.  Tests:
+    `qt_app.drill_template()`.  Pre-existing: #b80 duplicate-code.
+* #D18 redesigned (#d88, #d89, the user): the template's directory
+  name IS its name; a tool's `kind =` is that name, rewritten on a
+  tool copy to the matching template's directory; a smart hash
+  (parsed TOML, comments and the self-name ignored) identifies
+  templates; the reader finds a kind through the shop's template,
+  matched to ours by hash.  The first #D18 build (09:15-09:23,
+  file-text hash, `kind` kept) is in the working tree, superseded:
+  to be reworked, not committed as it is.
+* #d90-#d92: every kind gets template text first.  Done 10:01-10:05
+  (one tool, to estimate): `double_angle_cutter.outline.toml`
+  (letters D, W, HW = W / 2, A, HA = A / 2, ND, NL, SD, OAL; the
+  lower cone's angle `from = "x_axis"`, the upper's `to`), its
+  `.kind.toml` (out of `shops.py`), the example tool keyed by
+  letters, drawings, `Shops.md`, schema; test
+  `tests/qt/test_double_angle_cutter_outline.py` (shared helper
+  `test_drill_outline.revolved_tool()`), mutation-checked.
+* 10:27-10:38: the other three too: `single_countersink`,
+  `double_countersink` (the same mirrored; its top angles `from =
+  "y_axis"`), `corner_rounding_mill` (the first tool fillet: `R` a
+  vertical and a `radius` on V3).  Their `.kind.toml` were made from
+  `shops.py`'s old definitions (one-off script), the example tools
+  keyed by letters, drawings, schemas, `Shops.md`, pages.  One test
+  for all four: `tests/qt/test_round_tool_outlines.py` (a fillet
+  drawn as the old model's `ARC_STEPS`).  Test helpers
+  `qt_app.drill_template()`, `copied_drill()`,
+  `garage_with_drill()`.  Not run: `tests/solidcraft/` (SolidCraft).
+  Every kind now has template text: #D18 needs no special case.
 * Next (the user, #0): the documents themselves: how they are
   organized, `SUMMARY.md`, so the user can edit pages while Claude
   codes.

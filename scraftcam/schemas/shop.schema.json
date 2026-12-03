@@ -1445,7 +1445,7 @@
       "additionalProperties": false
     },
     "corner_rounding_mill": {
-      "description": "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below.",
+      "description": "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.outline.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1478,12 +1478,12 @@
           "description": "What it is, in a few words.",
           "type": "string"
         },
-        "radius": {
+        "R": {
           "description": "The radius it rounds edges to.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "tip_diameter": {
+        "TD": {
           "description": "The diameter at its tip.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -1492,12 +1492,12 @@
           "description": "How many flutes.",
           "type": "integer"
         },
-        "shank": {
+        "SD": {
           "description": "The shank diameter, if not `diameter`.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "overall_length": {
+        "OAL": {
           "description": "Its whole length (OAL).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -1574,15 +1574,15 @@
       },
       "required": [
         "unique_id",
-        "radius",
-        "tip_diameter",
-        "overall_length",
+        "R",
+        "TD",
+        "OAL",
         "material"
       ],
       "additionalProperties": false
     },
     "double_angle_cutter": {
-      "description": "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones.",
+      "description": "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1615,27 +1615,27 @@
           "description": "What it is, in a few words.",
           "type": "string"
         },
-        "diameter": {
+        "D": {
           "description": "The cutting diameter.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "angle": {
+        "A": {
           "description": "The included angle of the two cones together.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:deg)\\s*$"
         },
-        "width": {
+        "W": {
           "description": "The height of the cutter (L2), point to point.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "neck_diameter": {
+        "ND": {
           "description": "The neck's diameter.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "neck_length": {
+        "NL": {
           "description": "The neck's length (L3), from the shank to the cutter.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -1644,12 +1644,12 @@
           "description": "How many flutes.",
           "type": "integer"
         },
-        "shank": {
+        "SD": {
           "description": "The shank diameter, if not `diameter`.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "overall_length": {
+        "OAL": {
           "description": "Its whole length (OAL).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -1726,16 +1726,16 @@
       },
       "required": [
         "unique_id",
-        "diameter",
-        "angle",
-        "width",
-        "overall_length",
+        "D",
+        "A",
+        "W",
+        "OAL",
         "material"
       ],
       "additionalProperties": false
     },
     "single_countersink": {
-      "description": "A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone.  It can not go in a `tool_table` yet.",
+      "description": "A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone.  It can not go in a `tool_table` yet; its sizes the letters of `single_countersink.outline.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1768,27 +1768,27 @@
           "description": "What it is, in a few words.",
           "type": "string"
         },
-        "diameter": {
+        "D": {
           "description": "The cutting diameter.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "drill_diameter": {
+        "DD": {
           "description": "The diameter of the small drill at its tip.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "drill_length": {
+        "DL": {
           "description": "How far the small drill reaches from its tip (its diameter if not given).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "angle": {
+        "A": {
           "description": "The countersink's included angle.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:deg)\\s*$"
         },
-        "point_angle": {
+        "PA": {
           "description": "The included angle of the small drill's point (90 deg if not given).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:deg)\\s*$"
@@ -1797,12 +1797,12 @@
           "description": "How many flutes (2 if not given).",
           "type": "integer"
         },
-        "shank": {
+        "SD": {
           "description": "The shank diameter, if not `diameter`.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "overall_length": {
+        "OAL": {
           "description": "Its whole length (OAL).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -1879,16 +1879,16 @@
       },
       "required": [
         "unique_id",
-        "diameter",
-        "drill_diameter",
-        "angle",
-        "overall_length",
+        "D",
+        "DD",
+        "A",
+        "OAL",
         "material"
       ],
       "additionalProperties": false
     },
     "double_countersink": {
-      "description": "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet.",
+      "description": "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.outline.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1921,27 +1921,27 @@
           "description": "What it is, in a few words.",
           "type": "string"
         },
-        "diameter": {
+        "D": {
           "description": "The cutting diameter.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "drill_diameter": {
+        "DD": {
           "description": "The diameter of the small drill at its tip.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "drill_length": {
+        "DL": {
           "description": "How far the small drill reaches from its tip (its diameter if not given).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "angle": {
+        "A": {
           "description": "The countersink's included angle.",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:deg)\\s*$"
         },
-        "point_angle": {
+        "PA": {
           "description": "The included angle of the small drill's point (90 deg if not given).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:deg)\\s*$"
@@ -1955,7 +1955,7 @@
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
         },
-        "overall_length": {
+        "OAL": {
           "description": "Its whole length (OAL).",
           "type": "string",
           "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:inches|inch|in|ft|mm|cm)\\s*$"
@@ -2032,10 +2032,10 @@
       },
       "required": [
         "unique_id",
-        "diameter",
-        "drill_diameter",
-        "angle",
-        "overall_length",
+        "D",
+        "DD",
+        "A",
+        "OAL",
         "material"
       ],
       "additionalProperties": false

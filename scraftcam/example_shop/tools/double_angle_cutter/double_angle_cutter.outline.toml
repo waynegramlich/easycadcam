@@ -1,0 +1,245 @@
+kind = "outline"
+version = 7
+revolve = true
+
+[letters.D]
+key = "diameter"
+name = "Diameter"
+default = "1/4 in"
+help = "The widest diameter, where the two cones meet."
+
+[letters.W]
+key = "width"
+name = "Width"
+default = "0.125 in"
+help = "From the bottom of the lower cone to the top of the upper one."
+
+[letters.HW]
+name = "Half width"
+formula = "W / 2"
+help = "Half of the width: the widest point's height, as drawn."
+
+[letters.A]
+key = "angle"
+name = "Angle"
+default = "90 deg"
+help = "The angle across the two cones (90 deg cuts 45 deg chamfers)."
+
+[letters.HA]
+name = "Half angle"
+formula = "A / 2"
+help = "Half of the angle, each cone's slope from the flat, as drawn."
+
+[letters.ND]
+key = "neck_diameter"
+name = "Neck diameter"
+default = "1/8 in"
+help = "The neck's diameter, between the cutter and the shank."
+
+[letters.NL]
+key = "neck_length"
+name = "Neck length"
+default = "0.625 in"
+help = "From the top of the cutter to the start of the shank."
+
+[letters.SD]
+key = "shank"
+name = "Shank diameter"
+default = "1/4 in"
+help = "The shank's diameter."
+
+[letters.OAL]
+key = "overall_length"
+name = "Overall length"
+default = "2-1/2 in"
+help = "From the bottom of the cutter to the end of the shank."
+
+[[vertices]]
+name = "V1"
+at = [0.0, 0.0]
+
+[[vertices]]
+name = "V2"
+at = [2.0, 0.0]
+
+[[vertices]]
+name = "V3"
+at = [5.0, 3.0]
+
+[[vertices]]
+name = "V4"
+at = [2.0, 6.0]
+
+[[vertices]]
+name = "V5"
+at = [1.5, 6.0]
+
+[[vertices]]
+name = "V6"
+at = [1.5, 14.0]
+
+[[vertices]]
+name = "V7"
+at = [4.0, 14.0]
+
+[[vertices]]
+name = "V8"
+at = [4.0, 40.0]
+
+[[vertices]]
+name = "V9"
+at = [0.0, 40.0]
+
+[[polygons]]
+name = "outline"
+vertices = ["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"]
+
+[[revolved]]
+shape = "outline"
+role = "other"
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V1"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V1"
+to = "V2"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "D"
+kind = "diameter"
+from = "origin"
+to = "V3"
+offset = -8.0
+along = 0.5
+
+[[dimensions]]
+letter = "HW"
+kind = "vertical"
+from = "V2"
+to = "V3"
+offset = 6.0
+along = 0.5
+
+[[dimensions]]
+letter = "W"
+kind = "vertical"
+from = "V2"
+to = "V4"
+offset = 8.0
+along = 0.5
+
+[[dimensions]]
+letter = "HA"
+kind = "angle"
+from = "x_axis"
+to = "V2-V3"
+offset = 5.0
+along = 0.5
+rays = [1, 1]
+
+[[dimensions]]
+letter = "HA"
+kind = "angle"
+from = "V3-V4"
+to = "x_axis"
+offset = 5.0
+along = 0.5
+rays = [1, 1]
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V4"
+to = "V5"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "ND"
+kind = "diameter"
+from = "origin"
+to = "V5"
+offset = 10.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V5"
+to = "V6"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "NL"
+kind = "vertical"
+from = "V5"
+to = "V6"
+offset = 6.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V6"
+to = "V7"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "SD"
+kind = "diameter"
+from = "origin"
+to = "V7"
+offset = 44.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "V7"
+to = "V8"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = "OAL"
+kind = "vertical"
+from = "origin"
+to = "V8"
+offset = 8.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "vertical"
+from = "V8"
+to = "V9"
+offset = 0.0
+along = 0.5
+
+[[dimensions]]
+letter = ""
+kind = "horizontal"
+from = "origin"
+to = "V9"
+offset = 0.0
+along = 0.5

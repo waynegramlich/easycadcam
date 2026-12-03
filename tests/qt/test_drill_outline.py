@@ -117,6 +117,46 @@ def turned_parts(solid: Solid) -> tuple[float, float, float]:
     )
 
 
+# Function `revolved_tool()`:
+def revolved_tool(
+    path: Path,
+    tool: dict[str, object],
+    letters: dict[str, str],
+    defaults: dict[str, str],
+) -> SolidRevolved:
+    """Return a round tool from its kind's outline, given a shop tool's
+    sizes (shared by the outline tests, `T.tfo~6.5`).
+
+    Arguments:
+    * `path` (`Path`): The kind's outline file.
+    * `tool` (`dict[str, object]`): The tool, from `shops.read()`.
+    * `letters` (`dict[str, str]`): Its shop keys' letters.
+    * `defaults` (`dict[str, str]`): By letter, a letter's value when
+      the tool does not give it (another letter's, or a measure).
+
+    Returns:
+    * (`SolidRevolved`): The tool, in millimeters.
+    """
+    outline: Outline = outline_from_text(
+        path.read_text(encoding="utf-8"), path.name
+    )
+    values: dict[str, str] = {
+        letter: str(tool[key])
+        for key, letter in letters.items()
+        if key in tool
+    }
+    letter: str
+    value: str
+    for letter, value in defaults.items():
+        values.setdefault(letter, values.get(value, value))
+    set_letters(outline.letters, values)
+    solid: Solid = outline_revolved(
+        outline, f"{path.name.split('.')[0]}_{tool['unique_id']}"
+    )
+    assert isinstance(solid, SolidRevolved)  # One polygon: one solid.
+    return solid
+
+
 # Function `outline_drill()`:
 def outline_drill(tool: dict[str, object]) -> Solid:
     """Return the outline drill given a shop drill's letters.

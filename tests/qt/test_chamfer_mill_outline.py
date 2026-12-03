@@ -10,16 +10,18 @@ volumes and boxes must agree.
 import unittest
 from pathlib import Path
 
-from scraftcam.gui.outline_file import Outline, outline_from_text
-from scraftcam.gui.outline_polygon import outline_revolved
-from scraftcam.gui.values import set_letters
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
-from scraftcam.solid import Solid, SolidRevolved
+from scraftcam.solid import SolidRevolved
 from scraftcam.tooling.cutter_models import (
     profile,
     shop_tools,
 )
-from tests.qt.test_drill_outline import MM, assert_same, turned
+from tests.qt.test_drill_outline import (
+    MM,
+    assert_same,
+    revolved_tool,
+    turned,
+)
 
 # The kind's outline drawing.
 CHAMFER_MILL: Path = Path(__file__).resolve().parents[2] / (
@@ -47,22 +49,9 @@ def outline_chamfer_mill(tool: dict[str, object]) -> SolidRevolved:
     Returns:
     * (`SolidRevolved`): The mill, in millimeters.
     """
-    outline: Outline = outline_from_text(
-        CHAMFER_MILL.read_text(encoding="utf-8"), CHAMFER_MILL.name
+    return revolved_tool(
+        CHAMFER_MILL, tool, LETTERS, {"SD": "D", "TD": "0 in"}
     )
-    values: dict[str, str] = {
-        letter: str(tool[key])
-        for key, letter in LETTERS.items()
-        if key in tool
-    }
-    values.setdefault("SD", values["D"])
-    values.setdefault("TD", "0 in")
-    set_letters(outline.letters, values)
-    solid: Solid = outline_revolved(
-        outline, f"chamfer_mill_{tool['unique_id']}"
-    )
-    assert isinstance(solid, SolidRevolved)  # One polygon: one solid.
-    return solid
 
 
 # Class `TestChamferMillOutline`:

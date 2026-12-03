@@ -1,0 +1,55 @@
+# The double countersink kind: what its tools have besides the letters
+# of `double_countersink.outline.toml` and what every tool has
+# (`shops._tool_fields()`), read by `shops.declared_kind()`
+# (`T.toasl~6.8` #726, #727).
+
+format = 1
+kind = "double_countersink"
+summary = "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.outline.toml`."
+example = '''
+name = "#3 60 deg double end countersink"
+unique_id = 11
+D = "1/4 in"
+DD = "7/64 in"
+A = "60 deg"
+OAL = "2 in"
+material = "HSS"
+'''
+
+[[fields]]
+key = "diameter"
+form = "length"
+meaning = "The cutting diameter."
+required = true
+letter = "D"
+
+[[fields]]
+key = "drill_diameter"
+form = "length"
+meaning = "The diameter of the small drill at its tip."
+required = true
+letter = "Dd"
+
+[[fields]]
+key = "drill_length"
+form = "length"
+meaning = "How far the small drill reaches from its tip (its diameter if not given)."
+letter = "Dl"
+
+[[fields]]
+key = "angle"
+form = "angle"
+meaning = "The countersink's included angle."
+required = true
+letter = "A"
+
+[[fields]]
+key = "point_angle"
+form = "angle"
+meaning = "The included angle of the small drill's point (90 deg if not given)."
+letter = "P"
+
+[[fields]]
+key = "flutes"
+form = "integer"
+meaning = "How many flutes (2 if not given)."
