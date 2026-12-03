@@ -53,10 +53,12 @@ from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
 from ..packages import require
+from ..page_copies import is_source_checkout
 from ..seen import Fresh
 from ..settings import (
     Settings,
     SettingsError,
+    ShownPages,
     read_settings,
     write_settings,
 )
@@ -125,6 +127,10 @@ from .views import (
     narrow,
     splitter,
 )
+
+# The answers to which pages a source checkout shows (`T.d~8` #e17).
+PACKAGE_PAGES: str = "the package's own pages (to edit them for it)"
+COPIED_PAGES: str = "my copies in ~/scraftcam/"
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -624,6 +630,9 @@ def run(
     if first_panel is None:
         first.show_root()
 
+    # From a source checkout, which pages to show (`T.d~8` #e17).
+    ask_pages(first, headless=headless)
+
     # The first panel's editor (#S5); a tutorial checked headless stops.
     if first_panel is not None:
         checked: int | None = first_panel.open(first)
@@ -647,6 +656,19 @@ def run(
     if first_panel is not None:
         first_panel.finish()
     return status
+
+
+# Function `ask_pages()`:
+def ask_pages(first: "Window", *, headless: bool) -> None:
+    """Ask once Qt is up, on a shown run from a source checkout,
+    which pages to show (`T.d~8` #S1, #e17, `Window.choose_pages()`).
+
+    Arguments:
+    * `first` (`Window`): The first window, where it is asked.
+    * `headless` (`bool`): True for a headless run (never asked).
+    """
+    if not headless and is_source_checkout():
+        QTimer.singleShot(0, first.choose_pages)
 
 
 # Class `CatalogPanel`:
@@ -1485,6 +1507,43 @@ class Window(QWidget):
             except (SettingsError, OSError) as error:
                 self.model.say(f"Not kept: {error}", problem=True)
         return command
+
+    def choose_pages(self) -> None:
+        """Ask, in the window, whether to show the package's own
+        pages or the user's copies, unless asked before, and keep the
+        answer in the settings (`T.d~8` #S1, #e17)."""
+        if self.model.settings is None:
+            return
+        try:
+            kept: Settings = read_settings(self.model.settings)
+        except SettingsError as error:
+            self.model.say(f"Not asked: {error}", problem=True)
+            return
+        if kept.pages != ShownPages.UNASKED:
+            return
+
+        # The answer, kept; the tree shows the pages chosen.
+        offered: dict[str, ShownPages] = {
+            PACKAGE_PAGES: ShownPages.PACKAGE,
+            COPIED_PAGES: ShownPages.COPIES,
+        }
+        answer: str | None = prompt.ask_item(
+            self,
+            "Pages",
+            "scraftcam runs from a source checkout.  Show:",
+            list(offered),
+        )
+        if answer is None:
+            return
+        try:
+            write_settings(
+                replace(kept, pages=offered[answer]), self.model.settings
+            )
+        except OSError as error:
+            self.model.say(f"Not kept: {error}", problem=True)
+            return
+        self.model.reload_tree()
+        self.model.say(f"Showing {answer}.")
 
     def edit_page(self, page: Path) -> None:
         """Open a page in the user's editor, saying so on the top line

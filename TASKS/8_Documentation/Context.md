@@ -14,7 +14,8 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   shop] copies a page's whole object under a checked name, the tree
   reveals the copy; one name rule, `scraftcam/names.py`);
   `88b39a6` (every tool kind has an outline and a `.kind.toml`).
-* Next: this round's steps (below), #S1 first.  The user writes
+* Next: this round's steps (below); #S1-#S3 built and committed
+  2026-12-03, #S4 next.  Open questions: #e28-#e32.  The user writes
   pages in Emacs meanwhile; Claude never regenerates pages while
   the user edits (the `pre-commit` hook does, #d78).
 * Set aside: the first #D18 build (file-text hash, `kind` kept),
@@ -25,17 +26,25 @@ every task; the next is in `TASKS/Issue_Counter.md`.
 
 Estimates are Claude's, 2026-12-03, for checked, tested and
 checkpointed work.
-* #S1 (~25 min): at first start copy the pages: the root page and
+* #S1 (~25 min; built 2026-12-03 in ~6 min, `page_copies.py`,
+  checkpoint `706718149804`; the root page went to
+  `~/scraftcam/README.md`, its `example_shop/` links pointed at
+  `library/`, so its links work): at first start copy the pages: the root page and
   the Guide to `~/scraftcam/docs/`, the Home shop's pages to a
   page-only `~/scraftcam/library/` (#e15.2, #e19.1); the root,
   Documents and Shops nodes map to those (#e04.1).  Running from a
   source checkout is detected; the user is asked in the panel
   whether to show the package's own pages, and the answer is kept
   in the settings (#e17).
-* #S2 (~20 min): copied pages update as copies do ([Update], side
+* #S2 (~20 min; built 2026-12-03 with #S3 in ~7 min: origins in
+  `~/scraftcam/_copies.toml`, `page_copies.page_state()` etc., the
+  panel's copy line, [Update], side by side for the page shown):
+  copied pages update as copies do ([Update], side
   by side, #e20.1), compared without their generated sections
   (#e21.1).
-* #S3 (~20 min): the glob matcher and pages as shown text (#d99.1,
+* #S3 (~20 min; built, `page_search.py`: `Glob`, `shown_text()`
+  by `markdown-it-py`, `page_hits()`; stars at a glob's ends
+  dropped, only stars finds nothing): the glob matcher and pages as shown text (#d99.1,
   #e22.1): `*` within a line, `?`, `[abc]`, case ignored, a bare
   word matches anywhere, spaces literal; no index, scanned each
   time (#e02.1; an index, if ever, is the pages joined with their

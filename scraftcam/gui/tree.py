@@ -35,6 +35,7 @@ from .. import books
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
 from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
+from ..page_copies import PageRoots, package_roots
 from ..seen import Fresh
 from ..shops import (
     ASSEMBLY_SUFFIX,
@@ -694,7 +695,10 @@ SHOPS_PATH: Path = ROOT_PATH / "(shops)"
 
 # Function `whole_tree()`:
 def whole_tree(
-    shops: list[Node], design: Node | None, shops_page: Path | None = None
+    shops: list[Node],
+    design: Node | None,
+    shops_page: Path | None = None,
+    roots: PageRoots | None = None,
 ) -> Node:
     """Return the one root, its page scraftcam's root page: Documents
     (the Guide's pages, `scraftcam/docs/`), Shops (one's own, those
@@ -706,6 +710,9 @@ def whole_tree(
     * `design` (`Node | None`): The design's root, if any.
     * `shops_page` (`Path | None`): The user's page about their
       shops (`~/scraftcam/shops/README.md`), if known.
+    * `roots` (`PageRoots | None`): Where the root page and the
+      Guide are read from: the user's copies, or `None` for the
+      package's (`T.d~8` #S1).
 
     Returns:
     * (`Node`): The root.
@@ -713,8 +720,10 @@ def whole_tree(
     root: Node = Node("scraftcam", ROOT, ROOT_PATH)
     root.shown = "scraftcam"
     root.about = "Everything: the documents, the shops, the design."
-    root.page = books.ROOT_PAGE if books.ROOT_PAGE.is_file() else None
-    documents: Path = books.DOCS / "docs"
+    if roots is None:
+        roots = package_roots()
+    root.page = roots.root_page if roots.root_page.is_file() else None
+    documents: Path = roots.documents
     if (documents / README).is_file():
         root.children.append(pages_node(documents))
     group: Node = Node("Shops", SHOPS, SHOPS_PATH)

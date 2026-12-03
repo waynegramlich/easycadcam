@@ -91,6 +91,7 @@ from scraftcam.gui.outline_panel import (  # noqa: E402
 )
 from scraftcam.home import HOME_DIRECTORY  # noqa: E402
 from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
+from scraftcam.page_copies import copy_pages  # noqa: E402
 from scraftcam.seen import SEEN_DIRECTORY  # noqa: E402
 from scraftcam.settings import (  # noqa: E402
     SettingsError,
@@ -270,6 +271,14 @@ def main(arguments: list[str]) -> int:
             make_shops_directory(model.settings)
         except OSError as error:
             model.say(f"No place for your shops: {error}", problem=True)
+
+    # The pages shown copied to the user's home, so that every one
+    # can be edited and noted, on a shown start (`T.d~8` #S1).
+    if not options.headless:
+        try:
+            copy_pages(model.settings)
+        except OSError as error:
+            model.say(f"The pages were not copied: {error}", problem=True)
 
     # The shops the settings list, now that it is known (#G2).
     model.reload_tree()

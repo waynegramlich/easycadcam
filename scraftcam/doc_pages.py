@@ -54,6 +54,11 @@ from .shops import (
 SHIPPED_SHOP: Path = EXAMPLE_SHOP
 README: str = "README.md"
 
+# Where the library's pages are shown from: the user's page-only
+# copy, `~/scraftcam/library/`, once made (`T.d~8` #S1, #e19.1,
+# `page_copies`), else `SHIPPED_SHOP` (`use_library()` sets it).
+LIBRARY: list[Path] = [SHIPPED_SHOP]
+
 # The comments around the generated part.
 START: str = "<!-- Generated from the software starts here. -->"
 END: str = "<!-- Generated from the software ends here. -->"
@@ -77,7 +82,8 @@ def node_page(path: Path, shop: Path) -> Path:
     Returns:
     * (`Path`): the item's own page (`NAME.md` beside it) when it
       exists, else the shop's copy of its directory's page, else
-      that page in `SHIPPED_SHOP` (which may not exist yet); `SHIPPED_SHOP`'s
+      that page in the library's copy (`use_library()`), else in
+      `SHIPPED_SHOP` (which may not exist yet); `SHIPPED_SHOP`'s
       top page for what is outside the shop.
     """
     # An item's own page comes first, then the shop's copy (#c89a).
@@ -87,7 +93,54 @@ def node_page(path: Path, shop: Path) -> Path:
             return own
     shipped: Path = kind_page(path, shop)
     copy: Path = copy_place(shipped, shop)
-    return copy if copy.is_file() else shipped
+    if copy.is_file() and copy.resolve() != shipped.resolve():
+        return copy
+
+    # Ours, from the library's copy when there is one (#S1).
+    library: Path = library_page(shipped)
+    return library if library.is_file() else shipped
+
+
+def use_library(directory: Path) -> None:
+    """Show the library's pages from a directory laid out as the
+    example shop (`T.d~8` #S1): the user's copy, or `SHIPPED_SHOP`.
+
+    Arguments:
+    * `directory` (`Path`):
+      The directory.
+    """
+    LIBRARY[0] = directory
+
+
+def library_page(page: Path) -> Path:
+    """Return where a page we ship is shown from (`T.d~8` #S1).
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `SHIPPED_SHOP`.
+
+    Returns:
+    * (`Path`): the same place in `LIBRARY` (which may not exist).
+    """
+    return LIBRARY[0] / page.resolve().relative_to(SHIPPED_SHOP.resolve())
+
+
+def shipped_page(page: Path) -> Path:
+    """Return the page we ship that a page shown stands for: a page
+    of the library's copy maps back to `SHIPPED_SHOP` (`T.d~8` #S1).
+
+    Arguments:
+    * `page` (`Path`):
+      A page shown.
+
+    Returns:
+    * (`Path`): its page in `SHIPPED_SHOP`, else `page` itself.
+    """
+    library: Path = LIBRARY[0].resolve()
+    resolved: Path = page.resolve()
+    if library != SHIPPED_SHOP.resolve() and resolved.is_relative_to(library):
+        return SHIPPED_SHOP / resolved.relative_to(library)
+    return page
 
 
 def copy_place(page: Path, shop: Path) -> Path:
@@ -564,6 +617,25 @@ def is_written(text: str) -> bool:
       part, its table of contents and comments, anything is left.
     """
     # Cut the generated parts out, then the title and comments.
+    lines: list[str] = without_generated(text).splitlines()
+    title: int = doc_contents.title_line("\n".join(lines))
+    if title >= 0:
+        del lines[title]
+    rest: str = COMMENT.sub("", "\n".join(lines))
+    return any(line.strip() for _, line, _ in prose_lines(rest))
+
+
+def without_generated(text: str) -> str:
+    """Return a page without its generated parts: the part made from
+    the software and the table of contents (`T.d~8` #e21.1).
+
+    Arguments:
+    * `text` (`str`):
+      The page.
+
+    Returns:
+    * (`str`): the rest, its lines joined by newlines.
+    """
     lines: list[str] = text.splitlines()
     start: str
     end: str
@@ -573,11 +645,7 @@ def is_written(text: str) -> bool:
             last: int = lines.index(end)
             if first < last:
                 del lines[first : last + 1]
-    title: int = doc_contents.title_line("\n".join(lines))
-    if title >= 0:
-        del lines[title]
-    rest: str = COMMENT.sub("", "\n".join(lines))
-    return any(line.strip() for _, line, _ in prose_lines(rest))
+    return "\n".join(lines)
 
 
 def stub(place: Path, shop: Path) -> str:

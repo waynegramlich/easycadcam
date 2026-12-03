@@ -32,6 +32,7 @@ from ..doc_pages import (
     PageState,
     icon_svg,
     plain_page_state,
+    shipped_page,
     shop_page_state,
 )
 from ..history import History
@@ -1475,8 +1476,9 @@ class Panel(QFrame):
         [Update] greyed unless it is newer there and unchanged here."""
         text: str = ""
         can_update: bool = False
-        if self.node is not None and self.node.kind in (FILE, DOCUMENT):
-            text, can_update = self.copy_status(self.node.path)
+        subject: Path | None = self.copy_subject((FILE, DOCUMENT))
+        if subject is not None:
+            text, can_update = self.copy_status(subject)
         self.origin_row.setVisible(bool(text))
         self.origin_line.setText(text)
         self.update_button.setEnabled(can_update and self.editing)
@@ -1626,8 +1628,9 @@ class Panel(QFrame):
         changed here too."""
         compared: list[tuple[str, str, bool]] = []
         both: bool = False
-        if self.node is not None and self.node.kind == FILE:
-            compared, both = self.copy_comparison(self.node.path)
+        subject: Path | None = self.copy_subject((FILE,))
+        if subject is not None:
+            compared, both = self.copy_comparison(subject)
         self.compare_box.setVisible(bool(compared))
         self.compare_box.setPlainText(comparison_text(compared))
         for button in (self.take_button, self.keep_button):
@@ -1640,19 +1643,39 @@ class Panel(QFrame):
             "Keep this one (on the left); theirs counts as seen"
         )
 
+    def copy_subject(self, kinds: tuple[Kind, ...]) -> Path | None:
+        """Return what the copy line and comparison are about: the page
+        shown, when it is a copy of ours (`T.d~8` #S2), else the
+        node's file when it is one of `kinds`.
+
+        Arguments:
+        * `kinds` (`tuple[Kind, ...]`): The node kinds that are copies.
+
+        Returns:
+        * (`Path | None`): The file; `None` for none.
+        """
+        page: Path | None = self.shown_page()
+        if page is not None and self.copy_status(page)[0]:
+            return page
+        if self.node is not None and self.node.kind in kinds:
+            return self.node.path
+        return None
+
     def _press_settle(self, theirs: bool) -> None:
         """Take theirs or keep mine ([Take Theirs], [Keep Mine]).
 
         Arguments:
         * `theirs` (`bool`): True for [Take Theirs].
         """
-        if self.node is not None:
-            self.settle_copy(self.node.path, theirs)
+        subject: Path | None = self.copy_subject((FILE,))
+        if subject is not None:
+            self.settle_copy(subject, theirs)
 
     def _press_update(self) -> None:
         """Take the newer copy ([Update])."""
-        if self.node is not None:
-            self.update_copy(self.node.path)
+        subject: Path | None = self.copy_subject((FILE, DOCUMENT))
+        if subject is not None:
+            self.update_copy(subject)
 
     def _show_edit_row(self) -> None:
         """Show [Edit TOML File] if it fits (#153), and the row's other
@@ -1717,7 +1740,10 @@ class Panel(QFrame):
     def show_page_copy_button(self) -> None:
         """Show [Copy to my shop] on a page we ship, greyed with why
         when it may not be copied (`T.d~8` #c89a)."""
+        # A page of the library's copy stands for ours (`T.d~8` #S1).
         page: Path | None = self.shown_page()
+        if page is not None:
+            page = shipped_page(page)
         shipped: bool = page is not None and page.resolve().is_relative_to(
             SHIPPED_SHOP.resolve()
         )
@@ -1770,6 +1796,7 @@ class Panel(QFrame):
         shop])."""
         page: Path | None = self.shown_page()
         if page is not None:
+            page = shipped_page(page)
             name: str = (
                 ""
                 if self.page_copy_name.isHidden()
@@ -1821,6 +1848,8 @@ class Panel(QFrame):
         * `_source` (`QUrl`): The page (`shown_page()` reads it).
         """
         self.show_page_copy_button()
+        self.show_origin()
+        self.show_comparison()
         self.show_edit_row_if_any()
 
     def shown_page(self) -> Path | None:
@@ -2367,6 +2396,8 @@ class Panel(QFrame):
         self.page_view.browser.sourceChanged.connect(self._page_changed)
         self.tabs.addTab(self.page_view, "Page")
         self.show_page_copy_button()
+        self.show_origin()
+        self.show_comparison()
 
     def drop_page_view(self) -> None:
         """Close the [Page] tab (and its [Edit]), if open."""
