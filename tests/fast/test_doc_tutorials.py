@@ -46,14 +46,14 @@ class TutorialTest(ScratchDirTest):
         self.write("lessons/drilling.steps.md", LESSON)
         self.write("shop/README.md", "# The Shop\n")
         self.write("shop/tools/README.md", "# Tools\n")
-        self.write("shop/tools/drills/README.md", "# Drills\n")
+        self.write("shop/tools/drill/README.md", "# Drills\n")
         files: dict[Path, str] = docs_html.generate(self.top).files
         self.assertIn(
             doc_tutorials.BOX, files[self.top / "lessons/drilling.steps.md"]
         )
         self.assertIn(
             "Tutorials:\n\n* [Drilling](../../../lessons/drilling.steps.md)",
-            files[self.top / "shop/tools/drills/README.md"],
+            files[self.top / "shop/tools/drill/README.md"],
         )
         self.assertIn(
             "* [Drilling](drilling.steps.md) (tutorial)",

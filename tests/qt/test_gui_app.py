@@ -244,14 +244,14 @@ class AppTest(unittest.TestCase):
                 model.new_shop(top / "more", "garage", "in")
 
             # The library's drills, all at once.
-            drills: Path = app.LIBRARY.parent / "tools" / "drills"
+            drills: Path = app.LIBRARY.parent / "tools" / "drill"
             self.assertEqual(model.drop_problem(drills, garage), "")
             model.copy_item(drills, garage)
             self.assertEqual(
                 sorted(path.name for path in drills.glob("*.toml")),
                 sorted(
                     path.name
-                    for path in (garage / "tools" / "drills").glob("*.toml")
+                    for path in (garage / "tools" / "drill").glob("*.toml")
                 ),
             )
             self.assertEqual(
@@ -301,8 +301,8 @@ class AppTest(unittest.TestCase):
             model: app.App
             place, model = qt_app.garage(temporary)
             drill: Path = next(
-                (app.LIBRARY.parent / "tools" / "drills").glob(
-                    "*_drill/*.toml"
+                (app.LIBRARY.parent / "tools" / "drill").glob(
+                    "instances/*_drill/*.toml"
                 )
             )
             targets: list[tuple[Path, str]] = model.copy_targets(drill)
@@ -390,7 +390,7 @@ class CopyShopTest(unittest.TestCase):
             )
             self.assertFalse(shops.is_read_only(copied))
             self.assertTrue(
-                (copied.parent / "tools/drills/drill.outline.toml").is_file()
+                (copied.parent / "tools/drill/drill.outline.toml").is_file()
             )
 
             # Remembered: its directory, and as the last shop.

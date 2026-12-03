@@ -42,7 +42,7 @@ from scraftcam.solid import (
 from tests.solidcraft_checks import totals
 
 # The example drill's outline file.
-DRILL: Path = EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

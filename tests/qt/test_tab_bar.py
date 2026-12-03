@@ -66,6 +66,7 @@ from scraftcam.gui.views import (
     GripHandle,
     Panel,
 )
+from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from scraftcam.tabs import TREE
 from tests import qt_app
@@ -633,15 +634,13 @@ class TabWindowTest(TabsCase):
             model.copy_item(drill, place)
             window.WINDOWS.clear()
             top: window.Window = window.Window(model)
-            outline: Path = place / "tools" / "drills" / "drill.outline.toml"
+            outline: Path = place / "tools" / "drill" / "drill.outline.toml"
             item: QTreeWidgetItem | None = top.tree.item_at_path(outline)
             assert item is not None
             top.tree.setCurrentItem(item)
             top.select_item(item)
             top.free_panel().new_button.click()
-            made: str = str(
-                place / "tools" / "drills" / "new_drill" / "new_drill.toml"
-            )
+            made: str = str(place / tool_at("tools", "drill", "new_drill"))
             before: list[str] = [tab.node for tab in top.tab_holder.tabs]
             self.assertIn(made, before)
 
@@ -1001,7 +1000,7 @@ class PanelTest(TabsCase):
         outline: str = next(
             path
             for path in top.tree.nodes
-            if path.endswith("drills/drill.outline.toml")
+            if path.endswith("drill/drill.outline.toml")
         )
         top.click_node(drill)
         tool_line: str = top.tab_panels[drill].role_line.text()
@@ -1031,7 +1030,7 @@ class PanelTest(TabsCase):
         drill: str = next(
             path
             for path in top.tree.nodes
-            if "/tools/drills/" in path and path.endswith("_drill.toml")
+            if "/tools/drill/" in path and path.endswith("_drill.toml")
         )
         top.click_node(drill)
         panel: Panel = top.tab_panels[drill]
@@ -1074,7 +1073,7 @@ class PanelTest(TabsCase):
         drill: str = next(
             path
             for path in top.tree.nodes
-            if "/tools/drills/" in path and path.endswith("_drill.toml")
+            if "/tools/drill/" in path and path.endswith("_drill.toml")
         )
         top.click_node(drill)
         panel: Panel = top.tab_panels[drill]
@@ -1094,7 +1093,7 @@ class PanelTest(TabsCase):
         mill: str = next(
             path
             for path in top.tree.nodes
-            if "/tools/end_mills/" in path
+            if "/tools/end_mill/" in path
             and path.endswith(".toml")
             and "outline" not in path
             and "kind" not in path

@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam import doc_contents, doc_pages
+from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
@@ -14,22 +15,27 @@ class NodePageTest(ScratchDirTest):
     """Where a node's page is."""
 
     def test_places(self) -> None:
-        """Own page first; else the directory's; loose tools by kind."""
+        """Own page first; else its template's (`T.d~8` #L2)."""
         shop: Path = self.top
         self.write("shop.toml", 'name = "Home"\n')
-        drill: Path = self.write("tools/drills/a.toml", 'kind = "drill"\n')
-        own: Path = self.write("tools/drills/b.toml", 'kind = "drill"\n')
-        self.write("tools/drills/b.md", "# B\n")
-        loose: Path = self.write(
-            "tools/c.toml", 'kind = "corner_rounding_mill"\n'
+        drill: Path = self.write(
+            tool_at("tools", "drill", "a"), 'kind = "drill"\n'
+        )
+        own: Path = self.write(
+            tool_at("tools", "drill", "b"), 'kind = "drill"\n'
+        )
+        self.write("tools/drill/instances/b/b.md", "# B\n")
+        rounding: Path = self.write(
+            tool_at("tools", "corner_rounding_mill", "c"),
+            'kind = "corner_rounding_mill"\n',
         )
         odd: Path = self.write("tools/d.toml", "x = \n")
         cases: dict[Path, Path] = {
-            drill: MIRROR / "tools/drills/README.md",
-            own: shop / "tools/drills/b.md",
-            loose: MIRROR / "tools/corner_rounding_mills/README.md",
+            drill: MIRROR / "tools/drill/README.md",
+            own: shop / "tools/drill/instances/b/b.md",
+            rounding: MIRROR / "tools/corner_rounding_mill/README.md",
             odd: MIRROR / "tools/README.md",
-            shop / "tools/drills": MIRROR / "tools/drills/README.md",
+            shop / "tools/drill": MIRROR / "tools/drill/README.md",
             shop / "shop.toml": MIRROR / "README.md",
             shop: MIRROR / "README.md",
             Path("/elsewhere/x.toml"): MIRROR / "README.md",
@@ -48,11 +54,11 @@ class NodePageTest(ScratchDirTest):
     def test_kinds(self) -> None:
         """A kind directory by its outline; a loose kind; the top."""
         self.assertEqual(
-            doc_pages.kinds_at(Path("tools/drills"), EXAMPLE_SHOP), ["drill"]
+            doc_pages.kinds_at(Path("tools/drill"), EXAMPLE_SHOP), ["drill"]
         )
         self.assertEqual(
             doc_pages.kinds_at(
-                Path("tools/corner_rounding_mills"), EXAMPLE_SHOP
+                Path("tools/corner_rounding_mill"), EXAMPLE_SHOP
             ),
             ["corner_rounding_mill"],
         )
@@ -68,17 +74,17 @@ class PageStateTest(ScratchDirTest):
     def test_states(self) -> None:
         """Ours or the user's; written or not; the icon to match."""
         shop: Path = self.top
-        drill: Path = self.write("tools/drills/a.toml", 'kind = "drill"\n')
-        own: Path = self.write("tools/drills/b.toml", 'kind = "drill"\n')
-        self.write("tools/drills/b.md", "# B\n\nMine.\n")
-        bare: Path = self.write("tools/drills/c.toml", 'kind = "drill"\n')
-        self.write("tools/drills/c.md", "# C\n")
+        drill: Path = self.write("tools/drill/a.toml", 'kind = "drill"\n')
+        own: Path = self.write("tools/drill/b.toml", 'kind = "drill"\n')
+        self.write("tools/drill/b.md", "# B\n\nMine.\n")
+        bare: Path = self.write("tools/drill/c.toml", 'kind = "drill"\n')
+        self.write("tools/drill/c.md", "# C\n")
         state: doc_pages.PageState = doc_pages.page_state(drill, shop)
-        self.assertEqual(state.page, MIRROR / "tools/drills/README.md")
+        self.assertEqual(state.page, MIRROR / "tools/drill/README.md")
         self.assertTrue(state.ours)
         self.assertEqual(
             doc_pages.page_state(own, shop),
-            doc_pages.PageState(shop / "tools/drills/b.md", True, False),
+            doc_pages.PageState(shop / "tools/drill/b.md", True, False),
         )
         self.assertFalse(doc_pages.page_state(bare, shop).written)
 
@@ -105,7 +111,7 @@ class ItemPageTest(ScratchDirTest):
         """Title, kind link, description, notes, values (long keys);
         an existing page is never overwritten."""
         item: Path = self.write(
-            "tools/drills/a.toml",
+            "tools/drill/a.toml",
             'kind = "drill"\nname = "Little drill"\n'
             'description = "For holes."\nnotes = "Keep sharp."\n'
             'D = "1/8 in"\nholder = ["r8", "er32"]\n',
@@ -114,7 +120,7 @@ class ItemPageTest(ScratchDirTest):
         self.assertEqual(page, item.with_suffix(".md"))
         text: str = page.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Little drill\n"))
-        self.assertIn("docs/shop/tools/drills/README.md)", text)
+        self.assertIn("docs/shop/tools/drill/README.md)", text)
         for wanted in (
             "For holes.",
             "## Notes\n\nKeep sharp.",

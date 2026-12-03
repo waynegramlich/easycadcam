@@ -26,9 +26,9 @@ class ContentsTest(ScratchDirTest):
         self.write("a.md", "# A\n")
         self.write("tools/README.md", "# Tools\n")
         self.write("tools/one.md", "# One\n")
-        self.write("tools/drills/README.md", "# Drills\n")
-        self.write("tools/drills/two.md", "# Two\n")
-        self.write("tools/drills/three.md", "# Three\n")
+        self.write("tools/drill/README.md", "# Drills\n")
+        self.write("tools/drill/two.md", "# Two\n")
+        self.write("tools/drill/three.md", "# Three\n")
         self.write("tools/mills/README.md", "# Mills\n")
         self.write("tools/mills/deep/README.md", "# Deep\n")
         self.write("tools/mills/deep/four.md", "# Four\n")
@@ -46,7 +46,7 @@ class ContentsTest(ScratchDirTest):
         self.assertEqual(problem, "")
         items: list[str] = [
             "* [Tools](tools/README.md) (3 sections, 4 pages)",
-            "  * [Drills](tools/drills/README.md) (2 pages)",
+            "  * [Drills](tools/drill/README.md) (2 pages)",
             "  * [Mills](tools/mills/README.md) (1 section, 1 page)",
             "  * [One](tools/one.md)",
             "* [A](a.md)",

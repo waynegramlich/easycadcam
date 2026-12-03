@@ -112,7 +112,9 @@ def example_drill() -> Path:
     * (`Path`): The drill's `.toml`.
     """
     return next(
-        (EXAMPLE_SHOP / "tools" / "drills").glob("*_drill/*_drill.toml")
+        (EXAMPLE_SHOP / "tools" / "drill").glob(
+            "instances/*_drill/*_drill.toml"
+        )
     )
 
 

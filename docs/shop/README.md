@@ -7,20 +7,21 @@
 * [Stock](stock/README.md) (1 section)
   * [Materials](stock/materials/README.md)
 * [Tooling](tooling/README.md) (3 sections)
-  * [Grid plates](tooling/grid_plates/README.md)
-  * [Vises](tooling/vises/README.md)
-  * [Z setters](tooling/z_setters/README.md)
-* [Tools](tools/README.md) (8 sections)
-  * [Chamfer mills](tools/chamfer_mills/README.md)
-  * [Corner rounding mills](tools/corner_rounding_mills/README.md)
-  * [Double angle cutters](tools/double_angle_cutters/README.md)
-  * [Double countersinks](tools/double_countersinks/README.md)
-  * [Drills](tools/drills/README.md)
-  * [End mills](tools/end_mills/README.md)
+  * [Grid plates](tooling/grid_plate/README.md)
+  * [Vises](tooling/vise/README.md)
+  * [Z setters](tooling/z_setter/README.md)
+* [Tools](tools/README.md) (9 sections)
+  * [Chamfer mills](tools/chamfer_mill/README.md)
+  * [Corner rounding mills](tools/corner_rounding_mill/README.md)
+  * [Double angle cutters](tools/double_angle_cutter/README.md)
+  * [Double countersinks](tools/double_countersink/README.md)
+  * [Drills](tools/drill/README.md)
+  * [End mills](tools/end_mill/README.md)
   * [Materials](tools/materials/README.md)
-  * [Single countersinks](tools/single_countersinks/README.md)
+  * [Shank drill](tools/shank_drill/README.md)
+  * [Single countersinks](tools/single_countersink/README.md)
 
-<!-- Fingerprint: 99502114 -->
+<!-- Fingerprint: 682edfda -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from pathlib import Path
 
-from .item_dirs import item_home
+from .item_dirs import item_home, template_of
 from .shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
@@ -129,7 +129,7 @@ def needs(item: Path, library: Path) -> list[Path]:
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         data = {}
     kind: object = data.get("kind")
-    holder: Path = item_home(item).parent  # The kind's directory.
+    holder: Path = template_of(item)  # The kind's directory.
     if isinstance(kind, str) and not is_template(path):
         wanted |= {
             holder / f"{kind}{suffix}"

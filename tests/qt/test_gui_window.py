@@ -29,7 +29,7 @@ from scraftcam.gui.window import (
     Window,
     redraw_windows,
 )
-from scraftcam.item_dirs import item_at
+from scraftcam.item_dirs import item_place, tool_at
 from scraftcam.seen import Seen
 from scraftcam.settings import Settings, settings_file, write_settings
 from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
@@ -297,8 +297,8 @@ class WindowTest(unittest.TestCase):
         """A read only shop: nothing may be changed, nothing new (#683)."""
         model: App = App(EXAMPLE_SHOP_FILE, None)
         window: Window = Window(model)
-        drill: Path = EXAMPLE_SHOP / item_at(
-            "tools/drills", "15_64_in_hss_jobber_drill"
+        drill: Path = EXAMPLE_SHOP / tool_at(
+            "tools", "drill", "15_64_in_hss_jobber_drill"
         )
         item = window.tree.item_at_path(drill)
         assert item is not None
@@ -362,7 +362,7 @@ class WindowTest(unittest.TestCase):
 
     def test_outline_read_only(self) -> None:
         """`--outline` on an outline in the package: read only (#683)."""
-        drill: Path = EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
         locked: bool
         for locked in (True, False):
             model: App = App(None, None)
@@ -395,7 +395,7 @@ class WindowTest(unittest.TestCase):
         """A kind's outline in the tree opens its editor (#730, #733)."""
         model: App = App(EXAMPLE_SHOP_FILE, None)
         window: Window = Window(model)
-        outline: Path = EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+        outline: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
         item = window.tree.item_at_path(outline)
         assert item is not None
         with mock.patch("scraftcam.gui.views.is_read_only", return_value=True):
@@ -403,7 +403,7 @@ class WindowTest(unittest.TestCase):
             panel: Panel = window.panels[window.current]
             self.assertEqual(panel.title.text(), "Drill outline")
             self.assertEqual(
-                panel.title.toolTip(), "tools/drills/drill.outline.toml"
+                panel.title.toolTip(), "tools/drill/drill.outline.toml"
             )
             editor = panel.outline
             assert editor is not None
@@ -518,8 +518,8 @@ class CopyToTest(unittest.TestCase):
             self.addCleanup(window.close)
             # A drill dropped on the shop's root is copied.
             other: Path = max(
-                (EXAMPLE_SHOP / "tools" / "drills").glob(
-                    "*_drill/*_drill.toml"
+                (EXAMPLE_SHOP / "tools" / "drill").glob(
+                    "instances/*_drill/*_drill.toml"
                 )
             )
             window.show()
@@ -569,8 +569,8 @@ class NextNewTest(unittest.TestCase):
 
             # Seen: everything but three drills.
             drills: list[Path] = sorted(
-                (EXAMPLE_SHOP / "tools" / "drills").glob(
-                    "*_drill/*_drill.toml"
+                (EXAMPLE_SHOP / "tools" / "drill").glob(
+                    "instances/*_drill/*_drill.toml"
                 )
             )[:3]
             seen: Seen = model.seen_of(EXAMPLE_SHOP)
@@ -634,7 +634,7 @@ class HideTest(unittest.TestCase):
             panel.hide_button.click()
 
             # Under "1 hidden", the last item of its directory.
-            hidden = window.tree.item_at_path(drill.parent.parent / "(hidden)")
+            hidden = window.tree.item_at_path(item_place(drill) / "(hidden)")
             assert hidden is not None
             self.assertEqual(hidden.text(0), "1 hidden")
             parent = hidden.parent()
@@ -646,7 +646,7 @@ class HideTest(unittest.TestCase):
             self.assertEqual(panel.hide_button.text(), "Unhide")
             panel.hide_button.click()
             self.assertIsNone(
-                window.tree.item_at_path(drill.parent.parent / "(hidden)")
+                window.tree.item_at_path(item_place(drill) / "(hidden)")
             )
             model.history.undo()
             model.reload_tree()
@@ -708,7 +708,7 @@ class NewToolTest(unittest.TestCase):
             model.copy_item(drill, place)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            outline: Path = place / "tools" / "drills" / "drill.outline.toml"
+            outline: Path = place / "tools" / "drill" / "drill.outline.toml"
             item = window.tree.item_at_path(outline)
             assert item is not None
             window.select_item(item)
@@ -718,9 +718,7 @@ class NewToolTest(unittest.TestCase):
             panel.new_button.click()
 
             # Made, with the defaults and a free id, and shown.
-            made: Path = (
-                place / "tools" / "drills" / "new_drill" / "new_drill.toml"
-            )
+            made: Path = place / tool_at("tools", "drill", "new_drill")
             text: str = made.read_text()
             self.assertIn('name = "New drill"', text)
             self.assertIn('D = "1/4 in"', text)

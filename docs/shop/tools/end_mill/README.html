@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chamfer mills</title>
+<title>End mills</title>
 <style>
 :root { color-scheme: light dark; }
 body { max-width: 50em; margin: 0 auto; padding: 0 1em;
@@ -21,12 +21,12 @@ nav.bar .path { margin-left: 1em; }
 </style>
 </head>
 <body>
-<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../README.html">Prev</a> <a href="../corner_rounding_mills/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Chamfer mills</span></nav>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../drill/README.html">Prev</a> <a href="../materials/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; End mills</span></nav>
 <main>
-<h1 id="chamfer-mills">Chamfer mills</h1>
+<h1 id="end-mills">End mills</h1>
 <!-- Generated from the software starts here. -->
-<h2 id="the-chamfer_mill-kind">The <code>chamfer_mill</code> Kind</h2>
-<p>A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of <code>chamfer_mill.outline.toml</code>.</p>
+<h2 id="the-end_mill-kind">The <code>end_mill</code> Kind</h2>
+<p>An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of <code>end_mill.outline.toml</code>.</p>
 <table>
 <thead>
 <tr>
@@ -56,22 +56,46 @@ nav.bar .path { margin-left: 1em; }
 <td>The cutting diameter.</td>
 </tr>
 <tr>
-<td><code>tip_diameter</code></td>
-<td>TD</td>
+<td><code>length_of_cut</code></td>
+<td>LOC</td>
 <td>yes</td>
-<td>The diameter at its tip.</td>
-</tr>
-<tr>
-<td><code>angle</code></td>
-<td>A</td>
-<td>yes</td>
-<td>The included angle (90 deg makes 45 deg bevels).</td>
+<td>How deep it can cut (LOC).</td>
 </tr>
 <tr>
 <td><code>flutes</code></td>
 <td></td>
-<td></td>
+<td>yes</td>
 <td>How many flutes.</td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td></td>
+<td>yes</td>
+<td>The shape of its end.</td>
+</tr>
+<tr>
+<td><code>corner_radius</code></td>
+<td>C</td>
+<td></td>
+<td>A bull nose's corners.</td>
+</tr>
+<tr>
+<td><code>center_cutting</code></td>
+<td></td>
+<td></td>
+<td>True if it can plunge straight down.</td>
+</tr>
+<tr>
+<td><code>roughing</code></td>
+<td></td>
+<td></td>
+<td>True for a rougher (serrated flutes).</td>
+</tr>
+<tr>
+<td><code>cutting</code></td>
+<td></td>
+<td></td>
+<td>Its own speed and feed for a material, which win over those worked out from <code>materials</code> (and are needed for a tool that is not HSS, cobalt or carbide).</td>
 </tr>
 <tr>
 <td><code>shank</code></td>
@@ -167,6 +191,6 @@ nav.bar .path { margin-left: 1em; }
 </table>
 <!-- Generated from the software ends here. -->
 </main>
-<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../README.html">Prev</a> <a href="../corner_rounding_mills/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Chamfer mills</span></nav>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../drill/README.html">Prev</a> <a href="../materials/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; End mills</span></nav>
 </body>
 </html>

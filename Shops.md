@@ -33,11 +33,11 @@ shop/
   machines/shop_mill/      a machine, with its tool table
     shop_mill.toml         (`machine`)
   tools/countersink/       a tool of a kind with no outline
-  tools/drills/            a kind's directory: its tools, beside
+  tools/drill/            a kind's directory: its tools, beside
     drill.outline.toml     the kind's outline (#711)
   tools/materials/carbide/ what tools are made of (`tool_material`;
                            no outline, so no tools, #745)
-  tooling/grid_plates/grid_plate/  work holding (`grid_plate`)
+  tooling/grid_plate/grid_plate/  work holding (`grid_plate`)
   stock/materials/cutting_data/    how to cut (`materials`)
   stock/materials/6061_aluminum/   a material cut (`material`)
 ```

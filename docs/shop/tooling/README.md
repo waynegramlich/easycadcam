@@ -2,11 +2,11 @@
 
 <!-- Auto generated table of contents starts here. -->
 
-* [Grid plates](grid_plates/README.md)
-* [Vises](vises/README.md)
-* [Z setters](z_setters/README.md)
+* [Grid plates](grid_plate/README.md)
+* [Vises](vise/README.md)
+* [Z setters](z_setter/README.md)
 
-<!-- Fingerprint: 893f59ea -->
+<!-- Fingerprint: 03075a57 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

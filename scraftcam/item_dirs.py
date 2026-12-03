@@ -1,43 +1,57 @@
-"""Every object in a shop is a directory (`T.d~8` #L1, #d22).
+"""Every object in a shop is a directory (`T.d~8` #L1, #L2).
 
-An item such as a machine, a controller, a material or a tool is a
-directory named for it, holding its `.toml` under the same name and
-whatever else belongs to it (its `.svg`, its pages), so that it is
-copied, moved and documented as one:
+An item such as a machine, a controller or a material is a directory
+named for it, holding its `.toml` under the same name and whatever
+else belongs to it (its `.svg`, its pages), so that it is copied,
+moved and documented as one (#L1, #d22).  Under `tools/` and
+`tooling/` a template (a kind) is a directory too, named for it in the
+singular, holding its outline (or assembly and part outlines), its
+declaration, and `instances/`, one directory per tool (#L2, #d14):
 
 ```
 machines/shop_mill/shop_mill.toml
-tools/drills/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.toml
-tools/drills/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.svg
+tools/drill/drill.outline.toml
+tools/drill/drill.kind.toml
+tools/drill/instances/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.toml
+tools/drill/instances/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.svg
+tooling/vise/vise.assembly.toml
+tooling/vise/vise_jaw.outline.toml
 ```
 
-A catalog is already one (`catalogs/VENDOR/EDITION/catalog.toml`).
-A shop in the older layout, each item a loose `.toml`, is converted
-with `python3 -m scraftcam.item_dirs SHOP`.  No Qt here.
+`instances/` is made when its first tool is; git keeps no empty
+directory.  `tools/materials/` is a plain place of items.  A catalog
+is already a directory (`catalogs/VENDOR/EDITION/catalog.toml`).  A
+shop in an older layout is converted with `python3 -m
+scraftcam.item_dirs SHOP_DIR`.  No Qt here.
 """
 
 import sys
+import tomllib
 from pathlib import Path
 
-# Names that are never items: drawings, assemblies and kind
-# declarations stay beside their kind's items (until #L2), the shop's
-# own file, and scraftcam's own (`_order.toml`, `_copies.toml`).
-NOT_ITEMS: tuple[str, ...] = (
-    ".outline.toml",
-    ".assembly.toml",
-    ".kind.toml",
-)
+# A template's own files, never items.
+OUTLINE: str = ".outline.toml"
+ASSEMBLY: str = ".assembly.toml"
+KIND: str = ".kind.toml"
+NOT_ITEMS: tuple[str, ...] = (OUTLINE, ASSEMBLY, KIND)
 SHOP_FILE: str = "shop.toml"
 
-# The shop's directories whose loose `.toml` files are items (a
-# catalog is a directory already).
-ITEM_PLACES: tuple[str, ...] = (
+# The record of copies (`copying.COPIES`).
+COPIES: str = "_copies.toml"
+
+# A template's directory of tools (#L2).
+INSTANCES: str = "instances"
+
+# The places whose items are directories side by side (#L1).
+FLAT_PLACES: tuple[str, ...] = (
     "controllers",
     "machines",
     "stock/materials",
-    "tools",
-    "tooling",
+    "tools/materials",
 )
+
+# The places whose items are in their templates' `instances/` (#L2).
+TEMPLATED: tuple[str, ...] = ("tools", "tooling")
 
 
 def is_item_file(path: Path) -> bool:
@@ -81,7 +95,8 @@ def new_item_file(place: Path, file_name: str) -> Path:
 
     Arguments:
     * `place` (`Path`):
-      The directory that holds the kind's items (`machines/`).
+      The directory that holds the kind's items (`machines/`, or a
+      template's `instances/`).
     * `file_name` (`str`):
       The item's file name (`shop_mill.toml`).
 
@@ -107,6 +122,23 @@ def item_at(place: str, name: str) -> str:
     return f"{place}/{name}/{name}.toml"
 
 
+def tool_at(top: str, kind: str, name: str) -> str:
+    """Return a tool's (or tooling's) file, relative to its shop.
+
+    Arguments:
+    * `top` (`str`):
+      `tools` or `tooling`.
+    * `kind` (`str`):
+      Its template (`drill`).
+    * `name` (`str`):
+      The item's name in files.
+
+    Returns:
+    * (`str`): `tools/drill/instances/NAME/NAME.toml`.
+    """
+    return item_at(f"{top}/{kind}/{INSTANCES}", name)
+
+
 def item_home(path: Path) -> Path:
     """Return the directory that is an item, given its file.
 
@@ -120,60 +152,243 @@ def item_home(path: Path) -> Path:
     return path.parent if is_item_file(path) else path
 
 
+def item_place(path: Path) -> Path:
+    """Return the directory an item is listed in, in the tree: its
+    template's for a tool (`instances/` is not shown, #d30a), else the
+    one holding it.
+
+    Arguments:
+    * `path` (`Path`):
+      An item's `.toml`, or any other path.
+
+    Returns:
+    * (`Path`): `tools/drill` for a drill; `machines` for a machine.
+    """
+    holder: Path = item_home(path).parent
+    return holder.parent if holder.name == INSTANCES else holder
+
+
+def template_of(path: Path) -> Path:
+    """Return the directory of an item's template, where its kind's
+    outline and declaration are.
+
+    Arguments:
+    * `path` (`Path`):
+      An item's `.toml`.
+
+    Returns:
+    * (`Path`): `tools/drill` for a drill.
+    """
+    return item_place(path)
+
+
+def read_kind(path: Path) -> str:
+    """Return an item file's `kind` ("" when none or unreadable).
+
+    Arguments:
+    * `path` (`Path`):
+      The `.toml`.
+
+    Returns:
+    * (`str`): Its kind.
+    """
+    try:
+        data: dict[str, object] = tomllib.loads(
+            path.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return ""
+    kind: object = data.get("kind")
+    return kind if isinstance(kind, str) else ""
+
+
+def base(path: Path) -> str:
+    """Return a file's name up to its first dot."""
+    return path.name.partition(".")[0]
+
+
+def template_file_in_place(path: Path) -> bool:
+    """Tell whether a template's file is in its template's directory:
+    named for it, or a part outline beside its directory's assembly.
+
+    Arguments:
+    * `path` (`Path`):
+      An outline, assembly or declaration (or its `.svg`).
+
+    Returns:
+    * (`bool`): True when in place.
+    """
+    directory: Path = path.parent
+    return base(path) == directory.name or (
+        path.name.endswith((OUTLINE, ".outline.svg"))
+        and (directory / f"{directory.name}{ASSEMBLY}").is_file()
+    )
+
+
 def loose_items(shop: Path) -> list[Path]:
-    """List a shop's items still in the older layout.
+    """List a shop's files still in an older layout.
 
     Arguments:
     * `shop` (`Path`):
       The shop's directory.
 
     Returns:
-    * (`list[Path]`): Each loose item `.toml`, sorted.
+    * (`list[Path]`): Each item `.toml` not in its own directory, or
+      (under `tools/` and `tooling/`) not in its template's
+      `instances/`, and each template file not in its template's
+      directory; sorted.
     """
     found: list[Path] = []
+
+    # A flat place: its own items' directories only.
     place: str
-    for place in ITEM_PLACES:
+    for place in FLAT_PLACES:
         directory: Path = shop / place
-        if not directory.is_dir():
+        if directory.is_dir():
+            found += [
+                path
+                for path in directory.glob("*.toml")
+                if not path.name.startswith("_")
+            ]
+
+    # Under `tools/` and `tooling/`: `KIND/instances/NAME/NAME.toml`.
+    top: str
+    for top in TEMPLATED:
+        where: Path = shop / top
+        if not where.is_dir():
             continue
-
-        # Its own `.toml` files, and those of its kind directories
-        # (`tools/drills/`, `tooling/grid_plates/`).
-        holders: list[Path] = [directory]
-        if place in ("tools", "tooling"):
-            holders += sorted(
-                child
-                for child in directory.iterdir()
-                if child.is_dir()
-                and item_file(child) is None
-                and child.name != "materials"
-            )
-        holder: Path
-        for holder in holders:
-            path: Path
-            for path in sorted(holder.glob("*.toml")):
-                if (
-                    not path.name.endswith(NOT_ITEMS)
-                    and not path.name.startswith("_")
-                    and path.name != SHOP_FILE
-                    and path.parent.name != path.stem
-                ):
+        path: Path
+        for path in where.rglob("*"):
+            relative: tuple[str, ...] = path.relative_to(where).parts
+            if (
+                not path.is_file()
+                or path.name.startswith("_")
+                or (top == "tools" and relative[0] == "materials")
+            ):
+                continue
+            if path.name.endswith(NOT_ITEMS):
+                if len(relative) != 2 or not template_file_in_place(path):
                     found.append(path)
-
-    # `tools/materials/` is a place of its own.
-    materials: Path = shop / "tools" / "materials"
-    if materials.is_dir():
-        found += sorted(
-            path
-            for path in materials.glob("*.toml")
-            if not path.name.startswith("_")
-        )
+            elif path.suffix == ".toml" and not (
+                is_item_file(path)
+                and len(relative) == 4
+                and relative[1] == INSTANCES
+            ):
+                found.append(path)
     return sorted(found)
 
 
+def _move(source: Path, target: Path, moved: list[tuple[Path, Path]]) -> None:
+    """Move a file or directory, noting each file moved.
+
+    Raises:
+    * `FileExistsError`: when the target is already there.
+    """
+    if target.exists():
+        raise FileExistsError(f"{target} is already there")
+    files: list[Path] = (
+        sorted(path for path in source.rglob("*") if path.is_file())
+        if source.is_dir()
+        else [source]
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+    file: Path
+    for file in files:
+        moved.append((file, target / file.relative_to(source)))
+
+
+def _to_directories(directory: Path, moved: list[tuple[Path, Path]]) -> None:
+    """Move each loose item `.toml` of a directory into one of its
+    own, with the files beside it named alike (#L1)."""
+    item: Path
+    for item in sorted(directory.glob("*.toml")):
+        if (
+            item.name.endswith(NOT_ITEMS)
+            or item.name.startswith("_")
+            or item.name == SHOP_FILE
+        ):
+            continue
+        home: Path = directory / item.stem
+        if home.exists():
+            raise FileExistsError(f"{home} is already there")
+        sibling: Path
+        for sibling in sorted(directory.glob(f"{item.stem}.*")):
+            if sibling.is_file() and sibling.stem == item.stem:
+                _move(sibling, home / sibling.name, moved)
+
+
+def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
+    """Move `tools/` (or `tooling/`) into template directories (#L2):
+    each item into `KIND/instances/`, each template's files into
+    `KIND/`; emptied directories go."""
+    # Loose items become directories first.
+    _to_directories(where, moved)
+    directory: Path
+    for directory in sorted(where.iterdir()):
+        if directory.is_dir() and not (
+            where.name == "tools" and directory.name == "materials"
+        ):
+            _to_directories(directory, moved)
+
+    # Each item into its template's `instances/`.
+    home: Path
+    for home in sorted(where.glob("*")) + sorted(where.glob("*/*")):
+        own: Path | None = item_file(home) if home.is_dir() else None
+        if own is None or home.parent.name == INSTANCES:
+            continue
+        if where.name == "tools" and home.parent.name == "materials":
+            continue
+        kind: str = read_kind(own)
+        if kind:
+            _move(home, where / kind / INSTANCES / home.name, moved)
+
+    # Each template file into its template's directory: an assembly
+    # takes the outlines beside it.
+    for directory in sorted(where.iterdir()):
+        if not directory.is_dir() or directory.name == "materials":
+            continue
+        assemblies: list[Path] = sorted(directory.glob(f"*{ASSEMBLY}"))
+        owner: str = base(assemblies[0]) if assemblies else ""
+        file: Path
+        for file in sorted(directory.iterdir()):
+            if not file.is_file() or not file.name.endswith(
+                (*NOT_ITEMS, ".outline.svg")
+            ):
+                continue
+            target: str = (
+                owner if owner and ".outline." in file.name else base(file)
+            )
+            if target != directory.name:
+                _move(file, where / target / file.name, moved)
+        if not any(directory.iterdir()):
+            directory.rmdir()
+
+
+def _repath_copies(shop: Path, moved: list[tuple[Path, Path]]) -> None:
+    """Follow the moves in the shop's record of copies, whose paths
+    are quoted strings (`copying.COPIES`; not imported, as `copying`
+    uses this module)."""
+    record: Path = shop / COPIES
+    if not record.is_file():
+        return
+    renamed: dict[str, str] = {
+        old.relative_to(shop).as_posix(): new.relative_to(shop).as_posix()
+        for old, new in moved
+    }
+    text: str = record.read_text(encoding="utf-8")
+    old: str
+    new: str
+    for old, new in renamed.items():
+        # In the order moved: a file moved twice (into a directory,
+        # then a template) is followed both times.
+        text = text.replace(f'"{old}"', f'"{new}"')
+    record.write_text(text, encoding="utf-8")
+
+
 def convert(shop: Path) -> list[tuple[Path, Path]]:
-    """Move each loose item into a directory of its own, taking the
-    files beside it with the same stem (its `.svg`, its `.md`).
+    """Convert a shop to the layout of directories: each item a
+    directory, tools and tooling in their templates' `instances/`.
 
     Arguments:
     * `shop` (`Path`):
@@ -183,21 +398,19 @@ def convert(shop: Path) -> list[tuple[Path, Path]]:
     * (`list[tuple[Path, Path]]`): Each file moved, from and to.
 
     Raises:
-    * `FileExistsError`: when an item's directory is already there.
+    * `FileExistsError`: when a place to move to is already there.
     """
     moved: list[tuple[Path, Path]] = []
-    item: Path
-    for item in loose_items(shop):
-        home: Path = item.parent / item.stem
-        if home.exists():
-            raise FileExistsError(f"{home} is already there")
-        home.mkdir()
-        sibling: Path
-        for sibling in sorted(item.parent.glob(f"{item.stem}.*")):
-            if sibling.is_file() and sibling.stem == item.stem:
-                target: Path = home / sibling.name
-                sibling.rename(target)
-                moved.append((sibling, target))
+    place: str
+    for place in FLAT_PLACES:
+        if (shop / place).is_dir():
+            _to_directories(shop / place, moved)
+    top: str
+    for top in TEMPLATED:
+        if (shop / top).is_dir():
+            _to_templates(shop / top, moved)
+    if moved:
+        _repath_copies(shop, moved)
     return moved
 
 
@@ -229,6 +442,10 @@ def main(arguments: list[str]) -> int:
             status = 1
             continue
         print(f"{shop}: {len(moved)} files moved")
+        left: list[Path] = loose_items(shop)
+        if left:
+            print(f"{shop}: {len(left)} files left; first {left[0]}")
+            status = 1
     return status
 
 

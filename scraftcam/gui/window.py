@@ -51,7 +51,7 @@ from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
-from ..item_dirs import item_home
+from ..item_dirs import item_place
 from ..packages import require
 from ..seen import Fresh
 from ..settings import (
@@ -3222,9 +3222,7 @@ class Window(QWidget):
         * (`str`): The machine's name, when the item is a machine's
           file in `machines/` and that machine is connected; or "".
         """
-        parent: Node | None = self.tree.nodes.get(
-            str(item_home(node.path).parent)
-        )
+        parent: Node | None = self.tree.nodes.get(str(item_place(node.path)))
         if parent is None or not is_machines_directory(parent):
             return ""
         name: str = machine_item(node).name
@@ -3284,7 +3282,7 @@ class Window(QWidget):
         node: Node
         for node in self.tree.nodes.values():
             parent: Node | None = self.tree.nodes.get(
-                str(item_home(node.path).parent)
+                str(item_place(node.path))
             )
             if (
                 parent is not None
@@ -3364,7 +3362,7 @@ class Window(QWidget):
         node: Node
         for node in self.tree.nodes.values():
             parent: Node | None = self.tree.nodes.get(
-                str(item_home(node.path).parent)
+                str(item_place(node.path))
             )
             if (
                 parent is not None

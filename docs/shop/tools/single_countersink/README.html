@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drills</title>
+<title>Single countersinks</title>
 <style>
 :root { color-scheme: light dark; }
 body { max-width: 50em; margin: 0 auto; padding: 0 1em;
@@ -21,12 +21,12 @@ nav.bar .path { margin-left: 1em; }
 </style>
 </head>
 <body>
-<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../double_countersinks/README.html">Prev</a> <a href="../end_mills/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Drills</span></nav>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../shank_drill/README.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Single countersinks</span></nav>
 <main>
-<h1 id="drills">Drills</h1>
+<h1 id="single-countersinks">Single countersinks</h1>
 <!-- Generated from the software starts here. -->
-<h2 id="the-drill-kind">The <code>drill</code> Kind</h2>
-<p>A twist drill, its sizes the letters of <code>drill.outline.toml</code>.</p>
+<h2 id="the-single_countersink-kind">The <code>single_countersink</code> Kind</h2>
+<p>A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone. It can not go in a <code>tool_table</code> yet.</p>
 <table>
 <thead>
 <tr>
@@ -56,46 +56,34 @@ nav.bar .path { margin-left: 1em; }
 <td>The cutting diameter.</td>
 </tr>
 <tr>
-<td><code>length_of_cut</code></td>
-<td>FL</td>
+<td><code>drill_diameter</code></td>
+<td>Dd</td>
 <td>yes</td>
-<td>How deep it can cut (LOC).</td>
+<td>The diameter of the small drill at its tip.</td>
+</tr>
+<tr>
+<td><code>drill_length</code></td>
+<td>Dl</td>
+<td></td>
+<td>How far the small drill reaches from its tip (its diameter if not given).</td>
+</tr>
+<tr>
+<td><code>angle</code></td>
+<td>A</td>
+<td>yes</td>
+<td>The countersink's included angle.</td>
+</tr>
+<tr>
+<td><code>point_angle</code></td>
+<td>P</td>
+<td></td>
+<td>The included angle of the small drill's point (90 deg if not given).</td>
 </tr>
 <tr>
 <td><code>flutes</code></td>
 <td></td>
 <td></td>
 <td>How many flutes (2 if not given).</td>
-</tr>
-<tr>
-<td><code>point_angle</code></td>
-<td>PA</td>
-<td>yes</td>
-<td>The included angle.</td>
-</tr>
-<tr>
-<td><code>shank_length</code></td>
-<td>Sl</td>
-<td></td>
-<td>How far its shank comes down from its top; if not given, a <code>shank</code> starts where its flutes stop.</td>
-</tr>
-<tr>
-<td><code>split_point</code></td>
-<td></td>
-<td></td>
-<td>True if it has a split point.</td>
-</tr>
-<tr>
-<td><code>peck_depth</code></td>
-<td></td>
-<td></td>
-<td>How deep each peck goes (0 for none).</td>
-</tr>
-<tr>
-<td><code>cutting</code></td>
-<td></td>
-<td></td>
-<td>Its own speed and feed for a material, which win over those worked out from <code>materials</code> (and are needed for a tool that is not HSS, cobalt or carbide).</td>
 </tr>
 <tr>
 <td><code>shank</code></td>
@@ -105,7 +93,7 @@ nav.bar .path { margin-left: 1em; }
 </tr>
 <tr>
 <td><code>overall_length</code></td>
-<td>OAL</td>
+<td>O</td>
 <td>yes</td>
 <td>Its whole length (OAL).</td>
 </tr>
@@ -191,6 +179,6 @@ nav.bar .path { margin-left: 1em; }
 </table>
 <!-- Generated from the software ends here. -->
 </main>
-<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../double_countersinks/README.html">Prev</a> <a href="../end_mills/README.html">Next</a> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Drills</span></nav>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../shank_drill/README.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../../../README.html">scraftcam</a> &rsaquo; <a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Tools</a> &rsaquo; Single countersinks</span></nav>
 </body>
 </html>

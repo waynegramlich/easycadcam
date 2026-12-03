@@ -40,7 +40,13 @@ from typing import Any, TypeAlias, cast
 
 from .appearance import color_problem, hatch_problem
 from .home import HOME_DIRECTORY
-from .item_dirs import is_item_file, item_home, loose_items
+from .item_dirs import (
+    INSTANCES,
+    is_item_file,
+    item_place,
+    loose_items,
+    template_of,
+)
 from .machine import DrillCycle, Machine, ToolEntry, ToolKind
 
 # The format version that this module reads and describes.
@@ -579,7 +585,7 @@ SHOP_DIRECTORIES: tuple[tuple[str, tuple[str, ...]], ...] = (
 # Where a directory's items are, when not only its own `*.toml`
 # files: a catalog is `catalogs/VENDOR/EDITION/catalog.toml` (`T.c~6.3`
 # #43); a tool may be in a directory of its kind, beside the kind's
-# outline file, as `tools/drills/` (`T.toasl~6.8` #711); a
+# outline file, as `tools/drill/` (`T.toasl~6.8` #711); a
 # directory under `tools/` with no outline file, such as
 # `tools/materials/`, holds no tools (#745).
 CATALOG: str = "catalog.toml"
@@ -652,31 +658,12 @@ def material_looks(shop: Path) -> dict[str, tuple[str, str]]:
     return found
 
 
-# Function `kind_directory()`:
-def kind_directory(directory: Path, top: Path) -> bool:
-    """Say whether a directory under `tools/` holds tools.
-
-    `tools/` itself does (its loose tools wait for outlines, #727),
-    and so does a directory holding a kind's outline file, as
-    `tools/drills/`; one without, as `tools/materials/`, does not
-    (#745).
-
-    Arguments:
-    * `directory` (`Path`): `tools/` or a directory in it.
-    * `top` (`Path`): The shop's `tools/`.
-
-    Returns:
-    * (`bool`): True when its `.toml` files are tools.
-    """
-    return directory == top or any(directory.glob(f"*{OUTLINE_SUFFIX}"))
-
-
 # Each item is a directory, `NAME/NAME.toml` (`T.d~8` #L1); a tool
-# or tooling item may be one level down, in its kind's directory.
+# or tooling item is in its template's `instances/` (#L2).
 ITEM_PATTERNS: dict[str, tuple[str, ...]] = {
     "catalogs": (f"*/*/{CATALOG}",),
-    "tools": ("*/*.toml", "*/*/*.toml"),
-    "tooling": ("*/*.toml", "*/*/*.toml"),
+    "tools": (f"*/{INSTANCES}/*/*.toml",),
+    "tooling": (f"*/{INSTANCES}/*/*.toml",),
 }
 
 
@@ -2240,11 +2227,11 @@ shop/
   machines/shop_mill/      a machine, with its tool table
     shop_mill.toml         (`machine`)
   tools/countersink/       a tool of a kind with no outline
-  tools/drills/            a kind's directory: its tools, beside
+  tools/drill/            a kind's directory: its tools, beside
     drill.outline.toml     the kind's outline (#711)
   tools/materials/carbide/ what tools are made of (`tool_material`;
                            no outline, so no tools, #745)
-  tooling/grid_plates/grid_plate/  work holding (`grid_plate`)
+  tooling/grid_plate/grid_plate/  work holding (`grid_plate`)
   stock/materials/cutting_data/    how to cut (`materials`)
   stock/materials/6061_aluminum/   a material cut (`material`)
 ```
@@ -2900,10 +2887,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
                     continue  # scraftcam's own (`_order.toml`, #c70).
                 if directory != "catalogs" and not is_item_file(path):
                     continue  # A file inside an item's directory.
-                if directory == "tools" and not kind_directory(
-                    path.parent.parent, self.directory / directory
-                ):
-                    continue  # Such as `tools/materials/`.
                 item: dict[str, object] | None = self.item(path, kinds)
                 if item is not None:
                     found.setdefault(str(item["kind"]), []).append(item)
@@ -2912,8 +2895,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         loose: Path
         for loose in loose_items(self.directory):
             self.problems.append(
-                f"{loose.relative_to(self.directory)}: an item in the "
-                "older layout; each item is now a directory "
+                f"{loose.relative_to(self.directory)}: in the older "
+                "layout; each item is now a directory, a tool's in its "
+                "kind's instances/ "
                 "(`python3 -m scraftcam.item_dirs SHOP_DIR` converts it)"
             )
 
@@ -3016,7 +3000,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`set[str]`): The outline's formula letters (#722).
         """
-        outline: Path = item_home(Path(source.shown)).parent / (
+        outline: Path = template_of(Path(source.shown)) / (
             kind.kind + OUTLINE_SUFFIX
         )
         if not outline.is_file():
@@ -3107,7 +3091,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         if kind not in kinds:
             self.problems.append(
                 f"{shown}:1: kind: a `{kind}` does not belong in "
-                f"{item_home(path).parent.name}/ (it holds "
+                f"{item_place(path).name}/ (it holds "
                 + ", ".join(f"`{one}`" for one in kinds)
                 + ")"
             )

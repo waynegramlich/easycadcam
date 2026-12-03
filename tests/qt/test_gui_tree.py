@@ -157,7 +157,7 @@ class ShopTreeTest(unittest.TestCase):
         plates: tree.Node = next(
             child for child in root.children if child.name == "tooling"
         ).children[0]
-        self.assertEqual(plates.name, "grid_plates")
+        self.assertEqual(plates.name, "grid_plate")
         self.assertIn("A grid plate", plates.about)
 
         # A kind's directory, `stock/` and the materials (#749).
@@ -167,9 +167,10 @@ class ShopTreeTest(unittest.TestCase):
         under: dict[str, str] = {
             child.name: child.about for child in tools.children
         }
-        self.assertIn("A twist drill", under["drills"])
-        self.assertIn("drill.outline.toml", under["drills"])
-        self.assertIn("An end mill", under["end_mills"])
+        self.assertIn("A twist drill", under["drill"])
+        self.assertIn("drill.outline.toml", under["drill"])
+        self.assertIn("instances/", under["drill"])
+        self.assertIn("An end mill", under["end_mill"])
         self.assertIn("What its tools are made of", under["materials"])
         self.assertIn("The stock parts are cut from", about["stock"])
         grid: tree.Node = plates.children[0]
@@ -183,13 +184,12 @@ class OutlineItemTest(unittest.TestCase):
     def test_outline_items(self) -> None:
         """Listed first, by its kind; `.svg` hidden (#615, #731, #732)."""
         drills: list[tree.Node] = tree.shop_children(
-            EXAMPLE_SHOP / "tools" / "drills"
+            EXAMPLE_SHOP / "tools" / "drill"
         )
         self.assertEqual(
             [node.label() for node in drills],
             [
                 "Drill outline",
-                "Shank drill outline",
                 "Drill (1/8in cobalt)",
                 "Drill (15/64in HSS)",
             ],
@@ -198,7 +198,7 @@ class OutlineItemTest(unittest.TestCase):
         self.assertEqual(tree.edit_path(drills[0]), drills[0].path)
         self.assertEqual(
             tree.shop_relative(drills[0].path),
-            "tools/drills/drill.outline.toml",
+            "tools/drill/drill.outline.toml",
         )
 
 

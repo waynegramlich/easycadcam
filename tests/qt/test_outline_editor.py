@@ -1040,7 +1040,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         dropped keeps its marks, and the outline its sizes; dragged
         off, the corner floats, and undo puts it back (#451)."""
 
-        source: Path = EXAMPLE_SHOP / "tools/end_mills/end_mill.outline.toml"
+        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
         with tempfile.TemporaryDirectory() as folder:
             path: Path = Path(folder) / source.name
             shutil.copy(source, path)
@@ -1592,7 +1592,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_cut_view_upright(self) -> None:
         """An upright drill with strips across it draws in the working
         view, zoomed in (#743: the end pieces overflowed the clip)."""
-        drill: Path = EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
         drawing: Drawing = drawing_from(drill)
         self.assertTrue(drawing.hides)
         editor: OutlineEditor = OutlineEditor(drawing)
@@ -2398,7 +2398,7 @@ class FitTest(unittest.TestCase):
     def test_fit_shows_dimensions(self) -> None:
         """Every dimension of the end mill is inside the view."""
 
-        source: Path = EXAMPLE_SHOP / "tools/end_mills/end_mill.outline.toml"
+        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
         editor: OutlineEditor = OutlineEditor(
             outline_editor.drawing_from(source)
         )
@@ -2690,7 +2690,7 @@ class PolygonsTest(unittest.TestCase):
         outline, or after a tool (a letter first), in HSS (#819, #827,
         #846); a flat outline has one too (`T.sa~6.11` #S5), which says
         why when its corners are not dimensioned."""
-        path: Path = EXAMPLE_SHOP / "tools" / "drills" / "drill.outline.toml"
+        path: Path = EXAMPLE_SHOP / "tools" / "drill" / "drill.outline.toml"
         editor: OutlineEditor = OutlineEditor(drawing_from(path), path=path)
         shown: list[Cacheable] = []
 

@@ -35,7 +35,7 @@ class DocIconTest(unittest.TestCase):
         # pylint: disable-next=consider-using-with
         temporary: str = self.enterContext(tempfile.TemporaryDirectory())
         self.place: Path = qt_app.garage(temporary)[0]
-        drills: Path = self.place / "tools" / "drills"
+        drills: Path = self.place / "tools" / "drill"
         drills.mkdir(parents=True)
         self.own: Path = drills / "own.toml"
         self.own.write_text('kind = "drill"\nname = "Own"\n')
@@ -67,7 +67,7 @@ class DocIconTest(unittest.TestCase):
         )
         plain: object = self.state(self.plain)
         assert isinstance(plain, PageState)
-        self.assertEqual(plain.page, MIRROR / "tools/drills/README.md")
+        self.assertEqual(plain.page, MIRROR / "tools/drill/README.md")
         self.assertTrue(plain.ours)
 
     def shown(self) -> str:

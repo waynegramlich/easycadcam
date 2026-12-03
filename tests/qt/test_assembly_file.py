@@ -34,7 +34,7 @@ from scraftcam.solid import Solid, SolidAssembly
 from tests import qt_app
 
 # The shipped Z setter: a block and a plunger standing on it.
-Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setters"
+Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setter"
 Z_SETTER: Path = Z_SETTERS / "z_setter.assembly.toml"
 
 
@@ -93,11 +93,11 @@ class AssemblyTest(unittest.TestCase):
             assembly: Assembly = z_setter()
             assembly.parts[
                 0
-            ].outline = "library:tooling/z_setters/z_setter_block.outline.toml"
+            ].outline = "library:tooling/z_setter/z_setter_block.outline.toml"
             assembly.parts[
                 1
             ].outline = (
-                "library:tooling/z_setters/z_setter_plunger.outline.toml"
+                "library:tooling/z_setter/z_setter_plunger.outline.toml"
             )
             solid: SolidAssembly = assembly_solid(assembly, "z", Path(scratch))
             self.assertAlmostEqual(solid.parts[1].placement.mm()[2], 44.45)
@@ -106,7 +106,7 @@ class AssemblyTest(unittest.TestCase):
         """The vise's jaws stand on its slot's floor; the moving one
         slides along it, a prismatic joint, as the opening changes
         (#783d, #890)."""
-        vises: Path = EXAMPLE_SHOP / "tooling" / "vises"
+        vises: Path = EXAMPLE_SHOP / "tooling" / "vise"
         path: Path = vises / "vise.assembly.toml"
         assembly: Assembly = assembly_from_text(path.read_text(), str(path))
         self.assertEqual(assembly_text(assembly), path.read_text())
@@ -125,7 +125,7 @@ class AssemblyTest(unittest.TestCase):
     def test_keep_out_zones(self) -> None:
         """The vise's jaws are its keep-outs, placed, each from the
         slot's floor to its top (#783g)."""
-        vises: Path = EXAMPLE_SHOP / "tooling" / "vises"
+        vises: Path = EXAMPLE_SHOP / "tooling" / "vise"
         path: Path = vises / "vise.assembly.toml"
         zones: list[RoundedPolygon] = keep_out_zones(
             assembly_from_text(path.read_text()), vises
@@ -193,7 +193,7 @@ class MoveTest(unittest.TestCase):
         names it where it went, and still builds."""
         with tempfile.TemporaryDirectory() as scratch:
             shop: Path = Path(scratch)
-            here: Path = shop / "tooling" / "z_setters"
+            here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
             plunger: Path = here / "z_setter_plunger.outline.toml"
             assembly: Path = here / "z_setter.assembly.toml"
@@ -216,7 +216,7 @@ class MoveTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             shop: Path = Path(scratch)
             (shop / "shop.toml").write_text("", encoding="utf-8")
-            here: Path = shop / "tooling" / "z_setters"
+            here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
             plunger: Path = here / "z_setter_plunger.outline.toml"
             editor: OutlineEditor = OutlineEditor(
@@ -227,7 +227,7 @@ class MoveTest(unittest.TestCase):
             editor.show_tab(ViewTab.EDIT)
             self.assertTrue(editor.file_field.isVisibleTo(editor))
             self.assertEqual(
-                editor.file_field.text(), "tooling/z_setters/z_setter_plunger"
+                editor.file_field.text(), "tooling/z_setter/z_setter_plunger"
             )
             editor.file_field.setText("no good!")
             editor.file_field.returnPressed.emit()
@@ -316,7 +316,7 @@ class MotionTest(unittest.TestCase):
     def test_joints_refused(self) -> None:
         """The old `slide`, an unknown joint or axis, a moving joint with
         no value, and a fixed one with limits are named."""
-        path: Path = EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+        path: Path = EXAMPLE_SHOP / "tooling" / "vise" / "vise.assembly.toml"
         text: str = path.read_text()
         joint: str = 'joint = "prismatic"\n'
         broken: dict[str, str] = {
@@ -344,7 +344,7 @@ class MotionTest(unittest.TestCase):
         """OPEN moves the jaw and sizes nothing; JT sizes the jaws, so
         it is no motion letter; OPEN runs 0 to 2 in, the jaw's
         limits."""
-        path: Path = EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+        path: Path = EXAMPLE_SHOP / "tooling" / "vise" / "vise.assembly.toml"
         assembly: Assembly = assembly_from_text(path.read_text())
         self.assertEqual(motion_letters(assembly), ["OPEN"])
         low: float
@@ -357,7 +357,7 @@ class MotionTest(unittest.TestCase):
         """The [Assembly] tab's OPEN slider moves the moving jaw without
         making a solid, telling `moved`."""
         view: AssemblyView = AssemblyView(
-            EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+            EXAMPLE_SHOP / "tooling" / "vise" / "vise.assembly.toml"
         )
         self.assertEqual(list(view.sliders), ["OPEN"])
         slider = view.sliders["OPEN"]
@@ -388,7 +388,7 @@ letters = { OPEN = "OPEN" }
 
 [[parts]]
 name = "setter"
-outline = "library:tooling/z_setters/z_setter_block.outline.toml"
+outline = "library:tooling/z_setter/z_setter_block.outline.toml"
 on = "vise"
 at = "corner"
 """
@@ -405,7 +405,7 @@ class NestingTest(unittest.TestCase):
         vise's moving jaw and its keep-out."""
         with tempfile.TemporaryDirectory() as scratch:
             here: Path = Path(scratch)
-            vises: Path = EXAMPLE_SHOP / "tooling" / "vises"
+            vises: Path = EXAMPLE_SHOP / "tooling" / "vise"
             name: str
             for name in (
                 "vise_block.outline.toml",

@@ -32,7 +32,7 @@ from scraftcam.gui.outline_file import (
 )
 from scraftcam.shops import EXAMPLE_SHOP
 
-DRILL: Path = EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 
 
 # Function `plain_drill()`:

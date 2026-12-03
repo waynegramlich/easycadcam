@@ -44,9 +44,9 @@ from scraftcam.solid import SolidAssembly
 from tests import qt_app
 
 # The shipped vise block and the Z setter's block, with attachments.
-VISES: Path = EXAMPLE_SHOP / "tooling" / "vises"
+VISES: Path = EXAMPLE_SHOP / "tooling" / "vise"
 VISE_BLOCK: Path = VISES / "vise_block.outline.toml"
-Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setters"
+Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setter"
 
 
 # Function `vise_block()`:
@@ -94,7 +94,7 @@ class FileTest(unittest.TestCase):
                 with self.assertRaisesRegex(OutlineError, said):
                     outline_from_text(broken)
         drill: str = (
-            EXAMPLE_SHOP / "tools" / "drills" / "drill.outline.toml"
+            EXAMPLE_SHOP / "tools" / "drill" / "drill.outline.toml"
         ).read_text()
         off_axis: Outline = outline_from_text(drill)
         on_axis: str = next(

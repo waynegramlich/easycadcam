@@ -5736,7 +5736,7 @@ class OutlineEditor(QWidget):
         `.outline.toml`; "" when it has no file or is in no shop.
 
         Returns:
-        * (`str`): The place, as `tooling/z_setters/z_setter_block`.
+        * (`str`): The place, as `tooling/z_setter/z_setter_block`.
         """
         if self.path is None:
             return ""

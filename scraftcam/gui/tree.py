@@ -34,7 +34,7 @@ from typing import Final
 from .. import books
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
-from ..item_dirs import item_file, item_home
+from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
 from ..seen import Fresh
 from ..shops import (
     ASSEMBLY_SUFFIX,
@@ -457,7 +457,7 @@ def shop_relative(path: Path) -> str:
     * `path` (`Path`): A file or directory in a shop.
 
     Returns:
-    * (`str`): Such as `tools/drills/drill.outline.toml`; the whole
+    * (`str`): Such as `tools/drill/drill.outline.toml`; the whole
       path when no `shop.toml` is above it.
     """
     parent: Path
@@ -591,8 +591,8 @@ def about_directory(path: Path) -> str:
 
     The first of: the shop's own key that names it (`tools`: "The
     tools on hand, ..."); the first kind `SHOP_DIRECTORIES` gives it;
-    the kind of an outline file in it, as `tools/drills/`; the kind
-    of the directory above, as `tooling/grid_plates/`; its
+    the kind of an outline file in it, as `tools/drill/`; the kind
+    of the directory above, as `tooling/grid_plate/`; its
     `EXPLANATIONS` (`stock/`) (#749).
 
     Arguments:
@@ -611,22 +611,17 @@ def about_directory(path: Path) -> str:
     if kinds:
         return _wrapped([_first_sentence(KINDS[kinds[0]].summary)])
 
-    # A kind's directory: its tools, beside its outline.
-    outline: Path
-    for outline in sorted(path.glob(f"*{OUTLINE_SUFFIX}")):
-        kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
-        if kind in KINDS:
-            return _wrapped(
-                [
-                    _first_sentence(KINDS[kind].summary),
-                    f"One file per tool, beside {outline.name}.",
-                ]
-            )
-
-    # A directory of one kind's items, as `tooling/grid_plates/`.
-    above: tuple[str, ...] = held.get(name.rpartition("/")[0], ())
-    if len(above) == 1:
-        return _wrapped([_first_sentence(KINDS[above[0]].summary)])
+    # A template, named for its kind (`T.d~8` #L2): its outline, and
+    # its tools in `instances/`.
+    if path.parent.name in TEMPLATED and path.name in KINDS:
+        outline: Path = path / f"{path.name}{OUTLINE_SUFFIX}"
+        made: str = f", made from {outline.name}" if outline.is_file() else ""
+        return _wrapped(
+            [
+                _first_sentence(KINDS[path.name].summary),
+                f"One directory per tool, in {INSTANCES}/{made}.",
+            ]
+        )
     explained: str = EXPLANATIONS.get(name, "")
     return _wrapped([_first_sentence(explained)]) if explained else ""
 
@@ -832,6 +827,10 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         own: Path | None = item_file(path) if path.is_dir() else None
         if path.is_dir() and (path / CONTENTS).is_file():
             children.append(book_node(path / CONTENTS))
+        elif path.is_dir() and path.name == INSTANCES:
+            # A template's tools, shown as its own children (`T.d~8`
+            # #L2, #d30a).
+            children += shop_children(path)
         elif own is not None:
             # An item is a directory, shown as its `.toml` (`T.d~8`
             # #L1).

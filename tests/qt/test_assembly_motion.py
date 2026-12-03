@@ -21,7 +21,7 @@ from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The shipped vise, whose moving jaw slides with OPEN.
-VISE: Path = EXAMPLE_SHOP / "tooling" / "vises" / "vise.assembly.toml"
+VISE: Path = EXAMPLE_SHOP / "tooling" / "vise" / "vise.assembly.toml"
 
 # A 3x4 matrix, column vectors, translation on the right.
 Rows = list[list[float]]

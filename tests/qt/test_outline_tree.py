@@ -40,7 +40,7 @@ from tests import qt_app
 # The shipped vise block: a block, a slot, two counterbored holes and
 # a cut line through them.
 VISE_BLOCK: Path = (
-    EXAMPLE_SHOP / "tooling" / "vises" / "vise_block.outline.toml"
+    EXAMPLE_SHOP / "tooling" / "vise" / "vise_block.outline.toml"
 )
 
 # A square from 0 to 10, as drawn.

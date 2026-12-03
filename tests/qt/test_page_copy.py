@@ -24,13 +24,13 @@ class PageCopyTest(unittest.TestCase):
         self.top: window.Window
         self.place, self.top = qt_app.garage_window(self)
         self.model: App = self.top.model
-        drills: Path = self.place / "tools" / "drills"
+        drills: Path = self.place / "tools" / "drill"
         drills.mkdir(parents=True)
         self.drill: Path = drills / "plain.toml"
         self.drill.write_text('kind = "drill"\nname = "Plain"\n')
         self.model.reload_tree()
-        self.page: Path = MIRROR / "tools" / "drills" / "README.md"
-        self.copy: Path = self.place / "tools" / "drills" / "README.md"
+        self.page: Path = MIRROR / "tools" / "drill" / "README.md"
+        self.copy: Path = self.place / "tools" / "drill" / "README.md"
 
     def panel(self) -> Panel:
         """Return the window's current panel."""
@@ -48,7 +48,7 @@ class PageCopyTest(unittest.TestCase):
 
         # Pressed: copied, recorded, the items' page now.
         said: str = window_exposed.panel_button(COPY_PAGE)
-        self.assertIn("Copied to tools/drills/README.md", said)
+        self.assertIn("Copied to tools/drill/README.md", said)
         self.assertEqual(self.copy.read_bytes(), self.page.read_bytes())
         record: dict[str, object] = tomllib.loads(
             (self.place / copying.COPIES).read_text()
@@ -57,10 +57,10 @@ class PageCopyTest(unittest.TestCase):
             record["copies"],
             [
                 {
-                    "path": "tools/drills/README.md",
+                    "path": "tools/drill/README.md",
                     "from_shop": SHIPPED,
                     "from_place": str(MIRROR.resolve()),
-                    "from_path": "tools/drills/README.md",
+                    "from_path": "tools/drill/README.md",
                     "sha256": copying.digest(self.page),
                     "date": record["copies"][0]["date"],  # type: ignore[index]
                 }

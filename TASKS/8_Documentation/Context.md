@@ -6,7 +6,26 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 20:18; resume here after `/clear`)
+## Where It Stands (2026-12-02 20:40; resume here after `/clear`)
+
+* #L2 built 20:25-20:40 (not yet committed to git): each kind a
+  template directory named in the singular under `tools/` or
+  `tooling/` (outline or assembly and part outlines, `.kind.toml`),
+  its tools in `instances/NAME/NAME.toml`.  `item_dirs`: `INSTANCES`,
+  `TEMPLATED`, `FLAT_PLACES`, `tool_at()`, `item_place()` (the tree
+  parent: `instances/` is hidden, #d30a), `template_of()`;
+  `convert()` also turns `tools/drills/` into `tools/drill/` and
+  follows the moves in `_copies.toml` (quoted paths, no import of
+  `copying`).  `loose_items()` names every file out of place.  The
+  reader reads `*/instances/*/*.toml` (`kind_directory()` gone);
+  `doc_pages.kind_of()` gone; the tree splices `instances/` into its
+  template and describes a template by its kind.  `instances/` is
+  made with its first tool (git keeps no empty directory, so the
+  shank drill, vise and Z setter have none).  The `docs/shop/`
+  mirror was renamed to singular (stub for `tools/shank_drill/`),
+  until #L3 removes it.  `~/shops/test` converted again (backup in
+  the scratchpad).  fast and qt green; four checkers clean;
+  mutation-checked (splice, template kinds, reader's outline).
 
 * #L1 done 19:53-20:18: every item is
   a directory, `NAME/NAME.toml` with its `.svg` (and later pages)
@@ -35,8 +54,8 @@ Issue numbers are shared by every task; the next is in
 * The user (2026-12-02): #d16a, #d17a, #d20a, #d21a as assumed;
   `T.g~6`'s tours wait until the layout is done (debug the new
   layout, not the old); `T.tfo~6.5` on hold.
-* Next: #L2 (template directories and `instances/`), then #L3-#L7,
-  each tested, checkers clean, mutation-checked and
+* Next: #L3 (pages beside their objects, the mirror gone), then
+  #L4-#L7, each tested, checkers clean, mutation-checked and
   committed.  #D14 (writing the shipped pages) after #L7.
 * Deferred: #d27 how a page links back to its kind's page (links
   only go down, #d19; the upward link in `item_page_text()` goes in

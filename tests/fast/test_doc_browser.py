@@ -19,13 +19,13 @@ class BrowserFileTest(unittest.TestCase):
         top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.top: Path = top.resolve()
         self.shop: Path = self.top / ".hidden" / "garage"
-        (self.shop / "tools" / "drills").mkdir(parents=True)
+        (self.shop / "tools" / "drill").mkdir(parents=True)
         (self.shop / "shop.toml").write_text('name = "Garage"\n')
-        self.page: Path = self.shop / "tools" / "drills" / "plain.md"
+        self.page: Path = self.shop / "tools" / "drill" / "plain.md"
         self.page.write_text("# Plain\n")
         self.page.with_suffix(".html").write_text("<p>Plain</p>")
-        (self.shop / "tools" / "drills" / "plain.svg").write_text("<svg/>")
-        (self.shop / "tools" / "drills" / "plain.toml").write_text("")
+        (self.shop / "tools" / "drill" / "plain.svg").write_text("<svg/>")
+        (self.shop / "tools" / "drill" / "plain.toml").write_text("")
         (self.shop / ".git").mkdir()
         (self.shop / ".git" / "x.html").write_text("")
         self.docs: Path = self.top / "docs"
@@ -39,7 +39,7 @@ class BrowserFileTest(unittest.TestCase):
             self.page, self.docs, visible=self.visible
         )
         self.assertEqual(
-            opened, self.visible / "garage/tools/drills/plain.html"
+            opened, self.visible / "garage/tools/drill/plain.html"
         )
         self.assertEqual(opened.read_text(), "<p>Plain</p>")
         self.assertEqual(
@@ -49,8 +49,8 @@ class BrowserFileTest(unittest.TestCase):
                 if path.is_file()
             ),
             [
-                "garage/tools/drills/plain.html",
-                "garage/tools/drills/plain.svg",
+                "garage/tools/drill/plain.html",
+                "garage/tools/drill/plain.svg",
             ],
         )
 

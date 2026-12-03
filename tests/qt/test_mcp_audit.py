@@ -190,7 +190,7 @@ class PagesAuditTest(unittest.TestCase):
         shutil.copyfile(RECORDING, page)
         top.model.reload_tree()
         shown: list[str] = []
-        for path in (MIRROR / "tools" / "drills" / "README.md", page):
+        for path in (MIRROR / "tools" / "drill" / "README.md", page):
             window_exposed.select(str(path))
             shown.extend(missing(top))
         window_exposed.panel_button("▶ Play")

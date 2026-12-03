@@ -33,7 +33,7 @@ from typing import assert_never
 from .. import copying, doc_pages, sources
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
-from ..item_dirs import is_item_file, new_item_file
+from ..item_dirs import INSTANCES, is_item_file, new_item_file
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -1763,11 +1763,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # A name and file not yet used, the next free `unique_id`.
         shop: Path = shop_of(outline)
         name: str = f"New {kind.replace('_', ' ')}"
-        path: Path = new_item_file(outline.parent, file_name(name))
+        tools: Path = outline.parent / INSTANCES
+        path: Path = new_item_file(tools, file_name(name))
         number: int = 2
         while path.parent.exists():
             name = f"New {kind.replace('_', ' ')} {number}"
-            path = new_item_file(outline.parent, file_name(name))
+            path = new_item_file(tools, file_name(name))
             number += 1
         item: dict[str, object] = {
             "name": name,
@@ -1779,7 +1780,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         }
         with self.history.action(f"made {name}") as action:
             action.touch(path.parent)
-            path.parent.mkdir()
+            path.parent.mkdir(parents=True)
             path.write_text(item_text(item), encoding="utf-8")
         self.created.add(str(path.resolve()))
         self.reload_tree()

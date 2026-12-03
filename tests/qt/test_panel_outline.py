@@ -20,17 +20,14 @@ from scraftcam.gui.outline_values import ToolValues
 from scraftcam.gui.tree import FILE, Node
 from scraftcam.gui.tree import OUTLINE as OUTLINE_KIND
 from scraftcam.gui.views import Panel, item_text, outline_of
+from scraftcam.item_dirs import item_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop's tools, an end mill and its kind's outline.
-TOOLS: Path = EXAMPLE_SHOP / "tools/end_mills"
-TOOL: str = (
-    "1_4_in_2_flute_carbide_end_mill/1_4_in_2_flute_carbide_end_mill.toml"
-)
-OTHER_TOOL: str = (
-    "1_2_in_2_flute_carbide_end_mill/1_2_in_2_flute_carbide_end_mill.toml"
-)
+TOOLS: Path = EXAMPLE_SHOP / "tools/end_mill"
+TOOL: str = item_at("instances", "1_4_in_2_flute_carbide_end_mill")
+OTHER_TOOL: str = item_at("instances", "1_2_in_2_flute_carbide_end_mill")
 OUTLINE: str = "end_mill.outline.toml"
 
 # The kept recordings (`tests/qt/test_steps.py` replays them alone).
@@ -38,9 +35,10 @@ RECORDINGS: Path = Path(__file__).resolve().parents[1] / "steps"
 
 
 def copy_item(item: str, directory: Path) -> None:
-    """Copy an example tool's directory (`T.d~8` #L1) into another."""
+    """Copy an example tool's directory (`T.d~8` #L1) into another's
+    `instances/` (#L2)."""
     source: Path = (TOOLS / item).parent
-    shutil.copytree(source, directory / source.name)
+    shutil.copytree(source, directory / "instances" / source.name)
 
 
 class OutlineTabTest(unittest.TestCase):

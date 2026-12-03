@@ -12,13 +12,15 @@ from PySide6.QtWidgets import QLineEdit
 from scraftcam.gui import fields
 from scraftcam.gui.tree import FILE, Node
 from scraftcam.gui.views import Panel, bad_style
-from scraftcam.item_dirs import item_at
+from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # An example tool, copied before it is edited.
-TOOL: Path = EXAMPLE_SHOP / item_at(
-    "tools", "1_16_in_radius_carbide_corner_rounding_mill"
+TOOL: Path = EXAMPLE_SHOP / tool_at(
+    "tools",
+    "corner_rounding_mill",
+    "1_16_in_radius_carbide_corner_rounding_mill",
 )
 
 

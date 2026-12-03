@@ -2,15 +2,15 @@
 
 <!-- Generated from the software starts here. -->
 
-## The `tool_material` Kind
+## The `materials` Kind
 
-What a tool is made of (a tool's `material` names one), and how fast it cuts: speeds and feeds are worked out for a tool whose material is one of these.
+The materials a shop cuts, and how to drill and mill them. Speeds and feeds worked out from these are only starting points; a tool's own `cutting` entries win.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|
-| `speed_factor` |  | yes | Its surface speed, as a share of HSS's (HSS's own is 100 %). |
-| `description` |  |  | What it is, in a few words. |
-| `color` |  |  | Its colour in drawings and solids (#803). |
-| `hatch` |  |  | Its hatch in drawings (#804); one is given if none. |
+| `end_milling` |  | yes | How end mills feed. |
+| `drilling` |  | yes | How drills feed. |
+| `groups` |  | yes | The groups of materials that cut alike. |
+| `materials` |  |  | The materials, each in a group: in a shop, the files in `stock/materials/` (other than this one). |
 
 <!-- Generated from the software ends here. -->

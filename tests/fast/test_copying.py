@@ -10,18 +10,20 @@ from scraftcam import copying
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {
     "shop.toml": 'name = "Library"\n',
-    "tools/drills/drill.outline.toml": "# outline\n",
-    "tools/drills/drill.kind.toml": "# declaration\n",
-    "tools/drills/a_drill/a_drill.toml": 'kind = "drill"\nmaterial = "HSS"\n',
-    "tools/drills/a_drill/a_drill.svg": "<svg/>\n",
-    "tools/drills/a_drill/docs/notes.md": "# Notes\n",
+    "tools/drill/drill.outline.toml": "# outline\n",
+    "tools/drill/drill.kind.toml": "# declaration\n",
+    "tools/drill/instances/a_drill/a_drill.toml": (
+        'kind = "drill"\nmaterial = "HSS"\n'
+    ),
+    "tools/drill/instances/a_drill/a_drill.svg": "<svg/>\n",
+    "tools/drill/instances/a_drill/docs/notes.md": "# Notes\n",
     "tools/materials/hss/hss.toml": 'name = "HSS"\n',
-    "tooling/vises/vise.assembly.toml": "# assembly\n",
-    "tooling/vises/jaw.outline.toml": "# jaw\n",
+    "tooling/vise/vise.assembly.toml": "# assembly\n",
+    "tooling/vise/jaw.outline.toml": "# jaw\n",
 }
 
 # The drill and what it needs.
-DRILL: Path = Path("tools/drills/a_drill/a_drill.toml")
+DRILL: Path = Path("tools/drill/instances/a_drill/a_drill.toml")
 
 
 class CopyingTest(unittest.TestCase):
@@ -64,15 +66,15 @@ class CopyingTest(unittest.TestCase):
         self.assertEqual(
             [str(need) for need in copying.needs(DRILL, self.source)],
             [
-                "tools/drills/drill.kind.toml",
-                "tools/drills/drill.outline.toml",
+                "tools/drill/drill.kind.toml",
+                "tools/drill/drill.outline.toml",
                 "tools/materials/hss/hss.toml",
             ],
         )
-        vise: Path = Path("tooling/vises/vise.assembly.toml")
+        vise: Path = Path("tooling/vise/vise.assembly.toml")
         self.assertEqual(
             [str(need) for need in copying.needs(vise, self.source)],
-            ["tooling/vises/jaw.outline.toml"],
+            ["tooling/vise/jaw.outline.toml"],
         )
 
     def test_refusals(self) -> None:
@@ -160,7 +162,7 @@ class CopyingTest(unittest.TestCase):
         """A directory brings every item under it; a whole shop all its
         tools and tooling; identical ones are skipped, and one edited
         here refuses the whole drop (#a65, #a66)."""
-        drills: Path = Path("tools/drills")
+        drills: Path = Path("tools/drill")
         self.assertEqual(
             copying.drop_problem(drills, self.source, self.target), ""
         )
@@ -174,7 +176,7 @@ class CopyingTest(unittest.TestCase):
         )
         copying.copy_item(whole, self.source, self.target)
         self.assertTrue(
-            (self.target / "tooling/vises/vise.assembly.toml").is_file()
+            (self.target / "tooling/vise/vise.assembly.toml").is_file()
         )
         self.assertEqual(
             copying.drop_problem(whole, self.source, self.target),
@@ -183,14 +185,14 @@ class CopyingTest(unittest.TestCase):
 
         # Edited here: nothing copied, the first named.
         (self.target / DRILL).write_text("mine\n")
-        (self.target / "tooling/vises/jaw.outline.toml").unlink()
+        (self.target / "tooling/vise/jaw.outline.toml").unlink()
         problem: str = copying.drop_problem(whole, self.source, self.target)
         self.assertIn("1 already here and edited", problem)
         self.assertIn(DRILL.as_posix(), problem)
         with self.assertRaises(ValueError):
             copying.copy_item(whole, self.source, self.target)
         self.assertFalse(
-            (self.target / "tooling/vises/jaw.outline.toml").exists()
+            (self.target / "tooling/vise/jaw.outline.toml").exists()
         )
 
     def test_never_overwrites_a_need(self) -> None:

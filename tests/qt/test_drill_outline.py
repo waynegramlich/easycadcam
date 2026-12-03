@@ -33,7 +33,7 @@ from scraftcam.tooling.cutter_models import (
 
 # The kind's outline drawing.
 DRILL: Path = Path(__file__).resolve().parents[2] / (
-    EXAMPLE_SHOP / "tools/drills/drill.outline.toml"
+    EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 )
 
 # Millimeters per inch: `cutter_models` works in inches.

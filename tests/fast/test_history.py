@@ -85,7 +85,7 @@ class HistoryTest(unittest.TestCase):
 
     def test_copy_tree(self) -> None:
         """A directory copied in, with new parents, is undone whole."""
-        target: Path = self.shop / "tooling" / "vises" / "kurt"
+        target: Path = self.shop / "tooling" / "vise" / "kurt"
         with self.history.action("copied kurt") as action:
             action.touch(target)
             target.mkdir(parents=True)

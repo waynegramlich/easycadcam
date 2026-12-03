@@ -2,14 +2,14 @@
 """Each tree node's page (`T.d~8` #c44, #c48, #c49).
 
 `docs/shop/` mirrors the example shop's directories: a directory's
-page (its kind's, as `tools/drills/`) is `docs/shop/DIRECTORY/
+page (its kind's, as `tools/drill/`) is `docs/shop/DIRECTORY/
 README.md`, the shop's own `docs/shop/README.md`.  A tool still
 loose in `tools/` (its kind has no directory yet, #727) has its
 kind's page where that directory will be,
 `docs/shop/tools/KINDs/README.md`.  An item may have a page of its
 own beside its `.toml` (`NAME.md`), which comes first; then the
 shop's own copy of its kind's page, at the same place in the shop
-(`SHOP/tools/drills/README.md`, made by [Copy to my shop],
+(`SHOP/tools/drill/README.md`, made by [Copy to my shop],
 `copy_page()`, #c89a); then the page we ship.
 
 A kind's page holds a part generated from the software (its summary
@@ -32,7 +32,7 @@ from pathlib import Path
 
 from . import copying, doc_contents
 from .doc_check import TOP, prose_lines
-from .item_dirs import is_item_file, item_file, item_home
+from .item_dirs import INSTANCES, item_file, item_place
 from .shops import (
     EXAMPLE_SHOP,
     KINDS,
@@ -94,7 +94,7 @@ def copy_place(page: Path, shop: Path) -> Path:
 
     Returns:
     * (`Path`): the same place in the shop
-      (`SHOP/tools/drills/README.md`).
+      (`SHOP/tools/drill/README.md`).
 
     Raises:
     * `ValueError`: If the page is not in `MIRROR`.
@@ -183,40 +183,16 @@ def kind_page(path: Path, shop: Path) -> Path:
       The shop's directory.
 
     Returns:
-    * (`Path`): its directory's page (a loose tool's kind's); the top
-      page for what is outside the shop.
+    * (`Path`): its directory's page (a tool's, its template's); the
+      top page for what is outside the shop.
     """
     try:
         place: Path = path.relative_to(shop)
     except ValueError:
         return MIRROR / README
     if path.is_file() or path.suffix == ".toml":
-        place = item_home(place).parent  # An item is a directory (#L1).
-        if place == Path("tools"):
-            kind: str = kind_of(path)
-            if kind:
-                place = place / f"{kind}s"
+        place = item_place(place)  # An item is a directory (#L1, #L2).
     return MIRROR / place / README
-
-
-def kind_of(path: Path) -> str:
-    """Return an item file's `kind` (`""`: none, or unreadable).
-
-    Arguments:
-    * `path` (`Path`):
-      The `.toml` file.
-
-    Returns:
-    * (`str`): its kind.
-    """
-    try:
-        item: dict[str, object] = tomllib.loads(
-            path.read_text(encoding="utf-8")
-        )
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-        return ""
-    kind: object = item.get("kind", "")
-    return kind if isinstance(kind, str) else ""
 
 
 def places(shop: Path) -> list[Path]:
@@ -227,10 +203,9 @@ def places(shop: Path) -> list[Path]:
       The shop's directory.
 
     Returns:
-    * (`list[Path]`): relative to the shop: `.` (the shop), each
-      directory, and `tools/KINDs` for the kinds loose in `tools/`.
+    * (`list[Path]`): relative to the shop: `.` (the shop) and each
+      directory but items and templates' `instances/` (#L1, #L2).
     """
-    # Every directory, then the loose tools' kinds.
     found: set[Path] = {Path(".")}
     directory: Path
     for directory in shop.rglob("*"):
@@ -238,15 +213,9 @@ def places(shop: Path) -> list[Path]:
             directory.is_dir()
             and not directory.name.startswith((".", "_"))
             and item_file(directory) is None  # An item (#L1).
+            and INSTANCES not in directory.relative_to(shop).parts
         ):
             found.add(directory.relative_to(shop))
-    tool: Path
-    for tool in (shop / "tools").glob("*/*.toml"):
-        if not is_item_file(tool):
-            continue
-        kind: str = kind_of(tool)
-        if kind:
-            found.add(Path("tools") / f"{kind}s")
     return sorted(found)
 
 
@@ -261,7 +230,8 @@ def kinds_at(place: Path, shop: Path) -> list[str]:
 
     Returns:
     * (`list[str]`): `shop` for the top; a directory's kinds by its
-      outline files, else by `SHOP_DIRECTORIES`; a loose kind's own;
+      outline files, else a template's by its name, else by
+      `SHOP_DIRECTORIES`;
       only kinds in `KINDS`.
     """
     # The top is the shop; a kind directory names its outline.
@@ -271,8 +241,8 @@ def kinds_at(place: Path, shop: Path) -> list[str]:
         outline.name.removesuffix(OUTLINE_SUFFIX)
         for outline in sorted((shop / place).glob(f"*{OUTLINE_SUFFIX}"))
     ]
-    if not found and not (shop / place).is_dir():
-        found = [place.name.removesuffix("s")]
+    if not found and place.parent.as_posix() in ("tools", "tooling"):
+        found = [place.name]  # A template is named for its kind (#L2).
     if not found:
         directory: str
         kinds: tuple[str, ...]

@@ -9,7 +9,7 @@ from typing import Any, cast
 from unittest import mock
 
 from scraftcam import shops
-from scraftcam.item_dirs import item_at
+from scraftcam.item_dirs import item_at, tool_at
 
 # A `kind` line that does not belong in a location.
 KIND_MACHINE: str = 'kind = "machine"'
@@ -178,16 +178,16 @@ class TestReader(CopiedShop):
     MILL: str = item_at("machines", "shop_mill")
     ROUTER: str = item_at("machines", "shop_router")
     LINUXCNC: str = item_at("controllers", "linuxcnc")
-    END_MILL: str = item_at(
-        "tools/end_mills", "1_4_in_2_flute_carbide_end_mill"
+    END_MILL: str = tool_at(
+        "tools", "end_mill", "1_4_in_2_flute_carbide_end_mill"
     )
-    ROUTER_MILL: str = item_at(
-        "tools/end_mills", "1_2_in_2_flute_carbide_end_mill"
+    ROUTER_MILL: str = tool_at(
+        "tools", "end_mill", "1_2_in_2_flute_carbide_end_mill"
     )
-    BALL_MILL: str = item_at(
-        "tools/end_mills", "1_4_in_2_flute_hss_ball_end_mill"
+    BALL_MILL: str = tool_at(
+        "tools", "end_mill", "1_4_in_2_flute_hss_ball_end_mill"
     )
-    DRILL: str = item_at("tools/drills", "15_64_in_hss_jobber_drill")
+    DRILL: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")
 
     def test_material_in_both_lists(self) -> None:
         """A name in both material lists is refused (#802)."""
@@ -227,14 +227,14 @@ class TestReader(CopiedShop):
         )
         self.assertEqual(len(shop["tools"][0]["end_mills"]), 7)
 
-        # The drills are in their kind's directory, `tools/drills/`,
+        # The drills are in their kind's directory, `tools/drill/`,
         # beside `drill.outline.toml`, which is not an item (#711).
         self.assertEqual(
             [drill["name"] for drill in shop["tools"][0]["drills"]],
             ["15/64 in HSS jobber drill", "1/8 in cobalt jobber drill"],
         )
         self.assertTrue(
-            (EXAMPLES / "tools/drills/drill.outline.toml").is_file()
+            (EXAMPLES / "tools/drill/drill.outline.toml").is_file()
         )
         self.assertEqual(
             shop["tooling"][0]["grid_plates"][0]["name"], "Grid plate"
@@ -247,28 +247,23 @@ class TestReader(CopiedShop):
         )
         self.assertEqual(shop["units"], "in")
 
-        # The layout of #S7: `tools/materials/` has no outline, so
-        # holds no tools (#745); the shank drill's outline is beside
-        # the drill's (#747); the grid plate is in `grid_plates/`.
+        # The layout of `T.d~8` #L2: tool materials are plain items;
+        # each kind a template directory, its tools in `instances/`;
+        # the shank drill its own template (#d16a).
         self.assertTrue(
             (EXAMPLES / item_at("tools/materials", "hss")).is_file()
         )
-        self.assertFalse(
-            shops.kind_directory(
-                EXAMPLES / "tools/materials", EXAMPLES / "tools"
-            )
-        )
+        self.assertTrue((EXAMPLES / "tools/drill/instances").is_dir())
         self.assertTrue(
-            shops.kind_directory(EXAMPLES / "tools/drills", EXAMPLES / "tools")
-        )
-        self.assertTrue(
-            (EXAMPLES / "tools/drills/shank_drill.outline.toml").is_file()
+            (EXAMPLES / "tools/shank_drill/shank_drill.outline.toml").is_file()
         )
         self.assertTrue(
             (EXAMPLES / item_at("stock/materials", "cutting_data")).is_file()
         )
         self.assertTrue(
-            (EXAMPLES / item_at("tooling/grid_plates", "grid_plate")).is_file()
+            (
+                EXAMPLES / tool_at("tooling", "grid_plate", "grid_plate")
+            ).is_file()
         )
 
     def test_syntax_error(self) -> None:
@@ -555,10 +550,10 @@ class TestReader(CopiedShop):
 
     def test_names(self) -> None:
         """Names unique in a kind; files where they belong."""
-        (self.directory / "tools/x").mkdir()
+        (self.directory / "tools/drill/instances/x").mkdir()
         shutil.copy(
             self.directory / self.LINUXCNC,
-            self.directory / item_at("tools", "x"),
+            self.directory / tool_at("tools", "drill", "x"),
         )
         (self.directory / "controllers/again").mkdir()
         shutil.copy(
@@ -570,11 +565,11 @@ class TestReader(CopiedShop):
             [p.split(": ")[:2] for p in problems],
             [
                 ["controllers/linuxcnc/linuxcnc.toml:1", "name"],
-                ["tools/x/x.toml:1", "kind"],
+                ["tools/drill/instances/x/x.toml:1", "kind"],
             ],
         )
         self.assertIn("also the name of another `controller`", problems[0])
-        self.assertIn("does not belong in tools/", problems[1])
+        self.assertIn("does not belong in drill/", problems[1])
 
     def test_controller_by_name(self) -> None:
         """A machine's controller by name: refused, it needs a copy."""
@@ -610,7 +605,7 @@ class OrderFilesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             copy: Path = Path(temporary) / "shop"
             shutil.copytree(EXAMPLES, copy)
-            for directory in ("machines", "tools", "tools/drills"):
+            for directory in ("machines", "tools", "tools/drill"):
                 (copy / directory / "_order.toml").write_text(
                     'first = ["nothing.toml"]\n', encoding="utf-8"
                 )
@@ -970,8 +965,8 @@ class TestMarkdown(unittest.TestCase):
 class TestOutlineLetters(CopiedShop):
     """A tool is checked against its own shop's outline (#721-#729)."""
 
-    DRILL: str = item_at("tools/drills", "15_64_in_hss_jobber_drill")
-    OUTLINE: str = "tools/drills/drill.outline.toml"
+    DRILL: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")
+    OUTLINE: str = "tools/drill/drill.outline.toml"
 
     def test_letters(self) -> None:
         """Missing, a formula given, a new letter, a clash."""
@@ -1017,7 +1012,7 @@ class TestOutlineLetters(CopiedShop):
         self.assertTrue(any("`W` is missing" in each for each in found))
         self.change(self.DRILL, 'D = "15/64 in"', 'D = "15/64 in"\nW = "1 mm"')
         self.change(
-            item_at("tools/drills", "1_8_in_cobalt_jobber_drill"),
+            tool_at("tools", "drill", "1_8_in_cobalt_jobber_drill"),
             'D = "1/8 in"',
             'D = "1/8 in"\nW = "0.01 in"',
         )

@@ -1,5 +1,5 @@
-"""Tests for `item_dirs`: every object in a shop is a directory
-(`T.d~8` #L1)."""
+"""Tests for `item_dirs`: every object in a shop is a directory, a
+tool in its template's `instances/` (`T.d~8` #L1, #L2)."""
 
 import contextlib
 import io
@@ -8,13 +8,42 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import item_dirs, shops
+from scraftcam import copying, item_dirs, shops
+from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
 
 
 def flatten(shop: Path) -> None:
-    """Put a shop's items back in the older layout, each a loose
-    `.toml` with its companions beside it."""
+    """Put a shop back in the oldest layout: each item a loose
+    `.toml` with its companions beside it; a template's tools and
+    files in a directory named for its kind in the plural, or loose
+    in `tools/` when it has no outline."""
+    # Under `tools/` and `tooling/`: templates to plural directories.
+    top: str
+    for top in item_dirs.TEMPLATED:
+        where: Path = shop / top
+        template: Path
+        for template in sorted(where.iterdir()):
+            if not template.is_dir() or template.name == "materials":
+                continue
+            own: list[Path] = sorted(
+                path for path in template.iterdir() if path.is_file()
+            )
+            old: Path = where / f"{template.name}s" if own else where
+            old.mkdir(exist_ok=True)
+            path: Path
+            for path in own:
+                path.rename(old / path.name)
+            instances: Path = template / item_dirs.INSTANCES
+            if instances.is_dir():
+                for path in sorted(instances.glob("*/*")):
+                    path.rename(old / path.name)
+                for path in sorted(instances.iterdir()):
+                    path.rmdir()
+                instances.rmdir()
+            template.rmdir()
+
+    # Every other item: its directory's files beside it.
     file: Path
     for file in sorted(shop.rglob("*.toml")):
         if item_dirs.is_item_file(file) and "catalogs" not in file.parts:
@@ -51,16 +80,16 @@ class ItemDirsTest(unittest.TestCase):
 
     def test_names(self) -> None:
         """An item's file is named as its directory; others are not."""
-        drill: Path = self.shop / item_dirs.item_at(
-            "tools/drills", "15_64_in_hss_jobber_drill"
+        drill: Path = self.shop / item_dirs.tool_at(
+            "tools", "drill", "15_64_in_hss_jobber_drill"
         )
         self.assertTrue(item_dirs.is_item_file(drill))
         self.assertEqual(item_dirs.item_file(drill.parent), drill)
         self.assertEqual(item_dirs.item_home(drill), drill.parent)
-        outline: Path = self.shop / "tools/drills/drill.outline.toml"
+        outline: Path = self.shop / "tools/drill/drill.outline.toml"
         self.assertFalse(item_dirs.is_item_file(outline))
         self.assertEqual(item_dirs.item_home(outline), outline)
-        self.assertIsNone(item_dirs.item_file(self.shop / "tools/drills"))
+        self.assertIsNone(item_dirs.item_file(self.shop / "tools/drill"))
         self.assertFalse(item_dirs.is_item_file(self.shop / "shop.toml"))
         self.assertEqual(
             item_dirs.new_item_file(self.shop / "machines", "big_mill.toml"),
@@ -77,12 +106,29 @@ class ItemDirsTest(unittest.TestCase):
         before: set[str] = files(self.shop)
         flatten(self.shop)
         self.assertNotEqual(files(self.shop), before)
-        self.assertEqual(len(item_dirs.loose_items(self.shop)), 41)
+        self.assertEqual(len(item_dirs.loose_items(self.shop)), 54)
         moved: list[tuple[Path, Path]] = item_dirs.convert(self.shop)
-        self.assertEqual(len(moved), 51)  # 41 items, 10 with an `.svg`.
+        self.assertEqual(len(moved), 102)  # Into directories, then templates.
         self.assertEqual(files(self.shop), before)
         shops.read(self.shop / "shop.toml")
         self.assertEqual(item_dirs.convert(self.shop), [])
+
+    def test_copies_follow(self) -> None:
+        """The record of copies follows the files moved."""
+        flatten(self.shop)
+        old: str = "tools/drills/15_64_in_hss_jobber_drill.toml"
+        origin: copying.Origin = copying.Origin(
+            old, "Library", "", old, "0" * 64, "2026-12-02"
+        )
+        (self.shop / copying.COPIES).write_text(
+            copying.copies_text({old: origin}), encoding="utf-8"
+        )
+        item_dirs.convert(self.shop)
+        new: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")
+        found: dict[str, copying.Origin] = copying.origins(self.shop)
+        self.assertEqual(list(found), [new])
+        self.assertEqual(found[new].from_path, new)
+        self.assertEqual(found[new].from_shop, "Library")
 
     def test_older_layout(self) -> None:
         """A shop still in the older layout is refused, each item
@@ -94,7 +140,7 @@ class ItemDirsTest(unittest.TestCase):
         self.assertTrue(
             any(
                 problem.startswith(
-                    "machines/shop_mill.toml: an item in the older layout"
+                    "machines/shop_mill.toml: in the older layout"
                 )
                 for problem in problems
             ),
@@ -113,7 +159,7 @@ class ItemDirsTest(unittest.TestCase):
             self.assertEqual(item_dirs.loose_items(self.shop), [])
             self.assertEqual(item_dirs.main([str(self.shop / "tools")]), 1)
             self.assertEqual(item_dirs.main([]), 1)
-        self.assertIn("51 files moved", said.getvalue())
+        self.assertIn("102 files moved", said.getvalue())
         self.assertIn("no shop.toml, not a shop", said.getvalue())
 
 

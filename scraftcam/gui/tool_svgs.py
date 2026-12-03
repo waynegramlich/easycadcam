@@ -21,7 +21,7 @@ import tomllib
 from pathlib import Path
 
 from scraftcam.gui.outline_editor import tool_svg
-from scraftcam.item_dirs import is_item_file
+from scraftcam.item_dirs import INSTANCES, is_item_file
 from scraftcam.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
 
 
@@ -63,7 +63,7 @@ def tool_material(tool: Path) -> str:
 def kind_tools(outline: Path) -> list[Path]:
     """Return the tools beside an outline that are of its kind.
 
-    A directory may hold more than one outline, as `tools/drills/`
+    A directory may hold more than one outline, as `tools/drill/`
     holds the drill's and the shank drill's (`T.toasl~6.8` #747).
 
     Arguments:
@@ -76,7 +76,7 @@ def kind_tools(outline: Path) -> list[Path]:
     kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
     tools: list[Path] = []
     tool: Path
-    for tool in sorted(outline.parent.glob("*/*.toml")):
+    for tool in sorted(outline.parent.glob(f"{INSTANCES}/*/*.toml")):
         if not is_item_file(tool):
             # Each tool is a directory of its own (`T.d~8` #L1).
             continue

@@ -91,9 +91,9 @@ class GenerateTest(ScratchDirTest):
         self.write("README.md", "# Top\n")
         self.write("shop/README.md", "# The Shop\n")
         self.write("shop/tools/README.md", "# Tools\n")
-        self.write("shop/tools/drills/README.md", "# Drills\n")
+        self.write("shop/tools/drill/README.md", "# Drills\n")
         files: dict[Path, str] = docs_html.generate(self.top).files
-        drills: str = files[self.top / "shop/tools/drills/README.md"]
+        drills: str = files[self.top / "shop/tools/drill/README.md"]
         self.assertIn("## The `drill` Kind", drills)
         self.assertIn("## The `shop` Kind", files[self.top / "shop/README.md"])
         self.assertNotIn("Kind", files[self.top / "README.md"])
