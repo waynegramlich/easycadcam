@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
@@ -82,9 +83,12 @@ class DocViewTest(unittest.TestCase):
             "# Other\n\n" + "text\n\n" * 200 + "## Far Away\n",
             encoding="utf-8",
         )
-        self.view: doc_viewer.DocView = doc_viewer.DocView(
-            self.top / "page.md"
-        )
+        # A page we ship (read only): no [Edit] (`T.d~8` #L7), so the
+        # buttons fit the width the drawings are measured in.
+        with mock.patch.object(doc_viewer, "is_read_only", return_value=True):
+            self.view: doc_viewer.DocView = doc_viewer.DocView(
+                self.top / "page.md"
+            )
         self.view.resize(500, 300)
         self.view.show()
         qt_app.process_events()
@@ -127,6 +131,17 @@ class DocViewTest(unittest.TestCase):
         self.assertAlmostEqual(
             self.image("small.svg").width() / ratio, 200, delta=1
         )
+
+    def test_edit_button(self) -> None:
+        """[Edit] shows only on a page that may change (`T.d~8` #L7)."""
+        self.assertTrue(self.view.edit_button.isHidden())
+        mine: doc_viewer.DocView = doc_viewer.DocView(self.top / "page.md")
+        self.addCleanup(mine.deleteLater)
+        self.assertFalse(mine.edit_button.isHidden())
+        pressed: list[str] = []
+        mine.edit.connect(pressed.append)
+        mine.edit_button.click()
+        self.assertEqual(pressed, [str(self.top / "page.md")])
 
     def test_zoom_buttons(self) -> None:
         """[A+] enlarges the text and drawings a step, [A−] undoes it

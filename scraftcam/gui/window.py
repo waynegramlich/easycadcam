@@ -1336,6 +1336,7 @@ class Window(QWidget):
         panel.page_copy_problem = self.model.page_copy_problem
         panel.copy_page = self.model.copy_page
         panel.play_tutorial = self.play_tutorial
+        panel.edit_page = self.edit_page
         panel.copy_status = self.model.copy_status
         panel.update_copy = self.model.update_copy
         panel.copy_comparison = self.model.copy_comparison
@@ -1404,8 +1405,9 @@ class Window(QWidget):
         self.show_page_of(path, editing=False)
 
     def show_page_of(self, path: Path, *, editing: bool) -> None:
-        """Select a node, and show its [Page] tab, or its [Edit] tab
-        (`T.d~8` #d33a); say so when it can not be.
+        """Select a node, and show its [Page] tab, or its page in the
+        built-in [Edit] tab (`T.d~8` #d33a, #L7); say so when it can
+        not be.
 
         Arguments:
         * `path` (`Path`): The node's file or directory.
@@ -1417,15 +1419,14 @@ class Window(QWidget):
             return
         self.select_item(item)
         panel: Panel = self.panels[self.current]
-        shown: QWidget | None = panel.page_edit if editing else panel.page_view
-        if shown is None:
-            self.model.say(
-                f"{path.name} has no page to "
-                + ("edit here." if editing else "show."),
-                problem=True,
-            )
+        page: Path | None = panel.page_shown
+        if page is None:
+            self.model.say(f"{path.name} has no page to show.", problem=True)
             return
-        panel.tabs.setCurrentWidget(shown)
+        if editing:
+            panel.open_page_edit(page)
+        elif panel.page_view is not None:
+            panel.tabs.setCurrentWidget(panel.page_view)
 
     def editor_command(self) -> str:
         """Return the user's editor command ("" when none is chosen).
@@ -1489,7 +1490,12 @@ class Window(QWidget):
             )
             return
         if command == BUILT_IN:
-            # The page's object: an item's file, or its directory.
+            # In the panel shown, else on the page's object: an item's
+            # file, or its directory.
+            panel: Panel = self.panels[self.current]
+            if page in (panel.page_shown, panel.shown_page()):
+                panel.open_page_edit(page)
+                return
             owner: Path = item_file(page.parent) or page.parent
             self.show_page_of(owner, editing=True)
             return

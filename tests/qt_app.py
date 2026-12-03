@@ -55,9 +55,7 @@ def shop_alone(test: unittest.TestCase) -> None:
     * `test` (`unittest.TestCase`): The test, which puts them back
       after.
     """
-    test.enterContext(
-        mock.patch.object(books, "GUIDE", Path("/no/docs/SUMMARY.md"))
-    )
+    test.enterContext(mock.patch.object(books, "DOCS", Path("/no/docs")))
     test.enterContext(
         mock.patch.object(app, "LIBRARY", Path("/no/library/shop.toml"))
     )

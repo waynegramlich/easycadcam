@@ -437,6 +437,25 @@ def page_state(path: Path, shop: Path) -> PageState:
     return PageState(page, written, ours)
 
 
+def plain_page_state(page: Path) -> PageState:
+    """Return what the icon of a node outside every shop shows: the
+    root, Shops, the Guide's pages (`T.d~8` #L6).
+
+    Arguments:
+    * `page` (`Path`):
+      The node's page.
+
+    Returns:
+    * (`PageState`): it, written or not, ours (read only) or the
+      user's.
+    """
+    try:
+        written: bool = is_written(page.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        written = False
+    return PageState(page, written, is_read_only(page))
+
+
 def shop_page_state(path: Path) -> PageState | None:
     """Return a node's page state, if it is in a shop.
 

@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam import books, history
+from scraftcam import history
 from scraftcam.exposed import exposed
 from scraftcam.gui import measure, window, window_exposed
 from scraftcam.gui import tab_bar as tab_bar_module
@@ -565,15 +565,18 @@ class TabWindowTest(TabsCase):
         """A book's chapters clicked in the tree show in the book's one
         tab, which stays on the book (#b08c)."""
         with tempfile.TemporaryDirectory() as temporary:
-            docs: Path = Path(temporary).resolve()
+            # A book in a shop (the Guide is pages now, `T.d~8` #L6).
+            shop: Path = Path(temporary).resolve()
+            (shop / "shop.toml").write_text('name = "Home"\n')
+            docs: Path = shop / "notes"
+            docs.mkdir()
             (docs / "SUMMARY.md").write_text(
-                "# Guide\n\n* [One](one.md)\n* [Two](two.md)\n"
+                "# Notes\n\n* [One](one.md)\n* [Two](two.md)\n"
             )
             (docs / "one.md").write_text("# One\n")
             (docs / "two.md").write_text("# Two\n")
-            with mock.patch.object(books, "GUIDE", docs / "SUMMARY.md"):
-                window.WINDOWS.clear()
-                top: window.Window = window.Window(App(None, None))
+            window.WINDOWS.clear()
+            top: window.Window = window.Window(App(shop / "shop.toml", None))
             book: str = str(docs / "SUMMARY.md")
             name: str
             for name in ("one.md", "two.md"):

@@ -190,9 +190,12 @@ class PagesAuditTest(unittest.TestCase):
         shutil.copyfile(RECORDING, page)
         top.model.reload_tree()
         shown: list[str] = []
-        for path in (SHIPPED_SHOP / "tools" / "drill" / "README.md", page):
-            window_exposed.select(str(path))
-            shown.extend(missing(top))
+        # The drills' page we ship, in its [Page] tab (`T.d~8` #d33a).
+        window_exposed.select(str(SHIPPED_SHOP / "tools" / "drill"))
+        window_exposed.panel_tab("Page")
+        shown.extend(missing(top))
+        window_exposed.select(str(page))
+        shown.extend(missing(top))
         window_exposed.panel_button("▶ Play")
         qt_app.process_events()
         self.assertTrue(top.findChildren(NarrationPanel))

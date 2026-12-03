@@ -6,7 +6,30 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 19:00 (the history in
 Issue numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 21:35; resume here after `/clear`)
+## Where It Stands (2026-12-02 21:53; resume here after `/clear`)
+
+* #L6 with #L7 (21:37-21:52, not committed; #d36a): the root
+  "scraftcam" has its page (`Node.page` = `books.ROOT_PAGE`), its
+  children "Documents" (`tree.pages_node()`: `scraftcam/docs/`, its
+  pages and directories of pages, titled by their headings) and
+  "Shops" (`Node.page` = `~/scraftcam/shops/README.md`, from
+  `whole_tree(..., shops_page)`); the "Documentation" node and the
+  Guide as a book in the tree are gone (books in shops stay).  Every
+  node's icon: `views.node_state()` (a shop node's page, else
+  `Node.page`, a directory's `README.md`, a document itself;
+  `doc_pages.plain_page_state()`); `own_page()` uses it for [Page].
+  #L7: `DocView.edit_button` [Edit] (shown when the page may change)
+  and `edit` signal -> `Panel.edit_page` -> `Window.edit_page()`:
+  the editor chosen, asked once; the built-in [Edit] tab only when
+  chosen (`Panel.open_page_edit()`, on the page shown, else on its
+  owner).  `Panel.show_root_page()` gone.  Tests: `shop_alone()`
+  now hides `books.DOCS`; a book test moved into a shop.  fast and
+  qt green; four checkers clean; mutation-checked (four).  Not seen
+  on screen.  #972 (the viewer's buttons widen a panel) stands.
+* Then: The Layout is done; #D14 (writing the shipped pages) is next
+  (`Details.md`), and the GUI tours (`T.g~6`) on the new layout.
+
+## Where It Stood (21:35)
 
 * #L5 (21:23-21:35, not committed): the user's shops are in one
   real directory, `HOME/scraftcam/shops/` (`settings.shops_directory()`

@@ -720,7 +720,8 @@ class PlayButton(QPushButton):
         self.view.play.emit(str(self.page()))
 
 
-class DocView(QWidget):
+# Each of its buttons is driven by the window or its tests.
+class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     """A document, its [Back], [Forward] and [Home] buttons, in a
     book its [Prev], [Up] and [Next] buttons too (#S9), and where its
     file is.
@@ -728,6 +729,8 @@ class DocView(QWidget):
     Attributes:
     * `back` (`QPushButton`):
       Goes back a page.
+    * `edit_button` (`QPushButton`):
+      [Edit], shown on a page that may change (`T.d~8` #L7, #d10).
     * `book` (`BookButtons`):
       [Prev], [Up] and [Next], shown in a book.
     * `browser` (`DocBrowser`):
@@ -738,6 +741,9 @@ class DocView(QWidget):
       Goes to the first page shown.
     * `zoom` (`ZoomButtons`):
       [A−] and [A+] (#a86b).
+    * `edit` (`Signal`):
+      Asks for the page shown to be edited (`str`, its path), in the
+      editor chosen.
     * `play` (`Signal`):
       Asks for a tutorial's page to be played (`str`, its path).
     * `problem` (`Signal`):
@@ -757,6 +763,9 @@ class DocView(QWidget):
 
     # A tutorial's page to play ([▶ Play]).
     play: Signal = Signal(str)
+
+    # A page to edit ([Edit], `T.d~8` #L7).
+    edit: Signal = Signal(str)
 
     def __init__(self, path: Path, parent: QWidget | None = None) -> None:
         """Show a document.
@@ -785,6 +794,9 @@ class DocView(QWidget):
         self.where: PathLabel = PathLabel()
         browse: BrowseButton = BrowseButton(self)
         player: PlayButton = PlayButton(self)
+        self.edit_button: QPushButton = QPushButton("Edit")
+        self.edit_button.setToolTip("Edit this page, in the editor chosen")
+        self.edit_button.clicked.connect(self._edit)
         self.browser.sourceChanged.connect(self.show_where)
 
         # The buttons in a row above the page.
@@ -795,6 +807,7 @@ class DocView(QWidget):
         buttons.addWidget(self.zoom)
         buttons.addWidget(self.book)
         buttons.addWidget(player)
+        buttons.addWidget(self.edit_button)
         buttons.addWidget(browse)
         buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)
@@ -813,3 +826,8 @@ class DocView(QWidget):
         )
         self.where.set_path(str(shown), str(path))
         self.book.show_book(path)
+        self.edit_button.setVisible(not is_read_only(path))
+
+    def _edit(self) -> None:
+        """Ask for the page shown to be edited ([Edit])."""
+        self.edit.emit(self.browser.page.toLocalFile())

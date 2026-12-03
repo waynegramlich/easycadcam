@@ -429,7 +429,7 @@ class ExposedTest(unittest.TestCase):
         self.assertEqual(
             exposed.call("panel_tab", {"label": "Guide"}), "showing Guide"
         )
-        with self.assertRaisesRegex(ExposedError, "there are: Guide$"):
+        with self.assertRaisesRegex(ExposedError, "there are: Guide, Page$"):
             exposed.call("panel_tab", {"label": "Outline"})
         self.assertEqual(exposed.call("to_front", {}), "in front")
         # No connector (`run()` gives one): said so (#607).

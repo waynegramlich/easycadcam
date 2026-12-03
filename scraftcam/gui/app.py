@@ -40,6 +40,7 @@ from ..settings import (
     SettingsError,
     make_shops_directory,
     read_settings,
+    shops_directory,
     write_settings,
 )
 from ..shop_writer import item_text
@@ -892,6 +893,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 if root is not None
             ],
             self.design_root,
+            (
+                shops_directory(self.settings) / "README.md"
+                if self.settings is not None
+                else None
+            ),
         )
         self.tree_version += 1
         self.follow_tabs()

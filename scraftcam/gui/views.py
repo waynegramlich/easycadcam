@@ -26,13 +26,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
-from ..books import ROOT_PAGE
 from ..copying import COPYABLE
 from ..doc_pages import (
     SHIPPED_SHOP,
     PageState,
     icon_svg,
-    node_page,
+    plain_page_state,
     shop_page_state,
 )
 from ..history import History
@@ -264,27 +263,48 @@ DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 
 
 # Function `item_text()`:
-def own_page(node: Node) -> Path | None:
-    """Return a shop node's page, when it is written (`T.d~8` #L3):
-    its own `README.md`, else the shop's copy or the page we ship
-    (`doc_pages.node_page()`).
+def node_state(node: Node) -> PageState | None:
+    """Return what a node's document icon shows (`T.d~8` #c61, #L6):
+    a shop node's page; else the page it is given (the root, Shops),
+    a directory's `README.md`, or a document itself.
 
     Arguments:
     * `node` (`Node`): The item.
 
     Returns:
-    * (`Path | None`): The page; `None` outside a shop, for a
-      document (it shows itself), or when the page is not there.
+    * (`PageState | None`): its state; `None` when it has no page
+      (a design, a book).
+    """
+    state: PageState | None = shop_page_state(node.path)
+    if state is not None:
+        return state
+    page: Path | None = node.page
+    if page is None and node.kind == DIRECTORY:
+        page = node.path / "README.md"
+    if page is None and node.kind == DOCUMENT:
+        page = node.path
+    return None if page is None else plain_page_state(page)
+
+
+def own_page(node: Node) -> Path | None:
+    """Return a node's page for its [Page] tab, when it is written
+    (`T.d~8` #L3, #L6): a shop node's own `README.md`, else the
+    shop's copy or the page we ship (`doc_pages.node_page()`); the
+    root's and Shops'; a directory of pages' `README.md`.
+
+    Arguments:
+    * `node` (`Node`): The item.
+
+    Returns:
+    * (`Path | None`): The page; `None` for a document (it shows
+      itself), or when the page is not there.
     """
     if node.kind in (DOCUMENT, BOOK):
         return None
-    shop: Path = shop_of(node.path)
-    if not (
-        shop / "shop.toml"
-    ).is_file() or not node.path.resolve().is_relative_to(shop.resolve()):
+    state: PageState | None = node_state(node)
+    if state is None or not state.page.is_file():
         return None
-    page: Path = node_page(node.path, shop)
-    return page if page.is_file() else None
+    return state.page
 
 
 def item_text(node: Node) -> str:
@@ -851,6 +871,9 @@ class Panel(QFrame):
       not be copied, "" when it may (set by the window).
     * `copy_page` (`Callable[[Path], None]`): What [Copy to my shop]
       calls (set by the window).
+    * `edit_page` (`Callable[[Path], None]`): What a page's [Edit]
+      calls: the window's editing, in the editor chosen (`T.d~8`
+      #L7).
     * `play_tutorial` (`Callable[[Path], None]`): What [▶ Play] on a
       tutorial's page calls (set by the window, `T.d~8` #D12).
     * `origin_row` (`QWidget`): How a copied item stands
@@ -996,6 +1019,7 @@ class Panel(QFrame):
         self.page_copy_problem: Callable[[Path], str] = no_new_problem
         self.copy_page: Callable[[Path], None] = no_update
         self.play_tutorial: Callable[[Path], None] = no_update
+        self.edit_page: Callable[[Path], None] = no_update
         self.guide: QLabel = guide_label()
         self.missing: QLabel = missing_label()
         self.copied: QLabel = missing_label()
@@ -1677,6 +1701,32 @@ class Panel(QFrame):
         self.clicked.emit()
         self.play_tutorial(Path(page))
 
+    def _edit(self, page: str) -> None:
+        """Edit a page ([Edit]), in the editor chosen (`T.d~8` #L7).
+
+        Arguments:
+        * `page` (`str`): The page's path.
+        """
+        self.clicked.emit()
+        self.edit_page(Path(page))
+
+    def open_page_edit(self, page: Path) -> "PageEdit":
+        """Show a page in the built-in [Edit] tab, made if need be: only
+        when it is the editor chosen (`T.d~8` #L7, #d10).
+
+        Arguments:
+        * `page` (`Path`): The page.
+
+        Returns:
+        * (`PageEdit`): The tab, made current.
+        """
+        if self.page_edit is None or self.page_edit.path != page:
+            self.drop_page_edit()
+            self.page_edit = PageEdit(page)
+            self.tabs.addTab(self.page_edit, "Edit")
+        self.tabs.setCurrentWidget(self.page_edit)
+        return self.page_edit
+
     def _page_changed(self, _source: QUrl) -> None:
         """Show [Copy to my shop] for the page the viewer moved to.
 
@@ -2043,17 +2093,6 @@ class Panel(QFrame):
             return True
         return False
 
-    def show_root_page(self) -> None:
-        """Show scraftcam's root page in a [Document] tab, in front of
-        the shop's own tabs (`T.d~8` #S10).
-        """
-        if not ROOT_PAGE.is_file():
-            return
-        self.summary = DocView(ROOT_PAGE)
-        self.summary.browser.leave = self.open_path
-        self.tabs.insertTab(0, self.summary, "Document")
-        self.tabs.setCurrentWidget(self.summary)
-
     def show_document(self, node: Node) -> None:
         """Show a Markdown document in the documents' viewer, its text
         behind it (`T.d~8` #S8).
@@ -2076,13 +2115,9 @@ class Panel(QFrame):
         self.summary.problem.connect(self.say)
         self.summary.told.connect(self.tell)
         self.summary.play.connect(self._play)
+        self.summary.edit.connect(self._edit)
         self.summary.browser.sourceChanged.connect(self._page_changed)
         self.show_own(self.summary, "Document")
-
-        # A page that may change has its plain [Edit] tab (#c64).
-        if not is_read_only(node.path):
-            self.page_edit = PageEdit(node.path)
-            self.tabs.addTab(self.page_edit, "Edit")
 
     def show_assembly(self, node: Node) -> None:
         """Show an assembly file: its text, and in front its parts and
@@ -2241,12 +2276,10 @@ class Panel(QFrame):
         self.page_view.problem.connect(self.say)
         self.page_view.told.connect(self.tell)
         self.page_view.play.connect(self._play)
+        self.page_view.edit.connect(self._edit)
         self.page_view.browser.sourceChanged.connect(self._page_changed)
         self.tabs.addTab(self.page_view, "Page")
         self.show_page_copy_button()
-        if self.page_edit is None and not is_read_only(page):
-            self.page_edit = PageEdit(page)
-            self.tabs.addTab(self.page_edit, "Edit")
 
     def drop_page_view(self) -> None:
         """Close the [Page] tab (and its [Edit]), if open."""
@@ -3147,7 +3180,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         key: str = str(node.path)
         item.setText(0, node.label())
         item.setData(0, PATH_ROLE, key)
-        state: PageState | None = shop_page_state(node.path)
+        state: PageState | None = node_state(node)
         if state is not None:
             item.setData(0, DOC_ROLE, state)
         if node.kind == ERROR:

@@ -6,9 +6,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam import shops
+from scraftcam import books, shops
+from scraftcam.doc_pages import PageState
 from scraftcam.gui import app, tree
 from scraftcam.gui.fetching import Fetcher
+from scraftcam.gui.views import node_state
 from scraftcam.settings import (
     Settings,
     read_settings,
@@ -83,9 +85,10 @@ class AppTest(unittest.TestCase):
             self.assertTrue(model.latest().problem)
 
     def test_library_root(self) -> None:
-        """One root: Shops (one's own "(shop)", then the library, read
-        only) and Documentation, the Guide under it (#a53); the
-        library alone is the only shop (`T.d~8` #S11a)."""
+        """One root, its page scraftcam's: Documents (the Guide's
+        pages, `T.d~8` #d36a) and Shops (one's own "(shop)", then the
+        library, read only) (#a53); the library alone is the only shop
+        (#S11a)."""
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Garage"\n')
@@ -95,13 +98,21 @@ class AppTest(unittest.TestCase):
             assert model.root is not None
             self.assertEqual(
                 [child.label() for child in model.root.children],
-                ["Shops", "Documentation"],
+                ["Documents", "Shops"],
             )
-            shops_node: tree.Node = model.root.children[0]
+            self.assertEqual(model.root.page, books.ROOT_PAGE)
+            shops_node: tree.Node = model.root.children[1]
             self.assertEqual(shops_node.children[0], model.shop_root)
-            self.assertEqual(
-                model.root.children[1].children[0].kind, tree.BOOK
+            documents: tree.Node = model.root.children[0]
+            self.assertEqual(documents.kind, tree.DIRECTORY)
+            self.assertIn(
+                "Introduction",
+                [child.label() for child in documents.children],
             )
+            state: PageState | None = node_state(documents)
+            assert state is not None
+            self.assertEqual(state.page, books.DOCS / "docs" / "README.md")
+            self.assertTrue(state.ours)
             library: tree.Node | None = model.library_root
             assert library is not None
             locked: bool = shops.is_read_only(library.path)

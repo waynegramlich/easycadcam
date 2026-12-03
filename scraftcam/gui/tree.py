@@ -144,6 +144,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
       or "" (a tool's label already says what it is).
     * `fresh` (`Fresh`): Whether it is New or Changed to the person
       looking, in a shop they copy from (#G6).
+    * `page` (`Path | None`): Its page, for an item whose path is no
+      file's (the root, Shops; `T.d~8` #L6), else `None`.
     * `tool` (`bool`): Whether it is a tool, which keeps `order`
       even when its directory's `_order.toml` names it (`T.d~8`
       #c83a).
@@ -163,6 +165,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     children: list["Node"] = field(init=False, default_factory=list)
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
     order: tuple[str, float] = field(init=False, default=("", 0.0))
+    page: Path | None = field(init=False, default=None)
     shown: str = field(init=False, default="")
     tool: bool = field(init=False, default=False)
 
@@ -680,6 +683,9 @@ def edit_path(node: Node) -> Path | None:
     return None
 
 
+# A directory's own page (`T.d~8` #L3).
+README: str = "README.md"
+
 # The one root's item and the shops' item, by paths that are no
 # file's (`T.d~8` #a53).
 ROOT_PATH: Path = Path("/(scraftcam)")
@@ -687,36 +693,64 @@ SHOPS_PATH: Path = ROOT_PATH / "(shops)"
 
 
 # Function `whole_tree()`:
-def whole_tree(shops: list[Node], design: Node | None) -> Node:
-    """Return the one root: Shops (one's own, those followed, the
-    library), Documentation (the documents' first page, its books
-    under it), and the design when there is one (`T.d~8` #a53).
+def whole_tree(
+    shops: list[Node], design: Node | None, shops_page: Path | None = None
+) -> Node:
+    """Return the one root, its page scraftcam's root page: Documents
+    (the Guide's pages, `scraftcam/docs/`), Shops (one's own, those
+    followed, the library; its page the user's), and the design when
+    there is one (`T.d~8` #a53, #L6, #d36a).
 
     Arguments:
     * `shops` (`list[Node]`): The shops' roots, in order.
     * `design` (`Node | None`): The design's root, if any.
+    * `shops_page` (`Path | None`): The user's page about their
+      shops (`~/scraftcam/shops/README.md`), if known.
 
     Returns:
     * (`Node`): The root.
     """
     root: Node = Node("scraftcam", ROOT, ROOT_PATH)
     root.shown = "scraftcam"
-    root.about = "Everything: the shops, the documentation, the design."
+    root.about = "Everything: the documents, the shops, the design."
+    root.page = books.ROOT_PAGE if books.ROOT_PAGE.is_file() else None
+    documents: Path = books.DOCS / "docs"
+    if (documents / README).is_file():
+        root.children.append(pages_node(documents))
     group: Node = Node("Shops", SHOPS, SHOPS_PATH)
     group.shown = "Shops"
     group.about = "Your shops, the shops you follow, and the library."
+    group.page = shops_page
     group.children = shops
-    root.children = [group]
-    if books.ROOT_PAGE.is_file():
-        documents: Node = document_node(books.ROOT_PAGE)
-        documents.shown = "Documentation"
-        documents.about = "scraftcam's documentation, in the reader."
-        if books.GUIDE.is_file():
-            documents.children = [book_node(books.GUIDE)]
-        root.children.append(documents)
+    root.children.append(group)
     if design is not None:
         root.children.append(design)
     return root
+
+
+# Function `pages_node()`:
+def pages_node(directory: Path) -> Node:
+    """Make a directory of pages' item: its `README.md` its page, its
+    other pages and directories of pages under it, in their order
+    (`T.d~8` #L6, #c69).
+
+    Arguments:
+    * `directory` (`Path`): The directory, holding a `README.md`.
+
+    Returns:
+    * (`Node`): Its item, shown by its page's title.
+    """
+    node: Node = Node(directory.name, DIRECTORY, directory)
+    node.shown = books.title(directory / README)
+    entry: Path
+    for entry in ordered(directory).entries:
+        if entry.is_dir() and (entry / README).is_file():
+            node.children.append(pages_node(entry))
+        elif entry.suffix == ".md" and entry.name not in (README, CONTENTS):
+            page: Node = document_node(entry)
+            page.shown = books.title(entry)
+            node.children.append(page)
+    return node
 
 
 # Function `gather_hidden()`:
@@ -848,7 +882,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             continue  # A kind's declaration, not shown yet (#726).
         elif path.suffix == ".toml" and path != skip:
             children.append(toml_node(path))
-        elif path.suffix == ".md" and path.name != "README.md":
+        elif path.suffix == ".md" and path.name != README:
             # A directory's `README.md` is its own page, shown by its
             # icon (`T.d~8` #L3).
             children.append(document_node(path))

@@ -5,12 +5,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.doc_editor import BUILT_IN_NAME
+from scraftcam.books import ROOT_PAGE
+from scraftcam.doc_editor import BUILT_IN, BUILT_IN_NAME
 from scraftcam.doc_pages import SHIPPED_SHOP, PageState
 from scraftcam.gui import prompt, window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
 from scraftcam.gui.views import DOC_ROLE, PageEdit, Panel
 from scraftcam.packages import require
+from scraftcam.settings import make_shops_directory, settings_file
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -98,6 +101,75 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(panel.node.path.resolve(), self.own.resolve())
         self.assertIs(panel.tabs.currentWidget(), panel.page_view)
         self.assertEqual(panel.page_shown, self.own.parent / "README.md")
+
+    def test_edit_button(self) -> None:
+        """[Edit] on a page that may change opens the editor chosen;
+        the built-in [Edit] tab only when it is the one chosen
+        (`T.d~8` #L7, #d10)."""
+        started: list[tuple[str, Path]] = []
+
+        def edit(command: str, page: Path) -> None:
+            """Note what the editor would be started on."""
+            started.append((command, page))
+
+        page: Path = self.own.parent / "README.md"
+        window_exposed.select(str(self.own))
+        window_exposed.panel_tab("Page")
+        panel: Panel = self.top.panels[self.top.current]
+        assert panel.page_view is not None
+        self.assertTrue(panel.page_view.edit_button.isVisibleTo(panel))
+        self.assertIsNone(panel.page_edit)
+        with (
+            mock.patch.object(
+                self.top, "editor_command", return_value="ed {file}"
+            ),
+            mock.patch.object(window, "edit", edit),
+        ):
+            window_exposed.panel_button("Edit")
+        self.assertEqual(started, [("ed {file}", page)])
+        self.assertIsNone(panel.page_edit)
+
+        # The built-in editor chosen: the [Edit] tab, on this page.
+        with mock.patch.object(
+            self.top, "editor_command", return_value=BUILT_IN
+        ):
+            window_exposed.panel_button("Edit")
+        assert panel.page_edit is not None
+        self.assertEqual(panel.page_edit.path, page)
+        self.assertIs(panel.tabs.currentWidget(), panel.page_edit)
+
+    def test_shops_page(self) -> None:
+        """Shops' page is the user's `README.md` of their shops, edited
+        in the built-in [Edit] tab when chosen (`T.d~8` #L5, #L7)."""
+        model: App = self.top.model
+        model.settings = settings_file(self.place.parent)
+        page: Path = make_shops_directory(model.settings) / "README.md"
+        model.reload_tree()
+        self.top.redraw()
+        shops: object = self.state(SHOPS_PATH)
+        assert isinstance(shops, PageState)
+        self.assertEqual(shops.page, page)
+        self.assertFalse(shops.ours)
+        window_exposed.select(str(SHOPS_PATH))
+        window_exposed.panel_tab("Page")
+        with mock.patch.object(
+            self.top, "editor_command", return_value=BUILT_IN
+        ):
+            window_exposed.panel_button("Edit")
+        panel: Panel = self.top.panels[self.top.current]
+        assert panel.page_edit is not None
+        self.assertEqual(panel.page_edit.path, page)
+
+    def test_every_node_has_its_page(self) -> None:
+        """The root, Shops and the shop's directories show their page
+        icons too (`T.d~8` #L6)."""
+        root: object = self.state(ROOT_PATH)
+        assert isinstance(root, PageState)
+        self.assertEqual(root.page, ROOT_PAGE)
+        self.assertTrue(root.ours)
+        tools: object = self.state(self.place / "tools")
+        assert isinstance(tools, PageState)
+        self.assertEqual(tools.page, SHIPPED_SHOP / "tools" / "README.md")
 
     def test_question_makes_the_page(self) -> None:
         """A red "?" on an item makes its own page from its file and
