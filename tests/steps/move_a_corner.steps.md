@@ -15,6 +15,7 @@ move one, and take the move back.
 format = 2
 scraftcam = "0.1.0"
 outline = ""
+viewport = [1278, 500]
 
 [[states]]
 step = 1

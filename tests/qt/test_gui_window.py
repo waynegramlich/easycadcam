@@ -1,7 +1,6 @@
 """Tests of `scraftcam.gui.window` (offscreen) and `scraftcam.run`."""
 
 import functools
-import os
 import tempfile
 import time
 import unittest
@@ -11,9 +10,10 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
-from PySide6.QtWidgets import QToolButton
+from PySide6.QtWidgets import QPushButton, QToolButton
 
 from scraftcam import run
+from scraftcam.doc_editor import BUILT_IN, OTHER_NAME
 from scraftcam.gui import prompt
 from scraftcam.gui.app import App
 from scraftcam.gui.machines import Due, MachineControl
@@ -228,7 +228,7 @@ class WindowTest(unittest.TestCase):
             self.assertIs(window.panels[window.current], plate)
 
     def test_edit(self) -> None:
-        """[Edit] for Python; `VISUAL` run; else the default, hinted once."""
+        """[Edit] for Python, in the editor chosen for pages (#c92a)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             design: Path = top / "plate.py"
@@ -245,35 +245,52 @@ class WindowTest(unittest.TestCase):
             window.select_item(item)
             self.assertTrue(window.panels[window.current].edit_row.isHidden())
 
-            # The design: [Edit] runs `VISUAL`.
+            # The design: [Edit] runs the editor chosen for pages.
             item = window.tree.item_at_path(design)
             assert item is not None
             window.select_item(item)
             self.assertFalse(window.panels[window.current].edit_row.isHidden())
             # No [Allow Changes] (#a27): [Edit] works at once.
-            self.assertTrue(
-                window.panels[window.current].edit_button.isEnabled()
-            )
+            button: QPushButton = window.panels[window.current].edit_button
+            self.assertTrue(button.isEnabled())
             with (
-                mock.patch.dict(os.environ, {"VISUAL": "kate"}),
+                mock.patch.object(
+                    window, "editor_command", return_value="kate {file}"
+                ),
                 mock.patch("subprocess.Popen") as popen,
             ):
-                window.panels[window.current].edit_button.click()
+                button.click()
             self.assertEqual(popen.call_args.args[0], ["kate", str(design)])
+            self.assertEqual(
+                model.latest().text, "Editing plate.py in your editor."
+            )
 
-            # Neither set: the desktop's default, the hint only once.
+            # None chosen yet: asked, "Other..." taking a command
+            # (#c92a, #D11).
+            prompt.ANSWERS.extend([OTHER_NAME, "  ed -s {file} "])
+            self.addCleanup(prompt.ANSWERS.clear)
             with (
-                mock.patch.dict(os.environ, {"VISUAL": "", "EDITOR": ""}),
+                mock.patch.object(window, "editor_command", return_value=""),
+                mock.patch("subprocess.Popen") as popen,
+            ):
+                button.click()
+            self.assertEqual(
+                popen.call_args.args[0], ["ed", "-s", str(design)]
+            )
+
+            # The built-in tab is for pages: the desktop's default.
+            with (
+                mock.patch.object(
+                    window, "editor_command", return_value=BUILT_IN
+                ),
                 mock.patch(
                     "PySide6.QtGui.QDesktopServices.openUrl",
                     return_value=True,
-                ),
+                ) as opened,
             ):
-                window.panels[window.current].edit_button.click()
-                self.assertIn("environment variable", model.latest().text)
-                model.say("later")
-                window.panels[window.current].edit_button.click()
-                self.assertEqual(model.latest().text, "later")
+                button.click()
+            self.assertEqual(opened.call_count, 1)
+            self.assertIn("desktop's editor", model.latest().text)
 
     def test_read_only_shop(self) -> None:
         """A read only shop: nothing may be changed, nothing new (#683)."""

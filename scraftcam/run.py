@@ -378,5 +378,14 @@ def machine_maker(
     return make
 
 
+def console() -> int:
+    """Run the `scraftcam` command that an installed package gives.
+
+    Returns:
+    * (`int`): The exit status.
+    """
+    return main(sys.argv[1:])
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(console())

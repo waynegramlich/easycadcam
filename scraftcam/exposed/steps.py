@@ -121,7 +121,7 @@ class Recording:
     """A recording: a starting outline and its steps.
 
     Constructor:
-    * `Recording(title, intro, outline, steps, version)`
+    * `Recording(title, intro, outline, steps, version, viewport)`
 
     Attributes:
     * `title` (`str`):
@@ -134,6 +134,10 @@ class Recording:
         The steps, in order.
     * `version` (`str`):
         The scraftcam version it was made with.
+    * `viewport` (`tuple[int, int]`):
+        The width and height, in pixels, of the view it was made in;
+        a replay in another size scales to it (`T.d~8` #c97).
+        `(0, 0)` when not known: nothing is scaled.
     """
 
     # Constructor arguments:
@@ -142,6 +146,7 @@ class Recording:
     outline: str = field(init=True)
     steps: tuple[Step, ...] = field(init=True)
     version: str = field(init=True, default="")
+    viewport: tuple[int, int] = field(init=True, default=(0, 0))
 
 
 def _parameters(call: str) -> list[str]:
@@ -346,7 +351,9 @@ def _state_item(
     )
 
 
-def _trailer(text: str, source: str) -> tuple[int, str, str, Recorded]:
+def _trailer(
+    text: str, source: str
+) -> tuple[int, str, str, Recorded, tuple[int, int]]:
     """Read the closing `<!-- recording ... -->` comment.
 
     Arguments:
@@ -356,9 +363,10 @@ def _trailer(text: str, source: str) -> tuple[int, str, str, Recorded]:
         The file, for the messages.
 
     Returns:
-    * (`tuple[int, str, str, Recorded]`): where
-      the comment starts, the version, the starting outline, and each
-      state by (step number, call).
+    * (`tuple[int, str, str, Recorded, tuple[int, int]]`): where
+      the comment starts, the version, the starting outline, each
+      state by (step number, call), and the viewport (`(0, 0)` when
+      not given).
 
     Raises:
     * `ExposedError`: when it is missing or not one this code reads.
@@ -386,6 +394,13 @@ def _trailer(text: str, source: str) -> tuple[int, str, str, Recorded]:
         and isinstance(found, list)
     ):
         raise ExposedError(f"{source}: a bad `recording` table")
+    viewport: object = table.get("viewport", [0, 0])
+    if not (
+        isinstance(viewport, list)
+        and len(viewport) == 2
+        and all(isinstance(side, int) and side >= 0 for side in viewport)
+    ):
+        raise ExposedError(f"{source}: `viewport` is not [width, height]")
     states: Recorded = {}
     item: object
     for item in found:
@@ -393,7 +408,7 @@ def _trailer(text: str, source: str) -> tuple[int, str, str, Recorded]:
         value: tuple[str, float, View]
         key, value = _state_item(item, source)
         states[key] = value
-    return match.start(), version, outline, states
+    return match.start(), version, outline, states, (viewport[0], viewport[1])
 
 
 def _is_number(value: object) -> bool:
@@ -490,7 +505,8 @@ def recording_from_markdown(text: str, source: str = "") -> Recording:
     version: str
     outline: str
     states: Recorded
-    end, version, outline, states = _trailer(text, source)
+    viewport: tuple[int, int]
+    end, version, outline, states, viewport = _trailer(text, source)
 
     # The title, the introduction, then the steps line by line.
     title: str = ""
@@ -535,7 +551,12 @@ def recording_from_markdown(text: str, source: str = "") -> Recording:
             (section if started else intro).append(line)
     close()
     return Recording(
-        title, "\n".join(intro).strip(), outline, tuple(steps), version
+        title,
+        "\n".join(intro).strip(),
+        outline,
+        tuple(steps),
+        version,
+        viewport,
     )
 
 
@@ -562,6 +583,11 @@ def recording_markdown(recording: Recording) -> str:
         "outline = "
         + _toml_text(_comment_safe(recording.outline, "the outline")),
     ]
+    if recording.viewport != (0, 0):
+        width: int
+        height: int
+        width, height = recording.viewport
+        table.append(f"viewport = [{width}, {height}]")
     index: int
     step: Step
     for index, step in enumerate(recording.steps, start=1):

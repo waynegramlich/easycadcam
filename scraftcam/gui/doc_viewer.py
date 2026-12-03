@@ -31,10 +31,12 @@ from PySide6.QtCore import (  # noqa: E402
     Qt,
     QTimer,
     QUrl,
+    Signal,
 )
 from PySide6.QtGui import (  # noqa: E402
     QAction,
     QColor,
+    QDesktopServices,
     QImage,
     QPainter,
     QResizeEvent,
@@ -57,8 +59,16 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from ..books import Place, place  # noqa: E402
+from ..books import DOCS, Place, place  # noqa: E402
+from ..doc_browser import (  # noqa: E402
+    browser_file,
+    browser_problem,
+    tree_of,
+)
 from ..doc_check import SCHEME, anchors, broken  # noqa: E402
+from ..doc_tutorials import is_tutorial  # noqa: E402
+from ..docs_html import refresh_shop  # noqa: E402
+from ..shops import SHOP_FILE, is_read_only  # noqa: E402
 from .theme import colors  # noqa: E402
 
 # Put after a broken link (#957).
@@ -198,14 +208,15 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         """Show the page's file again after a save, at the same place
         (#956)."""
         # Qt's `reload()` comes back through `doSetSource()`; the
-        # scroll bar's range is set once the page is laid out.
+        # scroll bar's range is set once the page is laid out; the
+        # timer goes with the browser, should it be deleted first.
         spot: int = self.verticalScrollBar().value()
         self.rereading = True
         try:
             self.reload()
         finally:
             self.rereading = False
-        QTimer.singleShot(0, functools.partial(self.scroll_to, spot))
+        QTimer.singleShot(0, self, functools.partial(self.scroll_to, spot))
 
     def scroll_to(self, spot: int) -> None:
         """Scroll to a place on the page.
@@ -613,6 +624,102 @@ class PathLabel(QLabel):
         QApplication.clipboard().setText(self.copied)
 
 
+class BrowseButton(QPushButton):
+    """[Open in Browser]: a page's `.html` in the user's own browser,
+    greyed with why when it has none (`T.d~8` #D13).
+
+    Attributes:
+    * `view` (`DocView`):
+      The view whose page it opens; its `problem` says what fails.
+    """
+
+    def __init__(self, view: "DocView") -> None:
+        """Make the button for a view's pages.
+
+        Arguments:
+        * `view` (`DocView`):
+          The view.
+        """
+        super().__init__("Open in Browser")
+        self.view: DocView = view
+        self.clicked.connect(self.open_page)
+        view.browser.sourceChanged.connect(self.show_state)
+
+    def page(self) -> Path:
+        """Return the page the view shows.
+
+        Returns:
+        * (`Path`): its `.md` file.
+        """
+        return Path(self.view.browser.page.toLocalFile())
+
+    def show_state(self) -> None:
+        """Grey the button, saying why, when the page has no `.html`."""
+        problem: str = browser_problem(self.page())
+        self.setEnabled(not problem)
+        self.setToolTip(
+            problem or "Open this page's HTML copy in your own browser"
+        )
+
+    def open_page(self) -> None:
+        """Open the page's `.html`, made again first for a shop's page
+        that may change (#c65), and copied out of a hidden directory
+        first (#c78)."""
+        page: Path = self.page()
+        top: Path = tree_of(page, DOCS)
+        try:
+            if (top / SHOP_FILE).is_file() and not is_read_only(top):
+                refresh_shop(top)
+            opened: Path = browser_file(page, DOCS)
+        except OSError as error:
+            self.view.problem.emit(f"Not opened: {error}")
+            return
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(opened))):
+            self.view.problem.emit(f"No browser opened {opened}.")
+            return
+        self.view.told.emit(f"Opened {opened} in your browser.")
+
+
+class PlayButton(QPushButton):
+    """[▶ Play], on a tutorial's page: plays it in a new tab beside
+    the page (`T.d~8` #D12, #c94a).
+
+    Attributes:
+    * `view` (`DocView`):
+      The view whose page it plays, through its `play` signal.
+    """
+
+    def __init__(self, view: "DocView") -> None:
+        """Make the button for a view's pages, shown on tutorials.
+
+        Arguments:
+        * `view` (`DocView`):
+          The view.
+        """
+        super().__init__("▶ Play")
+        self.view: DocView = view
+        self.setToolTip("Play this tutorial step by step, in a new tab")
+        self.clicked.connect(self.play_page)
+        view.browser.sourceChanged.connect(self.show_state)
+        self.hide()
+
+    def page(self) -> Path:
+        """Return the page the view shows.
+
+        Returns:
+        * (`Path`): its `.md` file.
+        """
+        return Path(self.view.browser.page.toLocalFile())
+
+    def show_state(self) -> None:
+        """Show the button only on a tutorial's page."""
+        self.setVisible(is_tutorial(self.page()))
+
+    def play_page(self) -> None:
+        """Ask for the page to be played."""
+        self.view.play.emit(str(self.page()))
+
+
 class DocView(QWidget):
     """A document, its [Back], [Forward] and [Home] buttons, in a
     book its [Prev], [Up] and [Next] buttons too (#S9), and where its
@@ -631,10 +738,25 @@ class DocView(QWidget):
       Goes to the first page shown.
     * `zoom` (`ZoomButtons`):
       [A−] and [A+] (#a86b).
+    * `play` (`Signal`):
+      Asks for a tutorial's page to be played (`str`, its path).
+    * `problem` (`Signal`):
+      Says what went wrong, for the top line (`str`).
+    * `told` (`Signal`):
+      Says what was done, for the top line (`str`).
     * `where` (`PathLabel`):
       The page's file, its full path (the home directory as `~`,
       so that it pastes into a shell), shortened to fit (#970).
     """
+
+    # What went wrong, for the top line.
+    problem: Signal = Signal(str)
+
+    # What was done, for the top line (#d06).
+    told: Signal = Signal(str)
+
+    # A tutorial's page to play ([▶ Play]).
+    play: Signal = Signal(str)
 
     def __init__(self, path: Path, parent: QWidget | None = None) -> None:
         """Show a document.
@@ -661,6 +783,8 @@ class DocView(QWidget):
         self.zoom: ZoomButtons = ZoomButtons(self.browser)
         self.book: BookButtons = BookButtons(self.browser)
         self.where: PathLabel = PathLabel()
+        browse: BrowseButton = BrowseButton(self)
+        player: PlayButton = PlayButton(self)
         self.browser.sourceChanged.connect(self.show_where)
 
         # The buttons in a row above the page.
@@ -670,6 +794,8 @@ class DocView(QWidget):
             buttons.addWidget(button)
         buttons.addWidget(self.zoom)
         buttons.addWidget(self.book)
+        buttons.addWidget(player)
+        buttons.addWidget(browse)
         buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

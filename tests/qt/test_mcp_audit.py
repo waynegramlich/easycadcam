@@ -1,23 +1,33 @@
 """Every control the GUI shows has an MCP call (the user's rule,
-`T.g~6` #0, #b34): a new button with no MCP route fails here."""
+`T.g~6` #0, #b34): a new button or slider with no MCP route fails here."""
 
+import shutil
 import unittest
+from pathlib import Path
 
 from PySide6.QtWidgets import (
     QAbstractButton,
     QPushButton,
+    QSlider,
     QToolButton,
     QWidget,
 )
 
+from scraftcam.doc_pages import MIRROR
 from scraftcam.exposed import exposed
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.gui.narration import NarrationPanel
 from scraftcam.gui.outline_editor import OutlineEditor
 from scraftcam.gui.tab_bar import TabBar
 from scraftcam.gui.views import HELP_ARROW, Panel
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
+
+# A tutorial to play.
+RECORDING: Path = (
+    Path(__file__).resolve().parent.parent / "steps" / "move_a_corner.steps.md"
+)
 
 
 # Function `inside()`:
@@ -37,6 +47,69 @@ def inside(widget: QWidget, kind: type[QWidget]) -> bool:
             return True
         parent = parent.parentWidget()
     return False
+
+
+# Function `route()`:
+def route(top: window.Window, control: QWidget) -> str:
+    """Return the MCP call that works a control, "" for none.
+
+    Arguments:
+    * `top` (`window.Window`): The window it is in.
+    * `control` (`QWidget`): A button or a slider.
+
+    Returns:
+    * (`str`): The call's name.
+    """
+    # A tutorial's controls first: they sit inside its editor.
+    tabs: TabBar = top.tab_bar
+    if inside(control, NarrationPanel):
+        if isinstance(control, QSlider):
+            return "tutorial_speed"
+        return "panel_button" if isinstance(control, QPushButton) else ""
+    if isinstance(control, QSlider):
+        return ""
+    routes: list[tuple[bool, str]] = [
+        (control in top.buttons.values(), "top_button"),
+        (
+            control in (top.undo_bar.undo_button, top.undo_bar.redo_button),
+            "history_button",
+        ),
+        (control in tabs.eyes, "tab_eye"),
+        (control in tabs.closers, "tab_close"),
+        (control.objectName().startswith(HELP_ARROW), "field_help"),
+        (inside(control, OutlineEditor), "button"),
+        (
+            inside(control, Panel) and isinstance(control, QPushButton),
+            "panel_button",
+        ),
+    ]
+    return next((name for found, name in routes if found), "")
+
+
+# Function `missing()`:
+def missing(top: window.Window) -> list[str]:
+    """Return each shown button or slider with no MCP call.
+
+    Arguments:
+    * `top` (`window.Window`): The window.
+
+    Returns:
+    * (`list[str]`): Each one's kind and label (or tooltip).
+    """
+    controls: list[QWidget] = [
+        *top.findChildren(QAbstractButton),
+        *top.findChildren(QSlider),
+    ]
+    return [
+        f"{type(control).__name__} "
+        + (
+            control.text()
+            if isinstance(control, QAbstractButton) and control.text()
+            else control.toolTip()
+        )
+        for control in controls
+        if control.isVisibleTo(top) and not route(top, control)
+    ]
 
 
 class AuditTest(unittest.TestCase):
@@ -73,33 +146,11 @@ class AuditTest(unittest.TestCase):
         Returns:
         * (`str`): The call's name.
         """
-        top: window.Window = self.top
-        tabs: TabBar = top.tab_bar
-        routes: list[tuple[bool, str]] = [
-            (button in top.buttons.values(), "top_button"),
-            (
-                button in (top.undo_bar.undo_button, top.undo_bar.redo_button),
-                "history_button",
-            ),
-            (button in tabs.eyes, "tab_eye"),
-            (button in tabs.closers, "tab_close"),
-            (button.objectName().startswith(HELP_ARROW), "field_help"),
-            (inside(button, OutlineEditor), "button"),
-            (
-                inside(button, Panel) and isinstance(button, QPushButton),
-                "panel_button",
-            ),
-        ]
-        return next((name for found, name in routes if found), "")
+        return route(self.top, button)
 
     def test_every_button_has_a_call(self) -> None:
         """No shown button lacks an MCP call."""
-        missing: list[str] = [
-            f"{type(button).__name__} {button.text() or button.toolTip()}"
-            for button in self.top.findChildren(QAbstractButton)
-            if button.isVisibleTo(self.top) and not self.route(button)
-        ]
-        self.assertEqual(missing, [])
+        self.assertEqual(missing(self.top), [])
         for name in (
             "top_button",
             "history_button",
@@ -124,6 +175,29 @@ class AuditTest(unittest.TestCase):
             QToolButton, f"{HELP_ARROW}name"
         )
         self.assertIsNotNone(arrow)
+
+
+class PagesAuditTest(unittest.TestCase):
+    """The controls of pages and tutorials (`T.d~8` #d07): a page we
+    ship, a tutorial's page, and the tutorial playing."""
+
+    def test_pages_and_tutorials(self) -> None:
+        """No control shown on them lacks an MCP call."""
+        place: Path
+        top: window.Window
+        place, top = qt_app.garage_window(self)
+        page: Path = place / RECORDING.name
+        shutil.copyfile(RECORDING, page)
+        top.model.reload_tree()
+        shown: list[str] = []
+        for path in (MIRROR / "tools" / "drills" / "README.md", page):
+            window_exposed.select(str(path))
+            shown.extend(missing(top))
+        window_exposed.panel_button("▶ Play")
+        qt_app.process_events()
+        self.assertTrue(top.findChildren(NarrationPanel))
+        shown.extend(missing(top))
+        self.assertEqual(shown, [])
 
 
 if __name__ == "__main__":

@@ -7,7 +7,10 @@ README.md`, the shop's own `docs/shop/README.md`.  A tool still
 loose in `tools/` (its kind has no directory yet, #727) has its
 kind's page where that directory will be,
 `docs/shop/tools/KINDs/README.md`.  An item may have a page of its
-own beside its `.toml` (`NAME.md`), which comes first.
+own beside its `.toml` (`NAME.md`), which comes first; then the
+shop's own copy of its kind's page, at the same place in the shop
+(`SHOP/tools/drills/README.md`, made by [Copy to my shop],
+`copy_page()`, #c89a); then the page we ship.
 
 A kind's page holds a part generated from the software (its summary
 and fields, from `shops.KINDS`) between `START` and `END`, made
@@ -18,6 +21,7 @@ added by hand outside its title and generated parts (#c44).
 the example shop that has no page yet, and names it.
 """
 
+import datetime
 import os
 import re
 import sys
@@ -26,7 +30,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import doc_contents
+from . import copying, doc_contents
 from .doc_check import TOP, prose_lines
 from .shops import (
     EXAMPLE_SHOP,
@@ -34,6 +38,7 @@ from .shops import (
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
     TableKind,
+    is_read_only,
     long_keys,
 )
 
@@ -44,6 +49,9 @@ README: str = "README.md"
 # The comments around the generated part.
 START: str = "<!-- Generated from the software starts here. -->"
 END: str = "<!-- Generated from the software ends here. -->"
+
+# The name a copied page's origin gives for where it came from.
+SHIPPED: str = "scraftcam's pages"
 
 # HTML comments, left out when looking for hand-written text.
 COMMENT: re.Pattern[str] = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -60,15 +68,108 @@ def node_page(path: Path, shop: Path) -> Path:
 
     Returns:
     * (`Path`): the item's own page (`NAME.md` beside it) when it
-      exists, else its directory's page in `MIRROR` (which may not
-      exist yet); `MIRROR`'s top page for what is outside the shop.
+      exists, else the shop's copy of its directory's page, else
+      that page in `MIRROR` (which may not exist yet); `MIRROR`'s
+      top page for what is outside the shop.
     """
-    # An item's own page comes first.
+    # An item's own page comes first, then the shop's copy (#c89a).
     if path.is_file():
         own: Path = path.with_suffix(".md")
         if path.suffix == ".toml" and own.is_file():
             return own
-    return kind_page(path, shop)
+    shipped: Path = kind_page(path, shop)
+    copy: Path = copy_place(shipped, shop)
+    return copy if copy.is_file() else shipped
+
+
+def copy_place(page: Path, shop: Path) -> Path:
+    """Return where a shop's copy of a page we ship goes.
+
+    Arguments:
+    * `page` (`Path`):
+      A page in `MIRROR`.
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`Path`): the same place in the shop
+      (`SHOP/tools/drills/README.md`).
+
+    Raises:
+    * `ValueError`: If the page is not in `MIRROR`.
+    """
+    return shop / page.resolve().relative_to(MIRROR.resolve())
+
+
+def copy_problem(page: Path, shop: Path | None) -> str:
+    """Return why a page we ship may not be copied into a shop.
+
+    Arguments:
+    * `page` (`Path`):
+      The page.
+    * `shop` (`Path | None`):
+      The shop's directory; `None` when no shop of the user's is
+      open.
+
+    Returns:
+    * (`str`): why not, or "" when it may be.
+    """
+    if not page.resolve().is_relative_to(MIRROR.resolve()):
+        return "Only a page that ships with scraftcam is copied"
+    if not page.is_file():
+        return "The page is not written yet"
+    if shop is None:
+        return "No shop of your own is open"
+    if is_read_only(shop / "shop.toml"):
+        return "This shop is read only: [Copy Shop] makes one of your own"
+    copy: Path = copy_place(page, shop)
+    if copy.exists():
+        return f"Your shop has it already: {copy.relative_to(shop)}"
+    return ""
+
+
+def copy_page(
+    page: Path, shop: Path, *, today: datetime.date | None = None
+) -> Path:
+    """Copy a page we ship into a shop, recording where it came from
+    in the shop's `_copies.toml`, so its state shows as any copy's
+    (#c60, #c62, #c89a).
+
+    Arguments:
+    * `page` (`Path`):
+      The page, in `MIRROR`.
+    * `shop` (`Path`):
+      The shop's directory.
+    * `today` (`datetime.date | None`):
+      The date to record, `None` for today.
+
+    Returns:
+    * (`Path`): the copy.
+
+    Raises:
+    * `ValueError`: If it may not be copied (`copy_problem()`).
+    * `OSError`: If it can not be written.
+    """
+    problem: str = copy_problem(page, shop)
+    if problem:
+        raise ValueError(problem)
+    copy: Path = copy_place(page, shop)
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_bytes(page.read_bytes())
+    relative: str = copy.relative_to(shop).as_posix()
+    found: dict[str, copying.Origin] = copying.origins(shop)
+    found[relative] = copying.Origin(
+        relative,
+        SHIPPED,
+        str(MIRROR.resolve()),
+        page.resolve().relative_to(MIRROR.resolve()).as_posix(),
+        copying.digest(copy),
+        (today or datetime.date.today()).isoformat(),
+    )
+    (shop / copying.COPIES).write_text(
+        copying.copies_text(found), encoding="utf-8"
+    )
+    return copy
 
 
 def kind_page(path: Path, shop: Path) -> Path:

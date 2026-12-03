@@ -2869,6 +2869,12 @@ class OutlineView(QGraphicsView):
     * `grid_shown` (`bool`): Whether the grid is drawn.
     * `history` (`History`): What undo and redo go back and forth in.
     * `message` (`str`): The last refusal, for the mode bar.
+    * `pixel_scale` (`float`): The visible view's size over the one
+      a tutorial was recorded in (1 but in a replay, `T.d~8` #c97);
+      `zoom()` is divided by it, so that every pixel tolerance, the
+      grid and recorded zooms act as they did when recorded.
+    * `glide_ms` (`int`): How long a replayed drag takes, so that it
+      is seen (a shown tutorial, `T.d~8` #c98); 0 for at once.
     * `read_only` (`bool`): True while nothing may be dragged
       (#590b); presses still choose, and the view still pans.
     * `read_only_message` (`str`): What a refused change says, read
@@ -2950,6 +2956,8 @@ class OutlineView(QGraphicsView):
         self.dragged: int = -1
         self.history: History = History()
         self.message: str = ""
+        self.pixel_scale: float = 1.0
+        self.glide_ms: int = 0
         self.read_only: bool = False
         self.read_only_message: str = READ_ONLY_MESSAGE
         self.chosen_points: list[int] = []
@@ -4413,9 +4421,14 @@ class OutlineView(QGraphicsView):
 
     # Method `OutlineView.zoom()`:
     def zoom(self) -> float:
-        """Return the zoom, in pixels per drawing step."""
+        """Return the zoom, in pixels per drawing step, as a view of
+        the recorded size would have it in a replay (`pixel_scale`,
+        #c97)."""
         # A quarter turn moves the scale off the diagonal (#300).
-        return math.hypot(self.transform().m11(), self.transform().m12())
+        shown: float = math.hypot(
+            self.transform().m11(), self.transform().m12()
+        )
+        return shown / self.pixel_scale
 
     # Method `OutlineView.step()`:
     def step(self) -> float:

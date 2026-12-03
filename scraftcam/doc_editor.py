@@ -1,6 +1,8 @@
-"""The user's own editor, for pages (`T.d~8` #c63, #c64).
+"""The user's own editor, for pages and files (`T.d~8` #c63, #c64,
+#c92a).
 
-Pages are edited in the user's own editor, asked for once and kept
+Pages and files ([Edit TOML File]) are edited in the user's own
+editor, asked for once and kept
 in `settings.toml` (`Settings.editor`): a command in which `{file}`
 stands for the page.  The choices offered (`choices()`) come from
 `$VISUAL` and `$EDITOR` first, then what is installed: Emacs, gvim
@@ -24,6 +26,9 @@ FILE: str = "{file}"
 # The plain built-in [Edit] tab, as a setting, and its name.
 BUILT_IN: str = "built-in"
 BUILT_IN_NAME: str = "Built-in [Edit] tab"
+
+# The choice that asks for a command of the user's own (#D11).
+OTHER_NAME: str = "Other..."
 
 # The terminals Vim may run in, best first (Linux; Windows has
 # `wt`).

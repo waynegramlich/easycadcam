@@ -20,9 +20,12 @@ from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import gui_recorder, measure, window
 from scraftcam.gui.app import App, Message
 from scraftcam.gui.machines import MachineControl
+from scraftcam.gui.narration import NarrationPanel
+from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
 from scraftcam.gui.outline_exposed import SHOTS
 from scraftcam.gui.prompt import FloatingBox
 from scraftcam.gui.tab_bar import EyeButton, TabBar
+from scraftcam.gui.tutorial_mouse import Pointer
 from scraftcam.gui.views import (
     DOC_ROLE,
     HELP_ARROW,
@@ -66,6 +69,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLineEdit,
     QMenu,
     QPushButton,
+    QSlider,
     QSplitterHandle,
     QToolButton,
     QTreeWidget,
@@ -1091,6 +1095,136 @@ def _panel(window_number: int) -> Panel:
     """
     top: window.Window = _window(window_number)
     return top.panels[top.current]
+
+
+# Function `panel_state()`:
+@exposed.reads
+def panel_state(window_number: int = 0) -> dict[str, object]:
+    """Tell what the current panel shows, beyond `select`'s fields
+    (`T.d~8` #d03): its inner tabs, its buttons (greyed ones with
+    why), how a copy stands, and the page its viewer shows.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `title`; `path` (its item's, "" for
+      none); `tabs` (the inner tabs showing) and `tab` (the one in
+      front); `buttons` (each showing button's `label`, `enabled`
+      and `tooltip`, in the order made); `origin` (how a copy stands,
+      "" for none); `page` (the page shown, "" for none).
+    """
+    panel: Panel = _panel(window_number)
+    shown: list[int] = [
+        index
+        for index in range(panel.tabs.count())
+        if panel.tabs.isTabVisible(index)
+    ]
+    page: Path | None = panel.shown_page()
+    return {
+        "title": panel.title.text(),
+        "path": "" if panel.node is None else str(panel.node.path),
+        "tabs": [panel.tabs.tabText(index) for index in shown],
+        "tab": panel.tabs.tabText(panel.tabs.currentIndex()),
+        "buttons": [
+            {
+                "label": button.text(),
+                "enabled": button.isEnabled(),
+                "tooltip": button.toolTip(),
+            }
+            for button in panel.findChildren(QPushButton)
+            if button.isVisibleTo(panel)
+        ],
+        "origin": (
+            panel.origin_line.text()
+            if panel.origin_row.isVisibleTo(panel)
+            else ""
+        ),
+        "page": "" if page is None else str(page),
+    }
+
+
+# Function `tutorial_state()`:
+@exposed.reads
+def tutorial_state(window_number: int = 0) -> dict[str, object]:
+    """Tell how the tutorial in the current panel stands (`T.d~8`
+    #d04): its steps, the drawn mouse and the pointer.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `title` (or a step's error); `steps`
+      (each step's line); `done` (how many have run); `playing`;
+      `speed` (as its tooltip says, "1× speed"); `lit` (the mouse's
+      parts lit, sorted); `held` (those held); `pointer` (its tip in
+      viewport pixels, `None` until a gesture); `pointer_lit`;
+      `pixel_scale`; `glide_ms`.
+
+    Raises:
+    * `ExposedError`: If no tutorial shows in the current panel.
+    """
+    panel: Panel = _panel(window_number)
+    found: list[NarrationPanel] = panel.findChildren(NarrationPanel)
+    editors: list[OutlineEditor] = panel.findChildren(OutlineEditor)
+    if not found or not editors:
+        raise ExposedError("no tutorial shows in the current panel")
+    narration: NarrationPanel = found[0]
+    view: OutlineView = editors[0].view
+    pointers: list[Pointer] = view.viewport().findChildren(Pointer)
+    pointer: Pointer | None = pointers[0] if pointers else None
+    return {
+        "title": narration.title.text(),
+        "steps": [
+            narration.lines.item(index).text()
+            for index in range(narration.lines.count())
+        ],
+        "done": narration.player.done,
+        "playing": narration.timer.isActive(),
+        "speed": narration.speed.toolTip(),
+        "lit": sorted(part.value for part in narration.mouse.lit()),
+        "held": sorted(part.value for part in narration.mouse.held),
+        "pointer": (
+            None
+            if pointer is None or pointer.isHidden()
+            else [pointer.x(), pointer.y()]
+        ),
+        "pointer_lit": pointer is not None and pointer.lit,
+        "pixel_scale": view.pixel_scale,
+        "glide_ms": view.glide_ms,
+    }
+
+
+# Function `tutorial_speed()`:
+@exposed.changes
+def tutorial_speed(value: int, window_number: int = 0) -> str:
+    """Set the speed slider of the tutorial in the current panel
+    (`T.d~8` #D12).
+
+    Arguments:
+    * `value` (`int`): An index into `narration.SPEEDS` (0 slowest).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The speed now, as its tooltip says ("2× speed").
+
+    Raises:
+    * `ExposedError`: If no tutorial shows, or the value is out of
+      range.
+    """
+    found: list[NarrationPanel] = _panel(window_number).findChildren(
+        NarrationPanel
+    )
+    if not found:
+        raise ExposedError("no tutorial shows in the current panel")
+    slider: QSlider = found[0].speed
+    if not slider.minimum() <= value <= slider.maximum():
+        raise ExposedError(
+            f"speed {value} is not from {slider.minimum()} to "
+            f"{slider.maximum()}"
+        )
+    slider.setValue(value)
+    return slider.toolTip()
 
 
 # Function `panel_button()`:

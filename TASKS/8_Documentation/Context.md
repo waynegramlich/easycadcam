@@ -6,29 +6,86 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 15:35 (the history in
 numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 16:15; resume here after `/clear`)
+## Where It Stands (2026-12-02 16:29; resume here after `/clear`)
 
 * The Requirements are in `Details.md`; the build is #D1-#D14
-  (below).  #D1-#D12 built, tested (mutation-checked, the four
-  checkers clean, qt 569 green) and committed, except:
-  * #D10: [Copy to my shop] (#c89a: a button on a shipped page's
-    panel, greyed with why; the copy beside the items,
-    `SHOP/tools/drills/README.md`; lookup: own page, the shop's
-    copy, the shipped one; `_copies.toml` state).
-  * #D11: an "Other..." editor command in the first-time prompt.
-  * #D12: [▶ Play], with #S15-#S17 (#c90a).
-  * #D13: [Open in Browser]; PyPI's page is the top-level
-    `README.md` (#c87, as `aicontexts`), waiting for a
-    `pyproject.toml`.
-* Open: #c92 `gui/editor.py` (#77, #124: the [Edit] button's
-  `$VISUAL`/`$EDITOR` and terminals) overlaps `doc_editor.py`;
-  Claude recommends #c92a (one module, the page editor's choice
-  used for files too); not yet answered.
-* Then #D14 (Claude drafts the shipped pages, the user corrects;
-  first the rough kinds: `tooling/` shows the grid plate's fields,
-  `vises/`, `z_setters/`, `grid_plates/`, `stock/` have none).
-* `T.g~6`'s tab work is committed (`25245b6`); the documentation
-  pauses `T.g~6` (the user, 2026-12-02).
+  (below).  #D1-#D12 committed (`dc45351`), except [▶ Play].
+* Built 2026-12-02 16:19-16:29, not yet committed or seen by the
+  user (checkers clean, new tests mutation-checked):
+  * #c92a: `gui/editor.py` and its test are gone; [Edit TOML File]
+    (`Window.edit()`) uses the page editor's choice
+    (`editor_command() or choose_editor()`); the built-in tab, or
+    none, falls back to the desktop's editor.
+  * #D11: "Other..." (`doc_editor.OTHER_NAME`) asks for a command
+    (`prompt.ask_text()`).
+  * #D10: [Copy to my shop] (`views.COPY_PAGE`,
+    `Panel.show_page_copy_button()`, `shown_page()`: a book's
+    chapter too) calls `App.copy_page()` (one [Undo]):
+    `doc_pages.copy_place()`, `copy_problem()`, `copy_page()` record
+    the origin (`SHIPPED`) in `_copies.toml`; `node_page()` looks up
+    own page, the shop's copy, then ours; the copy's panel shows its
+    copy state.  `tests/qt/test_page_copy.py`.
+  * #D13 (browser half): `scraftcam/doc_browser.py` (`VISIBLE` =
+    `~/scraftcam/pages/`, #c95, `browser_file()` copies a hidden tree's
+    `.html`/`.svg`); `doc_viewer.BrowseButton` [Open in Browser]
+    (refreshes a shop's `.html` first), `DocView.problem`.
+    `tests/fast/test_doc_browser.py`.
+* #D12 built 17:00-17:04 (not yet committed or seen): a tutorial
+  page's [▶ Play] (`doc_viewer.PlayButton`, `DocView.play`,
+  `Panel.play_tutorial`) runs `Window.play_tutorial()`:
+  `OutlinePanel(None, page, ...)` in a new tab beside the page.
+  `narration.NarrationPanel` now has [⏮ Start] [◀ Prev]
+  [▶ Play]/[■ Stop] [Next ▶] [End ⏭] and a speed slider (`SPEEDS`;
+  MCP `tutorial_speed`); a step with no own text shows "Step N";
+  `tutorial.show_panel()` shows the panel (it stayed hidden in an
+  editor already on screen).  `tests/qt/test_play_tutorial.py`.
+  `docs/` holds no tutorial yet (#S15).
+* #c97 (the user: rationalize) built 17:20-17:23: a recording's
+  closing TOML may hold `viewport = [w, h]` (`Recording.viewport`,
+  written by `Recorder`; `move_a_corner` is `[1278, 500]`, an editor
+  in a 1280x800 window); `tutorial.scale()` sets
+  `OutlineView.pixel_scale` (visible over recorded viewport), and
+  `zoom()` divides by it, so pixel tolerances, the grid and recorded
+  zooms act as recorded at any size.  Also fixed: `DocBrowser`'s
+  `scroll_to` timer outliving the browser.
+* #c98 (the user's mouse) built 17:24-17:28: `gui/tutorial_mouse.py`
+  `MouseFigure` (L, middle = wheel, R; "^^"/"vv" squares; a click
+  flashes `FLASH_MS`, held stays lit, wheel forward lights up and
+  middle), `Pointer` (a triangle over the viewport, mouse passes
+  through, lit while held), `MouseWatcher` (heeds events only while
+  `NarrationPanel.running`: Qt 6's `QTest` events are spontaneous);
+  drags glide in `outline_exposed.GLIDE_STEPS` moves over
+  `OutlineView.glide_ms` (`narration.GLIDE_MS` over the speed); the
+  panel never starts a step inside another.  Not yet seen on screen.
+* #D13's PyPI half, part (17:36-17:40): `pyproject.toml`
+  (setuptools, MIT-0, no dependencies: `pins.toml` fetches them;
+  explicit `packages`, `docs/` shipped as `scraftcam.docs`;
+  `.allow_edits` left out; command `scraftcam` =
+  `run.console()`); `tests/fast/test_pyproject.py`.  Built in the
+  scratchpad: `twine check` passes; a venv install finds its docs
+  and a read-only example shop.  Left: #d01 (agreed, in `Details.md`'s
+  "Releases on PyPI"): a short top-level `README.md` with absolute
+  links to the tag becomes `readme` (today `docs/README.md`); setuptools warns
+  that `docs/` subdirectories are "absent from packages" (still
+  shipped).  Nothing uploaded.
+* 18:05-18:14, MCP and the build (not yet committed): #d02b every
+  directory of `scraftcam/` and `docs/` a listed package, no build
+  warnings; the #d01 front page `README.md` (a draft, links to tag
+  `v0.1.0`) is `readme`.  #d03 MCP `panel_state` (tabs, buttons
+  with enabled and tooltip, copy state, page shown); #d04
+  `tutorial_state` (steps, done, playing, speed, mouse lit and held,
+  pointer, scale, glide); #d05 `wheel editor= target= notches=`;
+  #d06 [Open in Browser] says what it opened (`DocView.told`,
+  `Panel.tell`); #d07 `test_mcp_audit` also visits a shipped page,
+  a tutorial's page and a playing tutorial, and checks sliders.
+  `qt_app.garage_window()`.  Fixed: a flash cut short by an earlier
+  one's timer (`MouseFigure.timer`).  qt 577 green (11 skipped).
+* Answered: #c93b build the player now, steps titled "Step 1" ...
+  "Step N" until the text is written; #c94a a new tab beside the
+  page; #c95 only `~/scraftcam/` and `~/.scraftcam/` may be used;
+  #c96b the shop index (#464) goes into the shop's copied
+  `README.md` between generated markers.  PyPI's
+  front page (#D13) waits for a `pyproject.toml`.  Then #D14.
 
 ## Built (#D1-#D12, 2026-12-02; history in `hg` and `git`)
 

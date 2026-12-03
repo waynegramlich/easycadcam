@@ -126,7 +126,6 @@ The functions (`window_exposed.py`; a window is numbered from 0):
 
 * `app.py`: the model, with no Qt: what every window shows.
 * `tree.py`: the shop's and the design's trees, with no Qt.
-* `editor.py`: which editor [Edit] opens, with no Qt.
 * `window.py`: the windows and the new shop dialog.
 * `views.py`: the tree, the panels, and the watcher.
 * `window_exposed.py`: the GUI's functions reached over MCP.

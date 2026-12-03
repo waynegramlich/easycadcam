@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
-from .. import copying, sources
+from .. import copying, doc_pages, sources
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..seen import Fresh, Seen, seen_path
@@ -576,8 +576,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       `open_shop()` remembers the shop in (#704); `None` (a test's)
       remembers nothing.
     * `shop_title` (`str`): The shop's name, or `NONE_NAME`.
-    * `editor_hinted` (`bool`): True once the hint about `VISUAL` and
-      `EDITOR` has been given (once a session, #124).
     * `history` (`History`): The GUI's one History of changes, for
       [Undo] and [Redo] (`T.g~6` #G1).
     * `keep_layout` (`bool`): True to save the windows' layout in
@@ -622,7 +620,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     # Remaining attributes (alphabetized):
     created: set[str] = field(init=False, default_factory=set)
-    editor_hinted: bool = field(init=False, default=False)
     history: History = field(init=False, default_factory=History)
     keep_layout: bool = field(init=False, default=False)
     listeners: list[Callable[[], None]] = field(
@@ -1262,7 +1259,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`tuple[str, bool]`): The line for its panel ("" when it was
           not copied), and True when [Update] may be pressed.
         """
+        # A page outside every shop (`docs/`) was never copied.
         place: Path = shop_of(path)
+        if not path.resolve().is_relative_to(place.resolve()):
+            return "", False
         state: copying.CopyState
         origin: copying.Origin | None
         state, origin = copying.item_state(path, place)
@@ -1348,6 +1348,53 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             else:
                 copying.keep_mine(path, place)
         self.reload_tree()
+
+    def own_shop(self) -> Path | None:
+        """Return the directory of the user's shop, if one is open.
+
+        Returns:
+        * (`Path | None`): it; `None` with no shop.
+        """
+        return None if self.shop is None else self.shop.parent
+
+    def page_copy_problem(self, page: Path) -> str:
+        """Return why [Copy to my shop] may not copy a page ("" when
+        it may, `T.d~8` #c89a).
+
+        Arguments:
+        * `page` (`Path`): A page we ship.
+
+        Returns:
+        * (`str`): why not, for the greyed button's tooltip.
+        """
+        return doc_pages.copy_problem(page, self.own_shop())
+
+    def copy_page(self, page: Path) -> None:
+        """Copy a page we ship into the user's shop ([Copy to my
+        shop], #c89a); [Undo] takes it away again.
+
+        Arguments:
+        * `page` (`Path`): The page, in `doc_pages.MIRROR`.
+        """
+        shop: Path | None = self.own_shop()
+        if shop is None:
+            self.say("No shop of your own is open.", problem=True)
+            return
+        copy: Path = doc_pages.copy_place(page, shop)
+        try:
+            with self.history.action(f"copied {copy.parent.name}'s page") as (
+                action
+            ):
+                action.touch(copy, shop / copying.COPIES)
+                doc_pages.copy_page(page, shop)
+        except (OSError, ValueError) as error:
+            self.say(f"Not copied: {error}", problem=True)
+            return
+        self.reload_tree()
+        self.say(
+            f"Copied to {copy.relative_to(shop)}: your shop's page now, "
+            "yours to change."
+        )
 
     def update_copy(self, path: Path) -> None:
         """Take the newer files of a copied item ([Update], #G5); only

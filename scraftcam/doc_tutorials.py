@@ -10,8 +10,8 @@ it teaches, `kinds = ["drill"]` (#c88a).  From that:
 * Each kind's page lists the tutorials that teach it (`doc_pages`),
   and tables of contents mark tutorials (`doc_contents`).
 
-[▶ Play] in the GUI comes with the whole-GUI player (#c90a).  No Qt
-here.
+[▶ Play] in the GUI plays one in a new tab beside its page
+(`gui/doc_viewer.PlayButton`, #D12).  No Qt here.
 """
 
 import re

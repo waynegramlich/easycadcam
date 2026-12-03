@@ -5,6 +5,7 @@ before any window or HMI is made.
 """
 
 import atexit
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -77,6 +78,30 @@ def garage(temporary: str) -> tuple[Path, app.App]:
     place.mkdir()
     (place / "shop.toml").write_text('name = "Garage"\n')
     return place, app.App(place / "shop.toml", None)
+
+
+# Function `garage_window()`:
+def garage_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
+    """Make the "Garage" shop in a temporary directory, shown in a
+    window, all put away after the test.
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`tuple[Path, window.Window]`): The shop's directory and the
+      window on it.
+    """
+    window.WINDOWS.clear()
+    test.addCleanup(window.WINDOWS.clear)
+    test.addCleanup(close_every_window)
+    # `enterContext()` is the `with`; pylint does not know it.
+    # pylint: disable-next=consider-using-with
+    temporary: str = test.enterContext(tempfile.TemporaryDirectory())
+    place: Path = garage(temporary)[0]
+    top: window.Window = window.Window(app.App(place / "shop.toml", None))
+    top.show()
+    return place, top
 
 
 # Function `example_drill()`:

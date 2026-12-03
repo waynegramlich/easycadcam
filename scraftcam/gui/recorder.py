@@ -42,6 +42,7 @@ from PySide6.QtCore import (  # noqa: E402
     QObject,
     QPoint,
     QPointF,
+    QSize,
     Qt,
     QTimer,
 )
@@ -352,8 +353,14 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
 
     def write(self) -> None:
         """Write the recording as it is now."""
+        # The view's size, so that a replay may scale to it (#c97).
+        size: QSize = self.editor.view.viewport().size()
         recording: Recording = Recording(
-            self.title, "", self.outline, tuple(self.steps)
+            self.title,
+            "",
+            self.outline,
+            tuple(self.steps),
+            viewport=(size.width(), size.height()),
         )
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(recording_markdown(recording), encoding="utf-8")

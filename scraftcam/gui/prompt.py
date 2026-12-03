@@ -479,6 +479,30 @@ def ask_item(
     return box.textValue()
 
 
+# Function `ask_text()`:
+def ask_text(host: QWidget, title: str, label: str) -> str | None:
+    """Ask for a line of text inside `host`.
+
+    Arguments:
+    * `host` (`QWidget`): Where it is asked.
+    * `title` (`str`): Its title.
+    * `label` (`str`): What to type.
+
+    Returns:
+    * (`str | None`): The text, or `None` when cancelled.
+    """
+    answer: str | None = given(f"{title}: {label}")
+    if answer is not None:
+        return answer
+    box: QInputDialog = QInputDialog(host)
+    box.setWindowTitle(title)
+    box.setLabelText(label)
+    box.setInputMode(QInputDialog.InputMode.TextInput)
+    if run_in(host, box) != QDialog.DialogCode.Accepted:
+        return None
+    return box.textValue()
+
+
 # Function `ask_open_file()`:
 def ask_open_file(
     host: QWidget, title: str, filters: str, start: str = ""

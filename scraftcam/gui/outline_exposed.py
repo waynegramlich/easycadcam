@@ -25,9 +25,9 @@ from scraftcam.packages import require
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
-from PySide6.QtGui import QPixmap  # noqa: E402
+from PySide6.QtGui import QPixmap, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QToolButton, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QToolButton, QWidget  # noqa: E402
 
 from ..home import HOME_DIRECTORY  # noqa: E402
 
@@ -209,6 +209,9 @@ def place_view(view: OutlineView, shown: tuple[float, ...]) -> None:
     view.centerOn(QPointF(x, y))
     view.place_handles()
 
+
+# How many moves a gliding drag makes (`OutlineView.glide_ms`).
+GLIDE_STEPS: int = 20
 
 # A target as a step names it (#550): a point by its corner's name
 # (#787, #792), or a spot.
@@ -403,10 +406,47 @@ def drag(editor: str, target: str, *, to: str) -> str:
     end: QPoint = _at(view, drop.x(), drop.y())
     port: QWidget = view.viewport()
     QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
-    QTest.mouseMove(port, (start + end) / 2)
+    if view.glide_ms > 0:
+        # Seen in a shown tutorial (`T.d~8` #c98): in small steps.
+        step: int
+        for step in range(1, GLIDE_STEPS):
+            QTest.qWait(view.glide_ms // GLIDE_STEPS)
+            QTest.mouseMove(port, start + (end - start) * step / GLIDE_STEPS)
+    else:
+        QTest.mouseMove(port, (start + end) / 2)
     QTest.mouseMove(port, end)
     QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
     QTest.qWait(1)
+    return state(editor)
+
+
+@exposed.changes
+def wheel(editor: str, target: str, *, notches: int) -> str:
+    """Roll the wheel {notches} notches over {target} in {editor}."""
+    # One event per notch, forward (up) for a positive count, as a
+    # wheel gives them (`T.d~8` #d05, #559).
+    if notches == 0:
+        raise ExposedError("roll at least one notch")
+    view: OutlineView = _editor(editor).view
+    spot: QPointF = _place(view, target)[0]
+    pixel: QPoint = _at(view, spot.x(), spot.y())
+    port: QWidget = view.viewport()
+    step: int = 120 if notches > 0 else -120
+    for _ in range(abs(notches)):
+        QApplication.sendEvent(
+            port,
+            QWheelEvent(
+                QPointF(pixel),
+                QPointF(port.mapToGlobal(pixel)),
+                QPoint(),
+                QPoint(0, step),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            ),
+        )
+        QTest.qWait(max(view.glide_ms // GLIDE_STEPS, 1))
     return state(editor)
 
 

@@ -13,12 +13,18 @@ import typing
 from scraftcam.exposed.steps import Player, Recording, View
 from scraftcam.gui import outline_exposed
 from scraftcam.gui.narration import NarrationPanel
+from scraftcam.gui.tutorial_mouse import MouseWatcher
 from scraftcam.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtWidgets import QApplication, QLayout  # noqa: E402
+from PySide6.QtCore import QSize  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QAbstractScrollArea,
+    QApplication,
+    QLayout,
+)
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -41,7 +47,10 @@ def start(editor: OutlineEditor, recording: Recording) -> Player:
     Returns:
     * (`Player`): its player, before the first step.
     """
-    # The steps reach the editor by its handle, as over MCP.
+    # Scaled to the view it was recorded in (#c97), then fitted
+    # again; the steps reach the editor by its handle, as over MCP.
+    editor.view.pixel_scale = scale(editor.view, recording.viewport)
+    editor.view.fit()
     outline_exposed.EDITORS.add(editor)
     handle: str = outline_exposed.HANDLES.handle(editor)
 
@@ -58,6 +67,29 @@ def start(editor: OutlineEditor, recording: Recording) -> Player:
     )
 
 
+def scale(view: QAbstractScrollArea, recorded: tuple[int, int]) -> float:
+    """Give the visible view's size over the recorded one (#c97).
+
+    Arguments:
+    * `view` (`QAbstractScrollArea`):
+        The editor's view, whose viewport is measured.
+    * `recorded` (`tuple[int, int]`):
+        The recording's viewport, width and height; `(0, 0)` when not
+        known.
+
+    Returns:
+    * (`float`): the smaller of the two ratios; 1 when either size
+      is not known.
+    """
+    width: int
+    height: int
+    width, height = recorded
+    shown: QSize = view.viewport().size()
+    if min(width, height, shown.width(), shown.height()) <= 0:
+        return 1.0
+    return min(shown.width() / width, shown.height() / height)
+
+
 def show_panel(editor: OutlineEditor, recording: Recording) -> None:
     """Put the narration panel at the bottom of `editor`.
 
@@ -67,9 +99,28 @@ def show_panel(editor: OutlineEditor, recording: Recording) -> None:
     * `recording` (`Recording`):
         The steps.
     """
+    # Shown at once: added to an editor already on screen (`T.d~8`
+    # #D12), it would stay hidden.
     layout: QLayout | None = editor.layout()
     if layout is not None:
-        layout.addWidget(NarrationPanel(start(editor, recording)))
+        panel: NarrationPanel = NarrationPanel(start(editor, recording))
+        layout.addWidget(panel)
+        panel.show()
+
+        # The drawn mouse and pointer follow each gesture, a drag
+        # gliding as fast as the slider says (#c98).
+        def replaying() -> bool:
+            """Tell whether one of the panel's steps runs now."""
+            return panel.running
+
+        MouseWatcher(editor.view, panel.mouse, replaying)
+
+        def glide(milliseconds: int) -> None:
+            """Set how long the editor's replayed drags take."""
+            editor.view.glide_ms = milliseconds
+
+        panel.glide = glide
+        panel.set_pace(panel.speed.value())
 
 
 def mismatches(editor: OutlineEditor, recording: Recording) -> list[str]:

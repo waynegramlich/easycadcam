@@ -1,0 +1,114 @@
+# The `scraftcam` package for PyPI: 3-axis CNC milling for SolidCraft,
+# with its GUI, `python3 -m scraftcam.run` (installed as `scraftcam`).
+# Nothing outside the standard library is needed to install it: the
+# packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
+# by hash in `scraftcam/pins.toml`, into `~/.scraftcam/packages/` the
+# first time they are used (`scraftcam.packages.require()`).
+#
+# The front page, `README.md`, is uploaded as it is: its links are
+# absolute, to the release's tag (`T.d~8` "Releases on PyPI", #d01).
+#
+# The top-level `docs/` ships inside the package as `scraftcam/docs/`,
+# where `books.DOCS` looks first.  The example shop's `.allow_edits`
+# (a developer's switch, `T.toasl~6.8` #717) never ships: the glob
+# `*` passes over files whose names start with a dot.
+#
+# The checkers keep their own files (`ruff.toml`, `mypy.ini`).
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scraftcam"
+dynamic = ["version"]
+description = "3-axis CNC milling for SolidCraft: shops, tools, setups, G-code and LinuxCNC"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT-0"
+license-files = ["LICENSE"]
+authors = [{ name = "Wayne C. Gramlich" }]
+keywords = ["cnc", "cam", "g-code", "linuxcnc", "milling", "solidcraft"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Manufacturing",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.scripts]
+scraftcam = "scraftcam.run:console"
+
+[project.urls]
+Homepage = "https://github.com/waynegramlich/scraftcam"
+Documentation = "https://github.com/waynegramlich/scraftcam/tree/main/docs"
+Issues = "https://github.com/waynegramlich/scraftcam/issues"
+
+# Every directory of `scraftcam/` (code or data), and `docs/` and
+# each directory in it as `scraftcam.docs...` (see above), so that
+# the build gives no warnings (#d02b); `tests/fast/test_pyproject.py`
+# fails when one is missing.
+[tool.setuptools]
+packages = [
+    "scraftcam",
+    "scraftcam.catalog",
+    "scraftcam.docs",
+    "scraftcam.docs.guide",
+    "scraftcam.docs.guide.documents",
+    "scraftcam.docs.shop",
+    "scraftcam.docs.shop.controllers",
+    "scraftcam.docs.shop.machines",
+    "scraftcam.docs.shop.stock",
+    "scraftcam.docs.shop.stock.materials",
+    "scraftcam.docs.shop.tooling",
+    "scraftcam.docs.shop.tooling.grid_plates",
+    "scraftcam.docs.shop.tooling.vises",
+    "scraftcam.docs.shop.tooling.z_setters",
+    "scraftcam.docs.shop.tools",
+    "scraftcam.docs.shop.tools.chamfer_mills",
+    "scraftcam.docs.shop.tools.corner_rounding_mills",
+    "scraftcam.docs.shop.tools.double_angle_cutters",
+    "scraftcam.docs.shop.tools.double_countersinks",
+    "scraftcam.docs.shop.tools.drills",
+    "scraftcam.docs.shop.tools.end_mills",
+    "scraftcam.docs.shop.tools.materials",
+    "scraftcam.docs.shop.tools.single_countersinks",
+    "scraftcam.docs.tool_models",
+    "scraftcam.example_shop",
+    "scraftcam.example_shop.controllers",
+    "scraftcam.example_shop.machines",
+    "scraftcam.example_shop.stock",
+    "scraftcam.example_shop.stock.materials",
+    "scraftcam.example_shop.tooling",
+    "scraftcam.example_shop.tooling.grid_plates",
+    "scraftcam.example_shop.tooling.vises",
+    "scraftcam.example_shop.tooling.z_setters",
+    "scraftcam.example_shop.tools",
+    "scraftcam.example_shop.tools.chamfer_mills",
+    "scraftcam.example_shop.tools.drills",
+    "scraftcam.example_shop.tools.end_mills",
+    "scraftcam.example_shop.tools.materials",
+    "scraftcam.exposed",
+    "scraftcam.gui",
+    "scraftcam.hmi",
+    "scraftcam.lcnc",
+    "scraftcam.lcnc.sim",
+    "scraftcam.pybind",
+    "scraftcam.pybind.examples",
+    "scraftcam.schemas",
+    "scraftcam.tooling",
+]
+
+[tool.setuptools.package-dir]
+"scraftcam.docs" = "docs"
+
+# The files beside the code, and every page and drawing of `docs/`.
+[tool.setuptools.package-data]
+"*" = ["*.toml", "*.json", "*.md", "*.html", "*.svg", "*.ini", "*.tbl"]
+
+[tool.setuptools.dynamic]
+version = { attr = "scraftcam.__version__" }

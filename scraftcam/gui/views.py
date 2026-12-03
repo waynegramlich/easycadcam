@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, assert_never
 
 from ..books import ROOT_PAGE
 from ..copying import COPYABLE
-from ..doc_pages import PageState, icon_svg, shop_page_state
+from ..doc_pages import MIRROR, PageState, icon_svg, shop_page_state
 from ..history import History
 from ..packages import require
 from ..shops import (
@@ -118,6 +118,7 @@ from PySide6.QtCore import (  # noqa: E402
     QSize,
     Qt,
     QTimer,
+    QUrl,
     Signal,
 )
 from PySide6.QtGui import (  # noqa: E402
@@ -198,6 +199,9 @@ class ShopAction(StrEnum):
 
 # [Edit TOML File]'s label (#148).
 EDIT: str = "Edit TOML File"
+
+# [Copy to my shop]'s label, on a page we ship (`T.d~8` #c89a).
+COPY_PAGE: str = "Copy to my shop"
 
 # A catalog's button, beside [Edit TOML File] (`T.c~6.3` #68).
 OPEN_PAGES: str = "Open Pages"
@@ -783,6 +787,8 @@ class Panel(QFrame):
       controller template shown means for its machines (#142).
     * `say` (`Callable[[str], None]`): Reports a problem (set by the
       window).
+    * `tell` (`Callable[[str], None]`): Says what was done, on the
+      top line (set by the window, #d06).
     * `editing` (`bool`): True while its fields may be edited
       ([Allow Changes], #140); a new item starts read only, unless
       it was just made.
@@ -809,6 +815,14 @@ class Panel(QFrame):
       by the window).
     * `copy_to` (`Callable[[Path, Path], None]`): Copies an item into
       a shop (set by the window).
+    * `page_copy_button` (`QPushButton`): [Copy to my shop], on a
+      page we ship, greyed with why (`T.d~8` #c89a).
+    * `page_copy_problem` (`Callable[[Path], str]`): Why a page may
+      not be copied, "" when it may (set by the window).
+    * `copy_page` (`Callable[[Path], None]`): What [Copy to my shop]
+      calls (set by the window).
+    * `play_tutorial` (`Callable[[Path], None]`): What [▶ Play] on a
+      tutorial's page calls (set by the window, `T.d~8` #D12).
     * `origin_row` (`QWidget`): How a copied item stands
       (`origin_line`) and [Update] (`update_button`), hidden for an
       item not copied (#G5).
@@ -923,6 +937,7 @@ class Panel(QFrame):
         self.editing: bool = False
         self.follow_up: FollowUpView | None = None
         self.say: Callable[[str], None] = no_machine
+        self.tell: Callable[[str], None] = no_machine
         self.edit_file: Callable[[], None] = no_edit
         self.open_pages: Callable[[], None] = no_edit
         self.remove_shop: Callable[[], None] = no_edit
@@ -944,6 +959,9 @@ class Panel(QFrame):
             no_targets
         )
         self.copy_to: Callable[[Path, Path], None] = no_copy
+        self.page_copy_problem: Callable[[Path], str] = no_new_problem
+        self.copy_page: Callable[[Path], None] = no_update
+        self.play_tutorial: Callable[[Path], None] = no_update
         self.guide: QLabel = guide_label()
         self.missing: QLabel = missing_label()
         self.copied: QLabel = missing_label()
@@ -994,6 +1012,7 @@ class Panel(QFrame):
         }
         self.copy_button: QPushButton = QPushButton("Copy to ▸")
         self.copy_menu: QMenu = QMenu(self.copy_button)
+        self.page_copy_button: QPushButton = QPushButton(COPY_PAGE)
         self.edit_row: QWidget = self._make_edit_row()
         layout.addWidget(self.edit_row)
         self.origin_line: QLabel = QLabel()
@@ -1269,6 +1288,9 @@ class Panel(QFrame):
         self.copy_menu.aboutToShow.connect(self._fill_copy_menu)
         self.copy_button.setMenu(self.copy_menu)
         self.copy_button.hide()
+        self.page_copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.page_copy_button.clicked.connect(self._press_copy_page)
+        self.page_copy_button.hide()
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
         line.addWidget(self.remove_button)
@@ -1277,6 +1299,7 @@ class Panel(QFrame):
         for button in self.shop_buttons.values():
             line.addWidget(button)
         line.addWidget(self.copy_button)
+        line.addWidget(self.page_copy_button)
         line.addStretch(1)
         row.hide()
         return row
@@ -1345,7 +1368,7 @@ class Panel(QFrame):
         [Update] greyed unless it is newer there and unchanged here."""
         text: str = ""
         can_update: bool = False
-        if self.node is not None and self.node.kind == FILE:
+        if self.node is not None and self.node.kind in (FILE, DOCUMENT):
             text, can_update = self.copy_status(self.node.path)
         self.origin_row.setVisible(bool(text))
         self.origin_line.setText(text)
@@ -1566,6 +1589,7 @@ class Panel(QFrame):
             and self.node.kind in (FILE, DIRECTORY, SHOP)
             and is_copyable(self.node.path)
         )
+        self.show_page_copy_button()
         self.remove_button.setVisible(
             self.node is not None
             and self.node.kind == SHOP
@@ -1574,10 +1598,73 @@ class Panel(QFrame):
 
         # The row shows when any of its buttons does (Shops, a
         # `machines/` directory: no file to edit, #a40, #a54).
+        self.show_edit_row_if_any()
+
+    def show_edit_row_if_any(self) -> None:
+        """Show the row of buttons when any of them shows."""
         buttons: list[QPushButton] = self.edit_row.findChildren(QPushButton)
         self.edit_row.setVisible(
             any(not button.isHidden() for button in buttons)
         )
+
+    def show_page_copy_button(self) -> None:
+        """Show [Copy to my shop] on a page we ship, greyed with why
+        when it may not be copied (`T.d~8` #c89a)."""
+        page: Path | None = self.shown_page()
+        shipped: bool = page is not None and page.resolve().is_relative_to(
+            MIRROR.resolve()
+        )
+        self.page_copy_button.setVisible(shipped)
+        if page is None or not shipped:
+            return
+        problem: str = self.page_copy_problem(page)
+        self.page_copy_button.setEnabled(not problem)
+        self.page_copy_button.setToolTip(
+            problem
+            or "Copy this page into your shop, to change it as you like"
+        )
+
+    def _press_copy_page(self) -> None:
+        """Copy the page shown into the user's shop ([Copy to my
+        shop])."""
+        page: Path | None = self.shown_page()
+        if page is not None:
+            self.copy_page(page)
+            self.show_page_copy_button()
+
+    def _play(self, page: str) -> None:
+        """Play a tutorial's page ([▶ Play]), from this panel.
+
+        Arguments:
+        * `page` (`str`): The page's path.
+        """
+        self.clicked.emit()
+        self.play_tutorial(Path(page))
+
+    def _page_changed(self, _source: QUrl) -> None:
+        """Show [Copy to my shop] for the page the viewer moved to.
+
+        Arguments:
+        * `_source` (`QUrl`): The page (`shown_page()` reads it).
+        """
+        self.show_page_copy_button()
+        self.show_edit_row_if_any()
+
+    def shown_page(self) -> Path | None:
+        """Return the page this panel's viewer shows: a document's, or
+        the chapter a book shows (#b08c).
+
+        Returns:
+        * (`Path | None`): the page; `None` when no page is shown.
+        """
+        if self.node is None or self.node.kind not in (DOCUMENT, BOOK):
+            return None
+        if isinstance(self.summary, DocView):
+            # Its own note: Qt's `source()` lags `sourceChanged`.
+            shown: str = self.summary.browser.page.toLocalFile()
+            if shown:
+                return Path(shown)
+        return self.node.path
 
     def _fill_copy_menu(self) -> None:
         """List the other shops under [Copy to ▸]: one that may not take
@@ -1947,6 +2034,10 @@ class Panel(QFrame):
         self.text.setPlainText(item_text(node))
         self.summary = DocView(node.path)
         self.summary.browser.leave = self.open_path
+        self.summary.problem.connect(self.say)
+        self.summary.told.connect(self.tell)
+        self.summary.play.connect(self._play)
+        self.summary.browser.sourceChanged.connect(self._page_changed)
         self.show_own(self.summary, "Document")
 
         # A page that may change has its plain [Edit] tab (#c64).

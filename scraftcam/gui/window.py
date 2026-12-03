@@ -24,14 +24,12 @@ import functools
 import getpass
 import importlib
 import os
-import shutil
 import signal
-import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from types import FrameType
+from types import FrameType, ModuleType
 from typing import (
     TYPE_CHECKING,
     Concatenate,
@@ -41,8 +39,17 @@ from typing import (
     assert_never,
 )
 
-from ..doc_editor import BUILT_IN, BUILT_IN_NAME, choices, edit
+from ..doc_editor import (
+    BUILT_IN,
+    BUILT_IN_NAME,
+    FILE,
+    OTHER_NAME,
+    choices,
+    edit,
+)
 from ..doc_pages import PageState, make_item_page
+from ..exposed import steps
+from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..packages import require
 from ..seen import Fresh
@@ -82,7 +89,6 @@ from .app import (
     shop_name,
 )
 from .doc_viewer import DocView
-from .editor import HINT, editor_command
 from .fetching import Fetcher
 from .fields import shop_units
 from .gui_recorder import Call
@@ -1323,11 +1329,15 @@ class Window(QWidget):
         panel.open_machine = self.open_machine
         panel.open_path = self.open_path
         panel.say = functools.partial(self.model.say, problem=True)
+        panel.tell = functools.partial(self.model.say, problem=False)
         panel.edit_file = functools.partial(self.edit, panel)
         panel.open_pages = functools.partial(self.open_pages, panel)
         panel.remove_shop = functools.partial(self.remove_shop, panel)
         panel.copy_targets = self.model.copy_targets
         panel.copy_to = self.copy_item
+        panel.page_copy_problem = self.model.page_copy_problem
+        panel.copy_page = self.model.copy_page
+        panel.play_tutorial = self.play_tutorial
         panel.copy_status = self.model.copy_status
         panel.update_copy = self.model.update_copy
         panel.copy_comparison = self.model.copy_comparison
@@ -1417,22 +1427,29 @@ class Window(QWidget):
             return ""
 
     def choose_editor(self) -> str:
-        """Ask, in the window, which editor edits pages, and keep the
-        answer in the settings (#c63).
+        """Ask, in the window, which editor edits pages and files, and
+        keep the answer in the settings (#c63, #c92a).
 
         Returns:
         * (`str`): its command (`BUILT_IN` for the [Edit] tab), or ""
           when none is chosen.
         """
-        # The editors found, then the built-in tab.
+        # The editors found, the built-in tab, then one of the user's
+        # own (#D11).
         offered: dict[str, str] = {
             choice.name: choice.command for choice in choices(os.environ)
         }
         offered[BUILT_IN_NAME] = BUILT_IN
+        offered[OTHER_NAME] = ""
         answer: str | None = prompt.ask_item(
-            self, "Editor", "Edit pages with:", list(offered)
+            self, "Editor", "Edit pages and files with:", list(offered)
         )
         command: str = offered.get(answer or "", "")
+        if answer == OTHER_NAME:
+            typed: str | None = prompt.ask_text(
+                self, "Editor", f"Command ({FILE} stands for the file):"
+            )
+            command = (typed or "").strip()
         if command and self.model.settings is not None:
             try:
                 kept: Settings = read_settings(self.model.settings)
@@ -1477,6 +1494,28 @@ class Window(QWidget):
             self.model.say(f"The editor did not start: {error}", problem=True)
             return
         self.model.say(f"Editing {page.name} in your editor.")
+
+    def play_tutorial(self, page: Path) -> None:
+        """Play a tutorial in a new tab beside the focused one, its
+        narration panel under its outline editor (`T.d~8` #D12,
+        #c94a).
+
+        Arguments:
+        * `page` (`Path`): The tutorial (`NAME.steps.md`).
+        """
+        # By name, as `views` does: the outline editor is heavy.  It
+        # brings the gestures a recording's steps name.
+        panels: ModuleType = importlib.import_module(
+            f"{__package__}.outline_panel"
+        )
+
+        # Loaded first, so that a bad one is said on the top line.
+        try:
+            steps.load(page)
+        except (OSError, ExposedError) as error:
+            self.model.say(f"Not played: {error}", problem=True)
+            return
+        panels.OutlinePanel(None, page, None, False, False).open(self)
 
     def copy_items(self, paths: list[Path], place: Path) -> None:
         """Copy dropped items into a shop (#a69); a refusal or failure
@@ -3437,29 +3476,24 @@ class Window(QWidget):
         if path is None:
             return
 
-        # `VISUAL`, `EDITOR` in a terminal, or why not.
-        command: list[str]
-        problem: str
-        command, problem = editor_command(path, os.environ, shutil.which)
-        if problem:
-            self.model.say(problem, problem=True)
-            return
-        if command:
+        # The editor chosen for pages, asked for once (#c92a).
+        command: str = self.editor_command() or self.choose_editor()
+        if command and command != BUILT_IN:
             try:
-                # The program runs on its own; nothing waits for it.
-                subprocess.Popen(  # pylint: disable=consider-using-with
-                    command, start_new_session=True
+                edit(command, path)
+            except (OSError, ValueError) as error:
+                self.model.say(
+                    f"The editor did not start: {error}", problem=True
                 )
-            except OSError as error:
-                self.model.say(f"{command[0]}: {error}", problem=True)
+                return
+            self.model.say(f"Editing {path.name} in your editor.")
             return
 
-        # Neither: the desktop's default, with the hint once a session.
+        # None, or the built-in tab (pages only): the desktop's own.
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
             self.model.say(f"No editor opened {path}.", problem=True)
-        elif not self.model.editor_hinted:
-            self.model.editor_hinted = True
-            self.model.say(HINT)
+            return
+        self.model.say(f"Opened {path.name} in the desktop's editor.")
 
     def stop_all(self) -> None:
         """Stop every machine ([Stop All]), each of its panels' too."""

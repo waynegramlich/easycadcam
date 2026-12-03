@@ -32,6 +32,26 @@ are in `Context.md`.)
   still works: the GUI's [Open in Browser] copies the `.html` to a
   visible directory first (#c78).
 
+### Releases on PyPI
+
+(Agreed 2026-12-02, #d01.)
+
+* A release is one tagged git commit, built and uploaded unchanged:
+  nothing is added, rewritten or generated at upload time.
+* The package is a carefully filtered subset of that commit, chosen
+  by `pyproject.toml` (itself in the commit): the code, the example
+  shop, the schemas and `docs/`, whose `.md` and committed `.html`
+  go in byte for byte.  Task notes, tests and catalog files stay on
+  GitHub only.
+* The only files added are the build's own bookkeeping, as in every
+  Python package (`METADATA`, `WHEEL`, `RECORD`,
+  `entry_points.txt`, `top_level.txt`).
+* The front page is a short top-level `README.md`, committed like
+  any other file and uploaded as it is: GitHub and PyPI show the
+  same text.  Its links (and any images) are absolute, to that
+  release's tag (#c77), set by the release's own commit.
+  `docs/README.md` stays the Guide's root, with relative links.
+
 ### Sources
 
 * The `.md` files are the only ones written by hand.  Each `.html`
