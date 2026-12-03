@@ -29,7 +29,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import FrameType
 from typing import (
@@ -41,12 +41,18 @@ from typing import (
     assert_never,
 )
 
-from ..doc_pages import PageState
+from ..doc_editor import BUILT_IN, BUILT_IN_NAME, choices, edit
+from ..doc_pages import PageState, make_item_page
 from ..history import Entry, Focus
 from ..packages import require
 from ..seen import Fresh
-from ..settings import SettingsError, read_settings
-from ..shops import CATALOG_PAGES, SHOP_FILE, shop_of
+from ..settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
+from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
 from ..sources import SourcesError
 from ..tabs import (
     TREE,
@@ -1351,14 +1357,36 @@ class Window(QWidget):
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
 
-    def open_doc(self, state: PageState) -> None:
+    def open_doc(self, path: Path, state: PageState) -> None:
         """Open a node's page, its document icon pressed (`T.d~8`
         #c61): the page's own item, as a click on it; a page not yet
-        made, or not in the tree, is said on the top line.
+        made, or not in the tree, is said on the top line.  A red "?"
+        on an item of a shop that may change opens the item's own page
+        in the user's editor, made from its file first if need be
+        (#c42, #c43).
 
         Arguments:
+        * `path` (`Path`): The node's file or directory.
         * `state` (`PageState`): The node's page and its state.
         """
+        # An item whose page is not written, in a shop that may change:
+        # its own page, made if need be, to the editor.
+        if (
+            not state.written
+            and path.suffix == ".toml"
+            and path.is_file()
+            and not is_read_only(path)
+        ):
+            try:
+                page: Path = make_item_page(path, shop_of(path))
+            except OSError as error:
+                self.model.say(
+                    f"Its page can not be made: {error}", problem=True
+                )
+                return
+            self.edit_page(page)
+            return
+
         # The page's item, if the tree shows it.
         item: QTreeWidgetItem | None = (
             self.tree.item_at_path(state.page.resolve())
@@ -1374,6 +1402,81 @@ class Window(QWidget):
             self.model.say(f"Its page {why}: {state.page}.", problem=True)
             return
         self.select_item(item)
+
+    def editor_command(self) -> str:
+        """Return the user's editor command ("" when none is chosen).
+
+        Returns:
+        * (`str`): `Settings.editor`, `{file}` standing for the page.
+        """
+        if self.model.settings is None:
+            return ""
+        try:
+            return read_settings(self.model.settings).editor
+        except SettingsError:
+            return ""
+
+    def choose_editor(self) -> str:
+        """Ask, in the window, which editor edits pages, and keep the
+        answer in the settings (#c63).
+
+        Returns:
+        * (`str`): its command (`BUILT_IN` for the [Edit] tab), or ""
+          when none is chosen.
+        """
+        # The editors found, then the built-in tab.
+        offered: dict[str, str] = {
+            choice.name: choice.command for choice in choices(os.environ)
+        }
+        offered[BUILT_IN_NAME] = BUILT_IN
+        answer: str | None = prompt.ask_item(
+            self, "Editor", "Edit pages with:", list(offered)
+        )
+        command: str = offered.get(answer or "", "")
+        if command and self.model.settings is not None:
+            try:
+                kept: Settings = read_settings(self.model.settings)
+                write_settings(
+                    replace(kept, editor=command), self.model.settings
+                )
+            except (SettingsError, OSError) as error:
+                self.model.say(f"Not kept: {error}", problem=True)
+        return command
+
+    def edit_page(self, page: Path) -> None:
+        """Open a page in the user's editor, saying so on the top line
+        (`T.d~8` #c63).
+
+        Arguments:
+        * `page` (`Path`): The page.
+        """
+        # No editor yet: chosen once, in the window (#c63).
+        command: str = self.editor_command() or self.choose_editor()
+        if not command:
+            self.model.say(
+                f"Made {page.name}; no editor is chosen yet.", problem=True
+            )
+            return
+        if command == BUILT_IN:
+            item: QTreeWidgetItem | None = self.tree.item_at_path(
+                page.resolve()
+            )
+            if item is not None:
+                self.select_item(item)
+                panel: Panel = self.panels[self.current]
+                if panel.page_edit is not None:
+                    panel.tabs.setCurrentWidget(panel.page_edit)
+                    return
+            self.model.say(
+                f"{page.name} is not shown in the tree.", problem=True
+            )
+            return
+        try:
+            edit(command, page)
+        except (OSError, ValueError) as error:
+            self.model.say(f"The editor did not start: {error}", problem=True)
+            return
+        self.model.say(f"Editing {page.name} in your editor.")
 
     def copy_items(self, paths: list[Path], place: Path) -> None:
         """Copy dropped items into a shop (#a69); a refusal or failure

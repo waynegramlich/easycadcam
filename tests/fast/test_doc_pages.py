@@ -98,6 +98,38 @@ class PageStateTest(ScratchDirTest):
         self.assertEqual(len(icons), 4)
 
 
+class ItemPageTest(ScratchDirTest):
+    """An item's own page, made from its file (#c42, #c43)."""
+
+    def test_item_page(self) -> None:
+        """Title, kind link, description, notes, values (long keys);
+        an existing page is never overwritten."""
+        item: Path = self.write(
+            "tools/drills/a.toml",
+            'kind = "drill"\nname = "Little drill"\n'
+            'description = "For holes."\nnotes = "Keep sharp."\n'
+            'D = "1/8 in"\nholder = ["r8", "er32"]\n',
+        )
+        page: Path = doc_pages.make_item_page(item, self.top)
+        self.assertEqual(page, item.with_suffix(".md"))
+        text: str = page.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Little drill\n"))
+        self.assertIn("docs/shop/tools/drills/README.md)", text)
+        for wanted in (
+            "For holes.",
+            "## Notes\n\nKeep sharp.",
+            "| `diameter` | 1/8 in |",
+        ):
+            self.assertIn(wanted, text)
+        self.assertNotIn("| `description` |", text)
+        page.write_text("# Mine\n", encoding="utf-8")
+        doc_pages.make_item_page(item, self.top)
+        self.assertEqual(page.read_text(encoding="utf-8"), "# Mine\n")
+        self.assertIn(
+            "| `holder` | r8, er32 |", doc_pages.item_page_text(item, self.top)
+        )
+
+
 class GeneratedTest(unittest.TestCase):
     """The generated part, and whether a page is written."""
 

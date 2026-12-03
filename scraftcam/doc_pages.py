@@ -18,10 +18,11 @@ added by hand outside its title and generated parts (#c44).
 the example shop that has no page yet, and names it.
 """
 
+import os
 import re
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from .shops import (
     OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
     TableKind,
+    long_keys,
 )
 
 # The mirror, and a directory's page.
@@ -66,6 +68,22 @@ def node_page(path: Path, shop: Path) -> Path:
         own: Path = path.with_suffix(".md")
         if path.suffix == ".toml" and own.is_file():
             return own
+    return kind_page(path, shop)
+
+
+def kind_page(path: Path, shop: Path) -> Path:
+    """Return the page in `MIRROR` for a shop's file or directory.
+
+    Arguments:
+    * `path` (`Path`):
+      A file (a `.toml`) or directory in the shop.
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`Path`): its directory's page (a loose tool's kind's); the top
+      page for what is outside the shop.
+    """
     try:
         place: Path = path.relative_to(shop)
     except ValueError:
@@ -156,16 +174,20 @@ def kinds_at(place: Path, shop: Path) -> list[str]:
     return [kind for kind in found if kind in KINDS]
 
 
-def generated(kinds: Sequence[str]) -> list[str]:
+def generated(
+    kinds: Sequence[str], tutorials: Mapping[str, Sequence[str]]
+) -> list[str]:
     """Return the generated part's lines for some kinds.
 
     Arguments:
     * `kinds` (`Sequence[str]`):
       The kinds, in `KINDS`.
+    * `tutorials` (`Mapping[str, Sequence[str]]`):
+      Each kind's tutorials, as list lines (`* [TITLE](LINK)`).
 
     Returns:
-    * (`list[str]`): per kind, its summary and a table of its
-      fields (key, letter, required, meaning).
+    * (`list[str]`): per kind, its summary, its tutorials (#c75),
+      and a table of its fields (key, letter, required, meaning).
     """
     # One section per kind.
     lines: list[str] = []
@@ -178,6 +200,11 @@ def generated(kinds: Sequence[str]) -> list[str]:
                 "",
                 " ".join(kind.summary.split()),
                 "",
+                *(
+                    ["Tutorials:", "", *tutorials[name], ""]
+                    if tutorials.get(name)
+                    else []
+                ),
                 "| Key | Letter | Required | Meaning |",
                 "|---|---|---|---|",
             ]
@@ -205,7 +232,11 @@ def cell(text: str) -> str:
     return " ".join(text.split()).replace("|", r"\|")
 
 
-def with_generated(text: str, kinds: Sequence[str]) -> str:
+def with_generated(
+    text: str,
+    kinds: Sequence[str],
+    tutorials: Mapping[str, Sequence[str]] | None = None,
+) -> str:
     """Return a page's text with its generated part made again.
 
     Arguments:
@@ -213,6 +244,8 @@ def with_generated(text: str, kinds: Sequence[str]) -> str:
       The page.
     * `kinds` (`Sequence[str]`):
       Its kinds (none: the page is left alone).
+    * `tutorials` (`Mapping[str, Sequence[str]] | None`):
+      Each kind's tutorials, as list lines (none: no tutorials).
 
     Returns:
     * (`str`): the new text; without the comments, the part goes at
@@ -221,15 +254,11 @@ def with_generated(text: str, kinds: Sequence[str]) -> str:
     # Between the comments, or added at the end.
     if not kinds:
         return text
-    block: list[str] = [START, "", *generated(kinds), "", END]
-    lines: list[str] = text.splitlines()
-    if START in lines and END in lines:
-        start: int = lines.index(START)
-        end: int = lines.index(END)
-        if start < end:
-            lines[start : end + 1] = block
-            return "\n".join(lines) + "\n"
-    return "\n".join([*lines, "", *block]) + "\n"
+    block: list[str] = [START, "", *generated(kinds, tutorials or {}), "", END]
+    made: str | None = doc_contents.replaced(text, block)
+    if made is not None:
+        return made
+    return "\n".join([*text.splitlines(), "", *block]) + "\n"
 
 
 def is_written(text: str) -> bool:
@@ -349,9 +378,10 @@ def shop_page_state(path: Path) -> PageState | None:
 def icon_svg(state: PageState) -> str:
     """Return the document icon for a node, our own SVG (#c61).
 
-    A dog-eared page, 16 by 16: three lines when written, else a red
-    "?"; a lock at the bottom right, shut for ours, open for the
-    user's.  Every mark is a path (Qt draws them all).
+    A page, 16 by 16, its top right corner folded over (a grey
+    triangle, #c85a): three lines when written, else a red "?"; a
+    lock at the bottom left, shut for ours, open for the user's.
+    Every mark is a path (Qt draws them all).
 
     Arguments:
     * `state` (`PageState`):
@@ -360,31 +390,139 @@ def icon_svg(state: PageState) -> str:
     Returns:
     * (`str`): the SVG.
     """
-    # The page, then its marks, then the lock.
+    # The page with its top right corner folded over, then its
+    # marks, then the lock at the bottom left (#c85a).
     marks: str = (
-        '<path d="M4 6h6M4 8.5h6M4 11h4" stroke="#555" '
+        '<path d="M6 7.5h6M6 9.5h6M6 11.5h4" stroke="#555" '
         'stroke-width="1" fill="none"/>'
         if state.written
-        else '<path d="M5 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6M7 '
-        '11.6v.8" stroke="#d00" stroke-width="1.4" fill="none" '
+        else '<path d="M7.2 7a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.4M8.9 '
+        '12.1v.6" stroke="#d00" stroke-width="1.3" fill="none" '
         'stroke-linecap="round"/>'
     )
     shackle: str = (
-        "M10.5 12.5v-1.5a1.5 1.5 0 0 1 3 0v1.5"
+        "M1.75 12.5v-1.25a1.25 1.25 0 0 1 2.5 0v1.25"
         if state.ours
-        else "M10.5 12.5v-1.5a1.5 1.5 0 0 1 3 0v-.5"
+        else "M1.75 12.5v-1.25a1.25 1.25 0 0 1 2.5 0v-.75"
     )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" '
         'viewBox="0 0 16 16">'
-        '<path d="M2.5 1.5h7l3 3v10h-10z" fill="white" stroke="#555"/>'
-        '<path d="M9.5 1.5v3h3" fill="none" stroke="#555"/>'
+        '<path d="M3.5 .5h7l4 4v11h-11z" fill="white" stroke="#555"/>'
+        '<path d="M10.5 .5v4h4z" fill="#999" stroke="#555" '
+        'stroke-linejoin="round"/>'
         f"{marks}"
         f'<path d="{shackle}" fill="none" stroke="#333" '
         'stroke-width="1"/>'
-        '<path d="M9.5 12.5h5v3h-5z" fill="#333"/>'
+        '<path d="M.5 12.5h5v3h-5z" fill="#333"/>'
         "</svg>"
     )
+
+
+def item_page_text(item: Path, shop: Path) -> str:
+    """Return a new page for an item, from its file (#c42, #c43).
+
+    Its kind's page linked at its top, then its `description`, its
+    `notes` (copied once: later notes are the page's), and the
+    values of its kind's fields, as the file holds them now.
+
+    Arguments:
+    * `item` (`Path`):
+      The item's `.toml`.
+    * `shop` (`Path`):
+      Its shop's directory.
+
+    Returns:
+    * (`str`): the page.
+    """
+    # The item's file, as read (a bad one gives a bare page).
+    try:
+        data: dict[str, object] = tomllib.loads(
+            item.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        data = {}
+    name: str = str(data.get("name", "")).strip() or item.stem
+    kinds: Path = kind_page(item, shop)
+    link: str = Path(os.path.relpath(kinds, item.parent)).as_posix()
+    lines: list[str] = [
+        f"# {name}",
+        "",
+        f"Its kind: [{kind_title(kinds)}]({link}).",
+        "",
+    ]
+
+    # Its words, then its values.
+    description: str = str(data.get("description", "")).strip()
+    if description:
+        lines.extend([description, ""])
+    notes: str = str(data.get("notes", "")).strip()
+    if notes:
+        lines.extend(["## Notes", "", notes, ""])
+    kind: str = str(data.get("kind", ""))
+    data = long_keys(data)
+    values: list[str] = [
+        f"| `{each.key}` | {cell(shown_value(data[each.key]))} |"
+        for each in (KINDS[kind].fields if kind in KINDS else ())
+        if each.key in data and each.key not in ("description", "notes")
+    ]
+    if values:
+        lines.extend(
+            ["## Values", "", "| Key | Value |", "|---|---|", *values, ""]
+        )
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def shown_value(value: object) -> str:
+    """Return a value as a page shows it: a list's items joined.
+
+    Arguments:
+    * `value` (`object`):
+      The value, as TOML gave it.
+
+    Returns:
+    * (`str`): the text.
+    """
+    if isinstance(value, list):
+        return ", ".join(str(each) for each in value)
+    return str(value)
+
+
+def kind_title(page: Path) -> str:
+    """Return a kind page's title, or its directory's name.
+
+    Arguments:
+    * `page` (`Path`):
+      The kind's page.
+
+    Returns:
+    * (`str`): its first heading when it can be read.
+    """
+    try:
+        return doc_contents.first_heading(page)
+    except (OSError, UnicodeDecodeError):
+        return page.parent.name
+
+
+def make_item_page(item: Path, shop: Path) -> Path:
+    """Write an item's own page beside it, unless it has one.
+
+    Arguments:
+    * `item` (`Path`):
+      The item's `.toml`.
+    * `shop` (`Path`):
+      Its shop's directory.
+
+    Returns:
+    * (`Path`): the page (left alone when it was there).
+
+    Raises:
+    * `OSError`: If it can not be written.
+    """
+    page: Path = item.with_suffix(".md")
+    if not page.exists():
+        page.write_text(item_page_text(item, shop), encoding="utf-8")
+    return page
 
 
 def main(arguments: Sequence[str]) -> int:

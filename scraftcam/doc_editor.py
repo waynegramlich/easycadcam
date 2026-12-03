@@ -1,0 +1,184 @@
+"""The user's own editor, for pages (`T.d~8` #c63, #c64).
+
+Pages are edited in the user's own editor, asked for once and kept
+in `settings.toml` (`Settings.editor`): a command in which `{file}`
+stands for the page.  The choices offered (`choices()`) come from
+`$VISUAL` and `$EDITOR` first, then what is installed: Emacs, gvim
+(or Vim in a terminal), VS Code.  Saves are noticed by watching the
+page's directory (Vim and Emacs save by renaming), in the GUI.
+
+No Qt here.
+"""
+
+import os
+import shlex
+import shutil
+import subprocess
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# Where `{file}` goes in a command.
+FILE: str = "{file}"
+
+# The plain built-in [Edit] tab, as a setting, and its name.
+BUILT_IN: str = "built-in"
+BUILT_IN_NAME: str = "Built-in [Edit] tab"
+
+# The terminals Vim may run in, best first (Linux; Windows has
+# `wt`).
+TERMINALS: tuple[tuple[str, str], ...] = (
+    ("konsole", "konsole -e"),
+    ("gnome-terminal", "gnome-terminal --"),
+    ("x-terminal-emulator", "x-terminal-emulator -e"),
+    ("wt", "wt"),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """An editor that may be chosen.
+
+    Attributes:
+    * `name` (`str`):
+      What the user is shown ("Emacs", "VS Code", ...).
+    * `command` (`str`):
+      Its command, `{file}` standing for the page.
+
+    Constructor:
+    * `Choice(name, command)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    command: str = field(init=True)
+
+
+def choices(
+    environment: Mapping[str, str],
+    which: Callable[[str], str | None] = shutil.which,
+) -> list[Choice]:
+    """Return the editors to offer, the likeliest first.
+
+    Arguments:
+    * `environment` (`Mapping[str, str]`):
+      The environment (`$VISUAL`, `$EDITOR`).
+    * `which` (`Callable[[str], str | None]`):
+      Finds an installed program (tests give their own).
+
+    Returns:
+    * (`list[Choice]`): `$VISUAL`, `$EDITOR` (a terminal editor in a
+      terminal), then Emacs, gvim or Vim, VS Code, as installed;
+      each command once.
+    """
+    # The user's own, then the known ones.
+    found: list[Choice] = []
+    variable: str
+    for variable in ("VISUAL", "EDITOR"):
+        named: str = environment.get(variable, "").strip()
+        if named:
+            found.append(Choice(f"${variable} ({named})", own(named, which)))
+    if which("emacs"):
+        found.append(Choice("Emacs", f"emacs {FILE}"))
+    if which("gvim"):
+        found.append(Choice("Vim", f"gvim {FILE}"))
+    elif which("vim"):
+        found.append(Choice("Vim", in_terminal(f"vim {FILE}", which)))
+    if which("code"):
+        found.append(Choice("VS Code", f"code {FILE}"))
+
+    # Each command once.
+    unique: list[Choice] = []
+    choice: Choice
+    for choice in found:
+        if choice.command not in [kept.command for kept in unique]:
+            unique.append(choice)
+    return unique
+
+
+def own(named: str, which: Callable[[str], str | None]) -> str:
+    """Return the command for an editor named by `$VISUAL`/`$EDITOR`.
+
+    Arguments:
+    * `named` (`str`):
+      The variable's value (a program, perhaps with arguments).
+    * `which` (`Callable[[str], str | None]`):
+      Finds an installed program.
+
+    Returns:
+    * (`str`): the command; a terminal editor (Vim, nano, ...) run
+      in a terminal.
+    """
+    program: str = Path(shlex.split(named)[0]).name
+    command: str = f"{named} {FILE}"
+    terminal_only: bool = program in ("vi", "vim", "nvim", "nano", "micro")
+    return in_terminal(command, which) if terminal_only else command
+
+
+def in_terminal(command: str, which: Callable[[str], str | None]) -> str:
+    """Return a command run in the first terminal installed.
+
+    Arguments:
+    * `command` (`str`):
+      The command.
+    * `which` (`Callable[[str], str | None]`):
+      Finds an installed program.
+
+    Returns:
+    * (`str`): the command inside a terminal; unchanged when none is
+      found.
+    """
+    program: str
+    prefix: str
+    for program, prefix in TERMINALS:
+        if which(program):
+            return f"{prefix} {command}"
+    return command
+
+
+def arguments(command: str, page: Path) -> list[str]:
+    """Return the program and arguments that edit a page.
+
+    Arguments:
+    * `command` (`str`):
+      The editor's command, with `{file}`.
+    * `page` (`Path`):
+      The page.
+
+    Returns:
+    * (`list[str]`): the words, `{file}` replaced by the page (the
+      page added at the end when the command has no `{file}`).
+
+    Raises:
+    * `ValueError`: If the command is empty or can not be split.
+    """
+    words: list[str] = shlex.split(command)
+    if not words:
+        raise ValueError("no editor command")
+    if FILE not in command:
+        return [*words, str(page)]
+    return [word.replace(FILE, str(page)) for word in words]
+
+
+def edit(command: str, page: Path) -> subprocess.Popen[bytes]:
+    """Start the editor on a page, not waiting for it.
+
+    Arguments:
+    * `command` (`str`):
+      The editor's command, with `{file}`.
+    * `page` (`Path`):
+      The page.
+
+    Returns:
+    * (`subprocess.Popen[bytes]`): the editor, running.
+
+    Raises:
+    * `ValueError`: If the command is empty or can not be split.
+    * `OSError`: If it can not be started.
+    """
+    # Its own session, so that closing the GUI leaves it open.
+    return subprocess.Popen(  # The user's own command.
+        arguments(command, page),
+        stdin=subprocess.DEVNULL,
+        start_new_session=os.name != "nt",
+    )

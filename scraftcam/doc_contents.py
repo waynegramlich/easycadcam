@@ -38,7 +38,7 @@ README: str = "README.md"
 # A line the generator writes (or a blank one).
 GENERATED_LINE: re.Pattern[str] = re.compile(
     r"^((  )?\* \[.*\]\([^)\s]+\)"
-    r"( \((\d+ sections?, \d+ pages?|\d+ sections?|\d+ pages?)\))?)?$"
+    r"( \((\d+ sections?, \d+ pages?|\d+ sections?|\d+ pages?|tutorial)\))?)?$"
 )
 
 
@@ -155,6 +155,7 @@ def entry_lines(directory: Path, depth: int) -> list[str]:
         elif is_page(entry):
             lines.append(
                 f"{indent}* [{escaped(first_heading(entry))}]({link})"
+                + (" (tutorial)" if entry.name.endswith(".steps.md") else "")
             )
     return lines
 
@@ -200,14 +201,7 @@ def with_contents(readme: Path, text: str) -> tuple[str, str]:
     if not starts and not ends:
         if not items:
             return text, ""
-        title: int = title_line(text)
-        rest: list[str] = lines[title + 1 :]
-        while rest and not rest[0].strip():
-            rest.pop(0)
-        new: list[str] = [*lines[: title + 1], "", *block, "", *rest]
-        if title < 0:
-            new = new[1:]
-        return "\n".join(new) + "\n", ""
+        return after_title(text, block), ""
 
     # One of each, in order, and nothing written by hand between.
     if len(starts) != 1 or len(ends) != 1 or ends[0] < starts[0]:
@@ -261,6 +255,52 @@ def hand_edit(old: list[str]) -> str:
         if not GENERATED_LINE.match(line):
             return repr(line)
     return ""
+
+
+def after_title(text: str, block: list[str]) -> str:
+    """Return a page with lines put just after its title.
+
+    Arguments:
+    * `text` (`str`):
+      The page.
+    * `block` (`list[str]`):
+      The lines.
+
+    Returns:
+    * (`str`): the page, a blank line each side of them (at the top
+      when it has no title).
+    """
+    lines: list[str] = text.splitlines()
+    title: int = title_line(text)
+    rest: list[str] = lines[title + 1 :]
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    new: list[str] = [*lines[: title + 1], "", *block, "", *rest]
+    return "\n".join(new[1:] if title < 0 else new) + "\n"
+
+
+def replaced(text: str, block: list[str]) -> str | None:
+    """Return a page with the lines between two comments replaced.
+
+    Arguments:
+    * `text` (`str`):
+      The page.
+    * `block` (`list[str]`):
+      The new lines, its first and last the two comments.
+
+    Returns:
+    * (`str | None`): the page; `None` when the comments are not
+      both there, in order.
+    """
+    lines: list[str] = text.splitlines()
+    if block[0] not in lines or block[-1] not in lines:
+        return None
+    start: int = lines.index(block[0])
+    end: int = lines.index(block[-1])
+    if end < start:
+        return None
+    lines[start : end + 1] = block
+    return "\n".join(lines) + "\n"
 
 
 def title_line(text: str) -> int:

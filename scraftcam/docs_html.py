@@ -34,6 +34,7 @@ from .dir_order import editors_own, ordered
 from .doc_check import CONTENTS, SCHEME, TOP, anchor_of, heading_text
 from .doc_contents import first_heading, has_pages, with_contents
 from .doc_pages import MIRROR, kinds_at, with_generated
+from .doc_tutorials import by_kind, is_tutorial, with_box
 from .shops import EXAMPLE_SHOP
 
 # `markdown_it` is put on `sys.path` before it is imported.
@@ -389,6 +390,9 @@ def generate(top: Path) -> Generated:
         if page == contents:
             continue
         markdown: str = page.read_text(encoding="utf-8")
+        if is_tutorial(page):
+            markdown = with_box(markdown)
+            files[page] = markdown
         if page.name == README:
             markdown = with_kinds(page, top, markdown)
             problem: str
@@ -433,7 +437,66 @@ def with_kinds(page: Path, top: Path, markdown: str) -> str:
         )
     except ValueError:
         return markdown
-    return with_generated(markdown, kinds_at(place, EXAMPLE_SHOP))
+    # Each kind's tutorials, linked from this page (#c75).
+    lessons: dict[str, list[str]] = {
+        kind: [
+            f"* [{first_heading(lesson)}]"
+            f"({Path(os.path.relpath(lesson, page.parent)).as_posix()})"
+            for lesson in found
+        ]
+        for kind, found in by_kind(top).items()
+    }
+    return with_generated(markdown, kinds_at(place, EXAMPLE_SHOP), lessons)
+
+
+def shop_html(shop: Path) -> dict[Path, str]:
+    """Return the `.html` of every page in a shop (#c65).
+
+    A shop's pages (items' own, and the user's copies) are not a
+    tree of documents: no `SUMMARY.md`, contents or bar, only each
+    page's HTML beside it.
+
+    Arguments:
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`dict[Path, str]`): each `.html` and its text.
+    """
+    # Every page but editors' files and hidden directories.
+    files: dict[Path, str] = {}
+    page: Path
+    for page in sorted(shop.rglob("*.md")):
+        if editors_own(page) or any(
+            part.startswith(".") for part in page.relative_to(shop).parts
+        ):
+            continue
+        markdown: str = page.read_text(encoding="utf-8")
+        files[page.with_suffix(".html")] = to_html(
+            markdown, first_heading(page)
+        )
+    return files
+
+
+def refresh_shop(shop: Path) -> list[Path]:
+    """Write a shop's out-of-date `.html` (at the GUI's start, #c65).
+
+    Arguments:
+    * `shop` (`Path`):
+      The shop's directory.
+
+    Returns:
+    * (`list[Path]`): those written.
+
+    Raises:
+    * `OSError`: If one can not be written.
+    """
+    generated: Generated = Generated(shop_html(shop), ())
+    path: Path
+    written: list[Path] = stale(generated)
+    for path in written:
+        path.write_text(generated.files[path], encoding="utf-8")
+    return written
 
 
 def stale(generated: Generated) -> list[Path]:

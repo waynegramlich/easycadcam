@@ -51,6 +51,14 @@ class TestSettings(unittest.TestCase):
         write_settings(settings, self.file)
         self.assertEqual(read_settings(self.file), settings)
 
+        # The editor too (`T.d~8` #c63), and a bad one refused.
+        edited: Settings = Settings(editor='code --wait "{file}"')
+        write_settings(edited, self.file)
+        self.assertEqual(read_settings(self.file), edited)
+        self.file.write_text("editor = 3\n", encoding="utf-8")
+        with self.assertRaises(SettingsError):
+            read_settings(self.file)
+
     def test_find_and_start(self) -> None:
         """Shops in directory order, then name order; the last shown."""
         first: Path = self.home / "a"

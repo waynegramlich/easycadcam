@@ -889,6 +889,8 @@ class Panel(QFrame):
       for (`outline`); building an editor is slow (`T.g~6` #b22).
     * `outline_item` (`Path | None`): The item its [Outline] tab was
       made for: a tool, or the outline file itself (#750, #751).
+    * `page_edit` (`PageEdit | None`): A page's [Edit] tab, if shown
+      (`T.d~8` #c64).
     * `pages` (`QWidget | None`): A catalog's pages in `catxtract`,
       in the [Pages] tab ([Open Pages], #600), if open; closed (its
       marks saved) when the panel shows anything else.
@@ -1045,6 +1047,7 @@ class Panel(QFrame):
         self.outline_path: Path | None = None
         self.outline_item: Path | None = None
         self.pages: QWidget | None = None
+        self.page_edit: PageEdit | None = None
         layout.addWidget(self.tabs, 1)
         self.text.viewport().installEventFilter(self)
         self.set_current(False)
@@ -1152,6 +1155,7 @@ class Panel(QFrame):
         self.title.setStyleSheet("")
         self.show_outline(None)
         self.drop_pages()
+        self.drop_page_edit()
         self._show_edit_row()
         self.header = MachineTab(machine.name)
         page: QWidget = QWidget()
@@ -1945,6 +1949,11 @@ class Panel(QFrame):
         self.summary.browser.leave = self.open_path
         self.show_own(self.summary, "Document")
 
+        # A page that may change has its plain [Edit] tab (#c64).
+        if not is_read_only(node.path):
+            self.page_edit = PageEdit(node.path)
+            self.tabs.addTab(self.page_edit, "Edit")
+
     def show_assembly(self, node: Node) -> None:
         """Show an assembly file: its text, and in front its parts and
         [Solid] (`T.sa~6.11` #S6).
@@ -2004,6 +2013,15 @@ class Panel(QFrame):
                 self.tabs.removeTab(index)
             self.pages.close()
             self.pages = None
+
+    def drop_page_edit(self) -> None:
+        """Close a page's [Edit] tab, if open (its text is saved)."""
+        if self.page_edit is not None:
+            index: int = self.tabs.indexOf(self.page_edit)
+            if index >= 0:
+                self.tabs.removeTab(index)
+            self.page_edit.deleteLater()
+            self.page_edit = None
 
     def drop_outline(self) -> None:
         """Take the [Outline] tab and its editor away, if shown."""
@@ -2081,6 +2099,7 @@ class Panel(QFrame):
             self.editing = not is_read_only(node.path)
             self.show_follow_ups([])
             self.drop_pages()
+            self.drop_page_edit()
         self.node = node
         self.units = units
         self._show_edit_row()
@@ -2716,8 +2735,33 @@ def doc_renderer(state: PageState) -> QSvgRenderer:
     return DOC_RENDERERS[key]
 
 
+# Class `PageEdit`:
+class PageEdit(QPlainTextEdit):
+    """The plain built-in [Edit] tab of a page (`T.d~8` #c63, #c64):
+    every change written at once (no [Save]).
+
+    Attributes:
+    * `path` (`Path`): The page.
+    """
+
+    def __init__(self, path: Path) -> None:
+        """Show a page's text for editing.
+
+        Arguments:
+        * `path` (`Path`): The page.
+        """
+        super().__init__()
+        self.path: Path = path
+        self.setPlainText(path.read_text(encoding="utf-8"))
+        self.textChanged.connect(self.save)
+
+    def save(self) -> None:
+        """Write the text to the page."""
+        self.path.write_text(self.toPlainText(), encoding="utf-8")
+
+
 # Function `no_doc()`:
-def no_doc(_state: PageState) -> None:
+def no_doc(_path: Path, _state: PageState) -> None:
     """Open no page (a tree without a window)."""
 
 
@@ -2743,7 +2787,8 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
       drag's refusals worked out so far, by items and place (#b53).
     * `drop_data` (`QMimeData | None`): The drag they belong to (its
       data, kept, so another drag starts afresh).
-    * `open_doc` (`Callable[[PageState], None]`): Opens a row's page,
+    * `open_doc` (`Callable[[Path, PageState], None]`): Opens a row's
+      page (its node's path and page state),
       its document icon pressed (set by the window, `T.d~8` #c61).
     """
 
@@ -2765,7 +2810,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.drag_out: Callable[[QMimeData], None] | None = None
         self.drop_checked: dict[tuple[tuple[Path, ...], Path], str] = {}
         self.drop_data: QMimeData | None = None
-        self.open_doc: Callable[[PageState], None] = no_doc
+        self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -2790,7 +2835,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         if isinstance(state, PageState) and doc_rect(
             self.visualRect(index)
         ).contains(point):
-            self.open_doc(state)
+            self.open_doc(Path(str(index.data(PATH_ROLE))), state)
             event.accept()
             return
         super().mousePressEvent(event)

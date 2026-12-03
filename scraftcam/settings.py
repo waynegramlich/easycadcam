@@ -50,15 +50,19 @@ class Settings:
     * `shops` (`tuple[Path, ...]`):
       The directories of the shops shown in the tree, in order
       (`T.g~6` #G2).
+    * `editor` (`str`):
+      The command that edits a page, `{file}` standing for it, or
+      "" until one is chosen (`T.d~8` #c63, `doc_editor`).
 
     Constructor:
-    * `Settings(shop_directories=(), last_shop=None, shops=())`
+    * `Settings(shop_directories=(), last_shop=None, shops=(), editor="")`
     """
 
     # Constructor arguments:
     shop_directories: tuple[Path, ...] = field(init=True, default=())
     last_shop: Path | None = field(init=True, default=None)
     shops: tuple[Path, ...] = field(init=True, default=())
+    editor: str = field(init=True, default="")
 
 
 # Function `settings_file()`:
@@ -125,10 +129,16 @@ def read_settings(path: Path) -> Settings:
         isinstance(entry, str) for entry in listed
     ):
         raise SettingsError(f"{path}: shops must be a list of directories")
+
+    # `editor`: a command, if there (`T.d~8` #c63).
+    editor: object = data.get("editor", "")
+    if not isinstance(editor, str):
+        raise SettingsError(f"{path}: editor must be a command")
     return Settings(
         directories,
         None if last is None else Path(last).expanduser(),
         tuple(Path(str(entry)).expanduser() for entry in listed),
+        editor,
     )
 
 
@@ -161,6 +171,13 @@ def settings_text(settings: Settings) -> str:
             + "]",
         ]
     )
+    if settings.editor:
+        lines.extend(
+            [
+                "# The command that edits a page; {file} is the page.",
+                f"editor = {json.dumps(settings.editor)}",
+            ]
+        )
     return "\n".join(lines) + "\n"
 
 

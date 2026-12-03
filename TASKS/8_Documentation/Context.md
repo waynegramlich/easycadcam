@@ -6,18 +6,31 @@ Made 2026-11-24 (#651); squeezed 2026-12-02 15:35 (the history in
 numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-02 15:35; resume here after `/clear`)
+## Where It Stands (2026-12-02 16:15; resume here after `/clear`)
 
 * The Requirements are in `Details.md`; the build is #D1-#D14
-  (below).  #D1-#D9 built, tested (mutation-checked, the four
-  checkers clean, qt 567 green) and committed; next is #D10,
-  its Qt-free part first (the "?" template, stale `.html` at
-  startup), then #D11-#D13's Qt-free parts, then #D14.
-* #D9's icon is not yet seen by the user on screen.
+  (below).  #D1-#D12 built, tested (mutation-checked, the four
+  checkers clean, qt 569 green) and committed, except:
+  * #D10: [Copy to my shop] (#c89a: a button on a shipped page's
+    panel, greyed with why; the copy beside the items,
+    `SHOP/tools/drills/README.md`; lookup: own page, the shop's
+    copy, the shipped one; `_copies.toml` state).
+  * #D11: an "Other..." editor command in the first-time prompt.
+  * #D12: [▶ Play], with #S15-#S17 (#c90a).
+  * #D13: [Open in Browser]; PyPI's page is the top-level
+    `README.md` (#c87, as `aicontexts`), waiting for a
+    `pyproject.toml`.
+* Open: #c92 `gui/editor.py` (#77, #124: the [Edit] button's
+  `$VISUAL`/`$EDITOR` and terminals) overlaps `doc_editor.py`;
+  Claude recommends #c92a (one module, the page editor's choice
+  used for files too); not yet answered.
+* Then #D14 (Claude drafts the shipped pages, the user corrects;
+  first the rough kinds: `tooling/` shows the grid plate's fields,
+  `vises/`, `z_setters/`, `grid_plates/`, `stock/` have none).
 * `T.g~6`'s tab work is committed (`25245b6`); the documentation
   pauses `T.g~6` (the user, 2026-12-02).
 
-## Built (#D1-#D9, 2026-12-02; history in `hg` and `git`)
+## Built (#D1-#D12, 2026-12-02; history in `hg` and `git`)
 
 * Order (#D2, #D7): `scraftcam/dir_order.py` (`ordered()`,
   `editors_own()`); `_order.toml` is `first = [...]`, then
@@ -43,6 +56,23 @@ numbers are shared by every task; the next is in
   scraftcam.doc_pages` writes missing stubs.  The tree's icon sits
   before the name (#c84a, `views.DragCircles`, `DOC_ROLE`); a press
   opens the page (`Window.open_doc()`); MCP `doc_page path=`.
+* Item pages (#D10): `doc_pages.item_page_text()`,
+  `make_item_page()`, `kind_page()`; a red "?" on an item of a shop
+  that may change opens its own page (made from its file: kind
+  link, description, notes once, values by long keys) in the
+  editor (`Window.open_doc()`, `edit_page()`).  The GUI's start
+  writes stale `.html` of one's own shops (`App.refresh_pages()`,
+  `docs_html.refresh_shop()`, #c65).  The icon: a grey folded
+  corner, the lock bottom left (#c85a); every shop entry keeps one
+  (#c86a).
+* Editing (#D11): `scraftcam/doc_editor.py` (`choices()`,
+  `arguments()`, `edit()`, `BUILT_IN`); `Settings.editor`;
+  `Window.choose_editor()` asks once in the window (`ask_item()`);
+  `views.PageEdit`, the [Edit] tab, each change written.
+* Tutorials (#D12): `scraftcam/doc_tutorials.py`: `kinds = [...]`
+  in the closing recording comment (#c88a); a box after the title;
+  kind pages list their tutorials; contents mark "(tutorial)".
+  `doc_contents.after_title()`, `replaced()` are shared.
 * For #D14: `tooling/` shows the grid plate's fields; `vises/`,
   `z_setters/`, `grid_plates/`, `stock/` have no kind yet.
 

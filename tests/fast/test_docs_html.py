@@ -185,6 +185,23 @@ class GenerateTest(ScratchDirTest):
         )
 
 
+class ShopHtmlTest(ScratchDirTest):
+    """A shop's pages get their `.html` (#c65)."""
+
+    def test_refresh(self) -> None:
+        """Written when out of date; hidden and editors' files left."""
+        self.write("shop.toml", 'name = "Home"\n')
+        self.write("tools/a.md", "# A\n\n[b](b.md)\n")
+        self.write("tools/a.md~", "# Old\n")
+        self.write(".git/x.md", "# X\n")
+        self.assertEqual(
+            docs_html.refresh_shop(self.top), [self.top / "tools/a.html"]
+        )
+        html: str = (self.top / "tools/a.html").read_text(encoding="utf-8")
+        self.assertIn('href="b.html"', html)
+        self.assertEqual(docs_html.refresh_shop(self.top), [])
+
+
 class ShippedTest(unittest.TestCase):
     """The shipped documents' generated files (#c59)."""
 

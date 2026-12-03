@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import copying, sources
+from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -664,6 +665,23 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.say(f"No {SHOP_FILE} found here or above.", problem=True)
         else:
             self.use_shop(self.shop)
+        self.refresh_pages()
+
+    def refresh_pages(self) -> list[Path]:
+        """Write the out-of-date `.html` of one's own shops' pages
+        (`T.d~8` #c65); a problem is said on the top line.
+
+        Returns:
+        * (`list[Path]`): The `.html` files written.
+        """
+        written: list[Path] = []
+        place: Path
+        for place in self.own_places():
+            try:
+                written.extend(refresh_shop(place))
+            except (OSError, UnicodeDecodeError) as error:
+                self.say(f"Pages not made again: {error}", problem=True)
+        return written
 
     def use_shop(self, shop: Path, done: str = "") -> None:
         """Show a shop: its name, or the problem reading it.
