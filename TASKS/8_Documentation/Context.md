@@ -1,68 +1,106 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-03 22:05 (ninth time; the
-history in `hg` and `git`: `hg cat -r c87d1cf0b3fb
-TASKS/8_Documentation/Context.md` holds the evening's notes tour
-step by step, `hg cat -r 1aa468199627 ...` the afternoon's).  Issue
-numbers are shared by every task; the next is in
-`TASKS/Issue_Counter.md`.
+Made 2026-11-24 (#651); squeezed 2026-12-04 08:20 (tenth time; the
+history in `hg` and `git`: `hg cat -r af9c02742479
+TASKS/8_Documentation/Context.md` holds this morning's discussion
+answer by answer, #e86-#f26, with the options dropped; `hg cat -r
+c87d1cf0b3fb ...` the 2026-12-03 evening's tour).  Issue numbers are
+shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-03 22:05; resume here after `/clear`)
+## Where It Stands (2026-12-04 08:20; resume here after `/clear`)
 
-* The evening's notes tour is built, tested and committed (the
-  commit made with this squeeze).  The user: notes now work end to
-  end ("That is smooth", "The note works just fine").
-* Resume with #e86: where a note shows in its page.  The user (22:00):
-  "a Markdown issue: we want to insert our text immediately on the
-  next line, but if the next line is indented, they merge together."
-  Options put: a. inside the line after the words, yellow,
-  `*[Note: ...]*` (recommended: never disturbs the page's layout);
-  b. a marked quote block on its own line; c. as now, a list item,
-  yellow.  Not answered.
-* Then, in order: #e80 (edit and delete from the note's own line:
-  Edit and Delete links, recommended); #e75 (the note editor: the
-  side by side with the page's Markdown greyed, or just the
-  paragraph; waits until #e74 is proven, which it now is); #e71 (a
-  label: notes are never written into the page); #e62 (Emacs not
-  raised on KDE Wayland, deferred); #e77 (#e63's preview start tab:
-  the user closed it by hand once; check).  Then the shipped pages
-  (#S14, the old #S11: ~45 min of drafting, then the user's review).
-* Not yet tried by the user: #e39d-#e39i of the afternoon's tour.
+* #S1 (#e86-#e91) built, tested, committed with this squeeze: notes
+  after their paragraph, in blue (below).  The user tried it:
+  "definitely there"; #e92 ([Attach Private Note] scrolls the page
+  away) is cured by the new flow.
+* Next: #S2 the note editor tab (~40 min), #S3 the manager (~30),
+  #S4 the "Markdown in 1 minute" page, #f06's label, the rename to
+  [Private Notes] (~15); each tested, mutation-checked, committed,
+  and toured by the user (#f24).  Nothing blocks #S2.
+* Then: #e62 (Emacs not raised on KDE Wayland, deferred); #e77
+  (#e63's preview start tab: check); #f18 (the user sees the
+  manager's [→] into the editor first); the shipped pages (#S14:
+  ~45 min of drafting, then the user's review).  Not yet tried by
+  the user: #e39d-#e39i.
 * The user writes pages in Emacs; Claude never regenerates pages
   while the user edits (the `pre-commit` hook does, #d78); the hook
   stops a commit when the user's `.md` changed: `git add` the
   regenerated `.html` and commit again.
-* The tour's set-up this evening: copy and home under the session's
-  scratchpad `tour/`; notes in `tour/scraftcam/notes.md` (the user's
-  note on "A green tab" kept; earlier runs in `notes.md.run3`,
-  `.run4`, `.bug`); the user edited the copy's `docs/basics.md` in
-  [Edit] (a line now ends "A name that matches the", told).
+* The tour's set-up: the 2026-12-03 session's scratchpad `tour/`
+  (`/tmp/claude-1000/...-scraftcam/eb9fc99e-.../scratchpad/tour`):
+  `copy/` (refresh its code with `rsync --include='*/'
+  --include='*.py' --exclude='*'`, keeping the user's edited
+  `docs/basics.md`), `home/` (empty `layouts/` first),
+  `scraftcam/notes.md` (the user's notes on "A green tab", "eye"
+  icon, document" icon).  `python3 -m scraftcam.run --mcp 8765
+  --wait` from `copy/`, then `client --port 8765 call start
+  home=tour/home shop=copy/scraftcam/example_shop`.
 
-## Notes As Built This Evening (#e56-#e85)
+## Private Notes: The Design (the user, 2026-12-04)
 
-* Attaching (#e74, the user's design): [Attach Private Note], never
-  greyed, on the page's button row (and the [Edit] tab's) ->
-  `note_bar.AttachGuide` under the buttons: "Use the mouse to
-  highlight the text to attach the note to", then live while
-  dragging "N places match: highlight more words" (red) or "Only
-  this place matches: let go to attach the note" (green); release
-  on green attaches, on red nothing; [Cancel] and Esc stop and clear
-  the highlight (#e84).  The [Note] bubble and the greyed [Note]
-  are gone (#e65, #e68 superseded).
-* The note card (#e72a, #e78, #e79a): `NoteBar.card` over the page
-  view's buttons (a pop-up may hide them), the page scrolled so the
-  words sit just under it (near the page's top, the card goes under
-  the words); "Note on: WORDS", the box (Emacs keys), `preview` of
-  the note alone at each key, [Delete Note] (only for a note that
-  had text), [Not Now] (keeps nothing typed since opening), [Accept].
-  The page itself shows the note at [Accept] (#e73a).
-* Saving (#e81, #e83, found with #e82's recording): a note is found
-  again by its text as stored (stripped: a pause after a space had
-  added a second note); a pending write keeps to the notes file its
-  card opened from.
-* In the page (#e85): punctuation alone after the words stays with
-  them; a list just under at the same indent takes the note in, with
-  its bullet, no blank line (`notes.noted()`).
+* Purpose: notes are Markdown, all of them (#e99), and their writers
+  learn Markdown by seeing the page's own around their note and the
+  page updating as they type (#f10, #f11).  Keep it simple; personal
+  settings (an "Expert" setting, the user's own editor, #e75c) come
+  later, as saved settings, never a mode (#f26).
+* Three ways in, each one press from what is shown (#f04):
+  * Make a note now: highlight words, press [Private Notes]
+    (renamed from [Attach Private Note]).  The words must be unique
+    on the page and overlap no other note's words, else it is
+    refused, saying so (#e93, #e98); the live count while dragging
+    stays.  The note editor opens on an empty note, cursor in it
+    (#f19).
+  * Edit this note now: a click on a note (its line or its blue
+    words) in the page opens the note editor there.
+  * Manage my notes: [Private Notes] with nothing highlighted opens a
+    pop-up inside the page view, only it greyed (#e94, #e97):
+    "Highlight text prior to making a new private note", then this
+    page's notes only (#f07a; maybe hundreds) in page order, the
+    detached last, greyed (#f02); a filter field by page search's
+    glob rules (#f23); each row the words (bold italic blue), the
+    note's first line cut short (#e95), [→] (dismiss, scroll there,
+    open the editor on it: #e96, #f18), [Change Words] (highlight new
+    words with the live count; this is how a detached note is
+    reattached: #f01, #f09, #f23), delete, which can be undone until
+    the pop-up is dismissed, then gone (#f01).  [Done] and Esc
+    dismiss it (#f03, #f17).
+* The note editor (#f13, #f15, #f20-#f22): its own tab "Notes:
+  PAGE", side by side as the [Edit] tab: the page's Markdown on the
+  left with every note in place between its `***` lines, the page's
+  text and the other notes greyed; keys only between the note's
+  `***` lines; a click into another note moves the editing there;
+  the page on the right re-rendered after each typing pause, in lock
+  step.  Emptying a note and leaving deletes it; one [Undo] per
+  typing pause.  Esc and [Done] leave it (#f17).  A "Markdown in 1
+  minute" link above the source (#f16).  Page editing ([Edit], the
+  user's Emacs) never shows notes (#f21).
+* Sealing (#f14): a note's code fences (```, ~~~) and HTML blocks
+  (an open `<!--`) are closed at its end, so a note never swallows
+  the page.
+* The card (`NoteBar.card`) goes in #S2 (#f25: in the checkpoints if
+  wanted); #e80's links dropped.
+
+## Notes As Built (#S1, #e56-#e91)
+
+* In the page (#S1: #e86, #e87a; `notes.noted()`, `block_end()`,
+  `note_block()`): the words in bold italics; the note after their
+  paragraph, heading or table, `Note: TEXT` between `***` lines
+  (never `---`: it makes the line above a heading), at a list
+  item's text indent so a list under it stays in the item; notes on
+  one paragraph stack in their words' order, one line between.  A
+  note starting with Markdown structure gets "Note:" on its own
+  line (#f06, #S4).  No margin notes, ever (#e88).
+* Colour (#e89-#e91, `note_bar.NOTE_TEXT_COLOR` `#3a78e0`): the
+  words and the note in one medium blue, no background, light and
+  dark (about 4:1 on both); links stay underlined; search hits stay
+  black on yellow.  `NoteBar.note_at()` finds a note's paragraph by
+  "Note: FIRST LINE".
+* Attaching today (#e74, until #S2): [Attach Private Note] ->
+  `note_bar.AttachGuide`: live "N places match: highlight more
+  words" (red) or "Only this place matches: let go to attach the
+  note" (green); [Cancel] and Esc.
+* Saving (#e81, #e83): a note is found again by its text as stored;
+  a pending write keeps to the notes file it opened from.
 * Recordings (#e82): `key_press` (target box by object name:
   `noteBox`, `editMarkdown`, `pageSearch`), `page_mouse` (press, one
   step per drag, release), `observed` (note made, opened, added,
@@ -124,16 +162,12 @@ numbers are shared by every task; the next is in
   `## [WORDS](PAGE)` with an anchor comment (heading, words, a few
   around); PAGE by its place in the tree (`page_key()`; `library/` in
   either root), so switching roots keeps them.  Shown in the page,
-  never written into it (`with_notes()` in `DocBrowser.loadResource()`):
-  `***words***:`, the note a one-item `-` list, a blank line, the
-  rest of the line at its indent; in a heading or table row after the
-  line; gone words under "Detached notes" (#e85 refined this, see
-  above).  Made with [Attach Private Note] (above); a click on a
-  note's line opens its card; an empty note goes at [Accept];
-  [Undo]/[Redo] put the card, text and words back
-  (`Window.show_undone()` carries an open note to a new viewer).
-  Found again by their words at start (`refind_notes()`);
-  `rename_page()` waits for a GUI rename of pages (#e34).
+  never written into it (`with_notes()` in `DocBrowser.loadResource()`,
+  laid out as in Notes As Built); gone words under "Detached notes".
+  [Undo]/[Redo] put a note's text and words back
+  (`Window.show_undone()`).  Found again by their words at start
+  (`refind_notes()`); `rename_page()` waits for a GUI rename of
+  pages (#e34).
 * `SUMMARY.md` (#S7): mdBook's rules, the top page a prefix chapter
   (`books.AFFIX`), one per user shop with a `README.md`.
 * Templates (#S9, #S10, `template_id.py`): known by a hash of their

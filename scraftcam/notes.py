@@ -762,19 +762,21 @@ def source_match(note: Note, markdown: str) -> re.Match[str] | None:
 # Function `with_notes()`:
 def with_notes(markdown: str, notes: list[Note]) -> str:
     """Return a page as shown with its notes, never written back
-    (`T.d~8` #e55): each note's words in bold italics with a colon,
-    the note a one-item list after them, a blank line, then the rest
-    of the line at its own indent:
+    (`T.d~8` #e55): each note's words in bold italics, the note
+    after their paragraph, heading or table, between horizontal
+    lines (#e86, #e87a; `noted()`):
 
     ```markdown
-    Mary had a ***little lamb***:
-    - Lambs are cute!
+    Mary had a ***little lamb*** whose fleece was white as snow.
 
-    whose fleece was white as snow.
+    ***
+
+    Note: Lambs are cute!
+
+    ***
     ```
 
-    Words in a heading or a table row get their note after that
-    line; notes whose words are gone are listed at the end, under
+    Notes whose words are gone are listed at the end, under
     "Detached notes", never dropped.
 
     Arguments:
@@ -827,9 +829,67 @@ def with_notes(markdown: str, notes: list[Note]) -> str:
     return shown.rstrip("\n") + "\n"
 
 
+# Function `note_block()`:
+def note_block(text: str, indent: int) -> str:
+    """Return a note as shown after its paragraph (`T.d~8` #e86,
+    #e87a): "Note:" and its text between two horizontal lines, each
+    line at an indent (`***`, never `---`, which would make the line
+    above a heading).
+
+    Arguments:
+    * `text` (`str`): The note's text.
+    * `indent` (`int`): The indent, in spaces: the list item's text's.
+
+    Returns:
+    * (`str`): Its lines, with a blank line before and after.
+    """
+    pad: str = " " * indent
+    lines: list[str] = text.strip().splitlines() or [EMPTY_NOTE]
+    body: str = "\n".join(
+        f"{pad}{NOTE_LABEL} {line.strip()}" if index == 0 else pad + line
+        for index, line in enumerate(lines)
+    )
+    return f"\n\n{pad}***\n\n{body}\n\n{pad}***\n\n"
+
+
+# What starts a note's shown paragraph, found again by `NoteBar`.
+NOTE_LABEL: str = "Note:"
+
+
+# Function `block_end()`:
+def block_end(markdown: str, line_end: int) -> int:
+    """Return where the paragraph (or table) holding a line ends:
+    before a blank line, a list item, a heading, a fence or a
+    horizontal line.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `line_end` (`int`): The end of the line holding the words.
+
+    Returns:
+    * (`int`): The end of the paragraph's last line.
+    """
+    end: int = line_end
+    while end < len(markdown):
+        next_end: int = markdown.find("\n", end + 1)
+        next_end = len(markdown) if next_end < 0 else next_end
+        line: str = markdown[end + 1 : next_end].strip()
+        if (
+            not line
+            or ITEM_START.match(line) is not None
+            or line.startswith(("#", "```", "~~~", "***", "---", "___"))
+        ):
+            return end
+        end = next_end
+    return end
+
+
 # Function `noted()`:
 def noted(markdown: str, match: re.Match[str], note: Note) -> str:
-    """Return a page with one note put in at its words.
+    """Return a page with one note put in: its words in bold italics,
+    the note after their paragraph, heading or table, between
+    horizontal lines (`T.d~8` #e86, #e87a); notes on one paragraph
+    stack in their words' order (put in the last first).
 
     Arguments:
     * `markdown` (`str`): The page.
@@ -845,7 +905,7 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
         markdown.rfind("\n", 0, match.start()) + 1 : line_end
     ]
 
-    # The indent its list goes at: the line's text's, inside an item.
+    # The indent the note goes at: the line's text's, inside an item.
     item: re.Match[str] | None = ITEM_START.match(first_line)
     indent: int = (
         len(item.group(0))
@@ -853,45 +913,27 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
         else len(first_line) - len(first_line.lstrip())
     )
 
-    # A heading or a table row is not split: the note follows it.
-    if first_line.lstrip().startswith(("#", "|")):
-        return (
-            markdown[:line_end]
-            + "\n\n"
-            + note_item(f"***{note.words}***: {note.text}", indent)
-            + "\n"
-            + markdown[line_end:]
-        )
-    # Split after the words; the rest of the line after a blank line,
-    # which ends the note's list (else Markdown joins it to the note).
-    # Punctuation alone stays with the words ("A green tab:"), and a
-    # list just under takes the note in, with its bullet (#e85: a
-    # blank line and another bullet split it, indenting what follows).
-    rest: str = markdown[match.end() : line_end].strip()
-    if not any(char.isalnum() for char in rest):
-        rest = ""
-    following: re.Match[str] | None = ITEM_START.match(
-        markdown[line_end + 1 :].split("\n", 1)[0]
+    # A heading ends at its line; a paragraph or table at its end.
+    end: int = (
+        line_end
+        if first_line.lstrip().startswith("#")
+        else block_end(markdown, line_end)
     )
-    joins: bool = (
-        following is not None
-        and len(following.group(1)) == indent
-        and following.group(2) in "-*+"
-    )
-    bullet: str = (
-        following.group(2) if joins and following is not None else "-"
-    )
-    head: str = (
+    rest: str = markdown[end:].lstrip("\n")
+    block: str = note_block(note.text, indent)
+
+    # A note already there (put in before, its words later): one
+    # horizontal line between the two, not two.
+    pad: str = " " * indent
+    if rest.startswith(f"{pad}***\n\n{pad}{NOTE_LABEL}"):
+        block = block[: -len(f"{pad}***\n\n")]
+    return (
         markdown[: match.start()]
-        + f"***{match.group(0)}***:\n"
-        + note_item(note.text, indent, bullet)
-        + "\n"
+        + f"***{match.group(0)}***"
+        + markdown[match.end() : end]
+        + block
+        + rest
     )
-    if not rest and joins:
-        return head.rstrip("\n") + markdown[line_end:]  # One list.
-    if not rest:
-        return head + markdown[line_end:]
-    return head + "\n" + " " * indent + rest + markdown[line_end:]
 
 
 # Function `notes_on()`:

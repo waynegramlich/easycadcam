@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QTextBlock, QTextCursor
+from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -22,7 +22,7 @@ from scraftcam.gui import (
     window_exposed,
 )
 from scraftcam.gui.app import App
-from scraftcam.gui.note_bar import NoteBar, shown_line
+from scraftcam.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
 from scraftcam.notes import Note
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -313,11 +313,16 @@ class NoteBarTest(ScratchDirTest):
         self.assertEqual(self.notes.preview.toPlainText(), "Mine, qxz.")
         self.assertIn(notes.EMPTY_NOTE, self.notes.browser.toPlainText())
 
-        # Black on yellow, readable in dark mode too (the user).
+        # Medium blue, no background, in light and dark (#e89-#e91).
         marks: int = len(self.notes.browser.extraSelections())
         self.assertEqual(marks, 1)
         mark = self.notes.browser.extraSelections()[0]
-        self.assertEqual(mark.format.foreground().color().name(), "#000000")
+        self.assertEqual(
+            mark.format.foreground().color().name(), NOTE_TEXT_COLOR
+        )
+        self.assertFalse(
+            mark.format.hasProperty(QTextFormat.Property.BackgroundBrush)
+        )
 
         # A search marks its hits and keeps the note's mark.
         window_exposed.search(words.split()[0])
@@ -328,9 +333,9 @@ class NoteBarTest(ScratchDirTest):
         window_exposed.note_close()
         self.assertTrue(self.notes.card.isHidden())
         shown: str = self.notes.browser.toPlainText()
-        self.assertIn(f"{words}:\nMine, qxz.", shown)
+        self.assertIn("\n\nNote: Mine, qxz.\n\n", shown)  # #e87a.
         self.assertEqual(self.page.read_text(encoding="utf-8"), self.before)
-        self.click_line("Mine, qxz.")
+        self.click_line("Note: Mine, qxz.")
         self.assertFalse(self.notes.card.isHidden())
         self.assertEqual(self.notes.box.toPlainText(), "Mine, qxz.")
 

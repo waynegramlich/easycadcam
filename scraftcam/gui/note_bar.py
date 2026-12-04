@@ -2,12 +2,13 @@
 
 A page's notes are shown in it, never written into it: the viewer
 loads the page with them put in (`notes.with_notes()`), the noted
-words in bold italics and yellow, each note a one-item list after
-them.  [Note] in the page's row makes a note on the words selected,
-at once, and opens a box under the page for its text: what is typed
-is written after a pause, with no [Save] (the GUI's rule), and the
-page shows it.  Clicking a note's line opens its box; [Close] closes
-it, and a note left empty goes.  Editing the page ([Edit]) and
+words in bold italics and blue, each note after their paragraph,
+"Note:" and its text in blue between horizontal lines (#e87a).
+[Attach Private Note] makes a note on the words highlighted and
+opens a card for its text: what is typed is written after a pause,
+with no [Save] (the GUI's rule), and the page shows it.  Clicking
+a note's line opens its card; [Accept] closes it, and a note left
+empty goes.  Editing the page ([Edit]) and
 editing a note are apart: the notes are `notes.py`'s, private, in
 `~/scraftcam/notes.md`, read again before each write.
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from ..notes import (
     EMPTY_NOTE,
+    NOTE_LABEL,
     NOTES_HISTORY,
     NOTES_HOME,
     Note,
@@ -67,9 +69,14 @@ from .gui_recorder import observe  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
-# The colour of a note's underline, and how long typing pauses before
-# a note is written.
+# The colour of the note card's border.
 NOTE_COLOR: str = "#e6b800"
+
+# The notes' text and words in the page: one medium blue, about
+# 4:1 against white and against a dark page (`T.d~8` #e89).
+NOTE_TEXT_COLOR: str = "#3a78e0"
+
+# How long typing pauses before a note is written.
 WRITE_PAUSE_MS: int = 500
 
 # The button's words, and the guide's colours: more than one place
@@ -453,20 +460,35 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.show_buttons()
 
     def show_notes(self) -> None:
-        """Mark the page's notes' words in yellow, black on it."""
+        """Show the page's notes' words and their notes in blue, no
+        background, one blue in light and dark (`T.d~8` #e89-#e91)."""
         if not NOTES_HOME:
             return
         self.shown = notes_on(self.page())
         text: str = self.browser.toPlainText()
         look: QTextCharFormat = QTextCharFormat()
-        look.setBackground(QColor(NOTE_COLOR).lighter(170))
-        look.setForeground(QColor("black"))  # Readable in dark mode too.
+        look.setForeground(QColor(NOTE_TEXT_COLOR))
         marks: list[QTextEdit.ExtraSelection] = []
         note: Note
         for note in self.shown:
             span: tuple[int, int] | None = find_note(note, text)
             if span is not None:
                 marks.append(self.selection(span, look))
+
+        # The notes' own paragraphs, after their words' paragraph.
+        block: QTextBlock = self.browser.document().begin()
+        while block.isValid():
+            if self.note_at(block) >= 0:
+                marks.append(
+                    self.selection(
+                        (
+                            block.position(),
+                            block.position() + block.length() - 1,
+                        ),
+                        look,
+                    )
+                )
+            block = block.next()
         self.browser.setExtraSelections(marks + self.hits)
 
     def reload_page(self) -> None:
@@ -670,13 +692,17 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`int`): The note's row in `shown`; -1 for none.
         """
-        if block.textList() is None:
-            return -1
+        # A note after its paragraph starts "Note:" (#e87a); one
+        # whose words are gone is an item under "Detached notes".
         line: str = block.text().strip()
         row: int
         note: Note
         for row, note in enumerate(self.shown):
-            if line in (shown_line(note), f"{note.words}: {shown_line(note)}"):
+            first: str = shown_line(note)
+            if line.startswith(f"{NOTE_LABEL} {first}") or (
+                block.textList() is not None
+                and line in (first, f"{note.words}: {first}")
+            ):
                 return row
         return -1
 
