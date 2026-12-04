@@ -12,6 +12,21 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * #S1-#S3 committed (`dc20557`, `aa7ae3f`); #f28a and #S4a
   (#f30-#f33) committed with this squeeze.  The user (11:05): "quite
   workable".
+* [Edit] in the user's Emacs (2026-12-04 afternoon, #f37-#f54,
+  `scraftcam/emacs_link.py`, `tests.fast.test_emacs_link`): a
+  server made sure of (`emacs --daemon` when none answers, #f43);
+  the page opened by one `emacsclient --eval` in a frame on the
+  screen, never the daemon's hidden `F1` (#f41), a frame already
+  showing it first (#f45), a new frame when none; on KDE a KWin
+  script over `qdbus6` (loaded, run, unloaded) brings the Emacs
+  window naming the page forward (#f42); GNOME and Windows best
+  effort, untested (#f47); sent from a thread, problems to the top
+  line by `Window.editor_problem` (#f49).  Other editors:
+  `doc_editor.launch()`.  The user's `~/.scraftcam/settings.toml`
+  has `editor = "emacsclient ..."` (#f40).  Vim dropped (#f50).
+  Checked live by asking KWin for its active window (a probe
+  script's `print()` lands in `journalctl --user`).  Tests fake the
+  runner, `which` and the daemon starter: never a real Emacs.
 * Next, #S4c, decided:
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty

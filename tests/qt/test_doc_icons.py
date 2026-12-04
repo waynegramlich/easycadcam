@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -109,9 +110,11 @@ class DocIconTest(unittest.TestCase):
         (`T.d~8` #L7, #d10)."""
         started: list[tuple[str, Path]] = []
 
-        def edit(command: str, page: Path) -> None:
+        def edit(command: str, page: Path, said: Callable[[str], None]) -> str:
             """Note what the editor would be started on."""
+            del said
             started.append((command, page))
+            return f"Opened {page.name} in ed."
 
         page: Path = self.own.parent / "README.md"
         window_exposed.select(str(self.own))
@@ -182,9 +185,11 @@ class DocIconTest(unittest.TestCase):
         self.assertTrue(made.startswith("# Plain\n"))
         started: list[tuple[str, Path]] = []
 
-        def edit(command: str, page: Path) -> None:
+        def edit(command: str, page: Path, said: Callable[[str], None]) -> str:
             """Note what the editor would be started on."""
+            del said
             started.append((command, page))
+            return f"Opened {page.name} in ed."
 
         with (
             mock.patch.object(

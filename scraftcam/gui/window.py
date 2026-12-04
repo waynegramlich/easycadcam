@@ -47,7 +47,6 @@ from ..doc_editor import (
     Choice,
     choices,
     edit,
-    editor_name,
 )
 from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
@@ -159,6 +158,7 @@ from PySide6.QtCore import (  # noqa: E402
     Qt,
     QTimer,
     QUrl,
+    Signal,
 )
 from PySide6.QtGui import (  # noqa: E402
     QCloseEvent,
@@ -1098,10 +1098,15 @@ class Window(QWidget):
       by its node (#b68).
     * `search` (`SearchRow`): The search over the pages, above the
       tree (`T.d~8` #S4).
+    * `editor_problem` (`Signal`): Carries what went wrong sending a
+      page to Emacs, from its thread to Qt's (`T.d~8` #f49).
     """
 
     # The search over the pages, made with the tree's pane (#S4).
     search: SearchRow
+
+    # What went wrong sending a page to Emacs, from its thread (#f49).
+    editor_problem: Signal = Signal(str)
 
     def __init__(
         self,
@@ -1125,6 +1130,11 @@ class Window(QWidget):
         self.controls: set[str] = set() if controls is None else controls
         self.buttons: dict[str, QPushButton] = {}
         self.resize(WIDTH, HEIGHT)
+
+        # A failed send to Emacs, said on Qt's thread (#f49).
+        self.editor_problem.connect(
+            self.say_problem, Qt.ConnectionType.QueuedConnection
+        )
 
         # The top line, left to right.
         top: QHBoxLayout = QHBoxLayout()
@@ -1984,14 +1994,20 @@ class Window(QWidget):
             self.show_page_of(owner, editing=True)
             return
         try:
-            edit(command, page)
+            said: str = edit(command, page, self.editor_problem.emit)
         except (OSError, ValueError) as error:
             self.model.say(f"The editor did not start: {error}", problem=True)
             return
-        self.model.say(
-            f"Opened {page.name} in {editor_name(command)}; if its window"
-            " is behind this one, switch to it."
-        )
+        self.model.say(said)
+
+    def say_problem(self, problem: str) -> None:
+        """Say a problem on the top line (from another thread, through
+        `editor_problem`).
+
+        Arguments:
+        * `problem` (`str`): What went wrong.
+        """
+        self.model.say(problem, problem=True)
 
     def play_tutorial(self, page: Path) -> None:
         """Play a tutorial in a new tab beside the focused one, its
@@ -4027,16 +4043,13 @@ class Window(QWidget):
         command: str = self.editor_command() or self.choose_editor()
         if command and command != BUILT_IN:
             try:
-                edit(command, path)
+                said: str = edit(command, path, self.editor_problem.emit)
             except (OSError, ValueError) as error:
                 self.model.say(
                     f"The editor did not start: {error}", problem=True
                 )
                 return
-            self.model.say(
-                f"Opened {path.name} in {editor_name(command)}; if its"
-                " window is behind this one, switch to it."
-            )
+            self.model.say(said)
             return
 
         # None, or the built-in tab (pages only): the desktop's own.

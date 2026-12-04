@@ -92,17 +92,9 @@ class EditorWaitTest(unittest.TestCase):
         self.assertEqual(doc_editor.editor_name("kate {file}"), "kate")
         self.assertEqual(doc_editor.editor_name("'"), "your editor")
 
-    def test_follow_up(self) -> None:
-        """Only `emacsclient` is told to raise its frame."""
-        self.assertEqual(
-            doc_editor.follow_up("emacsclient -n {file}"),
-            doc_editor.EMACS_RAISE,
-        )
-        self.assertEqual(doc_editor.follow_up("code {file}"), ())
-
     def test_no_zombie(self) -> None:
         """A finished editor is reaped without anyone calling `wait`."""
-        process: subprocess.Popen[bytes] = doc_editor.edit(
+        process: subprocess.Popen[bytes] = doc_editor.launch(
             "true {file}", Path("page.md")
         )
         deadline: float = time.monotonic() + 5

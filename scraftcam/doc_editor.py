@@ -21,21 +21,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from scraftcam import emacs_link
+
 # Where `{file}` goes in a command.
 FILE: str = "{file}"
 
 # The plain built-in [Edit] tab, as a setting, and its name.
 BUILT_IN: str = "built-in"
 BUILT_IN_NAME: str = "Built-in [Edit] tab"
-
-# What Emacs is told after a page is opened in a frame it has: to
-# bring that frame forward (#e57; Wayland may only flash it).
-EMACS_RAISE: tuple[str, ...] = (
-    "emacsclient",
-    "--no-wait",
-    "--eval",
-    "(select-frame-set-input-focus (selected-frame))",
-)
 
 # The names of known editors' programs, for the top line (#e57).
 EDITOR_NAMES: dict[str, str] = {
@@ -220,57 +213,9 @@ def editor_name(command: str) -> str:
     return Path(words[0]).name if words else "your editor"
 
 
-def follow_up(command: str) -> tuple[str, ...]:
-    """Return what is run once the editor's command has finished.
-
-    Arguments:
-    * `command` (`str`):
-      The editor's command, with `{file}`.
-
-    Returns:
-    * (`tuple[str, ...]`): `EMACS_RAISE` after `emacsclient` (which
-      opens the page in a frame left where it was, #e57); else
-      nothing.
-    """
-    try:
-        words: list[str] = shlex.split(command)
-    except ValueError:
-        return ()
-    if words and Path(words[0]).name == "emacsclient":
-        return EMACS_RAISE
-    return ()
-
-
-def wait_for(process: subprocess.Popen[bytes], then: tuple[str, ...]) -> None:
-    """Wait for an editor, so that it leaves no zombie (#e58), then run
-    its follow-up, if any.
-
-    Arguments:
-    * `process` (`subprocess.Popen[bytes]`):
-      The editor, started.
-    * `then` (`tuple[str, ...]`):
-      What to run after it ("" for nothing); its failure is ignored:
-      the page is open already.
-    """
-    process.wait()
-    if then and process.returncode == 0:
-        try:
-            subprocess.run(  # Our own words, after the user's editor.
-                then,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-                timeout=10,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-
-
-def edit(command: str, page: Path) -> subprocess.Popen[bytes]:
-    """Start the editor on a page, not waiting for it; a thread waits,
-    so that it leaves no zombie (#e58), and then brings a running
-    Emacs's frame forward (#e57).
+def launch(command: str, page: Path) -> subprocess.Popen[bytes]:
+    """Start an editor other than Emacs on a page, not waiting for it;
+    a thread waits, so that it leaves no zombie (#e58).
 
     Arguments:
     * `command` (`str`):
@@ -295,10 +240,65 @@ def edit(command: str, page: Path) -> subprocess.Popen[bytes]:
 
     # Waited for in a daemon thread: the GUI never blocks on it.
     waiter: threading.Thread = threading.Thread(
-        target=wait_for,
-        args=(process, follow_up(command)),
-        name="editor-wait",
-        daemon=True,
+        target=process.wait, name="editor-wait", daemon=True
     )
     waiter.start()
     return process
+
+
+def edit(
+    command: str,
+    page: Path,
+    said: Callable[[str], None] | None = None,
+) -> str:
+    """Open a page in the user's editor, not waiting for it.
+
+    `emacsclient` goes through `emacs_link`, in a thread: the user's
+    Emacs (started when none runs) opens it in a frame on the screen
+    and comes to the front (#f41-#f43); other editors are started as
+    they are (`launch()`).
+
+    Arguments:
+    * `command` (`str`):
+      The editor's command, with `{file}`.
+    * `page` (`Path`):
+      The page.
+    * `said` (`Callable[[str], None] | None`):
+      Told what went wrong when Emacs could not take the page (from
+      the thread), else `None`.
+
+    Returns:
+    * (`str`): what the top line says: the page opened, or Emacs
+      being started first (#f49).
+
+    Raises:
+    * `ValueError`: If the command is empty or can not be split.
+    * `OSError`: If it can not be started.
+    """
+    # Not Emacs: started as it is.
+    words: list[str] = arguments(command, page)
+    name: str = editor_name(command)
+    if not emacs_link.is_emacsclient(words):
+        launch(command, page)
+        return (
+            f"Opened {page.name} in {name}; if its window is behind this"
+            " one, switch to it."
+        )
+
+    # Emacs: sent from a thread, so that the GUI never waits on it.
+    client: str = words[0]
+    starting: bool = not emacs_link.running(client)
+
+    def send() -> None:
+        """Send the page, saying what went wrong, if anything."""
+        problem: str = emacs_link.send(client, page)
+        if problem and said is not None:
+            said(f"{problem}: {page.name} is not open in it.")
+
+    sender: threading.Thread = threading.Thread(
+        target=send, name="emacs-send", daemon=True
+    )
+    sender.start()
+    if starting:
+        return f"Starting Emacs for {page.name}..."
+    return f"Opened {page.name} in Emacs."
