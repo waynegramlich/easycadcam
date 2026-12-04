@@ -43,7 +43,7 @@ from scraftcam.gui.views import (
 )
 from scraftcam.history import Source
 from scraftcam.item_dirs import SHOP_FILE, loose_items
-from scraftcam.notes import NOTES_HOME, notes_file, read_notes
+from scraftcam.notes import NOTES_HOME, find_note, notes_file, read_notes
 from scraftcam.packages import require
 from scraftcam.tabs import Tab, shapes
 
@@ -1352,15 +1352,35 @@ def note_editor(window_number: int = 0) -> dict[str, object]:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): `markdown` (the left side), `editing`
-      (the note's words, "" for none), `text` (its text as typed),
-      `said` (the line above the sides).
+    * (`dict[str, object]`): `left_in_view` (the cursor shown on the
+      left), `right_in_view` (the note's words shown on the right),
+      `selected`, `cursor`, `markdown` (the left side), `editing` (the
+      note's words, "" for none), `text` (its text as typed), `said`
+      (the line above the sides).
 
     Raises:
     * `ExposedError`: If no note is being edited.
     """
     edit: NoteEdit = shown_note_edit(window_number)
+    left: bool = edit.text.viewport().rect().contains(edit.text.cursorRect())
+    right: bool = False
+    if edit.current >= 0:
+        span: tuple[int, int] | None = find_note(
+            edit.spans[edit.current][0], edit.shown.toPlainText()
+        )
+        if span is not None:
+            spot: QTextCursor = QTextCursor(edit.shown.document())
+            spot.setPosition(span[0])
+            right = (
+                edit.shown.viewport()
+                .rect()
+                .contains(edit.shown.cursorRect(spot))
+            )
     return {
+        "left_in_view": left,
+        "right_in_view": right,
+        "selected": edit.text.textCursor().selectedText(),
+        "cursor": edit.text.textCursor().position(),
         "markdown": edit.text.toPlainText(),
         "editing": (
             edit.spans[edit.current][0].words if edit.current >= 0 else ""

@@ -672,6 +672,20 @@ DETACHED: str = "Detached notes"
 EMPTY_NOTE: str = "(no text yet)"
 
 
+# Function `placeholder()`:
+def placeholder(words: str) -> str:
+    """Return what an empty note shows until it is typed (`T.d~8`
+    #f31).
+
+    Arguments:
+    * `words` (`str`): The note's words.
+
+    Returns:
+    * (`str`): The text.
+    """
+    return f'Replace this text with your note on "{words}".'
+
+
 # Function `note_item()`:
 def note_item(text: str, indent: int, bullet: str = "-") -> str:
     """Return a note as a one-item list at an indent: the bullet
@@ -1029,7 +1043,7 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
         else block_end(markdown, line_end)
     )
     rest: str = markdown[end:].lstrip("\n")
-    block: str = note_block(note.text, indent)
+    block: str = note_block(note.text or placeholder(note.words), indent)
 
     # A note already there (put in before, its words later): one
     # horizontal line between the two, not two.

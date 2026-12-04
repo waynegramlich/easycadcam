@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication
 from scraftcam import books, notes
 from scraftcam.gui import (
     gui_recorder,
+    note_edit,
     notes_manager,
     recorded_actions,
     window,
@@ -164,6 +165,63 @@ class NoteBarTest(ScratchDirTest):
         assert isinstance(manager, dict)
         self.assertIn("overlap", str(manager["said"]))
         self.assertIn(words, str(manager["said"]))
+
+    def test_page_never_moves(self) -> None:
+        """The line under the buttons is always shown, so a highlight
+        made or taken away never moves the page under the mouse
+        (#f28a); with nothing highlighted it says what to do."""
+        browser = self.notes.browser
+        line = self.notes.guide_row
+        self.assertFalse(line.isHidden())
+        self.assertIn("press [Private Notes]", line.guide.text())
+        top: int = browser.mapTo(self.top_window, QPoint(0, 0)).y()
+        window_exposed.page_select(self.words())
+        qt_app.process_events()
+        self.assertIn("Only this place", line.guide.text())
+        self.assertEqual(browser.mapTo(self.top_window, QPoint(0, 0)).y(), top)
+        cursor: QTextCursor = browser.textCursor()
+        cursor.clearSelection()
+        browser.setTextCursor(cursor)
+        qt_app.process_events()
+        self.assertFalse(line.isHidden())
+        self.assertEqual(browser.mapTo(self.top_window, QPoint(0, 0)).y(), top)
+
+    def test_new_note_shown(self) -> None:
+        """A new note far down a page opens in view on both sides, its
+        placeholder selected so the first key replaces it; left as is,
+        the note goes (#f30-#f32)."""
+        self.top_window.resize(720, 480)
+        qt_app.process_events()
+        text: str = self.notes.browser.toPlainText()
+        words: str = " ".join(text.split()[-30:-27])
+        self.attach(words)
+        QTest.qWait(500)  # The sides lined up (`page_edit.KNOTS_MS`).
+        state: dict[str, object] = window_exposed.note_editor()
+        self.assertTrue(state["left_in_view"])
+        self.assertTrue(state["right_in_view"])
+        self.assertEqual(state["selected"], notes.placeholder(words))
+        self.assertEqual(state["text"], "")
+        edit: NoteEdit = window_exposed.shown_note_edit(0)
+        QTest.keyClicks(edit.text, "Mine")
+        self.assertEqual(edit.note_text(), "Mine")
+        window_exposed.note_type("")
+        window_exposed.note_close()
+        self.assertEqual(self.texts(), [])
+
+    def test_keys_on_the_right(self) -> None:
+        """A key typed on the right blinks a red message and moves
+        nothing; a key typed on the left takes it away (#f33)."""
+        edit: NoteEdit = self.attach(self.words())
+        before: object = window_exposed.note_editor()["cursor"]
+        QTest.keyClicks(edit.shown, "x")
+        state: dict[str, object] = window_exposed.note_editor()
+        self.assertEqual(state["said"], note_edit.LEFT_ONLY)
+        self.assertEqual(state["cursor"], before)
+        self.assertNotIn("x", str(state["text"]))
+        QTest.keyClicks(edit.text, "y")
+        self.assertNotEqual(
+            window_exposed.note_editor()["said"], note_edit.LEFT_ONLY
+        )
 
     def test_manager(self) -> None:
         """The manager lists the page's notes in page order, narrows
@@ -416,9 +474,10 @@ class NoteBarTest(ScratchDirTest):
         #f21)."""
         edit: NoteEdit = self.attach("loosely modeled")
         self.assertEqual(edit.current, 0)
-        _, start, stop = edit.spans[0]
-        self.assertEqual(start, stop)
-        self.assertEqual(edit.text.textCursor().position(), stop)
+        self.assertEqual(
+            edit.text.textCursor().selectedText(),
+            notes.placeholder("loosely modeled"),
+        )
         self.assertIn("***loosely modeled***", edit.text.toPlainText())
 
         # Typed keys go into the note and are written.

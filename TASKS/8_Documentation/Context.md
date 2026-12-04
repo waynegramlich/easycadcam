@@ -1,18 +1,37 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-04 10:30 (eleventh time;
+Made 2026-11-24 (#651); squeezed 2026-12-04 11:15 (twelfth time;
 the history in `hg` and `git`: `hg cat -r af9c02742479
 TASKS/8_Documentation/Context.md` holds this morning's discussion
 answer by answer, #e86-#f26, with the options dropped; `hg cat -r
 c87d1cf0b3fb ...` the 2026-12-03 evening's tour).  Issue numbers are
 shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-04 10:30; resume here after `/clear`)
+## Where It Stands (2026-12-04 11:15; resume here after `/clear`)
 
-* #S1 committed (`dc20557`); #S2 (the note editor) and #S3 (the
-  manager) built 10:08-10:22 while the user was away, committed
-  with this squeeze; as built below.  Next: the user tours them,
-  then #S4 (the "Markdown in 1 minute" page).
+* #S1-#S3 committed (`dc20557`, `aa7ae3f`); #f28a and #S4a
+  (#f30-#f33) committed with this squeeze.  The user (11:05): "quite
+  workable".
+* Next, #S4c, decided:
+  * #f35: [Delete Note] on the note editor's top line, beside
+    [Done] ([Undo] brings it back); Backspace in an already empty
+    note deletes it.
+  * #f36: a notes summary as the manager's list: "18 notes", rows
+    `1. "WORDS" ("first few words...") NN%`, [→], [Change Words],
+    [Delete] kept; detached last, "detached" for the percentage.
+    #f36a: NN% is how far down the page's Markdown the words are, by
+    line (the user: the formatted text moves as it is resized).
+* Asked, not answered: #f34 (the user can not delete "Note:" in the
+  editor): b. keep "Note:" out of the left side, the label only on
+  the page as shown (recommended), or a. it meant deleting the note
+  (#f35).  #f36b: a line at the page's top, "18 private notes",
+  opening the manager (recommended).
+* Then #S4b, the "Markdown in 1 minute" page (#f16).
+* #f29 (not fixed): an outer scroll bar on a short panel, the
+  [Document] tab too: the panel's `scroller` sizes `inner` by
+  height-for-width from its word-wrapped labels and the tabs'
+  preferred heights; a smaller preferred height or size policy on
+  the tabs did not remove it.  A panel-wide question for later.
 * #f27: a stray `ValueError` traceback (`own.toml` not under
   `example_shop`) printed by `tests.qt.test_recorded_actions` and
   `test_mcp_audit`, at `dc20557` too; the tests pass.
@@ -98,7 +117,8 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   once and on no note gets a note (`new_note()`), else the manager
   opens saying why (`refusal()`: an overlap first, then several
   places).  While words are highlighted, the line under the buttons
-  counts the places matching, live (#e93, `show_buttons()`,
+  counts the places matching, live; the line is always shown, so the
+  page never moves under the mouse (#e93, #f28a, `show_buttons()`,
   `AttachGuide`; it also waits for [Change Words], [Cancel]/Esc).
 * The note editor (#S2, `gui/note_edit.py`, `NoteEdit` a
   `PageEdit`): the [Notes] tab (`Panel.open_note_edit()`,
@@ -110,7 +130,12 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   and [Done]; emptied, the note goes.  `notes.sealed()` (#f14);
   "Note:" on its own line before structure (#f06, `STRUCTURE`).
   The [Edit] tab shows no notes (`DocBrowser.notes_shown`,
-  `NoteBar.offered`, #f21).  [Undo] reloads it
+  `NoteBar.offered`, #f21).  A new note opens in view on both sides
+  once shown and lined up (#f30, #f32: `reveal`, `make_knots()`);
+  it starts as `notes.placeholder()`, selected (#f31, `hold()`,
+  `holding`); keys on the right blink "Type your text into the left
+  window only" in red, the cursor never moved, gone at the first
+  key on the left (#f33, `warn()`, `blink()`, `quiet()`).  [Undo] reloads it
   (`Window.show_undone()` -> `NoteEdit.load(None)`).
 * The manager (#S3, `gui/notes_manager.py`, `NotesManager`,
   `NoteRow`): over the page's viewer, greying it; rows in page
@@ -121,7 +146,8 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * MCP: `notes_press`, `notes_manager`, `notes_row`, `notes_filter`,
   `notes_done`, `note_editor`, `note_type`, `note_close` ([Done]),
   `note_pick`, `note_release` ([Change Words]), `page_select`.
-  Tests: `tests.qt.test_note_bar` (11), `test_page_edit`,
+  `note_editor` gives `left_in_view`, `right_in_view`, `selected`,
+  `cursor`.  Tests: `tests.qt.test_note_bar` (14), `test_page_edit`,
   `tests.fast.test_inline_notes`.
 * Saving (#e81, #e83): a note is found again by its text as stored;
   a pending write keeps to the notes file it opened from.

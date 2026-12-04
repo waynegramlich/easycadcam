@@ -21,13 +21,19 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ..notes import Note, editor_text, notes_on
+from ..notes import Note, editor_text, notes_on, placeholder
 from .gui_recorder import observe
 from .note_bar import WRITE_PAUSE_MS, same_place
 from .page_edit import PageEdit
 
 # The page's text and the other notes, greyed (#f20).
 GREY: str = "#9a9a9a"
+
+# What keys typed on the right say, blinking red (#f33).
+LEFT_ONLY: str = "Type your text into the left window only"
+WARN_COLOR: str = "#d00000"
+BLINKS: int = 6
+BLINK_MS: int = 250
 
 
 # Class `NoteEdit`:
@@ -44,6 +50,14 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
     * `writer` (`QTimer`): The pause after typing.
     * `done_button` (`QPushButton`): [Done], as Esc.
     * `said` (`QLabel`): What a refused key was refused for.
+    * `holding` (`str`): The placeholder in an empty note being
+      edited, selected so the first key replaces it (#f31); "" once
+      typed over.
+    * `reveal` (`bool`): True until the note being edited has been
+      scrolled into view on both sides, once shown and lined up
+      (#f30, #f32).
+    * `blinks` (`int`): How many blinks of the red message are left.
+    * `blinker` (`QTimer`): Blinks the red message (#f33).
     * `finished` (`Signal`): Sent at [Done] or Esc, with the note last
       edited (`object`: a `Note`, or `None` when it went).
     """
@@ -85,6 +99,13 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         self.said: QLabel = QLabel(
             "Type your note between its lines; the page is greyed"
         )
+        self.holding: str = ""
+        self.reveal: bool = True
+        self.blinks: int = 0
+        self.blinker: QTimer = QTimer(self)
+        self.blinker.setInterval(BLINK_MS)
+        self.blinker.timeout.connect(self.blink)
+        self.shown.installEventFilter(self)
         row: QHBoxLayout = QHBoxLayout()
         row.addWidget(self.said, 1)
         row.addWidget(self.done_button)
@@ -129,13 +150,56 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
             ),
             -1,
         )
+        self.holding = ""
         if self.current >= 0:
+            placed, start, stop = self.spans[self.current]
+            if start == stop:
+                self.hold(placeholder(placed.words))
             cursor: QTextCursor = self.text.textCursor()
-            cursor.setPosition(self.spans[self.current][2])
+            _, start, stop = self.spans[self.current]
+            cursor.setPosition(start if self.holding else stop)
+            if self.holding:
+                cursor.setPosition(stop, QTextCursor.MoveMode.KeepAnchor)
             self.text.setTextCursor(cursor)
-            self.text.ensureCursorVisible()
+        self.reveal = True
         self.grey()
         self.text.setFocus()
+        self.soon()
+
+    def hold(self, text: str) -> None:
+        """Put a placeholder in the empty note being edited (#f31).
+
+        Arguments:
+        * `text` (`str`): The placeholder.
+        """
+        placed, start, stop = self.spans[self.current]
+        cursor: QTextCursor = QTextCursor(self.text.document())
+        cursor.setPosition(start)
+        self.loading = True
+        try:
+            cursor.insertText(text)
+        finally:
+            self.loading = False
+        size: int = len(text)
+        self.spans = [
+            (note, first + (size if first > stop else 0), last + size)
+            if last >= stop
+            else (note, first, last)
+            for note, first, last in self.spans
+        ]
+        self.spans[self.current] = (placed, start, stop + size)
+        self.snapshot = self.text.toPlainText()
+        self.holding = text
+
+    def make_knots(self) -> None:
+        """Line the sides up; then, once shown, the note being edited
+        is scrolled into view on the left and the right follows it
+        (#f30, #f32)."""
+        super().make_knots()
+        if self.reveal and self.isVisible() and self.made:
+            self.reveal = False
+            self.text.ensureCursorVisible()
+            self.left_moved(self.text.verticalScrollBar().value())
 
     def grey(self) -> None:
         """Grey all but the note being edited."""
@@ -187,6 +251,9 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
             for placed, first, last in self.spans
         ]
         self.snapshot = self.text.toPlainText()
+        if self.holding and self.note_text() != self.holding:
+            self.holding = ""
+        self.quiet()
         self.writer.start()
         self.grey()
 
@@ -239,6 +306,8 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         pad: int = len(text[line_start:start]) - len(
             text[line_start:start].lstrip(" ")
         )
+        if self.holding and text[start:stop] == self.holding:
+            return ""
         lines: list[str] = text[start:stop].split("\n")
         return "\n".join(
             [lines[0]]
@@ -333,4 +402,42 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         ):
             self.done()
             return True
+
+        # Typing on the right: a red message blinks; the cursor stays
+        # where it is (#f33).
+        if (
+            watched is self.shown
+            and event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+            and event.text().strip()
+        ):
+            self.warn()
+            return True
         return super().eventFilter(watched, event)
+
+    def warn(self) -> None:
+        """Blink "Type your text into the left window only" in red,
+        until a key is typed on the left (#f33)."""
+        self.said.setText(LEFT_ONLY)
+        self.blinks = BLINKS
+        self.blinker.start()
+        self.blink()
+
+    def blink(self) -> None:
+        """One blink of the red message: it ends red."""
+        self.blinks -= 1
+        red: bool = self.blinks % 2 == 0
+        self.said.setStyleSheet(
+            f"QLabel {{ color: {WARN_COLOR}; font-weight: bold; }}"
+            if red
+            else "QLabel { color: transparent; font-weight: bold; }"
+        )
+        if self.blinks <= 0:
+            self.blinker.stop()
+
+    def quiet(self) -> None:
+        """Take the red message away (a key typed on the left)."""
+        if self.said.text() == LEFT_ONLY:
+            self.blinker.stop()
+            self.said.setStyleSheet("")
+            self.said.setText("Type your note between its lines")

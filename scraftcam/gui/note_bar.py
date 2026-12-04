@@ -236,16 +236,11 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.guide_row.show_count()
             return
 
-        # A highlight: how many places match it, live (#e93).
-        live: bool = (
-            bool(NOTES_HOME)
-            and self.offered
-            and self.browser.textCursor().hasSelection()
-        )
+        # The line is always shown, so that the page never moves under
+        # the mouse (#f28a); a highlight's places counted live (#e93).
         self.guide_row.cancel_button.setVisible(False)
-        self.guide_row.setVisible(live)
-        if live:
-            self.guide_row.show_count()
+        self.guide_row.setVisible(bool(NOTES_HOME) and self.offered)
+        self.guide_row.show_count()
 
     def pressed(self) -> None:
         """[Private Notes] (`T.d~8` #f04): highlighted words, found
@@ -701,9 +696,11 @@ class AttachGuide(QWidget):
         self.browser.setTextCursor(cursor)
 
     def stop(self) -> None:
-        """Stop waiting, the highlight kept (it gets the note)."""
+        """Stop waiting, the highlight kept (it gets the note); the
+        line stays, so that the page does not move (#f28a)."""
         self.waiting = False
-        self.hide()
+        self.cancel_button.hide()
+        self.show_count()
 
     def matches(self) -> int:
         """Return how many places on the page match what is
@@ -729,7 +726,11 @@ class AttachGuide(QWidget):
         than one does, green when only the highlighted one does."""
         count: int = self.matches()
         color: str = ""
-        text: str = "Use the mouse to highlight the words for the note."
+        text: str = (
+            "Use the mouse to highlight the words for the note."
+            if self.waiting
+            else "Highlight words, then press [Private Notes]."
+        )
         if count == 1 and self.waiting:
             text = "Only this place matches: let go to put the note here."
             color = MATCH_ONE
