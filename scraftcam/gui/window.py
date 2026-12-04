@@ -52,7 +52,7 @@ from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
-from ..notes import Note, note_hits, notes_file, read_notes
+from ..notes import Note, note_hits, notes_file, page_paths, read_notes
 from ..packages import require
 from ..page_copies import copies_home, is_source_checkout
 from ..page_search import Glob
@@ -111,6 +111,7 @@ from .page_find import (
     count_text,
     descendants,
     next_span,
+    prev_span,
 )
 from .tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
 from .theme import colors
@@ -139,8 +140,8 @@ from .views import (
 )
 
 # The answers to which pages a source checkout shows (`T.d~8` #e17).
-PACKAGE_PAGES: str = "the package's own pages (to edit them for it)"
-COPIED_PAGES: str = "my copies in ~/scraftcam/"
+PACKAGE_PAGES: str = "The package's own pages"
+COPIED_PAGES: str = "My own copies, in ~/scraftcam/"
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -262,7 +263,8 @@ CLEAR_NEW: str = "Clear New"
 
 # [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
 # pauses before the pages are searched.
-NEXT_HIT: str = "Next Hit"
+NEXT_HIT: str = "Next"
+PREV_HIT: str = "Prev"
 SEARCH_PAUSE_MS: int = 300
 
 
@@ -1288,7 +1290,7 @@ class Window(QWidget):
         Returns:
         * (`QWidget`): The pane, for the splitter's left.
         """
-        self.tree.itemClicked.connect(self.select_item)
+        self.tree.itemClicked.connect(self.tree_clicked)
         self.tree.itemExpanded.connect(self.tree_opened)
         self.tree.itemCollapsed.connect(self.tree_opened)
         self.tree.drop_problem = self.model.drops_problem
@@ -1314,6 +1316,7 @@ class Window(QWidget):
         # The search: one field, [Next Hit], the count (`T.d~8` #S4).
         found: QHBoxLayout = QHBoxLayout()
         found.addWidget(self.search.field, 1)
+        self.add_button(found, PREV_HIT, self.prev_hit)
         self.add_button(found, NEXT_HIT, self.next_hit)
         found.addWidget(self.search.count)
         layout.addLayout(found)
@@ -1368,10 +1371,14 @@ class Window(QWidget):
         except (OSError, UnicodeDecodeError) as error:
             self.model.say(f"Notes not searched: {error}", problem=True)
             return {}
-        return {
-            (home / page).resolve(): hits
-            for page, hits in note_hits(self.search.found.glob, kept).items()
-        }
+        # A note's page, in the copies or the package (#e53).
+        found: dict[Path, int] = {}
+        page: str
+        hits: int
+        for page, hits in note_hits(self.search.found.glob, kept).items():
+            for path in page_paths(page, home):
+                found[path.resolve()] = found.get(path.resolve(), 0) + hits
+        return found
 
     def tree_nodes(self) -> list[Node]:
         """Return every node of the tree, in tree order.
@@ -1485,43 +1492,78 @@ class Window(QWidget):
         return spans
 
     def next_hit(self) -> None:
-        """Show the next hit ([Next Hit], Enter in the field): this
-        page's, then the first of the next node with hits in tree
-        order, wrapping (`T.d~8` #S4)."""
+        """Show the next hit ([Next], Enter in the field)."""
+        self.step_hit(1)
+
+    def prev_hit(self) -> None:
+        """Show the hit before ([Prev])."""
+        self.step_hit(-1)
+
+    def step_hit(self, step: int) -> None:
+        """Show the next hit, or the one before: this page's, then the
+        next node with hits in tree order, wrapping (`T.d~8` #S4).  A
+        tab the search opened, never gone into, is replaced (#e46).
+
+        Arguments:
+        * `step` (`int`): 1 for [Next], -1 for [Prev].
+        """
         if self.search.timer.isActive():
             self.run_search()
         if self.search.found is None or not self.search.found.order:
             return
 
-        # The page shown first, after the hit selected.
+        # The page shown first, past the hit selected.
         browser: QTextBrowser | None = self.shown_browser()
         spans: list[tuple[int, int]] = []
         if browser is not None:
             spans = self.mark_hits()
             cursor: QTextCursor = browser.textCursor()
-            at: int = cursor.selectionStart() if cursor.hasSelection() else -1
-            span: tuple[int, int] | None = next_span(spans, at)
+            at: int = (
+                cursor.selectionStart()
+                if cursor.hasSelection()
+                else (-1 if step > 0 else len(browser.toPlainText()))
+            )
+            span: tuple[int, int] | None = (
+                next_span(spans, at) if step > 0 else prev_span(spans, at)
+            )
             if span is not None:
                 self.select_hit(browser, span)
                 return
 
-        # Else on to the next node with hits.
+        # Else on to the node with hits after (or before) this one: its
+        # own page first when not shown (its hits not in view).
         panel: Panel | None = (
             self.panels[self.current] if self.panels else None
         )
         here: str = (
             "" if panel is None or panel.node is None else str(panel.node.path)
         )
-        # The current node's own page when it is not shown (its hits
-        # not in view), else the next node with hits.
         target: str = (
             here
             if here in self.search.found.counts and not spans
-            else self.search.found.after(here)
+            else self.search.found.step(here, step)
         )
         item: QTreeWidgetItem | None = self.tree.nodes_item(target)
         if item is None:
             return
+        self.show_hit_node(item, target)
+        browser = self.shown_browser()
+        if browser is not None:
+            found: list[tuple[int, int]] = self.mark_hits()
+            if found:
+                self.select_hit(browser, found[0] if step > 0 else found[-1])
+
+    def show_hit_node(self, item: QTreeWidgetItem, target: str) -> None:
+        """Show a node with hits, its page in front, in place of the
+        tab the search opened last when it was never gone into
+        (`T.d~8` #e46).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The node's tree item.
+        * `target` (`str`): Its path.
+        """
+        # The target, as the preview tab, its page in front.
+        self.open_preview(target)
         self.tree.scrollToItem(item)
         self.tree.setCurrentItem(item)
         node: Node | None = self.tree.node_of(item)
@@ -1529,11 +1571,82 @@ class Window(QWidget):
             self.select_item(item)
         else:
             self.show_page_of(Path(target), editing=False)
-        browser = self.shown_browser()
-        if browser is not None:
-            first: tuple[int, int] | None = next_span(self.mark_hits(), -1)
-            if first is not None:
-                self.select_hit(browser, first)
+
+    def entered(self, panel: Panel) -> None:
+        """Keep the preview tab once a press goes into its pane: it is
+        then the user's (`T.d~8` #e46, #e49).
+
+        Arguments:
+        * `panel` (`Panel`): The panel pressed in.
+        """
+        if panel.node is not None:
+            self.keep_tab(str(panel.node.path))
+
+    def keep_tab(self, node: str) -> None:
+        """Make the preview tab an ordinary one, when it is `node`'s.
+
+        Arguments:
+        * `node` (`str`): The node gone into.
+        """
+        if node and node == self.tab_bar.preview:
+            self.tab_bar.preview = ""
+            self.show_tabs()
+
+    def open_preview(self, target: str) -> None:
+        """Close the preview tab, unless gone into or `target`'s, and
+        make `target`'s tab, if it has none yet, the preview (`T.d~8`
+        #e49): browsing the tree or a search leaves no trail of tabs.
+
+        Arguments:
+        * `target` (`str`): The node about to be shown.
+        """
+        # Never a running machine's tab (it was gone into anyway).
+        old: str = self.tab_bar.preview
+        place: tuple[int, int] | None = self.model.tabs.find(old)
+        panel: Panel | None = self.tab_panels.get(old)
+        running: bool = panel is not None and any(
+            is_active(machine) for machine in panel.machines
+        )
+        if old and old != target and place is not None and not running:
+            self.model.tabs.close(place[0], place[1])
+            self.show_tabs()
+
+        # The same item again stays the preview: clicks on one item
+        # count as one (#e49); a tab of its own already is kept.
+        if target != old:
+            self.tab_bar.preview = (
+                "" if self.model.tabs.find(target) is not None else target
+            )
+
+    def tree_clicked(self, item: QTreeWidgetItem) -> None:
+        """A tree item clicked: shown in a preview tab (`T.d~8` #e49).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item clicked.
+        """
+        node: Node | None = self.tree.node_of(item)
+        if node is not None:
+            self.open_preview(str(node.path))
+        self.select_item(item)
+        self.show_tabs()
+
+    def named_tab(self, place: int) -> None:
+        """A tab's name clicked: it is gone into, then focused.
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        """
+        self.keep_tab(self.tab_holder.tabs[place].node)
+        self.tab_name(place)
+
+    def eyed_tab(self, place: int) -> None:
+        """A tab's eye clicked: it is gone into, then shown or hidden.
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        """
+        self.keep_tab(self.tab_holder.tabs[place].node)
+        self.tab_eye(place)
 
     def select_hit(self, browser: QTextBrowser, span: tuple[int, int]) -> None:
         """Select a hit in a viewer, and scroll to it.
@@ -1651,6 +1764,7 @@ class Window(QWidget):
         panel.new_tool = self.new_tool
         panel.update_source = functools.partial(self.update_source, panel)
         panel.clicked.connect(functools.partial(self.make_current, panel))
+        panel.clicked.connect(functools.partial(self.entered, panel))
         self.panels.append(panel)
         self.splitter.addWidget(panel)
 
@@ -1796,11 +1910,15 @@ class Window(QWidget):
             PACKAGE_PAGES: ShownPages.PACKAGE,
             COPIED_PAGES: ShownPages.COPIES,
         }
-        answer: str | None = prompt.ask_item(
+        answer: str | None = prompt.ask_radio(
             self,
-            "Pages",
-            "scraftcam runs from a source checkout.  Show:",
-            list(offered),
+            "Detected <tt>git</tt> (or <tt>hg</tt>)",
+            "scraftcam is running from its source.  Which pages should "
+            "it show?",
+            [
+                (PACKAGE_PAGES, "Edits go into the source, to be committed."),
+                (COPIED_PAGES, "Edits stay yours."),
+            ],
         )
         if answer is None:
             return
@@ -1812,7 +1930,7 @@ class Window(QWidget):
             self.model.say(f"Not kept: {error}", problem=True)
             return
         self.model.reload_tree()
-        self.model.say(f"Showing {answer}.")
+        self.model.say(f"Showing {answer[0].lower()}{answer[1:]}.")
 
     def edit_page(self, page: Path) -> None:
         """Open a page in the user's editor, saying so on the top line
@@ -2071,7 +2189,7 @@ class Window(QWidget):
         Returns:
         * (`TabBar`): The bar.
         """
-        made: TabBar = TabBar(self.tab_name, self.tab_eye, self.tab_close)
+        made: TabBar = TabBar(self.named_tab, self.eyed_tab, self.tab_close)
         made.on_tab_drop = self.tab_dropped
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
@@ -3513,13 +3631,32 @@ class Window(QWidget):
         * `changed` (`list[Path]`): The files the undo or redo changed.
         * `focus` (`Focus`): The focus to put back.
         """
+        # The note open in each page carried to its new viewer, which
+        # showing the tree's focus again may make (`T.d~8` #e55).
+        kept: dict[Path, tuple[Note | None, Note | None]] = {
+            view.notes.page(): (view.notes.editing, view.notes.undone)
+            for view in self.doc_views()
+        }
         self.show_undone_tree(changed, focus)
-        panel: Panel
-        for panel in self.panels:
-            view: QWidget | None
-            for view in (panel.page_view, panel.summary):
-                if isinstance(view, DocView):
-                    view.notes.after_history()
+        view: DocView
+        for view in self.doc_views():
+            editing, undone = kept.get(view.notes.page(), (None, None))
+            view.notes.editing = view.notes.editing or editing
+            view.notes.undone = view.notes.undone or undone
+            view.notes.after_history()
+
+    def doc_views(self) -> list[DocView]:
+        """Return the page viewers of this window's panels.
+
+        Returns:
+        * (`list[DocView]`): Each panel's [Page] view and document.
+        """
+        return [
+            view
+            for panel in self.panels
+            for view in (panel.page_view, panel.summary)
+            if isinstance(view, DocView)
+        ]
 
     def show_undone_tree(self, changed: list[Path], focus: Focus) -> None:
         """Read the trees again after an undo or redo, and put the

@@ -6,7 +6,7 @@ from pathlib import Path
 from scraftcam import notes
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
-from scraftcam.gui.page_find import count_text, next_span
+from scraftcam.gui.page_find import count_text, next_span, prev_span
 from scraftcam.notes import Note
 from scraftcam.page_copies import copies_home
 from scraftcam.shops import EXAMPLE_SHOP
@@ -30,6 +30,8 @@ class CountTest(unittest.TestCase):
         self.assertEqual(next_span(spans, -1), (1, 3))
         self.assertEqual(next_span(spans, 1), (7, 9))
         self.assertIsNone(next_span(spans, 7))
+        self.assertEqual(prev_span(spans, 7), (1, 3))
+        self.assertIsNone(prev_span(spans, 1))
 
 
 class SearchTest(unittest.TestCase):
@@ -37,13 +39,7 @@ class SearchTest(unittest.TestCase):
 
     def setUp(self) -> None:
         """A window on the example shop."""
-        window.WINDOWS.clear()
-        self.addCleanup(window.WINDOWS.clear)
-        self.addCleanup(qt_app.close_every_window)
-        self.top: window.Window = window.Window(
-            App(EXAMPLE_SHOP / "shop.toml", None)
-        )
-        self.top.show()
+        self.top: window.Window = qt_app.example_window(self)
         qt_app.process_events()
 
     def test_search(self) -> None:
@@ -78,6 +74,46 @@ class SearchTest(unittest.TestCase):
         self.assertFalse(item.text(0).endswith(")"))
         self.assertFalse(self.top.buttons[window.NEXT_HIT].isEnabled())
         self.assertEqual(window_exposed.search("zzqqx")["counts"], {})
+
+    def tab_count(self) -> int:
+        """Return how many tabs the window has, the tree's too."""
+        listed: list[dict[str, object]] = window_exposed.tabs()
+        found: object = listed[0]["tabs"]
+        assert isinstance(found, list)
+        return len(found)
+
+    def test_no_trail_of_tabs(self) -> None:
+        """[Next] replaces the tab it opened, unless it was gone into;
+        [Prev] goes back (`T.d~8` #e46, found on the tour)."""
+        window_exposed.search("drill")
+        before: int = self.tab_count()
+        nodes: list[str] = []
+        for _ in range(40):
+            window_exposed.top_button(window.NEXT_HIT)
+            node: str = str(window_exposed.search_hit()["node"])
+            if not nodes or nodes[-1] != node:
+                nodes.append(node)
+            self.assertLessEqual(self.tab_count(), before + 1)
+        self.assertGreater(len(nodes), 2)
+
+        # Gone into: kept when [Next] moves on.
+        kept: str = nodes[-1]
+        self.top.panels[self.top.current].clicked.emit()
+        while window_exposed.search_hit()["node"] == kept:
+            window_exposed.top_button(window.NEXT_HIT)
+        self.assertIsNotNone(self.top.model.tabs.find(kept))
+
+        # [Prev] goes back: to the hit before, and from a page's first
+        # hit to the last hit of the page before.
+        here: dict[str, object] = window_exposed.search_hit()
+        window_exposed.top_button(window.NEXT_HIT)
+        last: dict[str, object] = window_exposed.search_hit()
+        while window_exposed.search_hit()["node"] == last["node"]:
+            last = window_exposed.search_hit()
+            window_exposed.top_button(window.NEXT_HIT)
+        window_exposed.top_button(window.PREV_HIT)
+        self.assertEqual(window_exposed.search_hit(), last)
+        self.assertNotEqual(here, {})
 
 
 class NotedSearchTest(ScratchDirTest):

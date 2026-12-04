@@ -132,6 +132,25 @@ class Found:
             return self.order[(index + 1) % len(self.order)]
         return self.order[0]
 
+    def step(self, path: str, step: int) -> str:
+        """Return the node with hits after (or before) one, wrapping.
+
+        Arguments:
+        * `path` (`str`): A node's path ("" for outside the order).
+        * `step` (`int`): 1 for after, -1 for before.
+
+        Returns:
+        * (`str`): Its path; "" when none has hits.
+        """
+        if step > 0:
+            return self.after(path)
+        if not self.order:
+            return ""
+        if path in self.order:
+            index: int = self.order.index(path)
+            return self.order[(index - 1) % len(self.order)]
+        return self.order[-1]
+
     def total(self) -> int:
         """Return how many hits there are in all.
 
@@ -205,3 +224,20 @@ class SearchRow:  # pylint: disable=too-few-public-methods
         self.count: QLabel = QLabel()
         self.timer: QTimer = QTimer(parent)
         self.found: Found | None = None
+
+
+# Function `prev_span()`:
+def prev_span(
+    spans: list[tuple[int, int]], position: int
+) -> tuple[int, int] | None:
+    """Return the last hit that starts before a position.
+
+    Arguments:
+    * `spans` (`list[tuple[int, int]]`): The hits, in order.
+    * `position` (`int`): Where the hit shown starts (the text's
+      length for none yet).
+
+    Returns:
+    * (`tuple[int, int] | None`): The hit; `None` before the first.
+    """
+    return next((span for span in reversed(spans) if span[0] < position), None)

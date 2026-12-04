@@ -1,113 +1,106 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-03 11:10 (seventh time;
-the history in `hg` and `git`: `hg cat -r 0c07e3eb6bb1
-TASKS/8_Documentation/Context.md` holds 2026-12-03's notes item by
-item, `git show 9b863cc:...` The Layout's).  Issue numbers are shared by
-every task; the next is in `TASKS/Issue_Counter.md`.
+Made 2026-11-24 (#651); squeezed 2026-12-03 17:40 (eighth time; the
+history in `hg` and `git`: `hg cat -r 1aa468199627
+TASKS/8_Documentation/Context.md` holds today's notes step by step
+and the tour's findings in order; `hg cat -r 0c07e3eb6bb1 ...` the
+morning's).  Issue numbers are shared by every task; the next is in
+`TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-03 11:10; resume here after `/clear`)
+## Where It Stands (2026-12-03 17:40; resume here after `/clear`)
 
-* Committed today: `e4a670c` ([Edit] uses the user's running
-  Emacs: `emacsclient --reuse-frame --no-wait -a emacs {file}`,
-  #d60; [A−] [A+] gone, #d58); `66a1536` (#D15-#D17: [Copy to my
-  shop] copies a page's whole object under a checked name, the tree
-  reveals the copy; one name rule, `scraftcam/names.py`);
-  `88b39a6` (every tool kind has an outline and a `.kind.toml`).
-* Next: this round's steps (below); #S1-#S3 built and committed
-  2026-12-03 (`c9beb8c`); #S4-#S6 built and checkpointed
-  #S7, #S8 committed (`7e2203a`);
-  #S9 (was #D18) and #S10 (was #D19) built and checkpointed, not
-  committed; #S11 (was #D14) next.  Coding steps are #Sn, never #Dn
-  (the user, 2026-12-03).  Open questions: #e28-#e32.  The user writes
-  pages in Emacs meanwhile; Claude never regenerates pages while
-  the user edits (the `pre-commit` hook does, #d78).
-* Set aside: the first #D18 build (file-text hash, `kind` kept),
-  superseded; in the working tree, uncommitted, and in
-  `untracked/d18_first_build.patch`.  Rework it after the steps.
+* This round's steps #S1-#S10 are built, tested and committed, with
+  the GUI tour's fixes (#e40-#e55); the last commit is the one made
+  with this squeeze.  Next: #S11, the shipped pages with the root
+  page's draft (~45 min of drafting, then the user's review).
+* Not yet tried by the user: inline notes (#e55), #e39d-#e39i of the
+  tour (undo for notes, notes found by search, detached notes,
+  copied pages updating, templates under a new name, our page onto
+  the user's template).
+* The user writes pages in Emacs meanwhile; Claude never regenerates
+  pages while the user edits (the `pre-commit` hook does, #d78); the
+  hook stops a commit when the user's `.md` changed: `git add` the
+  regenerated `.html` and commit again.
 
-## This Round's Steps (#e23; steps are temporary, #S1-#Sn each round)
+## How Claude Works Here (the user, 2026-12-03)
 
-Estimates are Claude's, 2026-12-03, for checked, tested and
-checkpointed work.
-* #S1 (~25 min; built 2026-12-03 in ~6 min, `page_copies.py`,
-  checkpoint `706718149804`; the root page went to
-  `~/scraftcam/README.md`, its `example_shop/` links pointed at
-  `library/`, so its links work): at first start copy the pages: the root page and
-  the Guide to `~/scraftcam/docs/`, the Home shop's pages to a
-  page-only `~/scraftcam/library/` (#e15.2, #e19.1); the root,
-  Documents and Shops nodes map to those (#e04.1).  Running from a
-  source checkout is detected; the user is asked in the panel
-  whether to show the package's own pages, and the answer is kept
-  in the settings (#e17).
-* #S2 (~20 min; built 2026-12-03 with #S3 in ~7 min: origins in
-  `~/scraftcam/_copies.toml`, `page_copies.page_state()` etc., the
-  panel's copy line, [Update], side by side for the page shown):
-  copied pages update as copies do ([Update], side
-  by side, #e20.1), compared without their generated sections
-  (#e21.1).
-* #S3 (~20 min; built, `page_search.py`: `Glob`, `shown_text()`
-  by `markdown-it-py`, `page_hits()`; stars at a glob's ends
-  dropped, only stars finds nothing): the glob matcher and pages as shown text (#d99.1,
-  #e22.1): `*` within a line, `?`, `[abc]`, case ignored, a bare
-  word matches anywhere, spaces literal; no index, scanned each
-  time (#e02.1; an index, if ever, is the pages joined with their
-  offsets).  The same matcher finds a note's words.
-* #S4 (~30 min; built: `gui/page_find.py`, the search row above
-  the tree, [Next Hit], MCP `search`, `search_hit`; a note's hits
-  count for its page's node): search in the GUI (#e01): one field, no shortcut;
-  the current page's hits first, [Next] on to the next node with
-  hits in tree order, wrapping; counts on visible nodes; notes
-  searched too (#e14.1).
-* #S5 (~25 min; built: `notes.py`, `refind_notes()` at a shown
-  start; `rename_page()` waits for a GUI rename of pages, which
-  does not exist yet; #e34 deferred by the user, maybe met in
-  #S6/#S7): the notes file `~/scraftcam/notes.md`, mode 600,
-  one Markdown file for all notes (#e08, #e24); a note keeps the
-  words selected, a few around them and its heading, found again
-  by the matcher; one not found is "detached", never dropped
-  (#d96.1); a rename in the GUI rewrites its paths, one outside is
-  re-found by its words (#e26); the GUI re-reads before each write
-  (#e27).
-* #S6 (~35 min; built in ~5: `gui/note_bar.py` in `DocView`, MCP
-  `page_select`, `note_type`, `note_pick`; [Edit Notes] in the box's
-  row): notes in the GUI (#e11.1): [Note] in the page's
-  row for selected words, a text box under the page, a yellow
-  underline, a [Notes] list; [Edit] opens the notes file.
-* #S7 (~20 min; built in ~3: the top page a prefix chapter,
-  `books.AFFIX`; each user shop's `SUMMARY.md` from `shop_html()`;
-  `test_mdbook` skips, mdbook not installed): `SUMMARY.md` by mdBook's rules (#e03.1), generated
-  for the package and each shop; `mdbook build` tested when
-  installed.  The user reads
-  https://rust-lang.github.io/mdBook/format/summary.html.
-* #S8 (~20 min; built in ~6: `NoteBar.save()` in the History,
-  typing one step until the box closes, `after_history()` puts the
-  box, its text and the words back; #e35, the user 2026-12-03): full [Undo]/[Redo] for
-  notes: [Undo] gets the user back to where they were (all but
-  window placement, which Wayland does not allow): a note made,
-  its text changed, the box and selection as they were.
-* #S9, was #D18 (~40 min; built: `template_id.py` (hash of
-  parsed TOML, the declaration's `kind` left out; `template_kind()`
-  by hash, else the declaration's), `copying.renamed_kind()` on
-  copy and [Update], item hashes leave out `kind =`, the reader
-  resolves a tool's `kind` through its template,
-  `shop_writer.item_file_text()` keeps the template's name; the
-  first build's copy aside, `_N` and empty `instances/` kept): a template's directory name is
-  its name; a tool's `kind =` names its template, rewritten on a
-  tool copy to the matching template; a smart hash (parsed TOML,
-  comments and the self-name ignored) identifies templates; the
-  reader finds a kind through the shop's template, matched to ours
-  by hash; a template copies with an empty `instances/`, not twice
-  under any name, `_N` on a clash; tools only into a matching
-  template; built aside, checked, moved in, one [Undo] (#d79-#d89).
-* #S10, was #D19 (~10 min; built: `doc_pages.page_template()`,
-  `page_copy_place()`, `template_id.dimension_options()`): our page
-  alone only onto the same template, under any name; greyed
-  otherwise ("dimension options differ", never bare letters).
-* #S11, was #D14: the shipped pages, with the root page's draft.
+* Coding steps are #Sn (never #Dn), new each round, each with a
+  time limit taken with `date`; estimates have run 3-5x high.
+* "git msg/commit/push": write the message, commit and push without
+  asking for approval (this session's rule; the Version Control
+  Rules otherwise).
+* After each quick session of fixes, an MCP-driven test for each
+  failure found; a bug's test is written to run alone, and only it
+  is run (`python3 -m unittest tests.GROUP.test_FILE.CLASS.test_NAME`),
+  not whole suites; `tests.qt.test_reflow` at each tour's start.
+* GUI choices are put to the user ranked by clarity; the user often
+  goes off on tangents during tours.
+
+## Pages, Search and Notes As Built (#S1-#S10, #e40-#e55)
+
+* Copies (#S1, #S2, `page_copies.py`): at a shown start the root page
+  goes to `~/scraftcam/README.md` (its `example_shop/` links to
+  `library/`), the Guide to `~/scraftcam/docs/`, the Home shop's pages
+  to page-only `~/scraftcam/library/`; never written over; origins in
+  `~/scraftcam/_copies.toml`, compared without generated parts;
+  [Update] and side by side as items' copies.  From a source checkout
+  the user is asked once (radio buttons, [Continue] greyed until a
+  choice, #e40, #e44, `prompt.ask_radio()`), kept as `pages =` in
+  `settings.toml` (`ShownPages`).  `doc_pages.use_library()` maps the
+  library's nodes to the copy; `shipped_page()` maps back for
+  [Copy to my shop].
+* Search (#S3, #S4, #e46, `page_search.py`, `gui/page_find.py`): a
+  glob (`*` within a line, `?`, `[abc]`, `[!abc]`, case ignored,
+  literal otherwise; end stars dropped) over pages as shown
+  (`markdown-it-py`); a field above the tree, [Prev] [Next] (Enter is
+  [Next]), counts after labels (`(3 +5)` when closed), hits marked
+  black on yellow; a page shared by nodes counted once; notes' text
+  counts for their pages.
+* Preview tabs (#e49): a tree click or a search step opens a
+  preview tab (italic name, `TabBar.preview`), replaced by the next
+  unless gone into (a press in its pane, a click on its name or
+  eye); clicks on one item count as one; a running machine's tab is
+  never closed.  MCP `select` is a tree click.
+* Notes (#S5, #S6, #S8, #e52, #e53, #e55, `notes.py`,
+  `gui/note_bar.py`): private, `~/scraftcam/notes.md` (mode 600), each
+  `## [WORDS](PAGE)` with an anchor comment (heading, words, a few
+  around); PAGE by its place in the tree (`page_key()`; `library/` in
+  either root), so switching roots keeps them.  Shown in the page,
+  never written into it (`with_notes()` in `DocBrowser.loadResource()`):
+  `***words***:`, the note a one-item `-` list, a blank line, the
+  rest of the line at its indent; in a heading or table row after the
+  line; gone words under "Detached notes".  [Note] makes one and opens
+  its box; a click on a note's line opens it; [Close] (an empty note
+  goes); [Undo]/[Redo] put the box, text and words back
+  (`Window.show_undone()` carries an open note to a new viewer).
+  Found again by their words at start (`refind_notes()`);
+  `rename_page()` waits for a GUI rename of pages (#e34).
+* `SUMMARY.md` (#S7): mdBook's rules, the top page a prefix chapter
+  (`books.AFFIX`), one per user shop with a `README.md`.
+* Templates (#S9, #S10, `template_id.py`): known by a hash of their
+  defining files' parsed TOML (the declaration's `kind` left out); a
+  tool's `kind =` names its template's directory, rewritten on copy
+  and [Update]; the reader resolves it through the template (ours by
+  hash, else the declaration's kind, which a renamed copy keeps,
+  #e38); our page alone goes onto the matching template under any
+  name, or one asking the same letters and fields, else greyed
+  ("dimension options differ").
+* The viewer (#e48): its buttons wrap (`FlowLayout`), the path on its
+  own line, so a page reflows at any width; nodes that are only pages
+  show [Page] alone (#e41); [Edit] offers the running Emacs first
+  (`emacsclient --reuse-frame --no-wait`, #e42).
+
+## Open
+
+* #e28: the root page's copy at `~/scraftcam/README.md` (as built)
+  rather than in `docs/`; #e29-#e32 as asked; #e34 deferred.
+* #e36 settled by #e55 ([Edit Notes] gone); #e37 install `mdbook`?;
+  #e47 record searches and [Prev]/[Next]; #e50 `-` bullets in
+  generated lists (tables of contents, `SUMMARY.md`)?; #e51 the order
+  of what's next.  The user: too many buttons, to trim later.
 * Later: #e06 (the link checker: no `..`), #e07 (going up), #e09
   (PDF), #e12 (search result details); tutorials; #d27 (a page's
-  link back up); #d61 is #S5-#S6.
+  link back up).
 
 ## Pages: The Architecture (the user, 2026-12-03)
 
@@ -115,7 +108,7 @@ checkpointed work.
   in a `docs/` subdirectory, which is not a node and needs no page
   (#e05.1).  Links only to the same directory or below, never `..`.
 * Notes are private and local: never uploaded, never copied with a
-  shop or page.
+  shop or page; shown in the page, never written into it (#e55).
 * Search by glob from the GUI, never regular expressions.
 * Pages and notes edited in the user's chosen editor.
 * Copies are always ours to write: everything shown is copied.
@@ -167,8 +160,10 @@ checkpointed work.
   `form_press`, `form_fill`; `doc_page` from `Window.open_doc()`.
 * `tree icons=true` ("[page PATH: written|?, ours|yours]");
   `panel_state` `editable`, `editing`; `shop_layout shop=`.
-* The tour's setup (#c99b): a scratch copy and home under the
-  scratchpad (`rsync`, no `.git`/`.hg`, and without `untracked/`,
+* The tour's setup (#c99b; a scratch home keeps its settings and
+  notes between runs, its `layouts/` emptied so no old tabs come
+  back; an empty `.hg` in the copy makes it a source checkout): a
+  scratch copy and home under the scratchpad (`rsync`, no `.git`/`.hg`, and without `untracked/`,
   `SharsMD/`, `build/`: `/tmp` is a 4.9G tmpfs), `home/packages`
   linked to `~/.scraftcam/packages`; `python3 -m scraftcam.run --mcp
   8765 --wait` in the background (`.mcp.json`'s port), `client

@@ -2,12 +2,13 @@
 
 All notes are in one Markdown file, `~/scraftcam/notes.md`, readable
 by the user only (mode 600), never uploaded or copied with a shop or
-page.  Each note is a section: a heading linking its page (relative
-to the notes file, so the link works in any Markdown viewer), the
-words it was made on in an HTML comment, then the note itself:
+page.  Each note is a section: a heading, the words it is on linking
+its page by its place in the tree, the same whichever root is shown
+(`page_key()`, #e52, #e53); those words again, with a few around
+them, in an HTML comment; then the note itself:
 
 ```markdown
-## [docs/basics.md](docs/basics.md)
+## [the words selected](docs/basics.md)
 
 <!-- note {"heading": "Basics", "before": "a few words", "words":
 "the words selected", "after": "and a few after"} -->
@@ -25,12 +26,14 @@ is read again before each write (#e27), so edits made meanwhile in
 the user's editor are kept.
 """
 
+import dataclasses
 import json
 import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import books
 from .history import History
 from .page_search import Glob, shown_text
 
@@ -127,36 +130,79 @@ def notes_file(home: Path) -> Path:
     return home / NOTES_NAME
 
 
+# The library's place in the tree: `library/` in the user's copies,
+# the example shop in the package (`page_copies`).
+LIBRARY: str = "library"
+PACKAGE_LIBRARY: str = "example_shop"
+
+
 # Function `page_key()`:
-def page_key(page: Path, home: Path) -> str:
-    """Return how a note names its page.
+def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
+    """Return how a note names its page: relative to the tree's root,
+    the same whichever root is shown (`T.d~8` #e53).
 
     Arguments:
     * `page` (`Path`): The page.
-    * `home` (`Path`): The notes file's directory.
+    * `home` (`Path`): The user's copies' directory, where the notes
+      file is (`~/scraftcam`).
+    * `package` (`Path`): The package's directory, the root when its
+      own pages are shown.
 
     Returns:
-    * (`str`): Relative to `home` when inside it, else absolute.
+    * (`str`): Relative to `home` (`docs/basics.md`,
+      `library/tools/README.md`, `shops/garage/...`), or to the
+      package, its example shop as `library/`; absolute outside both.
     """
     resolved: Path = page.resolve()
     base: Path = home.resolve()
     if resolved.is_relative_to(base):
         return resolved.relative_to(base).as_posix()
+    root: Path = package.resolve()
+    if resolved.is_relative_to(root):
+        parts: tuple[str, ...] = resolved.relative_to(root).parts
+        if parts and parts[0] == PACKAGE_LIBRARY:
+            parts = (LIBRARY, *parts[1:])
+        return Path(*parts).as_posix()
     return resolved.as_posix()
 
 
+# Function `page_paths()`:
+def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
+    """Return the pages a note's page name may stand for: its copy,
+    then the package's own (`T.d~8` #e53).
+
+    Arguments:
+    * `key` (`str`): The note's `page`.
+    * `home` (`Path`): The user's copies' directory.
+    * `package` (`Path`): The package's directory.
+
+    Returns:
+    * (`list[Path]`): The candidates (which may not exist).
+    """
+    path: Path = Path(key)
+    if path.is_absolute():
+        return [path]
+    parts: tuple[str, ...] = path.parts
+    if parts and parts[0] == LIBRARY:
+        parts = (PACKAGE_LIBRARY, *parts[1:])
+    return [home / path, package / Path(*parts)]
+
+
 # Function `page_of()`:
-def page_of(note: Note, home: Path) -> Path:
-    """Return a note's page.
+def page_of(note: Note, home: Path, package: Path = books.DOCS) -> Path:
+    """Return a note's page: the first of its candidates that is
+    there (`page_paths()`).
 
     Arguments:
     * `note` (`Note`): The note.
-    * `home` (`Path`): The notes file's directory.
+    * `home` (`Path`): The user's copies' directory.
+    * `package` (`Path`): The package's directory.
 
     Returns:
-    * (`Path`): Its page (which may be gone).
+    * (`Path`): Its page (the first candidate when none is there).
     """
-    return home / note.page
+    found: list[Path] = page_paths(note.page, home, package)
+    return next((path for path in found if path.is_file()), found[0])
 
 
 # Function `parse_notes()`:
@@ -232,8 +278,11 @@ def notes_text(notes: list[Note]) -> str:
             },
             ensure_ascii=False,
         )
+        # The noted words, linking to the page (#e52).
+        shown: str = " ".join(note.words.split()) or note.page
+        shown = shown.replace("\\", "\\\\").replace("]", "\\]")
         parts.append(
-            f"## [{note.page}]({note.page})\n\n<!-- note {anchor} -->\n\n"
+            f"## [{shown}]({note.page})\n\n<!-- note {anchor} -->\n\n"
             + (f"{note.text.strip()}\n" if note.text.strip() else "")
         )
     return "\n".join(parts)
@@ -595,7 +644,253 @@ def refind_notes(home: Path) -> int:
     path: Path = notes_file(home)
     if not path.is_file():
         return 0
+
+    # Older notes: pages named by the tree's root, headings by their
+    # words (#e52, #e53).
+    kept: list[Note] = read_notes(path)
+    named: list[Note] = [
+        dataclasses.replace(note, page=page_key(Path(note.page), home))
+        if Path(note.page).is_absolute()
+        else note
+        for note in kept
+    ]
+    if notes_text(named) != path.read_text(encoding="utf-8"):
+        write_notes(path, named)
     pages: list[Path] = [
         page for page in sorted(home.rglob("*.md")) if page != path
     ]
     return refind_moved(path, pages)
+
+
+# A list item's start: its indent and marker (`- `, `* `, `1. `).
+ITEM_START: re.Pattern[str] = re.compile(r"^(\s*)([-*+]|\d+[.)])(\s+)")
+
+# The heading of the notes whose words are gone from their page.
+DETACHED: str = "Detached notes"
+
+# What an empty note shows, until its text is typed.
+EMPTY_NOTE: str = "(no text yet)"
+
+
+# Function `note_item()`:
+def note_item(text: str, indent: int) -> str:
+    """Return a note as a one-item list at an indent: `- ` before its
+    first line, the rest under it.
+
+    Arguments:
+    * `text` (`str`): The note's text.
+    * `indent` (`int`): The list's indent, in spaces.
+
+    Returns:
+    * (`str`): The item's lines, without a final newline.
+    """
+    lines: list[str] = text.strip().splitlines() or [EMPTY_NOTE]
+    pad: str = " " * indent
+    return "\n".join(
+        f"{pad}- {line}" if index == 0 else f"{pad}  {line}"
+        for index, line in enumerate(lines)
+    )
+
+
+# Function `inside_fence()`:
+def inside_fence(markdown: str, at: int) -> bool:
+    """Return whether a place in a page is inside a fenced code block.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `at` (`int`): The place.
+
+    Returns:
+    * (`bool`): True inside a fence.
+    """
+    fences: int = sum(
+        1
+        for line in markdown[:at].splitlines()
+        if line.lstrip().startswith(("```", "~~~"))
+    )
+    return fences % 2 == 1
+
+
+# Function `source_match()`:
+def source_match(note: Note, markdown: str) -> re.Match[str] | None:
+    """Find a note's words in a page's Markdown, the place whose words
+    around agree best; spacing and line breaks between words do not
+    count.
+
+    Arguments:
+    * `note` (`Note`): The note.
+    * `markdown` (`str`): The page.
+
+    Returns:
+    * (`re.Match[str] | None`): The words; `None` when not there.
+    """
+    words: list[str] = note.words.split()
+    if not words:
+        return None
+    pattern: re.Pattern[str] = re.compile(
+        r"\s+".join(re.escape(word) for word in words)
+    )
+    found: list[re.Match[str]] = [
+        match
+        for match in pattern.finditer(markdown)
+        if not inside_fence(markdown, match.start())
+    ]
+    if not found:
+        return None
+
+    # The best: the words before and after agree.
+    def score(match: re.Match[str]) -> int:
+        """Return how well a place agrees with the note.
+
+        Arguments:
+        * `match` (`re.Match[str]`): The place.
+
+        Returns:
+        * (`int`): Higher for better.
+        """
+        before: str = " ".join(markdown[: match.start()].split()[-12:])
+        after: str = " ".join(markdown[match.end() :].split()[:12])
+        return sum(word in before for word in note.before.split()) + sum(
+            word in after for word in note.after.split()
+        )
+
+    return max(found, key=score)
+
+
+# Function `with_notes()`:
+def with_notes(markdown: str, notes: list[Note]) -> str:
+    """Return a page as shown with its notes, never written back
+    (`T.d~8` #e55): each note's words in bold italics with a colon,
+    the note a one-item list after them, a blank line, then the rest
+    of the line at its own indent:
+
+    ```markdown
+    Mary had a ***little lamb***:
+    - Lambs are cute!
+
+    whose fleece was white as snow.
+    ```
+
+    Words in a heading or a table row get their note after that
+    line; notes whose words are gone are listed at the end, under
+    "Detached notes", never dropped.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `notes` (`list[Note]`): Its notes.
+
+    Returns:
+    * (`str`): The Markdown to show.
+    """
+    # Each note's place, the last first so earlier places hold.
+    placed: list[tuple[re.Match[str], Note]] = []
+    detached: list[Note] = []
+    note: Note
+    for note in notes:
+        match: re.Match[str] | None = source_match(note, markdown)
+        if match is None or any(
+            match.start() < other.end() and other.start() < match.end()
+            for other, _ in placed
+        ):
+            detached.append(note)
+        else:
+            placed.append((match, note))
+
+    # The last first, so that the earlier places still hold.
+    def start_of(pair: tuple[re.Match[str], Note]) -> int:
+        """Return where a note's words start.
+
+        Arguments:
+        * `pair` (`tuple[re.Match[str], Note]`): The words and note.
+
+        Returns:
+        * (`int`): Their start.
+        """
+        return pair[0].start()
+
+    shown: str = markdown
+    for match, note in sorted(placed, key=start_of, reverse=True):
+        shown = noted(shown, match, note)
+
+    # The notes whose words are gone.
+    if detached:
+        shown = (
+            shown.rstrip("\n")
+            + f"\n\n## {DETACHED}\n\n"
+            + "\n".join(
+                note_item(f"***{note.words or note.page}***: {note.text}", 0)
+                for note in detached
+            )
+        )
+    return shown.rstrip("\n") + "\n"
+
+
+# Function `noted()`:
+def noted(markdown: str, match: re.Match[str], note: Note) -> str:
+    """Return a page with one note put in at its words.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `match` (`re.Match[str]`): The note's words in it.
+    * `note` (`Note`): The note.
+
+    Returns:
+    * (`str`): The page with the note.
+    """
+    line_end: int = markdown.find("\n", match.end())
+    line_end = len(markdown) if line_end < 0 else line_end
+    first_line: str = markdown[
+        markdown.rfind("\n", 0, match.start()) + 1 : line_end
+    ]
+
+    # The indent its list goes at: the line's text's, inside an item.
+    item: re.Match[str] | None = ITEM_START.match(first_line)
+    indent: int = (
+        len(item.group(0))
+        if item is not None
+        else len(first_line) - len(first_line.lstrip())
+    )
+
+    # A heading or a table row is not split: the note follows it.
+    if first_line.lstrip().startswith(("#", "|")):
+        return (
+            markdown[:line_end]
+            + "\n\n"
+            + note_item(f"***{note.words}***: {note.text}", indent)
+            + "\n"
+            + markdown[line_end:]
+        )
+    # Split after the words; the rest of the line after a blank line,
+    # which ends the note's list (else Markdown joins it to the note).
+    rest: str = markdown[match.end() : line_end].strip()
+    head: str = (
+        markdown[: match.start()]
+        + f"***{match.group(0)}***:\n"
+        + note_item(note.text, indent)
+        + "\n"
+    )
+    if not rest:
+        return head + markdown[line_end:]
+    return head + "\n" + " " * indent + rest + markdown[line_end:]
+
+
+# Function `notes_on()`:
+def notes_on(page: Path) -> list[Note]:
+    """Return a page's notes, when notes are kept (`use_notes()`).
+
+    Arguments:
+    * `page` (`Path`): The page.
+
+    Returns:
+    * (`list[Note]`): Its notes, in the notes file's order; none when
+      no notes are kept or they can not be read.
+    """
+    if not NOTES_HOME:
+        return []
+    home: Path = NOTES_HOME[0]
+    key: str = page_key(page, home)
+    try:
+        kept: list[Note] = read_notes(notes_file(home))
+    except (OSError, UnicodeDecodeError):
+        return []
+    return [note for note in kept if note.page == key]

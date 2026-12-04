@@ -82,7 +82,7 @@ class NotesTest(ScratchDirTest):
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
         self.assertEqual(notes.read_notes(self.file), [first])
         self.assertIn(
-            "## [docs/drills.md](docs/drills.md)",
+            "## [jobber drill](docs/drills.md)",
             (self.file.read_text(encoding="utf-8")),
         )
 

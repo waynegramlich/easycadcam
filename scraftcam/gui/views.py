@@ -96,6 +96,7 @@ from .tree import (
     FILE,
     HIDDEN,
     OUTLINE,
+    ROOT,
     SHOP,
     SHOPS,
     Kind,
@@ -2373,6 +2374,24 @@ class Panel(QFrame):
             self.drop_page_view()
         self._show_node(node, units)
         self.show_page_view(node)
+        self.show_fields_tab(node)
+
+    def show_fields_tab(self, node: Node) -> None:
+        """Show [Fields] unless a node is only a page (the root, Shops,
+        a directory of the Guide's pages): then [Page] alone, in front
+        (`T.d~8` #e41).
+
+        Arguments:
+        * `node` (`Node`): The item shown.
+        """
+        index: int = self.tabs.indexOf(self.split)
+        page_only: bool = self.page_view is not None and (
+            node.kind in (ROOT, SHOPS)
+            or (node.kind == DIRECTORY and shop_page_state(node.path) is None)
+        )
+        self.tabs.setTabVisible(index, not page_only)
+        if page_only and self.page_view is not None:
+            self.tabs.setCurrentWidget(self.page_view)
 
     def show_page_view(self, node: Node) -> None:
         """Show a shop node's page in a [Page] tab, and a page that may

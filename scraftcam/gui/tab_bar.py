@@ -600,6 +600,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
       for one not yet placed; empty until the window gives them.
     * `shapes` (`list[Shape]`): What sits under each tab (#c06),
       given with the spans.
+    * `preview` (`str`): The node of the preview tab, its name in
+      italics: opened by a tree click or a search, replaced by the
+      next unless gone into (`T.d~8` #e49); "" for none.
     """
 
     def __init__(
@@ -635,6 +638,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.spans: list[tuple[int, int] | None] = []
         self.shapes: list[Shape] = []
         self.tree_place: int = -1
+        self.preview: str = ""
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.mark.hide()
@@ -699,6 +703,10 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 focused=place == holder.focus,
                 running=running is not None and running[place],
             )
+            if tab.node == self.preview:
+                italic: QFont = self.names[-1].font()
+                italic.setItalic(True)
+                self.names[-1].setFont(italic)
 
         # As high as a tab; placed over the panes, as last known.
         if self.frames:

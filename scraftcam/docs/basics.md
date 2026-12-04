@@ -12,7 +12,7 @@ that is loosely modeled on a typical web browser with tabs.  It contains:
 Each time you click on a tree node, the a new whitish tab is added to the
 right of the green `[Tree]` tab.  To dismiss a tab, click on the `X` in the
 tab.  Note, that the green `[Tree]` tab can only removed by closing the entire
-by clicking on the `X` in the upper right corner
+by clicking on the `X` in the upper right corner.
 
 Each tab has the following:
 - A name that matches the corresponding tree node shown in the `[Tree]` tab.
@@ -26,14 +26,19 @@ Each tab has the following:
   text editor.  A "red" icon means document is empty and it is white otherwise.
 - There is a little music note icon used to access personal notes about the
   document.  Note content is present if there are two oval noteheads on the
-  staff line and one oval notehead otherwise.
-- There yellow "drag circle" that is discussed immediately below.
+  staff line and one oval notehead otherwise.  Notes are discussed in greater
+  detail else where in this document.
+- There is a little `X` that removes tab from the current window when clicked.
+- There is yellow "drag circle" that is discussed immediately below.
 
-A yellow "drag circle" is used for two purposes:
+A yellow "drag circle" drag circle shows up in various places (like tabs) and
+can used for up to two purposes:
 - It can be clicked to select and deselect the object is attached to.
 - It can be used to drag the object to another location.
-
-For window tabs, the yellow drag circle 
+For window tabs, the yellow drag circle can be dragged:
+- left and right to rearrange tabs in the same window.
+- onto the screen background to create a new window with the tab in it.
+- into another window with tabs to move the tab from one window to the other.
 
 <!-- The stuff below is old and is scheduled to be eventually deleted. -->
 
@@ -60,7 +65,6 @@ goes away.
 
 *scraftcam*'s windows work much like a web browser's.  Each window has
 a row of tabs, and under it the views of the tabs that are open.
-
 * **The tree tab** is every window's first tab: its tree of shops and
   documents.  Click a node to open its tab, or to go to its tab if it
   already has one (a node has at most one tab, in one window).

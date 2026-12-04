@@ -21,7 +21,8 @@ class ChoicesTest(unittest.TestCase):
     """The editors offered, in order."""
 
     def test_order(self) -> None:
-        """`$VISUAL`, `$EDITOR`, then Emacs, gvim, VS Code; once each."""
+        """The running Emacs first (#e42), then `$VISUAL`, `$EDITOR`,
+        gvim, VS Code; once each."""
         found: list[doc_editor.Choice] = doc_editor.choices(
             {"VISUAL": "code", "EDITOR": "vim"},
             installed(
@@ -31,9 +32,9 @@ class ChoicesTest(unittest.TestCase):
         self.assertEqual(
             [choice.command for choice in found],
             [
+                "emacsclient --reuse-frame --no-wait -a emacs {file}",
                 "code {file}",
                 "konsole -e vim {file}",
-                "emacsclient --reuse-frame --no-wait -a emacs {file}",
                 "gvim {file}",
             ],
         )

@@ -49,6 +49,7 @@ from PySide6.QtGui import (  # noqa: E402
     QResizeEvent,
 )
 from PySide6.QtWidgets import (  # noqa: E402
+    QButtonGroup,
     QDialog,
     QFileDialog,
     QFrame,
@@ -56,6 +57,8 @@ from PySide6.QtWidgets import (  # noqa: E402
     QInputDialog,
     QLabel,
     QMessageBox,
+    QPushButton,
+    QRadioButton,
     QSizeGrip,
     QToolButton,
     QVBoxLayout,
@@ -449,6 +452,121 @@ def ask_yes_no(host: QWidget, title: str, message: str) -> bool:
     box.setDefaultButton(no)
     run_in(host, box)
     return box.standardButton(box.clickedButton()) == yes
+
+
+# Function `ask_choice()`:
+def ask_choice(
+    host: QWidget, title: str, message: str, choices: list[str]
+) -> str | None:
+    """Ask inside `host` for one of a few answers, a button each that
+    says what it does (no [OK] to press after a choice, `T.d~8` #e40).
+
+    Arguments:
+    * `host` (`QWidget`): Where it is asked.
+    * `title` (`str`): Its title, bold over the message.
+    * `message` (`str`): What it is about.
+    * `choices` (`list[str]`): The buttons' words, left to right.
+
+    Returns:
+    * (`str | None`): The button pressed; `None` when none was (the
+      question closed).
+    """
+    answer: str | None = given(f"{title}: {message}")
+    if answer is not None:
+        return answer if answer in choices else None
+    box: QMessageBox = QMessageBox(host)
+    box.setText(f"<b>{title}</b>")
+    box.setInformativeText(message)
+    buttons: dict[int, str] = {}
+    choice: str
+    for choice in choices:
+        button: QPushButton = box.addButton(
+            choice, QMessageBox.ButtonRole.AcceptRole
+        )
+        buttons[id(button)] = choice
+    run_in(host, box)
+    pressed: object = box.clickedButton()
+    return None if pressed is None else buttons.get(id(pressed))
+
+
+# Function `explanation()`:
+def explanation(line: str, indent: int) -> QLabel:
+    """Return the line under a radio button saying what it means.
+
+    Arguments:
+    * `line` (`str`): The words.
+    * `indent` (`int`): How far in, to line up with the button's
+      words.
+
+    Returns:
+    * (`QLabel`): The line, greyed.
+    """
+    label: QLabel = QLabel(line)
+    label.setIndent(indent)
+    label.setEnabled(False)
+    return label
+
+
+# Function `ask_radio()`:
+def ask_radio(
+    host: QWidget,
+    title: str,
+    message: str,
+    choices: list[tuple[str, str]],
+) -> str | None:
+    """Ask inside `host` for one of a few answers: radio buttons, each
+    with a line saying what it means, none chosen at first, and
+    [Continue] greyed until one is (`T.d~8` #e44).
+
+    Arguments:
+    * `host` (`QWidget`): Where it is asked.
+    * `title` (`str`): Its title, bold over the message.
+    * `message` (`str`): What it is about.
+    * `choices` (`list[tuple[str, str]]`): Each answer's words and
+      the line under it.
+
+    Returns:
+    * (`str | None`): The answer's words; `None` when the question
+      closed without one.
+    """
+    answer: str | None = given(f"{title}: {message}")
+    if answer is not None:
+        return answer if answer in [words for words, _ in choices] else None
+
+    # The title, the message, each answer and its line, [Continue].
+    box: QDialog = QDialog(host)
+    layout: QVBoxLayout = QVBoxLayout(box)
+    layout.addWidget(QLabel(f"<b>{title}</b>"))
+    layout.addWidget(QLabel(message))
+    group: QButtonGroup = QButtonGroup(box)
+    words: str
+    line: str
+    for words, line in choices:
+        radio: QRadioButton = QRadioButton(words)
+        group.addButton(radio)
+        layout.addWidget(radio)
+        layout.addWidget(explanation(line, radio.sizeHint().height()))
+    go: QPushButton = QPushButton("Continue")
+    go.setEnabled(False)
+    go.setToolTip("Choose one above first")
+
+    # [Continue] once one is chosen (the group's signal gives the
+    # button first, so it can not go to `setEnabled()` itself).
+    def chosen_one() -> None:
+        """Let [Continue] be pressed, now that one is chosen."""
+        go.setEnabled(group.checkedButton() is not None)
+        go.setToolTip("")
+
+    group.buttonClicked.connect(chosen_one)
+    go.clicked.connect(box.accept)
+    row: QHBoxLayout = QHBoxLayout()
+    row.addStretch(1)
+    row.addWidget(go)
+    layout.addLayout(row)
+    if run_in(host, box) != QDialog.DialogCode.Accepted:
+        return None
+    chosen: object = group.checkedButton()
+    return chosen.text() if isinstance(chosen, QRadioButton) else None
 
 
 # Function `ask_item()`:

@@ -1154,19 +1154,15 @@ def note_type(text: str, window_number: int = 0) -> dict[str, object]:
         raise ExposedError("no note is open: press [Note] first")
     notes.box.setPlainText(text)
     notes.write_box()
-    return {
-        "notes": [
-            notes.listing.item(row).text()
-            for row in range(notes.listing.count())
-        ]
-    }
+    return {"notes": [note.text for note in notes.shown]}
 
 
 # Function `note_pick()`:
 @exposed.changes
 def note_pick(row: int, window_number: int = 0) -> dict[str, object]:
-    """Click the `row`th note in the page's [Notes] list (`T.d~8`
-    #S6): its words selected, its box opened.
+    """Click the `row`th note's line in the page shown (`T.d~8` #S6,
+    #e55), counted in the notes file's order: its words selected,
+    its box opened.
 
     Arguments:
     * `row` (`int`): The row, from 0.
@@ -1180,14 +1176,34 @@ def note_pick(row: int, window_number: int = 0) -> dict[str, object]:
     * `ExposedError`: If no page is shown or there is no such row.
     """
     notes: NoteBar = shown_notes(window_number)
-    if not 0 <= row < notes.listing.count():
-        raise ExposedError(f"no note {row} in the list")
+    if not 0 <= row < len(notes.shown):
+        raise ExposedError(f"no note {row} on the page")
     notes.pick(row)
     cursor: QTextCursor = notes.browser.textCursor()
     return {
         "words": cursor.selectedText() if cursor.hasSelection() else "",
         "text": notes.box.toPlainText(),
     }
+
+
+# Function `note_close()`:
+@exposed.changes
+def note_close(window_number: int = 0) -> dict[str, object]:
+    """Press [Close] beside the note box of the page shown (`T.d~8`
+    #e55): a note left empty goes.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `notes` (the page's notes' texts).
+
+    Raises:
+    * `ExposedError`: If no page is shown.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    notes.close_button.click()
+    return {"notes": [note.text for note in notes.shown]}
 
 
 # Function `select()`:
@@ -1211,7 +1227,7 @@ def select(path: str, window_number: int = 0) -> dict[str, object]:
     item: QTreeWidgetItem | None = top.tree.item_at_path(Path(path).resolve())
     if item is None:
         raise ExposedError(f"no item for {path}")
-    top.select_item(item)
+    top.tree_clicked(item)
     panel: Panel = top.panels[top.current]
     fields: dict[str, str] = {
         key: entry_text(entry) for key, entry in panel.entries.items()

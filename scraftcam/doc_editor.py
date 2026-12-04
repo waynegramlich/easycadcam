@@ -72,23 +72,28 @@ def choices(
       Finds an installed program (tests give their own).
 
     Returns:
-    * (`list[Choice]`): `$VISUAL`, `$EDITOR` (a terminal editor in a
+    * (`list[Choice]`): your running Emacs when `emacsclient` is
+      installed (#e42), `$VISUAL`, `$EDITOR` (a terminal editor in a
       terminal), then Emacs, gvim or Vim, VS Code, as installed;
       each command once.
     """
-    # The user's own, then the known ones.
+    # The user's running Emacs first, in a frame it has, not waited
+    # for (#d60, #e42): `$VISUAL` and `$EDITOR` are for programs that
+    # wait, such as `git commit`; a new Emacs when none runs a server.
     found: list[Choice] = []
+    if which("emacsclient"):
+        emacs: str = f"emacsclient --reuse-frame --no-wait -a emacs {FILE}"
+        found.append(
+            Choice("Emacs (your running Emacs, a frame it has)", emacs)
+        )
+
+    # The user's own, then the other known ones.
     variable: str
     for variable in ("VISUAL", "EDITOR"):
         named: str = environment.get(variable, "").strip()
         if named:
             found.append(Choice(f"${variable} ({named})", own(named, which)))
-    if which("emacsclient"):
-        # The user's running Emacs, in its own frame, not waited for
-        # (#d60); a new Emacs when none runs a server.
-        emacs: str = f"emacsclient --reuse-frame --no-wait -a emacs {FILE}"
-        found.append(Choice("Emacs", emacs))
-    elif which("emacs"):
+    if not which("emacsclient") and which("emacs"):
         found.append(Choice("Emacs", f"emacs {FILE}"))
     if which("gvim"):
         found.append(Choice("Vim", f"gvim {FILE}"))

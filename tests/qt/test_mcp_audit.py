@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QPushButton,
     QSlider,
+    QTabBar,
     QToolButton,
     QWidget,
 )
@@ -77,6 +78,12 @@ def route(top: window.Window, control: QWidget) -> str:
         (control in tabs.eyes, "tab_eye"),
         (control in tabs.closers, "tab_close"),
         (control.objectName().startswith(HELP_ARROW), "field_help"),
+        # Qt's scroll arrows on a narrow panel's inner tabs only reach
+        # a tab, which `panel_tab` picks by name (`T.d~8` #e48).
+        (
+            isinstance(control, QToolButton) and inside(control, QTabBar),
+            "panel_tab",
+        ),
         (inside(control, OutlineEditor), "button"),
         (
             inside(control, Panel) and isinstance(control, QPushButton),

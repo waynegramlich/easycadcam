@@ -1,24 +1,28 @@
-"""Notes in the page viewer (`T.d~8` #S6, #e11.1).
+"""Notes in the page viewer (`T.d~8` #S6, #e11.1, #e55).
 
-[Note] in the page's row makes a note on the words selected, at
-once, and opens a text box under the page for it: what is typed is
-written after a pause, with no [Save] (the GUI's rule).  The words
-of every note on the page are underlined in yellow.  [Notes] lists
-the page's notes, a detached one (its words gone) marked so; a
-click selects its words and opens its box.  [Edit Notes] opens the
-notes file in the user's editor.  The notes are `notes.py`'s, in
-`~/scraftcam/notes.md`; the file is read again before each write.
+A page's notes are shown in it, never written into it: the viewer
+loads the page with them put in (`notes.with_notes()`), the noted
+words in bold italics and yellow, each note a one-item list after
+them.  [Note] in the page's row makes a note on the words selected,
+at once, and opens a box under the page for its text: what is typed
+is written after a pause, with no [Save] (the GUI's rule), and the
+page shows it.  Clicking a note's line opens its box; [Close] closes
+it, and a note left empty goes.  Editing the page ([Edit]) and
+editing a note are apart: the notes are `notes.py`'s, private, in
+`~/scraftcam/notes.md`, read again before each write.
 """
 
 from pathlib import Path
 
 from ..notes import (
+    EMPTY_NOTE,
     NOTES_HISTORY,
     NOTES_HOME,
     Note,
     find_note,
     heading_before,
     notes_file,
+    notes_on,
     page_key,
     read_notes,
     write_notes,
@@ -28,13 +32,17 @@ from ..packages import require
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor  # noqa: E402
+from PySide6.QtCore import QEvent, QObject, QTimer, Signal  # noqa: E402
+from PySide6.QtGui import (  # noqa: E402
+    QColor,
+    QMouseEvent,
+    QTextBlock,
+    QTextCharFormat,
+    QTextCursor,
+)
 from PySide6.QtWidgets import (  # noqa: E402
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
     QTextBrowser,
@@ -49,9 +57,6 @@ from PySide6.QtWidgets import (  # noqa: E402
 # a note is written.
 NOTE_COLOR: str = "#e6b800"
 WRITE_PAUSE_MS: int = 500
-
-# How many words of a note's text its list entry shows.
-ENTRY_WORDS: int = 8
 
 
 # Function `same_place()`:
@@ -73,39 +78,33 @@ def same_place(one: Note, other: Note) -> bool:
     )
 
 
-# Function `entry_text()`:
-def entry_text(note: Note, *, detached: bool) -> str:
-    """Return a note's line in the [Notes] list.
+# Function `shown_line()`:
+def shown_line(note: Note) -> str:
+    """Return the first line a note shows in its page.
 
     Arguments:
     * `note` (`Note`): The note.
-    * `detached` (`bool`): Whether its words are gone.
 
     Returns:
-    * (`str`): Its words, then the start of its text.
+    * (`str`): Its text's first line, or the empty note's words.
     """
-    words: str = " ".join(note.text.split()[:ENTRY_WORDS])
-    mark: str = " (detached)" if detached else ""
-    return f'"{note.words}"{mark}: {words}'
+    lines: list[str] = note.text.strip().splitlines()
+    return lines[0].strip() if lines else EMPTY_NOTE
 
 
 # Class `NoteBar`:
 class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
-    """A page's notes: its buttons, its note box and its list.
+    """A page's notes: [Note], and the box a note is written in.
 
     Attributes:
     * `browser` (`QTextBrowser`):
       The page's viewer.
     * `note_button` (`QPushButton`):
       [Note], for the words selected.
-    * `list_button` (`QPushButton`):
-      [Notes], showing or hiding the list.
-    * `edit_button` (`QPushButton`):
-      [Edit Notes], the notes file in the user's editor.
+    * `close_button` (`QPushButton`):
+      [Close], closing the box (a note left empty goes).
     * `box` (`QPlainTextEdit`):
       The note being written.
-    * `listing` (`QListWidget`):
-      The page's notes.
     * `timer` (`QTimer`):
       The pause after typing.
     * `editing` (`Note | None`):
@@ -114,21 +113,20 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
       The note whose box [Undo] closed, reopened when [Redo] brings
       it back (`T.d~8` #S8).
     * `hits` (`list[QTextEdit.ExtraSelection]`):
-      The search's marks, kept with the underlines.
+      The search's marks, kept with the notes' marks.
     * `shown` (`list[Note]`):
-      The page's notes, as listed.
-    * `edit` (`Signal`):
-      Asks for a file to be edited (`str`, its path).
+      The page's notes, in the order of the notes file.
+    * `last_page` (`Path`):
+      The page shown last, to tell a reload from a new page.
     * `problem` (`Signal`):
       Says what went wrong (`str`).
     """
 
-    # A file to edit, and what went wrong.
-    edit: Signal = Signal(str)
+    # What went wrong.
     problem: Signal = Signal(str)
 
     def __init__(self, browser: QTextBrowser) -> None:
-        """Make the buttons, the box and the list, hidden at first.
+        """Make [Note], [Close] and the box, the box hidden at first.
 
         Arguments:
         * `browser` (`QTextBrowser`): The page's viewer.
@@ -136,42 +134,36 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         super().__init__()
         self.browser: QTextBrowser = browser
         self.note_button: QPushButton = QPushButton("Note")
-        self.list_button: QPushButton = QPushButton("Notes")
-        self.edit_button: QPushButton = QPushButton("Edit Notes")
+        self.close_button: QPushButton = QPushButton("Close")
         self.box: QPlainTextEdit = QPlainTextEdit()
-        self.listing: QListWidget = QListWidget()
         self.timer: QTimer = QTimer(self)
         self.editing: Note | None = None
         self.undone: Note | None = None
         self.hits: list[QTextEdit.ExtraSelection] = []
         self.shown: list[Note] = []
+        self.last_page: Path = Path()
         self.timer.setSingleShot(True)
         self.timer.setInterval(WRITE_PAUSE_MS)
         self.timer.timeout.connect(self.write_box)
         self.box.setPlaceholderText("Your note on the words selected")
         self.box.setMaximumHeight(120)
         self.box.textChanged.connect(self.timer.start)
-        self.listing.setMaximumHeight(120)
-        self.listing.itemClicked.connect(self._picked)
         self.note_button.clicked.connect(self.new_note)
-        self.list_button.setCheckable(True)
-        self.list_button.toggled.connect(self.show_list)
-        self.edit_button.clicked.connect(self._edit_notes)
-        self.edit_button.setToolTip("Open all your notes in your editor")
+        self.close_button.clicked.connect(self.close_box)
+        self.close_button.setToolTip("Close the note; a note left empty goes")
         browser.selectionChanged.connect(self.show_buttons)
+        browser.viewport().installEventFilter(self)
 
-        # The box's row, the box, then the list.
+        # The box's row, then the box.
         row: QHBoxLayout = QHBoxLayout()
         row.addWidget(QLabel("Note:"))
         row.addStretch(1)
-        row.addWidget(self.edit_button)
+        row.addWidget(self.close_button)
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(row)
         layout.addWidget(self.box)
-        layout.addWidget(self.listing)
         self.box.hide()
-        self.listing.hide()
         self.hide()
         self.show_buttons()
 
@@ -209,9 +201,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
     def show_buttons(self) -> None:
         """Show the buttons when notes are kept; [Note] greyed, with
         why, without words selected."""
-        kept: bool = bool(NOTES_HOME)
-        for button in (self.note_button, self.list_button):
-            button.setVisible(kept)
+        self.note_button.setVisible(bool(NOTES_HOME))
         chosen: bool = self.browser.textCursor().hasSelection()
         self.note_button.setEnabled(chosen)
         self.note_button.setToolTip(
@@ -271,6 +261,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             (note for note in self.read() if same_place(note, editing)),
             None,
         )
+        self.reload_page()
         span: tuple[int, int] | None = find_note(
             editing, self.browser.toPlainText()
         )
@@ -291,11 +282,15 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.box.setPlainText(found.text)
             self.box.blockSignals(False)
         self.show_notes()
-        self.setVisible(self.box.isVisible() or self.listing.isVisible())
+        self.setVisible(self.box.isVisible())
 
     def page_changed(self) -> None:
-        """Show the new page's notes: underlines and list; the box
-        closes."""
+        """Show the new page's notes' marks; the box closes.  The same
+        page shown again (a note changed) keeps it open."""
+        if self.page() == self.last_page:
+            self.show_notes()
+            return
+        self.last_page = self.page()
         self.seal()
         self.editing = None
         self.undone = None
@@ -305,31 +300,28 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.show_buttons()
 
     def show_notes(self) -> None:
-        """Underline the page's notes' words, and list them."""
+        """Mark the page's notes' words in yellow, black on it."""
         if not NOTES_HOME:
             return
-        key: str = page_key(self.page(), NOTES_HOME[0])
-        self.shown = [note for note in self.read() if note.page == key]
+        self.shown = notes_on(self.page())
         text: str = self.browser.toPlainText()
         look: QTextCharFormat = QTextCharFormat()
-        look.setUnderlineStyle(QTextCharFormat.UnderlineStyle.SingleUnderline)
-        look.setUnderlineColor(QColor(NOTE_COLOR))
         look.setBackground(QColor(NOTE_COLOR).lighter(170))
-        underlines: list[QTextEdit.ExtraSelection] = []
-        self.listing.clear()
+        look.setForeground(QColor("black"))  # Readable in dark mode too.
+        marks: list[QTextEdit.ExtraSelection] = []
         note: Note
         for note in self.shown:
             span: tuple[int, int] | None = find_note(note, text)
-            self.listing.addItem(
-                QListWidgetItem(entry_text(note, detached=span is None))
-            )
             if span is not None:
-                underlines.append(self.selection(span, look))
-        self.browser.setExtraSelections(underlines + self.hits)
-        self.list_button.setText(
-            f"Notes ({len(self.shown)})" if self.shown else "Notes"
-        )
-        self.setVisible(self.box.isVisible() or self.listing.isVisible())
+                marks.append(self.selection(span, look))
+        self.browser.setExtraSelections(marks + self.hits)
+
+    def reload_page(self) -> None:
+        """Show the page again with its notes, where it was."""
+        place: int = self.browser.verticalScrollBar().value()
+        self.browser.reload()
+        self.browser.verticalScrollBar().setValue(place)
+        self.show_notes()
 
     def selection(
         self, span: tuple[int, int], look: QTextCharFormat
@@ -352,7 +344,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         return mark
 
     def set_hits(self, hits: list[QTextEdit.ExtraSelection]) -> None:
-        """Mark a search's hits, keeping the notes' underlines.
+        """Mark a search's hits, keeping the notes' marks.
 
         Arguments:
         * `hits` (`list[QTextEdit.ExtraSelection]`): The marks.
@@ -363,8 +355,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.browser.setExtraSelections(hits)
 
     def new_note(self) -> None:
-        """Make a note on the words selected, at once, and open its
-        box ([Note])."""
+        """Make a note on the words selected, at once, show it in the
+        page, and open its box ([Note])."""
         path: Path | None = self.notes_path()
         cursor: QTextCursor = self.browser.textCursor()
         if path is None or not cursor.hasSelection():
@@ -382,13 +374,14 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             page_key(self.page(), path.parent),
             heading_before(markdown, text, start),
             " ".join(before.split()[-4:]),
-            text[start:end],
+            " ".join(text[start:end].split()),
             " ".join(after.split()[:4]),
             "",
         )
         self.seal()
         if not self.save([*self.read(), note], f'noted "{note.words}"', ""):
             return
+        self.reload_page()
         self.open_box(note)
 
     def open_box(self, note: Note) -> None:
@@ -405,11 +398,11 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.box.show()
         self.show()
         self.box.setFocus()
-        self.show_notes()
 
     def write_box(self) -> None:
         """Write the box's text into its note, the file read again
-        first (#e27); a note gone from the file is added again."""
+        first (#e27), and show it in the page; a note gone from the
+        file is added again."""
         self.timer.stop()
         path: Path | None = self.notes_path()
         if path is None or self.editing is None:
@@ -423,15 +416,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.editing.after,
             self.box.toPlainText(),
         )
-        index: int = next(
-            (
-                index
-                for index, note in enumerate(kept)
-                if same_place(note, self.editing)
-                and note.text == self.editing.text
-            ),
-            -1,
-        )
+        index: int = self.index_of(kept, self.editing)
         if index < 0:
             kept.append(changed)
         else:
@@ -445,32 +430,53 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         ):
             return
         self.editing = changed
-        self.show_notes()
+        self.reload_page()
 
-    def show_list(self, shown: bool) -> None:
-        """Show or hide the page's notes ([Notes]).
-
-        Arguments:
-        * `shown` (`bool`): True to show.
-        """
-        self.listing.setVisible(shown)
-        self.show_notes()
-        self.setVisible(shown or self.box.isVisible())
-
-    def _picked(self, item: QListWidgetItem) -> None:
-        """Select a listed note's words and open its box.
+    def index_of(self, kept: list[Note], note: Note) -> int:
+        """Return where a note is among the notes, by its place and
+        text.
 
         Arguments:
-        * `item` (`QListWidgetItem`): The entry clicked.
+        * `kept` (`list[Note]`): The notes.
+        * `note` (`Note`): The note.
+
+        Returns:
+        * (`int`): Its index; -1 when it is not there.
         """
-        self.pick(self.listing.row(item))
+        return next(
+            (
+                index
+                for index, each in enumerate(kept)
+                if same_place(each, note) and each.text == note.text
+            ),
+            -1,
+        )
+
+    def close_box(self) -> None:
+        """Close the box ([Close]); a note left empty goes, as a step
+        [Undo] takes back."""
+        if self.box.isVisible():
+            self.write_box()
+        note: Note | None = self.editing
+        if note is not None and not note.text.strip():
+            kept: list[Note] = self.read()
+            index: int = self.index_of(kept, note)
+            if index >= 0:
+                del kept[index]
+                self.seal()
+                self.save(kept, f'removed the note on "{note.words}"', "")
+        self.seal()
+        self.editing = None
+        self.box.hide()
+        self.hide()
+        self.reload_page()
 
     def pick(self, row: int) -> None:
-        """Select the `row`th listed note's words, when found, and open
-        its box.
+        """Select the `row`th note's words, when found, and open its
+        box (a click on its line, `eventFilter()`).
 
         Arguments:
-        * `row` (`int`): The row, from 0.
+        * `row` (`int`): The note, from 0, in the notes file's order.
         """
         if self.box.isVisible():
             self.write_box()
@@ -488,10 +494,47 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.browser.ensureCursorVisible()
         self.open_box(note)
 
-    def _edit_notes(self) -> None:
-        """Open the notes file in the user's editor ([Edit Notes])."""
-        if self.box.isVisible():
-            self.write_box()
-        path: Path | None = self.notes_path()
-        if path is not None:
-            self.edit.emit(str(path))
+    def note_at(self, block: QTextBlock) -> int:
+        """Return which note a line of the page shows.
+
+        Arguments:
+        * `block` (`QTextBlock`): The line.
+
+        Returns:
+        * (`int`): The note's row in `shown`; -1 for none.
+        """
+        if block.textList() is None:
+            return -1
+        line: str = block.text().strip()
+        row: int
+        note: Note
+        for row, note in enumerate(self.shown):
+            if line in (shown_line(note), f"{note.words}: {shown_line(note)}"):
+                return row
+        return -1
+
+    def eventFilter(  # pylint: disable=invalid-name
+        self, watched: QObject, event: QEvent
+    ) -> bool:
+        """Open a note's box when its line in the page is clicked
+        (Qt's override); other clicks go on as before.
+
+        Arguments:
+        * `watched` (`QObject`): The page's viewport.
+        * `event` (`QEvent`): What happened.
+
+        Returns:
+        * (`bool`): Always False: the click is the page's too.
+        """
+        if (
+            isinstance(event, QMouseEvent)
+            and event.type() == QEvent.Type.MouseButtonRelease
+            and not self.browser.textCursor().hasSelection()
+        ):
+            cursor: QTextCursor = self.browser.cursorForPosition(
+                event.position().toPoint()
+            )
+            row: int = self.note_at(cursor.block())
+            if row >= 0:
+                self.pick(row)
+        return super().eventFilter(watched, event)

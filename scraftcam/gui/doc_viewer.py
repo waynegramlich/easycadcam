@@ -68,7 +68,9 @@ from ..doc_browser import (  # noqa: E402
 from ..doc_check import SCHEME, anchors, broken  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
+from ..notes import Note, notes_on, with_notes  # noqa: E402
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
+from .flow_layout import FlowLayout  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
 from .theme import colors  # noqa: E402
 
@@ -332,10 +334,21 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
           Its URL, relative to the page.
 
         Returns:
-        * (`object`): a `QImage`, or what Qt gives.
+        * (`object`): a page with its notes (`notes.with_notes()`), a
+          `QImage`, or what Qt gives.
         """
-        # Relative URLs are taken from the page's own directory.
+        # A page shows its notes, never written into it (#e55).
         wanted: QUrl = QUrl(name)
+        if kind == QTextDocument.ResourceType.MarkdownResource.value:
+            page: Path = Path(self.page.resolved(wanted).toLocalFile())
+            found: list[Note] = notes_on(page)
+            if found:
+                try:
+                    return with_notes(page.read_text(encoding="utf-8"), found)
+                except (OSError, UnicodeDecodeError):
+                    pass
+
+        # Relative URLs are taken from the page's own directory.
         if kind != QTextDocument.ResourceType.ImageResource.value or not (
             wanted.path().lower().endswith(".svg")
         ):
@@ -699,8 +712,8 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     * `edit_button` (`QPushButton`):
       [Edit], on every page, shipped ones too (`T.d~8` #L7, #d58).
     * `notes` (`NoteBar`):
-      The page's notes: [Note], [Notes], the box and the list
-      (`T.d~8` #S6).
+      The page's notes: [Note], and the box a note is written in
+      (`T.d~8` #S6, #e55).
     * `book` (`BookButtons`):
       [Prev], [Up] and [Next], shown in a book.
     * `browser` (`DocBrowser`):
@@ -768,25 +781,31 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
 
         # The page's notes (`T.d~8` #S6).
         self.notes: NoteBar = NoteBar(self.browser)
-        self.notes.edit.connect(self.edit)
         self.notes.problem.connect(self.problem)
         self.browser.sourceChanged.connect(self._page_noted)
 
-        # The buttons in a row above the page.
-        buttons: QHBoxLayout = QHBoxLayout()
-        button: QPushButton
-        for button in (self.back, self.forward, self.home):
+        # The buttons above the page, wrapping onto more lines when the
+        # view is narrow, so that the page reflows at any width
+        # (`T.d~8` #e48); the file's path on its own line, shortened.
+        row: QWidget = QWidget()
+        buttons: FlowLayout = FlowLayout(row)
+        buttons.setContentsMargins(0, 0, 0, 0)
+        button: QWidget
+        for button in (
+            self.back,
+            self.forward,
+            self.home,
+            self.book,
+            player,
+            self.edit_button,
+            self.notes.note_button,
+            browse,
+        ):
             buttons.addWidget(button)
-        buttons.addWidget(self.book)
-        buttons.addWidget(player)
-        buttons.addWidget(self.edit_button)
-        buttons.addWidget(self.notes.note_button)
-        buttons.addWidget(self.notes.list_button)
-        buttons.addWidget(browse)
-        buttons.addWidget(self.where, 1)
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(buttons)
+        layout.addWidget(row)
+        layout.addWidget(self.where)
         layout.addWidget(self.browser, 1)
         layout.addWidget(self.notes)
         self.browser.show_file(path)

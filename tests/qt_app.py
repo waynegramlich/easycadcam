@@ -49,6 +49,26 @@ def close_every_window() -> None:
     doc_pages.use_library(doc_pages.SHIPPED_SHOP)
 
 
+# Function `example_window()`:
+def example_window(test: unittest.TestCase) -> window.Window:
+    """Show a window on the example shop, closed after the test.
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`window.Window`): The window.
+    """
+    window.WINDOWS.clear()
+    test.addCleanup(window.WINDOWS.clear)
+    test.addCleanup(close_every_window)
+    top: window.Window = window.Window(
+        app.App(EXAMPLE_SHOP / "shop.toml", None)
+    )
+    top.show()
+    return top
+
+
 # Function `shop_alone()`:
 def shop_alone(test: unittest.TestCase) -> None:
     """Leave scraftcam's Guide and the library out of the tree for one
