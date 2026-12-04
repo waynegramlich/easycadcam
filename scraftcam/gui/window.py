@@ -3665,19 +3665,15 @@ class Window(QWidget):
         * `changed` (`list[Path]`): The files the undo or redo changed.
         * `focus` (`Focus`): The focus to put back.
         """
-        # The note open in each page carried to its new viewer, which
-        # showing the tree's focus again may make (`T.d~8` #e55).
-        kept: dict[Path, tuple[Note | None, Note | None]] = {
-            view.notes.page(): (view.notes.editing, view.notes.undone)
-            for view in self.doc_views()
-        }
+        # The pages' notes and note editors shown as the file now has
+        # them (`T.d~8` #S2).
         self.show_undone_tree(changed, focus)
         view: DocView
         for view in self.doc_views():
-            editing, undone = kept.get(view.notes.page(), (None, None))
-            view.notes.editing = view.notes.editing or editing
-            view.notes.undone = view.notes.undone or undone
             view.notes.after_history()
+        for panel in self.panels:
+            if panel.note_edit is not None:
+                panel.note_edit.load(None)
 
     def doc_views(self) -> list[DocView]:
         """Return the page viewers of this window's panels.

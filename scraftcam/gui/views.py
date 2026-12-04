@@ -38,6 +38,7 @@ from ..doc_pages import (
 from ..history import History
 from ..item_dirs import item_place, template_of
 from ..names import problem as name_rule
+from ..notes import Note
 from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
@@ -77,6 +78,8 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
+from .note_bar import NoteBar
+from .note_edit import NoteEdit
 from .outline_values import ToolValues
 from .page_edit import PageEdit
 from .templates import (
@@ -997,6 +1000,8 @@ class Panel(QFrame):
       for (`outline`); building an editor is slow (`T.g~6` #b22).
     * `outline_item` (`Path | None`): The item its [Outline] tab was
       made for: a tool, or the outline file itself (#750, #751).
+    * `note_edit` (`NoteEdit | None`): A page's [Notes] tab, if shown
+      (`T.d~8` #S2).
     * `page_edit` (`PageEdit | None`): A page's [Edit] tab, if shown
       (`T.d~8` #c64).
     * `page_view` (`DocView | None`): The node's own page in its
@@ -1171,6 +1176,7 @@ class Panel(QFrame):
         self.outline_item: Path | None = None
         self.pages: QWidget | None = None
         self.page_edit: PageEdit | None = None
+        self.note_edit: NoteEdit | None = None
         self.page_view: DocView | None = None
         self.page_shown: Path | None = None
         layout.addWidget(self.tabs, 1)
@@ -1281,6 +1287,7 @@ class Panel(QFrame):
         self.show_outline(None)
         self.drop_pages()
         self.drop_page_edit()
+        self.drop_note_edit()
         self._show_edit_row()
         self.header = MachineTab(machine.name)
         page: QWidget = QWidget()
@@ -1826,6 +1833,59 @@ class Panel(QFrame):
         self.clicked.emit()
         self.edit_page(Path(page))
 
+    def _edit_note(self, note: object) -> None:
+        """Edit a note of the page shown in the [Notes] tab (`T.d~8`
+        #S2): one just made, or one clicked.
+
+        Arguments:
+        * `note` (`object`): The `Note`.
+        """
+        sender: object = self.sender()
+        if isinstance(note, Note) and isinstance(sender, NoteBar):
+            self.open_note_edit(sender.page(), note)
+
+    def open_note_edit(self, page: Path, note: Note) -> NoteEdit:
+        """Show a page's notes in the [Notes] tab, made if need be,
+        editing one (`T.d~8` #S2, #f13).
+
+        Arguments:
+        * `page` (`Path`): The page.
+        * `note` (`Note`): The note.
+
+        Returns:
+        * (`NoteEdit`): The tab, made current.
+        """
+        if self.note_edit is None or self.note_edit.path != page:
+            self.drop_note_edit()
+            self.note_edit = NoteEdit(page, note)
+            self.note_edit.notes.problem.connect(self.say)
+            self.note_edit.finished.connect(self._notes_done)
+            self.tabs.addTab(self.note_edit, "Notes")
+        else:
+            self.note_edit.edit(note)
+        self.tabs.setCurrentWidget(self.note_edit)
+        self.note_edit.text.setFocus()
+        return self.note_edit
+
+    def _notes_done(self, _note: object) -> None:
+        """Leave the [Notes] tab for the page, its notes shown again."""
+        self.drop_note_edit()
+        view: QWidget | None = self.page_view or self.summary
+        if view is not None and self.tabs.indexOf(view) >= 0:
+            self.tabs.setCurrentWidget(view)
+            if isinstance(view, DocView):
+                view.notes.reload_page()
+
+    def drop_note_edit(self) -> None:
+        """Close the [Notes] tab, if open (its note is written)."""
+        if self.note_edit is not None:
+            self.note_edit.write()
+            index: int = self.tabs.indexOf(self.note_edit)
+            if index >= 0:
+                self.tabs.removeTab(index)
+            self.note_edit.deleteLater()
+            self.note_edit = None
+
     def open_page_edit(self, page: Path) -> "PageEdit":
         """Show a page in the built-in [Edit] tab, made if need be: only
         when it is the editor chosen (`T.d~8` #L7, #d10).
@@ -2235,6 +2295,7 @@ class Panel(QFrame):
         self.summary.told.connect(self.tell)
         self.summary.play.connect(self._play)
         self.summary.edit.connect(self._edit)
+        self.summary.notes.edit_note.connect(self._edit_note)
         self.summary.browser.sourceChanged.connect(self._page_changed)
         self.show_own(self.summary, "Document")
 
@@ -2414,6 +2475,7 @@ class Panel(QFrame):
         self.page_view.told.connect(self.tell)
         self.page_view.play.connect(self._play)
         self.page_view.edit.connect(self._edit)
+        self.page_view.notes.edit_note.connect(self._edit_note)
         self.page_view.browser.sourceChanged.connect(self._page_changed)
         self.tabs.addTab(self.page_view, "Page")
         self.show_page_copy_button()
@@ -2430,6 +2492,7 @@ class Panel(QFrame):
             self.page_view = None
             self.page_shown = None
             self.drop_page_edit()
+            self.drop_note_edit()
 
     def _show_node(self, node: Node, units: str) -> None:
         """Show an item (`show_node()` without its page)."""
@@ -2445,6 +2508,7 @@ class Panel(QFrame):
             self.show_follow_ups([])
             self.drop_pages()
             self.drop_page_edit()
+            self.drop_note_edit()
         self.node = node
         self.units = units
         self._show_edit_row()

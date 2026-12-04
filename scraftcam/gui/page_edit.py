@@ -36,6 +36,9 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
     """The built-in [Edit] tab of a page: every change written at once
     (no [Save]).
 
+    The page as shown has no private notes: page editing never shows
+    them (`T.d~8` #f21); `NoteEdit` shows them.
+
     Attributes:
     * `path` (`Path`): The page.
     * `text` (`QTextEdit`): Where the Markdown is typed (plain text).
@@ -44,14 +47,16 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
     * `one_bar` (`QScrollBar`): The one scroll bar, between the two.
     * `fixed` (`QPushButton`): [Fixed Pitch], checked: the typing in a
       fixed pitch font, so Markdown's tables and indents line up.
-    * `notes` (`NoteBar`): Notes on the page as shown: [Attach
-      Private Note] on the button row, its guide under it, the note's
-      card over the page (#e68a, #e74).
+    * `notes` (`NoteBar`): Notes on the page as shown: none in the
+      [Edit] tab (`T.d~8` #f21); the note editor's (`NoteEdit`).
     * `made` (`list[lock_step.Knot]`): Where the two line up.
     * `moving` (`bool`): True while the bar moves the sides (or a
       side the bar), so that they do not move each other again.
     * `remake` (`QTimer`): Remakes the knots once changes settle.
     """
+
+    # Whether the page as shown has its private notes (#f21).
+    NOTES_SHOWN: bool = False
 
     def __init__(self, path: Path) -> None:
         """Show a page's text for editing, beside the page.
@@ -70,6 +75,7 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
         self.text.textChanged.connect(self.save)
         emacs_keys(self.text)
         self.shown: DocBrowser = DocBrowser()
+        self.shown.notes_shown = self.NOTES_SHOWN
         self.shown.show_file(path)
 
         # One bar: the sides' own are hidden, but still follow wheels.
@@ -107,6 +113,8 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
         row.addWidget(QLabel("Markdown (left), as shown (right)"))
         row.addStretch(1)
         row.addWidget(self.notes.note_button)
+        self.notes.offered = False  # [Private Notes] is the page's.
+        self.notes.note_button.hide()
         row.addWidget(self.fixed)
         sides: QSplitter = QSplitter(Qt.Orientation.Horizontal)
         sides.addWidget(self.text)

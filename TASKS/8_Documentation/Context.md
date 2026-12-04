@@ -1,22 +1,21 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-04 08:20 (tenth time; the
-history in `hg` and `git`: `hg cat -r af9c02742479
+Made 2026-11-24 (#651); squeezed 2026-12-04 10:30 (eleventh time;
+the history in `hg` and `git`: `hg cat -r af9c02742479
 TASKS/8_Documentation/Context.md` holds this morning's discussion
 answer by answer, #e86-#f26, with the options dropped; `hg cat -r
 c87d1cf0b3fb ...` the 2026-12-03 evening's tour).  Issue numbers are
 shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-04 08:20; resume here after `/clear`)
+## Where It Stands (2026-12-04 10:30; resume here after `/clear`)
 
-* #S1 (#e86-#e91) built, tested, committed with this squeeze: notes
-  after their paragraph, in blue (below).  The user tried it:
-  "definitely there"; #e92 ([Attach Private Note] scrolls the page
-  away) is cured by the new flow.
-* Next: #S2 the note editor tab (~40 min), #S3 the manager (~30),
-  #S4 the "Markdown in 1 minute" page, #f06's label, the rename to
-  [Private Notes] (~15); each tested, mutation-checked, committed,
-  and toured by the user (#f24).  Nothing blocks #S2.
+* #S1 committed (`dc20557`); #S2 (the note editor) and #S3 (the
+  manager) built 10:08-10:22 while the user was away, committed
+  with this squeeze; as built below.  Next: the user tours them,
+  then #S4 (the "Markdown in 1 minute" page).
+* #f27: a stray `ValueError` traceback (`own.toml` not under
+  `example_shop`) printed by `tests.qt.test_recorded_actions` and
+  `test_mcp_audit`, at `dc20557` too; the tests pass.
 * Then: #e62 (Emacs not raised on KDE Wayland, deferred); #e77
   (#e63's preview start tab: check); #f18 (the user sees the
   manager's [→] into the editor first); the shipped pages (#S14:
@@ -77,10 +76,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * Sealing (#f14): a note's code fences (```, ~~~) and HTML blocks
   (an open `<!--`) are closed at its end, so a note never swallows
   the page.
-* The card (`NoteBar.card`) goes in #S2 (#f25: in the checkpoints if
-  wanted); #e80's links dropped.
+* The card is gone (#f25: in the checkpoints if wanted); #e80's
+  links dropped.
 
-## Notes As Built (#S1, #e56-#e91)
+## Notes As Built (#S1-#S3, #e56-#f27)
 
 * In the page (#S1: #e86, #e87a; `notes.noted()`, `block_end()`,
   `note_block()`): the words in bold italics; the note after their
@@ -95,14 +94,39 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   dark (about 4:1 on both); links stay underlined; search hits stay
   black on yellow.  `NoteBar.note_at()` finds a note's paragraph by
   "Note: FIRST LINE".
-* Attaching today (#e74, until #S2): [Attach Private Note] ->
-  `note_bar.AttachGuide`: live "N places match: highlight more
-  words" (red) or "Only this place matches: let go to attach the
-  note" (green); [Cancel] and Esc.
+* [Private Notes] (#S3, `NoteBar.pressed()`): a highlight found
+  once and on no note gets a note (`new_note()`), else the manager
+  opens saying why (`refusal()`: an overlap first, then several
+  places).  While words are highlighted, the line under the buttons
+  counts the places matching, live (#e93, `show_buttons()`,
+  `AttachGuide`; it also waits for [Change Words], [Cancel]/Esc).
+* The note editor (#S2, `gui/note_edit.py`, `NoteEdit` a
+  `PageEdit`): the [Notes] tab (`Panel.open_note_edit()`,
+  `drop_note_edit()`); its source from `notes.editor_text()` (marks
+  `OPEN_MARK`/`CLOSE_MARK` find each note's text, detached notes
+  too, under "Detached notes"); a change outside the note is put
+  back (`changed()`, `refuse()`); a click into another note edits
+  it (`moved()`); `write()` after each pause, one [Undo] each; Esc
+  and [Done]; emptied, the note goes.  `notes.sealed()` (#f14);
+  "Note:" on its own line before structure (#f06, `STRUCTURE`).
+  The [Edit] tab shows no notes (`DocBrowser.notes_shown`,
+  `NoteBar.offered`, #f21).  [Undo] reloads it
+  (`Window.show_undone()` -> `NoteEdit.load(None)`).
+* The manager (#S3, `gui/notes_manager.py`, `NotesManager`,
+  `NoteRow`): over the page's viewer, greying it; rows in page
+  order (`NoteBar.ordered()`), filter (`Glob`), [→]
+  (`_go_to()`), [Change Words] (`changing`, moved in
+  `new_note()`), [Delete]/[Undelete] (`_delete_note()`,
+  `_undelete_note()`), [Done]/Esc.
+* MCP: `notes_press`, `notes_manager`, `notes_row`, `notes_filter`,
+  `notes_done`, `note_editor`, `note_type`, `note_close` ([Done]),
+  `note_pick`, `note_release` ([Change Words]), `page_select`.
+  Tests: `tests.qt.test_note_bar` (11), `test_page_edit`,
+  `tests.fast.test_inline_notes`.
 * Saving (#e81, #e83): a note is found again by its text as stored;
   a pending write keeps to the notes file it opened from.
 * Recordings (#e82): `key_press` (target box by object name:
-  `noteBox`, `editMarkdown`, `pageSearch`), `page_mouse` (press, one
+  `noteMarkdown`, `editMarkdown`, `pageSearch`), `page_mouse` (press, one
   step per drag, release), `observed` (note made, opened, added,
   replaced, empty note removed; details as JSON); all replayable
   over MCP.  Read a run with a short `tomllib` script.
@@ -111,7 +135,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   N P D, `gui/emacs_keys.py`), the page as shown on the right, one
   scroll bar between in lock step at each chunk's first line (after
   blank lines, `scraftcam/lock_step.py`), [Fixed Pitch] on at
-  first, [Attach Private Note] too.
+  first; no notes in it (#f21).
 * Editors (#e57-#e60b, #e63): the editor asked once in the tab
   (`ask_radio()`, the built-in first, "Recommended"); after
   `emacsclient`, Emacs is asked to raise its frame; a thread reaps

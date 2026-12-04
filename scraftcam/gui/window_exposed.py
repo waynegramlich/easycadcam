@@ -23,6 +23,8 @@ from scraftcam.gui.doc_viewer import DocView
 from scraftcam.gui.machines import MachineControl
 from scraftcam.gui.narration import NarrationPanel
 from scraftcam.gui.note_bar import NoteBar
+from scraftcam.gui.note_edit import NoteEdit
+from scraftcam.gui.notes_manager import NoteRow, NotesManager
 from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
 from scraftcam.gui.outline_exposed import SHOTS
 from scraftcam.gui.page_edit import PageEdit
@@ -41,6 +43,7 @@ from scraftcam.gui.views import (
 )
 from scraftcam.history import Source
 from scraftcam.item_dirs import SHOP_FILE, loose_items
+from scraftcam.notes import NOTES_HOME, notes_file, read_notes
 from scraftcam.packages import require
 from scraftcam.tabs import Tab, shapes
 
@@ -793,7 +796,7 @@ def key_press(
     """Press a key in a box, as a recording has it (`T.d~8` #e82).
 
     Arguments:
-    * `target` (`str`): The box's name ("noteBox", "editMarkdown",
+    * `target` (`str`): The box's name ("noteMarkdown", "editMarkdown",
       "pageSearch"), or its kind for one with none; the shown one of
       that name in the window.
     * `key` (`int`): Qt's key code.
@@ -1268,8 +1271,8 @@ def page_select(
 # Function `note_release()`:
 @exposed.changes
 def note_release(window_number: int = 0) -> dict[str, object]:
-    """Let the mouse go after highlighting, while [Attach Private
-    Note] waits for a highlight (`T.d~8` #e74): the note is attached
+    """Let the mouse go after highlighting, while [Change Words]
+    waits for a highlight (`T.d~8` #e74, #f09): the note is moved
     when only the highlighted place matches.
 
     Arguments:
@@ -1280,21 +1283,42 @@ def note_release(window_number: int = 0) -> dict[str, object]:
       (what the line under the buttons says).
 
     Raises:
-    * `ExposedError`: If no page is shown, or [Attach Private Note]
-      is not waiting.
+    * `ExposedError`: If no page is shown, or [Change Words] is not
+      waiting.
     """
     notes: NoteBar = shown_notes(window_number)
     if not notes.guide_row.waiting:
-        raise ExposedError("[Attach Private Note] is not waiting")
+        raise ExposedError("[Change Words] is not waiting")
     attached: bool = notes.guide_row.released()
     return {"attached": attached, "guide": notes.guide_row.guide.text()}
+
+
+# Function `shown_note_edit()`:
+def shown_note_edit(window_number: int) -> NoteEdit:
+    """Return the [Notes] tab of window `window_number`'s panel.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`NoteEdit`): The note editor (`T.d~8` #S2).
+
+    Raises:
+    * `ExposedError`: If no note is being edited.
+    """
+    top: window.Window = _window(window_number)
+    edit: NoteEdit | None = top.panels[top.current].note_edit
+    if edit is None:
+        raise ExposedError("no note is being edited")
+    return edit
 
 
 # Function `note_type()`:
 @exposed.changes
 def note_type(text: str, window_number: int = 0) -> dict[str, object]:
-    """Type a note's text in the box under the page shown, and write
-    it at once rather than after the pause (`T.d~8` #S6).
+    """Type a note's whole text in the note editor, in place of what
+    it had, and write it at once rather than after the pause
+    (`T.d~8` #S2).
 
     Arguments:
     * `text` (`str`): The note's whole text.
@@ -1304,30 +1328,61 @@ def note_type(text: str, window_number: int = 0) -> dict[str, object]:
     * (`dict[str, object]`): `notes` (the page's notes, as listed).
 
     Raises:
-    * `ExposedError`: If no page is shown, or no note's box is open.
+    * `ExposedError`: If no note is being edited.
     """
-    notes: NoteBar = shown_notes(window_number)
-    if notes.editing is None or notes.card.isHidden():
-        raise ExposedError("no note is open: press [Note] first")
-    notes.box.setPlainText(text)
-    notes.write_box()
-    return {"notes": [note.text for note in notes.shown]}
+    edit: NoteEdit = shown_note_edit(window_number)
+    if edit.current < 0:
+        raise ExposedError("no note is being edited")
+    _, start, stop = edit.spans[edit.current]
+    cursor: QTextCursor = edit.text.textCursor()
+    cursor.setPosition(start)
+    cursor.setPosition(stop, QTextCursor.MoveMode.KeepAnchor)
+    edit.text.setTextCursor(cursor)
+    edit.text.insertPlainText(text)
+    edit.write()
+    return {"notes": [note.text for note in edit.notes.read()]}
+
+
+# Function `note_editor()`:
+@exposed.reads
+def note_editor(window_number: int = 0) -> dict[str, object]:
+    """Describe the note editor (`T.d~8` #S2).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `markdown` (the left side), `editing`
+      (the note's words, "" for none), `text` (its text as typed),
+      `said` (the line above the sides).
+
+    Raises:
+    * `ExposedError`: If no note is being edited.
+    """
+    edit: NoteEdit = shown_note_edit(window_number)
+    return {
+        "markdown": edit.text.toPlainText(),
+        "editing": (
+            edit.spans[edit.current][0].words if edit.current >= 0 else ""
+        ),
+        "text": edit.note_text() if edit.current >= 0 else "",
+        "said": edit.said.text(),
+    }
 
 
 # Function `note_pick()`:
 @exposed.changes
 def note_pick(row: int, window_number: int = 0) -> dict[str, object]:
     """Click the `row`th note's line in the page shown (`T.d~8` #S6,
-    #e55), counted in the notes file's order: its words selected,
-    its box opened.
+    #S2), counted in the notes file's order: the note editor opens
+    on it.
 
     Arguments:
     * `row` (`int`): The row, from 0.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): `words` (now selected, "" for a detached
-      note) and `text` (the box's).
+    * (`dict[str, object]`): `words` (the note edited) and `text`.
 
     Raises:
     * `ExposedError`: If no page is shown or there is no such row.
@@ -1336,18 +1391,15 @@ def note_pick(row: int, window_number: int = 0) -> dict[str, object]:
     if not 0 <= row < len(notes.shown):
         raise ExposedError(f"no note {row} on the page")
     notes.pick(row)
-    cursor: QTextCursor = notes.browser.textCursor()
-    return {
-        "words": cursor.selectedText() if cursor.hasSelection() else "",
-        "text": notes.box.toPlainText(),
-    }
+    state: dict[str, object] = note_editor(window_number)
+    return {"words": state["editing"], "text": state["text"]}
 
 
 # Function `note_close()`:
 @exposed.changes
 def note_close(window_number: int = 0) -> dict[str, object]:
-    """Press [Close] beside the note box of the page shown (`T.d~8`
-    #e55): a note left empty goes.
+    """Press [Done] in the note editor (`T.d~8` #S2, #f17): a note
+    left empty goes, and the page is shown again.
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
@@ -1356,11 +1408,132 @@ def note_close(window_number: int = 0) -> dict[str, object]:
     * (`dict[str, object]`): `notes` (the page's notes' texts).
 
     Raises:
-    * `ExposedError`: If no page is shown.
+    * `ExposedError`: If no note is being edited.
+    """
+    edit: NoteEdit = shown_note_edit(window_number)
+    notes: list[str] = []
+    edit.done_button.click()
+    if NOTES_HOME:
+        notes = [note.text for note in read_notes(notes_file(NOTES_HOME[0]))]
+    return {"notes": notes}
+
+
+# Function `notes_press()`:
+@exposed.changes
+def notes_press(window_number: int = 0) -> dict[str, object]:
+    """Press [Private Notes] on the page shown (`T.d~8` #f04): the
+    words highlighted get a note (the note editor opens), else the
+    manager opens, saying why.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `editing` (whether the note editor is
+      open) and `manager` (what `notes_manager()` says).
     """
     notes: NoteBar = shown_notes(window_number)
-    notes.close_button.click()
-    return {"notes": [note.text for note in notes.shown]}
+    notes.note_button.click()
+    top: window.Window = _window(window_number)
+    return {
+        "editing": top.panels[top.current].note_edit is not None,
+        "manager": notes_manager(window_number),
+    }
+
+
+# Function `notes_manager()`:
+@exposed.reads
+def notes_manager(window_number: int = 0) -> dict[str, object]:
+    """Describe the notes manager of the page shown (`T.d~8` #S3).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `shown`, `said`, `filter` and `rows`
+      (each `words`, `text`, `detached`, `deleted`, `visible`).
+    """
+    manager: NotesManager = shown_notes(window_number).manager
+    return {
+        "shown": manager.isVisible(),
+        "said": manager.said.text(),
+        "filter": manager.filter.text(),
+        "rows": [
+            {
+                "words": row.note.words,
+                "text": row.note.text,
+                "detached": row.detached,
+                "deleted": row.deleted,
+                "visible": not row.isHidden(),
+            }
+            for row in manager.rows
+        ],
+    }
+
+
+# Function `notes_row()`:
+@exposed.changes
+def notes_row(
+    row: int, button: str, window_number: int = 0
+) -> dict[str, object]:
+    """Press a button of the manager's `row`th row (`T.d~8` #S3).
+
+    Arguments:
+    * `row` (`int`): The row, from 0, in page order.
+    * `button` (`str`): "go" ([→]), "change" ([Change Words]) or
+      "delete" ([Delete] or [Undelete]).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): What `notes_manager()` says then.
+
+    Raises:
+    * `ExposedError`: If there is no such row or button.
+    """
+    manager: NotesManager = shown_notes(window_number).manager
+    if not 0 <= row < len(manager.rows):
+        raise ExposedError(f"no row {row} in the notes manager")
+    found: NoteRow = manager.rows[row]
+    buttons: dict[str, QPushButton] = {
+        "go": found.go_button,
+        "change": found.change_button,
+        "delete": found.delete_button,
+    }
+    if button not in buttons:
+        raise ExposedError(f"no button {button!r}: go, change or delete")
+    buttons[button].click()
+    return notes_manager(window_number)
+
+
+# Function `notes_filter()`:
+@exposed.changes
+def notes_filter(text: str, window_number: int = 0) -> dict[str, object]:
+    """Type a filter in the notes manager (`T.d~8` #f23).
+
+    Arguments:
+    * `text` (`str`): The filter (page search's globs).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): What `notes_manager()` says then.
+    """
+    shown_notes(window_number).manager.filter.setText(text)
+    return notes_manager(window_number)
+
+
+# Function `notes_done()`:
+@exposed.changes
+def notes_done(window_number: int = 0) -> dict[str, object]:
+    """Press [Done] in the notes manager (`T.d~8` #f03).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): What `notes_manager()` says then.
+    """
+    shown_notes(window_number).manager.done_button.click()
+    return notes_manager(window_number)
 
 
 # Function `select()`:

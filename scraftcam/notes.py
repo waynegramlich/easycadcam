@@ -788,7 +788,7 @@ def with_notes(markdown: str, notes: list[Note]) -> str:
     """
     # Each note's place, the last first so earlier places hold.
     placed: list[tuple[re.Match[str], Note]] = []
-    detached: list[Note] = []
+    gone: list[Note] = []
     note: Note
     for note in notes:
         match: re.Match[str] | None = source_match(note, markdown)
@@ -796,7 +796,7 @@ def with_notes(markdown: str, notes: list[Note]) -> str:
             match.start() < other.end() and other.start() < match.end()
             for other, _ in placed
         ):
-            detached.append(note)
+            gone.append(note)
         else:
             placed.append((match, note))
 
@@ -817,16 +817,26 @@ def with_notes(markdown: str, notes: list[Note]) -> str:
         shown = noted(shown, match, note)
 
     # The notes whose words are gone.
-    if detached:
+    if gone:
         shown = (
             shown.rstrip("\n")
             + f"\n\n## {DETACHED}\n\n"
             + "\n".join(
                 note_item(f"***{note.words or note.page}***: {note.text}", 0)
-                for note in detached
+                for note in gone
             )
         )
     return shown.rstrip("\n") + "\n"
+
+
+# The marks around each note's text in `editor_text()`: characters
+# of Unicode's private use area, never in a page.
+OPEN_MARK: str = "\ue000"
+CLOSE_MARK: str = "\ue001"
+
+# A line starting with Markdown's structure: a heading, a fence, a
+# list item, a quote or a table row (#f06).
+STRUCTURE: re.Pattern[str] = re.compile(r"(#|```|~~~|[-*+>|]\s|\d+[.)]\s)")
 
 
 # Function `note_block()`:
@@ -844,12 +854,111 @@ def note_block(text: str, indent: int) -> str:
     * (`str`): Its lines, with a blank line before and after.
     """
     pad: str = " " * indent
-    lines: list[str] = text.strip().splitlines() or [EMPTY_NOTE]
-    body: str = "\n".join(
-        f"{pad}{NOTE_LABEL} {line.strip()}" if index == 0 else pad + line
-        for index, line in enumerate(lines)
-    )
+    lines: list[str] = sealed(text).strip().splitlines() or [EMPTY_NOTE]
+
+    # "Note:" on a line of its own before Markdown's structure (#f06).
+    first: str = lines[0].strip().lstrip(OPEN_MARK)
+    if STRUCTURE.match(first) is not None:
+        lines = [NOTE_LABEL, *lines]
+    else:
+        lines[0] = f"{NOTE_LABEL} {lines[0].strip()}"
+    body: str = "\n".join(pad + line for line in lines)
     return f"\n\n{pad}***\n\n{body}\n\n{pad}***\n\n"
+
+
+# Function `sealed()`:
+def sealed(text: str) -> str:
+    """Return a note's Markdown sealed, so that it never swallows the
+    page after it (`T.d~8` #f14): an open code fence (```, ~~~) or
+    HTML comment is closed at its end.
+
+    Arguments:
+    * `text` (`str`): The note's Markdown.
+
+    Returns:
+    * (`str`): The same, closed where it was left open.
+    """
+    fence: str = ""
+    line: str
+    for line in text.splitlines():
+        mark: str = line.strip().strip(OPEN_MARK + CLOSE_MARK)[:3]
+        if mark in ("```", "~~~") and (not fence or mark == fence):
+            fence = "" if fence else mark
+    if text.rfind("<!--") > text.rfind("-->"):
+        text = text.rstrip("\n") + " -->"
+    if fence:
+        text = text.rstrip("\n") + "\n" + fence
+    return text
+
+
+# Function `unmarked()`:
+def unmarked(shown: str) -> tuple[str, list[tuple[int, int]]]:
+    """Return a text without `OPEN_MARK` and `CLOSE_MARK`, and where
+    each marked part is in it.
+
+    Arguments:
+    * `shown` (`str`): The marked text.
+
+    Returns:
+    * (`tuple[str, list[tuple[int, int]]]`): The text, and each
+      part's start and end in it.
+    """
+    spans: list[tuple[int, int]] = []
+    out: list[str] = []
+    start: int = -1
+    char: str
+    for char in shown:
+        if char == OPEN_MARK:
+            start = len(out)
+        elif char == CLOSE_MARK:
+            spans.append((start, len(out)))
+        else:
+            out.append(char)
+    return "".join(out), spans
+
+
+# Function `editor_text()`:
+def editor_text(
+    markdown: str, notes: list[Note]
+) -> tuple[str, list[tuple[Note, int, int]]]:
+    """Return a page's Markdown with its notes in place, as the note
+    editor shows it (`T.d~8` #f10, #f20), and where each note's text
+    is in it.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `notes` (`list[Note]`): Its notes.
+
+    Returns:
+    * (`tuple[str, list[tuple[Note, int, int]]]`): The Markdown, and
+      each note with its text's start and end in it, in the page's
+      order, the detached last (under "Detached notes").
+    """
+    marked: list[Note] = [
+        dataclasses.replace(
+            note, text=f"{OPEN_MARK}{note.text.strip()}{CLOSE_MARK}"
+        )
+        for note in notes
+    ]
+    text: str
+    spans: list[tuple[int, int]]
+    text, spans = unmarked(with_notes(markdown, marked))
+
+    # Which note each span is: the one whose text it holds, in turn.
+    placed: list[tuple[Note, int, int]] = []
+    left: list[Note] = list(notes)
+    span_start: int
+    span_end: int
+    for span_start, span_end in spans:
+        body: str = " ".join(text[span_start:span_end].split())
+        match: Note | None = next(
+            (note for note in left if " ".join(note.text.split()) == body),
+            None,
+        )
+        if match is not None:
+            left.remove(match)
+            placed.append((match, span_start, span_end))
+    return text, placed
 
 
 # What starts a note's shown paragraph, found again by `NoteBar`.

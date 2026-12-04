@@ -111,15 +111,11 @@ class PageEditTest(unittest.TestCase):
         self.assertTrue(left.strip(), "a chunk's first line at the top")
         self.assertEqual(lock_step.key_of(left), lock_step.key_of(right))
 
-    def test_note_from_edit(self) -> None:
-        """[Attach Private Note] is on the [Edit] tab's row, never
-        greyed, its guide under the row (#e68a, #e74)."""
-        button = self.edit.notes.note_button
-        self.assertTrue(button.isEnabled())
-        self.assertIs(button.parentWidget(), self.edit)
-        self.assertIs(self.edit.notes.guide_row.parentWidget(), self.edit)
-        button.click()
-        self.assertTrue(self.edit.notes.guide_row.waiting)
+    def test_no_notes_in_edit(self) -> None:
+        """Page editing never shows private notes: no [Private Notes]
+        on the [Edit] tab, none in its page as shown (`T.d~8` #f21)."""
+        self.assertFalse(self.edit.notes.note_button.isVisibleTo(self.edit))
+        self.assertFalse(self.edit.shown.notes_shown)
 
     def test_fixed_pitch(self) -> None:
         """[Fixed Pitch] is on at first, and switches the font."""

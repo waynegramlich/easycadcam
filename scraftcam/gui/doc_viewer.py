@@ -96,6 +96,9 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
     Attributes:
     * `drawings` (`dict[str, Path]`):
       The `.svg` drawings shown, by the URL the page names them by.
+    * `notes_shown` (`bool`):
+      False keeps the private notes out (the [Edit] tab, `T.d~8`
+      #f21).
     * `page` (`QUrl`):
       The page shown, absolute (Qt's `source()` is the link as
       written, perhaps relative), with its `#anchor`, if any.
@@ -127,6 +130,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         self.setOpenExternalLinks(True)
         self.leave: Callable[[str], None] | None = None
         self.drawings: dict[str, Path] = {}
+        self.notes_shown: bool = True
         self.page: QUrl = QUrl()
         self.rereading: bool = False
         self.zoom: float = 1.0
@@ -339,7 +343,10 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         """
         # A page shows its notes, never written into it (#e55).
         wanted: QUrl = QUrl(name)
-        if kind == QTextDocument.ResourceType.MarkdownResource.value:
+        if (
+            kind == QTextDocument.ResourceType.MarkdownResource.value
+            and self.notes_shown
+        ):
             page: Path = Path(self.page.resolved(wanted).toLocalFile())
             found: list[Note] = notes_on(page)
             if found:
