@@ -56,8 +56,11 @@ class Call(StrEnum):
     FORM_PRESS = "form_press"
     HANDLE_DRAG = "handle_drag"
     HISTORY_BUTTON = "history_button"
+    KEY_PRESS = "key_press"
     NODE_TO_DESKTOP = "node_to_desktop"
     NODE_TO_TABS = "node_to_tabs"
+    OBSERVED = "observed"
+    PAGE_MOUSE = "page_mouse"
     PANEL_COPY_NAME = "panel_copy_name"
     PANEL_BUTTON = "panel_button"
     PANEL_TAB = "panel_tab"
@@ -282,6 +285,30 @@ def step(
         )
     with quiet():
         yield
+
+
+# Function `observe()`:
+def observe(what: str, details: dict[str, object]) -> None:
+    """Record what the program did in answer (`T.d~8` #e82), such as
+    a note made, replaced or deleted, even inside a recorded press:
+    replayed, it does nothing; it shows what happened then.
+
+    Arguments:
+    * `what` (`str`): What was done.
+    * `details` (`dict[str, object]`): Its particulars (strings,
+      integers, lists of them).
+    """
+    if not RECORDING:
+        return
+    made: Recording = RECORDING[0]
+    made.note(
+        Step(
+            Call.OBSERVED,
+            {"what": what, "details": json.dumps(details)},
+            "",
+            time.monotonic() - made.started,
+        )
+    )
 
 
 # Function `quiet()`:

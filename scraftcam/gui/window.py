@@ -44,8 +44,10 @@ from ..doc_editor import (
     BUILT_IN_NAME,
     FILE,
     OTHER_NAME,
+    Choice,
     choices,
     edit,
+    editor_name,
 )
 from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
@@ -1187,14 +1189,21 @@ class Window(QWidget):
         model.listen(self.redraw)
         self.redraw()
         WINDOWS.append(self)
-        if first_window and str(ROOT_PATH) in self.tree.nodes:
-            self.click_node(str(ROOT_PATH))
-            self.panels[0].show_guide(self.guide_text())
+        if first_window:
+            self.open_start_page()
         self.show_tabs()
         tree_width: int = int(WIDTH * TREE_MOST)
         self.splitter.setSizes(
             [tree_width] + [WIDTH - tree_width] * len(self.panels)
         )
+
+    def open_start_page(self) -> None:
+        """Open the root's tab with the guide (#139, #955), as a
+        preview: the first tree click replaces it (`T.d~8` #e63)."""
+        if str(ROOT_PATH) in self.tree.nodes:
+            self.click_node(str(ROOT_PATH))
+            self.panels[0].show_guide(self.guide_text())
+            self.tab_bar.preview = str(ROOT_PATH)
 
     def explain_top_line(self) -> None:
         """Give the top line's short buttons tooltips and room (#197).
@@ -1858,27 +1867,45 @@ class Window(QWidget):
             return ""
 
     def choose_editor(self) -> str:
-        """Ask, in the window, which editor edits pages and files, and
-        keep the answer in the settings (#c63, #c92a).
+        """Ask, in the tab where [Edit] was pressed, which editor
+        edits pages and files, the built-in tab first and recommended,
+        and keep the answer in the settings (#c63, #c92a, `T.d~8`
+        #e60b).
 
         Returns:
         * (`str`): its command (`BUILT_IN` for the [Edit] tab), or ""
           when none is chosen.
         """
-        # The editors found, the built-in tab, then one of the user's
-        # own (#D11).
-        offered: dict[str, str] = {
-            choice.name: choice.command for choice in choices(os.environ)
+        # The built-in tab first, recommended (#e60b), the editors
+        # found, then one of the user's own (#D11).
+        offered: dict[str, str] = {BUILT_IN_NAME: BUILT_IN}
+        lines: dict[str, str] = {
+            BUILT_IN_NAME: (
+                "Recommended: type Markdown beside the page as it will"
+                " look, right here."
+            )
         }
-        offered[BUILT_IN_NAME] = BUILT_IN
+        choice: Choice
+        for choice in choices(os.environ):
+            offered[choice.name] = choice.command
+            lines[choice.name] = f"Runs: {choice.command}"
         offered[OTHER_NAME] = ""
-        answer: str | None = prompt.ask_item(
-            self, "Editor", "Edit pages and files with:", list(offered)
+        lines[OTHER_NAME] = "Type the command of an editor of your own."
+
+        # Asked inside the tab where [Edit] was pressed (#e60b).
+        answer: str | None = prompt.ask_radio(
+            self.here(),
+            "Which editor?",
+            "Pages and files are edited with the one chosen; it is asked"
+            " only once.",
+            [(name, lines[name]) for name in offered],
         )
         command: str = offered.get(answer or "", "")
         if answer == OTHER_NAME:
             typed: str | None = prompt.ask_text(
-                self, "Editor", f"Command ({FILE} stands for the file):"
+                self.here(),
+                "Editor",
+                f"Command ({FILE} stands for the file):",
             )
             command = (typed or "").strip()
         if command and self.model.settings is not None:
@@ -1961,7 +1988,10 @@ class Window(QWidget):
         except (OSError, ValueError) as error:
             self.model.say(f"The editor did not start: {error}", problem=True)
             return
-        self.model.say(f"Editing {page.name} in your editor.")
+        self.model.say(
+            f"Opened {page.name} in {editor_name(command)}; if its window"
+            " is behind this one, switch to it."
+        )
 
     def play_tutorial(self, page: Path) -> None:
         """Play a tutorial in a new tab beside the focused one, its
@@ -2379,8 +2409,12 @@ class Window(QWidget):
                 | Call.PANEL_COPY_NAME
                 | Call.FORM_FILL
                 | Call.FORM_PRESS
+                | Call.KEY_PRESS
+                | Call.PAGE_MOUSE
+                | Call.OBSERVED
             ):
-                # Recorded by `recorded_actions`, never by a method.
+                # Recorded by `recorded_actions` or `observe()`, never
+                # by a method.
                 return {"window_number": number}
             case (
                 Call.HANDLE_DRAG
@@ -4003,7 +4037,10 @@ class Window(QWidget):
                     f"The editor did not start: {error}", problem=True
                 )
                 return
-            self.model.say(f"Editing {path.name} in your editor.")
+            self.model.say(
+                f"Opened {path.name} in {editor_name(command)}; if its"
+                " window is behind this one, switch to it."
+            )
             return
 
         # None, or the built-in tab (pages only): the desktop's own.

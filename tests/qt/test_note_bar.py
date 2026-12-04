@@ -11,9 +11,16 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QTextBlock, QTextCursor
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from scraftcam import books, notes
-from scraftcam.gui import window, window_exposed
+from scraftcam.gui import (
+    gui_recorder,
+    note_bar,
+    recorded_actions,
+    window,
+    window_exposed,
+)
 from scraftcam.gui.app import App
 from scraftcam.gui.note_bar import NoteBar, shown_line
 from scraftcam.notes import Note
@@ -98,17 +105,201 @@ class NoteBarTest(ScratchDirTest):
             browser.viewport(), Qt.MouseButton.LeftButton, pos=place
         )
 
+    def attach(self, words: str) -> None:
+        """Attach a note to words, as the user does: [Attach Private
+        Note], a highlight, the mouse let go.
+
+        Arguments:
+        * `words` (`str`): The words, found once on the page.
+        """
+        self.notes.note_button.click()
+        picked: dict[str, object] = window_exposed.page_select(words)
+        self.assertEqual(picked["matches"], 1)
+        self.assertTrue(window_exposed.note_release()["attached"])
+
+    def test_attach(self) -> None:
+        """[Attach Private Note] is never greyed; pressed, its guide
+        says what to do and counts the places a highlight matches, red
+        until only it does, then green; letting go on red attaches
+        nothing, on green the note; [Cancel] and Esc stop (#e74)."""
+        button = self.notes.note_button
+        self.assertEqual(button.text(), "Attach Private Note")
+        self.assertTrue(button.isEnabled())
+        self.assertTrue(self.notes.guide_row.isHidden())
+        button.click()
+        self.assertFalse(self.notes.guide_row.isHidden())
+        self.assertIn("highlight the text", self.notes.guide_row.guide.text())
+
+        # A word found often: red, and letting go attaches nothing.
+        many: dict[str, object] = window_exposed.page_select("the")
+        self.assertGreater(int(str(many["matches"])), 1)
+        self.assertIn("places match", self.notes.guide_row.guide.text())
+        self.assertIn(
+            note_bar.MATCH_MANY, self.notes.guide_row.guide.styleSheet()
+        )
+        self.assertFalse(window_exposed.note_release()["attached"])
+        self.assertTrue(self.notes.card.isHidden())
+
+        # Words found once: green, and letting go attaches the note.
+        words: str = self.words()
+        window_exposed.page_select(words)
+        self.assertIn(
+            note_bar.MATCH_ONE, self.notes.guide_row.guide.styleSheet()
+        )
+        self.assertTrue(window_exposed.note_release()["attached"])
+        self.assertTrue(self.notes.guide_row.isHidden())
+        self.assertFalse(self.notes.card.isHidden())
+        window_exposed.note_close()
+
+        # [Cancel] and Esc stop waiting, the highlight gone (#e84).
+        button.click()
+        window_exposed.page_select("the")
+        self.notes.guide_row.cancel_button.click()
+        self.assertTrue(self.notes.guide_row.isHidden())
+        self.assertFalse(self.notes.browser.textCursor().hasSelection())
+        button.click()
+        QTest.keyClick(self.notes.browser, Qt.Key.Key_Escape)
+        self.assertTrue(self.notes.guide_row.isHidden())
+        self.assertFalse(self.notes.guide_row.waiting)
+
+    def test_recorded(self) -> None:
+        """While recording, each key typed in the card is a
+        `key_press` step, and each note made or replaced an `observed`
+        one; the keys replayed type the same note (#e82)."""
+        path: Path = gui_recorder.begin(
+            "", window.problems_now, shop=None, directory=self.top
+        )
+        self.addCleanup(gui_recorder.end)
+        recorded_actions.watch(window.WINDOWS)
+        self.attach(self.words())
+        self.top_window.activateWindow()
+        self.notes.box.setFocus()
+        QApplication.setActiveWindow(self.top_window)
+        QTest.keyClicks(self.notes.box, "Hi!")
+        QTest.keyClick(self.notes.box, Qt.Key.Key_Backspace)
+        self.notes.write_box()
+        gui_recorder.end()
+        steps: list[dict[str, object]] = gui_recorder.steps(path)
+        keys: list[dict[str, object]] = [
+            step for step in steps if step["call"] == "key_press"
+        ]
+        self.assertEqual(len(keys), 4)
+        arguments = keys[0]["arguments"]
+        assert isinstance(arguments, dict)
+        self.assertEqual(arguments["target"], "noteBox")
+        self.assertEqual(arguments["text"], "H")
+        seen: list[str] = [
+            str(dict(step["arguments"])["what"])  # type: ignore[call-overload]
+            for step in steps
+            if step["call"] == "observed"
+        ]
+        self.assertIn("note made", seen)
+        self.assertIn("note replaced", seen)
+
+        # The keys replayed into a new note's box.
+        window_exposed.note_close()
+        self.attach(self.words(3, 4))
+        step: dict[str, object]
+        typed: str = ""
+        for step in keys:
+            given = step["arguments"]
+            assert isinstance(given, dict)
+            typed = window_exposed.key_press(**given)
+        self.assertEqual(typed, "Hi")
+        window_exposed.note_close()  # No write left for the next test.
+
+    def test_pause_after_space(self) -> None:
+        """A pause right after a space, then more typing, is still one
+        note (#e81: the file keeps no end spaces, so the note was not
+        found again and a second was added)."""
+        self.attach(self.words())
+        QTest.keyClicks(self.notes.box, "is an ")
+        self.notes.write_box()  # The pause.
+        QTest.keyClicks(self.notes.box, "awe")
+        self.notes.write_box()
+        self.assertEqual(self.texts(), ["is an awe"])
+
+    def test_other_file(self) -> None:
+        """A write still pending when notes move to another file is
+        dropped there (#e83)."""
+        self.attach(self.words())
+        QTest.keyClicks(self.notes.box, "mine")
+        elsewhere: Path = self.top / "elsewhere"
+        notes.use_notes(elsewhere)
+        self.notes.write_box()
+        self.assertFalse(notes.notes_file(elsewhere).exists())
+
+    def test_card_over_buttons(self) -> None:
+        """The card covers the page's buttons, not its words: they are
+        scrolled to just under it, the cursor in its box (#e78)."""
+        self.top_window.resize(720, 627)
+        qt_app.process_events()
+        words: str = self.words()
+        self.attach(words)
+        host = self.notes.card.parentWidget()
+        assert host is not None
+        self.assertIs(host, self.notes.guide_row.parentWidget())
+        at: int = self.notes.browser.toPlainText().find(words)
+        start: QTextCursor = QTextCursor(self.notes.browser.document())
+        start.setPosition(at)
+        spot = self.notes.browser.cursorRect(start)
+        top: int = (
+            self.notes.browser.viewport().mapTo(host, spot.topLeft()).y()
+        )
+        card = self.notes.card.geometry()
+        if card.y() == 0:  # Over the buttons, the words under it.
+            self.assertGreater(top, card.bottom())
+        else:  # Near the page's top: under the words.
+            self.assertGreater(card.top(), top + spot.height())
+        self.assertIn("Note on:", self.notes.about.text())
+
+        # Words further down: the card over the buttons, the page
+        # scrolled to put them just under it.
+        window_exposed.note_close()
+        far: str = "Eventually, your viewer"
+        self.notes.note_button.click()
+        window_exposed.page_select(far)
+        self.assertTrue(window_exposed.note_release()["attached"])
+        at = self.notes.browser.toPlainText().find(far)
+        start.setPosition(at)
+        spot = self.notes.browser.cursorRect(start)
+        top = self.notes.browser.viewport().mapTo(host, spot.topLeft()).y()
+        self.assertEqual(self.notes.card.y(), 0)
+        self.assertGreater(top, self.notes.card.geometry().bottom())
+        self.assertLess(top, self.notes.card.geometry().bottom() + 40)
+        self.assertTrue(self.notes.browser.viewport().rect().contains(spot))
+
+    def test_not_now(self) -> None:
+        """[Not Now] drops a new note, and puts an older one back as
+        it was; [Delete Note] shows only for an older one (#e79a)."""
+        words: str = self.words()
+        self.attach(words)
+        self.assertTrue(self.notes.delete_button.isHidden())
+        window_exposed.note_type("kept")
+        self.notes.not_now_button.click()
+        self.assertEqual(notes.read_notes(self.file), [])
+        self.attach(words)
+        window_exposed.note_type("kept")
+        self.notes.close_button.click()
+        window_exposed.note_pick(0)
+        self.assertFalse(self.notes.delete_button.isHidden())
+        window_exposed.note_type("changed")
+        self.notes.not_now_button.click()
+        self.assertEqual(
+            [note.text for note in notes.read_notes(self.file)], ["kept"]
+        )
+        window_exposed.note_pick(0)
+        self.notes.delete_button.click()
+        self.assertEqual(notes.read_notes(self.file), [])
+
     def test_note(self) -> None:
         """A note made on words is shown in the page, never written
         into it; private, marked black on yellow; a click on its line
         opens it; a search keeps the marks; [Close] keeps a note with
         text, and an empty one goes."""
-        self.assertFalse(self.notes.note_button.isEnabled())
         words: str = self.words()
-        picked: dict[str, object] = window_exposed.page_select(words)
-        self.assertTrue(picked["note"])
-        self.notes.note_button.click()
-        self.assertFalse(self.notes.box.isHidden())
+        self.attach(words)
+        self.assertFalse(self.notes.card.isHidden())
         self.assertIn(notes.EMPTY_NOTE, self.notes.browser.toPlainText())
         listed: dict[str, object] = window_exposed.note_type("Mine, qxz.")
         self.assertEqual(listed["notes"], ["Mine, qxz."])
@@ -117,10 +308,10 @@ class NoteBarTest(ScratchDirTest):
         self.assertEqual([note.text for note in kept], ["Mine, qxz."])
         self.assertEqual(kept[0].words, words)
 
-        # In the page shown, not in its file.
-        shown: str = self.notes.browser.toPlainText()
-        self.assertIn(f"{words}:\nMine, qxz.", shown)
-        self.assertEqual(self.page.read_text(encoding="utf-8"), self.before)
+        # The card shows the note as typed; the page waits for [Close]
+        # (#e72a, #e73a).
+        self.assertEqual(self.notes.preview.toPlainText(), "Mine, qxz.")
+        self.assertIn(notes.EMPTY_NOTE, self.notes.browser.toPlainText())
 
         # Black on yellow, readable in dark mode too (the user).
         marks: int = len(self.notes.browser.extraSelections())
@@ -132,11 +323,15 @@ class NoteBarTest(ScratchDirTest):
         window_exposed.search(words.split()[0])
         self.assertGreater(len(self.notes.browser.extraSelections()), marks)
 
-        # [Close], then a click on the note's line opens it again.
+        # [Close]: in the page shown, not in its file; then a click on
+        # the note's line opens it again.
         window_exposed.note_close()
-        self.assertTrue(self.notes.box.isHidden())
+        self.assertTrue(self.notes.card.isHidden())
+        shown: str = self.notes.browser.toPlainText()
+        self.assertIn(f"{words}:\nMine, qxz.", shown)
+        self.assertEqual(self.page.read_text(encoding="utf-8"), self.before)
         self.click_line("Mine, qxz.")
-        self.assertFalse(self.notes.box.isHidden())
+        self.assertFalse(self.notes.card.isHidden())
         self.assertEqual(self.notes.box.toPlainText(), "Mine, qxz.")
 
         # Emptied and closed, it goes.
@@ -167,7 +362,7 @@ class NoteBarTest(ScratchDirTest):
         them back; the file stays private."""
         words: str = self.words()
         window_exposed.page_select(words)
-        self.notes.note_button.click()
+        self.notes.new_note()  # Attached; matching is test_attach's.
         window_exposed.note_type("one")
         window_exposed.note_type("one two")
         self.assertEqual(self.texts(), ["one two"])
@@ -175,20 +370,20 @@ class NoteBarTest(ScratchDirTest):
         # The typing, as one step: the box shows the note as made.
         self.press("undo")
         self.assertEqual(self.texts(), [""])
-        self.assertFalse(self.notes.box.isHidden())
+        self.assertFalse(self.notes.card.isHidden())
         self.assertEqual(self.notes.box.toPlainText(), "")
         self.assertEqual(self.notes.browser.textCursor().selectedText(), words)
 
         # The note itself: its box closes, its words still selected.
         self.press("undo")
         self.assertEqual(self.texts(), [])
-        self.assertTrue(self.notes.box.isHidden())
+        self.assertTrue(self.notes.card.isHidden())
         self.assertEqual(self.notes.browser.textCursor().selectedText(), words)
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
 
         # [Redo] twice: back as it was, its box open again.
         self.press("redo")
-        self.assertFalse(self.notes.box.isHidden())
+        self.assertFalse(self.notes.card.isHidden())
         self.press("redo")
         self.assertEqual(self.texts(), ["one two"])
         self.assertEqual(self.notes.box.toPlainText(), "one two")
@@ -198,10 +393,10 @@ class NoteBarTest(ScratchDirTest):
         """A second note is a step of its own, and so is typing in a
         note opened again."""
         window_exposed.page_select(self.words(1, 1))
-        self.notes.note_button.click()
+        self.notes.new_note()
         window_exposed.note_type("first")
         window_exposed.page_select(self.words(1, 0))
-        self.notes.note_button.click()
+        self.notes.new_note()
         self.assertEqual(self.texts(), ["first", ""])
         self.press("undo")
         self.assertEqual(self.texts(), ["first"])

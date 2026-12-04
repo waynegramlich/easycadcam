@@ -52,6 +52,20 @@ class InlineNotesTest(unittest.TestCase):
             "  that are below.\n- Two.\n",
         )
 
+    def test_before_a_sublist(self) -> None:
+        """The user's page (#e85): words ending an item, a colon after
+        them, a list under; the note joins that list with its bullet,
+        no blank line and no lone colon, so nothing after is moved."""
+        self.assertEqual(
+            with_notes(
+                "* Buttons.\n* A green tab:\n  * this is named.\n"
+                "  * Leaf nodes.\n",
+                [note("A green tab", "Green!")],
+            ),
+            "* Buttons.\n* ***A green tab***:\n  * Green!\n"
+            "  * this is named.\n  * Leaf nodes.\n",
+        )
+
     def test_across_lines_and_ends(self) -> None:
         """Words across a line break are found; after words ending
         their line, the next line still starts after a blank line

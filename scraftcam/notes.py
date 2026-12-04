@@ -673,13 +673,15 @@ EMPTY_NOTE: str = "(no text yet)"
 
 
 # Function `note_item()`:
-def note_item(text: str, indent: int) -> str:
-    """Return a note as a one-item list at an indent: `- ` before its
-    first line, the rest under it.
+def note_item(text: str, indent: int, bullet: str = "-") -> str:
+    """Return a note as a one-item list at an indent: the bullet
+    before its first line, the rest under it.
 
     Arguments:
     * `text` (`str`): The note's text.
     * `indent` (`int`): The list's indent, in spaces.
+    * `bullet` (`str`): The bullet: the page's own when the note
+      sits before a list of its, so that it is one list (#e85).
 
     Returns:
     * (`str`): The item's lines, without a final newline.
@@ -687,7 +689,7 @@ def note_item(text: str, indent: int) -> str:
     lines: list[str] = text.strip().splitlines() or [EMPTY_NOTE]
     pad: str = " " * indent
     return "\n".join(
-        f"{pad}- {line}" if index == 0 else f"{pad}  {line}"
+        f"{pad}{bullet} {line}" if index == 0 else f"{pad}  {line}"
         for index, line in enumerate(lines)
     )
 
@@ -862,13 +864,31 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
         )
     # Split after the words; the rest of the line after a blank line,
     # which ends the note's list (else Markdown joins it to the note).
+    # Punctuation alone stays with the words ("A green tab:"), and a
+    # list just under takes the note in, with its bullet (#e85: a
+    # blank line and another bullet split it, indenting what follows).
     rest: str = markdown[match.end() : line_end].strip()
+    if not any(char.isalnum() for char in rest):
+        rest = ""
+    following: re.Match[str] | None = ITEM_START.match(
+        markdown[line_end + 1 :].split("\n", 1)[0]
+    )
+    joins: bool = (
+        following is not None
+        and len(following.group(1)) == indent
+        and following.group(2) in "-*+"
+    )
+    bullet: str = (
+        following.group(2) if joins and following is not None else "-"
+    )
     head: str = (
         markdown[: match.start()]
         + f"***{match.group(0)}***:\n"
-        + note_item(note.text, indent)
+        + note_item(note.text, indent, bullet)
         + "\n"
     )
+    if not rest and joins:
+        return head.rstrip("\n") + markdown[line_end:]  # One list.
     if not rest:
         return head + markdown[line_end:]
     return head + "\n" + " " * indent + rest + markdown[line_end:]

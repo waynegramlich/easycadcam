@@ -78,6 +78,7 @@ from .machines import (
     machine_item,
 )
 from .outline_values import ToolValues
+from .page_edit import PageEdit
 from .templates import (
     FollowUp,
     FollowUpView,
@@ -1838,6 +1839,7 @@ class Panel(QFrame):
         if self.page_edit is None or self.page_edit.path != page:
             self.drop_page_edit()
             self.page_edit = PageEdit(page)
+            self.page_edit.notes.problem.connect(self.say)
             self.tabs.addTab(self.page_edit, "Edit")
         self.tabs.setCurrentWidget(self.page_edit)
         return self.page_edit
@@ -3076,31 +3078,6 @@ def doc_renderer(state: PageState) -> QSvgRenderer:
             QByteArray(icon_svg(state).encode("utf-8"))
         )
     return DOC_RENDERERS[key]
-
-
-# Class `PageEdit`:
-class PageEdit(QPlainTextEdit):
-    """The plain built-in [Edit] tab of a page (`T.d~8` #c63, #c64):
-    every change written at once (no [Save]).
-
-    Attributes:
-    * `path` (`Path`): The page.
-    """
-
-    def __init__(self, path: Path) -> None:
-        """Show a page's text for editing.
-
-        Arguments:
-        * `path` (`Path`): The page.
-        """
-        super().__init__()
-        self.path: Path = path
-        self.setPlainText(path.read_text(encoding="utf-8"))
-        self.textChanged.connect(self.save)
-
-    def save(self) -> None:
-        """Write the text to the page."""
-        self.path.write_text(self.toPlainText(), encoding="utf-8")
 
 
 # Function `no_doc()`:

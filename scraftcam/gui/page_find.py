@@ -221,6 +221,7 @@ class SearchRow:  # pylint: disable=too-few-public-methods
         * `parent` (`QObject`): The window, the timer's parent.
         """
         self.field: QLineEdit = QLineEdit()
+        self.field.setObjectName("pageSearch")  # In recordings (#e82).
         self.count: QLabel = QLabel()
         self.timer: QTimer = QTimer(parent)
         self.found: Found | None = None

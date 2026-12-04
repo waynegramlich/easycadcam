@@ -1,26 +1,84 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-03 17:40 (eighth time; the
-history in `hg` and `git`: `hg cat -r 1aa468199627
-TASKS/8_Documentation/Context.md` holds today's notes step by step
-and the tour's findings in order; `hg cat -r 0c07e3eb6bb1 ...` the
-morning's).  Issue numbers are shared by every task; the next is in
+Made 2026-11-24 (#651); squeezed 2026-12-03 22:05 (ninth time; the
+history in `hg` and `git`: `hg cat -r c87d1cf0b3fb
+TASKS/8_Documentation/Context.md` holds the evening's notes tour
+step by step, `hg cat -r 1aa468199627 ...` the afternoon's).  Issue
+numbers are shared by every task; the next is in
 `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-03 17:40; resume here after `/clear`)
+## Where It Stands (2026-12-03 22:05; resume here after `/clear`)
 
-* This round's steps #S1-#S10 are built, tested and committed, with
-  the GUI tour's fixes (#e40-#e55); the last commit is the one made
-  with this squeeze.  Next: #S11, the shipped pages with the root
-  page's draft (~45 min of drafting, then the user's review).
-* Not yet tried by the user: inline notes (#e55), #e39d-#e39i of the
-  tour (undo for notes, notes found by search, detached notes,
-  copied pages updating, templates under a new name, our page onto
-  the user's template).
-* The user writes pages in Emacs meanwhile; Claude never regenerates
-  pages while the user edits (the `pre-commit` hook does, #d78); the
-  hook stops a commit when the user's `.md` changed: `git add` the
+* The evening's notes tour is built, tested and committed (the
+  commit made with this squeeze).  The user: notes now work end to
+  end ("That is smooth", "The note works just fine").
+* Resume with #e86: where a note shows in its page.  The user (22:00):
+  "a Markdown issue: we want to insert our text immediately on the
+  next line, but if the next line is indented, they merge together."
+  Options put: a. inside the line after the words, yellow,
+  `*[Note: ...]*` (recommended: never disturbs the page's layout);
+  b. a marked quote block on its own line; c. as now, a list item,
+  yellow.  Not answered.
+* Then, in order: #e80 (edit and delete from the note's own line:
+  Edit and Delete links, recommended); #e75 (the note editor: the
+  side by side with the page's Markdown greyed, or just the
+  paragraph; waits until #e74 is proven, which it now is); #e71 (a
+  label: notes are never written into the page); #e62 (Emacs not
+  raised on KDE Wayland, deferred); #e77 (#e63's preview start tab:
+  the user closed it by hand once; check).  Then the shipped pages
+  (#S14, the old #S11: ~45 min of drafting, then the user's review).
+* Not yet tried by the user: #e39d-#e39i of the afternoon's tour.
+* The user writes pages in Emacs; Claude never regenerates pages
+  while the user edits (the `pre-commit` hook does, #d78); the hook
+  stops a commit when the user's `.md` changed: `git add` the
   regenerated `.html` and commit again.
+* The tour's set-up this evening: copy and home under the session's
+  scratchpad `tour/`; notes in `tour/scraftcam/notes.md` (the user's
+  note on "A green tab" kept; earlier runs in `notes.md.run3`,
+  `.run4`, `.bug`); the user edited the copy's `docs/basics.md` in
+  [Edit] (a line now ends "A name that matches the", told).
+
+## Notes As Built This Evening (#e56-#e85)
+
+* Attaching (#e74, the user's design): [Attach Private Note], never
+  greyed, on the page's button row (and the [Edit] tab's) ->
+  `note_bar.AttachGuide` under the buttons: "Use the mouse to
+  highlight the text to attach the note to", then live while
+  dragging "N places match: highlight more words" (red) or "Only
+  this place matches: let go to attach the note" (green); release
+  on green attaches, on red nothing; [Cancel] and Esc stop and clear
+  the highlight (#e84).  The [Note] bubble and the greyed [Note]
+  are gone (#e65, #e68 superseded).
+* The note card (#e72a, #e78, #e79a): `NoteBar.card` over the page
+  view's buttons (a pop-up may hide them), the page scrolled so the
+  words sit just under it (near the page's top, the card goes under
+  the words); "Note on: WORDS", the box (Emacs keys), `preview` of
+  the note alone at each key, [Delete Note] (only for a note that
+  had text), [Not Now] (keeps nothing typed since opening), [Accept].
+  The page itself shows the note at [Accept] (#e73a).
+* Saving (#e81, #e83, found with #e82's recording): a note is found
+  again by its text as stored (stripped: a pause after a space had
+  added a second note); a pending write keeps to the notes file its
+  card opened from.
+* In the page (#e85): punctuation alone after the words stays with
+  them; a list just under at the same indent takes the note in, with
+  its bullet, no blank line (`notes.noted()`).
+* Recordings (#e82): `key_press` (target box by object name:
+  `noteBox`, `editMarkdown`, `pageSearch`), `page_mouse` (press, one
+  step per drag, release), `observed` (note made, opened, added,
+  replaced, empty note removed; details as JSON); all replayable
+  over MCP.  Read a run with a short `tomllib` script.
+* The [Edit] tab (`gui/page_edit.py`, #e59a, #e64, #e66, #e68a):
+  Markdown typed on the left (`QTextEdit`, Emacs keys Ctrl+A E F B
+  N P D, `gui/emacs_keys.py`), the page as shown on the right, one
+  scroll bar between in lock step at each chunk's first line (after
+  blank lines, `scraftcam/lock_step.py`), [Fixed Pitch] on at
+  first, [Attach Private Note] too.
+* Editors (#e57-#e60b, #e63): the editor asked once in the tab
+  (`ask_radio()`, the built-in first, "Recommended"); after
+  `emacsclient`, Emacs is asked to raise its frame; a thread reaps
+  the editor; the top line names it.  The start-up root tab is a
+  preview (`Window.open_start_page()`).
 
 ## How Claude Works Here (the user, 2026-12-03)
 
@@ -69,9 +127,10 @@ morning's).  Issue numbers are shared by every task; the next is in
   never written into it (`with_notes()` in `DocBrowser.loadResource()`):
   `***words***:`, the note a one-item `-` list, a blank line, the
   rest of the line at its indent; in a heading or table row after the
-  line; gone words under "Detached notes".  [Note] makes one and opens
-  its box; a click on a note's line opens it; [Close] (an empty note
-  goes); [Undo]/[Redo] put the box, text and words back
+  line; gone words under "Detached notes" (#e85 refined this, see
+  above).  Made with [Attach Private Note] (above); a click on a
+  note's line opens its card; an empty note goes at [Accept];
+  [Undo]/[Redo] put the card, text and words back
   (`Window.show_undone()` carries an open note to a new viewer).
   Found again by their words at start (`refind_notes()`);
   `rename_page()` waits for a GUI rename of pages (#e34).

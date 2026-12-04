@@ -263,7 +263,9 @@ class WindowTest(unittest.TestCase):
                 button.click()
             self.assertEqual(popen.call_args.args[0], ["kate", str(design)])
             self.assertEqual(
-                model.latest().text, "Editing plate.py in your editor."
+                model.latest().text,
+                "Opened plate.py in kate; if its window is behind this one,"
+                " switch to it.",
             )
 
             # None chosen yet: asked, "Other..." taking a command

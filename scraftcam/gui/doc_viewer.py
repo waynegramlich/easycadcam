@@ -805,6 +805,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(row)
+        layout.addWidget(self.notes.guide_row)  # Under its button.
         layout.addWidget(self.where)
         layout.addWidget(self.browser, 1)
         layout.addWidget(self.notes)

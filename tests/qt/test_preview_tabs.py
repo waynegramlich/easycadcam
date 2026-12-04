@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam.gui import window, window_exposed
+from scraftcam.gui.tree import ROOT_PATH
 from scraftcam.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -45,6 +46,16 @@ class PreviewTabsTest(unittest.TestCase):
         )
         self.assertTrue(self.top.tab_bar.names[place].font().italic())
 
+    def test_start_tab_is_a_preview(self) -> None:
+        """The root's tab at start is a preview: the first click
+        replaces it (#e63)."""
+        self.assertEqual(self.top.tab_bar.preview, str(ROOT_PATH))
+        before: int = self.count()
+        window_exposed.select(str(ITEMS[0]))
+        self.assertEqual(self.count(), before)
+        nodes: list[str] = [tab.node for tab in self.top.tab_holder.tabs]
+        self.assertNotIn(str(ROOT_PATH), nodes)
+
     def test_kept_when_gone_into(self) -> None:
         """A press in its pane, or a click on its name, keeps a tab;
         clicking its item again, or double-clicking it, does not (the
@@ -64,7 +75,8 @@ class PreviewTabsTest(unittest.TestCase):
         self.top.tree.itemDoubleClicked.emit(item, 0)
         self.assertEqual(self.top.tab_bar.preview, str(ITEMS[2]))
         window_exposed.select(str(ITEMS[3]))
-        self.assertEqual(self.count(), before + 3)
+        # The root's start-up preview was replaced by the first.
+        self.assertEqual(self.count(), before + 2)
         self.assertFalse(self.top.tab_bar.names[1].font().italic())
 
 

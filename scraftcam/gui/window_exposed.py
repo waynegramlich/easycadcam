@@ -25,6 +25,7 @@ from scraftcam.gui.narration import NarrationPanel
 from scraftcam.gui.note_bar import NoteBar
 from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
 from scraftcam.gui.outline_exposed import SHOTS
+from scraftcam.gui.page_edit import PageEdit
 from scraftcam.gui.page_find import Found
 from scraftcam.gui.prompt import FloatingBox
 from scraftcam.gui.tab_bar import EyeButton, TabBar
@@ -59,6 +60,7 @@ from PySide6.QtCore import (  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
     QDragMoveEvent,
     QDropEvent,
+    QKeyEvent,
     QMouseEvent,
     QTextCursor,
 )
@@ -74,10 +76,12 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLayoutItem,
     QLineEdit,
     QMenu,
+    QPlainTextEdit,
     QPushButton,
     QSlider,
     QSplitterHandle,
     QTextBrowser,
+    QTextEdit,
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -777,6 +781,128 @@ def tab_key(keys: str, window_number: int = 0) -> list[dict[str, object]]:
     return tabs()
 
 
+# Function `key_press()`:
+@exposed.changes
+def key_press(
+    target: str,
+    key: int,
+    text: str = "",
+    modifiers: int = 0,
+    window_number: int = 0,
+) -> str:
+    """Press a key in a box, as a recording has it (`T.d~8` #e82).
+
+    Arguments:
+    * `target` (`str`): The box's name ("noteBox", "editMarkdown",
+      "pageSearch"), or its kind for one with none; the shown one of
+      that name in the window.
+    * `key` (`int`): Qt's key code.
+    * `text` (`str`): What the key types.
+    * `modifiers` (`int`): Qt's modifiers (Ctrl, Shift, ...).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The box's text afterwards, when it has text.
+
+    Raises:
+    * `ExposedError`: If no box of that name is shown.
+    """
+    top: window.Window = _window(window_number)
+    found: QWidget | None = next(
+        (
+            widget
+            for widget in top.findChildren(QWidget)
+            if widget.isVisible()
+            and (widget.objectName() or type(widget).__name__) == target
+        ),
+        None,
+    )
+    if found is None:
+        raise ExposedError(f"no {target!r} is shown")
+    found.setFocus()
+    pressed: QKeyEvent = QKeyEvent(
+        QEvent.Type.KeyPress,
+        key,
+        Qt.KeyboardModifier(modifiers),
+        text,
+    )
+    QApplication.sendEvent(found, pressed)
+    released: QKeyEvent = QKeyEvent(
+        QEvent.Type.KeyRelease,
+        key,
+        Qt.KeyboardModifier(modifiers),
+        text,
+    )
+    QApplication.sendEvent(found, released)
+    if isinstance(found, (QPlainTextEdit, QTextEdit)):
+        return found.toPlainText()
+    if isinstance(found, QLineEdit):
+        return found.text()
+    return ""
+
+
+# Function `page_mouse()`:
+@exposed.changes
+def page_mouse(
+    kind: str, x: int, y: int, window_number: int = 0
+) -> dict[str, object]:
+    """Press, drag or let go the mouse in the page shown, as a
+    recording has it (`T.d~8` #e82).
+
+    Arguments:
+    * `kind` (`str`): "press", "move" (dragging) or "release".
+    * `x` (`int`): Across the page's viewport, in pixels.
+    * `y` (`int`): Down it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `selected`, the text selected after.
+
+    Raises:
+    * `ExposedError`: If no page is shown, or for another kind.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    viewport: QWidget = notes.browser.viewport()
+    place: QPoint = QPoint(x, y)
+    left: Qt.MouseButton = Qt.MouseButton.LeftButton
+    match kind:
+        case "press":
+            QTest.mousePress(viewport, left, pos=place)
+        case "move":
+            moved: QMouseEvent = QMouseEvent(
+                QEvent.Type.MouseMove,
+                QPointF(place),
+                viewport.mapToGlobal(QPointF(place)),
+                Qt.MouseButton.NoButton,
+                left,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            QApplication.sendEvent(viewport, moved)
+        case "release":
+            QTest.mouseRelease(viewport, left, pos=place)
+        case _:
+            raise ExposedError(f"{kind!r} is not press, move or release")
+    QApplication.processEvents()
+    return {"selected": notes.browser.textCursor().selectedText()}
+
+
+# Function `observed()`:
+@exposed.reads
+def observed(what: str, details: str = "") -> str:
+    """What the program did then, in a recording (`T.d~8` #e82):
+    replayed, nothing is done.
+
+    Arguments:
+    * `what` (`str`): What was done ("note replaced", ...).
+    * `details` (`str`): Its particulars, as JSON.
+
+    Returns:
+    * (`str`): `what`, as recorded.
+    """
+    del details
+    return what
+
+
 # Function `history_button()`:
 @exposed.changes
 def history_button(label: str, window_number: int = 0) -> str:
@@ -1092,7 +1218,13 @@ def shown_notes(window_number: int) -> NoteBar:
     Raises:
     * `ExposedError`: If no page is shown.
     """
-    browser: QTextBrowser | None = _window(window_number).shown_browser()
+    # The [Edit] tab in front: its page as shown (#e68a).
+    top: window.Window = _window(window_number)
+    panel: Panel = top.panels[top.current]
+    edit: PageEdit | None = panel.page_edit
+    if edit is not None and panel.tabs.currentWidget() is edit:
+        return edit.notes
+    browser: QTextBrowser | None = top.shown_browser()
     view: QWidget | None = None if browser is None else browser.parentWidget()
     if not isinstance(view, DocView):
         raise ExposedError("no page is shown")
@@ -1114,7 +1246,7 @@ def page_select(
 
     Returns:
     * (`dict[str, object]`): `start` (where, in the shown text) and
-      `note` (whether [Note] may be pressed).
+      `matches` (how many places match them, #e74).
 
     Raises:
     * `ExposedError`: If no page is shown or the words are not there.
@@ -1130,7 +1262,32 @@ def page_select(
     cursor.setPosition(start)
     cursor.setPosition(start + len(words), QTextCursor.MoveMode.KeepAnchor)
     notes.browser.setTextCursor(cursor)
-    return {"start": start, "note": notes.note_button.isEnabled()}
+    return {"start": start, "matches": notes.guide_row.matches()}
+
+
+# Function `note_release()`:
+@exposed.changes
+def note_release(window_number: int = 0) -> dict[str, object]:
+    """Let the mouse go after highlighting, while [Attach Private
+    Note] waits for a highlight (`T.d~8` #e74): the note is attached
+    when only the highlighted place matches.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `attached` (whether it was), `guide`
+      (what the line under the buttons says).
+
+    Raises:
+    * `ExposedError`: If no page is shown, or [Attach Private Note]
+      is not waiting.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    if not notes.guide_row.waiting:
+        raise ExposedError("[Attach Private Note] is not waiting")
+    attached: bool = notes.guide_row.released()
+    return {"attached": attached, "guide": notes.guide_row.guide.text()}
 
 
 # Function `note_type()`:
@@ -1150,7 +1307,7 @@ def note_type(text: str, window_number: int = 0) -> dict[str, object]:
     * `ExposedError`: If no page is shown, or no note's box is open.
     """
     notes: NoteBar = shown_notes(window_number)
-    if notes.editing is None or notes.box.isHidden():
+    if notes.editing is None or notes.card.isHidden():
         raise ExposedError("no note is open: press [Note] first")
     notes.box.setPlainText(text)
     notes.write_box()

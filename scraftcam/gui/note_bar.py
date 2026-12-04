@@ -12,6 +12,7 @@ editing a note are apart: the notes are `notes.py`'s, private, in
 `~/scraftcam/notes.md`, read again before each write.
 """
 
+import html
 from pathlib import Path
 
 from ..notes import (
@@ -32,24 +33,37 @@ from ..packages import require
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QEvent, QObject, QTimer, Signal  # noqa: E402
+from PySide6.QtCore import (  # noqa: E402
+    QEvent,
+    QObject,
+    QRect,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (  # noqa: E402
     QColor,
+    QKeyEvent,
     QMouseEvent,
     QTextBlock,
     QTextCharFormat,
     QTextCursor,
 )
 from PySide6.QtWidgets import (  # noqa: E402
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QScrollBar,
     QTextBrowser,
     QTextEdit,
     QVBoxLayout,
     QWidget,
 )
+
+from .emacs_keys import emacs_keys  # noqa: E402
+from .gui_recorder import observe  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -57,6 +71,18 @@ from PySide6.QtWidgets import (  # noqa: E402
 # a note is written.
 NOTE_COLOR: str = "#e6b800"
 WRITE_PAUSE_MS: int = 500
+
+# The button's words, and the guide's colours: more than one place
+# matches the highlight, or only it does (#e74).
+ATTACH: str = "Attach Private Note"
+MATCH_MANY: str = "#d00000"
+MATCH_ONE: str = "#008000"
+
+# The note card's room from the page's edges and the words, and the
+# most its typing box and its note as shown take (#e72a).
+CARD_MARGIN: int = 8
+CARD_BOX: int = 90
+CARD_PREVIEW: int = 90
 
 
 # Function `same_place()`:
@@ -100,9 +126,27 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `browser` (`QTextBrowser`):
       The page's viewer.
     * `note_button` (`QPushButton`):
-      [Note], for the words selected.
+      [Attach Private Note], never greyed (#e74).
+    * `guide_row` (`AttachGuide`):
+      What to do while a highlight is waited for, put under the
+      page's buttons by the page's view.
     * `close_button` (`QPushButton`):
-      [Close], closing the box (a note left empty goes).
+      [Accept], keeping the note (a note left empty goes).
+    * `not_now_button` (`QPushButton`):
+      [Not Now]: nothing typed since the card opened is kept.
+    * `delete_button` (`QPushButton`):
+      [Delete Note], shown for a note that had text when opened.
+    * `opened_text` (`str`):
+      The note's text when its card opened.
+    * `opened_file` (`Path | None`):
+      The notes file then; a pending write to another is dropped
+      (#e83).
+    * `card` (`QFrame`):
+      The note card, over the page's buttons (#e72a, #e78).
+    * `about` (`QLabel`):
+      "Note on: WORDS", on the card.
+    * `preview` (`QTextBrowser`):
+      The note alone as it will show, at each key.
     * `box` (`QPlainTextEdit`):
       The note being written.
     * `timer` (`QTimer`):
@@ -133,8 +177,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         super().__init__()
         self.browser: QTextBrowser = browser
-        self.note_button: QPushButton = QPushButton("Note")
-        self.close_button: QPushButton = QPushButton("Close")
+        self.note_button: QPushButton = QPushButton(ATTACH)
+        self.close_button: QPushButton = QPushButton("Accept")
         self.box: QPlainTextEdit = QPlainTextEdit()
         self.timer: QTimer = QTimer(self)
         self.editing: Note | None = None
@@ -146,26 +190,130 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.timer.setInterval(WRITE_PAUSE_MS)
         self.timer.timeout.connect(self.write_box)
         self.box.setPlaceholderText("Your note on the words selected")
-        self.box.setMaximumHeight(120)
+        self.box.setObjectName("noteBox")  # In recordings (#e82).
+        self.box.setMaximumHeight(CARD_BOX)
         self.box.textChanged.connect(self.timer.start)
-        self.note_button.clicked.connect(self.new_note)
+        self.note_button.clicked.connect(self._start_attach)
+
+        # Pressed, a line under the page's buttons says what to do,
+        # and counts the places that match what is highlighted (#e74).
+        self.guide_row: AttachGuide = AttachGuide(browser)
+        self.guide_row.attach.connect(self.new_note)
+        browser.installEventFilter(self)  # Esc while waiting.
+        emacs_keys(self.box)
         self.close_button.clicked.connect(self.close_box)
-        self.close_button.setToolTip("Close the note; a note left empty goes")
+        self.close_button.setToolTip("Keep the note as typed")
         browser.selectionChanged.connect(self.show_buttons)
         browser.viewport().installEventFilter(self)
 
-        # The box's row, then the box.
-        row: QHBoxLayout = QHBoxLayout()
-        row.addWidget(QLabel("Note:"))
-        row.addStretch(1)
-        row.addWidget(self.close_button)
-        layout: QVBoxLayout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(row)
-        layout.addWidget(self.box)
-        self.box.hide()
+        # The note card, over the page under the words (#e72a): what
+        # the note is on, the typing, the note as shown, the buttons.
+        self.card: QFrame = QFrame(browser.viewport())
+        self.card.setObjectName("noteCard")
+        self.card.setStyleSheet(
+            "QFrame#noteCard { background: palette(window);"
+            " border: 2px solid " + NOTE_COLOR + "; border-radius: 6px; }"
+        )
+        self.about: QLabel = QLabel()
+        self.about.setWordWrap(True)
+        self.preview: QTextBrowser = QTextBrowser()
+        self.preview.setMaximumHeight(CARD_PREVIEW)
+        self.preview.setPlaceholderText("Your note, as it will show")
+        self.box.textChanged.connect(self._show_preview)
+        self.not_now_button: QPushButton = QPushButton("Not Now")
+        self.not_now_button.setToolTip(
+            "Close, keeping nothing typed since the note was opened"
+        )
+        self.not_now_button.clicked.connect(self._not_now)
+        self.delete_button: QPushButton = QPushButton("Delete Note")
+        self.delete_button.setToolTip("Delete this note")
+        self.delete_button.clicked.connect(self._delete_note)
+        self.opened_text: str = ""
+        self.opened_file: Path | None = None
+        self._lay_out_card()
+        self.card.hide()
         self.hide()
         self.show_buttons()
+
+    def _lay_out_card(self) -> None:
+        """Lay the card out: what the note is on, the typing, the note
+        as shown, then [Delete Note], [Not Now] and [Accept] (#e79a)."""
+        row: QHBoxLayout = QHBoxLayout()
+        row.addWidget(self.delete_button)
+        row.addStretch(1)
+        row.addWidget(self.not_now_button)
+        row.addWidget(self.close_button)
+        inside: QVBoxLayout = QVBoxLayout(self.card)
+        inside.addWidget(self.about)
+        inside.addWidget(self.box)
+        inside.addWidget(self.preview)
+        inside.addLayout(row)
+
+    def _show_card(self) -> None:
+        """Show the note card over the page's buttons, its words
+        scrolled to just under it, the cursor in it (#e78)."""
+        words: str = "" if self.editing is None else self.editing.words
+        self.about.setText(f"Note on: <i>{html.escape(words)}</i>")
+        self._show_preview()
+        host: QWidget | None = self.guide_row.parentWidget()
+        if host is not None and self.card.parentWidget() is not host:
+            self.card.setParent(host)
+        self.card.show()
+        self.card.raise_()
+        self._place_card()
+        self.box.setFocus()
+
+    def _place_card(self) -> None:
+        """Put the card at the top of the page's view, over its buttons
+        (a pop-up may hide them, the user, #e78), and scroll the page so
+        that the note's words show just under it."""
+        host: QWidget | None = self.card.parentWidget()
+        if host is None or self.card.isHidden():
+            return
+        self.card.setFixedWidth(max(host.width() - 2 * CARD_MARGIN, 0))
+        self.card.adjustSize()
+        self.card.move(CARD_MARGIN, 0)
+
+        # The note's words, found again (the page was read again since
+        # they were selected), else the selection.
+        span: tuple[int, int] | None = (
+            None
+            if self.editing is None
+            else find_note(self.editing, self.browser.toPlainText())
+        )
+        start: QTextCursor = QTextCursor(self.browser.document())
+        start.setPosition(
+            self.browser.textCursor().selectionStart()
+            if span is None
+            else span[0]
+        )
+        spot: QRect = self.browser.cursorRect(start)
+        top: int = self.browser.viewport().mapTo(host, spot.topLeft()).y()
+        wanted: int = self.card.geometry().bottom() + CARD_MARGIN
+        scroll: QScrollBar = self.browser.verticalScrollBar()
+        before: int = scroll.value()
+        scroll.setValue(before + top - wanted)
+
+        # Near the page's top it can not scroll so far: the card goes
+        # just under the words instead.
+        top -= scroll.value() - before
+        if top < wanted:
+            self.card.move(CARD_MARGIN, top + spot.height() + CARD_MARGIN)
+
+    def _show_preview(self) -> None:
+        """Show the note as it will look, at each key."""
+        self.preview.setMarkdown(self.box.toPlainText())
+
+    def _delete_note(self) -> None:
+        """Delete the note ([Delete Note]): emptied, then closed."""
+        self.box.setPlainText("")
+        self.close_box()
+
+    def _not_now(self) -> None:
+        """Close the card keeping nothing typed since it opened ([Not
+        Now], #e79a): a new note goes, an older one stays as it was."""
+        self.box.setPlainText(self.opened_text)
+        self.close_box()
 
     def page(self) -> Path:
         """Return the page shown.
@@ -199,16 +347,22 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             return []
 
     def show_buttons(self) -> None:
-        """Show the buttons when notes are kept; [Note] greyed, with
-        why, without words selected."""
+        """Show [Attach Private Note] when notes are kept, never greyed;
+        while waiting for a highlight, count its matches (#e74)."""
         self.note_button.setVisible(bool(NOTES_HOME))
-        chosen: bool = self.browser.textCursor().hasSelection()
-        self.note_button.setEnabled(chosen)
         self.note_button.setToolTip(
-            "Make a note on the words selected"
-            if chosen
-            else "Select the words to note first"
+            "Attach a private note to some text of this page; it is"
+            " kept apart and never written into the page"
         )
+        if self.guide_row.waiting:
+            self.guide_row.show_count()
+
+    def _start_attach(self) -> None:
+        """Wait for a highlight to attach a note to ([Attach Private
+        Note], #e74); a note being written is written first."""
+        if self.box.isVisible():
+            self.write_box()
+        self.guide_row.start()
 
     def save(self, kept: list[Note], label: str, key: str) -> bool:
         """Write the notes as one action in the GUI's History, which
@@ -273,16 +427,15 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         if found is None:
             self.editing = None
             self.undone = editing  # [Redo] may bring it back.
-            self.box.hide()
+            self.card.hide()
         else:
             self.editing = found
             self.undone = None
-            self.box.show()
             self.box.blockSignals(True)
             self.box.setPlainText(found.text)
             self.box.blockSignals(False)
+            self._show_card()
         self.show_notes()
-        self.setVisible(self.box.isVisible())
 
     def page_changed(self) -> None:
         """Show the new page's notes' marks; the box closes.  The same
@@ -294,7 +447,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.seal()
         self.editing = None
         self.undone = None
-        self.box.hide()
+        self.card.hide()
         self.hits = []
         self.show_notes()
         self.show_buttons()
@@ -379,6 +532,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             "",
         )
         self.seal()
+        observe("note made", {"words": note.words, "after": note.after})
         if not self.save([*self.read(), note], f'noted "{note.words}"', ""):
             return
         self.reload_page()
@@ -391,13 +545,15 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * `note` (`Note`): The note.
         """
         self.seal()
+        observe("note opened", {"words": note.words, "text": note.text})
         self.editing = note
         self.box.blockSignals(True)
         self.box.setPlainText(note.text)
         self.box.blockSignals(False)
-        self.box.show()
-        self.show()
-        self.box.setFocus()
+        self.opened_text = note.text
+        self.opened_file = self.notes_path()
+        self.delete_button.setVisible(bool(note.text.strip()))
+        self._show_card()
 
     def write_box(self) -> None:
         """Write the box's text into its note, the file read again
@@ -405,8 +561,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         file is added again."""
         self.timer.stop()
         path: Path | None = self.notes_path()
-        if path is None or self.editing is None:
-            return
+        if path is None or self.editing is None or path != self.opened_file:
+            return  # Another notes file now (#e83): nothing written.
         kept: list[Note] = self.read()
         changed: Note = Note(
             self.editing.page,
@@ -421,6 +577,15 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             kept.append(changed)
         else:
             kept[index] = changed
+        observe(
+            "note added" if index < 0 else "note replaced",
+            {
+                "index": index,
+                "was": self.editing.text,
+                "text": changed.text,
+                "notes": len(kept),
+            },
+        )
 
         # Typing in one note is one [Undo] until its box closes.
         if not self.save(
@@ -430,11 +595,12 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         ):
             return
         self.editing = changed
-        self.reload_page()
+        self.show_notes()  # The page itself is shown again at [Close].
 
     def index_of(self, kept: list[Note], note: Note) -> int:
         """Return where a note is among the notes, by its place and
-        text.
+        text as the notes file keeps it: without spaces or blank lines
+        at its ends (#e81: a pause after a space made a second note).
 
         Arguments:
         * `kept` (`list[Note]`): The notes.
@@ -447,7 +613,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             (
                 index
                 for index, each in enumerate(kept)
-                if same_place(each, note) and each.text == note.text
+                if same_place(each, note)
+                and each.text.strip() == note.text.strip()
             ),
             -1,
         )
@@ -462,13 +629,13 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             kept: list[Note] = self.read()
             index: int = self.index_of(kept, note)
             if index >= 0:
+                observe("empty note removed", {"index": index})
                 del kept[index]
                 self.seal()
                 self.save(kept, f'removed the note on "{note.words}"', "")
         self.seal()
         self.editing = None
-        self.box.hide()
-        self.hide()
+        self.card.hide()
         self.reload_page()
 
     def pick(self, row: int) -> None:
@@ -527,6 +694,22 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * (`bool`): Always False: the click is the page's too.
         """
         if (
+            self.guide_row.waiting
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() == Qt.Key.Key_Escape
+        ):
+            self.guide_row.cancel()
+            return True
+        if (
+            self.guide_row.waiting
+            and isinstance(event, QMouseEvent)
+            and event.type() == QEvent.Type.MouseButtonRelease
+        ):
+            # The page finishes its selection first.
+            QTimer.singleShot(0, self.guide_row, self.guide_row.released)
+            return super().eventFilter(watched, event)
+        if (
             isinstance(event, QMouseEvent)
             and event.type() == QEvent.Type.MouseButtonRelease
             and not self.browser.textCursor().hasSelection()
@@ -538,3 +721,121 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             if row >= 0:
                 self.pick(row)
         return super().eventFilter(watched, event)
+
+
+# Class `AttachGuide`:
+class AttachGuide(QWidget):
+    """The line under the page's buttons while [Attach Private Note]
+    waits for a highlight (`T.d~8` #e74): what to do, and how many
+    places on the page match what is highlighted, red while more than
+    one does, green when only it does; [Cancel] beside it.
+
+    Attributes:
+    * `browser` (`QTextBrowser`):
+      The page's viewer.
+    * `waiting` (`bool`):
+      True while waiting for a highlight.
+    * `guide` (`QLabel`):
+      What to do, and how many places match.
+    * `cancel_button` (`QPushButton`):
+      [Cancel] (Esc too): no note attached.
+    * `attach` (`Signal`):
+      The highlight is to have the note (only it matches).
+    """
+
+    # The highlight is to have the note.
+    attach: Signal = Signal()
+
+    def __init__(self, browser: QTextBrowser) -> None:
+        """Make the line, hidden.
+
+        Arguments:
+        * `browser` (`QTextBrowser`): The page's viewer.
+        """
+        super().__init__()
+        self.browser: QTextBrowser = browser
+        self.waiting: bool = False
+        self.guide: QLabel = QLabel()
+        self.guide.setWordWrap(True)
+        self.cancel_button: QPushButton = QPushButton("Cancel")
+        self.cancel_button.setToolTip("Attach no note (Esc)")
+        self.cancel_button.clicked.connect(self.cancel)
+        row: QHBoxLayout = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.guide, 1)
+        row.addWidget(self.cancel_button)
+        self.hide()
+
+    def start(self) -> None:
+        """Wait for a highlight, nothing highlighted yet."""
+        self.waiting = True
+        cursor: QTextCursor = self.browser.textCursor()
+        cursor.clearSelection()
+        self.browser.setTextCursor(cursor)
+        self.show()
+        self.show_count()
+
+    def cancel(self) -> None:
+        """Stop waiting ([Cancel], Esc), the highlight taken away
+        (#e84)."""
+        self.stop()
+        cursor: QTextCursor = self.browser.textCursor()
+        cursor.clearSelection()
+        self.browser.setTextCursor(cursor)
+
+    def stop(self) -> None:
+        """Stop waiting, the highlight kept (it gets the note)."""
+        self.waiting = False
+        self.hide()
+
+    def matches(self) -> int:
+        """Return how many places on the page match what is
+        highlighted: its text, capitals counted, any run of spaces and
+        line breaks as one space.
+
+        Returns:
+        * (`int`): The places; 0 when nothing is highlighted.
+        """
+        words: str = " ".join(self.browser.textCursor().selectedText().split())
+        if not words:
+            return 0
+        text: str = " ".join(self.browser.toPlainText().split())
+        count: int = 0
+        start: int = text.find(words)
+        while start >= 0:
+            count += 1
+            start = text.find(words, start + 1)
+        return count
+
+    def show_count(self) -> None:
+        """Say what to do, and how many places match: red while more
+        than one does, green when only the highlighted one does."""
+        count: int = self.matches()
+        color: str = ""
+        text: str = (
+            "Use the mouse to highlight the text to attach the note to."
+        )
+        if count == 1:
+            text = "Only this place matches: let go to attach the note."
+            color = MATCH_ONE
+        elif count > 1:
+            text = f"{count} places match: highlight more words."
+            color = MATCH_MANY
+        self.guide.setText(text)
+        self.guide.setStyleSheet(
+            f"QLabel {{ color: {color}; font-weight: bold; }}" if color else ""
+        )
+
+    def released(self) -> bool:
+        """The mouse let go: the note is attached when only the
+        highlighted place matches.
+
+        Returns:
+        * (`bool`): Whether it was.
+        """
+        if not self.waiting or self.matches() != 1:
+            self.show_count()
+            return False
+        self.stop()
+        self.attach.emit()
+        return True

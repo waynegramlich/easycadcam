@@ -11,7 +11,10 @@ recorded, records it where it is pressed:
 * a panel's inner tab: `panel_tab label=` ([Fields], [Page], ...);
 * a form's button: `form_press label=`;
 * a form's field left after typing: `form_fill field= text=`;
-  the name beside [Copy to my shop]: `panel_copy_name name=`.
+  the name beside [Copy to my shop]: `panel_copy_name name=`;
+* every key pressed, with the box it went to: `key_press target=
+  key= text= modifiers=` (`T.d~8` #e82);
+* a mouse press, drag or release in a page: `page_mouse kind= x= y=`.
 
 Each press is made inside its step, so that what it calls is not
 recorded again.
@@ -30,7 +33,7 @@ require("PySide6")
 
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import QEvent, QObject, Qt  # noqa: E402
-from PySide6.QtGui import QMouseEvent  # noqa: E402
+from PySide6.QtGui import QKeyEvent, QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QComboBox,
@@ -41,6 +44,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QPushButton,
     QTabBar,
     QTabWidget,
+    QTextBrowser,
     QWidget,
 )
 
@@ -158,7 +162,81 @@ class ActionWatcher(QObject):
                 watched, (QLineEdit, QComboBox)
             ):
                 self.typed(watched)
+            case QEvent.Type.KeyPress if isinstance(event, QKeyEvent):
+                self.key(watched, event)
+            case (
+                QEvent.Type.MouseButtonPress
+                | QEvent.Type.MouseButtonRelease
+                | QEvent.Type.MouseMove
+            ) if isinstance(event, QMouseEvent) and isinstance(
+                watched.parentWidget(), QTextBrowser
+            ):
+                self.page_mouse(watched, event)
         return False
+
+    def key(self, watched: QWidget, event: QKeyEvent) -> None:
+        """Record a key pressed, once, where it went: the widget with
+        the focus (Qt hands it on to the parents too).
+
+        Arguments:
+        * `watched` (`QWidget`): The widget it is for.
+        * `event` (`QKeyEvent`): The key.
+        """
+        if watched is not QApplication.focusWidget():
+            return
+        target: str = watched.objectName() or type(watched).__name__
+        key: int = event.key()
+        text: str = event.text()
+        modifiers: int = event.modifiers().value
+        number: int = self.number(watched)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {
+                "target": target,
+                "key": key,
+                "text": text,
+                "modifiers": modifiers,
+                "window_number": number,
+            }
+
+        with gui_recorder.step(Call.KEY_PRESS, arguments):
+            pass
+
+    def page_mouse(self, viewport: QWidget, event: QMouseEvent) -> None:
+        """Record a mouse press, drag or release in a page; a drag's
+        moves are one step, the last place kept.
+
+        Arguments:
+        * `viewport` (`QWidget`): The page's viewport.
+        * `event` (`QMouseEvent`): The press, move or release.
+        """
+        kind: str
+        match event.type():
+            case QEvent.Type.MouseButtonPress:
+                kind = "press"
+            case QEvent.Type.MouseButtonRelease:
+                kind = "release"
+            case _:
+                if not event.buttons() & Qt.MouseButton.LeftButton:
+                    return
+                kind = "move"
+        place = event.position().toPoint()
+        number: int = self.number(viewport)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {
+                "kind": kind,
+                "x": place.x(),
+                "y": place.y(),
+                "window_number": number,
+            }
+
+        with gui_recorder.step(
+            Call.PAGE_MOUSE, arguments, key="drag" if kind == "move" else ""
+        ):
+            pass
 
     def button(self, pressed: QPushButton, event: QEvent) -> bool:
         """Record and make a press of a panel's or a form's button.

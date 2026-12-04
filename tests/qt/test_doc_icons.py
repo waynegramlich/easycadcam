@@ -10,8 +10,9 @@ from scraftcam.doc_editor import BUILT_IN, BUILT_IN_NAME
 from scraftcam.doc_pages import SHIPPED_SHOP, PageState
 from scraftcam.gui import prompt, window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.gui.page_edit import PageEdit
 from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
-from scraftcam.gui.views import DOC_ROLE, PageEdit, Panel
+from scraftcam.gui.views import DOC_ROLE, Panel
 from scraftcam.packages import require
 from scraftcam.settings import make_shops_directory, settings_file
 from tests import qt_app
@@ -195,7 +196,7 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(
             started, [("ed {file}", self.odd.parent / "README.md")]
         )
-        self.assertIn("Editing README.md", str(found["message"]))
+        self.assertIn("Opened README.md in", str(found["message"]))
 
         # A page of its own with no text yet goes to the editor too.
         (self.odd.parent / "README.md").write_text("# Odd\n")
@@ -223,7 +224,7 @@ class DocIconTest(unittest.TestCase):
         edit: PageEdit | None = panel.page_edit
         assert edit is not None
         self.assertIs(panel.tabs.currentWidget(), edit)
-        edit.setPlainText("# Blank\n\nNow written.\n")
+        edit.text.setPlainText("# Blank\n\nNow written.\n")
         self.assertEqual(
             (self.blank.parent / "README.md").read_text(),
             "# Blank\n\nNow written.\n",
