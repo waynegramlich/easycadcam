@@ -69,12 +69,11 @@ from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
 from ..sources import SourcesError
 from ..tabs import (
     TREE,
-    Shape,
     Snapshot,
     Tab,
     TabsError,
     TabWindow,
-    shapes,
+    overhangs,
 )
 
 # Only for its type: imported when a catalog is opened (#68), since it
@@ -128,14 +127,12 @@ from .tree import (
 from .undo_bar import ShortLabel, UndoBar
 from .views import (
     DROP_TAKEN,
-    HANDLE_WIDTH,
     NODE_MIME,
     GripHandle,
     Panel,
     ShopAction,
     TreeView,
     TreeWatcher,
-    draw_grip,
     narrow,
     node_state,
     splitter,
@@ -174,9 +171,6 @@ from PySide6.QtGui import (  # noqa: E402
     QFont,
     QFontMetrics,
     QKeySequence,
-    QMouseEvent,
-    QPaintEvent,
-    QPalette,
     QResizeEvent,
     QShortcut,
     QTextCharFormat,
@@ -220,9 +214,6 @@ HEIGHT: int = 480
 # The most of the window's width the tree takes when it is fitted to
 # its labels (#22); the user can drag it wider.
 TREE_MOST: float = 0.5
-
-# A closed tab's stripe's width, a handle's (#c02).
-STRIPE: int = HANDLE_WIDTH
 
 # Whose shown runs are recorded (#c01): the developer's only, for now.
 RECORDING_USER: str = "wayne"
@@ -342,113 +333,6 @@ class PaneFocus(QObject):
             if isinstance(top, Window) and top in WINDOWS:
                 top.focus_pane(watched)
         return False
-
-
-# Class `ClosedStrip`:
-class ClosedStrip(QLabel):
-    """A closed tab's region: a thin stripe, or a block its tab's least
-    width with its name written left to right and cut off (#b68,
-    #c06).  A stripe with an open view somewhere on each side is a
-    slider: grip dots, the sideways cursor, dragged by the mouse; the
-    handles beside it are then plain lines (#c15, #c16).
-
-    Attributes:
-    * `node` (`str`): Its tab's node.
-    * `on_drag` (`Callable[[str, int], None] | None`): Told the node
-      and how far the stripe has been dragged since the press.
-    * `movable` (`bool`): Whether it is a slider now.
-    * `pressed_at` (`int`): The mouse's screen x at the press, -1
-      when not pressed.
-    * `dragged` (`int`): How far it has moved since the press.
-    """
-
-    def __init__(self, title: str) -> None:
-        """Make the strip.
-
-        Arguments:
-        * `title` (`str`): The tab's name, also its node.
-        """
-        super().__init__(title)
-        self.node: str = title
-        self.on_drag: Callable[[str, int], None] | None = None
-        self.movable: bool = False
-        self.pressed_at: int = -1
-        self.dragged: int = 0
-        self.setAlignment(
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
-        )
-        self.setMinimumWidth(1)
-        self.setAutoFillBackground(True)
-        self.setBackgroundRole(QPalette.ColorRole.Mid)
-        self.setMargin(4)
-
-    def set_movable(self, movable: bool) -> None:
-        """Make it a slider, or not (#c16).
-
-        Arguments:
-        * `movable` (`bool`): Whether it can be dragged.
-        """
-        self.movable = movable
-        if movable:
-            self.setCursor(Qt.CursorShape.SplitHCursor)
-        else:
-            self.unsetCursor()
-        self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        """Draw the strip, and a slider's grip (Qt's override).
-
-        Arguments:
-        * `event` (`QPaintEvent`): What to paint.
-        """
-        super().paintEvent(event)
-        if self.movable:
-            draw_grip(self, across=True)
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        """Start a drag, when a slider (Qt's override).
-
-        Arguments:
-        * `event` (`QMouseEvent`): The press.
-        """
-        if self.movable and event.button() == Qt.MouseButton.LeftButton:
-            self.pressed_at = round(event.globalPosition().x())
-            self.dragged = 0
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        """Drag it (Qt's override).
-
-        Arguments:
-        * `event` (`QMouseEvent`): The move.
-        """
-        if self.pressed_at >= 0 and self.on_drag is not None:
-            self.on_drag(
-                self.node, round(event.globalPosition().x()) - self.pressed_at
-            )
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        """End a drag (Qt's override).
-
-        Arguments:
-        * `event` (`QMouseEvent`): The release.
-        """
-        self.pressed_at = -1
-        super().mouseReleaseEvent(event)
-
-
-# Function `least_of()`:
-def least_of(widget: QWidget | None) -> int:
-    """Return a splitter region's least width, 0 for none.
-
-    Arguments:
-    * `widget` (`QWidget | None`): The region.
-
-    Returns:
-    * (`int`): Its least width.
-    """
-    return 0 if widget is None else widget.minimumWidth()
 
 
 # Class `PaneWatcher`:
@@ -1095,8 +979,6 @@ class Window(QWidget):
       pane or the splitter moves, resizes, shows or hides (#b58).
     * `selected` (`set[str]`): The tabs whose circles are selected
       (#c19); only one window has any (#c27).
-    * `strips` (`dict[str, ClosedStrip]`): Each closed tab's strip,
-      by its node (#b68).
     * `search` (`SearchRow`): The search over the pages, above the
       tree (`T.d~8` #S4).
     * `editor_problem` (`Signal`): Carries what went wrong sending a
@@ -1745,18 +1627,12 @@ class Window(QWidget):
             if index != tree_at
             and widget is not None
             and not widget.isHidden()
-            and not isinstance(widget, ClosedStrip)
         ]
 
-        # Closed tabs' strips keep their own width (#b68).
+        # A closed tab's view is hidden and takes no width (#g42).
         fitted: list[int] = [0] * self.splitter.count()
-        strips: int = 0
         index: int
-        for index, widget in enumerate(widgets):
-            if isinstance(widget, ClosedStrip) and not widget.isHidden():
-                fitted[index] = widget.width()
-                strips += widget.width()
-        each: int = (total - tree_width - strips) // max(1, len(shown))
+        each: int = (total - tree_width) // max(1, len(shown))
         fitted[tree_at] = tree_width
         for index in shown:
             fitted[index] = each
@@ -2282,10 +2158,8 @@ class Window(QWidget):
         self.splitter.splitterMoved.connect(self.handle_moved)
         watch_pane_focus()
 
-        # Which tabs' machines run, as last drawn (#b07); closed tabs'
-        # strips (#b68).
+        # Which tabs' machines run, as last drawn (#b07).
         self.running_tabs: frozenset[str] = frozenset()
-        self.strips: dict[str, ClosedStrip] = {}
         self.selected: set[str] = set()
 
         # The browser's keys (#b06), named in the tabs' tooltips.
@@ -2468,7 +2342,6 @@ class Window(QWidget):
                 return {"window_number": number}
             case (
                 Call.HANDLE_DRAG
-                | Call.STRIPE_DRAG
                 | Call.HISTORY_BUTTON
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
@@ -2551,27 +2424,18 @@ class Window(QWidget):
             self.tab_panel(node)
         self.panels = [self.tab_panels[node] for node in nodes]
 
-        # In the tabs' order, each tab's region: its pane, or, its eye
-        # closed, a strip in its place (#b66, #b68); the focus.
-        # Every tab's region in its place; panes not shown sit hidden
-        # after them.
+        # In the tabs' order, each tab's pane, hidden when its eye is
+        # closed: a closed tab owns nothing below the bar (#b66,
+        # `T.g~6` #g42); the focus.
         tree_was_hidden: bool = self.tree_pane.isHidden()
         place: int
         for place, tab in enumerate(holder.tabs):
             widget: QWidget = (
                 self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
             )
-            region: QWidget = widget if tab.eye else self.strip_for(tab.node)
-            self.splitter.insertWidget(place, region)
+            self.splitter.insertWidget(place, widget)
             widget.setVisible(tab.eye)
-            region.setVisible(True)
-            self.watch_pane(region)
-        closed: set[str] = {tab.node for tab in holder.tabs if not tab.eye}
-        for node in [node for node in self.strips if node not in closed]:
-            gone: ClosedStrip = self.strips.pop(node)
-            gone.hide()
-            gone.setParent(None)
-            gone.deleteLater()
+            self.watch_pane(widget)
         if not made:
             self.give_to_neighbours(before)
         if tree_was_hidden and not self.tree_pane.isHidden():
@@ -2684,7 +2548,7 @@ class Window(QWidget):
         place: int
         for place in places:
             widget: QWidget = before[place][0]
-            if widget in now and not isinstance(widget, ClosedStrip):
+            if widget in now:
                 return widget
         return None
 
@@ -2777,90 +2641,53 @@ class Window(QWidget):
             pages=[self.tab_page(tab.node) for tab in holder.tabs],
         )
 
-        # Each closed tab's strip: a thin stripe, or a block its tab's
-        # least width showing its name (#c03, #c06, #c09); the tree's
-        # green (#b92).
-        found: list[Shape] = shapes([tab.eye for tab in holder.tabs])
-        for place, tab in enumerate(holder.tabs):
-            strip: ClosedStrip | None = self.strips.get(tab.node)
-            if strip is None:
-                continue
-            block: bool = found[place] is Shape.BLOCK
-            strip.setText(titles[place] if block else "")
-            strip.setToolTip(titles[place])
-            strip.setFixedWidth(
-                self.tab_bar.least_width(place) if block else STRIPE
-            )
-            if tab.is_tree():
-                green: QPalette = strip.palette()
-                green.setColor(
-                    QPalette.ColorRole.Mid, QColor(colors().tree_tab)
-                )
-                strip.setPalette(green)
         self.set_least_widths()
         self.show_movable_handles()
         self.line_up_tabs()
         self.line_up_timer.start()
 
     def show_movable_handles(self) -> None:
-        """Show only the handles that can move: those with an open
-        region (not a closed tab's strip) somewhere on each side (#b86).
-        """
+        """Show only the handles that can move: those with an open view
+        somewhere on each side (#b86)."""
         count: int = self.splitter.count()
-        widgets: list[QWidget | None] = [
-            self.splitter.widget(index) for index in range(count)
-        ]
         open_at: list[bool] = [
-            widget is not None
-            and not widget.isHidden()
-            and not isinstance(widget, ClosedStrip)
-            for widget in widgets
-        ]
-        stripe_at: list[bool] = [
-            isinstance(widget, ClosedStrip) and widget.minimumWidth() == STRIPE
-            for widget in widgets
+            widget is not None and not widget.isHidden()
+            for widget in (
+                self.splitter.widget(index) for index in range(count)
+            )
         ]
         index: int
         for index in range(1, count):
             handle: QSplitterHandle | None = self.splitter.handle(index)
             if isinstance(handle, GripHandle):
                 handle.set_movable(
-                    any(open_at[:index])
-                    and any(open_at[index:])
-                    and not stripe_at[index - 1]
-                    and not stripe_at[index]
-                )
-
-        # A stripe with an open view on each side: a slider (#c15).
-        widget: QWidget | None
-        for index, widget in enumerate(widgets):
-            if isinstance(widget, ClosedStrip):
-                widget.set_movable(
-                    stripe_at[index]
-                    and any(open_at[:index])
-                    and any(open_at[index + 1 :])
+                    any(open_at[:index]) and any(open_at[index:])
                 )
         self.splitter.refresh()
 
     def set_least_widths(self) -> None:
         """Give each open pane, the tree's too, its tab's least width
         (an open view is never narrower than its tab, #c36) plus the
-        room its neighbours' tabs hang over it
-        (`overhangs()`), and the window their sum (#b69, #b74-#b79,
+        room the closed tabs hang over it (`tabs.overhangs()`,
+        `T.g~6` #g42), and the window their sum (#b69, #b74-#b79,
         #c06): the splitter's handles stop there, the window refuses to
         shrink below it, and Qt widens the window, only as far as
         needed, when an action raises it.
         """
         holder: TabWindow = self.tab_holder
-        extra: dict[int, int] = self.overhangs()
+        leasts: list[int] = [
+            self.tab_bar.least_width(place)
+            for place in range(len(holder.tabs))
+        ]
+        extra: dict[int, int] = overhangs(
+            [tab.eye for tab in holder.tabs], leasts
+        )
         total: int = 0
         place: int
         tab: Tab
         for place, tab in enumerate(holder.tabs):
-            least: int = self.tab_bar.least_width(place)
+            least: int = leasts[place]
             if not tab.eye:
-                strip: ClosedStrip | None = self.strips.get(tab.node)
-                total += least if strip is None else strip.minimumWidth()
                 continue
             pane: QWidget = (
                 self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
@@ -2872,137 +2699,21 @@ class Window(QWidget):
         # With the handles between the regions: the splitter's least
         # width, which the window's layout makes the window's (with the
         # top line's, if wider).
-        total += self.splitter.handleWidth() * max(0, len(holder.tabs) - 1)
+        opened: int = sum(1 for tab in holder.tabs if tab.eye)
+        total += self.splitter.handleWidth() * max(0, opened - 1)
         self.splitter.setMinimumWidth(total)
 
-    def overhangs(self) -> dict[int, int]:
-        """Return the room each open view keeps for the tabs hanging
-        over it (#c06): a closed tab's stripe gives its tab's extra
-        width to the open views beside it, half to each when centred
-        (the left one the odd pixel, as the tab is centred, #c07).  The
-        open tree is like any open view: never narrower than its tab
-        (#c36; its sliver, #b88, is gone).
-
-        Returns:
-        * (`dict[int, int]`): Extra least width, by open view's place.
-        """
-        tabs: list[Tab] = self.tab_holder.tabs
-        found: list[Shape] = shapes([tab.eye for tab in tabs])
-        extra: dict[int, int] = {}
-
-        def give(place: int, width: int) -> None:
-            """Add room to an open view."""
-            extra[place] = extra.get(place, 0) + width
-
-        place: int
-        shape: Shape
-        for place, shape in enumerate(found):
-            least: int = self.tab_bar.least_width(place)
-            over: int = max(0, least - STRIPE)
-            match shape:
-                case Shape.OPEN | Shape.BLOCK:
-                    pass
-                case Shape.CENTRE:
-                    give(place - 1, over - over // 2)
-                    give(place + 1, over // 2)
-                case Shape.RIGHT:
-                    give(place - 1, over)
-                case Shape.LEFT:
-                    give(place + 1, over)
-                case _:
-                    assert_never(shape)
-        return extra
-
-    def strip_for(self, node: str) -> "ClosedStrip":
-        """Return a closed tab's strip, made the first time (#b68).
-
-        Arguments:
-        * `node` (`str`): The tab's node.
-
-        Returns:
-        * (`ClosedStrip`): Its strip.
-        """
-        if node not in self.strips:
-            made: ClosedStrip = ClosedStrip(node)
-            made.on_drag = self.stripe_dragged
-            self.strips[node] = made
-        return self.strips[node]
-
-    def stripe_dragged(self, node: str, by: int) -> None:
-        """Move a closed tab's stripe, `by` pixels from where it was
-        pressed, recorded as one step (#b94, #c15).
-
-        Arguments:
-        * `node` (`str`): Its tab's node.
-        * `by` (`int`): How far from the press, negative left.
-        """
-        strip: ClosedStrip = self.strips[node]
-        strip.dragged += self.move_stripe(node, by - strip.dragged)
-        total: int = strip.dragged
-
-        def arguments() -> dict[str, object]:
-            """Return the drag so far."""
-            return {
-                "node": node,
-                "by": total,
-                "window_number": WINDOWS.index(self) if self in WINDOWS else 0,
-            }
-
-        with gui_recorder.step(
-            Call.STRIPE_DRAG, arguments, key=f"stripe {id(self)} {node}"
-        ):
-            pass
-
-    def move_stripe(self, node: str, by: int) -> int:
-        """Move a closed tab's stripe sideways: the nearest open views
-        on each side grow and shrink, never below their least widths
-        (#c15).
-
-        Arguments:
-        * `node` (`str`): Its tab's node.
-        * `by` (`int`): How far, negative left.
-
-        Returns:
-        * (`int`): How far it moved.
-        """
-        strip: ClosedStrip | None = self.strips.get(node)
-        if strip is None or not strip.movable:
-            return 0
-        at: int = self.splitter.indexOf(strip)
-        count: int = self.splitter.count()
-        opened: list[int] = [
-            index
-            for index in range(count)
-            if not isinstance(self.splitter.widget(index), ClosedStrip)
-        ]
-        lefts: list[int] = [index for index in opened if index < at]
-        rights: list[int] = [index for index in opened if index > at]
-        if not lefts or not rights:
-            return 0
-        left: int = lefts[-1]
-        right: int = rights[0]
-        sizes: list[int] = self.splitter.sizes()
-        room: tuple[int, int] = (
-            sizes[left] - least_of(self.splitter.widget(left)),
-            sizes[right] - least_of(self.splitter.widget(right)),
-        )
-        moved: int = max(-max(0, room[0]), min(by, max(0, room[1])))
-        sizes[left] += moved
-        sizes[right] -= moved
-        self.splitter.setSizes(sizes)
-        return moved
-
     def line_up_tabs(self) -> None:
-        """Give the bar each tab's region's place (its pane, or its
-        strip when closed), so that every tab spans the top of its own
-        region, edges lined up (#b58, #b66)."""
+        """Give the bar each open tab's view's place, so that every open
+        tab spans the top of its view, edges lined up, the closed tabs
+        hanging between (#b58, #b66, `T.g~6` #g42)."""
         holder: TabWindow = self.tab_holder
         origin: int = self.tab_bar.mapTo(self, QPoint(0, 0)).x()
         spans: list[tuple[int, int] | None] = []
         tab: Tab
         for tab in holder.tabs:
             widget: QWidget | None = (
-                self.strips.get(tab.node)
+                None
                 if not tab.eye
                 else self.tree_pane
                 if tab.is_tree()
@@ -3013,7 +2724,7 @@ class Window(QWidget):
             else:
                 left: int = widget.mapTo(self, QPoint(0, 0)).x() - origin
                 spans.append((left, widget.width()))
-        self.tab_bar.set_spans(spans, shapes([tab.eye for tab in holder.tabs]))
+        self.tab_bar.set_spans(spans, [tab.eye for tab in holder.tabs])
 
     def watch_pane(self, widget: QWidget) -> None:
         """Line the tabs up again whenever a pane, or the splitter

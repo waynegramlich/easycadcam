@@ -65,7 +65,6 @@ class Call(StrEnum):
     PANEL_BUTTON = "panel_button"
     PANEL_TAB = "panel_tab"
     SELECT = "select"
-    STRIPE_DRAG = "stripe_drag"
     TAB_CLOSE = "tab_close"
     TAB_DRAG = "tab_drag"
     TAB_EYE = "tab_eye"

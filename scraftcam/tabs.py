@@ -15,18 +15,17 @@ without Qt:
   open.
 * A tab moved to another window, or onto the desktop, keeps its eye,
   open or closed, and has the focus (#b08d, #b08f, #c33, #c34).
-* What sits under a closed tab (#c03, #c06): its tab gives the width
-  it needs only to an open view beside it.  With open views on both
-  sides, a thin stripe at its centre, half from each (#c07); with
-  one, a stripe on its closed side; with none, a block its tab's
-  width, showing its name (#c09).  `shapes()` says which.
+* A closed tab owns nothing below the bar (`T.g~6` #g42): a run of
+  closed tabs hangs over the border of the open views beside it,
+  half over each, or over the one open view at an end; open tabs
+  span their views and give way to them (`overhangs()`,
+  `bar_places()`).
 
 Windows are named by their place in `Tabs.windows`, from 0, as
 `window.WINDOWS` names them.  This module knows nothing of Qt.
 """
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 
 # The tree tab's node, which no real node uses.
 TREE: str = "(tree)"
@@ -35,54 +34,118 @@ TREE: str = "(tree)"
 LAST_EYE: str = "A window always shows at least one tab."
 
 
-class Shape(StrEnum):
-    """What sits under a tab in its window (#c03, #c06)."""
-
-    # Its view, open.
-    OPEN = "open"
-
-    # A thin stripe at the closed tab's left, its tab hanging over the
-    # open view on its right.
-    LEFT = "left"
-
-    # A thin stripe at its centre, its tab over both open views.
-    CENTRE = "centre"
-
-    # A thin stripe at its right, its tab over the open view on its
-    # left.
-    RIGHT = "right"
-
-    # A block its tab's width, with no open view beside it.
-    BLOCK = "block"
-
-
-# Function `shapes()`:
-def shapes(eyes: list[bool]) -> list[Shape]:
-    """Say what sits under each of a window's tabs (#c06).
+# Function `closed_runs()`:
+def closed_runs(eyes: list[bool]) -> list[tuple[list[int], int, int]]:
+    """Return each run of closed tabs with the open tabs either side
+    (`T.g~6` #g42).
 
     Arguments:
     * `eyes` (`list[bool]`): Each tab's eye, left to right.
 
     Returns:
-    * (`list[Shape]`): Each tab's shape.
+    * (`list[tuple[list[int], int, int]]`): Per run, its places, and
+      the open tab's place on its left and on its right (-1 for none:
+      the run is at that end).
     """
-    found: list[Shape] = []
+    runs: list[tuple[list[int], int, int]] = []
+    run: list[int] = []
+    left: int = -1
     place: int
     eye: bool
     for place, eye in enumerate(eyes):
-        left: bool = place > 0 and eyes[place - 1]
-        right: bool = place + 1 < len(eyes) and eyes[place + 1]
-        if eye:
-            found.append(Shape.OPEN)
-        elif left and right:
-            found.append(Shape.CENTRE)
-        elif left:
-            found.append(Shape.RIGHT)
-        elif right:
-            found.append(Shape.LEFT)
+        if not eye:
+            run.append(place)
+            continue
+        if run:
+            runs.append((run, left, place))
+            run = []
+        left = place
+    if run:
+        runs.append((run, left, -1))
+    return runs
+
+
+# Function `overhangs()`:
+def overhangs(eyes: list[bool], leasts: list[int]) -> dict[int, int]:
+    """Return the room each open view keeps for the closed tabs hanging
+    over it (`T.g~6` #g42): a run between two open views half over
+    each (the left one the odd pixel), a run at an end all over the
+    open view beside it.  A closed tab owns nothing below the bar.
+
+    Arguments:
+    * `eyes` (`list[bool]`): Each tab's eye, left to right.
+    * `leasts` (`list[int]`): Each tab's least width.
+
+    Returns:
+    * (`dict[int, int]`): Extra least width, by open view's place.
+    """
+    extra: dict[int, int] = {}
+    run: list[int]
+    left: int
+    right: int
+    for run, left, right in closed_runs(eyes):
+        width: int = sum(leasts[place] for place in run)
+        if left >= 0 and right >= 0:
+            extra[left] = extra.get(left, 0) + width - width // 2
+            extra[right] = extra.get(right, 0) + width // 2
+        elif left >= 0:
+            extra[left] = extra.get(left, 0) + width
+        elif right >= 0:
+            extra[right] = extra.get(right, 0) + width
+    return extra
+
+
+# Function `bar_places()`:
+def bar_places(
+    eyes: list[bool],
+    leasts: list[int],
+    spans: list[tuple[int, int] | None],
+    width: int,
+) -> list[tuple[int, int]]:
+    """Return where each tab sits in the bar (`T.g~6` #g38, #g42): an
+    open tab over its view; a run of closed tabs, each at its least
+    width, centred over the border between two open views, or at the
+    bar's end beside the last open one; open tabs give way to them,
+    so that the tabs fill the bar.
+
+    Arguments:
+    * `eyes` (`list[bool]`): Each tab's eye, left to right.
+    * `leasts` (`list[int]`): Each tab's least width.
+    * `spans` (`list[tuple[int, int] | None]`): Each open view's left
+      edge and width in the bar (`None` for a closed tab's).
+    * `width` (`int`): The bar's width.
+
+    Returns:
+    * (`list[tuple[int, int]]`): Each tab's left edge and width.
+    """
+    # Open tabs over their views first.
+    places: list[list[int]] = [[0, 0] for _ in eyes]
+    place: int
+    for place, span in enumerate(spans):
+        if eyes[place] and span is not None:
+            places[place] = [span[0], span[0] + span[1]]
+
+    # Each closed run where it hangs; its open neighbours give way.
+    run: list[int]
+    left: int
+    right: int
+    for run, left, right in closed_runs(eyes):
+        size: int = sum(leasts[place] for place in run)
+        start: int
+        if left >= 0 and right >= 0:
+            start = (places[left][1] + places[right][0] - size) // 2
+        elif left >= 0:
+            start = width - size
         else:
-            found.append(Shape.BLOCK)
-    return found
+            start = 0
+        if left >= 0:
+            places[left][1] = min(places[left][1], start)
+        if right >= 0:
+            places[right][0] = max(places[right][0], start + size)
+        for place in run:
+            places[place] = [start, start + leasts[place]]
+            start += leasts[place]
+    return [(edge, end - edge) for edge, end in places]
 
 
 # Every window's tabs, for [Undo] (#b54): per window, its tabs as

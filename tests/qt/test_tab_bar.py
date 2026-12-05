@@ -59,9 +59,7 @@ from scraftcam.gui.tab_bar import (
 from scraftcam.gui.theme import colors
 from scraftcam.gui.tree import ROOT_PATH, Node
 from scraftcam.gui.views import (
-    DIVIDER,
     DROP_TAKEN,
-    HANDLE_WIDTH,
     NODE_MIME,
     GripHandle,
     Panel,
@@ -792,18 +790,15 @@ class TabWindowTest(TabsCase):
             pane_edges(self.top, panes[1])[0],
         )
 
-        # Tab `a` closed between open views: a stripe centred under its
-        # tab, which hangs over both neighbours (#c06, #c07).
+        # Tab `a` closed between open views: nothing of its own below
+        # the bar; its tab hangs over the border of its neighbours'
+        # views (`T.g~6` #g42).
         self.top.tab_eye(1)
         qt_app.process_events()
-        strip: QWidget = self.top.strips["a"]
         closed: QRect = tab_bar.frames[1].geometry()
-        edges: tuple[int, int] = pane_edges(self.top, strip)
-        self.assertEqual(strip.width(), window.STRIPE)
-        self.assertLessEqual(
-            abs((edges[0] + edges[1]) - (closed.left() + closed.right() + 1)),
-            1,
-        )
+        border: int = pane_edges(self.top, self.top.tree_pane)[1]
+        self.assertLess(closed.left(), border)
+        self.assertGreater(closed.right(), border)
         self.assertEqual(measure.problems(self.top), [])
         self.assertLess(closed.right(), tab_bar.frames[2].geometry().left())
 
@@ -1140,11 +1135,8 @@ class PanelTest(TabsCase):
         qt_app.process_events()
         self.assertLess(panel.width(), 1000)
         self.assertGreater(panel.scroller.horizontalScrollBar().maximum(), 0)
-        # Its tab's least width, and room for the tree's tab (#b89).
-        self.assertEqual(
-            panel.minimumWidth(),
-            self.top.tab_bar.least_width(1) + self.top.overhangs().get(1, 0),
-        )
+        # Its tab's least width: no closed tab hangs over it (#g42).
+        self.assertEqual(panel.minimumWidth(), self.top.tab_bar.least_width(1))
 
 
 class LeastWidthTest(TabsCase):
@@ -1200,69 +1192,49 @@ class LeastWidthTest(TabsCase):
 
 
 class RegionsTest(TabsCase):
-    """Closed tabs' strips and the green tree tab (#G19d)."""
+    """Closed tabs own nothing below the bar; the open views share it
+    (`T.g~6` #G19d, #g42)."""
 
-    def test_strip_shows_the_name(self) -> None:
-        """A closed tab's stripe has its name only as a tooltip; a
-        block shows it (#c02, #c09); opening the eye takes the strip
-        away and shows the panel in its place."""
+    def test_closed_owns_nothing(self) -> None:
+        """A closed tab's view hides and nothing takes its place; its
+        neighbours share the room; opened, its view is back in place."""
         self.top.tab_eye(1)
         qt_app.process_events()
-        strip: QLabel = self.top.strips["a"]
-        name: str = self.top.tab_bar.names[1].text()
-        self.assertEqual((strip.text(), strip.toolTip()), ("", name))
-        self.assertEqual(self.top.splitter.indexOf(strip), 1)
-
-        # `b` closed too, at the end beside a closed tab: a block with
-        # its name.
-        self.top.tab_eye(2)
-        qt_app.process_events()
-        block: QLabel = self.top.strips["b"]
-        self.assertEqual(block.text(), self.top.tab_bar.names[2].text())
-        self.assertEqual(block.width(), self.top.tab_bar.least_width(2))
-        self.assertEqual(measure.problems(self.top), [])
-        self.top.tab_eye(2)
-        qt_app.process_events()
-        self.top.tab_eye(1)
-        qt_app.process_events()
-        self.assertNotIn("a", self.top.strips)
+        self.assertTrue(self.top.tab_panels["a"].isHidden())
         self.assertEqual(
             self.top.splitter.indexOf(self.top.tab_panels["a"]), 1
         )
+        tree: tuple[int, int] = pane_edges(self.top, self.top.tree_pane)
+        other: tuple[int, int] = pane_edges(self.top, self.top.tab_panels["b"])
+        self.assertEqual(other[0] - tree[1], self.top.splitter.handleWidth())
+        self.assertEqual(measure.problems(self.top), [])
+        self.top.tab_eye(1)
+        qt_app.process_events()
+        self.assertFalse(self.top.tab_panels["a"].isHidden())
+        self.assertEqual(measure.problems(self.top), [])
 
     def test_only_movable_handles(self) -> None:
-        """A handle is there only when it can move: an open region on
-        each side; one that can not is a thin divider line that takes
-        no mouse (#b86, #b91)."""
+        """A handle moves only with an open view on each side (#b86)."""
         splitter: QSplitter = self.top.splitter
 
-        def movable() -> list[bool]:
-            """Return whether each region's left handle can move."""
+        def movable(index: int) -> bool:
+            """Return whether a region's left handle can move."""
             qt_app.process_events()
-            found: list[bool] = []
-            index: int
-            for index in range(1, 3):
-                handle: QSplitterHandle | None = splitter.handle(index)
-                assert isinstance(handle, GripHandle)
-                found.append(handle.movable)
-                self.assertEqual(
-                    handle.width(), HANDLE_WIDTH if handle.movable else DIVIDER
-                )
-            return found
+            handle: QSplitterHandle | None = splitter.handle(index)
+            assert isinstance(handle, GripHandle)
+            return handle.movable
 
-        # The tree alone open: no handle.
+        # The tree alone open: no handle moves.
         self.top.tab_eye(1)
         self.top.tab_eye(2)
-        self.assertEqual(movable(), [False, False])
+        self.assertEqual([movable(1), movable(2)], [False, False])
 
-        # `b` open again: `a`'s stripe between two open regions is the
-        # one slider, its handles plain lines (#c15); dragged, it moves
-        # and the views beside it change width.
+        # `b` open again, `a` closed between: the handle before `b`
+        # moves, and dragged, the two open views change width.
         self.top.tab_eye(2)
-        self.assertEqual(movable(), [False, False])
-        self.assertTrue(self.top.strips["a"].movable)
+        self.assertTrue(movable(2))
         before: list[int] = splitter.sizes()
-        told: object = exposed.call("stripe_drag", {"node": "a", "by": -20})
+        told: object = exposed.call("handle_drag", {"handle": 2, "by": -20})
         assert isinstance(told, list)
         after: list[int] = splitter.sizes()
         self.assertEqual(
@@ -1270,33 +1242,25 @@ class RegionsTest(TabsCase):
         )
         self.assertEqual(told[0]["problems"], [])
 
-        # `a` open, `b` closed at the end: only the handle between open
-        # regions.
-        self.top.tab_eye(1)
-        self.top.tab_eye(2)
-        self.assertEqual(movable(), [True, False])
-
-    def test_closed_tree_beside_a_stripe(self) -> None:
-        """The tree closed at the left, `a` closed beside it: the tree
-        a block (no open view beside it), `a` a stripe at its left,
-        its tab over `b`'s view; nothing out of place (#b93, #c06)."""
+    def test_closed_tree_at_the_left(self) -> None:
+        """The tree and `a` closed at the left: their tabs at the bar's
+        left end, over `b`'s view, which reaches the window's left
+        side (#g42)."""
         self.top.tab_eye(0)
         self.top.tab_eye(1)
         qt_app.process_events()
         self.assertEqual(measure.problems(self.top), [])
-        self.assertEqual(
-            self.top.strips[TREE].width(), self.top.tab_bar.least_width(0)
-        )
-        self.assertEqual(self.top.strips["a"].width(), window.STRIPE)
-
-        # `a` opened again: its strip goes, nothing drifts.
+        self.assertTrue(self.top.tree_pane.isHidden())
+        tab_bar: TabBar = self.top.tab_bar
+        self.assertEqual(tab_bar.frames[0].geometry().left(), 0)
+        self.assertEqual(pane_edges(self.top, self.top.tab_panels["b"])[0], 0)
         self.top.tab_eye(1)
         qt_app.process_events()
         self.assertEqual(measure.problems(self.top), [])
 
     def test_runs_of_closed_tabs(self) -> None:
-        """Two closed tabs between open views: stripes at the right and
-        left, touching; three: the middle one a block (#c06)."""
+        """Two or three closed tabs between open views: side by side,
+        hanging over the border between them (#g42)."""
         self.top.click_node("c")
         self.top.click_node("d")
         self.top.resize(1400, 400)
@@ -1305,19 +1269,13 @@ class RegionsTest(TabsCase):
         self.top.tab_eye(2)
         qt_app.process_events()
         self.assertEqual(measure.problems(self.top), [])
+        frames: list[TabFrame] = self.top.tab_bar.frames
         self.assertEqual(
-            [self.top.strips[node].width() for node in ("a", "b")],
-            [window.STRIPE, window.STRIPE],
+            frames[1].geometry().right() + 1, frames[2].geometry().left()
         )
-
-        # `c` closed too: `b`, inside the run, a block.
         self.top.tab_eye(3)
         qt_app.process_events()
         self.assertEqual(measure.problems(self.top), [])
-        self.assertEqual(
-            [self.top.strips[node].width() for node in ("a", "b", "c")],
-            [window.STRIPE, self.top.tab_bar.least_width(2), window.STRIPE],
-        )
 
     def test_leaving_tab_widens_its_neighbours(self) -> None:
         """A tab that leaves gives its width to the open views beside
@@ -1343,8 +1301,8 @@ class RegionsTest(TabsCase):
 
     def test_open_tree_never_narrow(self) -> None:
         """The open tree, squeezed by its handle, stops at its tab's
-        width plus what a closed neighbour's tab hangs over it, like
-        any open view; its contents always show (#c36)."""
+        width plus half the closed tab hanging over it, like any open
+        view; its contents always show (#c36, #g42)."""
         self.top.resize(900, 400)
         self.top.tab_eye(1)
         qt_app.process_events()
@@ -1353,7 +1311,7 @@ class RegionsTest(TabsCase):
         splitter.setSizes([0, sizes[1], sizes[0] + sizes[2]])
         qt_app.process_events()
         qt_app.process_events()
-        over: int = self.top.tab_bar.least_width(1) - window.STRIPE
+        over: int = self.top.tab_bar.least_width(1)
         self.assertEqual(
             self.top.tree_pane.width(),
             self.top.tab_bar.least_width(0) + over - over // 2,
@@ -1375,34 +1333,31 @@ class RegionsTest(TabsCase):
         self.assertEqual(measure.problems(self.top), [])
 
     def test_tree_closed(self) -> None:
-        """The tree closed is a green band a handle wide, its tab
-        centred over it: at the left end, then moved between `a` and
-        `b` (#b92)."""
+        """The tree closed has nothing below the bar, no green band; its
+        tab at the left end, then moved between `a` and `b`, hanging
+        over their border (#b92, #g42)."""
         self.top.resize(900, 400)
         self.top.tab_eye(0)
         qt_app.process_events()
         qt_app.process_events()
         self.assertTrue(self.top.tree_pane.isHidden())
-        band: QLabel = self.top.strips[TREE]
-        self.assertEqual(band.width(), HANDLE_WIDTH)
-        self.assertEqual(band.text(), "")
         tab_bar: TabBar = self.top.tab_bar
         self.assertEqual(tab_bar.frames[0].geometry().left(), 0)
-        self.assertGreaterEqual(
-            tab_bar.frames[1].geometry().left(),
-            tab_bar.frames[0].geometry().right(),
-        )
+        self.assertEqual(pane_edges(self.top, self.top.tab_panels["a"])[0], 0)
+        self.assertEqual(measure.problems(self.top), [])
 
-        # Moved between `a` and `b`: centred over its band.
+        # Moved between `a` and `b`: over their border.
         self.top.tab_dropped(tab_bar, 0, 2)
         qt_app.process_events()
         qt_app.process_events()
         self.assertEqual(
             [tab.node for tab in self.top.tab_holder.tabs], ["a", TREE, "b"]
         )
-        middle: int = pane_edges(self.top, band)[0] + band.width() // 2
-        centre: int = tab_bar.frames[1].geometry().center().x()
-        self.assertLessEqual(abs(centre - middle), 2)
+        border: int = pane_edges(self.top, self.top.tab_panels["a"])[1]
+        tree_tab: QRect = tab_bar.frames[1].geometry()
+        self.assertLess(tree_tab.left(), border)
+        self.assertGreater(tree_tab.right(), border)
+        self.assertEqual(measure.problems(self.top), [])
 
     def test_drop_beside_the_bar(self) -> None:
         """A tab dropped level with the bar, left or right of it, lands

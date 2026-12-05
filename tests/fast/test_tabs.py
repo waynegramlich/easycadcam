@@ -6,10 +6,11 @@ from scraftcam.tabs import (
     LAST_EYE,
     TREE,
     Closed,
-    Shape,
     Tabs,
     TabsError,
-    shapes,
+    bar_places,
+    closed_runs,
+    overhangs,
 )
 
 
@@ -251,38 +252,48 @@ class ManyTest(unittest.TestCase):
         self.assertEqual(self.nodes(0), [TREE, "a", "c"])
 
 
-class ShapesTest(unittest.TestCase):
-    """What sits under each tab (#c03, #c06, #c07)."""
+class HangingTest(unittest.TestCase):
+    """Closed tabs own nothing below the bar; they hang over the open
+    views beside them (`T.g~6` #g42)."""
 
-    def test_shapes(self) -> None:
-        """A stripe gives way only to an open view beside it; with
-        none, a block."""
-        o: Shape = Shape.OPEN
-        cases: list[tuple[list[bool], list[Shape]]] = [
-            # One closed between two open: centred.
-            ([True, False, True], [o, Shape.CENTRE, o]),
-            # Two closed between open views: right, then left.
-            (
-                [True, False, False, True],
-                [o, Shape.RIGHT, Shape.LEFT, o],
+    def test_closed_runs(self) -> None:
+        """Runs of closed tabs, with the open tab either side."""
+        self.assertEqual(closed_runs([True, False, True]), [([1], 0, 2)])
+        self.assertEqual(
+            closed_runs([False, False, True, False]),
+            [([0, 1], -1, 2), ([3], 2, -1)],
+        )
+        self.assertEqual(closed_runs([True, True]), [])
+
+    def test_overhangs(self) -> None:
+        """A run between two open views half over each, the left one
+        the odd pixel; at an end, all over its one neighbour."""
+        self.assertEqual(
+            overhangs([True, False, False, True], [0, 21, 30, 0]),
+            {0: 26, 3: 25},
+        )
+        self.assertEqual(overhangs([False, True, False], [10, 0, 20]), {1: 30})
+
+    def test_bar_places(self) -> None:
+        """Open tabs over their views; a run centred over the border
+        between two, or at the bar's end; the tabs fill the bar."""
+        # Views 0-100 and 102-200, a closed tab 40 wide between.
+        self.assertEqual(
+            bar_places(
+                [True, False, True],
+                [30, 40, 30],
+                [(0, 100), None, (102, 98)],
+                200,
             ),
-            # Three: the middle a block.
-            (
-                [True, False, False, False, True],
-                [o, Shape.RIGHT, Shape.BLOCK, Shape.LEFT, o],
+            [(0, 81), (81, 40), (121, 79)],
+        )
+        # A closed tab at each end of one view across the bar.
+        self.assertEqual(
+            bar_places(
+                [False, True, False], [20, 30, 25], [None, (0, 200), None], 200
             ),
-            # At the left end beside another closed tab: a block.
-            ([False, False, True], [Shape.BLOCK, Shape.LEFT, o]),
-            # At either end beside an open view: a stripe.
-            ([False, True, False], [Shape.LEFT, o, Shape.RIGHT]),
-            # Alone open.
-            ([True], [o]),
-        ]
-        eyes: list[bool]
-        wanted: list[Shape]
-        for eyes, wanted in cases:
-            with self.subTest(eyes=eyes):
-                self.assertEqual(shapes(eyes), wanted)
+            [(0, 20), (20, 155), (175, 25)],
+        )
 
 
 if __name__ == "__main__":

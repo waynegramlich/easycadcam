@@ -45,7 +45,7 @@ from scraftcam.history import Source
 from scraftcam.item_dirs import SHOP_FILE, loose_items
 from scraftcam.notes import NOTES_HOME, find_note, notes_file, read_notes
 from scraftcam.packages import require
-from scraftcam.tabs import Tab, shapes
+from scraftcam.tabs import Tab
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -252,41 +252,13 @@ def handle_drag(
     return tab_regions()
 
 
-# Function `stripe_drag()`:
-@exposed.changes
-def stripe_drag(
-    node: str, by: int, window_number: int = 0
-) -> list[dict[str, object]]:
-    """Drag a closed tab's stripe sideways, through Qt's mouse events,
-    as a person does (`T.g~6` #c15).
-
-    Arguments:
-    * `node` (`str`): The closed tab's node.
-    * `by` (`int`): How far to drag it, in pixels; negative is left.
-    * `window_number` (`int`): The window.
-
-    Returns:
-    * (`list[dict[str, object]]`): Every window's regions, as
-      `tab_regions()`.
-
-    Raises:
-    * `ExposedError`: If the tab has no stripe, or it can not move.
-    """
-    top: window.Window = _window(window_number)
-    strip: window.ClosedStrip | None = top.strips.get(node)
-    if strip is None or not strip.movable:
-        raise ExposedError(f"{node} has no stripe that can move")
-    _mouse_drag(strip, by)
-    return tab_regions()
-
-
 # Function `_mouse_drag()`:
 def _mouse_drag(widget: QWidget, by: int) -> None:
     """Press a widget's middle, move sideways with the button held,
     let go, through Qt's mouse events.
 
     Arguments:
-    * `widget` (`QWidget`): The handle or stripe.
+    * `widget` (`QWidget`): The handle.
     * `by` (`int`): How far, in pixels; negative is left.
     """
     start: QPoint = widget.rect().center()
@@ -424,7 +396,7 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
     Returns:
     * (`dict[str, object]`): The model's eye and focus; the tab_bar's
       eye button (drawn open, enabled, tooltip), circle (selected,
-      running) and tab place; the shape under it; its region's
+      running) and tab place; its region's
       widget, shown, place and least width; and what the view shows
       (`_view_shows()`).
     """
@@ -438,7 +410,6 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
         "place": place,
         "model_eye": tab.eye,
         "focused": place == top.tab_holder.focus,
-        "shape": str(shapes([one.eye for one in top.tab_holder.tabs])[place]),
         "selected": tab.node in top.selected,
         "running": top.tab_running(tab.node),
     }
@@ -458,33 +429,23 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
         else (measure.left_of(top, region), region.width(), region.height())
     )
     told["region_least"] = 0 if region is None else region.minimumWidth()
-    told["shows"] = _view_shows(top, tab, region)
+    told["shows"] = _view_shows(top, tab)
     return told
 
 
 # Function `_view_shows()`:
-def _view_shows(
-    top: window.Window, tab: Tab, region: QWidget | None
-) -> dict[str, object]:
+def _view_shows(top: window.Window, tab: Tab) -> dict[str, object]:
     """Tell what a tab's region shows on the screen.
 
     Arguments:
     * `top` (`window.Window`): The window.
     * `tab` (`Tab`): The tab.
-    * `region` (`QWidget | None`): Its region.
 
     Returns:
-    * (`dict[str, object]`): For a closed tab its strip's text,
-      tooltip and whether it is a slider; for the tree whether it is
-      a sliver with its contents hidden and the rows in sight; for a
-      panel its title, inner tab, scroll and visibility.
+    * (`dict[str, object]`): For the tree whether it is a sliver
+      with its contents hidden and the rows in sight; for a panel its
+      title, inner tab, scroll and visibility.
     """
-    if isinstance(region, window.ClosedStrip):
-        return {
-            "strip_text": region.text(),
-            "strip_tooltip": region.toolTip(),
-            "slider": region.movable,
-        }
     if tab.is_tree():
         rows_tree: QTreeWidget = top.tree
         rows: list[str] = []

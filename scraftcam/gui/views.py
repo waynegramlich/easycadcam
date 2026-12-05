@@ -2972,8 +2972,8 @@ class GripHandle(QSplitterHandle):
 
 # Function `draw_grip()`:
 def draw_grip(widget: QWidget, *, across: bool) -> None:
-    """Draw a grip's dots at a widget's middle: a handle's, or a closed
-    tab's stripe's (`T.g~6` #c15).
+    """Draw a grip's dots at a widget's middle: a handle's (`T.g~6`
+    #c15).
 
     Arguments:
     * `widget` (`QWidget`): The widget, being painted.

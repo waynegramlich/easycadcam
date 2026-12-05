@@ -9,10 +9,10 @@ measurements are in the window's own pixels, left to right.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING
 
 from ..packages import require
-from ..tabs import Shape, Tab, shapes
+from ..tabs import Tab
 
 if TYPE_CHECKING:
     from .window import Window
@@ -36,11 +36,12 @@ def region_of(top: Window, tab: Tab) -> QWidget | None:
     * `tab` (`Tab`): One of its tabs.
 
     Returns:
-    * (`QWidget | None`): Its open pane, or its strip when its eye is
-      closed; `None` when it has none.
+    * (`QWidget | None`): Its open pane; `None` when its eye is closed
+      (a closed tab owns nothing below the bar, `T.g~6` #g42) or it
+      has none.
     """
     if not tab.eye:
-        return top.strips.get(tab.node)
+        return None
     if tab.is_tree():
         return top.tree_pane
     return top.tab_panels.get(tab.node)
@@ -117,9 +118,11 @@ def measure(top: Window) -> list[dict[str, object]]:
 
 # Function `problems()`:
 def problems(top: Window) -> list[str]:
-    """Say where the window's tabs and regions break the rules: tabs
-    and regions in order without overlapping, and each tab where its
-    shape puts it (`placed()`).
+    """Say where the window's tabs and views break the rules (`T.g~6`
+    #g42): tabs in order without overlapping, each at least its least
+    width; an open tab over its view, inside it, its edges lined up
+    with it but where a closed neighbour's tab hangs over the view
+    (`placed()`); a closed tab with no view.
 
     Arguments:
     * `top` (`Window`): The window.
@@ -129,54 +132,38 @@ def problems(top: Window) -> list[str]:
     """
     found: list[str] = []
     measured: list[dict[str, object]] = measure(top)
-    found_shapes: list[Shape] = shapes(
-        [tab.eye for tab in top.tab_holder.tabs]
-    )
-    spans: list[tuple[tuple[int, int], tuple[int, int], int] | None] = []
-    item: dict[str, object]
-    for item in measured:
-        tab: object = item["tab"]
-        region: object = item["region"]
-        least: object = item["least"]
-        if (
-            isinstance(tab, tuple)
-            and isinstance(region, tuple)
-            and isinstance(least, int)
-        ):
-            spans.append((tab, region, least))
-        else:
-            spans.append(None)
-            found.append(f"{item['node']}: no tab drawn or no region shown")
-
-    # Hard: a tab reaching past its region, which others give way to.
-    hard: list[bool] = [
-        span is not None
-        and (
-            span[0][0] < span[1][0]
-            or span[0][0] + span[0][1] > span[1][0] + span[1][1]
-        )
-        for span in spans
-    ]
+    eyes: list[bool] = [tab.eye for tab in top.tab_holder.tabs]
     last_tab: int = -(10**9)
     last_region: int = -(10**9)
     place: int
+    item: dict[str, object]
     for place, item in enumerate(measured):
-        span: tuple[tuple[int, int], tuple[int, int], int] | None = spans[
-            place
-        ]
-        if span is None:
+        tab: object = item["tab"]
+        region: object = item["region"]
+        least: object = item["least"]
+        if not isinstance(tab, tuple) or not isinstance(least, int):
+            found.append(f"{item['node']}: no tab drawn")
             continue
-        if span[0][0] < last_tab:
-            found.append(f"{item['node']}: tab at {span[0][0]} overlaps")
-        if span[1][0] < last_region:
-            found.append(f"{item['node']}: region at {span[1][0]} overlaps")
-        last_tab = span[0][0] + span[0][1]
-        last_region = span[1][0] + span[1][1]
+        if tab[0] < last_tab:
+            found.append(f"{item['node']}: tab at {tab[0]} overlaps")
+        if tab[1] < least:
+            found.append(f"{item['node']}: tab {tab[1]} under {least}")
+        last_tab = tab[0] + tab[1]
+        if not eyes[place]:
+            if region is not None:
+                found.append(f"{item['node']}: closed, but a view shows")
+            continue
+        if not isinstance(region, tuple):
+            found.append(f"{item['node']}: open, but no view shows")
+            continue
+        if region[0] < last_region:
+            found.append(f"{item['node']}: view at {region[0]} overlaps")
+        last_region = region[0] + region[1]
         trouble: str = placed(
-            span,
-            found_shapes[place],
-            given_left=place > 0 and hard[place - 1],
-            given_right=place + 1 < len(hard) and hard[place + 1],
+            tab,
+            region,
+            given_left=place > 0 and not eyes[place - 1],
+            given_right=place + 1 < len(eyes) and not eyes[place + 1],
         )
         if trouble:
             found.append(f"{item['node']}: {trouble}")
@@ -185,59 +172,39 @@ def problems(top: Window) -> list[str]:
 
 # Function `placed()`:
 def placed(
-    span: tuple[tuple[int, int], tuple[int, int], int],
-    shape: Shape,
+    tab: tuple[int, int],
+    region: tuple[int, int],
     *,
     given_left: bool,
     given_right: bool,
 ) -> str:
-    """Say how a tab is not where its shape puts it (#c06, #c07): a
-    stripe at its tab's left, centre or right; a block exactly under
-    it; an open view under its tab, edges lined up but where a
-    neighbour's tab hangs over it, never narrower than its tab
-    (#c36).
+    """Say how an open tab is not over its view (#b58, `T.g~6` #g42):
+    inside it, edges lined up but where a closed neighbour's tab hangs
+    over it; the view never narrower than its tab (#c36).
 
     Arguments:
-    * `span` (`tuple[...]`): The tab's (left, width), its region's
-      (left, width), and the tab's least width.
-    * `shape` (`Shape`): What should sit under it.
-    * `given_left` (`bool`): Whether the tab on its left hangs over
-      its region.
+    * `tab` (`tuple[int, int]`): The tab's left edge and width.
+    * `region` (`tuple[int, int]`): Its view's left edge and width.
+    * `given_left` (`bool`): Whether the tab on its left is closed,
+      hanging over its view.
     * `given_right` (`bool`): Likewise on its right.
 
     Returns:
     * (`str`): What is wrong, or "".
     """
-    tab: tuple[int, int] = span[0]
-    region: tuple[int, int] = span[1]
-    least: int = span[2]
     tab_end: int = tab[0] + tab[1]
     region_end: int = region[0] + region[1]
-    said: str = (
-        f"{shape} tab at {tab[0]} width {tab[1]}, "
-        f"region at {region[0]} width {region[1]}"
+    good: bool = (
+        region[0] <= tab[0]
+        and tab_end <= region_end
+        and (tab[0] == region[0] or given_left)
+        and (tab_end == region_end or given_right)
     )
-    good: bool
-    match shape:
-        case Shape.LEFT:
-            good = region[0] == tab[0] and region_end <= tab_end
-        case Shape.RIGHT:
-            good = region_end == tab_end and tab[0] <= region[0]
-        case Shape.CENTRE:
-            good = abs((region[0] + region_end) - (tab[0] + tab_end)) <= 1
-        case Shape.BLOCK:
-            good = tab == region
-        case Shape.OPEN if tab[0] < region[0] or tab_end > region_end:
-            # An open view is never narrower than its tab (#c36).
-            good = False
-        case Shape.OPEN:
-            good = (
-                tab[1] >= least
-                and (tab[0] == region[0] or given_left)
-                and (tab_end == region_end or given_right)
-                and region[0] <= tab[0]
-                and tab_end <= region_end
-            )
-        case _:
-            assert_never(shape)
-    return "" if good else said
+    return (
+        ""
+        if good
+        else (
+            f"tab at {tab[0]} width {tab[1]}, "
+            f"view at {region[0]} width {region[1]}"
+        )
+    )

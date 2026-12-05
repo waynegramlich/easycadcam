@@ -57,6 +57,40 @@ are #G1-#Gn (the user).
   templates, sketch letters, the machine panel, LinuxCNC 2.9's
   modes, History) are in `git show a36a795:TASKS/6_GUI/Context.md`.
 
+## Tabs Simplified (the user, 2026-12-04 night, #g34-#g43)
+
+Replaces the closed tabs' strips below (#c06a-#c16) and the tree's
+green band.  Steps #S1-#S4 (this round's numbers).
+
+* A closed tab owns nothing below the bar: no stripe, block, slider
+  or band.  An open tab spans its content; closed tabs sit between
+  at their least width, hanging over the border of their open
+  neighbours (#g42, as the stripes' tabs did); the tabs fill the bar.
+* The leftmost open content reaches the window's left side, the
+  rightmost its right; a window's first layout splits the gaps
+  between open tabs in half.
+* Borders are the user's: dragged, kept (#g34b).  Opening or closing
+  a tab changes only its neighbours (#g39): a closing tab's width to
+  its open neighbours, half each (#c32a); an opening tab takes a
+  third of its two neighbours' combined width, or half of one at an
+  end (#g41).  A window resize scales every content in proportion,
+  never below its tab's least width (#g40a).  May later become
+  "keep the proportions"; the user will see how it works.
+* Always one tab open (#g36, #g43): closing the last open tab other
+  than the tree opens the tree's eye; the tree's eye is greyed while
+  it is the only one open.  The tree tab follows every rule (#g37).
+* A tab dropped on a lone tab goes before or after it, by the nearer
+  end (#g38).
+* Steps: #S1 strips out; #S2 the layout; #S3 always one open and the
+  drop; #S4 tests and MCP, then a tour.
+* #S1 done (2026-12-04 21:31): `ClosedStrip`, stripes, blocks, the
+  slider, the green band, `stripe_drag`, `Shape`/`shapes()` gone; a
+  closed tab's pane is hidden in the splitter.  `tabs.closed_runs()`,
+  `overhangs()`, `bar_places()` (pure) place the tabs;
+  `TabBar.line_up()` calls `bar_places()`; `measure.problems()`
+  checks the new rules.  "Always one open" already existed (#b08i),
+  so #S3 is the drop rule only.
+
 ## Tabs Like a Browser
 
 * Each window: top line [Stop All], [Undo] [Redo], the message,

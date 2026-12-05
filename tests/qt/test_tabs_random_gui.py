@@ -57,24 +57,19 @@ def drifted(model: App) -> str:
         if sorted(top.tab_panels) != sorted(nodes):
             return f"window {number}: panels {sorted(top.tab_panels)}"
 
-        # The splitter in the tabs' order: each tab's region, its pane
-        # or, its eye closed, its strip (#b66, #b68); each pane shown
-        # by its eye; a strip only for each closed tab.
+        # The splitter in the tabs' order: each tab's pane, shown by
+        # its eye; a closed tab owns nothing else (#b66, `T.g~6` #g42).
         place: int
         for place, tab in enumerate(holder.tabs):
             widget: QWidget = (
                 top.tree_pane if tab.is_tree() else top.tab_panels[tab.node]
             )
-            region: QWidget | None = (
-                widget if tab.eye else top.strips.get(tab.node)
-            )
-            if region is None or top.splitter.indexOf(region) != place:
+            if top.splitter.indexOf(widget) != place:
                 return f"window {number}: {tab.node} out of place"
             if widget.isHidden() == tab.eye:
                 return f"window {number}: {tab.node} shown against its eye"
-        closed: list[str] = [tab.node for tab in holder.tabs if not tab.eye]
-        if sorted(top.strips) != sorted(closed):
-            return f"window {number}: strips {sorted(top.strips)}"
+        if top.splitter.count() != len(holder.tabs):
+            return f"window {number}: {top.splitter.count()} regions"
     return ""
 
 

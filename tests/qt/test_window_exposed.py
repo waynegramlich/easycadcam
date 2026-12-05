@@ -210,7 +210,7 @@ class ExposedTest(unittest.TestCase):
         self.assertEqual(
             (told["model_eye"], told["eye_drawn_open"]), (False, False)
         )
-        self.assertEqual(told["region_widget"], "ClosedStrip")
+        self.assertEqual(told["region_widget"], "")
         with mock.patch.object(
             window_exposed,
             "SHOTS",
