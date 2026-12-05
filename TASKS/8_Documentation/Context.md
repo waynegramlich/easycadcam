@@ -27,6 +27,51 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   Checked live by asking KWin for its active window (a probe
   script's `print()` lands in `journalctl --user`).  Tests fake the
   runner, `which` and the daemon starter: never a real Emacs.
+* The root reorganization (2026-12-04, being discussed, #f55-#f79;
+  nothing built): our content moves to `scraftcam/root/` (inside the
+  package: the wheel ships it, one path in a checkout and an
+  install), one `README.md` per tree node, no "Documents" node,
+  `SUMMARY.md` a plain walk of the root.  The user's root asked for
+  once (#f67).  Copy everything into the user's root, upgrades only
+  when asked, so a root is one consistent snapshot that stands alone
+  (#f68, the user agreed; replaces "everything shown is copied").
+  Private notes: where they are kept is the user's choice; the place
+  may be remembered (even under git), the content only if the user
+  says so; not in `~/.scraftcam/` (disposable).  Waiting: #f62-#f66
+  (GitHub: `.gitattributes` for `.html`, moves in commits of their
+  own, Windows path length, the Documentation URL), #f61 (setuptools
+  finding packages), #f73-#f79 (formats, upgrade screen, deletions),
+  and sharing shops (the user's next topic).
+* The union (the user, 2026-12-04 evening, #f82-#f94): the program
+  from PyPI, GitHub or `uv`; content sources (the package's, GitHub,
+  `.tgz`, GitLab, ...) each a layer of the root's layout with a
+  priority; notes a layer of their own, shareable if the user likes.
+  Day to day only the user's own tree (their git/hg) and the notes
+  layer are used.  "Shopping" (a special mode, allowed, #f90) shows
+  the union, other layers' same names as `NAME.N` (display only;
+  items known by (layer, path), #f83); its one action is dragging
+  into the user's tree (carrying what an item needs, #f92).  The
+  user's tree is preloaded at the first start (#f91, details open).
+  Pages about the program are never copied: always the installed
+  package's (#f93, being worked out).  Every TOML format versioned,
+  copies recording when and from whom (#f93).  A copy with a newer
+  version in its source says so (#f94).
+* The user's path (2026-12-04, #f95-#g11), the frame for the
+  reorganization: 1. first run, a click-through example mills a
+  part, all read only from the package; 2. exploring, reading and
+  private notes (the first note asks where notes live, #g08); 3.
+  [Start My Shop] (a place, `git init`, shopping the example shop);
+  4. [Add Source].  Every tree a layer from day one: the package
+  (read only, always there, itself a shopping source, #g06a), the
+  user's (from stage 3), notes (from the first note), other sources.
+  Notes move to a better home, e.g. following a copy (#g09; sharing
+  notes not thought through).  Copies: SHA-256 per file in the copy
+  record decides modified (#g03); read only set by us after each
+  checkout (`os.chmod`, git and hg keep no write bit, #g01).  The
+  package: `guide/` and `content/` apart (#f98); the rest of
+  `scraftcam/`'s layout open (#g05); the Guide in the normal tree
+  open (#g06).  Undo/Redo must work every time (#g11).  The first-
+  run example (#g10) under discussion.
 * Next, #S4c, decided:
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
