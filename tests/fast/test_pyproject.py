@@ -3,7 +3,10 @@
 
 import tomllib
 import unittest
+from collections.abc import Callable
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
 # The repository's top.
 TOP: Path = Path(__file__).resolve().parent.parent.parent
@@ -37,19 +40,42 @@ def places(root: Path, prefix: tuple[str, ...]) -> list[str]:
 class PackagesTest(unittest.TestCase):
     """Every code package is listed, and `docs/` ships inside."""
 
-    def test_every_package_listed(self) -> None:
-        """The listed packages are every directory of `scraftcam/`
-        (the documents are in it, `T.d~8` #L4), with no other place,
-        so that the build gives no warnings (#d02b)."""
+    def test_every_package_found(self) -> None:
+        """setuptools finds every directory of `scraftcam/` (the
+        documents are in it, `T.d~8` #L4) and nothing else, from
+        `[tool.setuptools.packages.find]`, with no hand-written list to
+        fall out of date (#g21)."""
         project: dict[str, object] = tomllib.loads(
             (TOP / "pyproject.toml").read_text(encoding="utf-8")
         )
         tool: object = project["tool"]
         assert isinstance(tool, dict)
         setup: dict[str, object] = tool["setuptools"]
-        found: list[str] = places(TOP / "scraftcam", ("scraftcam",))
-        self.assertEqual(setup["packages"], sorted(found))
+        self.assertNotIn(
+            "packages",
+            {
+                key
+                for key, value in setup.items()
+                if not isinstance(value, dict)
+            },
+        )
         self.assertNotIn("package-dir", setup)
+        packages: object = setup["packages"]
+        assert isinstance(packages, dict)
+        finding: object = packages["find"]
+        assert isinstance(finding, dict)
+        self.assertIs(finding["namespaces"], True)
+        # setuptools by name: the checkers' own environments lack it.
+        setuptools: ModuleType = import_module("setuptools")
+        find: Callable[..., list[str]] = setuptools.find_namespace_packages
+        found: list[str] = find(
+            where=str(TOP),
+            include=finding["include"],
+            exclude=finding["exclude"],
+        )
+        self.assertEqual(
+            sorted(found), sorted(places(TOP / "scraftcam", ("scraftcam",)))
+        )
 
     def test_version_and_command(self) -> None:
         """The version comes from the package; `scraftcam` runs the

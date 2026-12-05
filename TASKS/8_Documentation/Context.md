@@ -72,6 +72,15 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `scraftcam/`'s layout open (#g05); the Guide in the normal tree
   open (#g06).  Undo/Redo must work every time (#g11).  The first-
   run example (#g10) under discussion.
+* #g21 done (2026-12-04 night): setuptools finds the packages
+  (`[tool.setuptools.packages.find]`, `scraftcam*`, leaving out
+  `__pycache__` and names starting with a digit, which ship as their
+  parent's data); `tests.fast.test_pyproject` compares its finding
+  with `scraftcam/`'s directories; `.gitattributes` marks `*.html`
+  generated (#f62).  The clean wheel: 361 files, unchanged.  #g24: a
+  fresh clone could not build before (an empty `docs/shop` in the
+  old list).  #g25: build releases from a clean checkout (in place
+  took ~100 untracked files).
 * Next, #S4c, decided:
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
