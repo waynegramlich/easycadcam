@@ -687,18 +687,24 @@ class TabWindowTest(TabsCase):
         )
 
     def test_window_least_width(self) -> None:
-        """With room, a new tab leaves the window's width alone and the
-        panels share it; the window refuses to shrink below the sum of
+        """With room, a new tab leaves the window's width alone and
+        takes half of its one neighbour's, the others keeping theirs
+        (`T.g~6` #g41); the window refuses to shrink below the sum of
         its tabs' least widths, and widens exactly to it when a new tab
         or a tab dropped in needs more (#b74-#b79)."""
         self.top.resize(1000, 600)
         qt_app.process_events()
         width: int = self.top.width()
+        kept: int = self.width_of("a")
+        pool: int = self.width_of("b") - self.top.splitter.handleWidth()
         self.top.click_node("c")
         qt_app.process_events()
         self.assertEqual(self.top.width(), width)
-        shares: list[int] = [self.width_of(node) for node in ("a", "b", "c")]
-        self.assertLessEqual(max(shares) - min(shares), 2)
+        self.assertEqual(self.width_of("a"), kept)
+        self.assertEqual(
+            (self.width_of("b"), self.width_of("c")),
+            (pool - pool // 2, pool // 2),
+        )
 
         # Shrinking stops at the sum of the least widths.
         tab_bar: TabBar = self.top.tab_bar
@@ -1298,6 +1304,86 @@ class RegionsTest(TabsCase):
         self.assertEqual(after[1], before[1] + gained - gained // 2)
         self.assertEqual(after[3], before[3] + gained // 2)
         self.assertEqual(measure.problems(self.top), [])
+
+    def five(self) -> list[QWidget]:
+        """Open `c` and `d` too in a wide window; return the five panes,
+        the tree's first."""
+        self.top.click_node("c")
+        self.top.click_node("d")
+        self.top.resize(1400, 400)
+        qt_app.process_events()
+        return [
+            self.top.tree_pane,
+            *(self.top.tab_panels[node] for node in ("a", "b", "c", "d")),
+        ]
+
+    def test_eye_closed_gives_to_neighbours(self) -> None:
+        """An eye closed gives its view's width, and its handle's, to
+        the open views beside it, half each; others keep theirs
+        (`T.g~6` #g39)."""
+        panes: list[QWidget] = self.five()
+        before: list[int] = [pane.width() for pane in panes]
+        self.top.tab_eye(2)
+        qt_app.process_events()
+        after: list[int] = [pane.width() for pane in panes]
+        gained: int = before[2] + self.top.splitter.handleWidth()
+        self.assertEqual((after[0], after[4]), (before[0], before[4]))
+        self.assertEqual(after[1], before[1] + gained - gained // 2)
+        self.assertEqual(after[3], before[3] + gained // 2)
+        self.assertEqual(measure.problems(self.top), [])
+
+    def test_opened_takes_a_third(self) -> None:
+        """An eye opened between two open views takes a third of their
+        widths, each keeping a third; others keep theirs (#g41)."""
+        panes: list[QWidget] = self.five()
+        self.top.tab_eye(2)
+        qt_app.process_events()
+        before: list[int] = [pane.width() for pane in panes]
+        self.top.tab_eye(2)
+        qt_app.process_events()
+        after: list[int] = [pane.width() for pane in panes]
+        pool: int = before[1] + before[3] - self.top.splitter.handleWidth()
+        self.assertEqual(after[2], pool // 3)
+        self.assertEqual(after[1] + after[3], pool - pool // 3)
+        self.assertLessEqual(abs(after[1] - after[3]), 1)
+        self.assertEqual((after[0], after[4]), (before[0], before[4]))
+        self.assertEqual(measure.problems(self.top), [])
+
+    def test_dragged_widths_kept(self) -> None:
+        """A border the user dragged stays put while a tab elsewhere
+        closes and opens again (#g34b, #g39)."""
+        panes: list[QWidget] = self.five()
+        exposed.call("handle_drag", {"handle": 1, "by": 60})
+        qt_app.process_events()
+        tree: int = panes[0].width()
+        self.top.tab_eye(3)
+        qt_app.process_events()
+        self.top.tab_eye(3)
+        qt_app.process_events()
+        self.assertEqual(panes[0].width(), tree)
+        self.assertEqual(measure.problems(self.top), [])
+
+    def test_branch_keeps_widths(self) -> None:
+        """A tree branch opened or closed moves no border (#g44a)."""
+        panes: list[QWidget] = self.five()
+        before: list[int] = [pane.width() for pane in panes]
+        self.top.tree_opened(QTreeWidgetItem())
+        qt_app.process_events()
+        self.assertEqual([pane.width() for pane in panes], before)
+
+    def test_resize_keeps_proportions(self) -> None:
+        """A wider window widens every view in proportion (#g40a)."""
+        panes: list[QWidget] = self.five()
+        exposed.call("handle_drag", {"handle": 1, "by": 60})
+        qt_app.process_events()
+        before: list[int] = [pane.width() for pane in panes]
+        self.top.resize(2800, 400)
+        qt_app.process_events()
+        after: list[int] = [pane.width() for pane in panes]
+        ratio: float = sum(after) / sum(before)
+        place: int
+        for place, width in enumerate(before):
+            self.assertLessEqual(abs(after[place] - width * ratio), 3)
 
     def test_open_tree_never_narrow(self) -> None:
         """The open tree, squeezed by its handle, stops at its tab's

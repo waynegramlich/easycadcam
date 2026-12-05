@@ -1596,11 +1596,11 @@ class Window(QWidget):
         browser.ensureCursorVisible()
 
     def tree_opened(self, _item: QTreeWidgetItem) -> None:
-        """Fit the tree again when a branch opens or closes (#43); a
-        search's counts follow (`T.d~8` #S4)."""
+        """A branch opened or closed: a search's counts follow (`T.d~8`
+        #S4); the widths stay as the user left them, the tree scrolling
+        sideways if need be (`T.g~6` #g44a; it was refitted, #43)."""
         if self.search.found is not None:
             self.show_counts()
-        self.fit_tree()
 
     def fit_tree(self) -> None:
         """Make the tree as wide as its labels; the panels shown share
@@ -2414,12 +2414,7 @@ class Window(QWidget):
         node: str
         for node in [node for node in self.tab_panels if node not in nodes]:
             self.drop_panel(self.tab_panels.pop(node))
-        made: list[str] = [
-            node for node in nodes if node not in self.tab_panels
-        ]
 
-        # The widths as they are, before new panels squeeze them.
-        widths: dict[QWidget, int] = self.splitter_widths()
         for node in nodes:
             self.tab_panel(node)
         self.panels = [self.tab_panels[node] for node in nodes]
@@ -2427,7 +2422,6 @@ class Window(QWidget):
         # In the tabs' order, each tab's pane, hidden when its eye is
         # closed: a closed tab owns nothing below the bar (#b66,
         # `T.g~6` #g42); the focus.
-        tree_was_hidden: bool = self.tree_pane.isHidden()
         place: int
         for place, tab in enumerate(holder.tabs):
             widget: QWidget = (
@@ -2436,11 +2430,10 @@ class Window(QWidget):
             self.splitter.insertWidget(place, widget)
             widget.setVisible(tab.eye)
             self.watch_pane(widget)
-        if not made:
-            self.give_to_neighbours(before)
-        if tree_was_hidden and not self.tree_pane.isHidden():
-            self.fit_tree()
-        self.widen_for([self.tab_panels[node] for node in made], widths)
+        # Only the neighbours of what closed or opened change width;
+        # every other view keeps the width its user gave it (`T.g~6`
+        # #g39, #g41).
+        self.make_room(self.give_to_neighbours(before))
         focused: str = holder.tabs[holder.focus].node
         if focused in self.tab_panels:
             self.make_current(self.tab_panels[focused])
@@ -2465,31 +2458,33 @@ class Window(QWidget):
                 shown.append((widget, size))
         return shown
 
-    def give_to_neighbours(self, before: list[tuple[QWidget, int]]) -> None:
-        """Give each region that went its width (and its handle's) to
-        the nearest open views beside it, half to each, the left one
-        the odd pixel, so that views further away keep theirs (#c32).
+    def give_to_neighbours(
+        self, before: list[tuple[QWidget, int]]
+    ) -> dict[QWidget, int]:
+        """Give each view that went or was hidden its width (and its
+        handle's) to the nearest open views beside it, half to each,
+        the left one the odd pixel, so that views further away keep
+        theirs (#c32, `T.g~6` #g39).
 
         Arguments:
         * `before` (`list[tuple[QWidget, int]]`): The shown widgets
           and their widths before the change, in order.
+
+        Returns:
+        * (`dict[QWidget, int]`): The width of each view shown before
+          and still shown, as given.
         """
-        # The regions still shown; only a region that left the
-        # splitter (its tab gone) gives its width: a closed eye's
-        # panel stays, hidden, beside its strip.
+        # The views still shown keep their widths; one whose tab went,
+        # or whose eye closed, gives its width away.
         now: dict[QWidget, int] = dict(self.shown_widths())
-        went: set[QWidget] = {
-            widget
-            for widget, _width in before
-            if self.splitter.indexOf(widget) < 0
-        }
-        if not went:
-            return
         widths: dict[QWidget, int] = {
             widget: width for widget, width in before if widget in now
         }
-        if not widths:
-            return
+        went: set[QWidget] = {
+            widget for widget, _width in before if widget not in now
+        }
+        if not went or not widths:
+            return widths
 
         # Each region that went: its width to its open neighbours.
         handle: int = self.splitter.handleWidth()
@@ -2515,14 +2510,73 @@ class Window(QWidget):
             if len(sides) == 2:
                 widths[sides[1]] += share
 
-        # The splitter given them, new and hidden regions as they are.
+        return widths
+
+    def make_room(self, widths: dict[QWidget, int]) -> None:
+        """Give each view newly shown (a new tab, an eye opened) room
+        from the open views beside it: a third of its two neighbours'
+        widths, each keeping a third, or half of its one neighbour's at
+        an end; every other view keeps its width (`T.g~6` #g41).
+
+        Arguments:
+        * `widths` (`dict[QWidget, int]`): The widths of the views shown
+          before and still shown (`give_to_neighbours()`).
+        """
+        # The views shown now, left to right; those new.
+        order: list[QWidget] = [widget for widget, _ in self.shown_widths()]
+        if not widths:
+            return
+        handle: int = self.splitter.handleWidth()
+        place: int
+        widget: QWidget
+        for place, widget in enumerate(order):
+            if widget in widths:
+                continue
+
+            # Its open neighbours, old ones only.
+            sides: list[QWidget] = [
+                side
+                for side in (
+                    next(
+                        (
+                            order[index]
+                            for index in range(place - 1, -1, -1)
+                            if order[index] in widths
+                        ),
+                        None,
+                    ),
+                    next(
+                        (
+                            order[index]
+                            for index in range(place + 1, len(order))
+                            if order[index] in widths
+                        ),
+                        None,
+                    ),
+                )
+                if side is not None
+            ]
+            if not sides:
+                continue
+
+            # Its share; the neighbours split the rest, the left one the
+            # odd pixel; one more handle comes out of it.
+            pool: int = sum(widths[side] for side in sides) - handle
+            mine: int = pool // (len(sides) + 1)
+            rest: int = pool - mine
+            widths[widget] = mine
+            widths[sides[0]] = rest - rest // len(sides) * (len(sides) - 1)
+            if len(sides) == 2:
+                widths[sides[1]] = rest // 2
+
+        # The splitter given them; hidden views as they are.
         sizes: list[int] = []
         index: int
         size: int
         for index, size in enumerate(self.splitter.sizes()):
-            widget: QWidget | None = self.splitter.widget(index)
+            shown: QWidget | None = self.splitter.widget(index)
             sizes.append(
-                widths.get(widget, size) if widget is not None else size
+                widths.get(shown, size) if shown is not None else size
             )
         self.splitter.setSizes(sizes)
 
@@ -2566,22 +2620,6 @@ class Window(QWidget):
             if widget is not None:
                 widths[widget] = size
         return widths
-
-    def widen_for(self, made: list[Panel], widths: dict[QWidget, int]) -> None:
-        """Share the window's width among the panels shown, new ones
-        too, and scroll the last new one into view; the window never
-        grows (#b50).  Past each panel's least width the panels scroll
-        sideways in `panes`.
-
-        Arguments:
-        * `made` (`list[Panel]`): The panels just made.
-        * `widths` (`dict[QWidget, int]`): The widths before (unused
-          now that the width is shared; kept for its callers).
-        """
-        del widths
-        if not made:
-            return
-        self.fit_tree()
 
     def draw_bar(self) -> None:
         """Draw the tab bar: each tab's name, and why its eye is

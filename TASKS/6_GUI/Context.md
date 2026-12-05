@@ -90,6 +90,12 @@ green band.  Steps #S1-#S4 (this round's numbers).
   `TabBar.line_up()` calls `bar_places()`; `measure.problems()`
   checks the new rules.  "Always one open" already existed (#b08i),
   so #S3 is the drop rule only.
+* #S2 done (21:40): `give_to_neighbours()` treats a hidden view as
+  gone (half to each open neighbour); `make_room()` gives a newly
+  shown view a third of its two neighbours, or half of one;
+  `widen_for()` and the refits on opening are gone; a branch opened
+  in the tree refits nothing (#g44a).  Resizing keeps proportions
+  (Qt's splitter).  `fit_tree()` only at a window's first fill.
 
 ## Tabs Like a Browser
 
