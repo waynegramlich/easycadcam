@@ -10,13 +10,14 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
 
 <!-- Auto generated table of contents starts here. -->
 
-* [Documents](docs/README.md) (2 sections, 7 pages)
+* [Documents](docs/README.md) (2 sections, 8 pages)
   * [Introduction](docs/introduction.md)
   * [Downloading scraftcam](docs/downloading.md)
   * [scraftcam Basics](docs/basics.md)
   * [Shops](docs/shops.md)
   * [Outline Editor](docs/outline_editor.md)
   * [Guide](docs/guide/README.md) (1 section, 2 pages)
+  * [The Tree](docs/tree.md)
 * [The Shop](example_shop/README.md) (18 sections)
   * [Controllers](example_shop/controllers/README.md)
   * [Machines](example_shop/machines/README.md)
@@ -24,7 +25,7 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
   * [Tooling](example_shop/tooling/README.md) (3 sections)
   * [Tools](example_shop/tools/README.md) (9 sections)
 
-<!-- Fingerprint: 042ce920 -->
+<!-- Fingerprint: e00337fa -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->

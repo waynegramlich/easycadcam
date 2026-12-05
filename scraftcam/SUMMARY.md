@@ -14,6 +14,7 @@
     * [The Tree](docs/guide/the_tree.md)
     * [Documents](docs/guide/documents/README.md)
       * [Books](docs/guide/documents/books.md)
+  * [The Tree](docs/tree.md)
 * [The Shop](example_shop/README.md)
   * [Controllers](example_shop/controllers/README.md)
   * [Machines](example_shop/machines/README.md)

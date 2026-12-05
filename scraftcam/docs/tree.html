@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tree</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <a href="../example_shop/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
+<main>
+<h2 id="the-tree">The Tree</h2>
+<p>scraft organizes everything into a tree.  The tree currently only shows
+directories and files.</p>
+<p>The GUI (Graphical User Interface) basically provides access to &quot;the tree&quot;.
+The GUI supports 1 or more independent windows that can be arranged on the
+screen as the user chooses.  Only the user can change location and size of
+each window.</p>
+<p>Each window is organized as a set of horizontal tabs arranged in a row at the
+top of the window.  Each tab corresponds to a tree node and can be in one of
+three states:</p>
+<ul>
+<li>Closed (color TBD):
+Only the tab is visible, both now node content is shown</li>
+<li>Open (color TBD):
+The information about the tree is shown immediately beneath the tab.</li>
+<li>Preview (color TBD):
+A preview node is the same as an open node, but it is easier to switch to
+another node.
+Only one tab can receive keyboard input, this is shown by (TBD).</li>
+</ul>
+<p>Every window always has a Tree tab, which can be either open or closed.  The
+tree tab itself can only be removed by closing the entire window.  When open,
+it presents the tree in hierarchical form.  Each tree entry shows its name.
+If a node name is preceded by a triangle, it can be clicked to toggle whether
+children are visible or not.  When the name is click it will create a tab in
+the &quot;current&quot; window</p>
+<p>Each tree tab has a:</p>
+<ul>
+<li>Name: The name associated with the tree node.</li>
+<li>Outline Color:
+<ul>
+<li>Red: Closed</li>
+<li>Yellow: Preview Mode (which is easier to replace)</li>
+<li>Green: Open</li>
+<li>Blue: It is a Tree tab.</li>
+</ul>
+</li>
+<li>Icons:
+<ul>
+<li>Yellow circle:
+It can be clicked to select multiple tabs.  It can be dragged horizontally
+left or right to rearrange the window tabs.
+It can also be dragged out of the window and &quot;released&quot; outside the
+window to create a new window with the selected tabs (and a Tree tab.)</li>
+<li>[X]:
+The X can be clicked to remove the horizontal tab entirely.  A Tree tab
+never has this [X].</li>
+<li>Document Icon:
+Clicking on the document icon create a new tab to the immediate right
+This (color TBD) if there is an associated document.  Click on this icon
+to open a new tab to read the document.</li>
+<li></li>
+</ul>
+</li>
+</ul>
+<p>In addition, each</p>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <a href="../example_shop/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
+</body>
+</html>

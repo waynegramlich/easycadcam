@@ -84,3 +84,5 @@ a row of tabs, and under it the views of the tabs that are open.
   hidden while its controller says so; [Stop All] stops every
   machine.
 * The common browser keys work: Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W.
+
+

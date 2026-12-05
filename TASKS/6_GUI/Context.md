@@ -9,6 +9,9 @@ are #G1-#Gn (the user).
 
 ## Where It Stands (2026-12-04 22:40; resume here after `/clear`)
 
+* Suspended 2026-12-05 (with `T.gc~6.10` and `T.d~8`) while the
+  user writes how the tree GUI is to work
+  (`scraftcam/docs/tree.md`, a draft); read it first on resuming.
 * Tabs simplified, #S1-#S5 of 2026-12-04 night (details in "Tabs
   Simplified" below): closed tabs own nothing below the bar; widths
   kept, only neighbours change; no eye, a tab's colour is its state
