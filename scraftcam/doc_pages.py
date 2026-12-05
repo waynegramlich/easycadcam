@@ -812,7 +812,7 @@ def shop_page_state(path: Path) -> PageState | None:
     return None
 
 
-def icon_svg(state: PageState) -> str:
+def icon_svg(state: PageState, *, small: bool = False) -> str:
     """Return the document icon for a node, our own SVG (#c61).
 
     A page, 16 by 16, its top right corner folded over (a grey
@@ -823,15 +823,19 @@ def icon_svg(state: PageState) -> str:
     Arguments:
     * `state` (`PageState`):
       What to show.
+    * `small` (`bool`):
+      True for a tab's icon, drawn about 9 pixels high (`T.d~8`
+      #g26): two lines, not three, and the lock at half its size, so
+      that neither blurs into a smudge.
 
     Returns:
     * (`str`): the SVG.
     """
     # The page with its top right corner folded over, then its
     # marks, then the lock at the bottom left (#c85a).
+    lines: str = "M6 7.5h6M6 11.5h4" if small else "M6 7.5h6M6 9.5h6M6 11.5h4"
     marks: str = (
-        '<path d="M6 7.5h6M6 9.5h6M6 11.5h4" stroke="#555" '
-        'stroke-width="1" fill="none"/>'
+        f'<path d="{lines}" stroke="#555" stroke-width="1" fill="none"/>'
         if state.written
         else '<path d="M7.2 7a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.4M8.9 '
         '12.1v.6" stroke="#d00" stroke-width="1.3" fill="none" '
@@ -842,6 +846,8 @@ def icon_svg(state: PageState) -> str:
         if state.ours
         else "M1.75 12.5v-1.25a1.25 1.25 0 0 1 2.5 0v-.75"
     )
+    # The lock, halved about the bottom left corner when small.
+    halved: str = ' transform="translate(0 8) scale(.5)"' if small else ""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" '
         'viewBox="0 0 16 16">'
@@ -849,10 +855,11 @@ def icon_svg(state: PageState) -> str:
         '<path d="M10.5 .5v4h4z" fill="#999" stroke="#555" '
         'stroke-linejoin="round"/>'
         f"{marks}"
+        f"<g{halved}>"
         f'<path d="{shackle}" fill="none" stroke="#333" '
         'stroke-width="1"/>'
         '<path d="M.5 12.5h5v3h-5z" fill="#333"/>'
-        "</svg>"
+        "</g></svg>"
     )
 
 

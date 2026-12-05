@@ -9,13 +9,21 @@ from unittest import mock
 from scraftcam.books import ROOT_PAGE
 from scraftcam.doc_editor import BUILT_IN, BUILT_IN_NAME
 from scraftcam.doc_pages import SHIPPED_SHOP, PageState
+from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import prompt, window, window_exposed
 from scraftcam.gui.app import App
 from scraftcam.gui.page_edit import PageEdit
+from scraftcam.gui.tab_bar import (
+    PAGE_WRITTEN,
+    DragCircle,
+    PageButton,
+    TabBar,
+)
 from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
 from scraftcam.gui.views import DOC_ROLE, Panel
 from scraftcam.packages import require
 from scraftcam.settings import make_shops_directory, settings_file
+from scraftcam.tabs import TREE
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -250,6 +258,48 @@ class DocIconTest(unittest.TestCase):
         )
         qt_app.process_events()
         self.assertEqual(self.shown(), plain)
+
+    def test_tab_page_icons(self) -> None:
+        """A tab shows its node's page icon between its eye and its
+        name, the tree tab none; a press does what the tree's icon
+        does; the eye and the icon are as high as the drag circle (`T.d~8`
+        #g26, #g27)."""
+        window_exposed.select(str(self.own))
+        qt_app.process_events()
+        tab_bar: TabBar = self.top.tab_bar
+        nodes: list[str] = [tab.node for tab in self.top.tab_holder.tabs]
+        place: int = next(
+            index
+            for index, node in enumerate(nodes)
+            if node.endswith("own.toml")
+        )
+
+        # The icon, as the tree's; none on the tree tab.
+        icon: PageButton | None = tab_bar.pages[place]
+        assert icon is not None
+        self.assertEqual(icon.toolTip(), PAGE_WRITTEN)
+        self.assertIsNone(tab_bar.pages[nodes.index(TREE)])
+        eye_x: int = tab_bar.eyes[place].geometry().x()
+        name_x: int = tab_bar.names[place].geometry().x()
+        self.assertLess(eye_x, icon.geometry().x())
+        self.assertLess(icon.geometry().x(), name_x)
+        dot: DragCircle | None = tab_bar.frames[place].findChild(DragCircle)
+        assert dot is not None
+        circle: int = dot.height()
+        self.assertEqual(tab_bar.eyes[place].height(), circle)
+        self.assertEqual(icon.height(), circle)
+
+        # A press: the tree's icon's action, over MCP too.
+        with mock.patch.object(self.top, "open_doc") as opened:
+            QTest.mouseClick(icon, Qt.MouseButton.LeftButton)
+            window_exposed.tab_page(nodes[place])
+        self.assertEqual(len(opened.call_args_list), 2)
+        self.assertEqual(
+            opened.call_args.args,
+            (self.own.resolve(), self.state(self.own)),
+        )
+        with self.assertRaises(ExposedError):
+            window_exposed.tab_page(TREE)
 
     def item(self, path: Path) -> QTreeWidgetItem:
         """Return a path's tree item."""

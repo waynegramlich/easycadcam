@@ -137,6 +137,7 @@ from .views import (
     TreeWatcher,
     draw_grip,
     narrow,
+    node_state,
     splitter,
 )
 
@@ -1658,6 +1659,38 @@ class Window(QWidget):
         self.keep_tab(self.tab_holder.tabs[place].node)
         self.tab_name(place)
 
+    def tab_page(self, node: str) -> PageState | None:
+        """Return what a tab's page icon shows, as the tree's
+        (`T.d~8` #g26).
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+
+        Returns:
+        * (`PageState | None`): its page's state; `None` for the tree
+          tab (#g27) and a node with no page.
+        """
+        if node == TREE:
+            return None
+        shown: Node | None = self.tree.nodes.get(node)
+        return None if shown is None else node_state(shown)
+
+    def paged_tab(self, place: int) -> None:
+        """A tab's page icon pressed: as the tree's icon, its page in
+        [Page], or a red "?" made into a page and opened for editing
+        (`T.d~8` #g26, #c42).
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        """
+        node: str = self.tab_holder.tabs[place].node
+        shown: Node | None = self.tree.nodes.get(node)
+        state: PageState | None = self.tab_page(node)
+        if shown is None or state is None:
+            return
+        self.keep_tab(node)
+        self.open_doc(shown.path, state)
+
     def eyed_tab(self, place: int) -> None:
         """A tab's eye clicked: it is gone into, then shown or hidden.
 
@@ -2240,6 +2273,7 @@ class Window(QWidget):
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
         made.on_circle = self.circle_clicked
+        made.on_page = self.paged_tab
         self.setAcceptDrops(True)
 
         # Its tabs follow the panes (#b58) and the focus (#b57).
@@ -2738,8 +2772,9 @@ class Window(QWidget):
             holder,
             titles,
             problems,
-            running,
-            [tab.node in self.selected for tab in holder.tabs],
+            running=running,
+            selected=[tab.node in self.selected for tab in holder.tabs],
+            pages=[self.tab_page(tab.node) for tab in holder.tabs],
         )
 
         # Each closed tab's strip: a thin stripe, or a block its tab's

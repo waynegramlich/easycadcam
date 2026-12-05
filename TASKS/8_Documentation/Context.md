@@ -81,6 +81,21 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   fresh clone could not build before (an empty `docs/shop` in the
   old list).  #g25: build releases from a clean checkout (in place
   took ~100 untracked files).
+* #S5 (2026-12-04 night, #g26-#g30): every tab but the tree's has
+  its node's page icon between the eye and the name (`PageButton`,
+  `Window.tab_page()`, `paged_tab()`, MCP `tab_page`), pressed as the
+  tree's icon; the tree keeps its icons for now (#g29).  On tabs the
+  eye and the icon are as high as the drag circle (9 px); the icon
+  two lines and a half-size lock (`icon_svg(small=True)`); the eye's
+  iris 75% green (`#00bf00`), lashes brown.
+* Emacs again (#g31-#g33): a second Emacs started from the launcher
+  skipped `server-start` (the user's `~/.emacs`: `(unless
+  (server-running-p) (server-start))`) because our daemon held the
+  server.  Now no daemon ever: with no server the GUI starts `emacs
+  --eval SERVER_LISP PAGE`, a window that becomes the server (#g32);
+  a page put in a new frame while another Emacs runs says both PIDs
+  on the top line (#g33).  Tried live: the GUI's own Emacs, then the
+  user's from the launcher ("GNU Emacs (GUI)", recommended).
 * Next, #S4c, decided:
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty

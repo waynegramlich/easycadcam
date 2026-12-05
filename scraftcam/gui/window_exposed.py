@@ -618,6 +618,30 @@ def tab_eye(node: str, window_number: int = 0) -> list[dict[str, object]]:
     return tabs()
 
 
+# Function `tab_page()`:
+@exposed.changes
+def tab_page(node: str, window_number: int = 0) -> list[dict[str, object]]:
+    """Click a tab's page icon, as the tree's (`T.d~8` #g26): its page
+    in [Page], or a page not yet written made and opened for editing.
+
+    Arguments:
+    * `node` (`str`): The tab's node.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: when the tab has no page icon.
+    """
+    place: int = _tab_place(node, window_number)
+    icon: QWidget | None = _window(window_number).tab_bar.pages[place]
+    if icon is None:
+        raise ExposedError(f"{node}: its tab has no page icon")
+    QTest.mouseClick(icon, Qt.MouseButton.LeftButton)
+    return tabs()
+
+
 # Function `tab_select()`:
 @exposed.changes
 def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:

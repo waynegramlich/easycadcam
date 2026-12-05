@@ -51,8 +51,36 @@ PAGE: Path = Path('/shop/my "odd" page.md')
 KDE: dict[str, str] = {"XDG_CURRENT_DESKTOP": "KDE"}
 
 
+def nobody(_server: int) -> list[int]:
+    """No other Emacs runs."""
+    return []
+
+
+def outside(
+    runner: emacs_link.Runner,
+    *names: str,
+    started: list[list[str]] | None = None,
+    others: list[int] | None = None,
+) -> emacs_link.Outside:
+    """Return a world for `send()`: the runner, the programs named
+    installed, starts noted (never run), and the other Emacses."""
+    noted: list[list[str]] = [] if started is None else started
+
+    def found(_server: int) -> list[int]:
+        """The other Emacses given."""
+        return [] if others is None else others
+
+    return emacs_link.Outside(
+        runner=runner,
+        starter=noted.append,
+        which=installed(*names),
+        others=found,
+    )
+
+
 class SendTest(unittest.TestCase):
-    """The whole send: server, frame, raise."""
+    """The whole send: an Emacs started or reached, the frame, the
+    raise."""
 
     def test_running_on_kde(self) -> None:
         """A running Emacs opens the page in a shown frame, and KWin
@@ -60,14 +88,13 @@ class SendTest(unittest.TestCase):
         runner: FakeRunner = FakeRunner(
             {"loadScript": (0, "7"), "find-file": (0, "t")}
         )
-        problem: str = emacs_link.send(
+        said: str = emacs_link.send(
             "emacsclient",
             PAGE,
-            runner=runner,
             environment=KDE,
-            which=installed("qdbus6"),
+            outside=outside(runner, "qdbus6"),
         )
-        self.assertEqual(problem, "")
+        self.assertEqual(said, "")
         firsts: list[str] = [command[1] for command in runner.commands[:2]]
         self.assertEqual(firsts, ["--eval", "--eval"])
         self.assertEqual(runner.commands[0][2], "t")
@@ -79,56 +106,87 @@ class SendTest(unittest.TestCase):
     def test_not_on_kde(self) -> None:
         """Elsewhere KWin is never asked."""
         runner: FakeRunner = FakeRunner({"find-file": (0, "t")})
-        emacs_link.send("emacsclient", PAGE, runner=runner, environment={})
+        emacs_link.send(
+            "emacsclient", PAGE, environment={}, outside=outside(runner)
+        )
         self.assertEqual(len(runner.commands), 2)
 
-    def test_starts_a_daemon(self) -> None:
-        """No server: `emacs --daemon` is started, then the page sent
-        (#f43)."""
+    def test_starts_emacs(self) -> None:
+        """No server: an ordinary Emacs is started on the page, which
+        makes itself the server, never a daemon; nothing more is sent
+        to it (#g32)."""
         started: list[list[str]] = []
         answers: list[tuple[int, str]] = [(1, ""), (1, ""), (0, "t")]
+        sent: list[list[str]] = []
 
         def runner(words: list[str]) -> tuple[int, str]:
             """No server at first, then one."""
-            del words
+            sent.append(words)
             return answers.pop(0) if answers else (0, "t")
 
-        problem: str = emacs_link.send(
+        said: str = emacs_link.send(
             "/opt/bin/emacsclient",
             PAGE,
-            runner=runner,
             environment={},
-            starter=started.append,
-            which=installed("emacs"),
+            outside=outside(runner, "emacs", started=started),
         )
-        self.assertEqual(problem, "")
-        self.assertEqual(len(started), 1)
-        self.assertEqual(started[0], ["/usr/bin/emacs", "--daemon"])
+        self.assertEqual(said, "")
+        self.assertEqual(
+            started,
+            [["/usr/bin/emacs", "--eval", emacs_link.SERVER_LISP, str(PAGE)]],
+        )
+        self.assertNotIn("--daemon", started[0])
+        self.assertFalse(any("find-file" in " ".join(w) for w in sent))
 
     def test_no_emacs(self) -> None:
-        """No server and no Emacs installed: said, nothing sent."""
+        """No server and no Emacs installed: said, nothing started."""
         started: list[list[str]] = []
         runner: FakeRunner = FakeRunner({"--eval": (1, "")})
-        problem: str = emacs_link.send(
+        said: str = emacs_link.send(
             "emacsclient",
             PAGE,
-            runner=runner,
             environment={},
-            starter=started.append,
-            which=installed(),
+            outside=outside(runner, started=started),
         )
-        self.assertEqual(problem, "Emacs did not start")
+        self.assertEqual(said, "Emacs did not start")
         self.assertEqual(started, [])
         self.assertEqual(len(runner.commands), 1)
 
     def test_no_frame_makes_one(self) -> None:
         """No frame on the screen: a new one for the page (#f41)."""
         runner: FakeRunner = FakeRunner({"find-file": (0, "nil")})
-        self.assertTrue(emacs_link.open_page("emacsclient", PAGE, runner))
+        self.assertIs(
+            emacs_link.open_page("emacsclient", PAGE, runner),
+            emacs_link.Opened.NEW_FRAME,
+        )
         self.assertEqual(
             runner.commands[-1],
             ["emacsclient", "--create-frame", "--no-wait", str(PAGE)],
         )
+
+    def test_new_frame_beside_another_emacs(self) -> None:
+        """A new window made while another Emacs runs: the top line
+        names both (#g33); alone, nothing is said."""
+        runner: FakeRunner = FakeRunner(
+            {"find-file": (0, "nil"), "(emacs-pid)": (0, "74118")}
+        )
+        said: str = emacs_link.send(
+            "emacsclient",
+            PAGE,
+            environment={},
+            outside=outside(runner, others=[76669]),
+        )
+        self.assertIn("PID 76669", said)
+        self.assertIn("PID 74118", said)
+        alone: str = emacs_link.send(
+            "emacsclient",
+            PAGE,
+            environment={},
+            outside=emacs_link.Outside(
+                runner=runner, starter=print, which=installed(), others=nobody
+            ),
+        )
+        self.assertEqual(alone, "")
 
 
 class PartsTest(unittest.TestCase):
@@ -148,15 +206,15 @@ class PartsTest(unittest.TestCase):
         self.assertFalse(emacs_link.on_kde({"XDG_CURRENT_DESKTOP": "GNOME"}))
         self.assertFalse(emacs_link.on_kde({}))
 
-    def test_daemon_command(self) -> None:
-        """`emacs --daemon`, found by `which` when not beside the
-        client."""
+    def test_emacs_command(self) -> None:
+        """An ordinary Emacs on the page, found by `which` when not
+        beside the client; none found, no command."""
         self.assertEqual(
-            emacs_link.daemon_command("emacsclient", installed("emacs")),
-            ["/usr/bin/emacs", "--daemon"],
+            emacs_link.emacs_command("emacsclient", PAGE, installed("emacs")),
+            ["/usr/bin/emacs", "--eval", emacs_link.SERVER_LISP, str(PAGE)],
         )
         self.assertEqual(
-            emacs_link.daemon_command("emacsclient", installed()), []
+            emacs_link.emacs_command("emacsclient", PAGE, installed()), []
         )
 
     def test_kwin_raise(self) -> None:

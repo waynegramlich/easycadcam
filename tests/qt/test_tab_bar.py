@@ -712,10 +712,16 @@ class TabWindowTest(TabsCase):
         qt_app.process_events()
         self.assertEqual(self.top.width(), self.top.minimumWidth())
 
-        # A new tab at the least width: wider, exactly to the new sum.
+        # New tabs at the least width: once the tabs need more than the
+        # top line, wider, exactly to the new sum (small tabs fit in
+        # the top line's width at first, `T.d~8` #g26).
         before: int = self.top.width()
-        self.top.click_node("d")
-        qt_app.process_events()
+        node: str
+        for node in ("d", "e", "f", "g", "h", "i"):
+            self.top.click_node(node)
+            qt_app.process_events()
+            if self.top.width() > before:
+                break
         self.assertGreater(self.top.width(), before)
         self.assertEqual(self.top.width(), self.top.minimumWidth())
 

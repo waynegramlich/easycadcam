@@ -1,15 +1,18 @@
 """Pages sent to the user's running Emacs, which comes to the front
-(`T.d~8` #f40-#f49).
+(`T.d~8` #f40-#f49, #g31-#g33).
 
-An [Edit] whose editor is `emacsclient` always succeeds:
+An [Edit] whose editor is `emacsclient` always ends with the page in
+an Emacs window on the screen:
 
-1. A server is made sure of (#f43): when none answers, `emacs
-   --daemon` is started and waited for, so that every later [Edit]
-   reaches the same Emacs (`-a emacs` would start a new one each
-   time).
-2. The page opens in a frame on the screen, never the daemon's hidden
-   one (#f41), a frame already showing it first (#f45); one is made
-   when there is none.
+1. When no Emacs server answers, an ordinary Emacs is started with
+   the page, a window on the screen that makes itself the server (as
+   the user's own `~/.emacs` may too), never a hidden daemon (#g32);
+   every later [Edit] reaches it, and closing it leaves nothing
+   behind.
+2. Otherwise the page opens in a frame on the screen, never a
+   daemon's hidden one (#f41), a frame already showing it first
+   (#f45); one is made when there is none.  Made while some other
+   Emacs runs, the top line says so (#g33).
 3. That frame comes to the front (#f42): on KDE by a short KWin
    script over D-Bus, which KWin always obeys; elsewhere Emacs raises
    itself, as well as the desktop lets it (GNOME and Windows are
@@ -23,12 +26,16 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
+from typing import assert_never
 
-# How long the new daemon is waited for, and how often it is asked
-# (#f49).
+# How long a started Emacs's server is waited for, and how often it is
+# asked (#f49).
 START_WAIT: float = 10.0
 START_POLL: float = 0.2
 
@@ -60,6 +67,12 @@ OPEN_LISP: str = """\
     (raise-frame frame)
     (redisplay t)
     t))"""
+
+# The Lisp given to an Emacs we start: it becomes the server, unless
+# one already runs (the user's init file may have started it, #g32).
+SERVER_LISP: str = (
+    "(progn (require 'server) (unless (server-running-p) (server-start)))"
+)
 
 # The KWin script that brings Emacs's window forward: the one whose
 # title names the page, else any of Emacs's (#f42, #f45).  `%s` is
@@ -146,80 +159,47 @@ def running(client: str, runner: Runner = run) -> bool:
     return runner([client, "--eval", "t"])[0] == 0
 
 
-def daemon_command(
-    client: str, which: Callable[[str], str | None] = shutil.which
+def emacs_command(
+    client: str, page: Path, which: Callable[[str], str | None]
 ) -> list[str]:
-    """Return the command that starts an Emacs server (#f43).
+    """Return the command that starts an ordinary Emacs on the page,
+    which makes itself the server (#g32).
 
     Arguments:
     * `client` (`str`):
       The `emacsclient` program.
+    * `page` (`Path`):
+      The page.
     * `which` (`Callable[[str], str | None]`):
       Finds an installed program.
 
     Returns:
-    * (`list[str]`): `emacs --daemon`, the `emacs` beside `client`
-      when there is one (Windows: `runemacs`, which shows no console);
-      empty when no Emacs is found.
+    * (`list[str]`): `emacs --eval SERVER_LISP PAGE`, the `emacs`
+      beside `client` when there is one (Windows: `runemacs`, which
+      shows no console); empty when no Emacs is found.
     """
     # Beside the client first: the same Emacs.
     folder: Path = Path(client).parent
+    emacs: str = ""
     name: str
     for name in ("runemacs.exe", "emacs.exe", "emacs"):
-        if folder != Path() and (folder / name).is_file():
-            return [str(folder / name), "--daemon"]
+        if not emacs and folder != Path() and (folder / name).is_file():
+            emacs = str(folder / name)
     for name in ("runemacs", "emacs"):
-        found: str | None = which(name)
-        if found:
-            return [found, "--daemon"]
-    return []
-
-
-def start_daemon(
-    client: str,
-    runner: Runner = run,
-    starter: Callable[[list[str]], None] | None = None,
-    which: Callable[[str], str | None] = shutil.which,
-) -> bool:
-    """Start an Emacs server and wait for it to answer (#f43, #f49).
-
-    Arguments:
-    * `client` (`str`):
-      The `emacsclient` program.
-    * `runner` (`Runner`):
-      Runs a command.
-    * `starter` (`Callable[[list[str]], None] | None`):
-      Starts a program without waiting (tests give their own); `None`
-      for `detached()`.
-    * `which` (`Callable[[str], str | None]`):
-      Finds an installed program (tests give their own).
-
-    Returns:
-    * (`bool`): True when a server answers within `START_WAIT`.
-    """
-    command: list[str] = daemon_command(client, which)
-    if not command:
-        return False
-    (starter or detached)(command)
-    deadline: float = time.monotonic() + START_WAIT
-    while time.monotonic() < deadline:
-        if running(client, runner):
-            return True
-        time.sleep(START_POLL)
-    return False
+        emacs = emacs or which(name) or ""
+    return [emacs, "--eval", SERVER_LISP, str(page)] if emacs else []
 
 
 def detached(command: list[str]) -> None:
     """Start a program in its own session, so that it outlives the
-    GUI, and reap it in the background.
+    GUI; a thread reaps it when it ends.
 
     Arguments:
     * `command` (`list[str]`):
       The program and its arguments.
     """
     try:
-        # Not a `with`: `emacs --daemon` forks and its parent exits;
-        # `wait()` below reaps it.
+        # Not a `with`: it runs on; the thread below waits for it.
         process: subprocess.Popen[bytes] = subprocess.Popen(  # pylint: disable=consider-using-with
             command,
             stdin=subprocess.DEVNULL,
@@ -229,7 +209,113 @@ def detached(command: list[str]) -> None:
         )
     except OSError:
         return
-    process.wait()
+    threading.Thread(
+        target=process.wait, name="emacs-reap", daemon=True
+    ).start()
+
+
+def other_emacs(server: int) -> list[int]:
+    """Return the Emacs processes other than the server's (#g33).
+
+    Arguments:
+    * `server` (`int`):
+      The server's PID.
+
+    Returns:
+    * (`list[int]`): their PIDs, from `/proc` (Linux); empty elsewhere.
+    """
+    found: list[int] = []
+    place: Path
+    for place in Path("/proc").glob("[0-9]*"):
+        try:
+            words: list[str] = (
+                (place / "cmdline").read_bytes().decode().split("\0")
+            )
+        except (OSError, UnicodeDecodeError):
+            continue
+        if Path(words[0]).name == "emacs" and int(place.name) != server:
+            found.append(int(place.name))
+    return sorted(found)
+
+
+def server_pid(client: str, runner: Runner) -> int:
+    """Return the PID of the Emacs whose server answers.
+
+    Arguments:
+    * `client` (`str`):
+      The `emacsclient` program.
+    * `runner` (`Runner`):
+      Runs a command.
+
+    Returns:
+    * (`int`): its PID; -1 when it does not say.
+    """
+    status: int
+    output: str
+    status, output = runner([client, "--eval", "(emacs-pid)"])
+    return int(output) if status == 0 and output.isdigit() else -1
+
+
+# Class `Opened`:
+class Opened(StrEnum):
+    """Where a page was opened in a running Emacs (#f41, #g33)."""
+
+    SHOWN = "shown"  # In a frame already on the screen.
+    NEW_FRAME = "new frame"  # In a frame made for it: none was shown.
+    FAILED = "failed"  # Not at all.
+
+
+# Class `Outside`:
+@dataclass(frozen=True, slots=True)
+class Outside:
+    """What `send()` uses of the world, so that tests give their own.
+
+    Attributes:
+    * `runner` (`Runner`):
+      Runs a command and gives its status and output.
+    * `starter` (`Callable[[list[str]], None]`):
+      Starts a program without waiting for it.
+    * `which` (`Callable[[str], str | None]`):
+      Finds an installed program.
+    * `others` (`Callable[[int], list[int]]`):
+      Gives the other Emacs processes, by the server's own PID.
+
+    Constructor:
+    * `Outside(runner, starter, which, others)`
+    """
+
+    # Constructor arguments:
+    runner: Runner = field(init=True, default=run)
+    starter: Callable[[list[str]], None] = field(init=True, default=detached)
+    which: Callable[[str], str | None] = field(init=True, default=shutil.which)
+    others: Callable[[int], list[int]] = field(init=True, default=other_emacs)
+
+
+def start_emacs(client: str, page: Path, outside: Outside) -> bool:
+    """Start an ordinary Emacs on the page and wait for its server
+    (#g32, #f49).
+
+    Arguments:
+    * `client` (`str`):
+      The `emacsclient` program.
+    * `page` (`Path`):
+      The page.
+    * `outside` (`Outside`):
+      What is used of the world.
+
+    Returns:
+    * (`bool`): True when its server answers within `START_WAIT`.
+    """
+    command: list[str] = emacs_command(client, page, outside.which)
+    if not command:
+        return False
+    outside.starter(command)
+    deadline: float = time.monotonic() + START_WAIT
+    while time.monotonic() < deadline:
+        if running(client, outside.runner):
+            return True
+        time.sleep(START_POLL)
+    return False
 
 
 def lisp_string(text: str) -> str:
@@ -245,7 +331,7 @@ def lisp_string(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def open_page(client: str, page: Path, runner: Runner = run) -> bool:
+def open_page(client: str, page: Path, runner: Runner = run) -> Opened:
     """Open the page in a frame on the screen, making one when there
     is none (#f41, #f45).
 
@@ -258,16 +344,17 @@ def open_page(client: str, page: Path, runner: Runner = run) -> bool:
       Runs a command.
 
     Returns:
-    * (`bool`): True when Emacs took it.
+    * (`Opened`): where.
     """
     lisp: str = OPEN_LISP % lisp_string(str(page))
     status: int
     output: str
     status, output = runner([client, "--eval", lisp])
     if status == 0 and output == "t":
-        return True
+        return Opened.SHOWN
     # No frame on the screen: a new one, for this page.
-    return runner([client, "--create-frame", "--no-wait", str(page)])[0] == 0
+    made: int = runner([client, "--create-frame", "--no-wait", str(page)])[0]
+    return Opened.NEW_FRAME if made == 0 else Opened.FAILED
 
 
 def on_kde(environment: Mapping[str, str]) -> bool:
@@ -348,47 +435,61 @@ def kwin_raise(
 
 
 # Keyword-only seams for tests make the extra arguments.
-def send(  # pylint: disable=too-many-arguments
+def send(
     client: str,
     page: Path,
     *,
-    runner: Runner = run,
     environment: Mapping[str, str] = os.environ,
-    starter: Callable[[list[str]], None] | None = None,
-    which: Callable[[str], str | None] = shutil.which,
+    outside: Outside | None = None,
 ) -> str:
-    """Send a page to the user's Emacs, starting it when needed, and
-    bring its window to the front (#f41-#f43).
+    """Send a page to the user's Emacs, starting one when none runs a
+    server, and bring its window to the front (#f41-#f43, #g32, #g33).
 
     Arguments:
     * `client` (`str`):
       The `emacsclient` program.
     * `page` (`Path`):
       The page.
-    * `runner` (`Runner`):
-      Runs a command.
     * `environment` (`Mapping[str, str]`):
       The environment, for the desktop.
-    * `starter` (`Callable[[list[str]], None] | None`):
-      Starts the daemon without waiting (tests give their own); `None`
-      for `detached()`.
-    * `which` (`Callable[[str], str | None]`):
-      Finds an installed program (tests give their own).
+    * `outside` (`Outside | None`):
+      What is used of the world; `None` for the real one.
 
     Returns:
-    * (`str`): "" when done, else what went wrong.
+    * (`str`): "" when done; else what the top line should say: what
+      went wrong, or that the page went to an Emacs other than one
+      already running.
     """
-    # A server, the same one every time (#f43).
-    if not running(client, runner) and not start_daemon(
-        client, runner, starter, which
-    ):
-        return "Emacs did not start"
+    world: Outside = Outside() if outside is None else outside
 
-    # The page, in a frame on the screen (#f41).
-    if not open_page(client, page, runner):
-        return f"Emacs did not open {page.name}"
+    # No server: an ordinary Emacs started on the page (#g32).
+    said: str = ""
+    if not running(client, world.runner):
+        if not start_emacs(client, page, world):
+            return "Emacs did not start"
+    else:
+        # The page, in a frame on the screen (#f41).
+        opened: Opened = open_page(client, page, world.runner)
+        match opened:
+            case Opened.SHOWN:
+                pass
+            case Opened.NEW_FRAME:
+                # A new window, while some other Emacs runs: say which
+                # is which (#g33).
+                server: int = server_pid(client, world.runner)
+                others: list[int] = world.others(server)
+                if others:
+                    said = (
+                        f"Your other Emacs (PID {others[0]}) runs no "
+                        f"server: {page.name} opened in a new window of "
+                        f"the Emacs that does (PID {server})."
+                    )
+            case Opened.FAILED:
+                return f"Emacs did not open {page.name}"
+            case _:
+                assert_never(opened)
 
     # To the front: KWin on KDE; Emacs's own raise was in the Lisp.
     if on_kde(environment):
-        kwin_raise(page, runner, which)
-    return ""
+        kwin_raise(page, world.runner, world.which)
+    return said

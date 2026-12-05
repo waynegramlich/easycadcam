@@ -76,6 +76,7 @@ def route(top: window.Window, control: QWidget) -> str:
             "history_button",
         ),
         (control in tabs.eyes, "tab_eye"),
+        (control in tabs.pages, "tab_page"),
         (control in tabs.closers, "tab_close"),
         (control.objectName().startswith(HELP_ARROW), "field_help"),
         # Qt's scroll arrows on a narrow panel's inner tabs only reach
