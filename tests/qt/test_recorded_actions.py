@@ -154,6 +154,42 @@ class RecordedActionsTest(unittest.TestCase):
             ["machines/old.toml"],
         )
 
+    def test_settled_previews_recorded(self) -> None:
+        """Only a [Preview] the pointer rested on is recorded, as
+        `tree_hover`, and its going as `tree_hover` with no node; a
+        tree click's hiding is part of the click (`T.g~6` #g88u)."""
+        path: Path = gui_recorder.begin(
+            "",
+            window.problems_now,
+            shop=None,
+            directory=self.drill.parent,
+        )
+        node: str = str(self.drill)
+        preview = self.top.preview
+        preview.hovered(str(self.place))
+        preview.hovered(node)
+        preview.settled()
+        with mock.patch.object(preview, "inside", return_value=False):
+            preview.went_out()
+            preview.left()
+        preview.hovered(node)
+        preview.settled()
+        exposed.call("select", {"path": node})
+        gui_recorder.end()
+        recorded: list[dict[str, object]] = gui_recorder.steps(path)
+        self.assertEqual(
+            [step["call"] for step in recorded],
+            ["tree_hover", "tree_hover", "tree_hover", "select"],
+        )
+        self.assertEqual(
+            [step["arguments"] for step in recorded[:3]],
+            [
+                {"path": node, "window_number": 0},
+                {"path": "", "window_number": 0},
+                {"path": node, "window_number": 0},
+            ],
+        )
+
 
 class CopyNameRecordedTest(unittest.TestCase):
     """The garage shop beside the Home shop, whose vise is copied."""

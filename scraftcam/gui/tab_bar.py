@@ -614,9 +614,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
       for one not yet placed; empty until the window gives them.
     * `eyes_open` (`list[bool]`): Each tab's eye, given with the
       spans.
-    * `preview` (`str`): The node of the preview tab, its name in
-      italics: opened by a tree click or a search, replaced by the
-      next unless gone into (`T.d~8` #e49); "" for none.
     """
 
     def __init__(
@@ -649,7 +646,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.spans: list[tuple[int, int] | None] = []
         self.eyes_open: list[bool] = []
         self.tree_place: int = -1
-        self.preview: str = ""
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.mark.hide()
@@ -720,10 +716,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 running=running is not None and running[place],
                 page=None if pages is None else pages[place],
             )
-            if tab.node == self.preview:
-                italic: QFont = self.names[-1].font()
-                italic.setItalic(True)
-                self.names[-1].setFont(italic)
 
         # As high as a tab; placed over the panes, as last known.
         if self.frames:
@@ -773,14 +765,17 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         layout: QHBoxLayout = QHBoxLayout(frame)
         layout.setContentsMargins(3, 1, 3, 1)
         layout.setSpacing(3)
-        layout.addWidget(
-            DragCircle(
-                self,
-                place,
-                selected=self.selected[place],
-                running=running,
+        # No circle on the tree tab: it is glued at the far left
+        # (`T.g~6` #g88t).
+        if not tree:
+            layout.addWidget(
+                DragCircle(
+                    self,
+                    place,
+                    selected=self.selected[place],
+                    running=running,
+                )
             )
-        )
 
         # The page icon, after the circle, away from the X (#g26).
         self.pages.append(None if tree else self.page_button(place, page))
@@ -896,7 +891,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def place_at(self, x: float) -> int:
         """Return where a tab dropped at an x lands: before the first
-        tab whose middle is right of it.
+        tab whose middle is right of it, and never left of the tree
+        tab.
 
         Arguments:
         * `x` (`float`): The drop's x, in the bar.
@@ -906,9 +902,11 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         place: int
         frame: TabFrame
+        # Never left of the tree tab, glued there (`T.g~6` #g88t).
+        least: int = self.tree_place + 1
         for place, frame in sorted(enumerate(self.frames), key=_left_edge):
             if frame.geometry().center().x() >= x:
-                return place
+                return max(place, least)
         return len(self.frames)
 
     def least_width(self, place: int) -> int:

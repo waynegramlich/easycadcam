@@ -14,15 +14,16 @@ from scraftcam.tabs import (
 )
 
 
-class TabsTest(unittest.TestCase):
+# One test per rule of `scraftcam.tabs`: they outnumber pylint's 20.
+class TabsTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     """The rules of `T.g~6` #b08-#b12, without widgets."""
 
     def setUp(self) -> None:
         """Make one window, its tree showing, with tabs `a` and `b`."""
         self.tabs: Tabs = Tabs()
         self.tabs.new_window()
-        self.tabs.click(0, "a")
-        self.tabs.click(0, "b")
+        self.tabs.open_at(0, "a", at=1)
+        self.tabs.open_at(0, "b", at=2)
 
     def names(self, window: int = 0) -> list[str]:
         """Return a window's tabs as `state()` names them.
@@ -50,12 +51,23 @@ class TabsTest(unittest.TestCase):
         """
         return str(self.tabs.state()[window]["focus"])
 
-    def test_click_opens_right_of_focus(self) -> None:
-        """A new node's tab goes right of the focused one (#b08b)."""
-        self.tabs.click_tab(0, 1)
+    def test_click_opens_right_of_tree(self) -> None:
+        """A new node's tab goes right of the tree tab, wherever the
+        focus is (#g88q)."""
+        self.tabs.click_tab(0, 2)
         self.tabs.click(0, "c")
-        self.assertEqual(self.names(), [TREE, "a", "c", "b"])
+        self.assertEqual(self.names(), [TREE, "c", "a", "b"])
         self.assertEqual(self.focus(), "c")
+
+    def test_tree_glued_left(self) -> None:
+        """The tree tab can not be moved, and nothing lands left of
+        it (#g88t)."""
+        with self.assertRaises(TabsError):
+            self.tabs.move(0, 0, to=0, at=2)
+        self.tabs.move(0, 2, to=0, at=0)
+        self.assertEqual(self.names(), [TREE, "b", "a"])
+        self.tabs.open_at(0, "c", at=0)
+        self.assertEqual(self.names(), [TREE, "c", "b", "a"])
 
     def test_one_tab_per_node(self) -> None:
         """A shown node's tab shows and takes the focus (#b08a)."""
@@ -101,8 +113,8 @@ class TabsTest(unittest.TestCase):
         self.tabs.move(0, 1, to=0, at=3)
         self.assertEqual(self.names(), [TREE, "b", "a (hidden)"])
         self.assertEqual(self.focus(), "b")
-        self.tabs.move(0, 0, to=0, at=3)
-        self.assertEqual(self.names(), ["b", "a (hidden)", TREE])
+        with self.assertRaises(TabsError):
+            self.tabs.move(0, 0, to=0, at=3)
 
     def test_to_another_window(self) -> None:
         """A moved tab keeps its eye, closed here, as copied, and is
@@ -110,7 +122,7 @@ class TabsTest(unittest.TestCase):
         self.tabs.new_window()
         self.tabs.toggle_eye(0, 1)
         self.tabs.move(0, 1, to=1, at=0)
-        self.assertEqual(self.names(1), ["a (hidden)", TREE])
+        self.assertEqual(self.names(1), [TREE, "a (hidden)"])
         self.assertEqual(self.focus(1), "a")
         self.assertEqual(self.names(), [TREE, "b"])
         self.assertEqual(self.focus(), "b")
@@ -150,9 +162,9 @@ class TabsTest(unittest.TestCase):
         self.tabs.toggle_eye(0, 3)
         self.tabs.new_window()
         self.tabs.open_at(1, "b", at=0)
-        self.assertEqual(self.names(1), ["b", TREE])
+        self.assertEqual(self.names(1), [TREE, "b"])
         self.assertEqual(self.names(), [TREE, "c", "a"])
-        self.tabs.toggle_eye(1, 0)
+        self.tabs.toggle_eye(1, 1)
         self.tabs.open_at(1, "b", at=2)
         self.assertEqual(self.names(1), [TREE, "b"])
         self.assertEqual(self.focus(1), "b")
@@ -226,8 +238,8 @@ class ManyTest(unittest.TestCase):
         self.tabs: Tabs = Tabs()
         self.tabs.new_window()
         node: str
-        for node in ("a", "b", "c", "d"):
-            self.tabs.click(0, node)
+        for at, node in enumerate(("a", "b", "c", "d"), start=1):
+            self.tabs.open_at(0, node, at=at)
 
     def nodes(self, window: int) -> list[str]:
         """Return a window's tabs.

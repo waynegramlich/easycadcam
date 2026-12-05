@@ -111,7 +111,7 @@ class WindowTest(unittest.TestCase):
         top.click_node("tools/b.toml")
         self.assertEqual(len(top.panels), 3)
         self.assertEqual(
-            top.splitter.indexOf(top.tab_panels["tools/b.toml"]), 3
+            top.splitter.indexOf(top.tab_panels["tools/b.toml"]), 1
         )
         closer: QToolButton | None = top.tab_bar.closers[2]
         assert closer is not None

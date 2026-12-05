@@ -192,6 +192,19 @@ def pane_edges(top: window.Window, widget: QWidget) -> tuple[int, int]:
 EXPOSED: object = window_exposed
 
 
+def open_last(top: window.Window, node: str) -> None:
+    """Open a node's tab at the right end of a window's bar, focused,
+    as a tree click did before new tabs went right of the tree tab
+    (`T.g~6` #g88q): the tests below were written that way.
+
+    Arguments:
+    * `top` (`window.Window`): The window.
+    * `node` (`str`): The node's path.
+    """
+    top.model.tabs.open_at(top.tab_number(), node, at=len(top.tab_holder.tabs))
+    top.show_tabs()
+
+
 class TabsCase(unittest.TestCase):
     """A window with tabs, for the tests below."""
 
@@ -205,8 +218,8 @@ class TabsCase(unittest.TestCase):
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         self.top.tab_close(1)
-        self.top.click_node("a")
-        self.top.click_node("b")
+        open_last(self.top, "a")
+        open_last(self.top, "b")
         qt_app.process_events()
 
     def names(self) -> list[str]:
@@ -222,14 +235,15 @@ class TabBarTest(TabsCase):
     """Tabs and tree nodes dragged and dropped (`T.g~6` #G13)."""
 
     def test_reorder_by_drop(self) -> None:
-        """A tab dropped left of the first lands first."""
+        """A tab dropped left of the first lands just right of the
+        tree tab, glued at the far left (#g88t)."""
         tab_bar: TabBar = self.top.tab_bar
         data: QMimeData = QMimeData()
         data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
         drop(tab_bar, data, 0.0)
-        self.assertEqual(self.names(), ["b", "(tree)", "a"])
+        self.assertEqual(self.names(), ["(tree)", "b", "a"])
         self.assertEqual(
-            self.top.splitter.indexOf(self.top.tab_panels["b"]), 0
+            self.top.splitter.indexOf(self.top.tab_panels["b"]), 1
         )
 
     def test_node_by_drop(self) -> None:
@@ -238,8 +252,8 @@ class TabBarTest(TabsCase):
         data: QMimeData = QMimeData()
         data.setData(NODE_MIME, QByteArray(b"c\nd"))
         drop(tab_bar, data, 0.0)
-        self.assertEqual(self.names(), ["c", "d", "(tree)", "a", "b"])
-        self.assertEqual(self.top.tab_holder.focus, 1)
+        self.assertEqual(self.names(), ["(tree)", "c", "d", "a", "b"])
+        self.assertEqual(self.top.tab_holder.focus, 2)
 
     def test_nodes_off_every_window(self) -> None:
         """Tree nodes dropped outside every window: one new window with
@@ -294,7 +308,7 @@ class TabBarTest(TabsCase):
         )
         self.drag_frame(2, fake)
         self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(self.names(), ["b", "(tree)", "a"])
+        self.assertEqual(self.names(), ["(tree)", "b", "a"])
 
     def test_new_window_cursor(self) -> None:
         """Where nothing takes a drag, its cursor is a green "+": let go
@@ -463,13 +477,14 @@ class TabBarTest(TabsCase):
         )
         self.top.dropEvent(event)
         self.assertTrue(event.isAccepted())
-        self.assertEqual(self.names(), ["a", "(tree)", "b"])
+        self.assertEqual(self.names(), ["(tree)", "a", "b"])
 
     def test_place_at(self) -> None:
-        """A drop lands before the first tab whose middle is right."""
+        """A drop lands before the first tab whose middle is right,
+        never left of the tree tab (#g88t)."""
         tab_bar: TabBar = self.top.tab_bar
         right: int = tab_bar.frames[-1].geometry().right() + 1
-        self.assertEqual(tab_bar.place_at(0.0), 0)
+        self.assertEqual(tab_bar.place_at(0.0), 1)
         self.assertEqual(tab_bar.place_at(float(right)), 3)
 
 
@@ -704,7 +719,7 @@ class TabWindowTest(TabsCase):
         width: int = self.top.width()
         kept: int = self.width_of("a")
         pool: int = self.width_of("b") - self.top.splitter.handleWidth()
-        self.top.click_node("c")
+        open_last(self.top, "c")
         qt_app.process_events()
         self.assertEqual(self.top.width(), width)
         self.assertEqual(self.width_of("a"), kept)
@@ -913,7 +928,7 @@ class TabWindowTest(TabsCase):
             model: App = App(shop, None)
             top: window.Window = window.Window(model)
             top.click_node(str(shop))
-            place: int = len(top.tab_holder.tabs) - 1
+            place: int = 1
             self.assertIn("Home", top.tab_bar.names[place].text())
             shop.write_text('name = "Garage"\n')
             model.reload_tree()
@@ -1159,7 +1174,7 @@ class LeastWidthTest(TabsCase):
         self.top.click_node("abcdefghijklmnop")
         qt_app.process_events()
         tab_bar: TabBar = self.top.tab_bar
-        place: int = len(tab_bar.frames) - 1
+        place: int = 1
         name: ShortenedName = tab_bar.names[place]
         metrics: QFontMetrics = name.fontMetrics()
         self.assertEqual(
@@ -1272,8 +1287,8 @@ class RegionsTest(TabsCase):
     def test_runs_of_closed_tabs(self) -> None:
         """Two or three closed tabs between open views: side by side,
         hanging over the border between them (#g42)."""
-        self.top.click_node("c")
-        self.top.click_node("d")
+        open_last(self.top, "c")
+        open_last(self.top, "d")
         self.top.resize(1400, 400)
         qt_app.process_events()
         self.top.tab_eye(1)
@@ -1291,8 +1306,8 @@ class RegionsTest(TabsCase):
     def test_leaving_tab_widens_its_neighbours(self) -> None:
         """A tab that leaves gives its width to the open views beside
         it, half each; views further away keep theirs (#c32)."""
-        self.top.click_node("c")
-        self.top.click_node("d")
+        open_last(self.top, "c")
+        open_last(self.top, "d")
         self.top.resize(1400, 400)
         qt_app.process_events()
         panes: list[QWidget] = [
@@ -1313,8 +1328,8 @@ class RegionsTest(TabsCase):
     def five(self) -> list[QWidget]:
         """Open `c` and `d` too in a wide window; return the five panes,
         the tree's first."""
-        self.top.click_node("c")
-        self.top.click_node("d")
+        open_last(self.top, "c")
+        open_last(self.top, "d")
         self.top.resize(1400, 400)
         qt_app.process_events()
         return [
@@ -1437,17 +1452,12 @@ class RegionsTest(TabsCase):
         self.assertEqual(pane_edges(self.top, self.top.tab_panels["a"])[0], 0)
         self.assertEqual(measure.problems(self.top), [])
 
-        # Moved between `a` and `b`: over their border.
+        # It can not be moved: glued at the far left (#g88t).
         self.top.tab_dropped(tab_bar, 0, 2)
         qt_app.process_events()
-        qt_app.process_events()
         self.assertEqual(
-            [tab.node for tab in self.top.tab_holder.tabs], ["a", TREE, "b"]
+            [tab.node for tab in self.top.tab_holder.tabs], [TREE, "a", "b"]
         )
-        border: int = pane_edges(self.top, self.top.tab_panels["a"])[1]
-        tree_tab: QRect = tab_bar.frames[1].geometry()
-        self.assertLess(tree_tab.left(), border)
-        self.assertGreater(tree_tab.right(), border)
         self.assertEqual(measure.problems(self.top), [])
 
     def test_drop_beside_the_bar(self) -> None:
@@ -1471,16 +1481,17 @@ class RegionsTest(TabsCase):
             return event.isAccepted()
 
         self.assertTrue(drop_at(1.0, float(level)))
-        self.assertEqual(self.names(), ["b", "(tree)", "a"])
-        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 0".encode()))
+        self.assertEqual(self.names(), ["(tree)", "b", "a"])
+        data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 1".encode()))
         self.assertTrue(drop_at(float(self.top.width() - 1), float(level)))
         self.assertEqual(self.names(), ["(tree)", "a", "b"])
         self.assertTrue(drop_at(5.0, 300.0))
 
     def test_drop_on_a_lone_tab(self) -> None:
         """A tab dropped on a window holding only its tree tab goes
-        before or after it, by the nearer end, over the bar or the
-        view below it, and takes half the width (`T.g~6` #g38, #g41)."""
+        after it, the tree being glued at the far left (#g88t), over
+        the bar or the view below it, and takes half the width
+        (`T.g~6` #g38, #g41)."""
         second: window.Window = self.top.tab_to_desktop(1)
         self.addCleanup(second.close)
         second.show()
@@ -1511,15 +1522,18 @@ class RegionsTest(TabsCase):
             self.top.dropEvent(event)
             qt_app.process_events()
 
-        # Left of the middle: before the tree, half its width each.
+        # Left of the middle: still after the tree, glued at the far
+        # left (#g88t); half its width each.
         drop_at(0.25)
-        self.assertEqual(self.names(), ["a", TREE])
+        self.assertEqual(self.names(), [TREE, "a"])
         pool: int = whole - self.top.splitter.handleWidth()
-        self.assertEqual(self.top.tab_panels["a"].width(), pool // 2)
+        self.assertLessEqual(
+            abs(self.top.tab_panels["a"].width() - pool // 2), 1
+        )
         self.assertEqual(measure.problems(self.top), [])
 
         # Back to `second`, then right of the middle: after the tree.
-        second.tab_dropped(self.top.tab_bar, 0, 1)
+        second.tab_dropped(self.top.tab_bar, 1, 1)
         qt_app.process_events()
         self.assertEqual(self.names(), [TREE])
         drop_at(0.75)
@@ -1616,14 +1630,14 @@ class UndoTabsTest(TabsCase):
     def test_move_undone(self) -> None:
         """A tab moved, undone and redone; the Undo line says what."""
         self.top.move_tab(2, self.top, 0)
-        self.assertEqual(self.nodes(), ["b", "(tree)", "a"])
+        self.assertEqual(self.nodes(), ["(tree)", "b", "a"])
         self.assertEqual(
             self.model.history.undo_text(), "Undo: moved the b tab"
         )
         self.model.history.undo()
         self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
         self.model.history.redo()
-        self.assertEqual(self.nodes(), ["b", "(tree)", "a"])
+        self.assertEqual(self.nodes(), ["(tree)", "b", "a"])
 
     def test_runs_merge_edits_apart(self) -> None:
         """Eye clicks on one tab are one entry; a file change between

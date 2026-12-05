@@ -346,9 +346,9 @@ class Tabs:
     def click(self, window: int, node: str) -> int:
         """Show a node clicked in a window's tree (#b08a, #b08b).
 
-        Its tab, wherever it is, shows and takes the focus; a node
-        with no tab gets one in `window`, just right of the focused
-        tab.
+        Its tab, wherever it is, shows and takes the focus (#h18); a
+        node with no tab gets one in `window`, just right of the tree
+        tab, where the preview was (#g88q).
 
         Arguments:
         * `window` (`int`):
@@ -372,9 +372,9 @@ class Tabs:
             self.click_tab(*found)
             return found[0]
 
-        # A new tab, right of the focused one.
+        # A new tab, right of the tree tab (#g88q).
         holder: TabWindow = self._window(window)
-        holder.focus += 1
+        holder.focus = holder.tree_place() + 1
         holder.tabs.insert(holder.focus, Tab(node, True))
         return window
 
@@ -481,21 +481,22 @@ class Tabs:
           The place it lands, counted before it leaves.
 
         Raises:
-        * `TabsError`: for the tree tab dropped on another window.
+        * `TabsError`: for the tree tab, glued at the far left of its
+          own window (#b08g, #g88t).
         """
-        # A window keeps its own tree tab (#b08g).
+        # A window keeps its own tree tab, at the far left (#g88t).
         holder: TabWindow = self._window(window)
         tab: Tab = self._tab(holder, place)
         target: TabWindow = self._window(to)
-        if tab.is_tree() and to != window:
-            raise TabsError("A window keeps its own tree tab.")
+        if tab.is_tree():
+            raise TabsError("The tree tab stays at the far left.")
 
         # Out of its place, into the new one.
         focused: Tab = holder.tabs[holder.focus]
         holder.tabs.pop(place)
         if to == window and at > place:
             at -= 1
-        at = min(max(at, 0), len(target.tabs))
+        at = min(max(at, 1), len(target.tabs))
         target.tabs.insert(at, tab)
 
         # Reordered, the focus stays on its tab.
@@ -643,8 +644,8 @@ class Tabs:
             self.click_tab(window, place)
             return
 
-        # Else a new tab there.
-        at = min(max(at, 0), len(holder.tabs))
+        # Else a new tab there, never left of the tree tab (#g88t).
+        at = min(max(at, 1), len(holder.tabs))
         holder.tabs.insert(at, Tab(node, True))
         holder.focus = at
 
@@ -681,7 +682,7 @@ class Tabs:
           Its tabs, left to right, the tree's among them.
         * `focus` (`object`):
           The focused tab's place as kept; anything else focuses the
-          first.
+          first.  The tree tab is put first (#g88t).
         """
         # Only nodes without a tab elsewhere; then the focus and an
         # open eye.
@@ -693,14 +694,21 @@ class Tabs:
             for tab in other.tabs
             if not tab.is_tree()
         }
-        holder.tabs = [
+        kept: list[Tab] = [
             tab for tab in tabs if tab.is_tree() or tab.node not in elsewhere
         ]
-        holder.focus = (
-            focus
-            if isinstance(focus, int) and 0 <= focus < len(holder.tabs)
-            else 0
+        focused: Tab = (
+            kept[focus]
+            if isinstance(focus, int) and 0 <= focus < len(kept)
+            else kept[0]
         )
+
+        # The tree tab first, glued at the far left (#g88t), even in
+        # a layout saved before it was.
+        holder.tabs = [tab for tab in kept if tab.is_tree()] + [
+            tab for tab in kept if not tab.is_tree()
+        ]
+        holder.focus = holder.tabs.index(focused)
         holder.keep_shown()
 
     def node_gone(self, node: str) -> Closed | None:

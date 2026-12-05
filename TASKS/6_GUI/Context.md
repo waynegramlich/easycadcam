@@ -1,37 +1,74 @@
 # LLM Agent Context Log
 
-Squeezed 2026-12-02 22:20 (sixth time): decisions in force and where
-things are; the history in `hg` and `git` (`git show
+Squeezed 2026-12-05 15:30 (seventh time): decisions in force and
+where things are; the history in `hg` and `git` (`git show
 9b863cc:TASKS/6_GUI/Context.md` has the tab work item by item, #c02-
-#c36; earlier `a36a795`, `72b4ab2`).  Issue numbers are sticky (code
-comments cite them); the next is in `TASKS/Issue_Counter.md`.  Steps
-are #G1-#Gn (the user).
+#c36; earlier `a36a795`, `72b4ab2`; the preview-tab options of #g55
+in `c6ed5a6`).  Issue numbers are sticky (code comments cite them);
+the next is in `TASKS/Issue_Counter.md`.  Steps are #Sn (this
+round's numbers).
 
-## Where It Stands (2026-12-04 22:40; resume here after `/clear`)
+## Where It Stands (2026-12-05 15:30; resume here after `/clear`)
 
-* Suspended 2026-12-05 (with `T.gc~6.10` and `T.d~8`) while the
-  user writes how the tree GUI is to work
-  (`scraftcam/docs/tree.md`, a draft); read it first on resuming.
-* Tabs simplified, #S1-#S5 of 2026-12-04 night (details in "Tabs
-  Simplified" below): closed tabs own nothing below the bar; widths
-  kept, only neighbours change; no eye, a tab's colour is its state
-  and a click moves it along.  #S1-#S3 and #g45 committed; #S5 (and
-  #g46, which it replaces) committed with this squeeze; the user
-  toured #S1-#S4 ("close to perfect"), #S5 not yet tried.
-* Next, undecided (the user, tired): #g55, preview tabs.  A tree
-  click opens an italic preview tab that the next tree click
-  replaces; the user expects "open 5 drills in a row" to leave 5
-  tabs, and finds double/second clicks undiscoverable.  Options put:
-  a. drop previews: every tree click opens its own tab or brings it
-  forward (recommended; ~10-15 min: `TabBar.preview`, the italic
-  name, the replacing code, 2-3 tests); b. keep, made obvious
-  (dashed outline, "(preview)", a pin button); c. Ctrl+click for a
-  kept tab; d. previews for pages only, items always their own tab.
-* Older, untouched: the tour items never tried (#b56 "Let go: new
+* The user's `scraftcam/docs/tree.md` (a draft, how the tree GUI is
+  to work) was reviewed: issues #g87-#h17, one line each in the
+  transcript `~/.claude_transcripts/2026-12-04_13:13_scraftcam.md`;
+  the user takes them one at a time.  Claude's text in `tree.md`
+  goes in `<!-- ... -->` at the end of the paragraph or list it
+  belongs to (the user).  Done: #g88 (with #g87's states, #g90,
+  #g92, #g96), #h18.  The five with most impact on the architecture
+  were #g88, #g91 (one tab per node across windows; "current"
+  window), #h05 (what a tree node is; #h01 the doc tab as the
+  `README.md` node's tab), #h12 (panels' inner tabs as tree nodes),
+  #h02 (where private notes live).
+* #S6-#S8 and #h23 built, tested, committed with this squeeze; the
+  user tried them ("solves the Preview problem"; fine tuning ahead).
+* Open: #h19 a stray `ValueError` traceback from
+  `copying.item_state()` (`views.show_comparison()`) in Qt tests,
+  there before; #h20 search stepping (`show_hit_node()`) now leaves a
+  real tab per node; #h21 the [Preview]'s width is remembered per
+  window, not across runs.  #h22: the GUI records itself
+  (`/tmp/scraftcam_*.rec`) with no flag; `--record` is the outline
+  editor's (it opens a "(New outline)" tab): start with `--mcp 8765`
+  alone.
+* Older, untouched: tour items never tried (#b56 "Let go: new
   window" in a real KDE Wayland drag, light/dark #b59, selecting
   several tabs #c19-#c28, a live replay #b94, #972).  #b80
   (`pylint -j 1` duplicate-code in two test set-ups), #b48, #b47.
-  Old files in the user's `~/.scraftcam/drive/`, left for the user.
+
+## The Tree and the [Preview] (#g88, decided 2026-12-05)
+
+* A tab has two states, closed and open (focused is an open tab's
+  colour, #S5).  No preview tabs: a tree click opens the node's own
+  tab right of the tree tab (#g88q), or opens and focuses the tab it
+  has, where it is (#h18).
+* The [Preview] is a region, not a tab and not a pop-up (#g88l
+  refused: pop-ups cover things).  It shows right of the tree while
+  the pointer is over the tree's pane (tree or [Preview], #g88k), and
+  goes ~0.3 s after it leaves both.  It shows the node's
+  `README.md`, a `.md` node itself, else "No documentation present"
+  (#g88r, #g88v); only the wheel works in it, links inert (#g88s,
+  #g88w); ~0.3 s rest before the first, ~0.15 s after (#g88m); no
+  arrow keys (#g88h); never on the node just clicked until the
+  pointer is on another (#h23); hidden at once by a click or a drag
+  from the tree.
+* Width: the open tabs right of it are squeezed in proportion and get
+  their exact widths back (#g88o); its own width as last left, first
+  the tree's; the window never widens (#g88p).
+* The tree tab is glued far left: no drag circle, can not move, nothing
+  lands left of it; a restored layout puts it first (#g88n, #g88t).
+* Not an action: no Undo; recordings keep only settled previews and
+  their going, as `tree_hover` (MCP, #g88i, #g88u).
+* Code: `scraftcam/tabs.py` (`Tabs.click`, `move`, `open_at`,
+  `restore_window`); `gui/tree_preview.py` (`TreePreview`,
+  `PreviewPage`, `LeaveWatcher`); `gui/window.py`
+  (`with_preview()`, `tree_hovered()`, `preview_settled()`,
+  `show_preview()`, `hide_preview()`, `give_preview_room_back()`,
+  `preview_page()`); the tree's pane is its column plus the
+  [Preview], so the tree tab spans both.  Tests:
+  `tests/qt/test_tree_preview.py`, `test_recorded_actions.py`
+  (`test_settled_previews_recorded`); tab tests that assumed "right
+  of the focused tab" use `open_last()` (`test_tab_bar.py`).
 
 ## How Claude Works Here (the user, 2026-12-01)
 
@@ -119,8 +156,8 @@ green band.  Steps #S1-#S4 (this round's numbers).
   moderate green.  A click on a tab: closed -> open and focused;
   open -> focused; focused -> closed.  A refused click (a running
   machine, the last open tab) shows a "not allowed" pointer and why
-  (#g48).  Drags as now (#g49).  A preview tab acts like any tab;
-  pressing in its content keeps it (#g50b).  The tree tab follows the
+  (#g48).  Drags as now (#g49).  (Preview tabs are gone, #g88.)  The
+  tree tab follows the
   colours, special by a dark blue outline and a bold "TREE", the
   tree light blue while open (#g52, #g54a).  `tab_eye` (MCP) goes,
   `tab_name` clicks (#g51).
@@ -151,7 +188,7 @@ green band.  Steps #S1-#S4 (this round's numbers).
   its name; the tree's closed tab a green band.  Handles only where
   they move (#b86).
 * #b08: an item has at most one tab, in one window; a tree click
-  opens its tab right of the focused one or focuses its tab.  Drags
+  opens its tab right of the tree tab (#g88q) or focuses its tab.  Drags
   along the bar reorder (yellow marker), onto another bar, onto the
   desktop for a new window; a drop over a window lands on its bar
   (#c29a); eyes are copied with the tab (#c33).  [Undo] covers tabs
@@ -161,7 +198,7 @@ green band.  Steps #S1-#S4 (this round's numbers).
 ## Where Things Are
 
 * `scraftcam/tabs.py` (the rules, no Qt); `gui/tab_bar.py`
-  (`TabBar`, `DragCircle`, `EyeButton`, drags); `gui/window.py`
+  (`TabBar`, `DragCircle`, drags); `gui/window.py`
   (`Window`: regions, strips, handles, drags, `recorded()`);
   `gui/views.py` (`Panel` with [Page]/[Edit], `TreeView`,
   `GripHandle`); `gui/measure.py` (tabs against regions);

@@ -252,7 +252,7 @@ class ExposedTest(unittest.TestCase):
         exposed.call("tab_to_desktop", {"node": a})
         self.assertEqual(
             [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
-            ["(tree)", a, b],
+            ["(tree)", b, a],
         )
         self.assertEqual(self.top.selected, set())
 
@@ -305,16 +305,16 @@ class ExposedTest(unittest.TestCase):
         # Reordered: the panel follows in the splitter.
         self.assertEqual(
             exposed.call(
-                "tab_drag", {"node": "tools/a.toml", "to_window": 0, "at": 0}
+                "tab_drag", {"node": "tools/a.toml", "to_window": 0, "at": 3}
             ),
             [
                 {
-                    "tabs": ["tools/a.toml", "(tree)", root],
+                    "tabs": ["(tree)", root, "tools/a.toml"],
                     "focus": "tools/a.toml",
                 }
             ],
         )
-        self.assertEqual(self.top.splitter.indexOf(panel), 0)
+        self.assertEqual(self.top.splitter.indexOf(panel), 2)
 
         # To the desktop: a new window, the same panel.
         exposed.call("tab_to_desktop", {"node": "tools/a.toml"})
@@ -349,7 +349,7 @@ class ExposedTest(unittest.TestCase):
             "tab_drag",
             {"node": "(tree)", "to_window": 0, "at": 0, "window_number": 1},
         )
-        self.assertIn("own tree tab", self.model.latest().text)
+        self.assertIn("far left", self.model.latest().text)
 
         # A tree node onto a bar, and onto the desktop.
         exposed.call(
@@ -358,7 +358,7 @@ class ExposedTest(unittest.TestCase):
         )
         self.assertEqual(
             tabs_of(1),
-            {"tabs": ["tools/b.toml", "(tree)"], "focus": "tools/b.toml"},
+            {"tabs": ["(tree)", "tools/b.toml"], "focus": "tools/b.toml"},
         )
         exposed.call("node_to_desktop", {"path": "tools/a.toml"})
         third: window.Window = window.WINDOWS[2]
@@ -371,6 +371,8 @@ class ExposedTest(unittest.TestCase):
         the ends; Ctrl+W closes the focused one, never the tree tab
         (#b06)."""
         self.top.click_node("tools/a.toml")
+        self.model.tabs.move(0, 1, to=0, at=3)
+        self.top.show_tabs()
         steps: list[str] = []
         keys: str
         for keys in ("Ctrl+Tab", "Ctrl+Tab", "Ctrl+Shift+Tab"):

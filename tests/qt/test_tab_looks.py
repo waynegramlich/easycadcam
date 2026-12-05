@@ -144,8 +144,10 @@ class LooksTest(unittest.TestCase):
 
     def test_tab_circle(self) -> None:
         """Each tab's circle is yellow (#a68): hollow, filled once its
-        tab is selected (#c19)."""
-        circle: DragCircle | None = self.top.tab_bar.frames[0].findChild(
+        tab is selected (#c19); the tree tab, glued at the far left,
+        has none (`T.g~6` #g88t)."""
+        self.assertIsNone(self.top.tab_bar.frames[0].findChild(DragCircle))
+        circle: DragCircle | None = self.top.tab_bar.frames[1].findChild(
             DragCircle
         )
         assert circle is not None
@@ -155,9 +157,9 @@ class LooksTest(unittest.TestCase):
         )
         yellow: QColor = QColor(colors().handle)
         self.assertFalse(has_colour(image, yellow, middle))
-        self.top.circle_clicked(0)
+        self.top.circle_clicked(1)
         qt_app.process_events()
-        chosen: DragCircle | None = self.top.tab_bar.frames[0].findChild(
+        chosen: DragCircle | None = self.top.tab_bar.frames[1].findChild(
             DragCircle
         )
         assert chosen is not None
