@@ -61,10 +61,10 @@ class ArgumentsTest(unittest.TestCase):
         page: Path = Path("/shop/my page.md")
         self.assertEqual(
             doc_editor.arguments("code --wait {file}", page),
-            ["code", "--wait", "/shop/my page.md"],
+            ["code", "--wait", str(page)],
         )
         self.assertEqual(
-            doc_editor.arguments("emacs", page), ["emacs", "/shop/my page.md"]
+            doc_editor.arguments("emacs", page), ["emacs", str(page)]
         )
         with self.assertRaises(ValueError):
             doc_editor.arguments("  ", page)

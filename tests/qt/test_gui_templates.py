@@ -59,6 +59,7 @@ class FollowUpTest(unittest.TestCase):
         self.router.write_text(
             text.replace("T{number:02d} M6 G43", "T{number:02d} M6 G43 (own)"),
             encoding="utf-8",
+            newline="\n",
         )
 
     def test_follow_ups(self) -> None:

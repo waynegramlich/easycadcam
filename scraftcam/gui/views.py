@@ -1450,7 +1450,7 @@ class Panel(QFrame):
             where: Path = path.resolve()
             home: Path = Path.home()
             shown: str = (
-                f"~/{where.relative_to(home)}"
+                f"~/{where.relative_to(home).as_posix()}"
                 if where.is_relative_to(home)
                 else str(where)
             )
@@ -2228,6 +2228,7 @@ class Panel(QFrame):
                             str(self.item.get("material", "")),
                         ),
                         encoding="utf-8",
+                        newline="\n",
                     )
             return ""
 

@@ -23,6 +23,13 @@ does any of this software need access to a display screen, mouse or keyboard.
 Part of `scraftcam` (it was the `scraftlinuxcnc` repository).  See
 `Probe runs` below for what has been shown.
 
+Since 2026-12-05 the GUI runs its machines on `scraftcam`'s own
+simulator (`scraftcam/sim_controller.py`), which needs no LinuxCNC
+and runs on every platform.  LinuxCNC is used with `python3 -m
+scraftcam.run --linuxcnc`, by `show_demo.py`, and by `tests.lcnc`,
+which checks our simulator against it
+(`tests/lcnc/test_sim_cross_check.py`).
+
 ## Use
 
 From the top of `scraftcam`:

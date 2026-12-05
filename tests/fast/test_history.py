@@ -20,7 +20,7 @@ class HistoryTest(unittest.TestCase):
         self.shop: Path = Path(scratch)
         self.drill: Path = self.shop / "tools" / "drill.toml"
         self.drill.parent.mkdir(parents=True)
-        self.drill.write_text("d = 1\n", encoding="utf-8")
+        self.drill.write_text("d = 1\n", encoding="utf-8", newline="\n")
         self.history: History = History()
         self.told: int = 0
         self.history.listen(self.count)
@@ -33,7 +33,7 @@ class HistoryTest(unittest.TestCase):
         """Change the drill's file as one action."""
         with self.history.action("changed d", key=key) as action:
             action.touch(self.drill)
-            self.drill.write_text(text, encoding="utf-8")
+            self.drill.write_text(text, encoding="utf-8", newline="\n")
 
     def test_undo_redo(self) -> None:
         """An edit is undone and redone, and listeners are told."""
@@ -80,7 +80,7 @@ class HistoryTest(unittest.TestCase):
     def test_changed_outside(self) -> None:
         """An entry whose file changed outside the GUI is refused."""
         self.edit("d = 2\n")
-        self.drill.write_text("d = 9\n", encoding="utf-8")
+        self.drill.write_text("d = 9\n", encoding="utf-8", newline="\n")
         self.assertIn("changed outside", self.history.undo_problem())
 
     def test_copy_tree(self) -> None:
@@ -89,7 +89,9 @@ class HistoryTest(unittest.TestCase):
         with self.history.action("copied kurt") as action:
             action.touch(target)
             target.mkdir(parents=True)
-            (target / "vise.toml").write_text("v\n", encoding="utf-8")
+            (target / "vise.toml").write_text(
+                "v\n", encoding="utf-8", newline="\n"
+            )
         self.history.undo()
         self.assertFalse((self.shop / "tooling").exists())
         self.history.redo()
@@ -122,7 +124,7 @@ class HistoryTest(unittest.TestCase):
             self.history.action("broke") as action,
         ):
             action.touch(self.drill)
-            self.drill.write_text("x\n", encoding="utf-8")
+            self.drill.write_text("x\n", encoding="utf-8", newline="\n")
             raise OSError("disk full")
         self.history.undo()
         self.assertEqual(self.drill.read_text(encoding="utf-8"), "d = 1\n")

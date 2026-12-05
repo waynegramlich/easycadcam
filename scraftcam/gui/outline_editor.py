@@ -5818,10 +5818,12 @@ class OutlineEditor(QWidget):
                 key=f"outline {self.path}",
             ) as action:
                 action.touch(self.path, picture)
-                self.path.write_text(text, encoding="utf-8")
+                self.path.write_text(text, encoding="utf-8", newline="\n")
                 self.saved = text
                 picture.write_text(
-                    svg(outline_sheet(self.drawing)), encoding="utf-8"
+                    svg(outline_sheet(self.drawing)),
+                    encoding="utf-8",
+                    newline="\n",
                 )
 
     # Method `OutlineEditor.overlap_problem()`:

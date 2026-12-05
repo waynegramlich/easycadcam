@@ -344,7 +344,7 @@ def name_problems(top: Path) -> list[Problem]:
     problems: list[Problem] = []
     folded: dict[str, Path] = {}
     entry: Path
-    for entry in sorted(top.iterdir()):
+    for entry in sorted(top.iterdir(), key=Path.as_posix):
         if editors_own(entry) or (
             is_code(entry) if entry.is_dir() else entry.suffix == ".py"
         ):
@@ -503,7 +503,8 @@ def book_problems(contents: Path) -> list[Problem]:
         Problem(
             contents,
             0,
-            f"`{chapter.relative_to(book.resolve())}` listed {count} times",
+            f"`{chapter.relative_to(book.resolve()).as_posix()}` "
+            f"listed {count} times",
         )
         for chapter, count in sorted(listed.items())
         if count > 1
@@ -515,7 +516,8 @@ def book_problems(contents: Path) -> list[Problem]:
                 Problem(
                     contents,
                     0,
-                    f"`{chapter_path.relative_to(book)}` not listed",
+                    f"`{chapter_path.relative_to(book).as_posix()}` "
+                    "not listed",
                 )
             )
     return problems
@@ -534,7 +536,7 @@ def chapters(book: Path) -> list[Path]:
     # An inner book stands for all of its files.
     found: list[Path] = []
     entry: Path
-    for entry in sorted(book.iterdir()):
+    for entry in sorted(book.iterdir(), key=Path.as_posix):
         if editors_own(entry) or (entry.is_dir() and is_code(entry)):
             continue  # A code directory holds no pages (`T.d~8` #L4).
         if entry.is_dir():

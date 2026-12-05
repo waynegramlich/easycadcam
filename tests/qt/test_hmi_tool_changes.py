@@ -141,7 +141,9 @@ class TestNextTool(unittest.TestCase):
         panel = make_hmi(machine)
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch, "two.ngc")
-            path.write_text("\n".join(self.LINES) + "\n", encoding="utf-8")
+            path.write_text(
+                "\n".join(self.LINES) + "\n", encoding="utf-8", newline="\n"
+            )
             panel.open(str(path))
             panel.poll()
         self.assertEqual(

@@ -93,7 +93,7 @@ def save_layout(
     try:
         make_directory(file.parent)
         partial: Path = file.with_suffix(".partial")
-        partial.write_text(text, encoding="utf-8")
+        partial.write_text(text, encoding="utf-8", newline="\n")
         partial.replace(file)
     except OSError:
         return False

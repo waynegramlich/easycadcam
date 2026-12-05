@@ -29,7 +29,7 @@ class TestPathRack(unittest.TestCase):
             mock.patch.object(sim_solidcraft, "send_batch"),
         ):
             file = Path(directory, "p.ngc")
-            file.write_text(PROGRAM, encoding="utf-8")
+            file.write_text(PROGRAM, encoding="utf-8", newline="\n")
             self.rack = sim_solidcraft.PathRack(
                 self.solidcraft, mock.MagicMock(), file
             )

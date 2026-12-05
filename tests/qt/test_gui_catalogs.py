@@ -32,7 +32,9 @@ class IgnoreTest(unittest.TestCase):
             self.assertEqual(app.ignores_needed(shop), [])
             (top / ".git").mkdir()
             (top / ".hg").mkdir()
-            (top / ".hgignore").write_text("^\\.git/", encoding="utf-8")
+            (top / ".hgignore").write_text(
+                "^\\.git/", encoding="utf-8", newline="\n"
+            )
             needed: list[tuple[Path, str]] = app.ignores_needed(shop)
             self.assertEqual(
                 [path.name for path, _line in needed],
@@ -148,7 +150,7 @@ class OpenPagesTest(unittest.TestCase):
             path: Path = model.new_catalog(
                 "Shars", "2026", pdf, link=False, pages=1
             )
-            with path.open("a", encoding="utf-8") as file:
+            with path.open("a", encoding="utf-8", newline="\n") as file:
                 file.write("index_pages = [1]\n")
             model.reload_tree()
             window: Window = Window(model)

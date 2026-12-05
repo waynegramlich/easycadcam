@@ -15,8 +15,9 @@ from unittest import mock
 
 from PySide6.QtWidgets import QWidget
 
-from scraftcam import shops
+from scraftcam import shops, sim_controller
 from scraftcam.assembly import Assembly
+from scraftcam.controller import ControllerKind
 from scraftcam.demo import demo_assembly, with_setup
 from scraftcam.exposed import client as mcp_client
 from scraftcam.gui import prompt
@@ -147,7 +148,7 @@ class TestConnecting(unittest.TestCase):
         client.call.return_value = {"protocol": 1}
         with (
             mock.patch.object(
-                hmi_machine, "BridgeClient", return_value=client
+                hmi_machine, "LinuxCNCController", return_value=client
             ),
             self.assertRaisesRegex(RuntimeError, "install_linuxcnc"),
         ):
@@ -207,7 +208,7 @@ class TestPrograms(unittest.TestCase):
         machine, lcnc = client_machine()
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory, "part.ngc")
-            file.write_text("G0 X1\nM2\n", encoding="utf-8")
+            file.write_text("G0 X1\nM2\n", encoding="utf-8", newline="\n")
             machine.open(str(file))
         self.assertEqual(
             lcnc.sent("program.write"), [("part.ngc", "G0 X1\nM2\n")]
@@ -444,7 +445,9 @@ class TestHeadless(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.file = Path(scratch.name, "part.ngc")
         lines = ["G20", "T1 M6", "G0 X1", "T8 M6", "G0 X2", "M2"]
-        self.file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.file.write_text(
+            "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+        )
 
     def tick(self) -> dict[str, Any]:
         """Run the HMI's next poll, and return what it shows."""
@@ -698,7 +701,7 @@ class TestSetupDrawing(unittest.TestCase):
     def program(self, text: str) -> str:
         """Write a program, and return its path."""
         path = self.directory / "part.nc"
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         return str(path)
 
     def test_setup_drawn(self) -> None:
@@ -795,7 +798,9 @@ class TestSetupDrawing(unittest.TestCase):
         assembly = demo_assembly()
         assembly.machine = "Shop router"
         other = self.directory / "other.nc"
-        other.write_text(with_setup(self.gcode, assembly), encoding="utf-8")
+        other.write_text(
+            with_setup(self.gcode, assembly), encoding="utf-8", newline="\n"
+        )
         answer = self.panel.handle(f"open {other}")
         self.assertIn("Not opened: the program is for Shop router", answer)
         self.assertIn("Not opened", self.panel.show_state()["message"])
@@ -978,7 +983,7 @@ class TestSetOrigin(unittest.TestCase):
         gcode = "G20\nG0 X1\nM2\n"
         if setup:
             gcode = with_setup(gcode, demo_assembly())
-        self.path.write_text(gcode, encoding="utf-8")
+        self.path.write_text(gcode, encoding="utf-8", newline="\n")
         self.panel.open(str(self.path))
 
     def test_pick(self) -> None:
@@ -1038,7 +1043,7 @@ class TestMakeSolidCraft(unittest.TestCase):
                 lcnc_port=0,
                 solidcraft=solidcraft,
                 shop=SHOP_TOML,
-                dry_run=True,
+                kind=ControllerKind.NONE,
             )
         self.addCleanup(hmi.deleteLater)
         return view
@@ -1050,6 +1055,29 @@ class TestMakeSolidCraft(unittest.TestCase):
     def test_solidcraft(self) -> None:
         """A SolidCraft port: one view, made at the start."""
         self.assertEqual(self.make(8080).call_count, 1)
+
+
+class TestMakeSimulated(unittest.TestCase):
+    """By default the machine runs on our simulator (`T.cps~3.5`)."""
+
+    def test_on_and_homed(self) -> None:
+        """The HMI's machine is simulated, on and homed, and kept."""
+        sim_controller.MACHINES.clear()
+        self.addCleanup(sim_controller.MACHINES.clear)
+        hmi = machine_panel.make_hmi(
+            lcnc_port=0,
+            solidcraft=0,
+            shop=SHOP_TOML,
+            kind=ControllerKind.SIMULATED,
+        )
+        self.addCleanup(hmi.deleteLater)
+        sim = sim_controller.MACHINES[hmi_machine.SHOP_MACHINE]
+        self.assertIs(hmi.machine.lcnc, sim)
+        stat = sim.stat("task_state", "homed")
+        self.assertEqual(
+            stat["task_state"], sim_controller.CONSTANTS["STATE_ON"]
+        )
+        self.assertEqual(stat["homed"][:3], [1, 1, 1])
 
 
 class TestHeadlessProgram(unittest.TestCase):

@@ -46,7 +46,7 @@ class TestPackages(unittest.TestCase):
         )
         self.top: Path = Path(self.enterContext(directory))
         pins_file: Path = self.top / "pins.toml"
-        pins_file.write_text(PINS, encoding="utf-8")
+        pins_file.write_text(PINS, encoding="utf-8", newline="\n")
         self.packages_directory: Path = self.top / "packages" / "tag"
         patches: list[Any] = [
             mock.patch.object(packages, "PINS_FILE", pins_file),
@@ -70,6 +70,7 @@ class TestPackages(unittest.TestCase):
         # What the fake `pip` was asked, and how it ends.
         self.calls: list[list[str]] = []
         self.failing: bool = False
+        self.stderr: str = ""
 
     # Method `TestPackages.make_directory()`:
     def make_directory(self, directory: Path) -> Path:
@@ -106,11 +107,13 @@ class TestPackages(unittest.TestCase):
         target: Path = Path(command[command.index("--target") + 1])
         requirements: Path = Path(command[command.index("-r") + 1])
         (target / f"installed{len(self.calls)}").write_text(
-            requirements.read_text(encoding="utf-8"), encoding="utf-8"
+            requirements.read_text(encoding="utf-8"),
+            encoding="utf-8",
+            newline="\n",
         )
         if self.failing:
             return subprocess.CompletedProcess(command, 1, "", "ERROR: no")
-        return subprocess.CompletedProcess(command, 0, "", "")
+        return subprocess.CompletedProcess(command, 0, "", self.stderr)
 
     # Method `TestPackages.test_requirements()`:
     def test_requirements(self) -> None:
@@ -148,21 +151,6 @@ class TestPackages(unittest.TestCase):
             ["checked"],
         )
 
-    # Method `TestPackages.test_current_link()`:
-    def test_current_link(self) -> None:
-        """`current` points at this Python's directory, kept right."""
-        # Made by `require()`.
-        packages.require("unchecked")
-        link: Path = self.packages_directory.parent / "current"
-        self.assertEqual(str(link.readlink()), "tag")
-        self.assertTrue((link / "unchecked" / packages.STAMP).is_file())
-
-        # A link to another Python's directory is moved.
-        link.unlink()
-        link.symlink_to("other", target_is_directory=True)
-        packages.require("unchecked")
-        self.assertEqual(str(link.readlink()), "tag")
-
     # Method `TestPackages.test_unchecked()`:
     def test_unchecked(self) -> None:
         """Without digests, `pip` is not asked to check any."""
@@ -177,7 +165,9 @@ class TestPackages(unittest.TestCase):
         packages.require("unchecked")
         pins_file: Path = packages.PINS_FILE
         pins_file.write_text(
-            PINS.replace("unchecked>=1", "unchecked>=2"), encoding="utf-8"
+            PINS.replace("unchecked>=1", "unchecked>=2"),
+            encoding="utf-8",
+            newline="\n",
         )
 
         # The old install's file is gone: nothing is mixed.
@@ -199,7 +189,9 @@ class TestPackages(unittest.TestCase):
         # Install, change the table, and fail the next install.
         packages.require("unchecked")
         packages.PINS_FILE.write_text(
-            PINS.replace("unchecked>=1", "unchecked>=2"), encoding="utf-8"
+            PINS.replace("unchecked>=1", "unchecked>=2"),
+            encoding="utf-8",
+            newline="\n",
         )
         self.failing = True
         with self.assertRaises(SystemExit):
@@ -216,6 +208,25 @@ class TestPackages(unittest.TestCase):
             ["unchecked"],
         )
 
+    # Method `TestPackages.test_retry_warning()`:
+    def test_retry_warning(self) -> None:
+        """pip's retry after a slow PyPI still installs (CI, 2026-12-05)."""
+        self.stderr = (
+            "WARNING: Retrying (Retry(total=4)) after connection broken "
+            "by 'ReadTimeoutError(...)': /simple/markdown-it-py/\n"
+        )
+        packages.require("unchecked")
+        self.assertTrue(
+            (self.packages_directory / "unchecked" / packages.STAMP).exists()
+        )
+
+    # Method `TestPackages.test_error_with_success()`:
+    def test_error_with_success(self) -> None:
+        """An `ERROR:` line fails the install, though pip exits 0."""
+        self.stderr = "WARNING: slow\nERROR: something broke\n"
+        with self.assertRaises(SystemExit):
+            packages.require("unchecked")
+
     # Method `TestPackages.test_unknown_module()`:
     def test_unknown_module(self) -> None:
         """A module with no table in `pins.toml` stops the program."""
@@ -230,7 +241,9 @@ class TestPackages(unittest.TestCase):
         old: Path = self.packages_directory
         (old / "pdfplumber").mkdir()
         (old / "pdfplumber-0.11.dist-info").mkdir()
-        (old / "_cffi_backend.so").write_text("", encoding="utf-8")
+        (old / "_cffi_backend.so").write_text(
+            "", encoding="utf-8", newline="\n"
+        )
 
         # Only the module's directory is left.
         packages.drop_old_layout()

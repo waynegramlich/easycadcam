@@ -506,7 +506,7 @@ def used_by(outline: Path, shop: Path) -> list[Path]:
     """
     found: list[Path] = []
     path: Path
-    for path in sorted(shop.rglob(f"*{ASSEMBLY_SUFFIX}")):
+    for path in sorted(shop.rglob(f"*{ASSEMBLY_SUFFIX}"), key=Path.as_posix):
         try:
             assembly: Assembly = assembly_from_text(
                 path.read_text(encoding="utf-8"), str(path)
@@ -555,7 +555,9 @@ def move_outline(old: Path, new: Path, shop: Path) -> list[Path]:
         for part in assembly.parts:
             if outline_path(part, path.parent).resolve() == old.resolve():
                 part.outline = os.path.relpath(new, path.parent)
-        path.write_text(assembly_text(assembly), encoding="utf-8")
+        path.write_text(
+            assembly_text(assembly), encoding="utf-8", newline="\n"
+        )
     return users
 
 

@@ -500,7 +500,8 @@ def outline_keys(kind: str) -> dict[str, str]:
       with a `key` is a formula (#722) or names a key twice.
     """
     found: list[Path] = sorted(
-        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{OUTLINE_SUFFIX}")
+        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{OUTLINE_SUFFIX}"),
+        key=Path.as_posix,
     )
     if len(found) != 1:
         raise ValueError(f"{kind}: {len(found)} outlines, not 1")
@@ -644,7 +645,9 @@ def material_looks(shop: Path) -> dict[str, tuple[str, str]]:
     directory: str
     for directory in ("stock/materials", "tools/materials"):
         file: Path
-        for file in sorted((shop / directory).glob("*/*.toml")):
+        for file in sorted(
+            (shop / directory).glob("*/*.toml"), key=Path.as_posix
+        ):
             try:
                 data: dict[str, object] = tomllib.loads(
                     file.read_text(encoding="utf-8")
@@ -951,7 +954,8 @@ def declared_kind(kind: str) -> TableKind:
       format 1 of this kind.
     """
     found: list[Path] = sorted(
-        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{KIND_SUFFIX}")
+        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{KIND_SUFFIX}"),
+        key=Path.as_posix,
     )
     if len(found) != 1:
         raise ValueError(f"{kind}: {len(found)} declarations, not 1")
@@ -1339,6 +1343,18 @@ air = false
                     "string",
                     "In a machine's copy: the template in `controllers/` "
                     "it was copied from (#141).",
+                ),
+                TableField(
+                    "max_velocity",
+                    "feed",
+                    "The fastest any move goes, rapids too, as in "
+                    "LinuxCNC's settings; the simulator rapids at it.",
+                ),
+                TableField(
+                    "max_acceleration",
+                    "acceleration",
+                    "How fast any move speeds up and slows down, as in "
+                    "LinuxCNC's settings; the simulator uses it.",
                 ),
                 TableField("vendor", "string", "Who makes it (#144)."),
                 TableField("product", "string", "The vendor's name for it."),
@@ -2785,8 +2801,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         loose: Path
         for loose in loose_items(self.directory):
             self.problems.append(
-                f"{loose.relative_to(self.directory)}: in the older "
-                "layout; each item is now a directory, a tool's in its "
+                f"{loose.relative_to(self.directory).as_posix()}: in the "
+                "older layout; each item is now a directory, a tool's in its "
                 "kind's instances/ "
                 "(`python3 -m scraftcam.item_dirs SHOP_DIR` converts it)"
             )
@@ -3964,8 +3980,8 @@ CNC_KINDS: dict[str, ToolKind] = {
 }
 
 
-# Function `_machine()`:
-def _machine(shop: dict[str, object], name: str) -> dict[str, object]:
+# Function `machine_named()`:
+def machine_named(shop: dict[str, object], name: str) -> dict[str, object]:
     """Return a machine of a shop.
 
     Arguments:
@@ -4017,7 +4033,7 @@ def loaded_tools(
     # The loaded tools, by T number.
     table: dict[str, object] = cast(
         dict[str, object],
-        _machine(shop, name).get("tool_table", {"tools": {}}),
+        machine_named(shop, name).get("tool_table", {"tools": {}}),
     )
     loaded: dict[str, str] = cast(dict[str, str], table["tools"])
     for tool_name in loaded.values():
@@ -4074,7 +4090,7 @@ def cnc_machine(
       has no speed and feed for the material.
     """
     # Find the machine, initialized, and its preferences.
-    machine: dict[str, object] = _machine(shop, name)
+    machine: dict[str, object] = machine_named(shop, name)
     missing: list[str] = not_initialized(machine, "machine")
     if missing:
         raise ValueError(

@@ -29,8 +29,9 @@ from typing import Any, Protocol, cast
 
 from .. import shops
 from ..assembly import Assembly, AssemblyItem, millimeters
+from ..controller import Controller, LinuxCNCController
 from ..geometry import LineSegment, RoundedPolygon
-from ..lcnc.lcnc_client import PORT, BridgeClient, BridgeError, constant
+from ..lcnc.lcnc_client import PORT, BridgeError, constant
 from ..plot import PathMove, command_moves, read_gcode
 from ..tooling.tools import Point
 
@@ -809,21 +810,30 @@ class HMIMachine:
     * `dry_run` (`bool`): True when no LinuxCNC is used.
     * `file` (`str`): The program opened: where it is on the server,
       or its own path for a dry run.
-    * `lcnc` (`BridgeClient | None`): The connection, or `None`.
+    * `lcnc` (`Controller | None`): The controller, or `None`.
     * `log` (`list[str]`): What was asked of the machine, in order.
     * `mdi_lines` (`list[str]`): The MDI lines waiting to be run.
     * `messages` (`list[str]`): Every message LinuxCNC has sent.
     """
 
     # Method `HMIMachine.__init__()`:
-    def __init__(self, dry_run: bool, port: int = PORT) -> None:
-        """Connect to `serve_linuxcnc`, unless `dry_run`.
+    def __init__(
+        self,
+        dry_run: bool,
+        port: int = PORT,
+        *,
+        controller: Controller | None = None,
+    ) -> None:
+        """Connect to `serve_linuxcnc`, unless `dry_run` or `controller`.
 
         Arguments:
         * `dry_run` (`bool`):
-          True to use no LinuxCNC at all.
+          True to use no controller at all.
         * `port` (`int`):
           The port that `serve_linuxcnc` is on.
+        * `controller` (`Controller | None`):
+          The controller to use (such as a `SimulatedController`), or
+          `None` for LinuxCNC on `port`.
 
         Raises:
         * `RuntimeError`: If it does not answer, or is out of date.
@@ -831,21 +841,23 @@ class HMIMachine:
         self.constants: dict[str, Any] = {}
         self.dry_run: bool = dry_run
         self.file: str = ""
-        self.lcnc: BridgeClient | None = None
+        self.lcnc: Controller | None = controller
         self.log: list[str] = []
         self.mdi_lines: list[str] = []
         self.messages: list[str] = []
         if dry_run:
+            self.lcnc = None
             return
 
         # Connect, and check that it knows the calls used here.
-        try:
-            self.lcnc = BridgeClient(port=port)
-        except OSError as error:
-            raise RuntimeError(
-                f"No LinuxCNC on port {port} ({error}); "
-                "start it with serve_linuxcnc."
-            ) from error
+        if self.lcnc is None:
+            try:
+                self.lcnc = LinuxCNCController(port=port)
+            except OSError as error:
+                raise RuntimeError(
+                    f"No LinuxCNC on port {port} ({error}); "
+                    "start it with serve_linuxcnc."
+                ) from error
         protocol: int = self.lcnc.call("ping")["protocol"]
         if protocol < PROTOCOL:
             raise RuntimeError(
@@ -893,7 +905,7 @@ class HMIMachine:
         Returns:
         * (`bool`): True if it had to be homed, as a new LinuxCNC does.
         """
-        lcnc: BridgeClient = cast(BridgeClient, self.lcnc)
+        lcnc: Controller = cast(Controller, self.lcnc)
         state_on: int = self.constants["STATE_ON"]
 
         def homed() -> bool:
@@ -1196,7 +1208,7 @@ class HMIMachine:
         * (`float`): Z's upper travel limit less the G5x, G92 and tool
           length offsets (inches).
         """
-        stat: dict[str, Any] = cast(BridgeClient, self.lcnc).stat(
+        stat: dict[str, Any] = cast(Controller, self.lcnc).stat(
             "axis", "g5x_offset", "g92_offset", "tool_offset"
         )
         return float(
@@ -1213,7 +1225,7 @@ class HMIMachine:
         Returns:
         * (`list[str]`): The new messages.
         """
-        lcnc: BridgeClient = cast(BridgeClient, self.lcnc)
+        lcnc: Controller = cast(Controller, self.lcnc)
         messages: list[str] = []
         error: Any = lcnc.call("error_channel.poll")
         while error:
@@ -1248,7 +1260,7 @@ class HMIMachine:
         Returns:
         * (`bool`): True if lines are still to be finished.
         """
-        lcnc: BridgeClient = cast(BridgeClient, self.lcnc)
+        lcnc: Controller = cast(Controller, self.lcnc)
         if messages:
             self.mdi_lines.clear()
         if not self.mdi_lines:

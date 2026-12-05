@@ -273,7 +273,7 @@ def add_ignores(needed: list[tuple[Path, str]]) -> None:
         if text and not text.endswith("\n"):
             text += "\n"
         text += f"# Catalog PDFs and their pages (scraftcam).\n{line}\n"
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
 
 
 # Function `pdf_pages()`:
@@ -388,7 +388,9 @@ def controller_templates(shop: Path) -> dict[str, Path]:
     """
     templates: dict[str, Path] = {}
     path: Path
-    for path in sorted((shop.parent / CONTROLLERS).glob("*/*.toml")):
+    for path in sorted(
+        (shop.parent / CONTROLLERS).glob("*/*.toml"), key=Path.as_posix
+    ):
         if not is_item_file(path):
             continue
         try:
@@ -815,6 +817,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 flags=re.MULTILINE,
             ),
             encoding="utf-8",
+            newline="\n",
         )
 
         # Shown, and remembered as the last.
@@ -1057,6 +1060,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 file.write_text(
                     sources.sources_text([*listed, sources.Source(name, url)]),
                     encoding="utf-8",
+                    newline="\n",
                 )
         self.reload_tree()
         self.say(f"Following {name}.")
@@ -1217,6 +1221,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                             ]
                         ),
                         encoding="utf-8",
+                        newline="\n",
                     )
         self.reload_tree()
 
@@ -1502,7 +1507,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             return
         self.reload_tree()
         self.say(
-            f"Copied to {top.relative_to(shop)}: your shop's now, "
+            f"Copied to {top.relative_to(shop).as_posix()}: your shop's now, "
             "yours to change."
         )
         self.reveal(top if name else top.parent)
@@ -1830,6 +1835,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 'version = "0.0.1"\n'
                 f"units = {json.dumps(units)}\n",
                 encoding="utf-8",
+                newline="\n",
             )
 
             # Shown, and remembered as the last.
@@ -1903,7 +1909,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(f"made {name}") as action:
             action.touch(path.parent)
             path.parent.mkdir(parents=True)
-            path.write_text(item_file_text(item, path), encoding="utf-8")
+            path.write_text(
+                item_file_text(item, path), encoding="utf-8", newline="\n"
+            )
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Made {path.name}: fill in its fields.")
@@ -1953,7 +1961,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(f"made machine {name}") as action:
             action.touch(path.parent)
             path.parent.mkdir(parents=True)
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Created {path}.")
@@ -2017,7 +2025,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 placed.symlink_to(pdf.resolve())
             else:
                 shutil.copyfile(pdf, placed)
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
         self.created.add(str(path.resolve()))
         self.reload_tree()
         self.say(f"Created {path}.")

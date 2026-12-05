@@ -229,9 +229,15 @@ code.</li>
 </li>
 <li><code>pybind/</code>: <code>scraftpybind.py</code>, the Python bindings for SolidCraft,
 written by <code>scraftpybind_generate.py</code>.</li>
+<li><code>controller.py</code> and <code>sim_controller.py</code>: a machine's controller,
+in LinuxCNC's vocabulary: <code>SimulatedController</code>, our own simulator
+of the G-code <code>scraftcam</code> writes, timed by length / feed, on every
+platform (the GUI's default); or <code>LinuxCNCController</code>, LinuxCNC
+itself (<code>python3 -m scraftcam.run --linuxcnc</code>).</li>
 <li><code>lcnc/</code>: LinuxCNC's simulator (<code>install_linuxcnc.py</code>), the bridge
 and server that drive it, and the simulations that show it in
-SolidCraft.</li>
+SolidCraft.  Needed only for <code>--linuxcnc</code>, <code>show_demo.py</code> and
+<code>tests.lcnc</code>.</li>
 <li><code>run.py</code> and <code>gui/</code>: the one GUI for the shop, the designs and the
 machines, being built (<code>python3 -m scraftcam.run</code>); see
 <code>scraftcam/gui/README.md</code>.</li>

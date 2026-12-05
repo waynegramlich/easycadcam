@@ -98,7 +98,9 @@ class TestDemo(unittest.TestCase):
         hmi = make_hmi(hmi_machine.HMIMachine(True))
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch, "demo.ngc")
-            path.write_text(demo.cut_demo()[0].gcode(), encoding="utf-8")
+            path.write_text(
+                demo.cut_demo()[0].gcode(), encoding="utf-8", newline="\n"
+            )
             hmi.open(str(path))
             hmi.poll()
             hmi.handle("tab Tools")

@@ -28,7 +28,7 @@ def write_book(top: Path) -> Path:
     for name, text in pages.items():
         path: Path = top / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
     return top / "SUMMARY.md"
 
 
@@ -64,6 +64,7 @@ class BooksTest(unittest.TestCase):
                 "* [One](one.md)", "[One](one.md)\n\n* [Two](one_a.md)"
             ),
             encoding="utf-8",
+            newline="\n",
         )
         self.assertEqual(
             [chapter.title for chapter in books.chapters(self.contents)],
@@ -87,7 +88,9 @@ class BooksTest(unittest.TestCase):
         two: books.Place | None = books.place(self.top / "inner" / "two.md")
         assert two is not None
         self.assertEqual(two.contents, self.top / "inner" / "SUMMARY.md")
-        (self.top / "alone.md").write_text("# Alone\n", encoding="utf-8")
+        (self.top / "alone.md").write_text(
+            "# Alone\n", encoding="utf-8", newline="\n"
+        )
         self.assertIsNone(books.place(self.top / "alone.md"))
 
     def test_guide(self) -> None:

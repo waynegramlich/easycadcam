@@ -2,3 +2,7 @@
 # scraftcam.docs_html`, `T.d~8` #c56-#c59): GitHub leaves them out of
 # the language statistics and collapses them in diffs (#f62, #g21).
 *.html linguist-generated
+
+# Every text file has LF line endings in every checkout, Windows too,
+# so that hashes and sizes match on every platform (`T.cps~3.5` #g75).
+* text=auto eol=lf

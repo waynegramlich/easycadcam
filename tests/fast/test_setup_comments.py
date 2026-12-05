@@ -137,11 +137,15 @@ class TestSetupComments(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path: Path = Path(directory) / "part.nc"
             text: str = "\n".join(setup_comments.write(_assembly()))
-            path.write_text(text + "\nG0 X0\nM2\n", encoding="utf-8")
+            path.write_text(
+                text + "\nG0 X0\nM2\n", encoding="utf-8", newline="\n"
+            )
             assert_same(
                 self, _read(setup_comments.read_file(path)), _assembly()
             )
-            path.write_text("(SCC: [[item]])\n", encoding="utf-8")
+            path.write_text(
+                "(SCC: [[item]])\n", encoding="utf-8", newline="\n"
+            )
             with self.assertRaisesRegex(ValueError, "part.nc.*no version"):
                 setup_comments.read_file(path)
 

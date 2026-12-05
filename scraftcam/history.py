@@ -663,7 +663,9 @@ def save_history(history: History, directory: Path) -> None:
                 ]
             )
     (directory / "history.toml").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8"
+        "\n".join(lines) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
     # Contents no entry needs any more.

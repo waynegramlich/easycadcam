@@ -143,7 +143,9 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def save(self) -> None:
         """Write the text to the page; the page shown follows."""
-        self.path.write_text(self.text.toPlainText(), encoding="utf-8")
+        self.path.write_text(
+            self.text.toPlainText(), encoding="utf-8", newline="\n"
+        )
         self.soon()
 
     def soon(self) -> None:

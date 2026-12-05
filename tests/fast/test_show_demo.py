@@ -4,6 +4,7 @@
 import json
 import os
 import socket
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +31,9 @@ class TestLeftovers(unittest.TestCase):
             "100-3860-10.sc",
             "386091.sc",
         ):
-            (self.directory / name).write_text("", encoding="utf-8")
+            (self.directory / name).write_text(
+                "", encoding="utf-8", newline="\n"
+            )
         found = show_demo.recovery_files(self.directory, 386091)
         self.assertEqual(
             sorted(path.name for path in found),
@@ -43,14 +46,19 @@ class TestLeftovers(unittest.TestCase):
             show_demo.recovery_files(self.directory / "none", 1), []
         )
 
+    # `show_demo.py` runs on Linux only; on Windows `os.kill(pid, 0)`
+    # ends the process instead of asking whether it is there.
+    @unittest.skipIf(sys.platform == "win32", "show_demo runs on Linux")
     def test_stale_pid_file(self) -> None:
         """A dead process's file is stale; a living one's is not."""
         pid_file = self.directory / "8080.pid"
-        pid_file.write_text("999999999 1\n", encoding="utf-8")
+        pid_file.write_text("999999999 1\n", encoding="utf-8", newline="\n")
         self.assertEqual(
             show_demo.stale_pid_files(self.directory, 8080), [pid_file]
         )
-        pid_file.write_text(f"{os.getpid()} 1\n", encoding="utf-8")
+        pid_file.write_text(
+            f"{os.getpid()} 1\n", encoding="utf-8", newline="\n"
+        )
         self.assertEqual(show_demo.stale_pid_files(self.directory, 8080), [])
         self.assertEqual(show_demo.stale_pid_files(self.directory, 1), [])
 

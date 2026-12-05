@@ -687,7 +687,7 @@ def post_process(text: str, command: str) -> str:
         directory: Path = Path(name)
         source: Path = directory / "input.nc"
         target: Path = directory / "output.nc"
-        source.write_text(text, encoding="utf-8")
+        source.write_text(text, encoding="utf-8", newline="\n")
         words: list[str] = [
             word.replace("{input}", str(source)).replace(
                 "{output}", str(target)

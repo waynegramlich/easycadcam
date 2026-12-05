@@ -83,11 +83,12 @@ import json
 import math
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, assert_never
 
-from .. import shops
+from .. import shops, sim_controller
 from ..assembly import Assembly, AssemblyItem
 from ..carousel import gcode_sequence, plan, plan_text
+from ..controller import Controller, ControllerKind
 from ..geometry import RoundedPolygon
 from ..gui import prompt
 from ..keepout import assembly_zones
@@ -98,6 +99,7 @@ from ..packages import require
 from ..pybind.scraftpybind import PyBind, connect
 from ..setup_comments import read_file
 from ..setup_view import SetupView, named_origins
+from ..sim_controller import SimulatedController
 from ..tooling.shop_registries import use_shop
 from ..tooling.tools import Point
 from .hmi_machine import (
@@ -1821,13 +1823,32 @@ class HMIStartError(Exception):
     """The HMI could not start: LinuxCNC, the shop or SolidCraft."""
 
 
+# Function `simulator()`:
+def simulator(shop: Path) -> SimulatedController:
+    """Return the simulator of the HMI's machine (`SHOP_MACHINE`).
+
+    Arguments:
+    * `shop` (`Path`): The shop's file.
+
+    Returns:
+    * (`SimulatedController`): Its simulator, kept between HMIs.
+
+    Raises:
+    * `ValueError`: If the shop has no such machine, or it has no
+      travel or rapid rate.
+    """
+    return sim_controller.for_machine(
+        shops.machine_named(shops.read(shop), SHOP_MACHINE)
+    )
+
+
 # Function `make_hmi()`:
 def make_hmi(
     *,
     lcnc_port: int,
     solidcraft: int,
     shop: Path,
-    dry_run: bool,
+    kind: ControllerKind,
     parent: QWidget | None = None,
 ) -> HMI:
     """Start the machine, read the shop, and make the HMI.
@@ -1841,7 +1862,8 @@ def make_hmi(
     * `solidcraft` (`int`): A SolidCraft control port, to draw each
       program's setup, or 0 for none.
     * `shop` (`Path`): The shop's file.
-    * `dry_run` (`bool`): True to use no LinuxCNC.
+    * `kind` (`ControllerKind`): Which controller runs the machine
+      (`T.cps~3.5`): ours, LinuxCNC, or none.
     * `parent` (`QWidget | None`): What it is shown in, or `None`
       for a window of its own.
 
@@ -1853,7 +1875,17 @@ def make_hmi(
     """
     # The machine, on and homed.
     try:
-        machine: HMIMachine = HMIMachine(dry_run, lcnc_port)
+        controller: Controller | None
+        match kind:
+            case ControllerKind.SIMULATED:
+                controller = simulator(shop)
+            case ControllerKind.LINUXCNC | ControllerKind.NONE:
+                controller = None
+            case _:
+                assert_never(kind)
+        machine: HMIMachine = HMIMachine(
+            kind == ControllerKind.NONE, lcnc_port, controller=controller
+        )
         machine.start()
         top_speed: float = machine.max_speed()
     except (OSError, RuntimeError, ValueError, BridgeError) as error:

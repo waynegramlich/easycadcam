@@ -58,7 +58,7 @@ class NotePathsTest(ScratchDirTest):
             "library/tools/README.md",
         )
         outside: Path = self.write("elsewhere.md", "# E\n")
-        self.assertEqual(self.key(outside), str(outside.resolve()))
+        self.assertEqual(self.key(outside), outside.resolve().as_posix())
         self.assertEqual(
             notes.page_paths(
                 "library/tools/README.md", self.home, self.package
@@ -87,6 +87,7 @@ class NotePathsTest(ScratchDirTest):
             '<!-- note {"heading": "B", "before": "", "words": "B", '
             '"after": ""} -->\n\nOld.\n',
             encoding="utf-8",
+            newline="\n",
         )
         notes.refind_notes(self.home)
         self.assertEqual(notes.read_notes(file)[0].page, "docs/basics.md")

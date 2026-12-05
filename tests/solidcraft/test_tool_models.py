@@ -158,10 +158,10 @@ class TestExamples(unittest.TestCase):
             entry = tool_models._toml(page)  # pylint: disable=W0212
             with tempfile.TemporaryDirectory() as directory:
                 top = Path(directory)
-                (top / "shop.toml").write_text(shop, encoding="utf-8")
+                (top / "shop.toml").write_text(shop, encoding="utf-8", newline="\n")
                 (top / "tools").mkdir()
                 (top / "tools" / "sample.toml").write_text(
-                    entry, encoding="utf-8"
+                    entry, encoding="utf-8", newline="\n",
                 )
                 tools = shops.read(top)["tools"]
                 assert isinstance(tools, list)

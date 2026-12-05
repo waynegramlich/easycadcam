@@ -105,7 +105,9 @@ def pip_wheel() -> Path:
     * `ValueError`: If the wheel fails its SHA-256 check.
     """
     # Use the wheel fetched before, if there is one.
-    wheels: list[Path] = sorted(PIP_DIRECTORY.glob("pip-*.whl"))
+    wheels: list[Path] = sorted(
+        PIP_DIRECTORY.glob("pip-*.whl"), key=Path.as_posix
+    )
     if wheels:
         return wheels[-1]
 
@@ -167,6 +169,24 @@ def requirements(module: str) -> str:
     return "".join(f"{line}\n" for line in lines)
 
 
+# Function `only_warnings()`:
+def only_warnings(stderr: str) -> bool:
+    """Tell whether `pip`'s standard error holds only warnings.
+
+    Arguments:
+    * `stderr` (`str`): What `pip` wrote to standard error.
+
+    Returns:
+    * (`bool`): True when every line that is not blank, or indented
+      under a warning, starts with `WARNING:` (none at all, too).
+    """
+    line: str
+    for line in stderr.splitlines():
+        if line.strip() and not line.startswith(("WARNING:", " ")):
+            return False
+    return True
+
+
 # Function `install()`:
 def install(module: str, text: str) -> None:
     """Install the packages for `module` into a fresh directory.
@@ -195,7 +215,7 @@ def install(module: str, text: str) -> None:
         shutil.rmtree(leftover, ignore_errors=True)
     partial.mkdir()
     requirements_file: Path = PACKAGES_DIRECTORY / f".{module}.txt"
-    requirements_file.write_text(text, encoding="utf-8")
+    requirements_file.write_text(text, encoding="utf-8", newline="\n")
 
     # With digests, `pip` checks every download, and takes wheels only.
     checked: list[str] = (
@@ -240,8 +260,10 @@ def install(module: str, text: str) -> None:
     )
     requirements_file.unlink()
 
-    # For now, anything `pip` writes to standard error is an error.
-    if completed.returncode != 0 or completed.stderr.strip():
+    # Anything `pip` writes to standard error is an error, but its
+    # warnings: a retry after a slow PyPI (`WARNING: Retrying ...`)
+    # still installs, and failed a GitHub Actions run (2026-12-05).
+    if completed.returncode != 0 or not only_warnings(completed.stderr):
         sys.stderr.write(completed.stderr)
         shutil.rmtree(partial, ignore_errors=True)
         raise SystemExit(
@@ -250,7 +272,7 @@ def install(module: str, text: str) -> None:
         )
 
     # Mark it finished, then swap it in, and drop the old one.
-    (partial / STAMP).write_text(text, encoding="utf-8")
+    (partial / STAMP).write_text(text, encoding="utf-8", newline="\n")
     if directory.exists():
         directory.rename(old)
     partial.rename(directory)
@@ -287,31 +309,6 @@ def drop_old_layout() -> None:
             entry.unlink()
 
 
-# Function `link_current()`:
-def link_current() -> None:
-    """Point `current` beside `PACKAGES_DIRECTORY` at it.
-
-    `mypy.ini` and `.pylintrc` find `PySide6` through
-    `~/.scraftcam/packages/current/`, so they need no Python version.
-    Where a link can not be made (Windows, without the right), it is
-    left out: the checkers run on Linux.
-    """
-    # Leave a link that is right alone.
-    link: Path = PACKAGES_DIRECTORY.parent / "current"
-    target: str = PACKAGES_DIRECTORY.name
-    try:
-        if link.is_symlink() and str(link.readlink()) == target:
-            return
-
-        # Make it under a temporary name, then put it in place.
-        partial: Path = link.with_name(".current.part")
-        partial.unlink(missing_ok=True)
-        partial.symlink_to(target, target_is_directory=True)
-        partial.replace(link)
-    except OSError:
-        pass
-
-
 # Function `require()`:
 def require(module: str) -> None:
     """Make `module` importable, installing its packages if need be.
@@ -330,7 +327,6 @@ def require(module: str) -> None:
     try:
         # Install it, unless it is there already.
         drop_old_layout()
-        link_current()
         text: str = requirements(module)
         directory: Path = PACKAGES_DIRECTORY / module
         stamp: Path = directory / STAMP

@@ -204,7 +204,7 @@ def write_settings(settings: Settings, path: Path) -> None:
     * `OSError`: If it can not be written.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(settings_text(settings), encoding="utf-8")
+    path.write_text(settings_text(settings), encoding="utf-8", newline="\n")
 
 
 # Function `start_shop()`:
@@ -268,5 +268,5 @@ def make_shops_directory(settings: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     page: Path = directory / "README.md"
     if not page.exists():
-        page.write_text(SHOPS_PAGE, encoding="utf-8")
+        page.write_text(SHOPS_PAGE, encoding="utf-8", newline="\n")
     return directory

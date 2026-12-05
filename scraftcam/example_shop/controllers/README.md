@@ -11,6 +11,8 @@ The controller of a machine (e.g. LinuxCNC), and how its G-code is written. Linu
 | `post_processor` |  |  | A program that rewrites scraftcam's G-code for this controller. |
 | `tool_change` |  |  | The lines that change the tool. |
 | `template` |  |  | In a machine's copy: the template in `controllers/` it was copied from (#141). |
+| `max_velocity` |  |  | The fastest any move goes, rapids too, as in LinuxCNC's settings; the simulator rapids at it. |
+| `max_acceleration` |  |  | How fast any move speeds up and slows down, as in LinuxCNC's settings; the simulator uses it. |
 | `vendor` |  |  | Who makes it (#144). |
 | `product` |  |  | The vendor's name for it. |
 | `vendor_version` |  |  | Its version, as the vendor writes it (e.g. "R3.043.066"). |

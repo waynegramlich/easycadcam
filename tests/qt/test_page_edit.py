@@ -34,7 +34,7 @@ class PageEditTest(unittest.TestCase):
         )
         self.addCleanup(qt_app.process_events)  # Deleted before.
         self.page: Path = Path(folder) / "README.md"
-        self.page.write_text("# Before\n", encoding="utf-8")
+        self.page.write_text("# Before\n", encoding="utf-8", newline="\n")
         self.edit: PageEdit = PageEdit(self.page)
         self.addCleanup(self.edit.deleteLater)
 

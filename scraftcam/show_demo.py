@@ -13,6 +13,11 @@ SolidCraft from its `(SCC: ...)` lines alone:
 python3 -m scraftcam.run --show-demo
 ```
 
+With `--controller simulated` the machine runs on `scraftcam`'s own
+simulator instead (`sim_controller.py`, served by the GUI on
+LinuxCNC's port), with no box and no LinuxCNC, and the watcher runs
+here, following it (`T.cps~3.5` #g71).
+
 Press Start in the HMI; the tool cuts the plate in SolidCraft.  The
 HMI's slider starts at `SPEED`.  Closing the GUI (or SolidCraft, or
 Control-C here) closes everything; the GUI does not close until the
@@ -41,8 +46,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
-from typing import Any, cast
+from typing import Any, assert_never, cast
 
+from scraftcam.controller import ControllerKind
 from scraftcam.exposed import client
 from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT
 from scraftcam.lcnc.lcnc_client import BridgeClient, BridgeError
@@ -616,20 +622,52 @@ class DemoShow:  # pylint: disable=too-many-public-methods
 
     # Method `DemoShow.start_watcher()`:
     def start_watcher(self) -> None:
-        """Start the watcher, and wait until the tools are modeled.
+        """Start the watcher, which models the tools and their paths.
+
+        On LinuxCNC it runs in the box, following LinuxCNC; on our
+        simulator here, following the GUI's simulator on the bridge's
+        port, waiting for the GUI to serve it (#g71).
+        """
+        say("Modeling the tools and their paths in SolidCraft.")
+        watch: list[str] = [
+            "-m", "scraftcam.lcnc.sim_linuxcnc", "--watch", str(self.program),
+            "--solidcraft", str(self.options.solidcraft_port),
+        ]  # fmt: skip
+        if self.simulated():
+            self.start(
+                "watcher",
+                [sys.executable, "-u", *watch, "--bridge", str(LINUXCNC_PORT)],
+            )
+            return
+        self.start(
+            "watcher",
+            ["podman", "exec", "-u", getpass.getuser(), "-w", str(PROJECT),
+             BOX, "python3", "-u", *watch],
+        )  # fmt: skip
+
+    # Method `DemoShow.simulated()`:
+    def simulated(self) -> bool:
+        """Tell whether the machine runs on our simulator (#g71).
+
+        Returns:
+        * (`bool`): True for `--controller simulated`.
+        """
+        kind: ControllerKind = ControllerKind(self.options.controller)
+        match kind:
+            case ControllerKind.SIMULATED:
+                return True
+            case ControllerKind.LINUXCNC | ControllerKind.NONE:
+                return False
+            case _:
+                assert_never(kind)
+
+    # Method `DemoShow.wait_for_watcher()`:
+    def wait_for_watcher(self) -> None:
+        """Wait until the watcher has modeled the tools and watches.
 
         Raises:
         * `DemoShowFailed`: If it stops, or takes too long.
         """
-        say("Modeling the tools and their paths in SolidCraft.")
-        self.start(
-            "watcher",
-            ["podman", "exec", "-u", getpass.getuser(), "-w", str(PROJECT),
-             BOX, "python3", "-u", "-m", "scraftcam.lcnc.sim_linuxcnc",
-             "--watch",
-             str(self.program),
-             "--solidcraft", str(self.options.solidcraft_port)],
-        )  # fmt: skip
         log: Path = self.logs["watcher"]
         end: float = time.monotonic() + START_SECONDS
         while b"watching" not in log.read_bytes():
@@ -656,6 +694,8 @@ class DemoShow:  # pylint: disable=too-many-public-methods
         self.start(
             "hmi",
             [sys.executable, "-m", "scraftcam.run",
+             *(["--sim-port", str(LINUXCNC_PORT)] if self.simulated()
+               else ["--linuxcnc"]),
              "--program", str(self.program),
              "--mcp", str(port),
              "--solidcraft", str(self.options.solidcraft_port),
@@ -691,7 +731,9 @@ class DemoShow:  # pylint: disable=too-many-public-methods
         """
         check_ready(
             {
-                "LinuxCNC": LINUXCNC_PORT,
+                "the simulator" if self.simulated() else "LinuxCNC": (
+                    LINUXCNC_PORT
+                ),
                 "SolidCraft": self.options.solidcraft_port,
                 "the HMI": self.options.port,
             }
@@ -699,23 +741,31 @@ class DemoShow:  # pylint: disable=too-many-public-methods
         if not self.options.headless:
             find_solidcraft(self.options.solidcraft)
         WORK.mkdir(parents=True, exist_ok=True)
-        self.start_box()
-        self.update_linuxcnc()
-        say("Starting LinuxCNC.")
-        self.start(
-            "linuxcnc",
-            [sys.executable, "-u", "-m", "scraftcam.lcnc.serve_linuxcnc",
-             "--box", BOX],
-            SERVER_PROJECT,
-        )  # fmt: skip
-        self.wait_for_port("linuxcnc", LINUXCNC_PORT)
+        if not self.simulated():
+            self.start_box()
+            self.update_linuxcnc()
+            say("Starting LinuxCNC.")
+            self.start(
+                "linuxcnc",
+                [sys.executable, "-u", "-m", "scraftcam.lcnc.serve_linuxcnc",
+                 "--box", BOX],
+                SERVER_PROJECT,
+            )  # fmt: skip
+            self.wait_for_port("linuxcnc", LINUXCNC_PORT)
         if self.options.headless:
             self.start_headless_solidcraft()
         else:
             self.start_solidcraft()
         self.write_program()
+
+        # On LinuxCNC the watcher is ready before the HMI; on our
+        # simulator, the HMI serves what the watcher follows.
         self.start_watcher()
+        if not self.simulated():
+            self.wait_for_watcher()
         self.start_hmi()
+        if self.simulated():
+            self.wait_for_watcher()
 
     # Method `DemoShow.start_headless_solidcraft()`:
     def start_headless_solidcraft(self) -> None:
@@ -1065,6 +1115,13 @@ def main(arguments: list[str]) -> int:
         "--headless",
         action="store_true",
         help="no windows: run the demo through the HMI's port, and report",
+    )
+    parser.add_argument(
+        "--controller",
+        choices=(ControllerKind.LINUXCNC, ControllerKind.SIMULATED),
+        default=ControllerKind.LINUXCNC,
+        help="what runs the machine: LinuxCNC in its box, or scraftcam's "
+        "own simulator, no box needed (default: %(default)s)",
     )
     parser.add_argument(
         "--origin",

@@ -310,7 +310,7 @@ def _to_directories(directory: Path, moved: list[tuple[Path, Path]]) -> None:
     """Move each loose item `.toml` of a directory into one of its
     own, with the files beside it named alike (#L1)."""
     item: Path
-    for item in sorted(directory.glob("*.toml")):
+    for item in sorted(directory.glob("*.toml"), key=Path.as_posix):
         if (
             item.name.endswith(NOT_ITEMS)
             or item.name.startswith("_")
@@ -321,7 +321,9 @@ def _to_directories(directory: Path, moved: list[tuple[Path, Path]]) -> None:
         if home.exists():
             raise FileExistsError(f"{home} is already there")
         sibling: Path
-        for sibling in sorted(directory.glob(f"{item.stem}.*")):
+        for sibling in sorted(
+            directory.glob(f"{item.stem}.*"), key=Path.as_posix
+        ):
             if sibling.is_file() and sibling.stem == item.stem:
                 _move(sibling, home / sibling.name, moved)
 
@@ -333,7 +335,7 @@ def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
     # Loose items become directories first.
     _to_directories(where, moved)
     directory: Path
-    for directory in sorted(where.iterdir()):
+    for directory in sorted(where.iterdir(), key=Path.as_posix):
         if directory.is_dir() and not (
             where.name == "tools" and directory.name == "materials"
         ):
@@ -341,7 +343,9 @@ def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
 
     # Each item into its template's `instances/`.
     home: Path
-    for home in sorted(where.glob("*")) + sorted(where.glob("*/*")):
+    for home in sorted(where.glob("*"), key=Path.as_posix) + sorted(
+        where.glob("*/*"), key=Path.as_posix
+    ):
         own: Path | None = item_file(home) if home.is_dir() else None
         if own is None or home.parent.name == INSTANCES:
             continue
@@ -353,13 +357,15 @@ def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
 
     # Each template file into its template's directory: an assembly
     # takes the outlines beside it.
-    for directory in sorted(where.iterdir()):
+    for directory in sorted(where.iterdir(), key=Path.as_posix):
         if not directory.is_dir() or directory.name == "materials":
             continue
-        assemblies: list[Path] = sorted(directory.glob(f"*{ASSEMBLY}"))
+        assemblies: list[Path] = sorted(
+            directory.glob(f"*{ASSEMBLY}"), key=Path.as_posix
+        )
         owner: str = base(assemblies[0]) if assemblies else ""
         file: Path
-        for file in sorted(directory.iterdir()):
+        for file in sorted(directory.iterdir(), key=Path.as_posix):
             if not file.is_file() or not file.name.endswith(
                 (*NOT_ITEMS, ".outline.svg")
             ):
@@ -391,7 +397,7 @@ def _repath_copies(shop: Path, moved: list[tuple[Path, Path]]) -> None:
         # In the order moved: a file moved twice (into a directory,
         # then a template) is followed both times.
         text = text.replace(f'"{old}"', f'"{new}"')
-    record.write_text(text, encoding="utf-8")
+    record.write_text(text, encoding="utf-8", newline="\n")
 
 
 def convert(shop: Path) -> list[tuple[Path, Path]]:
@@ -420,7 +426,7 @@ def convert(shop: Path) -> list[tuple[Path, Path]]:
 
     # An item's own page is its directory's `README.md` (#L3).
     page: Path
-    for page in sorted(shop.rglob("*.md")):
+    for page in sorted(shop.rglob("*.md"), key=Path.as_posix):
         if page.parent.name == page.stem and item_file(page.parent):
             _move(page, page.parent / README, moved)
     if moved:

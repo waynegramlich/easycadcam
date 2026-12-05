@@ -122,7 +122,7 @@ class OutlineTabTest(unittest.TestCase):
         self.panel.show_node(Node(TOOL, FILE, self.tool, ""), "in")
         self.assertIs(self.panel.outline, editor)
         other: Path = self.directory / "plain.toml"
-        other.write_text('name = "x"\n', encoding="utf-8")
+        other.write_text('name = "x"\n', encoding="utf-8", newline="\n")
         self.panel.show_node(Node(other.name, FILE, other, ""), "in")
         self.assertIsNone(self.panel.outline)
         self.assertEqual(self.panel.tabs.count(), 1)
@@ -253,7 +253,7 @@ class OutlineTabTest(unittest.TestCase):
         self.assertFalse(held.read_only)
         self.assertEqual(self.panel.title.text(), "Tutorial: x")
         other: Path = self.directory / "plain.toml"
-        other.write_text('name = "x"\n', encoding="utf-8")
+        other.write_text('name = "x"\n', encoding="utf-8", newline="\n")
         self.panel.show_node(Node(other.name, FILE, other, ""), "in")
         self.assertIsNone(self.panel.outline)
 
@@ -279,6 +279,7 @@ class ReplayInPanelTest(unittest.TestCase):
                 (directory / OUTLINE).write_text(
                     recording.outline or outline_text(Drawing()),
                     encoding="utf-8",
+                    newline="\n",
                 )
 
                 # Fresh handles, as a replay starts; changes allowed.

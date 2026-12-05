@@ -104,7 +104,7 @@ def our_templates() -> dict[str, str]:
     top: str
     for top in TEMPLATE_TOPS:
         directory: Path
-        for directory in sorted((OURS / top).iterdir()):
+        for directory in sorted((OURS / top).iterdir(), key=Path.as_posix):
             identity: str = template_hash(directory)
             if identity:
                 found.setdefault(identity, directory.name)
@@ -122,7 +122,7 @@ def declared(directory: Path) -> str:
     * (`str`): Its `.kind.toml`'s `kind`, "" when there is none.
     """
     path: Path
-    for path in sorted(directory.glob(f"*{KIND_FILE}")):
+    for path in sorted(directory.glob(f"*{KIND_FILE}"), key=Path.as_posix):
         try:
             data: dict[str, object] = tomllib.loads(
                 path.read_text(encoding="utf-8")
@@ -199,7 +199,7 @@ def dimension_options(directory: Path) -> frozenset[tuple[str, str]]:
     """
     found: set[tuple[str, str]] = set()
     path: Path
-    for path in sorted(directory.glob("*.toml")):
+    for path in sorted(directory.glob("*.toml"), key=Path.as_posix):
         if not path.name.endswith(DEFINING):
             continue
         try:

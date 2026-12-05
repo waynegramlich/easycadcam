@@ -215,7 +215,7 @@ class MoveTest(unittest.TestCase):
         outline, the assembly following; a bad place is refused."""
         with tempfile.TemporaryDirectory() as scratch:
             shop: Path = Path(scratch)
-            (shop / "shop.toml").write_text("", encoding="utf-8")
+            (shop / "shop.toml").write_text("", encoding="utf-8", newline="\n")
             here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
             plunger: Path = here / "z_setter_plunger.outline.toml"

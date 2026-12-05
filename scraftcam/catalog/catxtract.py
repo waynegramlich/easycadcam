@@ -1369,7 +1369,9 @@ class App(QWidget):  # pylint: disable=too-many-instance-attributes
         # Rewrite the saved pages with an index region.
         count: int = 0
         path: Path
-        for path in sorted(self.out_dir.glob("page_*/page_*.json")):
+        for path in sorted(
+            self.out_dir.glob("page_*/page_*.json"), key=Path.as_posix
+        ):
             regions: list[Region]
             ignored: list[Region]
             regions, ignored = load_regions(path)

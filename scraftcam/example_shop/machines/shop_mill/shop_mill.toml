@@ -90,6 +90,8 @@ notes = """\
 name = "LinuxCNC"
 template = "LinuxCNC"
 post_processor = "linuxcnc"
+max_velocity = "20 in/s"
+max_acceleration = "200 in/s^2"
 tool_change = '''
 (MSG, Insert T{number:02d}: {description})
 M0

@@ -3241,18 +3241,22 @@ def document() -> str:
 # Function `main()`:
 def main() -> None:
     """Write `Tool_Models.md` and its sketches."""
-    DOCUMENT.write_text(document(), encoding="utf-8")
+    DOCUMENT.write_text(document(), encoding="utf-8", newline="\n")
     directory: Path = HERE / SKETCHES
     directory.mkdir(parents=True, exist_ok=True)
     for page in PAGES:
         (directory / f"{page.kind}.svg").write_text(
-            sketch(page), encoding="utf-8"
+            sketch(page),
+            encoding="utf-8",
+            newline="\n",
         )
     views: list[View] = vise_views()
     letters: dict[str, str] = size_letters(views)
     for view in views:
         (directory / f"machine_vise_{view.name}.svg").write_text(
-            view_sketch(view, letters), encoding="utf-8"
+            view_sketch(view, letters),
+            encoding="utf-8",
+            newline="\n",
         )
     for prefix, views in (
         ("jaw_plate", jaw_plate_views()),
@@ -3262,7 +3266,9 @@ def main() -> None:
         letters = size_letters(views, prefix)
         for view in views:
             (directory / f"{prefix}_{view.name}.svg").write_text(
-                view_sketch(view, letters), encoding="utf-8"
+                view_sketch(view, letters),
+                encoding="utf-8",
+                newline="\n",
             )
 
 

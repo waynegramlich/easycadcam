@@ -368,7 +368,7 @@ def write_item(path: Path, item: dict[str, object]) -> str:
     except (OSError, UnicodeDecodeError):
         old = ""
     if text != old:
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
     return text
 
 
@@ -410,6 +410,8 @@ def sketches(item: dict[str, object]) -> list[Path]:
     one: Path = SKETCHES / f"{kind}.svg"
     if one.is_file():
         return [one]
-    views: list[Path] = sorted(SKETCHES.glob(f"{kind}_*.svg"))
+    views: list[Path] = sorted(
+        SKETCHES.glob(f"{kind}_*.svg"), key=Path.as_posix
+    )
     top: list[Path] = [view for view in views if view.stem == f"{kind}_top"]
     return top + [view for view in views if view not in top]

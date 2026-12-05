@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
@@ -76,16 +77,22 @@ class DocViewTest(unittest.TestCase):
         notes.use_notes(None)
         # pylint: disable-next=consider-using-with
         self.top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        (self.top / "wide.svg").write_text(WIDE_SVG, encoding="utf-8")
-        (self.top / "small.svg").write_text(SMALL_SVG, encoding="utf-8")
+        (self.top / "wide.svg").write_text(
+            WIDE_SVG, encoding="utf-8", newline="\n"
+        )
+        (self.top / "small.svg").write_text(
+            SMALL_SVG, encoding="utf-8", newline="\n"
+        )
         (self.top / "page.md").write_text(
             "# Top Page\n\n[other](other.md#far-away)\n\n"
             "## Notes\n\n![w](wide.svg)\n\n## Notes\n\n![s](small.svg)\n",
             encoding="utf-8",
+            newline="\n",
         )
         (self.top / "other.md").write_text(
             "# Other\n\n" + "text\n\n" * 200 + "## Far Away\n",
             encoding="utf-8",
+            newline="\n",
         )
         # A page we ship (read only), its buttons fitting the width
         # the drawings are measured in.
@@ -166,7 +173,9 @@ class DocViewTest(unittest.TestCase):
         """A save is shown, its new headings named (#956)."""
         browser: doc_viewer.DocBrowser = self.view.browser
         (self.top / "page.md").write_text(
-            "# New Top\n\nchanged\n", encoding="utf-8"
+            "# New Top\n\nchanged\n",
+            encoding="utf-8",
+            newline="\n",
         )
         browser.read_again()
         qt_app.process_events()
@@ -214,6 +223,21 @@ class DocViewTest(unittest.TestCase):
             [id(self.view.browser)],
         )
 
+    def test_watcher_gone_first(self) -> None:
+        """At quit Qt may delete the watcher before the viewers; a
+        viewer gone after it is forgotten quietly (#g67)."""
+        page: str = str(self.top / "page.md")
+        watcher: doc_viewer.SharedWatcher = doc_viewer.SharedWatcher()
+        self.addCleanup(watcher.deleteLater)
+        viewer: doc_viewer.DocBrowser = doc_viewer.DocBrowser()
+        self.addCleanup(viewer.deleteLater)
+        watcher.watch(viewer, page)
+        # (`shiboken6` is compiled: pylint cannot see its members.)
+        shiboken6.delete(watcher.watcher)  # pylint: disable=no-member
+        watcher.drop(id(viewer))
+        watcher.changed(page)
+        self.assertEqual(watcher.viewers, {})
+
     def test_where(self) -> None:
         """The page's file is shown, following links."""
         self.assertEqual(
@@ -232,6 +256,7 @@ class DocViewTest(unittest.TestCase):
             "# Top Page\n\n[bad](#nowhere) [good](#top-page) "
             "[gone](gone.md)\n",
             encoding="utf-8",
+            newline="\n",
         )
         browser.read_again()
         qt_app.process_events()
@@ -300,10 +325,14 @@ class DocViewTest(unittest.TestCase):
         it by their titles (#S9)."""
         (self.top / "guide").mkdir()
         (self.top / "guide" / "SUMMARY.md").write_text(
-            "# My Guide\n\n* [First](first.md)\n", encoding="utf-8"
+            "# My Guide\n\n* [First](first.md)\n",
+            encoding="utf-8",
+            newline="\n",
         )
         (self.top / "guide" / "first.md").write_text(
-            "# First\n", encoding="utf-8"
+            "# First\n",
+            encoding="utf-8",
+            newline="\n",
         )
         nodes: list[tree.Node] = tree.shop_children(self.top)
         book: tree.Node = nodes[0]

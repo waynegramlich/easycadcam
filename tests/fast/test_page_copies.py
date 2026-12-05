@@ -51,7 +51,7 @@ class PageCopiesTest(ScratchDirTest):
         self.assertFalse(list(copies.library.rglob("shop.toml")))
 
         # A second start copies nothing, and keeps the user's edits.
-        copies.root_page.write_text("# Mine\n", encoding="utf-8")
+        copies.root_page.write_text("# Mine\n", encoding="utf-8", newline="\n")
         self.assertEqual(page_copies.copy_pages(self.settings), 0)
         self.assertEqual(
             copies.root_page.read_text(encoding="utf-8"), "# Mine\n"
@@ -111,7 +111,9 @@ class PageCopiesTest(ScratchDirTest):
         self.assertEqual(
             read_settings(self.settings).pages, ShownPages.PACKAGE
         )
-        self.settings.write_text('pages = "all"\n', encoding="utf-8")
+        self.settings.write_text(
+            'pages = "all"\n', encoding="utf-8", newline="\n"
+        )
         with self.assertRaises(SettingsError):
             read_settings(self.settings)
 
@@ -136,7 +138,9 @@ class PageUpdateTest(ScratchDirTest):
         found[origin.path] = dataclasses.replace(
             origin, from_place=str(self.top / "package")
         )
-        (self.home / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (self.home / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
 
     def state(self) -> CopyState:
         """Return the page's state."""
@@ -155,7 +159,9 @@ class PageUpdateTest(ScratchDirTest):
         )
 
         # Ours changed: [Update] takes it.
-        self.ours.write_text("# Basics\n\nNew.\n", encoding="utf-8")
+        self.ours.write_text(
+            "# Basics\n\nNew.\n", encoding="utf-8", newline="\n"
+        )
         self.assertEqual(self.state(), CopyState.UPDATE)
         self.assertTrue(page_copies.page_comparison(self.page, self.settings))
         page_copies.settle_page(self.page, self.settings, theirs=True)
@@ -163,8 +169,12 @@ class PageUpdateTest(ScratchDirTest):
         self.assertIn("New.", self.page.read_text(encoding="utf-8"))
 
         # Both changed: kept, ours counted as seen.
-        self.ours.write_text("# Basics\n\nNewer.\n", encoding="utf-8")
-        self.page.write_text("# Basics\n\nMine.\n", encoding="utf-8")
+        self.ours.write_text(
+            "# Basics\n\nNewer.\n", encoding="utf-8", newline="\n"
+        )
+        self.page.write_text(
+            "# Basics\n\nMine.\n", encoding="utf-8", newline="\n"
+        )
         self.assertEqual(self.state(), CopyState.BOTH)
         page_copies.settle_page(self.page, self.settings, theirs=False)
         self.assertEqual(self.state(), CopyState.EDITED)
@@ -178,8 +188,9 @@ class PageUpdateTest(ScratchDirTest):
             "* changed\n"
             "<!-- Auto generated table of contents ends here. -->\n",
             encoding="utf-8",
+            newline="\n",
         )
-        self.page.write_text("# Basics\n", encoding="utf-8")
+        self.page.write_text("# Basics\n", encoding="utf-8", newline="\n")
         page_copies.settle_page(self.page, self.settings, theirs=False)
         self.assertEqual(self.state(), CopyState.SAME)
 

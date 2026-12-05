@@ -124,6 +124,7 @@ def main(arguments: list[str]) -> int:
             path.write_text(
                 convert_text(path.read_text(encoding="utf-8"), name),
                 encoding="utf-8",
+                newline="\n",
             )
         except ValueError as error:
             print(f"{name}: {error}", file=sys.stderr)

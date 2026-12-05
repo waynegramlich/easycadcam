@@ -622,6 +622,16 @@
           "description": "In a machine's copy: the template in `controllers/` it was copied from (#141).",
           "type": "string"
         },
+        "max_velocity": {
+          "description": "The fastest any move goes, rapids too, as in LinuxCNC's settings; the simulator rapids at it.",
+          "type": "string",
+          "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:in/min|mm/min|in/s|mm/s|ipm)\\s*$"
+        },
+        "max_acceleration": {
+          "description": "How fast any move speeds up and slows down, as in LinuxCNC's settings; the simulator uses it.",
+          "type": "string",
+          "pattern": "^\\s*[-+]?(?:(?:\\d+-)?\\d+/\\d+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)\\s*(?:in/s\\^2|mm/s\\^2)\\s*$"
+        },
         "vendor": {
           "description": "Who makes it (#144).",
           "type": "string"

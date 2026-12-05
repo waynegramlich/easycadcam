@@ -1,6 +1,7 @@
 """Tests of the user's notes on pages (`T.d~8` #S5)."""
 
 import stat
+import sys
 import unittest
 from pathlib import Path
 
@@ -71,7 +72,7 @@ class NotesTest(ScratchDirTest):
         self.assertFalse(notes.is_detached(note, self.top))
 
         # Gone from the page: detached, not dropped.
-        self.page.write_text("# Drills\n", encoding="utf-8")
+        self.page.write_text("# Drills\n", encoding="utf-8", newline="\n")
         self.assertTrue(notes.is_detached(note, self.top))
 
     def test_file(self) -> None:
@@ -79,7 +80,9 @@ class NotesTest(ScratchDirTest):
         kept; a text with globs' characters is found literally."""
         first: Note = self.note_on("jobber drill", 0, "Long.\n\n* a list")
         notes.add_note(self.file, first)
-        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        # Windows has no such mode bits (a profile is private to its user).
+        if sys.platform != "win32":
+            self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
         self.assertEqual(notes.read_notes(self.file), [first])
         self.assertIn(
             "## [jobber drill](docs/drills.md)",
@@ -90,7 +93,7 @@ class NotesTest(ScratchDirTest):
         edited: str = self.file.read_text(encoding="utf-8").replace(
             "Long.", "Very long."
         )
-        self.file.write_text(edited, encoding="utf-8")
+        self.file.write_text(edited, encoding="utf-8", newline="\n")
         second: Note = self.note_on("center drill", 0, "Stiff.")
         both: list[Note] = notes.add_note(self.file, second)
         self.assertEqual(both[0].text, "Very long.\n\n* a list")
@@ -141,6 +144,7 @@ class NotesTest(ScratchDirTest):
         self.file.write_text(
             "# Notes\n\n## [docs/drills.md](docs/drills.md)\n\nMine.\n",
             encoding="utf-8",
+            newline="\n",
         )
         kept: list[Note] = notes.read_notes(self.file)
         self.assertEqual([note.text for note in kept], ["Mine."])

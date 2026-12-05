@@ -24,32 +24,33 @@ nav.bar .path { margin-left: 1em; }
 <nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <a href="../example_shop/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
 <main>
 <h2 id="the-tree">The Tree</h2>
-<p>scraft organizes everything into a tree.  The tree currently only shows
-directories and files.</p>
-<p>The GUI (Graphical User Interface) basically provides access to &quot;the tree&quot;.
-The GUI supports 1 or more independent windows that can be arranged on the
-screen as the user chooses.  Only the user can change location and size of
-each window.</p>
-<p>Each window is organized as a set of horizontal tabs arranged in a row at the
-top of the window.  Each tab corresponds to a tree node and can be in one of
-three states:</p>
+<p><em>scraftcam</em> organizes everything into a hierarchical tree.  Currently, the
+tree only shows directories and files, but that could change in the future.
+The <em>scraftcam</em> GUI (Graphical User Interface) basically provides access to
+view&quot;the tree&quot;.  The GUI supports 1 or more independent windows that can be
+arranged on the screen as the user chooses.  Only the user is allowed to
+change location and/or size of each window.</p>
+<p>Each window is organized as a set of horizontal tabs arranged in a row across
+window top.  Each tab corresponds to a tree node and can be in one of three
+states:</p>
 <ul>
 <li>Closed (color TBD):
-Only the tab is visible, both now node content is shown</li>
+Only the tab is visible, no content is shown.</li>
 <li>Open (color TBD):
-The information about the tree is shown immediately beneath the tab.</li>
+The information about the tree node is shown immediately beneath the tab.</li>
 <li>Preview (color TBD):
 A preview node is the same as an open node, but it is easier to switch to
-another node.
-Only one tab can receive keyboard input, this is shown by (TBD).</li>
+another node.  Upon clicking on the preview tab name, it becomes an open node.
+A tab can be toggled between opened and closed by clicking on the tab name.</li>
 </ul>
 <p>Every window always has a Tree tab, which can be either open or closed.  The
-tree tab itself can only be removed by closing the entire window.  When open,
-it presents the tree in hierarchical form.  Each tree entry shows its name.
-If a node name is preceded by a triangle, it can be clicked to toggle whether
-children are visible or not.  When the name is click it will create a tab in
-the &quot;current&quot; window</p>
-<p>Each tree tab has a:</p>
+tree tab attached to the window proper and can only be removed by closing the
+entire window.  When open, the Tree tab presents the tree in hierarchical form,
+where each tree entry shows its name.  If a node name is preceded by a
+triangle, it can be clicked upon toggle whether show or hide the associated
+children nodes.   When the name in the hierarchical tree is clicked upon,
+it will create a new tab in the &quot;current&quot; window for that node.</p>
+<p>Each tab has the following:</p>
 <ul>
 <li>Name: The name associated with the tree node.</li>
 <li>Outline Color:
@@ -57,28 +58,39 @@ the &quot;current&quot; window</p>
 <li>Red: Closed</li>
 <li>Yellow: Preview Mode (which is easier to replace)</li>
 <li>Green: Open</li>
-<li>Blue: It is a Tree tab.</li>
+<li>Blue: It is a tree Tab.</li>
 </ul>
 </li>
 <li>Icons:
 <ul>
 <li>Yellow circle:
-It can be clicked to select multiple tabs.  It can be dragged horizontally
-left or right to rearrange the window tabs.
-It can also be dragged out of the window and &quot;released&quot; outside the
-window to create a new window with the selected tabs (and a Tree tab.)</li>
-<li>[X]:
+It can be clicked upon to select/deselect one or more tabs.
+In addition, It can be dragged horizontally left or right to reorder tabs.
+It can also be dragged out of the window and &quot;released&quot; to create a new
+window with the selected tabs (and a new Tree tab.)</li>
+<li>X:
 The X can be clicked to remove the horizontal tab entirely.  A Tree tab
-never has this [X].</li>
+never has this X.  No associated data is lost, just the tab goes away.</li>
 <li>Document Icon:
-Clicking on the document icon create a new tab to the immediate right
-This (color TBD) if there is an associated document.  Click on this icon
-to open a new tab to read the document.</li>
-<li></li>
+This (color TBD) icon is present if the associated node has associated
+documentation.   Clicking on the icon creates a new tab to the immediate
+right that contains the document.</li>
+<li>Private Note Icon:
+The note icon is actually two icons.
+<ul>
+<li>TBD1: No private notes present yet.</li>
+<li>TBD2: On or more private notes are present.
+Clicking on whichever icon is present allows the user to enter the Private
+Note editor.</li>
+</ul>
+</li>
+<li>Keyboard/Mouse Input (TBD):
+Not all tabs can accept keyboard and mouse input.  Those that can are
+indicated by TBD.  Only one tab can receive keyboard/mouse input at a time
+and this is indicated by (TBD).</li>
 </ul>
 </li>
 </ul>
-<p>In addition, each</p>
 </main>
 <nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <a href="../example_shop/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
 </body>

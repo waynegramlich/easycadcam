@@ -161,7 +161,7 @@ def templates(shop: Path) -> dict[str, Path]:
     top: str
     for top in COPYABLE:
         directory: Path
-        for directory in sorted((shop / top).rglob("*")):
+        for directory in sorted((shop / top).rglob("*"), key=Path.as_posix):
             if not directory.is_dir() or INSTANCES in directory.parts:
                 continue
             identity: str = template_hash(directory)
@@ -265,7 +265,7 @@ def renamed_kind(place: Path, target: Path) -> None:
     text: str = path.read_text(encoding="utf-8")
     changed: str = with_kind(text, template)
     if changed != text:
-        path.write_text(changed, encoding="utf-8")
+        path.write_text(changed, encoding="utf-8", newline="\n")
 
 
 # Class `Origin`:
@@ -378,7 +378,7 @@ def items_of(item: Path, source: Path) -> list[Path]:
     if not where.is_dir():
         return [item]
     found: list[Path] = []
-    for path in sorted(where.rglob("*.toml")):
+    for path in sorted(where.rglob("*.toml"), key=Path.as_posix):
         relative: Path = path.relative_to(source)
         if relative.parts[0] in COPYABLE and not path.name.startswith("_"):
             found.append(relative)
@@ -647,7 +647,9 @@ def copy_item(
             day,
         )
     if copied:
-        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (target / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
     return copied
 
 
@@ -796,7 +798,9 @@ def update_item(
             day,
         )
     if written:
-        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (target / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
     return written
 
 
@@ -895,7 +899,9 @@ def take_theirs(
         )
         written.append(file)
     if written:
-        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (target / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
     return written
 
 
@@ -921,5 +927,7 @@ def keep_mine(path: Path, target: Path) -> list[Path]:
         )
         kept.append(file)
     if kept:
-        (target / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (target / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
     return kept

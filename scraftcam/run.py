@@ -81,6 +81,7 @@ if __name__ == "__main__":
 import argparse  # noqa: E402
 from collections.abc import Callable  # noqa: E402
 
+from scraftcam.controller import ControllerKind  # noqa: E402
 from scraftcam.gui import prompt, window  # noqa: E402
 from scraftcam.gui.app import App  # noqa: E402
 from scraftcam.gui.machines import Due, MachineControl, Report  # noqa: E402
@@ -102,6 +103,8 @@ from scraftcam.settings import (  # noqa: E402
     start_shop,
 )
 from scraftcam.shops import EXAMPLE_SHOP_FILE  # noqa: E402
+from scraftcam.sim_controller import SimulatedController  # noqa: E402
+from scraftcam.sim_controller import serve as sim_serve  # noqa: E402
 
 # pylint: enable=wrong-import-position
 
@@ -236,7 +239,21 @@ def main(arguments: list[str]) -> int:
         "--solidcraft", type=int, default=0, help="SolidCraft port"
     )
     parser.add_argument(
-        "--dry-run", action="store_true", help="use no LinuxCNC"
+        "--dry-run", action="store_true", help="use no controller at all"
+    )
+    parser.add_argument(
+        "--linuxcnc",
+        action="store_true",
+        help="run the machine on LinuxCNC (serve_linuxcnc), not on "
+        "scraftcam's own simulator",
+    )
+    parser.add_argument(
+        "--sim-port",
+        type=int,
+        default=0,
+        metavar="PORT",
+        help="serve the simulated machine on PORT, as serve_linuxcnc "
+        "does, for sim_linuxcnc --watch --bridge PORT (show_demo)",
     )
     options: argparse.Namespace = parser.parse_args(arguments)
     if options.record is not None and options.tutorial is not None:
@@ -345,12 +362,28 @@ def machine_maker(
                 lcnc_port=LINUXCNC_PORT,
                 solidcraft=options.solidcraft,
                 shop=model.shop,
-                dry_run=options.dry_run,
+                kind=ControllerKind.NONE
+                if options.dry_run
+                else ControllerKind.LINUXCNC
+                if options.linuxcnc
+                else ControllerKind.SIMULATED,
             )
         except machine_panel.HMIStartError as error:
             model.say(f"The machine did not start: {error}", problem=True)
             return None
         hmi.quit_button.hide()
+
+        # The simulator served for a watcher outside the GUI (#g71).
+        if options.sim_port and isinstance(
+            hmi.machine.lcnc, SimulatedController
+        ):
+            try:
+                sim_serve(hmi.machine.lcnc, options.sim_port)
+            except OSError as error:
+                model.say(
+                    f"Port {options.sim_port} for the simulator: {error}",
+                    problem=True,
+                )
 
         # Reached over MCP (#604): importing registers the functions.
         # pylint: disable-next=import-outside-toplevel

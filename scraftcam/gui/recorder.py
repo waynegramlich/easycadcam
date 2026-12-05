@@ -363,4 +363,6 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
             viewport=(size.width(), size.height()),
         )
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(recording_markdown(recording), encoding="utf-8")
+        self.path.write_text(
+            recording_markdown(recording), encoding="utf-8", newline="\n"
+        )

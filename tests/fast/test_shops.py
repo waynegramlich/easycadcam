@@ -154,7 +154,9 @@ class CopiedShop(unittest.TestCase):
         file = self.directory / name
         text = file.read_text(encoding="utf-8")
         self.assertIn(old, text)
-        file.write_text(text.replace(old, new, 1), encoding="utf-8")
+        file.write_text(
+            text.replace(old, new, 1), encoding="utf-8", newline="\n"
+        )
 
     def at(self, name: str, text: str, nth: int = 1) -> str:
         """Return `FILE:LINE` of some text in a copied file."""
@@ -607,7 +609,9 @@ class OrderFilesTest(unittest.TestCase):
             shutil.copytree(EXAMPLES, copy)
             for directory in ("machines", "tools", "tools/drill"):
                 (copy / directory / "_order.toml").write_text(
-                    'first = ["nothing.toml"]\n', encoding="utf-8"
+                    'first = ["nothing.toml"]\n',
+                    encoding="utf-8",
+                    newline="\n",
                 )
             self.assertEqual(
                 shops.read(copy / "shop.toml"),
@@ -668,7 +672,9 @@ class TestCNCMachine(CopiedShop):
         start = text.index("[preferences]")
         end = text.find("\n[", start) + 1 or len(text)
         (self.directory / item_at("machines", "shop_router")).write_text(
-            text[:start] + text[end:], encoding="utf-8"
+            text[:start] + text[end:],
+            encoding="utf-8",
+            newline="\n",
         )
         shop = shops.read(self.directory)
         with self.assertRaises(ValueError) as caught:
@@ -792,9 +798,7 @@ class TestNotInitialized(CopiedShop):
         self.change(TestReader.MILL, 'travel = "18 in"\n', "")
         self.change(TestReader.MILL, 'max_rpm = "5000 rpm"\n', "")
         shop: dict[str, object] = shops.read(self.directory / "shop.toml")
-        # The private helper is tested on its own.
-        # pylint: disable-next=protected-access
-        mill: dict[str, object] = shops._machine(shop, "Shop mill")
+        mill: dict[str, object] = shops.machine_named(shop, "Shop mill")
         self.assertEqual(
             shops.not_initialized(mill, "machine"),
             ["axes[X].travel", "spindle.max_rpm"],
@@ -843,6 +847,7 @@ class TestCatalogs(CopiedShop):
             "pages = 456\n"
             "index_pages = [[451, 455], 460]\n",
             encoding="utf-8",
+            newline="\n",
         )
 
     def test_read(self) -> None:

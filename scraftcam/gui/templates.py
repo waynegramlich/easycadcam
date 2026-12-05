@@ -122,7 +122,7 @@ def follow_ups(
     found: list[FollowUp] = []
     path: Path
     machines: Path = item_home(template).parent.parent / "machines"
-    for path in sorted(machines.glob("*/*.toml")):
+    for path in sorted(machines.glob("*/*.toml"), key=Path.as_posix):
         if not is_item_file(path):
             continue
         item: dict[str, object] = read_item(path)[0]
@@ -187,7 +187,7 @@ def copied_from(machine: Path, item: dict[str, object]) -> str:
         return ""
     path: Path
     controllers: Path = item_home(machine).parent.parent / "controllers"
-    for path in sorted(controllers.glob("*/*.toml")):
+    for path in sorted(controllers.glob("*/*.toml"), key=Path.as_posix):
         if is_item_file(path) and read_item(path)[0].get("name") == name:
             return f"Copied from: {name} (controllers/{path.parent.name})"
     return f"Copied from: {name}"

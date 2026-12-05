@@ -139,7 +139,7 @@ class ItemPageTest(ScratchDirTest):
         ):
             self.assertIn(wanted, text)
         self.assertNotIn("| `description` |", text)
-        page.write_text("# Mine\n", encoding="utf-8")
+        page.write_text("# Mine\n", encoding="utf-8", newline="\n")
         doc_pages.make_item_page(item)
         self.assertEqual(page.read_text(encoding="utf-8"), "# Mine\n")
         self.assertIn(
@@ -240,12 +240,15 @@ class ObjectCopyTest(ScratchDirTest):
         outline.write_text(
             text.replace('default = "1/4 in"', 'default = "3/8 in"', 1),
             encoding="utf-8",
+            newline="\n",
         )
         self.assertEqual(doc_pages.copy_problem(page, shop), "")
 
         # Another letter: it does not, said in words.
         outline.write_text(
-            text + '\n[letters.XX]\nkey = "extra"\n', encoding="utf-8"
+            text + '\n[letters.XX]\nkey = "extra"\n',
+            encoding="utf-8",
+            newline="\n",
         )
         problem: str = doc_pages.copy_problem(page, shop)
         self.assertIn("dimension options differ", problem)

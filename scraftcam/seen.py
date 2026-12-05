@@ -222,4 +222,4 @@ class Seen:
         if self.file is None:
             return
         self.file.parent.mkdir(parents=True, exist_ok=True)
-        self.file.write_text(self.text(), encoding="utf-8")
+        self.file.write_text(self.text(), encoding="utf-8", newline="\n")

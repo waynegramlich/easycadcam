@@ -159,7 +159,7 @@ def page_files(directory: Path) -> list[Path]:
     """
     found: list[Path] = []
     path: Path
-    for path in sorted(directory.rglob("*")):
+    for path in sorted(directory.rglob("*"), key=Path.as_posix):
         name: str = path.name
         if (
             not path.is_file()
@@ -265,7 +265,7 @@ def copy_one(home: Path, found: dict[str, Origin], origin: Origin) -> bool:
             found[origin.path] = hashed
         return False
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(theirs, encoding="utf-8")
+    target.write_text(theirs, encoding="utf-8", newline="\n")
     found[origin.path] = hashed
     return True
 
@@ -326,7 +326,9 @@ def copy_pages(settings: Path, *, today: datetime.date | None = None) -> int:
         Origin(ROOT_NAME, SHIPPED, str(package), ROOT_NAME, "", day),
     )
     if found != before:
-        (home / COPIES).write_text(copies_text(found), encoding="utf-8")
+        (home / COPIES).write_text(
+            copies_text(found), encoding="utf-8", newline="\n"
+        )
     return copied
 
 
@@ -434,7 +436,7 @@ def settle_page(
         return False
     home: Path = copies_home(settings)
     if theirs:
-        (home / origin.path).write_text(text, encoding="utf-8")
+        (home / origin.path).write_text(text, encoding="utf-8", newline="\n")
     found: dict[str, Origin] = origins(home)
     found[origin.path] = dataclasses.replace(
         origin,
@@ -443,5 +445,7 @@ def settle_page(
         if theirs
         else origin.date,
     )
-    (home / COPIES).write_text(copies_text(found), encoding="utf-8")
+    (home / COPIES).write_text(
+        copies_text(found), encoding="utf-8", newline="\n"
+    )
     return True

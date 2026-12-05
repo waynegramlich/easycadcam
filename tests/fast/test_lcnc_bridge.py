@@ -169,7 +169,7 @@ class TestBridge(unittest.TestCase):
             path = self.ask("program.write", "a.ngc", "M2\n")["result"]
             self.assertEqual(self.ask("program.read", path)["result"], "M2\n")
             secret = Path(directory, "secret.txt")
-            secret.write_text("no", encoding="utf-8")
+            secret.write_text("no", encoding="utf-8", newline="\n")
             programs = Path(directory, "programs")
             for name in (
                 str(secret),

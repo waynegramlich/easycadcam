@@ -139,6 +139,42 @@ def path_segments(moves: list[PathMove]) -> list[Segment]:
     return segments
 
 
+def start_server() -> subprocess.Popen[bytes]:
+    """Start `serve_linuxcnc`, and wait until it answers.
+
+    Returns:
+    * (`subprocess.Popen[bytes]`): The server, left running.
+    """
+    # Left running for the test class: no `with`.
+    server: subprocess.Popen[bytes] = subprocess.Popen(
+        [sys.executable, "-u", "-m", "scraftcam.lcnc.serve_linuxcnc"],
+        cwd=SERVER_DIRECTORY,
+        stdout=subprocess.DEVNULL,
+    )
+    end: float = time.monotonic() + 120.0
+    while True:
+        try:
+            with lcnc_client.BridgeClient(timeout=5.0):
+                return server
+        except OSError:
+            if time.monotonic() > end or server.poll() is not None:
+                server.kill()
+                raise
+            time.sleep(0.2)
+
+
+def stop_server(server: subprocess.Popen[bytes]) -> None:
+    """Shut LinuxCNC down, and wait for its server to end.
+
+    Arguments:
+    * `server` (`subprocess.Popen[bytes]`): The server.
+    """
+    if server.poll() is None:
+        with lcnc_client.BridgeClient(timeout=10.0) as lcnc:
+            lcnc.call("shutdown")
+        server.wait(timeout=60.0)
+
+
 @unittest.skipUnless(
     os.environ.get("SCRAFTCAM_LINUXCNC"), "SCRAFTCAM_LINUXCNC is not set"
 )
@@ -154,21 +190,7 @@ class TestEndToEnd(unittest.TestCase):
     def setUpClass(cls) -> None:
         """Start LinuxCNC's server, then the HMI."""
         cls.directory = tempfile.TemporaryDirectory()
-        cls.server = subprocess.Popen(
-            [sys.executable, "-u", "-m", "scraftcam.lcnc.serve_linuxcnc"],
-            cwd=SERVER_DIRECTORY,
-            stdout=subprocess.DEVNULL,
-        )
-        end: float = time.monotonic() + 120.0
-        while True:
-            try:
-                with lcnc_client.BridgeClient(timeout=5.0):
-                    break
-            except OSError:
-                if time.monotonic() > end or cls.server.poll() is not None:
-                    cls.server.kill()
-                    raise
-                time.sleep(0.2)
+        cls.server = start_server()
         cls.start_hmi()
         cls.set_work_origin()
 
@@ -205,7 +227,7 @@ class TestEndToEnd(unittest.TestCase):
         cls.port = free_port()
         cls.hmi = subprocess.Popen(
             [sys.executable, "-m", "scraftcam.run", "--headless",
-             "--hmi", "--mcp", str(cls.port)],
+             "--linuxcnc", "--hmi", "--mcp", str(cls.port)],
             cwd=HERE,
         )  # fmt: skip
         end: float = time.monotonic() + STEP_TIME
@@ -243,10 +265,7 @@ class TestEndToEnd(unittest.TestCase):
         """Stop the HMI and LinuxCNC, and check that they stop."""
         cls.hmi.terminate()
         cls.hmi.wait(timeout=10.0)
-        if cls.server.poll() is None:
-            with lcnc_client.BridgeClient(timeout=10.0) as lcnc:
-                lcnc.call("shutdown")
-            cls.server.wait(timeout=60.0)
+        stop_server(cls.server)
         cls.directory.cleanup()
 
     def setUp(self) -> None:
@@ -350,7 +369,7 @@ class TestEndToEnd(unittest.TestCase):
         tool is (the work origin, from `setUp()`), as an operator would.
         """
         file: Path = Path(self.directory.name, name)
-        file.write_text(text, encoding="utf-8")
+        file.write_text(text, encoding="utf-8", newline="\n")
         self.assertEqual(self.ask(f"open {file}"), "ok")
         self.wait_for(
             "the program's lines",

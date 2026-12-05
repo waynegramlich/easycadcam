@@ -76,7 +76,9 @@ def kind_tools(outline: Path) -> list[Path]:
     kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
     tools: list[Path] = []
     tool: Path
-    for tool in sorted(outline.parent.glob(f"{INSTANCES}/*/*.toml")):
+    for tool in sorted(
+        outline.parent.glob(f"{INSTANCES}/*/*.toml"), key=Path.as_posix
+    ):
         if not is_item_file(tool):
             # Each tool is a directory of its own (`T.d~8` #L1).
             continue
@@ -104,7 +106,9 @@ def write_svgs(shop: Path) -> list[Path]:
         raise ValueError(f"{shop} is read only (no .allow_edits)")
     written: list[Path] = []
     outline: Path
-    for outline in sorted((shop / "tools").glob(f"*/*{OUTLINE_SUFFIX}")):
+    for outline in sorted(
+        (shop / "tools").glob(f"*/*{OUTLINE_SUFFIX}"), key=Path.as_posix
+    ):
         tool: Path
         for tool in kind_tools(outline):
             text: str = tool_svg(
@@ -114,7 +118,7 @@ def write_svgs(shop: Path) -> list[Path]:
             if not picture.is_file() or (
                 picture.read_text(encoding="utf-8") != text
             ):
-                picture.write_text(text, encoding="utf-8")
+                picture.write_text(text, encoding="utf-8", newline="\n")
                 written.append(picture)
     return written
 

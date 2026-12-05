@@ -19,7 +19,9 @@ class TestOriginAxes(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.file = Path(scratch.name, "part.ngc")
-        self.file.write_text("G20\nG0 X1\nM2\n", encoding="utf-8")
+        self.file.write_text(
+            "G20\nG0 X1\nM2\n", encoding="utf-8", newline="\n"
+        )
         self.assertEqual(self.ask(f"open {self.file}"), "ok")
 
     def ask(self, line: str) -> str:

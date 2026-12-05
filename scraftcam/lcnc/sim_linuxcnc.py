@@ -49,23 +49,33 @@ of the tool's tip), in the machine's units.
 """
 
 import argparse
+import functools
 import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from operator import methodcaller
 from pathlib import Path
-from typing import Protocol
-
-# The `linuxcnc` module has no type hints, so it is `Any` to `mypy`,
-# and it is only in the `lcnc` box, so the checkers on the host do
-# not find it.
-# pylint: disable-next=import-error
-import linuxcnc  # type: ignore[import-not-found]
+from typing import Any, Protocol
 
 from ..pybind.scraftpybind import SolidCraftError
 from ..shops import EXAMPLE_SHOP_FILE, read, tool_table_text
 from . import sim_solidcraft
+from .lcnc_client import BridgeClient
+
+# The `linuxcnc` module has no type hints, so it is `Any` to `mypy`,
+# and it is only in the `lcnc` box, so the checkers on the host do
+# not find it.  Without it, only `--watch --bridge PORT` works: it
+# follows scraftcam's own simulator (`T.cps~3.5` #g71).
+linuxcnc: Any
+try:
+    # pylint: disable-next=import-error
+    import linuxcnc  # type: ignore[import-not-found,no-redef]
+
+    LINUXCNC_ERRORS: tuple[type[Exception], ...] = (linuxcnc.error,)
+except ImportError:
+    linuxcnc = None
+    LINUXCNC_ERRORS = ()
 
 # How often to poll (seconds).
 POLL: float = 0.05
@@ -158,17 +168,33 @@ class SampleListenerFailed(Exception):
 
 # Class `Simulator`:
 class Simulator:
-    """A connection to a running LinuxCNC.
+    """A connection to a running LinuxCNC, or to a bridge port that
+    answers as one (`serve_linuxcnc`, or the GUI's own simulator).
 
     Attributes:
-    * `command` (`linuxcnc.command`): Sends commands.
-    * `errors` (`linuxcnc.error_channel`): Its error messages.
-    * `stat` (`linuxcnc.stat`): Its status, read by `stat.poll()`.
+    * `command` (`Any`): Sends commands (`linuxcnc.command`).
+    * `errors` (`Any`): Its error messages (`linuxcnc.error_channel`).
+    * `stat` (`Any`): Its status, read by `stat.poll()`
+      (`linuxcnc.stat`).
     """
 
     # Method `Simulator.__init__()`:
-    def __init__(self) -> None:
-        """Connect to the running LinuxCNC."""
+    def __init__(self, port: int = 0) -> None:
+        """Connect to the running LinuxCNC, or to a bridge port.
+
+        Arguments:
+        * `port` (`int`): A bridge's port, or 0 for LinuxCNC itself
+          (only in the `lcnc` box).
+
+        Raises:
+        * `OSError`: If the bridge can not be reached.
+        """
+        if port:
+            client: BridgeClient = connect_bridge(port)
+            self.command: Any = BridgeCommand(client)
+            self.errors: Any = BridgeErrors(client)
+            self.stat: Any = BridgeStat(client)
+            return
         self.command = linuxcnc.command()
         self.errors = linuxcnc.error_channel()
         self.stat = linuxcnc.stat()
@@ -264,7 +290,9 @@ class Simulator:
 
         # Write it, and read it back in.
         table.write_text(
-            tool_table_text(read(shop), machine, MATERIAL), encoding="utf-8"
+            tool_table_text(read(shop), machine, MATERIAL),
+            encoding="utf-8",
+            newline="\n",
         )
         self.command.load_tool_table()
         self.command.wait_complete()
@@ -373,7 +401,7 @@ class Simulator:
         tick: float = start
         samples: int = 0
         time.sleep(4 * POLL)
-        with out.open("w", encoding="utf-8") as samples_file:
+        with out.open("w", encoding="utf-8", newline="\n") as samples_file:
             while True:
                 # Write a sample, and print one each second.
                 self.stat.poll()
@@ -444,7 +472,7 @@ class Simulator:
 
 
 # Function `watch()`:
-def watch(listeners: Sequence[SampleListener]) -> int:
+def watch(listeners: Sequence[SampleListener], port: int = 0) -> int:
     """Follow whatever LinuxCNC's display runs, until Ctrl-C.
 
     When a listener fails (SolidCraft closed, say), the program is
@@ -453,11 +481,13 @@ def watch(listeners: Sequence[SampleListener]) -> int:
     Arguments:
     * `listeners` (`Sequence[SampleListener]`):
       What each sample is handed to.
+    * `port` (`int`): A bridge port to follow (the GUI's simulator),
+      or 0 for LinuxCNC itself.
 
     Returns:
     * (`int`): The exit status.
     """
-    simulator: Simulator = Simulator()
+    simulator: Simulator = Simulator(port)
     print("watching (Ctrl-C to stop)", flush=True)
     try:
         simulator.watch(listeners)
@@ -540,6 +570,116 @@ def run(
     return 0
 
 
+# Function `connect_bridge()`:
+def connect_bridge(port: int, timeout: float = 120.0) -> BridgeClient:
+    """Connect to a bridge, waiting for it to come up: the GUI serves
+    its simulator only once its HMI has started (`show_demo.py`).
+
+    Arguments:
+    * `port` (`int`): The bridge's port.
+    * `timeout` (`float`): How long to wait (seconds).
+
+    Returns:
+    * (`BridgeClient`): The connection.
+
+    Raises:
+    * `OSError`: If it does not come up in time.
+    """
+    end: float = time.monotonic() + timeout
+    while True:
+        try:
+            return BridgeClient(port=port)
+        except OSError:
+            if time.monotonic() > end:
+                raise
+            time.sleep(POLL)
+
+
+# Class `BridgeStat`:
+class BridgeStat:  # pylint: disable=too-few-public-methods
+    """`linuxcnc.stat` read over a bridge: `poll()` sets every
+    attribute the bridge gives.
+
+    Attributes:
+    * `client` (`BridgeClient`): The bridge.
+    """
+
+    # Method `BridgeStat.__init__()`:
+    def __init__(self, client: BridgeClient) -> None:
+        """Keep the bridge; nothing is read until `poll()`.
+
+        Arguments:
+        * `client` (`BridgeClient`): The bridge.
+        """
+        self.client: BridgeClient = client
+
+    # Method `BridgeStat.poll()`:
+    def poll(self) -> None:
+        """Read every attribute again."""
+        name: str
+        value: Any
+        for name, value in self.client.stat().items():
+            setattr(self, name, value)
+
+
+# Class `BridgeCommand`:
+class BridgeCommand:  # pylint: disable=too-few-public-methods
+    """`linuxcnc.command` over a bridge: `command.NAME(ARGS)` calls
+    `command.NAME`.
+
+    Attributes:
+    * `client` (`BridgeClient`): The bridge.
+    """
+
+    # Method `BridgeCommand.__init__()`:
+    def __init__(self, client: BridgeClient) -> None:
+        """Keep the bridge.
+
+        Arguments:
+        * `client` (`BridgeClient`): The bridge.
+        """
+        self.client: BridgeClient = client
+
+    # Method `BridgeCommand.__getattr__()`:
+    def __getattr__(self, name: str) -> Callable[..., Any]:
+        """Return the bridge call for a command method.
+
+        Arguments:
+        * `name` (`str`): The method (`abort`, ...).
+
+        Returns:
+        * (`Callable[..., Any]`): It, taking the method's arguments.
+        """
+        return functools.partial(self.client.call, f"command.{name}")
+
+
+# Class `BridgeErrors`:
+class BridgeErrors:  # pylint: disable=too-few-public-methods
+    """`linuxcnc.error_channel` over a bridge.
+
+    Attributes:
+    * `client` (`BridgeClient`): The bridge.
+    """
+
+    # Method `BridgeErrors.__init__()`:
+    def __init__(self, client: BridgeClient) -> None:
+        """Keep the bridge.
+
+        Arguments:
+        * `client` (`BridgeClient`): The bridge.
+        """
+        self.client: BridgeClient = client
+
+    # Method `BridgeErrors.poll()`:
+    def poll(self) -> Any:
+        """Return the next message, or `None`.
+
+        Returns:
+        * (`Any`): (kind, text), or `None`.
+        """
+        return self.client.call("error_channel.poll")
+
+
 # Function `program_file()`:
 def program_file(program: str) -> Path:
     """Return the program's file: the one named, or the one loaded.
@@ -613,13 +753,32 @@ def main() -> int:
         help="only follow what LinuxCNC's display (machine_panel.py) runs: "
         "no homing, tools, origin or start",
     )
+    parser.add_argument(
+        "--bridge",
+        type=int,
+        default=0,
+        metavar="PORT",
+        help="with --watch: follow the simulator served on PORT "
+        "(scraftcam.run --sim-port), needing no LinuxCNC",
+    )
     sim_solidcraft.add_arguments(parser)
     options: argparse.Namespace = parser.parse_args()
+    if options.bridge and not options.watch:
+        parser.error("--bridge needs --watch")
 
     # Run it, with the tool in SolidCraft if asked to.  A LinuxCNC or a
     # SolidCraft that is not there is reported in one line.
     go: Callable[[Sequence[SampleListener]], int] = (
-        watch if options.watch else lambda found: run(options, found)
+        functools.partial(watch, port=options.bridge)
+        if options.watch
+        else functools.partial(run, options)
+    )
+    failures: tuple[type[Exception], ...] = (
+        *LINUXCNC_ERRORS,
+        SolidCraftError,
+        TimeoutError,
+        OSError,
+        ValueError,
     )
     try:
         if not options.solidcraft:
@@ -628,13 +787,7 @@ def main() -> int:
             options, program_file(options.program)
         ) as display:
             return go([display])
-    except (
-        linuxcnc.error,
-        SolidCraftError,
-        TimeoutError,
-        OSError,
-        ValueError,
-    ) as error:
+    except failures as error:
         print(f"sim_linuxcnc.py: {error}", file=sys.stderr)
         return 1
 

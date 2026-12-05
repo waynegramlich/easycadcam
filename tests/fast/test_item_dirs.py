@@ -126,7 +126,9 @@ class ItemDirsTest(unittest.TestCase):
             old, "Library", "", old, "0" * 64, "2026-12-02"
         )
         (self.shop / copying.COPIES).write_text(
-            copying.copies_text({old: origin}), encoding="utf-8"
+            copying.copies_text({old: origin}),
+            encoding="utf-8",
+            newline="\n",
         )
         item_dirs.convert(self.shop)
         new: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")

@@ -62,6 +62,7 @@ class TemplateIdTest(ScratchDirTest):
                     path.read_text(encoding="utf-8"), "drill_2"
                 ),
                 encoding="utf-8",
+                newline="\n",
             )
 
     def test_kind_by_hash(self) -> None:
@@ -76,6 +77,7 @@ class TemplateIdTest(ScratchDirTest):
         outline.write_text(
             outline.read_text(encoding="utf-8") + "\n[extra]\nx = 1\n",
             encoding="utf-8",
+            newline="\n",
         )
         self.assertNotIn(
             template_id.template_hash(self.template),
@@ -98,6 +100,7 @@ class TemplateIdTest(ScratchDirTest):
                 self.drills[0].read_text(encoding="utf-8"), "drill_9"
             ),
             encoding="utf-8",
+            newline="\n",
         )
         with self.assertRaises(ShopError):
             shops.read(self.shop)

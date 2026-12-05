@@ -398,7 +398,7 @@ def kwin_raise(
     script: str = KWIN_SCRIPT % json.dumps(page.name)
     with tempfile.TemporaryDirectory(prefix="scraftcam_kwin_") as folder:
         path: Path = Path(folder) / "raise.js"
-        path.write_text(script, encoding="utf-8")
+        path.write_text(script, encoding="utf-8", newline="\n")
 
         # Any old copy unloaded first: a name is loaded once.
         scripting: list[str] = [qdbus, KWIN_SERVICE, "/Scripting"]

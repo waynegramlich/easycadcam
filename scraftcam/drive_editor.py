@@ -165,7 +165,7 @@ def main(arguments: list[str]) -> None:
     # The editor, serving MCP on a free port.
     port: int = free_port()
     log: Path = DRIVE / "editor.log"
-    with log.open("w", encoding="utf-8") as output:
+    with log.open("w", encoding="utf-8", newline="\n") as output:
         # It outlives this block: `main()` waits on it at the end.
         editor: subprocess.Popen[bytes] = subprocess.Popen(  # pylint: disable=consider-using-with
             [
@@ -191,7 +191,7 @@ def main(arguments: list[str]) -> None:
         time.sleep(0.25)
 
     # The session's guide and MCP config, then its window.
-    (DRIVE / "CLAUDE.md").write_text(GUIDE, encoding="utf-8")
+    (DRIVE / "CLAUDE.md").write_text(GUIDE, encoding="utf-8", newline="\n")
     config: Path = DRIVE / "mcp.json"
     servers: dict[str, object] = {
         "mcpServers": {
@@ -201,7 +201,9 @@ def main(arguments: list[str]) -> None:
             }
         }
     }
-    config.write_text(json.dumps(servers, indent=2), encoding="utf-8")
+    config.write_text(
+        json.dumps(servers, indent=2), encoding="utf-8", newline="\n"
+    )
     # The prompt comes first: the options after it take many values.
     session: list[str] = [
         claude,

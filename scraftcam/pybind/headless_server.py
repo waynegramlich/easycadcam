@@ -162,7 +162,9 @@ class HeadlessServer:
         token_file.parent.mkdir(parents=True, exist_ok=True)
         try:
             with socket.create_server(("127.0.0.1", self.port)) as server:
-                token_file.write_text(self.token + "\n", encoding="utf-8")
+                token_file.write_text(
+                    self.token + "\n", encoding="utf-8", newline="\n"
+                )
                 print(f"serving on {self.port}", flush=True)
                 while True:
                     connection: socket.socket = server.accept()[0]

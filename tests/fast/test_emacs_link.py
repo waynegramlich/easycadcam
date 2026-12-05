@@ -2,6 +2,7 @@
 which comes to the front (`T.d~8` #f40-#f49).  No Emacs or KWin is
 needed: a fake runner answers and records each command."""
 
+import sys
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -82,6 +83,8 @@ class SendTest(unittest.TestCase):
     """The whole send: an Emacs started or reached, the frame, the
     raise."""
 
+    # KDE (and its KWin scripts) is Linux only.
+    @unittest.skipIf(sys.platform == "win32", "KDE runs on Linux")
     def test_running_on_kde(self) -> None:
         """A running Emacs opens the page in a shown frame, and KWin
         brings it forward."""

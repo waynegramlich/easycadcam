@@ -172,7 +172,7 @@ class Recording:
         found: list[str] = self.problems()
         if found:
             lines.append(f"problems = {toml_value(found)}")
-        with self.path.open("a", encoding="utf-8") as file:
+        with self.path.open("a", encoding="utf-8", newline="\n") as file:
             file.write("\n".join(lines) + "\n")
 
 
@@ -230,7 +230,7 @@ def begin(
         f"shop = {toml_value('' if shop is None else str(shop))}",
         f"layout = {toml_value(layout)}",
     ]
-    path.write_text("\n".join(header) + "\n", encoding="utf-8")
+    path.write_text("\n".join(header) + "\n", encoding="utf-8", newline="\n")
     end()
     RECORDING.append(Recording(path, problems))
     return path
@@ -374,7 +374,7 @@ def put_layout(path: Path, home: Path) -> Path | None:
         return None
     where: Path = layout_path(Path(shop), home / "layouts")
     where.parent.mkdir(parents=True, exist_ok=True)
-    where.write_text(text, encoding="utf-8")
+    where.write_text(text, encoding="utf-8", newline="\n")
     return where
 
 

@@ -255,7 +255,7 @@ def write(directory: Path) -> list[Path]:
     text: str
     for name, text in texts.items():
         path: Path = directory / name
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         written.append(path)
     return written
 

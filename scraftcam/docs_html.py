@@ -135,7 +135,8 @@ def reading_order(
             readme: Path = entry / README
             if not readme.is_file():
                 problems.append(
-                    f"{entry.relative_to(top)}: pages but no `{README}`"
+                    f"{entry.relative_to(top).as_posix()}: pages but no "
+                    f"`{README}`"
                 )
                 continue
             found.append((readme, depth))
@@ -406,7 +407,9 @@ def generate(top: Path) -> Generated:
             problem: str
             markdown, problem = with_contents(page, markdown)
             if problem:
-                problems.append(f"{page.relative_to(top)}: {problem}")
+                problems.append(
+                    f"{page.relative_to(top).as_posix()}: {problem}"
+                )
             files[page] = markdown
         texts[page] = markdown
     if problems:
@@ -480,7 +483,7 @@ def shop_html(shop: Path) -> dict[Path, str]:
         files[shop / CONTENTS] = contents
         files[shop / "SUMMARY.html"] = to_html(contents, "Contents")
     page: Path
-    for page in sorted(shop.rglob("*.md")):
+    for page in sorted(shop.rglob("*.md"), key=Path.as_posix):
         if page == shop / CONTENTS:
             continue
         if editors_own(page) or any(
@@ -515,7 +518,7 @@ def refresh_shop(shop: Path) -> list[Path]:
     path: Path
     written: list[Path] = stale(generated)
     for path in written:
-        path.write_text(generated.files[path], encoding="utf-8")
+        path.write_text(generated.files[path], encoding="utf-8", newline="\n")
     return written
 
 
@@ -533,7 +536,9 @@ def stale(generated: Generated) -> list[Path]:
     found: list[Path] = []
     path: Path
     text: str
-    for path, text in sorted(generated.files.items()):
+    # Sorted by their text: Windows compares paths ignoring case.
+    for path in sorted(generated.files, key=Path.as_posix):
+        text = generated.files[path]
         try:
             if path.read_text(encoding="utf-8") == text:
                 continue
@@ -565,7 +570,7 @@ def main(arguments: Sequence[str]) -> int:
     # Only what changed is written.
     path: Path
     for path in stale(generated):
-        path.write_text(generated.files[path], encoding="utf-8")
+        path.write_text(generated.files[path], encoding="utf-8", newline="\n")
         print(f"wrote {path}")
     return 0
 

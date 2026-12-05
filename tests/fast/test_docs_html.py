@@ -82,7 +82,9 @@ class GenerateTest(ScratchDirTest):
             ignore=shutil.ignore_patterns("*.py", "__pycache__", "*.html"),
         )
         (book / "book.toml").write_text(
-            '[book]\ntitle = "scraftcam"\n', encoding="utf-8"
+            '[book]\ntitle = "scraftcam"\n',
+            encoding="utf-8",
+            newline="\n",
         )
         done: subprocess.CompletedProcess[str] = subprocess.run(
             [mdbook, "build", str(book)],

@@ -1,4 +1,6 @@
 <!-- Written by ai_contexts; do not edit. -->
+@3_Simulation/Details.md
+@3.5_Cross_Platform_Simulator/Details.md
 @4_Keep_out_Zones/Details.md
 @5_Planning_and_Running_Jobs/Details.md
 @5.5_Stock_and_Materials/Details.md
@@ -19,5 +21,4 @@
 @../ISSUES/2_Archive_Merged_GitHub_Repositories/Summary.md
 @../ISSUES/3_Main_Part_Goes_Translucent_in_show_demo/Summary.md
 @../ISSUES/1_PathRack_Hidden_Path_Shows_Again/Summary.md
-@3_Simulation/Summary.md
 @1_Original_Roadmap/Summary.md

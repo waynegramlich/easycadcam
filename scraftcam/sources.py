@@ -170,7 +170,7 @@ def shop_in(directory: Path) -> Path | None:
     if (directory / SHOP_FILE).is_file():
         return directory
     if directory.is_dir():
-        for child in sorted(directory.iterdir()):
+        for child in sorted(directory.iterdir(), key=Path.as_posix):
             if (child / SHOP_FILE).is_file():
                 return child
     return None

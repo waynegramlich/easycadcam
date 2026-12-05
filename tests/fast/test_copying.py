@@ -39,7 +39,7 @@ class CopyingTest(unittest.TestCase):
         for name, text in FROM.items():
             path: Path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
         self.target.mkdir()
         (self.target / "shop.toml").write_text('name = "Garage"\n')
 
@@ -84,12 +84,12 @@ class CopyingTest(unittest.TestCase):
         """A drill needs its material, never its template (#D18); an
         assembly its parts."""
         self.assertEqual(
-            [str(need) for need in copying.needs(DRILL, self.source)],
+            [need.as_posix() for need in copying.needs(DRILL, self.source)],
             ["tools/materials/hss/hss.toml"],
         )
         vise: Path = Path("tooling/vise/vise.assembly.toml")
         self.assertEqual(
-            [str(need) for need in copying.needs(vise, self.source)],
+            [need.as_posix() for need in copying.needs(vise, self.source)],
             ["tooling/vise/jaw.outline.toml"],
         )
 
@@ -208,6 +208,7 @@ class CopyingTest(unittest.TestCase):
                 'kind = "drill"', 'kind = "my_drill"'
             ),
             encoding="utf-8",
+            newline="\n",
         )
         self.assertEqual(
             template_id.template_hash(outline.parent),

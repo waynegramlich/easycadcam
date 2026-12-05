@@ -32,7 +32,9 @@ class TestSettings(unittest.TestCase):
     def shop(self, directory: Path) -> Path:
         """Make a shop (just its `shop.toml`) and return its directory."""
         directory.mkdir(parents=True)
-        (directory / "shop.toml").write_text('name = "x"\n', encoding="utf-8")
+        (directory / "shop.toml").write_text(
+            'name = "x"\n', encoding="utf-8", newline="\n"
+        )
         return directory
 
     def test_no_file(self) -> None:
@@ -55,7 +57,7 @@ class TestSettings(unittest.TestCase):
         edited: Settings = Settings(editor='code --wait "{file}"')
         write_settings(edited, self.file)
         self.assertEqual(read_settings(self.file), edited)
-        self.file.write_text("editor = 3\n", encoding="utf-8")
+        self.file.write_text("editor = 3\n", encoding="utf-8", newline="\n")
         with self.assertRaises(SettingsError):
             read_settings(self.file)
 
@@ -74,6 +76,7 @@ class TestSettings(unittest.TestCase):
         self.file.write_text(
             'shop_directories = ["~/shops"]\nlast_shop = "~/shops/a"\n',
             encoding="utf-8",
+            newline="\n",
         )
         settings: Settings = read_settings(self.file)
         self.assertEqual(settings.last_shop, Path.home() / "shops" / "a")
@@ -101,7 +104,7 @@ class TestSettings(unittest.TestCase):
             "last_shop = 3\n",
             'shops = "~/shops"\n',
         ):
-            self.file.write_text(text, encoding="utf-8")
+            self.file.write_text(text, encoding="utf-8", newline="\n")
             with self.assertRaises(SettingsError) as caught:
                 read_settings(self.file)
             self.assertIn(str(self.file), str(caught.exception))
@@ -117,7 +120,7 @@ class TestReadOnly(unittest.TestCase):
             package: Path = top / "scraftcam"
             shop: Path = package / "example_shop"
             (shop / "tools").mkdir(parents=True)
-            (shop / "shop.toml").write_text("", encoding="utf-8")
+            (shop / "shop.toml").write_text("", encoding="utf-8", newline="\n")
             tool: Path = shop / "tools" / "drill.toml"
             outside: Path = top / "shops" / "mine" / "shop.toml"
 

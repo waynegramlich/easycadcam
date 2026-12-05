@@ -1012,6 +1012,7 @@ def main() -> int:
         CACHE.write_text(
             json.dumps(data, indent=1, ensure_ascii=False) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
     assert isinstance(data, dict)
 
@@ -1020,7 +1021,7 @@ def main() -> int:
     begin: int = source.index(BEGIN)
     end: int = source.index(END)
     source[begin : end + 1] = generate(data)
-    TARGET.write_text("\n".join(source), encoding="utf-8")
+    TARGET.write_text("\n".join(source), encoding="utf-8", newline="\n")
 
     # Let `ruff format` lay out the long lines.
     subprocess.run(["ruff", "format", "--quiet", str(TARGET)], check=True)

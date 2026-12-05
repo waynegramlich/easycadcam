@@ -237,7 +237,7 @@ def start(
         command.append("--outline")
     DRIVE.mkdir(parents=True, exist_ok=True)
     log: Path = DRIVE / f"{port}.log"
-    with log.open("w", encoding="utf-8") as output:
+    with log.open("w", encoding="utf-8", newline="\n") as output:
         # Not waited for: it is meant to keep running.
         # pylint: disable-next=consider-using-with
         process: subprocess.Popen[bytes] = subprocess.Popen(
@@ -246,7 +246,9 @@ def start(
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-    pid_file(port).write_text(f"{process.pid}\n", encoding="utf-8")
+    pid_file(port).write_text(
+        f"{process.pid}\n", encoding="utf-8", newline="\n"
+    )
 
     # Wait until it answers, or give up and stop it.
     deadline: float = time.monotonic() + WAIT

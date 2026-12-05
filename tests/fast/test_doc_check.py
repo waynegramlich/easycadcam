@@ -119,7 +119,8 @@ class TestCheck(ScratchDirTest):
         self.write("guide/_order.toml", 'first = ["gone.md"]\n')
         self.assertEqual(
             [
-                f"{problem.path.relative_to(self.top)}: {problem.message}"
+                f"{problem.path.relative_to(self.top).as_posix()}: "
+                f"{problem.message}"
                 for problem in doc_check.check([self.top])
             ],
             ["guide/_order.toml: `gone.md` is not there (stale)"],
@@ -140,7 +141,8 @@ class TestCheck(ScratchDirTest):
         self.write("good.svg", "<svg/>\n")
         self.write(".#good_name.md", "lock\n")
         problems: list[str] = [
-            f"{problem.path.relative_to(self.top)}: {problem.message}"
+            f"{problem.path.relative_to(self.top).as_posix()}: "
+            f"{problem.message}"
             for problem in doc_check.name_problems(self.top)
         ]
         self.assertEqual(

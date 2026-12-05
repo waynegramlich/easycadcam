@@ -50,7 +50,9 @@ class TestQtHMI(unittest.TestCase):
         self.top: Path = Path(self.enterContext(directory))
         self.file: Path = self.top / "part.ngc"
         lines: list[str] = ["G20", "T1 M6", "G0 X1", "T8 M6", "G0 X2", "M2"]
-        self.file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.file.write_text(
+            "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+        )
 
     # Method `TestQtHMI.tick()`:
     def tick(self) -> dict[str, Any]:

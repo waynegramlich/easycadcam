@@ -24,7 +24,7 @@ class OrderTest(unittest.TestCase):
             if name.endswith("/"):
                 path.mkdir()
             else:
-                path.write_text("x\n", encoding="utf-8")
+                path.write_text("x\n", encoding="utf-8", newline="\n")
 
     def names(self) -> list[str]:
         """Return the entries' names in order."""
@@ -43,7 +43,9 @@ class OrderTest(unittest.TestCase):
         self.make("a.md", "b.md", "c.md", "guide/", "tools/")
         self.make("_order.toml")
         (self.top / "_order.toml").write_text(
-            'first = ["c.md", "tools", "gone.md", "c.md"]\n', encoding="utf-8"
+            'first = ["c.md", "tools", "gone.md", "c.md"]\n',
+            encoding="utf-8",
+            newline="\n",
         )
         self.assertEqual(
             self.names(), ["c.md", "tools", "guide", "a.md", "b.md"]
@@ -65,10 +67,10 @@ class OrderTest(unittest.TestCase):
         text: str
         problem: str
         for text, problem in cases.items():
-            order.write_text(text, encoding="utf-8")
+            order.write_text(text, encoding="utf-8", newline="\n")
             problems: tuple[str, ...] = dir_order.ordered(self.top).problems
             self.assertTrue(problems[0].startswith(problem), problems)
-        order.write_text("first = [", encoding="utf-8")
+        order.write_text("first = [", encoding="utf-8", newline="\n")
         self.assertEqual(self.names(), ["a.md", "b.md"])
 
 

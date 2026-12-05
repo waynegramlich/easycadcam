@@ -91,9 +91,9 @@ class TestHash(unittest.TestCase):
         """A digest follows the source files."""
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "code.py"
-            path.write_text("a", encoding="utf-8")
+            path.write_text("a", encoding="utf-8", newline="\n")
             first = model_cache.source_digest([path])
-            path.write_text("b", encoding="utf-8")
+            path.write_text("b", encoding="utf-8", newline="\n")
             self.assertNotEqual(first, model_cache.source_digest([path]))
 
 
@@ -190,7 +190,7 @@ class TestSweep(unittest.TestCase):
             late = cache.directory / "late__0.step"
             week = time.time() - model_cache.MAX_AGE
             for path, when in ((old, week - 60.0), (young, week + 60.0)):
-                path.write_text("", encoding="utf-8")
+                path.write_text("", encoding="utf-8", newline="\n")
                 os.utime(path, (when, when))
 
             # It runs only once for a cache.
@@ -301,7 +301,7 @@ class TestLive(unittest.TestCase):
     def test_broken_directory(self) -> None:
         """A directory that can not be made means building, with no file."""
         blocker = self.directory / "file"
-        blocker.write_text("", encoding="utf-8")
+        blocker.write_text("", encoding="utf-8", newline="\n")
         cache = model_cache.ModelCache(blocker / "cache")
         model = model_cache.Cacheable("Pin", {"pin": 1}, lambda _: [])
         with session(self.directory) as transport:

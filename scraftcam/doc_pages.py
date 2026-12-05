@@ -283,7 +283,7 @@ def _place_problem(page: Path, shop: Path, name: str) -> str:
             )
     copy: Path = page_copy_place(page, shop)
     if copy.exists():
-        return f"Your shop has it already: {copy.relative_to(shop)}"
+        return f"Your shop has it already: {copy.relative_to(shop).as_posix()}"
     return ""
 
 
@@ -367,7 +367,7 @@ def copy_files(
     top: Path = copy_place(thing, shop).parent / new
     pairs: list[tuple[Path, Path]] = []
     source: Path
-    for source in sorted(thing.rglob("*")):
+    for source in sorted(thing.rglob("*"), key=Path.as_posix):
         if not source.is_file() or editors_own(source):
             continue
         relative: Path = source.relative_to(thing)
@@ -445,7 +445,9 @@ def copy_page(
             day,
         )
     (shop / copying.COPIES).write_text(
-        copying.copies_text(found), encoding="utf-8"
+        copying.copies_text(found),
+        encoding="utf-8",
+        newline="\n",
     )
     return copied
 
@@ -564,7 +566,9 @@ def kinds_at(place: Path, shop: Path) -> list[str]:
         return ["shop"]
     found: list[str] = [
         outline.name.removesuffix(OUTLINE_SUFFIX)
-        for outline in sorted((shop / place).glob(f"*{OUTLINE_SUFFIX}"))
+        for outline in sorted(
+            (shop / place).glob(f"*{OUTLINE_SUFFIX}"), key=Path.as_posix
+        )
     ]
     if not found and place.parent.as_posix() in ("tools", "tooling"):
         found = [place.name]  # A template is named for its kind (#L2).
@@ -941,7 +945,7 @@ def make_item_page(item: Path) -> Path:
     """
     page: Path = item_home(item) / README
     if not page.exists():
-        page.write_text(item_page_text(item), encoding="utf-8")
+        page.write_text(item_page_text(item), encoding="utf-8", newline="\n")
     return page
 
 
@@ -964,7 +968,9 @@ def main(arguments: Sequence[str]) -> int:
         page: Path = SHIPPED_SHOP / place / README
         if not page.exists():
             page.parent.mkdir(parents=True, exist_ok=True)
-            page.write_text(stub(place, EXAMPLE_SHOP), encoding="utf-8")
+            page.write_text(
+                stub(place, EXAMPLE_SHOP), encoding="utf-8", newline="\n"
+            )
             print(f"wrote {page}")
     return 0
 

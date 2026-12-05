@@ -23,6 +23,9 @@ from ..packages import require
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
 require("PySide6")
+# pylint: disable-next=wrong-import-position,wrong-import-order
+import shiboken6  # noqa: E402
+
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
     QFileSystemWatcher,
@@ -515,8 +518,19 @@ class SharedWatcher(QObject):
         showing.pop(key, None)
         if not showing:
             self.viewers.pop(path, None)
-            if path in self.watcher.files():
+            if self.alive() and path in self.watcher.files():
                 self.watcher.removePath(path)
+
+    def alive(self) -> bool:
+        """Tell whether Qt's watcher is still there: at quit it may be
+        deleted before the viewers, whose going still calls `drop()`
+        (#g67).
+
+        Returns:
+        * (`bool`): True while it may be used.
+        """
+        # (`shiboken6` is compiled: pylint cannot see its members.)
+        return bool(shiboken6.isValid(self.watcher))  # pylint: disable=no-member
 
     def drop(self, key: int) -> None:
         """Forget a viewer that is gone, wherever it was watching.
@@ -540,6 +554,8 @@ class SharedWatcher(QObject):
         viewer: DocBrowser
         for viewer in list(self.viewers.get(path, {}).values()):
             viewer.reread.start()
+        if not self.alive():
+            return
         if Path(path).is_file() and path not in self.watcher.files():
             self.watcher.addPath(path)
 

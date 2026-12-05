@@ -290,9 +290,7 @@ class _State:
             i: float | int | str = command.get("I", 0.0)
             j: float | int | str = command.get("J", 0.0)
             assert isinstance(i, (int, float)) and isinstance(j, (int, float))
-            points = _arc_points(
-                start, end, (start[0] + i, start[1] + j), code
-            )
+            points = arc_points(start, end, (start[0] + i, start[1] + j), code)
         return {
             "g": code,
             "line": line,
@@ -302,8 +300,8 @@ class _State:
         }
 
 
-# Function `_arc_points()`:
-def _arc_points(
+# Function `arc_points()`:
+def arc_points(
     start: SpacePoint, end: SpacePoint, center: tuple[float, float], code: int
 ) -> list[SpacePoint]:
     """Return points along an arc (rising or falling evenly in Z).
@@ -424,7 +422,9 @@ def write_plot(
       Outlines of the part to draw faintly, each with its Z.
     * `title` (`str`): The page's title.
     """
-    path.write_text(plot_html(cnc, outlines, title), encoding="utf-8")
+    path.write_text(
+        plot_html(cnc, outlines, title), encoding="utf-8", newline="\n"
+    )
 
 
 # Function `sketch_path()`:

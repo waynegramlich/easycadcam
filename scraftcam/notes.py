@@ -657,7 +657,9 @@ def refind_notes(home: Path) -> int:
     if notes_text(named) != path.read_text(encoding="utf-8"):
         write_notes(path, named)
     pages: list[Path] = [
-        page for page in sorted(home.rglob("*.md")) if page != path
+        page
+        for page in sorted(home.rglob("*.md"), key=Path.as_posix)
+        if page != path
     ]
     return refind_moved(path, pages)
 

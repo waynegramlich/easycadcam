@@ -1,6 +1,9 @@
-# Run the offline tests of `scraftcam.lcnc`, install LinuxCNC's
-# simulator (`--yes` runs the commands it would ask the user to run), then
-# run a G-code program by JSON from outside the target, with no display.
+# Run when asked (`gh workflow run probe_linuxcnc.yml [--ref BRANCH]`),
+# now and then, on Linux and Windows: every test of `tests/fast`
+# (`T.cps~3.5` #g72); the offline tests of `scraftcam.lcnc`; install
+# LinuxCNC's simulator (`--yes` runs the commands it would ask the user
+# to run), then run a G-code program by JSON from outside the target,
+# with no display.
 # The programs print the time on every line, so a timeout still shows
 # how far it got.  A failed offline test still fails the job, but does
 # not hide what the install and the demo would have shown.
@@ -13,6 +16,35 @@ permissions:
   contents: read
 
 jobs:
+  fast:
+    name: tests.fast on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # `test_pyproject` asks setuptools which packages it finds.
+      - name: setuptools
+        run: python -m pip install setuptools
+
+      - name: tests.fast
+        run: python -m unittest discover -s tests/fast -t .
+
   install:
     name: ${{ matrix.os }}
     strategy:
