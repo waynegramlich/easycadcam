@@ -30,7 +30,7 @@ from scraftcam.gui.outline_exposed import SHOTS
 from scraftcam.gui.page_edit import PageEdit
 from scraftcam.gui.page_find import Found
 from scraftcam.gui.prompt import FloatingBox
-from scraftcam.gui.tab_bar import EyeButton, TabBar
+from scraftcam.gui.tab_bar import TabBar
 from scraftcam.gui.tutorial_mouse import Pointer
 from scraftcam.gui.views import (
     DOC_ROLE,
@@ -395,7 +395,7 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
 
     Returns:
     * (`dict[str, object]`): The model's eye and focus; the tab_bar's
-      eye button (drawn open, enabled, tooltip), circle (selected,
+      tab's colour and tooltip (`T.g~6` #g47), circle (selected,
       running) and tab place; its region's
       widget, shown, place and least width; and what the view shows
       (`_view_shows()`).
@@ -413,12 +413,10 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
         "selected": tab.node in top.selected,
         "running": top.tab_running(tab.node),
     }
-    if place < len(tab_bar.eyes):
-        eye: EyeButton = tab_bar.eyes[place]
-        told["eye_drawn_open"] = eye.opened
-        told["eye_enabled"] = eye.isEnabled()
-        told["eye_tooltip"] = eye.toolTip()
+    if place < len(tab_bar.frames):
         frame: QWidget = tab_bar.frames[place]
+        told["tab_colour"] = str(frame.property("fill"))
+        told["tab_tooltip"] = tab_bar.names[place].toolTip()
         told["tab"] = (measure.left_of(top, frame), frame.width())
         told["tab_name"] = tab_bar.names[place].text()
     told["region_widget"] = "" if region is None else type(region).__name__
@@ -539,7 +537,9 @@ def _tab_place(node: str, window_number: int) -> int:
 # Function `tab_name()`:
 @exposed.changes
 def tab_name(node: str, window_number: int = 0) -> list[dict[str, object]]:
-    """Click a tab's name: it shows and is focused (`T.g~6` #b09).
+    """Click a tab, as its colour says (`T.g~6` #g47): closed, it
+    opens and is focused; open, it is focused; focused, it closes
+    (refused when it may not, said on the top line, #g48).
 
     Arguments:
     * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
@@ -553,29 +553,6 @@ def tab_name(node: str, window_number: int = 0) -> list[dict[str, object]]:
         _window(window_number).tab_bar.names[place],
         Qt.MouseButton.LeftButton,
     )
-    return tabs()
-
-
-# Function `tab_eye()`:
-@exposed.changes
-def tab_eye(node: str, window_number: int = 0) -> list[dict[str, object]]:
-    """Click a tab's eye: its view shows or hides (`T.g~6` #b03).
-
-    Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
-    * `window_number` (`int`): The window, from 0.
-
-    Returns:
-    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
-
-    Raises:
-    * `ExposedError`: when the eye is greyed, saying why.
-    """
-    place: int = _tab_place(node, window_number)
-    eye: QWidget = _window(window_number).tab_bar.eyes[place]
-    if not eye.isEnabled():
-        raise ExposedError(f"Its eye is greyed: {eye.toolTip()}")
-    cast(QAbstractButton, eye).click()
     return tabs()
 
 

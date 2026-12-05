@@ -973,6 +973,8 @@ class Window(QWidget):
       node (#G12).
     * `running_tabs` (`frozenset[str]`): The tabs whose machines ran
       when the bar was last drawn (#b07).
+    * `tab_problems` (`list[str]`): Why a click may not close each tab,
+      "" when it may, as last drawn (`T.g~6` #g48).
     * `line_up_timer` (`QTimer`): Lines the tabs up over the panes
       (`line_up_tabs()`) once Qt has placed them (#b58).
     * `pane_watcher` (`PaneWatcher`): Starts `line_up_timer` when a
@@ -1532,13 +1534,28 @@ class Window(QWidget):
         self.select_item(item)
         self.show_tabs()
 
+    @recorded(Call.TAB_NAME)
     def named_tab(self, place: int) -> None:
-        """A tab's name clicked: it is gone into, then focused.
+        """A tab clicked, as its colour says (`T.g~6` #g47): closed, it
+        opens and is focused; open, it is focused; focused, it closes,
+        unless that is refused, which is said (#g48).  A preview tab
+        is like any tab (#g50b).
 
         Arguments:
         * `place` (`int`): The tab's place.
         """
-        self.keep_tab(self.tab_holder.tabs[place].node)
+        tab: Tab = self.tab_holder.tabs[place]
+        if tab.eye and place == self.tab_holder.focus:
+            problem: str = (
+                self.tab_problems[place]
+                if place < len(self.tab_problems)
+                else ""
+            )
+            if problem:
+                self.model.say(problem, problem=True)
+                return
+            self.tab_eye(place)
+            return
         self.tab_name(place)
 
     def tab_page(self, node: str) -> PageState | None:
@@ -1572,15 +1589,6 @@ class Window(QWidget):
             return
         self.keep_tab(node)
         self.open_doc(shown.path, state)
-
-    def eyed_tab(self, place: int) -> None:
-        """A tab's eye clicked: it is gone into, then shown or hidden.
-
-        Arguments:
-        * `place` (`int`): The tab's place.
-        """
-        self.keep_tab(self.tab_holder.tabs[place].node)
-        self.tab_eye(place)
 
     def select_hit(self, browser: QTextBrowser, span: tuple[int, int]) -> None:
         """Select a hit in a viewer, and scroll to it.
@@ -2144,7 +2152,7 @@ class Window(QWidget):
         Returns:
         * (`TabBar`): The bar.
         """
-        made: TabBar = TabBar(self.named_tab, self.eyed_tab, self.tab_close)
+        made: TabBar = TabBar(self.named_tab, self.tab_close)
         made.on_tab_drop = self.tab_dropped
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
@@ -2160,6 +2168,7 @@ class Window(QWidget):
 
         # Which tabs' machines run, as last drawn (#b07).
         self.running_tabs: frozenset[str] = frozenset()
+        self.tab_problems: list[str] = []
         self.selected: set[str] = set()
 
         # The browser's keys (#b06), named in the tabs' tooltips.
@@ -2306,7 +2315,6 @@ class Window(QWidget):
             case (
                 Call.TAB_NAME
                 | Call.TAB_SELECT
-                | Call.TAB_EYE
                 | Call.TAB_CLOSE
                 | Call.TAB_TO_DESKTOP
             ):
@@ -2631,7 +2639,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                "Tree"
+                "TREE"
                 if tab.node == TREE
                 else tab.node
                 if node is None
@@ -2670,6 +2678,10 @@ class Window(QWidget):
             if busy
         }
         self.selected &= {tab.node for tab in holder.tabs}
+        self.tab_problems = problems
+        self.tree.setStyleSheet(
+            f"QTreeWidget {{ background-color: {colors().tree_pane}; }}"
+        )
         self.tab_bar.show_tabs(
             holder,
             titles,
@@ -3135,7 +3147,6 @@ class Window(QWidget):
         finally:
             self.record_tabs(before, text, key)
 
-    @recorded(Call.TAB_NAME)
     def tab_name(self, place: int) -> None:
         """A tab's name was clicked: it shows and is focused (#b09).
 
@@ -3145,9 +3156,9 @@ class Window(QWidget):
         self.model.tabs.click_tab(self.tab_number(), place)
         self.show_tabs()
 
-    @recorded(Call.TAB_EYE)
     def tab_eye(self, place: int) -> None:
-        """A tab's eye was clicked: its view shows or hides (#b03).
+        """A tab's view shows or hides (#b03): a click on the focused
+        tab closes it (#g47), and [Undo] puts it back.
 
         Arguments:
         * `place` (`int`): The tab's place.

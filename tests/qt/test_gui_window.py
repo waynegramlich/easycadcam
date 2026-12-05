@@ -104,9 +104,9 @@ class WindowTest(unittest.TestCase):
             self.assertNotIn(gone, top.buttons)
         self.assertFalse(top.tree_pane.isHidden())
         top.click_node("tools/a.toml")
-        top.tab_bar.eyes[0].click()
+        top.tab_eye(0)
         self.assertTrue(top.tree_pane.isHidden())
-        top.tab_bar.eyes[0].click()
+        top.tab_eye(0)
         self.assertFalse(top.tree_pane.isHidden())
         top.click_node("tools/b.toml")
         self.assertEqual(len(top.panels), 3)
@@ -170,7 +170,7 @@ class WindowTest(unittest.TestCase):
         # Active: the tree is forced on (#610); a refused [Exit] names
         # it (#611).
         top.click_node("tools/a.toml")
-        top.tab_bar.eyes[0].click()
+        top.tab_eye(0)
         self.assertTrue(top.tree_pane.isHidden())
         top.show_active()
         self.assertFalse(top.tree_pane.isHidden())

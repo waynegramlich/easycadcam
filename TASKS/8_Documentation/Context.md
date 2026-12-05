@@ -9,6 +9,8 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## Where It Stands (2026-12-04 11:15; resume here after `/clear`)
 
+* 2026-12-04 night: the tab work moved to `T.g~6` (its "Where It
+  Stands"); the root and union design above waits there too.
 * #S1-#S3 committed (`dc20557`, `aa7ae3f`); #f28a and #S4a
   (#f30-#f33) committed with this squeeze.  The user (11:05): "quite
   workable".

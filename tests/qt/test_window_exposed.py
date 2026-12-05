@@ -15,6 +15,7 @@ from scraftcam.exposed import client, exposed
 from scraftcam.exposed.exposed import ExposedError
 from scraftcam.gui import window, window_exposed
 from scraftcam.gui.app import App
+from scraftcam.gui.theme import colors
 from scraftcam.gui.views import Panel
 from scraftcam.history import Source
 from scraftcam.settings import (
@@ -24,6 +25,7 @@ from scraftcam.settings import (
     start_shop,
 )
 from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.tabs import LAST_EYE
 from tests import qt_app
 
 # What the module exposes, under the names a caller uses.
@@ -40,7 +42,6 @@ NAMES: tuple[str, ...] = (
     "quit_all",
     "tabs",
     "tab_name",
-    "tab_eye",
     "tab_close",
     "tab_drag",
     "tab_to_desktop",
@@ -171,13 +172,23 @@ class ExposedTest(unittest.TestCase):
             [{"tabs": ["(tree)", "tools/a.toml"], "focus": "tools/a.toml"}],
         )
 
-        # The tree's eye hides the tree; the last open eye is greyed.
-        exposed.call("tab_eye", {"node": "(tree)"})
-        self.assertTrue(self.top.tree_pane.isHidden())
-        exposed.call("tab_eye", {"node": "tools/a.toml"})
+        # A click on the open tree focuses it; on the focused tree,
+        # closes it (`T.g~6` #g47).
+        exposed.call("tab_name", {"node": "(tree)"})
         self.assertFalse(self.top.tree_pane.isHidden())
-        with self.assertRaises(ExposedError):
-            exposed.call("tab_eye", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
+        self.assertTrue(self.top.tree_pane.isHidden())
+
+        # `a`, the last open tab, focused and clicked, closes: the tree
+        # opens (#b08i); the tree alone open may not close, said on the
+        # top line (#g48).
+        exposed.call("tab_name", {"node": "tools/a.toml"})
+        exposed.call("tab_name", {"node": "tools/a.toml"})
+        self.assertFalse(self.top.tree_pane.isHidden())
+        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
+        self.assertFalse(self.top.tree_pane.isHidden())
+        self.assertEqual(self.top.model.latest().text, LAST_EYE)
 
         # A name shows its tab; the X closes it; the tree has none.
         self.assertEqual(
@@ -192,23 +203,26 @@ class ExposedTest(unittest.TestCase):
             exposed.call("tab_close", {"node": "(tree)"})
 
     def test_tab_view_and_picture(self) -> None:
-        """`tab_view` tells a tab's eye as the model has it and as
-        drawn, and what its view shows; `tab_picture` saves a PNG
-        (#c35)."""
+        """`tab_view` tells a tab's eye as the model has it, its colour
+        as drawn (`T.g~6` #g47), and what its view shows;
+        `tab_picture` saves a PNG (#c35)."""
         self.top.click_node("tools/a.toml")
         told: object = exposed.call("tab_view", {"node": "(tree)"})
         assert isinstance(told, dict)
         self.assertEqual(
-            (told["model_eye"], told["eye_drawn_open"]), (True, True)
+            (told["model_eye"], told["tab_colour"]),
+            (True, colors().open_tab),
         )
         shows: object = told["shows"]
         assert isinstance(shows, dict)
         self.assertIn("rows_in_sight", shows)
-        exposed.call("tab_eye", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
         told = exposed.call("tab_view", {"node": "(tree)"})
         assert isinstance(told, dict)
         self.assertEqual(
-            (told["model_eye"], told["eye_drawn_open"]), (False, False)
+            (told["model_eye"], told["tab_colour"]),
+            (False, colors().closed_tab),
         )
         self.assertEqual(told["region_widget"], "")
         with mock.patch.object(

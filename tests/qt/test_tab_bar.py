@@ -25,7 +25,6 @@ from PySide6.QtGui import (
     QFontMetrics,
     QImage,
     QMouseEvent,
-    QPalette,
     QPixmap,
 )
 from PySide6.QtTest import QTest
@@ -66,7 +65,7 @@ from scraftcam.gui.views import (
 )
 from scraftcam.item_dirs import tool_at
 from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.tabs import TREE
+from scraftcam.tabs import LAST_EYE, TREE
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 
@@ -517,19 +516,27 @@ class TabWindowTest(TabsCase):
         closer: QToolButton | None = self.top.tab_bar.closers[place]
         assert closer is not None
         self.assertFalse(closer.isEnabled())
-        self.assertFalse(self.top.tab_bar.eyes[place].isEnabled())
+        self.assertTrue(self.top.tab_problems[place])
+
+        # Focused and clicked: it stays open, the reason said (#g48).
+        self.top.tab_name(place)
+        self.top.named_tab(place)
+        self.assertTrue(self.top.tab_holder.tabs[place].eye)
+        self.assertEqual(
+            self.model.latest().text, self.top.tab_problems[place]
+        )
         self.top.tab_close(place)
         self.assertIn(node, self.top.tab_panels)
         self.assertIn("stop it before closing", self.model.latest().text)
 
-        # Stopped: the mark goes, the X and eye work again.
+        # Stopped: the mark goes, the X and a closing click work again.
         busy.clear()
         self.top.follow_machines()
         self.assertFalse(self.top.tab_bar.names[place].text().startswith("▶"))
         closer = self.top.tab_bar.closers[place]
         assert closer is not None
         self.assertTrue(closer.isEnabled())
-        self.assertTrue(self.top.tab_bar.eyes[place].isEnabled())
+        self.assertEqual(self.top.tab_problems[place], "")
 
     def test_controller_lets_it_hide(self) -> None:
         """A running machine whose controller says
@@ -554,7 +561,7 @@ class TabWindowTest(TabsCase):
             )
             top.follow_machines()
             self.assertTrue(top.tab_bar.names[place].text().startswith("▶"))
-            self.assertTrue(top.tab_bar.eyes[place].isEnabled())
+            self.assertEqual(top.tab_problems[place], "")
             closer: QToolButton | None = top.tab_bar.closers[place]
             assert closer is not None
             self.assertFalse(closer.isEnabled())
@@ -820,17 +827,15 @@ class TabWindowTest(TabsCase):
         QTest.mousePress(inner, Qt.MouseButton.LeftButton)
         self.assertEqual(self.top.tab_holder.focus, 1)
         self.assertEqual(
-            tab_bar.frames[1].backgroundRole(), QPalette.ColorRole.Highlight
+            tab_bar.frames[1].property("fill"), colors().focus_tab
         )
-        self.assertEqual(
-            tab_bar.frames[2].backgroundRole(), QPalette.ColorRole.Button
-        )
+        self.assertEqual(tab_bar.frames[2].property("fill"), colors().open_tab)
 
         # A press on the tree's rows focuses the tree tab.
         QTest.mousePress(self.top.tree.viewport(), Qt.MouseButton.LeftButton)
         self.assertEqual(self.top.tab_holder.focus, 0)
         self.assertEqual(
-            tab_bar.frames[0].backgroundRole(), QPalette.ColorRole.Highlight
+            tab_bar.frames[0].property("fill"), colors().focus_tab
         )
 
         # The window made active again focuses nothing new; the Tab
@@ -1521,20 +1526,71 @@ class RegionsTest(TabsCase):
         self.assertEqual(self.names(), [TREE, "a"])
         self.assertEqual(measure.problems(self.top), [])
 
-    def test_tree_tab_green(self) -> None:
-        """The tree tab is green, darker when focused (#b72)."""
+    def shade(self, place: int) -> str:
+        """Return a tab's fill colour, as drawn (`paint_tab()`)."""
+        return str(self.top.tab_bar.frames[place].property("fill"))
+
+    def test_tabs_coloured_by_state(self) -> None:
+        """Closed light red, open light yellow, open and focused
+        moderate green; the tree tab too (`T.g~6` #g47, #g54a)."""
+        focus: int = self.top.tab_holder.focus
+        other: int = 1 if focus == 2 else 2
+        self.assertEqual(self.shade(other), colors().open_tab)
+        self.assertEqual(self.shade(focus), colors().focus_tab)
+        self.assertEqual(self.shade(0), colors().open_tab)
+        self.top.tab_eye(other)
+        self.top.tab_eye(0)
+        qt_app.process_events()
+        self.assertEqual(self.shade(other), colors().closed_tab)
+        self.assertEqual(self.shade(0), colors().closed_tab)
+
+    def test_click_moves_along(self) -> None:
+        """A click on a tab: closed, it opens and is focused; open, it
+        is focused; focused, it closes (#g47)."""
         tab_bar: TabBar = self.top.tab_bar
-        frame: TabFrame = tab_bar.frames[0]
-        self.assertEqual(
-            frame.palette().color(frame.backgroundRole()).name(),
-            colors().tree_tab,
+
+        def click(place: int) -> tuple[bool, bool]:
+            """Click a tab; return whether it is open and focused."""
+            QTest.mouseClick(tab_bar.names[place], Qt.MouseButton.LeftButton)
+            qt_app.process_events()
+            return (
+                self.top.tab_holder.tabs[place].eye,
+                self.top.tab_holder.focus == place,
+            )
+
+        unfocused: int = 1 if self.top.tab_holder.focus == 2 else 2
+        self.assertEqual(click(unfocused), (True, True))
+        self.assertEqual(click(unfocused), (False, True))
+        self.assertTrue(
+            self.top.tab_panels[self.names()[unfocused]].isHidden()
         )
+        self.assertEqual(click(unfocused), (True, True))
+
+    def test_refused_click_said(self) -> None:
+        """The tree alone open, focused, clicked: it stays open, the
+        reason on the top line and as its tooltip, the pointer "not
+        allowed" (#g48)."""
+        self.top.tab_eye(1)
+        self.top.tab_eye(2)
         self.top.tab_name(0)
-        frame = tab_bar.frames[0]
-        self.assertEqual(
-            frame.palette().color(frame.backgroundRole()).name(),
-            colors().tree_focus,
-        )
+        qt_app.process_events()
+        name: ShortenedName = self.top.tab_bar.names[0]
+        self.assertEqual(name.toolTip(), LAST_EYE)
+        self.assertEqual(name.cursor().shape(), Qt.CursorShape.ForbiddenCursor)
+        QTest.mouseClick(name, Qt.MouseButton.LeftButton)
+        qt_app.process_events()
+        self.assertFalse(self.top.tree_pane.isHidden())
+        self.assertEqual(self.model.latest().text, LAST_EYE)
+
+    def test_tree_tab_special(self) -> None:
+        """The tree tab says "TREE" in bold, outlined in dark blue; the
+        tree's background is light blue; it has no X (#g52, #g54a)."""
+        tab_bar: TabBar = self.top.tab_bar
+        self.assertEqual(tab_bar.names[0].text(), "TREE")
+        self.assertTrue(tab_bar.names[0].font().bold())
+        self.assertIn(colors().tree_edge, tab_bar.frames[0].styleSheet())
+        self.assertNotIn(colors().tree_edge, tab_bar.frames[1].styleSheet())
+        self.assertIn(colors().tree_pane, self.top.tree.styleSheet())
         self.assertIsNone(tab_bar.closers[0])
 
 

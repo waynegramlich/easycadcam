@@ -19,9 +19,9 @@ Opening, hiding, moving and closing a tab.
 
 * Drop an item on the tab bar, first.
   <!-- do: node_to_tabs tools/a.toml, 0 -->
-* Hide its view with its eye.
-  <!-- do: tab_eye tools/a.toml -->
-* Click its name: it shows again.
+* Click it: focused, it closes.
+  <!-- do: tab_name tools/a.toml -->
+* Click it again: it opens.
   <!-- do: tab_name tools/a.toml -->
 * Drag it to the end of the bar.
   <!-- do: tab_drag tools/a.toml, 0, 9 -->
@@ -73,7 +73,7 @@ class TabRecordingTest(unittest.TestCase):
         read: Recording = steps.recording_from_markdown(TAB_STEPS)
         self.assertEqual(
             [step.call for step in read.steps],
-            ["node_to_tabs", "tab_eye", "tab_name", "tab_drag", "tab_close"],
+            ["node_to_tabs", "tab_name", "tab_name", "tab_drag", "tab_close"],
         )
 
         # Recorded: each step's state is what it gave.
@@ -104,7 +104,7 @@ class TabRecordingTest(unittest.TestCase):
         )
         found: list[str] = self.player(wrong).mismatches()
         self.assertEqual(len(found), 1)
-        self.assertIn("step 2: tab_eye", found[0])
+        self.assertIn("step 2: tab_name", found[0])
 
 
 if __name__ == "__main__":

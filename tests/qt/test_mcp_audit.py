@@ -75,7 +75,6 @@ def route(top: window.Window, control: QWidget) -> str:
             control in (top.undo_bar.undo_button, top.undo_bar.redo_button),
             "history_button",
         ),
-        (control in tabs.eyes, "tab_eye"),
         (control in tabs.pages, "tab_page"),
         (control in tabs.closers, "tab_close"),
         (control.objectName().startswith(HELP_ARROW), "field_help"),
@@ -162,7 +161,7 @@ class AuditTest(unittest.TestCase):
         for name in (
             "top_button",
             "history_button",
-            "tab_eye",
+            "tab_name",
             "tab_close",
             "field_help",
             "panel_button",

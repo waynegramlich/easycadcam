@@ -7,21 +7,27 @@ things are; the history in `hg` and `git` (`git show
 comments cite them); the next is in `TASKS/Issue_Counter.md`.  Steps
 are #G1-#Gn (the user).
 
-## Where It Stands (2026-12-02 22:20)
+## Where It Stands (2026-12-04 22:40; resume here after `/clear`)
 
-* #G1-#G20 and #c02-#c36 (closed tabs encroach, several tabs
-  selected and dragged, eyes copied) built and committed; #c32a (a
-  closing region gives its width to its open neighbours) built.
-* The next tour (`T.d~8`'s notes have its set-up) is on the new
-  shop layout; it also brings up what was never toured: #b56's "Let
-  go: new window" during a real KDE Wayland drag, light/dark (#b59),
-  the stripe slider (#c16), selecting several tabs (#c19-#c28), a
-  live replay of a recording (#b94), and #972 (a page viewer's
-  buttons widen a panel).  #b82 never reproduced.
-* #b80 (older): `pylint -j 1` duplicate-code in the "Garage" set-ups
-  of `test_gui_window.py`, `test_gui_app.py`; a `qt_app` helper
-  fixes it.  Later, outside this task: #b48 (Claude draws every tool
-  template, `T.tfo~6.5`), #b47 ("Outline" to become "2D editor").
+* Tabs simplified, #S1-#S5 of 2026-12-04 night (details in "Tabs
+  Simplified" below): closed tabs own nothing below the bar; widths
+  kept, only neighbours change; no eye, a tab's colour is its state
+  and a click moves it along.  #S1-#S3 and #g45 committed; #S5 (and
+  #g46, which it replaces) committed with this squeeze; the user
+  toured #S1-#S4 ("close to perfect"), #S5 not yet tried.
+* Next, undecided (the user, tired): #g55, preview tabs.  A tree
+  click opens an italic preview tab that the next tree click
+  replaces; the user expects "open 5 drills in a row" to leave 5
+  tabs, and finds double/second clicks undiscoverable.  Options put:
+  a. drop previews: every tree click opens its own tab or brings it
+  forward (recommended; ~10-15 min: `TabBar.preview`, the italic
+  name, the replacing code, 2-3 tests); b. keep, made obvious
+  (dashed outline, "(preview)", a pin button); c. Ctrl+click for a
+  kept tab; d. previews for pages only, items always their own tab.
+* Older, untouched: the tour items never tried (#b56 "Let go: new
+  window" in a real KDE Wayland drag, light/dark #b59, selecting
+  several tabs #c19-#c28, a live replay #b94, #972).  #b80
+  (`pylint -j 1` duplicate-code in two test set-ups), #b48, #b47.
   Old files in the user's `~/.scraftcam/drive/`, left for the user.
 
 ## How Claude Works Here (the user, 2026-12-01)
@@ -104,6 +110,25 @@ green band.  Steps #S1-#S4 (this round's numbers).
   instance each.  Now one `doc_viewer.SharedWatcher` (`shared()`)
   for all, passing each change to the viewers of that file and
   forgetting a viewer when it is destroyed.
+* #S4 tour (22:00): "close to perfect"; open tabs coloured (#g46).
+* #S5 decided (#g47-#g54): the eye goes.  A tab's colour is its
+  state: closed light red, open light yellow, open and focused
+  moderate green.  A click on a tab: closed -> open and focused;
+  open -> focused; focused -> closed.  A refused click (a running
+  machine, the last open tab) shows a "not allowed" pointer and why
+  (#g48).  Drags as now (#g49).  A preview tab acts like any tab;
+  pressing in its content keeps it (#g50b).  The tree tab follows the
+  colours, special by a dark blue outline and a bold "TREE", the
+  tree light blue while open (#g52, #g54a).  `tab_eye` (MCP) goes,
+  `tab_name` clicks (#g51).
+* #S5 built (22:32): `EyeButton` gone; `tab_bar.paint_tab()` (fill
+  kept as the frame's `fill` property, a style sheet; tree: 2px
+  `tree_edge` outline, bold "TREE"); `theme` `closed_tab`, `open_tab`,
+  `focus_tab`, `tree_edge`, `tree_pane` (the tree's style sheet);
+  `Window.named_tab()` the click rule, recorded as `tab_name`;
+  `Window.tab_problems` (why a close is refused, from `draw_bar()`);
+  `tab_view` gives `tab_colour`, `tab_tooltip`.  167 tests in 13
+  files pass.
 
 ## Tabs Like a Browser
 

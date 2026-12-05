@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from scraftcam.gui import theme, window
 from scraftcam.gui.app import App
-from scraftcam.gui.tab_bar import DragCircle, EyeButton, TabFrame
+from scraftcam.gui.tab_bar import DragCircle, TabFrame
 from scraftcam.gui.theme import colors
 from scraftcam.gui.views import ROW_ROOM, DragCircles
 from tests import qt_app
@@ -163,30 +163,12 @@ class LooksTest(unittest.TestCase):
         assert chosen is not None
         self.assertTrue(has_colour(chosen.grab().toImage(), yellow, middle))
 
-    def test_eye_open_and_closed(self) -> None:
-        """An open eye has a pupil in its middle; a closed one has
-        none (#b03, #b19)."""
-        eye: EyeButton = self.top.tab_bar.eyes[0]
-        ink: QColor = QColor(colors().ink)
-        eye.opened = True
-        opened: QImage = eye.grab().toImage()
-        eye.opened = False
-        closed: QImage = eye.grab().toImage()
-        middle: QRect = QRect(
-            opened.width() // 2 - 1, opened.height() // 2 - 1, 3, 3
-        )
-        self.assertTrue(has_colour(opened, ink, middle))
-        self.assertFalse(has_colour(closed, ink, middle))
-
     def test_focused_tab_highlighted(self) -> None:
-        """Only the focused tab is drawn in the highlight colour, as a
-        browser's is (#b19); the tree tab is green, darker when focused
-        (#b72)."""
-        highlight: QColor = self.top.palette().color(
-            QPalette.ColorRole.Highlight
-        )
-        tree_tab: QColor = QColor(colors().tree_tab)
-        tree_focus: QColor = QColor(colors().tree_focus)
+        """Only the focused tab is green, as a browser's stands out
+        (#b19); the others, open, light yellow, the tree tab too
+        (`T.g~6` #g47, #g54a)."""
+        open_tab: QColor = QColor(colors().open_tab)
+        focus_tab: QColor = QColor(colors().focus_tab)
         for focused in (0, 1):
             self.top.tab_name(focused)
             frames: list[TabFrame] = self.top.tab_bar.frames
@@ -195,13 +177,8 @@ class LooksTest(unittest.TestCase):
                 corner: QColor = image.pixelColor(
                     image.width() - 3, image.height() // 2
                 )
-                if place == 0:
-                    green: QColor = tree_focus if focused == 0 else tree_tab
-                    self.assertTrue(near(corner, green, 10), place)
-                else:
-                    self.assertEqual(
-                        near(corner, highlight, 10), place == focused, place
-                    )
+                wanted: QColor = focus_tab if place == focused else open_tab
+                self.assertTrue(near(corner, wanted, 10), place)
 
     def tab_shapes(self, sheet: str) -> bool:
         """Tell whether an inner tab bar draws tab shapes: an edge down
@@ -297,18 +274,20 @@ class DarkLooksTest(unittest.TestCase):
         self.enterContext(mock.patch.object(theme, "dark", return_value=True))
         self.palette: QPalette = theme.palette(theme.DARK)
 
-    def test_dark_eye(self) -> None:
-        """An open eye's pupil stands out from a dark background."""
-        eye: EyeButton = EyeButton()
-        eye.setPalette(self.palette)
-        eye.setAutoFillBackground(True)
-        eye.resize(eye.sizeHint())
-        image: QImage = eye.grab().toImage()
-        pupil: QColor = image.pixelColor(
-            image.width() // 2, image.height() // 2
-        )
-        background: QColor = image.pixelColor(1, 1)
-        self.assertGreater(lightness(pupil) - lightness(background), 0.4)
+    def test_dark_tabs(self) -> None:
+        """In the dark scheme every tab's fill is dark, so its light
+        name stands out (`T.g~6` #g47)."""
+        fill: str
+        for fill in (
+            theme.DARK.closed_tab,
+            theme.DARK.open_tab,
+            theme.DARK.focus_tab,
+        ):
+            self.assertGreater(
+                lightness(QColor(theme.DARK.ink)) - lightness(QColor(fill)),
+                0.4,
+                fill,
+            )
 
     def test_dark_circle(self) -> None:
         """The drag circle is the dark scheme's yellow."""

@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from scraftcam.doc_pages import PageState, icon_svg
-from scraftcam.gui.theme import colors
+from scraftcam.gui.theme import Colors, colors
 from scraftcam.gui.views import DROP_TAKEN, NODE_MIME
 from scraftcam.packages import require
 from scraftcam.tabs import TabWindow, bar_places
@@ -45,9 +45,7 @@ from PySide6.QtGui import (  # noqa: E402
     QFontMetrics,
     QMouseEvent,
     QPainter,
-    QPainterPath,
     QPaintEvent,
-    QPalette,
     QPen,
     QPixmap,
     QResizeEvent,
@@ -65,16 +63,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
-# The drag circle's diameter and the eye's size, in pixels: the eye
-# and the page icon as high as the circle (the user, `T.d~8` #g26).
+# The drag circle's diameter, in pixels; the page icon is as high
+# (the user, `T.d~8` #g26).
 CIRCLE: int = 9
-EYE_WIDTH: int = 12
-EYE_HEIGHT: int = CIRCLE
-
-# The eye's colours (the user, #g26): a 75% green iris, brown lashes;
-# its lids and pupil in the theme's ink.
-IRIS: str = "#00bf00"
-LASHES: str = "#8b5a2b"
 
 # The page icon's size on a tab, in pixels: as high as the circle
 # (#g26; the tree's is `views.DOC_ICON`).
@@ -133,11 +124,9 @@ STRIPS: dict[int, list[QWidget]] = {}
 KEPT_LETTERS: int = 3
 ELLIPSIS: str = "\u2026"
 
-# What the eye and the X say under the pointer.
-SHOW: str = "Show this tab's view"
+# What the page icon and the X say under the pointer.
 PAGE_WRITTEN: str = "Show this tab's page"
 PAGE_MISSING: str = "This page is not written yet: make it"
-HIDE: str = "Hide this tab's view"
 CLOSE: str = "Close this tab (Ctrl+W)"
 DRAG: str = (
     "Drag this tab along the bar to move it, onto another window's "
@@ -494,104 +483,40 @@ class TabFrame(QFrame):
             self.owner.on_name(self.place)
 
 
-# Class `EyeButton`:
-class EyeButton(QToolButton):
-    """A tab's eye: open when its view shows, closed when not (#b03).
-
-    Attributes:
-    * `opened` (`bool`): Whether the eye is drawn open.
-    """
-
-    def __init__(self) -> None:
-        """Make the eye, open, its size fixed."""
-        super().__init__()
-        self.opened: bool = True
-        self.setFixedSize(EYE_WIDTH + 2, EYE_HEIGHT + 2)
-        self.setAutoRaise(True)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-
-    def sizeHint(self) -> QSize:
-        """Return the eye's fixed size.
-
-        Returns:
-        * (`QSize`): Its size.
-        """
-        return QSize(EYE_WIDTH + 2, EYE_HEIGHT + 2)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        """Draw an open eye (lids and pupil) or a closed one (a lid
-        and lashes), greyed when the eye can not be clicked.
-
-        Arguments:
-        * `event` (`QPaintEvent`): Passed on for the button's own
-          frame.
-        """
-        # The button's frame under the pointer; then the eye.
-        super().paintEvent(event)
-        painter: QPainter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink: QColor = QColor(colors().ink if self.isEnabled() else "gray")
-        painter.setPen(QPen(ink, 1.0))
-        left: float = 1.0
-        right: float = 1.0 + EYE_WIDTH
-        middle: float = 1.0 + EYE_HEIGHT / 2.0
-        spread: float = EYE_HEIGHT / 2.0 - 1.0
-
-        # The lower lid, always; an open eye has its upper lid and
-        # pupil, a closed one its lashes.
-        lower: QPainterPath = QPainterPath(QPointF(left, middle))
-        lower.quadTo(
-            QPointF((left + right) / 2.0, middle + 2.0 * spread),
-            QPointF(right, middle),
-        )
-        painter.drawPath(lower)
-        if self.opened:
-            upper: QPainterPath = QPainterPath(QPointF(left, middle))
-            upper.quadTo(
-                QPointF((left + right) / 2.0, middle - 2.0 * spread),
-                QPointF(right, middle),
-            )
-            painter.drawPath(upper)
-
-            # The iris, light blue (grey when greyed), then the pupil.
-            centre: QPointF = QPointF((left + right) / 2.0, middle)
-            iris: QColor = QColor(IRIS if self.isEnabled() else "gray")
-            painter.setBrush(QBrush(iris))
-            painter.drawEllipse(centre, EYE_HEIGHT / 4.0, EYE_HEIGHT / 4.0)
-            painter.setBrush(QBrush(ink))
-            painter.drawEllipse(centre, EYE_HEIGHT / 9.0, EYE_HEIGHT / 9.0)
-            return
-
-        # The lashes, brown (grey when greyed).
-        painter.setPen(
-            QPen(QColor(LASHES if self.isEnabled() else "gray"), 1.0)
-        )
-        step: float
-        for step in (-0.6, 0.0, 0.6):
-            x: float = (left + right) / 2.0 + step * spread * 1.4
-            y: float = middle + spread * (1.0 - step * step * 0.5)
-            painter.drawLine(
-                QPointF(x, y), QPointF(x, y + EYE_HEIGHT * 3.0 / 16.0)
-            )
-
-
-# Function `paint_tree_tab()`:
-def paint_tree_tab(frame: QFrame, *, focused: bool) -> None:
-    """Colour the tree tab green, darker with a bold edge when focused
-    (#b72).
+# Function `paint_tab()`:
+def paint_tab(
+    frame: QFrame, *, opened: bool, focused: bool, tree: bool
+) -> None:
+    """Colour a tab by its state, so that a click's effect shows at a
+    glance (`T.g~6` #g47): closed light red, open light yellow, open
+    and focused moderate green; the tree tab outlined in dark blue
+    (#g52).
 
     Arguments:
     * `frame` (`QFrame`): The tab.
+    * `opened` (`bool`): True when its view shows.
     * `focused` (`bool`): True when it is the window's focused tab.
+    * `tree` (`bool`): True for the tree tab.
     """
-    green: QPalette = frame.palette()
-    green.setColor(
-        frame.backgroundRole(),
-        QColor(colors().tree_focus if focused else colors().tree_tab),
+    scheme: Colors = colors()
+    fill: str = (
+        scheme.closed_tab
+        if not opened
+        else scheme.focus_tab
+        if focused
+        else scheme.open_tab
     )
-    frame.setPalette(green)
-    if focused:
-        frame.setLineWidth(2)
+    edge: str = (
+        f"2px solid {scheme.tree_edge}"
+        if tree
+        else f"1px solid {scheme.quiet}"
+    )
+    frame.setObjectName("tabFrame")
+    frame.setProperty("fill", fill)
+    frame.setStyleSheet(
+        f"#tabFrame {{ background-color: {fill}; border: {edge};"
+        " border-radius: 3px; }"
+    )
 
 
 # Class `PageButton`:
@@ -663,7 +588,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     Attributes:
     * `on_name` (`Callable[[int], None]`): Called with a tab's place
       when its name is clicked.
-    * `on_eye` (`Callable[[int], None]`): Called when its eye is.
     * `on_close` (`Callable[[int], None]`): Called when its X is.
     * `on_tab_drop` (`Callable[[TabBar, int, int], None]`): Called
       with the bar a tab was dragged from, its place there, and where
@@ -673,7 +597,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `on_desktop` (`Callable[[int], None]`): Called with a tab's
       place when it is dropped on the desktop (#b08d).
     * `frames` (`list[TabFrame]`): The tabs drawn, left to right.
-    * `eyes` (`list[EyeButton]`): Their eyes.
     * `pages` (`list[PageButton | None]`): Their page icons (`None`
       for a tab with no page, and the tree tab's, `T.d~8` #g26).
     * `on_page` (`Callable[[int], None]`): Called with a tab's place
@@ -699,7 +622,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     def __init__(
         self,
         on_name: Callable[[int], None],
-        on_eye: Callable[[int], None],
         on_close: Callable[[int], None],
     ) -> None:
         """Make an empty bar.
@@ -707,14 +629,11 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `on_name` (`Callable[[int], None]`):
           Called with a tab's place when its name is clicked.
-        * `on_eye` (`Callable[[int], None]`):
-          Called when its eye is.
         * `on_close` (`Callable[[int], None]`):
           Called when its X is.
         """
         super().__init__()
         self.on_name: Callable[[int], None] = on_name
-        self.on_eye: Callable[[int], None] = on_eye
         self.on_close: Callable[[int], None] = on_close
         self.on_tab_drop: Callable[[TabBar, int, int], None] = _nothing3
         self.on_node_drop: Callable[[str, int], None] = _nothing2
@@ -725,7 +644,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.selected: list[bool] = []
         self.running: list[bool] = []
         self.frames: list[TabFrame] = []
-        self.eyes: list[EyeButton] = []
         self.names: list[ShortenedName] = []
         self.closers: list[QToolButton | None] = []
         self.spans: list[tuple[int, int] | None] = []
@@ -781,7 +699,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             frame.setParent(None)
             frame.deleteLater()
         self.frames = []
-        self.eyes = []
         self.pages = []
         self.names = []
         self.closers = []
@@ -835,31 +752,24 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * `eye` (`bool`):
           Whether its view shows.
         * `eye_problem` (`str`):
-          Why its eye can not be clicked, "" when it can.
+          Why a click can not close it, "" when it can (#g48).
         * `tree` (`bool`):
           True for the tree tab, which has no X.
         * `focused` (`bool`):
-          True for the window's focused tab, highlighted.
+          True for the window's focused tab.
         * `running` (`bool`):
           True for a running machine's tab: "▶" before its name, in
-          red (not color alone), its X greyed (#b07, #b08h); its eye
-          is greyed by the window, as its controller says (#b07a).
+          red (not color alone), its X greyed (#b07, #b08h); a click
+          may not close it, as its controller says (#b07a).
         * `page` (`PageState | None`):
-          Its page icon, beside the eye, as the tree's (`T.d~8`
+          Its page icon, after the circle, as the tree's (`T.d~8`
           #g26); `None` for none (the tree tab has none, #g27).
         """
-        # The frame, highlighted when focused.
+        # The frame, coloured by its state (`T.g~6` #g47).
         frame: TabFrame = TabFrame(self, place)
         frame.setFrameShape(QFrame.Shape.StyledPanel)
-        frame.setAutoFillBackground(True)
         frame.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        frame.setBackgroundRole(
-            QPalette.ColorRole.Highlight
-            if focused
-            else QPalette.ColorRole.Button
-        )
-        if tree:
-            paint_tree_tab(frame, focused=focused)
+        paint_tab(frame, opened=eye, focused=focused, tree=tree)
         layout: QHBoxLayout = QHBoxLayout(frame)
         layout.setContentsMargins(3, 1, 3, 1)
         layout.setSpacing(3)
@@ -872,15 +782,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             )
         )
 
-        # The eye.
-        eye_button: EyeButton = EyeButton()
-        eye_button.opened = eye
-        eye_button.setEnabled(not eye_problem)
-        eye_button.setToolTip(eye_problem or (HIDE if eye else SHOW))
-        eye_button.clicked.connect(functools.partial(self.on_eye, place))
-        layout.addWidget(eye_button)
-
-        # The page icon, beside the eye, away from the X (#g26).
+        # The page icon, after the circle, away from the X (#g26).
         self.pages.append(None if tree else self.page_button(place, page))
         if self.pages[-1] is not None:
             layout.addWidget(self.pages[-1])
@@ -891,8 +793,19 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             f"{mark}{title}", len(mark) + KEPT_LETTERS
         )
         name.setToolTip(DRAG)
+        if tree:
+            # The tree tab is special: "TREE", bold (#g52).
+            bold: QFont = name.font()
+            bold.setBold(True)
+            name.setFont(bold)
         if running:
             name.setStyleSheet(f"color: {colors().problem}")
+
+        # A click that would close it, refused: said, the pointer
+        # "not allowed" (#g48).
+        if eye and focused and eye_problem:
+            name.setToolTip(eye_problem)
+            name.setCursor(Qt.CursorShape.ForbiddenCursor)
         layout.addWidget(name)
         closer: QToolButton | None = None
         if not tree:
@@ -909,7 +822,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         frame.setParent(self)
         frame.show()
         self.frames.append(frame)
-        self.eyes.append(eye_button)
         self.names.append(name)
         self.closers.append(closer)
 

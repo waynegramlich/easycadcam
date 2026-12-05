@@ -54,9 +54,9 @@ class RecorderTest(unittest.TestCase):
             "", window.problems_now, shop=None, directory=self.directory
         )
 
-        # A handle dragged, the tree's eye closed, a tab moved, [Undo].
+        # A handle dragged, the tree's tab clicked, a tab moved, [Undo].
         exposed.call("handle_drag", {"handle": 1, "by": 30})
-        exposed.call("tab_eye", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
         exposed.call("tab_drag", {"node": "(tree)", "to_window": 0, "at": 2})
         exposed.call("history_button", {"label": "Undo"})
         qt_app.process_events()
@@ -67,7 +67,7 @@ class RecorderTest(unittest.TestCase):
         recorded: list[dict[str, object]] = gui_recorder.steps(path)
         self.assertEqual(
             [step["call"] for step in recorded],
-            ["handle_drag", "tab_eye", "tab_drag", "history_button"],
+            ["handle_drag", "tab_name", "tab_drag", "history_button"],
         )
         self.assertEqual(
             recorded[0]["arguments"],
@@ -97,12 +97,12 @@ class RecorderTest(unittest.TestCase):
         """Nothing is recorded inside `quiet()`, nor without a
         recording."""
         self.fresh()
-        exposed.call("tab_eye", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(tree)"})
         path: Path = gui_recorder.begin(
             "", window.problems_now, shop=None, directory=self.directory
         )
         with gui_recorder.quiet():
-            exposed.call("tab_eye", {"node": "(tree)"})
+            exposed.call("tab_name", {"node": "(tree)"})
         gui_recorder.end()
         self.assertEqual(gui_recorder.steps(path), [])
 

@@ -67,7 +67,6 @@ class Call(StrEnum):
     SELECT = "select"
     TAB_CLOSE = "tab_close"
     TAB_DRAG = "tab_drag"
-    TAB_EYE = "tab_eye"
     TAB_NAME = "tab_name"
     TAB_SELECT = "tab_select"
     TAB_TO_DESKTOP = "tab_to_desktop"

@@ -46,14 +46,21 @@ class Colors:  # pylint: disable=too-many-instance-attributes
     * `handle` (`str`): Every circle that selects or drags (#237).
     * `x_axis` (`str`): The X axis of a drawing (light red).
     * `y_axis` (`str`): The Y axis of a drawing (light green).
-    * `tree_tab` (`str`): The tree tab's background, so it stands
-      out as special (#b72): a soft green, unlike the "Let go" strip's.
-    * `tree_focus` (`str`): The tree tab's background when focused
-      (#b72): a darker green.
+    * `closed_tab` (`str`): A closed tab's background (`T.g~6`
+      #g47): a light red.
+    * `open_tab` (`str`): An open tab's background: a light yellow.
+    * `focus_tab` (`str`): The open, focused tab's background: a
+      moderate green.  A click on a tab moves it along: closed to
+      focused, open to focused, focused to closed.
+    * `tree_edge` (`str`): The tree tab's outline, so that it stands
+      out as special (#b72, #g52): a dark blue.
+    * `tree_pane` (`str`): The tree's background while it is open: a
+      light blue.
 
     Constructor:
     * `Colors(problem, bad, quiet, paper, ink, tool, pocket,
-      warning, handle, x_axis, y_axis, tree_tab, tree_focus)`
+      warning, handle, x_axis, y_axis, closed_tab, open_tab,
+      focus_tab, tree_edge, tree_pane)`
     """
 
     # Constructor arguments:
@@ -68,8 +75,11 @@ class Colors:  # pylint: disable=too-many-instance-attributes
     handle: str = field(init=True)
     x_axis: str = field(init=True)
     y_axis: str = field(init=True)
-    tree_tab: str = field(init=True)
-    tree_focus: str = field(init=True)
+    closed_tab: str = field(init=True)
+    open_tab: str = field(init=True)
+    focus_tab: str = field(init=True)
+    tree_edge: str = field(init=True)
+    tree_pane: str = field(init=True)
 
 
 # The two schemes.  `LIGHT`'s sketch colors are those the sketches are
@@ -86,8 +96,11 @@ LIGHT: Colors = Colors(
     handle="#f2c200",
     x_axis="#e87070",
     y_axis="#5cb85c",
-    tree_tab="#d4ead0",
-    tree_focus="#8cc480",
+    closed_tab="#f8d0d0",
+    open_tab="#fbf1c0",
+    focus_tab="#9fd49a",
+    tree_edge="#1f3f8f",
+    tree_pane="#e3eefc",
 )
 DARK: Colors = Colors(
     problem="#ff6b6b",
@@ -101,8 +114,11 @@ DARK: Colors = Colors(
     handle="#d9b300",
     x_axis="#d46a6a",
     y_axis="#6abf6a",
-    tree_tab="#2e4a2c",
-    tree_focus="#4f8045",
+    closed_tab="#5a2c2c",
+    open_tab="#56502a",
+    focus_tab="#36702f",
+    tree_edge="#8fb0ff",
+    tree_pane="#1d2a3d",
 )
 
 # What the windows do when the scheme changes, set by `follow()`.

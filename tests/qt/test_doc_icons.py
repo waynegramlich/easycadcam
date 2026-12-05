@@ -260,10 +260,10 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(self.shown(), plain)
 
     def test_tab_page_icons(self) -> None:
-        """A tab shows its node's page icon between its eye and its
+        """A tab shows its node's page icon between its circle and its
         name, the tree tab none; a press does what the tree's icon
-        does; the eye and the icon are as high as the drag circle (`T.d~8`
-        #g26, #g27)."""
+        does; the icon is as high as the drag circle (`T.d~8` #g26,
+        #g27)."""
         window_exposed.select(str(self.own))
         qt_app.process_events()
         tab_bar: TabBar = self.top.tab_bar
@@ -279,15 +279,12 @@ class DocIconTest(unittest.TestCase):
         assert icon is not None
         self.assertEqual(icon.toolTip(), PAGE_WRITTEN)
         self.assertIsNone(tab_bar.pages[nodes.index(TREE)])
-        eye_x: int = tab_bar.eyes[place].geometry().x()
-        name_x: int = tab_bar.names[place].geometry().x()
-        self.assertLess(eye_x, icon.geometry().x())
-        self.assertLess(icon.geometry().x(), name_x)
         dot: DragCircle | None = tab_bar.frames[place].findChild(DragCircle)
         assert dot is not None
-        circle: int = dot.height()
-        self.assertEqual(tab_bar.eyes[place].height(), circle)
-        self.assertEqual(icon.height(), circle)
+        name_x: int = tab_bar.names[place].geometry().x()
+        self.assertLess(dot.geometry().x(), icon.geometry().x())
+        self.assertLess(icon.geometry().x(), name_x)
+        self.assertEqual(icon.height(), dot.height())
 
         # A press: the tree's icon's action, over MCP too.
         with mock.patch.object(self.top, "open_doc") as opened:
