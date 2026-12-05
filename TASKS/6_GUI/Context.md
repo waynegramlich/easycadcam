@@ -99,6 +99,11 @@ green band.  Steps #S1-#S4 (this round's numbers).
 * #S3 done (21:47): no code change; `test_drop_on_a_lone_tab` pins
   it down (`TabBar.place_at()` by the tab's middle is the nearer end;
   the dropped tab takes half the width by #S2's rule).
+* #g45 done (21:56): KDE warned of inotify instances at 94%: every
+  page viewer (`DocBrowser`) had its own `QFileSystemWatcher`, one
+  instance each.  Now one `doc_viewer.SharedWatcher` (`shared()`)
+  for all, passing each change to the viewers of that file and
+  forgetting a viewer when it is destroyed.
 
 ## Tabs Like a Browser
 

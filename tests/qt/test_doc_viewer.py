@@ -1,11 +1,12 @@
 """Tests of `scraftcam.gui.doc_viewer`: documents in the GUI (`T.d~8`)."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
 from scraftcam import books, doc_check, notes
@@ -171,7 +172,47 @@ class DocViewTest(unittest.TestCase):
         qt_app.process_events()
         self.assertIn("changed", browser.toPlainText())
         self.assertEqual(heading_anchors(browser.document()), [["new-top"]])
-        self.assertEqual(browser.watcher.files(), [str(self.top / "page.md")])
+        page: str = str(self.top / "page.md")
+        self.assertEqual(browser.watched, page)
+        self.assertIn(page, doc_viewer.shared().watcher.files())
+
+    def test_one_watcher_for_all(self) -> None:
+        """Every viewer shares one file watcher, one inotify instance
+        however many pages are open; a change reaches each viewer of
+        the file; a viewer gone is forgotten (`T.d~8` #g45)."""
+
+        def instances() -> int:
+            """Count this process's inotify instances."""
+            fds: Path = Path("/proc/self/fd")
+            return sum(
+                "inotify" in os.readlink(fd)
+                for fd in fds.iterdir()
+                if fd.is_symlink()
+            )
+
+        page: str = str(self.top / "page.md")
+        doc_viewer.shared()
+        before: int = instances()
+        viewers: list[doc_viewer.DocBrowser] = []
+        for _ in range(20):
+            viewer: doc_viewer.DocBrowser = doc_viewer.DocBrowser()
+            viewer.setSource(QUrl.fromLocalFile(page))
+            viewers.append(viewer)
+        qt_app.process_events()
+        self.assertEqual(instances(), before)
+
+        # A change: each viewer of the file reads it again.
+        doc_viewer.shared().changed(page)
+        self.assertTrue(all(viewer.reread.isActive() for viewer in viewers))
+
+        # Gone, they are forgotten; the view's own viewer still watches.
+        for viewer in viewers:
+            viewer.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(
+            list(doc_viewer.shared().viewers[page]),
+            [id(self.view.browser)],
+        )
 
     def test_where(self) -> None:
         """The page's file is shown, following links."""

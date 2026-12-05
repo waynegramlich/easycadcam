@@ -26,6 +26,7 @@ require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
     QFileSystemWatcher,
+    QObject,
     QRectF,
     QSize,
     Qt,
@@ -108,8 +109,9 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
       Reads the page again once a burst of saves has settled.
     * `settle` (`QTimer`):
       Redraws the drawings once a resize has settled.
-    * `watcher` (`QFileSystemWatcher`):
-      Watches the page's file, so that each save is shown (#956).
+    * `watched` (`str`):
+      The page's file, watched by the shared watcher (`shared()`), so
+      that each save is shown (#956); "" for none.
     * `zoom` (`float`):
       The Ctrl+wheel zoom (1: as drawn).
     * `leave` (`Callable[[str], None] | None`):
@@ -142,8 +144,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         self.reread.setSingleShot(True)
         self.reread.setInterval(SETTLE_MS)
         self.reread.timeout.connect(self.read_again)
-        self.watcher: QFileSystemWatcher = QFileSystemWatcher(self)
-        self.watcher.fileChanged.connect(self.reread.start)
+        self.watched: str = ""
 
     def show_file(self, path: Path) -> None:
         """Show a document, starting a new history.
@@ -201,15 +202,10 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
             self.scrollToAnchor(url.fragment())
 
     def watch(self) -> None:
-        """Watch the page's file, and only it (#956)."""
-        # An editor that saves by renaming ends the old watch, so the
-        # file is watched afresh after each change too.
-        watched: list[str] = self.watcher.files()
-        if watched:
-            self.watcher.removePaths(watched)
+        """Watch the page's file, and only it (#956), with the one
+        watcher every viewer shares (`T.d~8` #g45)."""
         path: str = self.page.toLocalFile()
-        if path and Path(path).is_file():
-            self.watcher.addPath(path)
+        shared().watch(self, path if path and Path(path).is_file() else "")
 
     def read_again(self) -> None:
         """Show the page's file again after a save, at the same place
@@ -469,6 +465,98 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         # The reverse of `larger()`.
         self.zoomOut(1)
         self.zoom_drawings(-1.0)
+
+
+class SharedWatcher(QObject):
+    """The one file watcher every page viewer shares, so that a GUI
+    with many pages open uses one inotify instance, not one each
+    (`T.d~8` #g45): each change is passed to the viewers showing that
+    file, which read it again (#956).
+
+    Attributes:
+    * `watcher` (`QFileSystemWatcher`): Qt's watcher.
+    * `viewers` (`dict[str, dict[int, DocBrowser]]`): The viewers
+      showing each file, by their `id()`.
+    """
+
+    def __init__(self) -> None:
+        """Make the watcher; call it once a `QApplication` exists."""
+        super().__init__()
+        self.watcher: QFileSystemWatcher = QFileSystemWatcher(self)
+        self.watcher.fileChanged.connect(self.changed)
+        self.viewers: dict[str, dict[int, DocBrowser]] = {}
+
+    def watch(self, viewer: DocBrowser, path: str) -> None:
+        """Watch a file for a viewer, instead of the one it watched.
+
+        Arguments:
+        * `viewer` (`DocBrowser`): The viewer.
+        * `path` (`str`): Its page's file; "" for none.
+        """
+        if viewer.watched and viewer.watched != path:
+            self.forget(viewer.watched, id(viewer))
+        if not viewer.watched:
+            viewer.destroyed.connect(functools.partial(self.drop, id(viewer)))
+        viewer.watched = path
+        if not path:
+            return
+        self.viewers.setdefault(path, {})[id(viewer)] = viewer
+        if path not in self.watcher.files():
+            self.watcher.addPath(path)
+
+    def forget(self, path: str, key: int) -> None:
+        """Stop watching a file for one viewer; for its last, at all.
+
+        Arguments:
+        * `path` (`str`): The file.
+        * `key` (`int`): The viewer's `id()`.
+        """
+        showing: dict[int, DocBrowser] = self.viewers.get(path, {})
+        showing.pop(key, None)
+        if not showing:
+            self.viewers.pop(path, None)
+            if path in self.watcher.files():
+                self.watcher.removePath(path)
+
+    def drop(self, key: int) -> None:
+        """Forget a viewer that is gone, wherever it was watching.
+
+        Arguments:
+        * `key` (`int`): Its `id()`.
+        """
+        path: str
+        for path in [
+            path for path, showing in self.viewers.items() if key in showing
+        ]:
+            self.forget(path, key)
+
+    def changed(self, path: str) -> None:
+        """Pass a change on to the viewers showing the file; watch it
+        again when an editor that saves by renaming ended the watch.
+
+        Arguments:
+        * `path` (`str`): The file.
+        """
+        viewer: DocBrowser
+        for viewer in list(self.viewers.get(path, {}).values()):
+            viewer.reread.start()
+        if Path(path).is_file() and path not in self.watcher.files():
+            self.watcher.addPath(path)
+
+
+# The one shared watcher, made on first use (`shared()`).
+WATCHER: list[SharedWatcher] = []
+
+
+def shared() -> SharedWatcher:
+    """Return the one file watcher, made the first time (#g45).
+
+    Returns:
+    * (`SharedWatcher`): It.
+    """
+    if not WATCHER:
+        WATCHER.append(SharedWatcher())
+    return WATCHER[0]
 
 
 class BookButtons(QWidget):
