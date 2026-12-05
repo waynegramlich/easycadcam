@@ -96,6 +96,9 @@ green band.  Steps #S1-#S4 (this round's numbers).
   `widen_for()` and the refits on opening are gone; a branch opened
   in the tree refits nothing (#g44a).  Resizing keeps proportions
   (Qt's splitter).  `fit_tree()` only at a window's first fill.
+* #S3 done (21:47): no code change; `test_drop_on_a_lone_tab` pins
+  it down (`TabBar.place_at()` by the tab's middle is the nearer end;
+  the dropped tab takes half the width by #S2's rule).
 
 ## Tabs Like a Browser
 

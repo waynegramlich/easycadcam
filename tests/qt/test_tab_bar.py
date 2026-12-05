@@ -1472,6 +1472,55 @@ class RegionsTest(TabsCase):
         self.assertEqual(self.names(), ["(tree)", "a", "b"])
         self.assertTrue(drop_at(5.0, 300.0))
 
+    def test_drop_on_a_lone_tab(self) -> None:
+        """A tab dropped on a window holding only its tree tab goes
+        before or after it, by the nearer end, over the bar or the
+        view below it, and takes half the width (`T.g~6` #g38, #g41)."""
+        second: window.Window = self.top.tab_to_desktop(1)
+        self.addCleanup(second.close)
+        second.show()
+        self.top.tab_close(1)
+        self.top.resize(1000, 600)
+        qt_app.process_events()
+        self.assertEqual(self.names(), [TREE])
+        whole: int = self.top.tree_pane.width()
+
+        def drop_at(fraction: float) -> None:
+            """Drop `second`'s `a` over this window's view, that far
+            across it."""
+            place: int = [tab.node for tab in second.tab_holder.tabs].index(
+                "a"
+            )
+            data: QMimeData = QMimeData()
+            data.setData(
+                TAB_MIME,
+                QByteArray(f"{second.tab_bar.number} {place}".encode()),
+            )
+            event: QDropEvent = QDropEvent(
+                QPointF(self.top.width() * fraction, 300.0),
+                Qt.DropAction.MoveAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            self.top.dropEvent(event)
+            qt_app.process_events()
+
+        # Left of the middle: before the tree, half its width each.
+        drop_at(0.25)
+        self.assertEqual(self.names(), ["a", TREE])
+        pool: int = whole - self.top.splitter.handleWidth()
+        self.assertEqual(self.top.tab_panels["a"].width(), pool // 2)
+        self.assertEqual(measure.problems(self.top), [])
+
+        # Back to `second`, then right of the middle: after the tree.
+        second.tab_dropped(self.top.tab_bar, 0, 1)
+        qt_app.process_events()
+        self.assertEqual(self.names(), [TREE])
+        drop_at(0.75)
+        self.assertEqual(self.names(), [TREE, "a"])
+        self.assertEqual(measure.problems(self.top), [])
+
     def test_tree_tab_green(self) -> None:
         """The tree tab is green, darker when focused (#b72)."""
         tab_bar: TabBar = self.top.tab_bar
