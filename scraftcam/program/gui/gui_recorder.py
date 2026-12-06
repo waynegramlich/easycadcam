@@ -72,7 +72,6 @@ class Call(StrEnum):
     TAB_NAME = "tab_name"
     TAB_SELECT = "tab_select"
     TAB_TO_DESKTOP = "tab_to_desktop"
-    TREE_HOVER = "tree_hover"
     WINDOW_CLOSE = "window_close"
     WINDOW_RESIZE = "window_resize"
 

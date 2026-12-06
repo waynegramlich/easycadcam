@@ -27,9 +27,13 @@ next is in `TASKS/Issue_Counter.md`.
   `test_box_clicked`.  #i78 (the user): hover-to-preview goes; with
   Preview ticked a click on a node shows it in the preview tab (no own
   tab; Keep makes it), unticked a click opens its tab as now; Qt's
-  tooltips stay.  Claude's proposal, awaiting the user: a node with a
-  tab of its own is previewed too, Keep greyed; `tree_hover` becomes
-  the click.
+  tooltips stay.  Hovering failed because any up or down movement
+  changed the view at once (the user).  Agreed (#i78a): a node with a
+  tab of its own is previewed too, Keep greyed.  Built 12:55:
+  `Window.preview_click()` (recorded as `select`); the hover timers,
+  `tree_hovered()`, `preview_settled()`, MCP `tree_hover` and
+  `Call.TREE_HOVER` gone.  #i79: `measure.region_of()` knows the
+  preview tab.
 * Old: #i29 spelling (needs a dictionary); #i30 a reload's check of
   one's own shop ~0.2 s; #i31 fixed (the preview tests patch the
   held buttons); #h87, #h88; a surviving mutation in

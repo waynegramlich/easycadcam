@@ -155,9 +155,8 @@ class RecordedActionsTest(unittest.TestCase):
         )
 
     def test_settled_previews_recorded(self) -> None:
-        """Only a preview the pointer rested on is recorded, as
-        `tree_hover`, and ticking Preview as `preview_toggle` (`T.g~6`
-        #g88u, `T.d~8` #i70)."""
+        """Ticking Preview is recorded as `preview_toggle`, a click
+        that previews as `select` (`T.d~8` #i70, #i78)."""
         path: Path = gui_recorder.begin(
             "",
             window.problems_now,
@@ -166,18 +165,12 @@ class RecordedActionsTest(unittest.TestCase):
         )
         node: str = str(self.drill)
         self.top.preview_box.click()
-        preview = self.top.preview
-        preview.hovered(str(self.place))
-        preview.hovered(node)
-        preview.settled()
-        preview.hovered(node)
-        preview.settled()
         exposed.call("select", {"path": node})
         gui_recorder.end()
         recorded: list[dict[str, object]] = gui_recorder.steps(path)
         self.assertEqual(
             [step["call"] for step in recorded],
-            ["preview_toggle", "tree_hover", "select"],
+            ["preview_toggle", "select"],
         )
         self.assertEqual(
             [step["arguments"] for step in recorded[:2]],

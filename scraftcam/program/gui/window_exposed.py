@@ -1742,48 +1742,6 @@ def notes_done(window_number: int = 0) -> dict[str, object]:
     return notes_manager(window_number)
 
 
-# Function `tree_hover()`:
-@exposed.changes
-def tree_hover(path: str, window_number: int = 0) -> dict[str, object]:
-    """Rest the pointer on the tree item for `path`, as long as the
-    preview tab waits, or take it out of the tree ("": the preview
-    keeps its node, `T.d~8` #i40a) (`T.g~6` #g88).
-
-    Arguments:
-    * `path` (`str`): The item's node (as `tree` names it), file or
-      directory; "" for none.
-    * `window_number` (`int`): The window, from 0.
-
-    Returns:
-    * (`dict[str, object]`): The preview tab: `shown`, its `node` and
-      its `page` ("" for "No documentation present").
-
-    Raises:
-    * `ExposedError`: If no item has that path.
-    """
-    # Out of the tree: the preview keeps its node; else it shows the
-    # node, when its tab is open.
-    top: window.Window = _window(window_number)
-    if not path:
-        top.preview.stop()
-    else:
-        item: QTreeWidgetItem | None = top.tree.nodes_item(path)
-        if item is None:
-            item = top.tree.item_at_path(Path(path).resolve())
-        if item is None:
-            raise ExposedError(f"no item for {path}")
-        top.tree_hovered(item)
-        top.preview.settled()
-    page: Path | None = (
-        top.preview_page(top.preview.node) if top.preview.node else None
-    )
-    return {
-        "shown": top.preview.isVisible(),
-        "node": top.preview.node,
-        "page": "" if page is None else str(page),
-    }
-
-
 # Function `select()`:
 @exposed.changes
 def select(path: str, window_number: int = 0) -> dict[str, object]:

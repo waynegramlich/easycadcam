@@ -1265,49 +1265,32 @@ class Window(QWidget):
         layout.addWidget(self.tree, 1)
         self.tree.on_switch = self.switch_layer
 
-        # The preview tab's view follows the pointer on the tree
-        # (`T.d~8` #i40).
+        # The preview tab's view shows the node clicked while Preview
+        # is ticked (`T.d~8` #i78).
         self.preview.page_of = self.preview_page
         self.preview.lines_of = self.issue_lines
-        self.preview.on_settle = self.preview_settled
-        self.tree.setMouseTracking(True)
-        self.tree.itemEntered.connect(self.tree_hovered)
         return pane
 
-    def tree_hovered(self, item: QTreeWidgetItem) -> None:
-        """The pointer is on a tree node: the preview tab, if open,
-        shows it once it rests there (`T.g~6` #g88m, `T.d~8` #i40).
-
-        Arguments:
-        * `item` (`QTreeWidgetItem`): The node's item.
-        """
-        node: Node | None = self.tree.node_of(item)
-        if node is not None and self.tab_holder.preview_place() >= 0:
-            self.preview.hovered(str(node.path))
-
-    def preview_settled(self, node: str) -> None:
-        """Show the node the pointer rested on in the preview tab,
-        recorded as `tree_hover`; only settled ones are (#g88u).
+    @recorded(Call.SELECT)
+    def preview_click(self, node: str) -> None:
+        """A node clicked while Preview is ticked: shown in the preview
+        tab, its own tab not opened (`T.d~8` #i78); seen now.  Recorded
+        as `select`, which clicks it again.
 
         Arguments:
         * `node` (`str`): The node's path.
         """
-
-        # What the step is replayed with.
-        def arguments() -> dict[str, object]:
-            """Return the step's arguments.
-
-            Returns:
-            * (`dict[str, object]`): The node, this window.
-            """
-            return {"path": node, "window_number": WINDOWS.index(self)}
-
-        # Never once the window is closed (a timer left running).
-        if self not in WINDOWS:
-            return
-        with gui_recorder.step(Call.TREE_HOVER, arguments):
-            self.preview.show_node(node)
-            self.draw_bar()
+        self.preview.show_node(node)
+        shown: Node | None = self.tree.nodes.get(node)
+        if shown is not None:
+            self.model.history.focus = self.focus
+            if not self.walking:
+                self.anchor = node
+            item: QTreeWidgetItem | None = self.tree.nodes_item(node)
+            if self.model.look_at(shown) and item is not None:
+                self.tree.relabel(item)
+        self.draw_bar()
+        self.show_new_buttons()
 
     @recorded(Call.PREVIEW_TOGGLE)
     def preview_toggle(self, on: bool) -> None:
@@ -1609,8 +1592,9 @@ class Window(QWidget):
             self.show_page_of(Path(target), editing=False)
 
     def tree_clicked(self, item: QTreeWidgetItem) -> None:
-        """A tree item clicked: its own tab, right of the tree tab and
-        the preview, or the one it has (#g88q, #h18).
+        """A tree item clicked: with Preview ticked, shown in the
+        preview tab (`T.d~8` #i78); else its own tab, right of the tree
+        tab, or the one it has (#g88q, #h18).
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
@@ -1619,7 +1603,10 @@ class Window(QWidget):
         if self.tree.box_clicked:
             self.tree.box_clicked = False
             return
-        self.preview.stop()
+        node: Node | None = self.tree.node_of(item)
+        if node is not None and self.tab_holder.preview_place() >= 0:
+            self.preview_click(str(node.path))
+            return
         self.select_item(item)
         self.show_tabs()
 
@@ -2322,8 +2309,6 @@ class Window(QWidget):
         Arguments:
         * `data` (`QMimeData`): What the tree's drag carries.
         """
-        # The preview keeps its node under the drag (`T.g~6` #g88).
-        self.preview.stop()
         drag: QDrag = QDrag(self.tree)
         drag.setMimeData(data)
         tab_bar.run_drag(
@@ -2479,7 +2464,6 @@ class Window(QWidget):
                 | Call.KEY_PRESS
                 | Call.PAGE_MOUSE
                 | Call.OBSERVED
-                | Call.TREE_HOVER
             ):
                 # Recorded by `recorded_actions`, `observe()` or the
                 # preview tab, never by a method.
