@@ -95,16 +95,14 @@ class AppTest(unittest.TestCase):
             self.assertEqual(model.shop_root.label(), "Garage (shop)")
             assert model.root is not None
             # The Guide's pages first, its front page the root's
-            # (`T.d~8` #h65), then Shops.
+            # (`T.d~8` #h65), then each shop (#h70).
             labels: list[str] = [
                 child.label() for child in model.root.children
             ]
             self.assertEqual(labels[0], "Introduction")
-            self.assertEqual(labels[-1], "Shops")
             self.assertEqual(model.root.page, books.ROOT_PAGE)
             self.assertEqual(books.ROOT_PAGE, books.DOCS / "README.md")
-            shops_node: tree.Node = model.root.children[-1]
-            self.assertEqual(shops_node.children[0], model.shop_root)
+            self.assertIn(model.shop_root, model.root.children)
             library: tree.Node | None = model.library_root
             assert library is not None
             locked: bool = shops.is_read_only(library.path)

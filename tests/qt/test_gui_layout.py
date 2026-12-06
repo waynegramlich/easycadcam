@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from scraftcam.program import books
 from scraftcam.program.gui import layout, window
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.layout import (
@@ -14,12 +15,13 @@ from scraftcam.program.gui.layout import (
     read_layout,
     save_layout,
 )
-from scraftcam.program.gui.tree import ROOT_PATH, SHOPS_PATH
+from scraftcam.program.gui.tree import ROOT_PATH
 from tests import qt_app
 
 # The two real nodes every tree has.
 ROOT: str = str(ROOT_PATH)
-SHOPS: str = str(SHOPS_PATH)
+# A second node with a tab: a Guide page (Shops went, `T.d~8` #h70).
+SHOPS: str = str(books.DOCS / "basics.md")
 
 
 class LayoutTest(unittest.TestCase):

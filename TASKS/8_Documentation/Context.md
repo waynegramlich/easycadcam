@@ -84,6 +84,33 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     file's hash and when it was seen; `format = "1.0"`.
   * Not started: #S6 (the Browsing tab; `copying.copy_item()` already
     drops at the same relative path with what it needs), #S7, #S8.
+  * Committed and pushed: `0c48ced` (#S4 and #S5, shared files),
+    `3d996cb` (#S9).  Asked: #h71 where [Add Shop], [New Shop], [Add
+    Source] go when "Shops" goes (root node's panel recommended);
+    #h72 the notes location question now or later.
+  * Asked (the user back): #h73 how the Browsing tab opens: [Browse]
+    on the tree's top line, right of the tree tab (recommended), or
+    always there glued second, or from a tree node.  #h71-#h73 block
+    #S6-#S8.
+  * Answers: #h71.1 (the shop buttons on the root node's panel),
+    #h72.1 (the notes location asked now, with #S6-#S8), #h73.1
+    ([Browse] on the tree's top line).  Asked: #h74 example notes
+    drafted by Claude (recommended); #h75 a followed layer's name:
+    "scraftcam" for the package's, else the directory's, until #S10
+    (recommended).  Claude settles: six colours, the notes prompt
+    (`notes =` in `settings.toml`), `git init` (skipped without git),
+    a Browsing click opens the node's tab read only.
+  * Answers: #h74.1 (Claude drafts the example notes), #h75.1; the
+    user: 45 more minutes (from 19:20), commit and push per step.
+  * #S4 finished (19:26): the "Shops" node and its kind gone
+    (`SHOPS`, `SHOPS_PATH`); the shops sit under the root; [Add Shop]
+    on the root's panel (#h71); `qt_app.unwrapped()` keeps children
+    whose labels end in their kind; `test_press_beside_selects` now
+    clicks a narrow row's name start (its middle is the page icon).
+    `make_shops_directory()` still writes `~/scraftcam/shops/README.md`,
+    which no node shows now.
+  * Next: #S5's notes location prompt (#h72), #S6 Browsing ([Browse]
+    on the tree's top line, #h73), #S7, #S8 (example notes, #h74).
 * The union decided (the user, 2026-12-05, #h27-#h30): every tree
   a layer with the same layout (package, user's tree, notes, added
   sources), merged only in software by relative path; only the

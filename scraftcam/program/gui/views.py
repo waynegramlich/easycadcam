@@ -102,7 +102,6 @@ from .tree import (
     OUTLINE,
     ROOT,
     SHOP,
-    SHOPS,
     Kind,
     Node,
     assembly_node,
@@ -198,7 +197,7 @@ class ShopAction(StrEnum):
     values are their buttons' labels.
 
     Attributes:
-    * `ADD_SHOP`: [Add Shop], on Shops (`T.d~8` #a54).
+    * `ADD_SHOP`: [Add Shop], on the root (`T.d~8` #a54, #h71).
     * `COPY_SHOP`: [Copy Shop], on a shop's root.
     * `NEW_MACHINE`: [New Machine], on `machines/`.
     * `NEW_CATALOG`: [New Catalog], on `catalogs/` and a shop's root.
@@ -347,17 +346,9 @@ def item_text(node: Node) -> str:
         case Kind.ROOT:
             text = (
                 "scraftcam: everything is under this root.\n\n"
-                "* Shops: your shops, the shops you follow, and the "
-                "library ([Add Shop] in its panel).\n"
-                "* Documentation: the documents, in the reader.\n\n"
+                "* The Guide's pages, then your shops, the shops you "
+                "follow and the library ([Add Shop] in this panel).\n\n"
                 "Choose an item: its view opens in the current panel."
-            )
-        case Kind.SHOPS:
-            text = (
-                "Your shops, the shops you follow, and the library.\n\n"
-                "[Add Shop] adds a shop that is there, or makes a new "
-                "one.  A shop's own panel has [Add Source], to follow "
-                "another shop, and [Remove from Tree]."
             )
         case Kind.HIDDEN:
             text = (
@@ -1525,7 +1516,7 @@ class Panel(QFrame):
             shop or is_catalogs_directory(node)
         )
         self.shop_buttons[ShopAction.ADD_SHOP].setVisible(
-            node is not None and node.kind == SHOPS
+            node is not None and node.kind == ROOT
         )
         self.shop_buttons[ShopAction.ADD_SHOP].setToolTip(
             "Add a shop that is there, or make a new one"
@@ -2450,7 +2441,7 @@ class Panel(QFrame):
         """
         index: int = self.tabs.indexOf(self.split)
         page_only: bool = self.page_view is not None and (
-            node.kind in (ROOT, SHOPS)
+            node.kind == ROOT
             or (node.kind == DIRECTORY and shop_page_state(node.path) is None)
         )
         self.tabs.setTabVisible(index, not page_only)

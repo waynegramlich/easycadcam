@@ -119,7 +119,6 @@ from .tree import (
     DOCUMENT,
     OUTLINE,
     ROOT_PATH,
-    SHOPS_PATH,
     Node,
     edit_path,
 )
@@ -1148,12 +1147,11 @@ class Window(QWidget):
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
             if first:
-                for path in (ROOT_PATH, SHOPS_PATH):
-                    opened: QTreeWidgetItem | None = self.tree.item_at_path(
-                        path
-                    )
-                    if opened is not None:
-                        opened.setExpanded(True)
+                opened: QTreeWidgetItem | None = self.tree.item_at_path(
+                    ROOT_PATH
+                )
+                if opened is not None:
+                    opened.setExpanded(True)
                 self.fit_tree()
             panel: Panel
             for panel in self.panels:

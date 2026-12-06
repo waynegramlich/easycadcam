@@ -19,17 +19,16 @@ from scraftcam.program.gui.tab_bar import (
     PageButton,
     TabBar,
 )
-from scraftcam.program.gui.tree import ROOT_PATH, SHOPS_PATH
+from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import DOC_ROLE, Panel
 from scraftcam.program.packages import require
-from scraftcam.program.settings import make_shops_directory, settings_file
 from scraftcam.program.tabs import TREE
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QRect, Qt  # noqa: E402
+from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QTreeWidgetItem  # noqa: E402
 
@@ -150,28 +149,6 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(panel.page_edit.path, page)
         self.assertIs(panel.tabs.currentWidget(), panel.page_edit)
 
-    def test_shops_page(self) -> None:
-        """Shops' page is the user's `README.md` of their shops, edited
-        in the built-in [Edit] tab when chosen (`T.d~8` #L5, #L7)."""
-        model: App = self.top.model
-        model.settings = settings_file(self.place.parent)
-        page: Path = make_shops_directory(model.settings) / "README.md"
-        model.reload_tree()
-        self.top.redraw()
-        shops: object = self.state(SHOPS_PATH)
-        assert isinstance(shops, PageState)
-        self.assertEqual(shops.page, page)
-        self.assertFalse(shops.ours)
-        window_exposed.select(str(SHOPS_PATH))
-        window_exposed.panel_tab("Page")
-        with mock.patch.object(
-            self.top, "editor_command", return_value=BUILT_IN
-        ):
-            window_exposed.panel_button("Edit")
-        panel: Panel = self.top.panels[self.top.current]
-        assert panel.page_edit is not None
-        self.assertEqual(panel.page_edit.path, page)
-
     def test_every_node_has_its_page(self) -> None:
         """The root, Shops and the shop's directories show their page
         icons too (`T.d~8` #L6)."""
@@ -251,10 +228,12 @@ class DocIconTest(unittest.TestCase):
         self.top.tree.scrollToItem(self.item(self.plain))
         qt_app.process_events()
         place: QRect = self.top.tree.visualItemRect(self.item(self.plain))
+        # On the name's start: the row is narrow, its page icon at
+        # its right end.
         QTest.mouseClick(
             self.top.tree.viewport(),
             Qt.MouseButton.LeftButton,
-            pos=place.center(),
+            pos=QPoint(place.left() + 4, place.center().y()),
         )
         qt_app.process_events()
         self.assertEqual(self.shown(), plain)

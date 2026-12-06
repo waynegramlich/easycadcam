@@ -86,7 +86,6 @@ class Kind(StrEnum):
     * `HIDDEN`: The items hidden in a directory of a shop one copies
       from, gathered at its end (#G7, `T.d~8` #a30).
     * `ROOT`: The one root, everything under it (`T.d~8` #a53).
-    * `SHOPS`: The shops: one's own, those followed, the library.
     """
 
     SHOP = "shop"
@@ -102,7 +101,6 @@ class Kind(StrEnum):
     BOOK = "book"
     HIDDEN = "hidden"
     ROOT = "root"
-    SHOPS = "shops"
 
 
 # The kinds by their old names, as most code tests them.
@@ -119,7 +117,6 @@ DOCUMENT: Final = Kind.DOCUMENT
 BOOK: Final = Kind.BOOK
 HIDDEN: Final = Kind.HIDDEN
 ROOT: Final = Kind.ROOT
-SHOPS: Final = Kind.SHOPS
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -690,26 +687,22 @@ README: str = "README.md"
 # The one root's item and the shops' item, by paths that are no
 # file's (`T.d~8` #a53).
 ROOT_PATH: Path = Path("/(scraftcam)")
-SHOPS_PATH: Path = ROOT_PATH / "(shops)"
 
 
 # Function `whole_tree()`:
 def whole_tree(
     shops: list[Node],
     design: Node | None,
-    shops_page: Path | None = None,
     roots: PageRoots | None = None,
 ) -> Node:
     """Return the one root, its page the Guide's front page: the
-    Guide's pages, Shops, and the design when there is one (`T.d~8`
-    #a53, #h65, #h67a).  The "Shops" node holds the shop buttons
-    until they have another place (#h70).
+    Guide's pages, each shop, and the design when there is one
+    (`T.d~8` #a53, #h65, #h67a, #h70); [Add Shop] is on the root's
+    panel (#h71).
 
     Arguments:
     * `shops` (`list[Node]`): The shops' roots, in order.
     * `design` (`Node | None`): The design's root, if any.
-    * `shops_page` (`Path | None`): The user's page about their
-      shops (`~/scraftcam/shops/README.md`), if known.
     * `roots` (`PageRoots | None`): Where the root page and the
       Guide are read from: the user's copies, or `None` for the
       package's (`T.d~8` #S1).
@@ -728,13 +721,8 @@ def whole_tree(
     if (documents / README).is_file():
         root.children.extend(pages_node(documents).children)
 
-    # Then the shops, then the design (#h67a).
-    group: Node = Node("Shops", SHOPS, SHOPS_PATH)
-    group.shown = "Shops"
-    group.about = "Your shops, the shops you follow, and the library."
-    group.page = shops_page
-    group.children = shops
-    root.children.append(group)
+    # Then each shop, then the design (#h67a, #h70).
+    root.children.extend(shops)
     if design is not None:
         root.children.append(design)
     return root

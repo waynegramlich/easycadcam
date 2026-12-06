@@ -19,7 +19,7 @@ from scraftcam.program.gui.app import App
 from scraftcam.program.gui.machines import Due, MachineControl
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.program.gui.theme import colors
-from scraftcam.program.gui.tree import SHOPS_PATH
+from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import Panel, ShopAction, TreeWatcher
 from scraftcam.program.gui.window import (
     EXIT,
@@ -238,7 +238,10 @@ class WindowTest(unittest.TestCase):
             (top / "notes" / "a.py").write_text("")
             model: App = App(None, design)
             window: Window = Window(model)
-            self.assertTrue(window.panels[window.current].edit_row.isHidden())
+            # The root: [Add Shop] (#h71), no [Edit].
+            self.assertTrue(
+                window.panels[window.current].edit_button.isHidden()
+            )
 
             # A directory: no [Edit].
             item = window.tree.item_at_path(top / "notes")
@@ -905,8 +908,8 @@ class NewShopTest(unittest.TestCase):
             model.settings = settings_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            # [Add Shop] on Shops (#a54), seen in its panel.
-            shops_item = window.tree.item_at_path(SHOPS_PATH)
+            # [Add Shop] on the root (#a54, #h71), seen in its panel.
+            shops_item = window.tree.item_at_path(ROOT_PATH)
             assert shops_item is not None
             window.select_item(shops_item)
             self.assertTrue(

@@ -98,7 +98,7 @@ class ExposedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             self.model.settings = settings_file(top)
-            exposed.call("select", {"path": "/(scraftcam)/(shops)"})
+            exposed.call("select", {"path": "/(scraftcam)"})
             exposed.call("panel_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
@@ -123,7 +123,7 @@ class ExposedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             self.model.settings = settings_file(top)
-            exposed.call("select", {"path": "/(scraftcam)/(shops)"})
+            exposed.call("select", {"path": "/(scraftcam)"})
             exposed.call("panel_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
