@@ -1,11 +1,11 @@
 """The whole path, end to end, with no display.
 
-G-code from `demo.py`, through the HMI of a `scraftcam.run --headless`
+G-code from `demo.py`, through the HMI of a `scraftcam.program.run --headless`
 pressed over MCP (`hmi_line`, `T.og~6.9` #608), to `serve_linuxcnc`
 and a real LinuxCNC simulator.  This takes about two minutes and needs
 LinuxCNC installed
-(`install_linuxcnc` from `scraftcam/lcnc/`) with nothing on its port, so
-it runs only when asked:
+(`install_linuxcnc` from `scraftcam/program/lcnc/`) with nothing on
+its port, so it runs only when asked:
 
 ```
 SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.lcnc.test_lcnc_end_to_end
@@ -31,10 +31,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
-from scraftcam import shops
-from scraftcam.exposed import client
-from scraftcam.lcnc import lcnc_client
-from scraftcam.plot import PathMove, command_moves, read_gcode
+from scraftcam.program import shops
+from scraftcam.program.exposed import client
+from scraftcam.program.lcnc import lcnc_client
+from scraftcam.program.plot import PathMove, command_moves, read_gcode
 
 HERE: Path = Path(__file__).resolve().parents[2]
 SERVER_DIRECTORY: Path = HERE
@@ -147,7 +147,7 @@ def start_server() -> subprocess.Popen[bytes]:
     """
     # Left running for the test class: no `with`.
     server: subprocess.Popen[bytes] = subprocess.Popen(
-        [sys.executable, "-u", "-m", "scraftcam.lcnc.serve_linuxcnc"],
+        [sys.executable, "-u", "-m", "scraftcam.program.lcnc.serve_linuxcnc"],
         cwd=SERVER_DIRECTORY,
         stdout=subprocess.DEVNULL,
     )
@@ -226,7 +226,7 @@ class TestEndToEnd(unittest.TestCase):
         MCP (`T.og~6.9` #608; the HMI's own program is gone)."""
         cls.port = free_port()
         cls.hmi = subprocess.Popen(
-            [sys.executable, "-m", "scraftcam.run", "--headless",
+            [sys.executable, "-m", "scraftcam", "--headless",
              "--linuxcnc", "--hmi", "--mcp", str(cls.port)],
             cwd=HERE,
         )  # fmt: skip
@@ -530,7 +530,7 @@ class TestEndToEnd(unittest.TestCase):
     def test_path_of_the_demonstration(self) -> None:
         """The whole demonstration: every sample lies on its path."""
         done = subprocess.run(
-            [sys.executable, "-m", "scraftcam.demo"],
+            [sys.executable, "-m", "scraftcam.program.demo"],
             cwd=HERE,
             capture_output=True,
             text=True,

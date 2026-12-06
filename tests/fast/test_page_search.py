@@ -3,8 +3,13 @@
 import unittest
 from pathlib import Path
 
-from scraftcam import books
-from scraftcam.page_search import Glob, page_hits, shown_text, translate
+from scraftcam.program import books
+from scraftcam.program.page_search import (
+    Glob,
+    page_hits,
+    shown_text,
+    translate,
+)
 
 
 class GlobTest(unittest.TestCase):
@@ -79,7 +84,7 @@ class ShownTextTest(unittest.TestCase):
 
     def test_page_hits(self) -> None:
         """A real page is searched as shown; a missing one has none."""
-        page: Path = books.DOCS / "docs" / "README.md"
+        page: Path = books.DOCS / "guide" / "README.md"
         self.assertTrue(page_hits(Glob("guide"), page))
         self.assertFalse(page_hits(Glob("]("), page))
         self.assertEqual(page_hits(Glob("x"), Path("/no/such.md")), [])

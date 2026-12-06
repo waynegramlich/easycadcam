@@ -7,7 +7,7 @@ import unittest
 from collections.abc import Sequence
 from typing import cast
 
-from scraftcam.geometry import (
+from scraftcam.program.geometry import (
     SLOP,
     ArcSegment,
     Corner,
@@ -25,7 +25,7 @@ from scraftcam.geometry import (
     reverse_segment,
     split_at,
 )
-from scraftcam.pybind.scraftpybind import PyBind
+from scraftcam.program.pybind.scraftpybind import PyBind
 
 
 # Function `notched()`:

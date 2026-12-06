@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.setup_view`."""
+"""Tests for `scraftcam.program.setup_view`."""
 
 import json
 import os
@@ -11,21 +11,21 @@ from pathlib import Path
 from typing import Any, cast
 from unittest.mock import patch
 
-from scraftcam.assembly import (
+from scraftcam.program.assembly import (
     Assembly,
     AssemblyItem,
     Stock,
     millimeters,
     resolve,
 )
-from scraftcam.demo import DemoPart, demo_assembly
-from scraftcam.model_cache import Cacheable, InsertedModel
-from scraftcam.pybind.scraftpybind import (
+from scraftcam.program.demo import DemoPart, demo_assembly
+from scraftcam.program.model_cache import Cacheable, InsertedModel
+from scraftcam.program.pybind.scraftpybind import (
     HeadlessTransport,
     PyBind,
     SolidCraftError,
 )
-from scraftcam.setup_view import (
+from scraftcam.program.setup_view import (
     PlacedItem,
     SetupView,
     box_edges,
@@ -34,11 +34,11 @@ from scraftcam.setup_view import (
     named_origins,
     place,
 )
-from scraftcam.shops import read
-from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.tooling.mount import ParallelLayer
-from scraftcam.tooling.shop_registries import use_shop
-from scraftcam.tooling.tools import GridPlate, Point, quarter_turn
+from scraftcam.program.shops import read
+from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from scraftcam.program.tooling.mount import ParallelLayer
+from scraftcam.program.tooling.shop_registries import use_shop
+from scraftcam.program.tooling.tools import GridPlate, Point, quarter_turn
 from tests.flat_plate import FLAT_PLATE
 
 # The demonstration's setup file.

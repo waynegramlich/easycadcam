@@ -1,9 +1,9 @@
 # The `scraftcam` package for PyPI: 3-axis CNC milling for SolidCraft,
-# with its GUI, `python3 -m scraftcam.run` (installed as `scraftcam`).
+# with its GUI, `python3 -m scraftcam` (installed as `scraftcam`).
 # Nothing outside the standard library is needed to install it: the
 # packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
-# by hash in `scraftcam/pins.toml`, into `~/.scraftcam/packages/` the
-# first time they are used (`scraftcam.packages.require()`).
+# by hash in `scraftcam/data/pins.toml`, into `~/.scraftcam/packages/` the
+# first time they are used (`scraftcam.program.packages.require()`).
 #
 # The front page, `README.md`, is uploaded as it is: its links are
 # absolute, to the release's tag (`T.d~8` "Releases on PyPI", #d01).
@@ -42,11 +42,11 @@ classifiers = [
 ]
 
 [project.scripts]
-scraftcam = "scraftcam.run:console"
+scraftcam = "scraftcam.__main__:console"
 
 [project.urls]
 Homepage = "https://github.com/waynegramlich/scraftcam"
-Documentation = "https://github.com/waynegramlich/scraftcam/blob/main/scraftcam/README.md"
+Documentation = "https://github.com/waynegramlich/scraftcam/blob/main/scraftcam/layers/README.md"
 Issues = "https://github.com/waynegramlich/scraftcam/issues"
 
 # Every directory of `scraftcam/` (code, data or pages) is a package,
@@ -65,7 +65,7 @@ namespaces = true
 "*" = ["*.toml", "*.json", "*.md", "*.html", "*.svg", "*.ini", "*.tbl"]
 # A shop item is a directory (`T.d~8` #L1); one whose name starts
 # with a digit is no package, so its files are its parent's data.
-"scraftcam.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
+"scraftcam.layers.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
 
 [tool.setuptools.dynamic]
 version = { attr = "scraftcam.__version__" }

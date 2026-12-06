@@ -1,9 +1,9 @@
-"""Tests of `scraftcam.gui.outline_file`: outlines as TOML."""
+"""Tests of `scraftcam.program.gui.outline_file`: outlines as TOML."""
 
 import re
 import unittest
 
-from scraftcam.gui.dimensions import (
+from scraftcam.program.gui.dimensions import (
     ANGLE,
     HORIZONTAL,
     LENGTH,
@@ -11,9 +11,9 @@ from scraftcam.gui.dimensions import (
     Y_AXIS,
     Dimension,
 )
-from scraftcam.gui.hides import Hide
-from scraftcam.gui.letters import Letter
-from scraftcam.gui.outline_file import (
+from scraftcam.program.gui.hides import Hide
+from scraftcam.program.gui.letters import Letter
+from scraftcam.program.gui.outline_file import (
     COUNTERBORED,
     PLAIN,
     Hole,

@@ -1,20 +1,20 @@
-"""Tests for `scraftcam.gui.outline_cuts`: hide strips cut out."""
+"""Tests for `scraftcam.program.gui.outline_cuts`: hide strips cut out."""
 
 import math
 import unittest
 from dataclasses import replace
 
-from scraftcam.appearance import Hatch
-from scraftcam.diagram import LINE, Stroke, Weight, polyline
-from scraftcam.geometry import ArcSegment, Point
-from scraftcam.gui.hides import HIDE_X, HIDE_Y, Hide
-from scraftcam.gui.outline_cuts import (
+from scraftcam.program.appearance import Hatch
+from scraftcam.program.diagram import LINE, Stroke, Weight, polyline
+from scraftcam.program.geometry import ArcSegment, Point
+from scraftcam.program.gui.hides import HIDE_X, HIDE_Y, Hide
+from scraftcam.program.gui.outline_cuts import (
     GAP,
     cut_strokes,
     pieces,
     shift_at,
 )
-from scraftcam.gui.outline_file import Outline
+from scraftcam.program.gui.outline_file import Outline
 
 # A tall counter-clockwise 2 x 10 rectangle, its middle hidden.
 TALL: list[tuple[float, float]] = [

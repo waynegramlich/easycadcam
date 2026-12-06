@@ -1,12 +1,12 @@
-"""Tests of `scraftcam.gui.flow_layout` (offscreen, `T.g~6` #b62)."""
+"""Tests of `scraftcam.program.gui.flow_layout` (offscreen, `T.g~6` #b62)."""
 
 import unittest
 
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
-from scraftcam.gui.flow_layout import FlowLayout, ShownPageTabs
-from scraftcam.gui.outline_editor import OutlineEditor
+from scraftcam.program.gui.flow_layout import FlowLayout, ShownPageTabs
+from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app
 
 # The size of each test widget, and the room between them.

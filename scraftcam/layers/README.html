@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scraftcam</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="example_notes/README.html">Next</a> <span class="path">scraftcam</span></nav>
+<main>
+<h1 id="scraftcam"><em>scraftcam</em></h1>
+<p><em>scraftcam</em> stands for SolidCraft Computer Aided Machining.
+<a href="https://solidcraft.io/">SolidCraft</a> is a program that provides a way to
+produce and render multiple 3D Solid models.  <code>scraftcam</code> adds the ability
+to produce CNC (Computer Numerical Control) files for manufacturing the 3D
+solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.</p>
+<h2 id="contents">Contents</h2>
+<!-- Auto generated table of contents starts here. -->
+<ul>
+<li><a href="example_notes/README.html">Example Notes</a></li>
+<li><a href="example_shop/README.html">The Shop</a> (18 sections)
+<ul>
+<li><a href="example_shop/controllers/README.html">Controllers</a></li>
+<li><a href="example_shop/machines/README.html">Machines</a></li>
+<li><a href="example_shop/stock/README.html">Stock</a> (1 section)</li>
+<li><a href="example_shop/tooling/README.html">Tooling</a> (3 sections)</li>
+<li><a href="example_shop/tools/README.html">Tools</a> (9 sections)</li>
+</ul>
+</li>
+<li><a href="guide/README.html">Documents</a> (2 sections, 8 pages)
+<ul>
+<li><a href="guide/introduction.html">Introduction</a></li>
+<li><a href="guide/downloading.html">Downloading scraftcam</a></li>
+<li><a href="guide/basics.html">scraftcam Basics</a></li>
+<li><a href="guide/shops.html">Shops</a></li>
+<li><a href="guide/outline_editor.html">Outline Editor</a></li>
+<li><a href="guide/guide/README.html">Guide</a> (1 section, 2 pages)</li>
+<li><a href="guide/tree.html">The Tree</a></li>
+</ul>
+</li>
+</ul>
+<!-- Fingerprint: 47c5ac07 -->
+<!-- Auto generated table of contents ends here. -->
+<!-- Below: the former top-level README.md, appended 2026-11-30 to be sorted out. -->
+<h1 id="scraftcam-3-axis-cnc-milling-for-solidcraft"><code>scraftcam</code>: 3-Axis CNC Milling for SolidCraft</h1>
+<p><code>scraftcam</code> writes RS-274 G-code for a 3-axis CNC mill from shapes
+described in Python, and can show the part and its tool path in
+<a href="https://github.com/tangency-labs/solidcraft">SolidCraft</a>, an open
+source CAD program.  It drives SolidCraft through its
+Python bindings, <code>scraftcam/program/pybind/</code>.</p>
+<p>What it does today:</p>
+<ul>
+<li>Outlines in the XY plane made of straight edges whose corners each
+have their own radius (<code>RoundedPolygon</code>), each with a range of
+heights, going up (material) or down (a hole), and children that
+start on its surface, such as islands with holes of their own.</li>
+<li>Outside and inside profiles, climb milled, with half circle lead-ins
+and lead-outs, in passes down to depth, and through cuts that go a
+little below the part.</li>
+<li>Pockets, with islands left standing, cleared by rings that step in
+from the walls.</li>
+<li>Entry holes drilled first (canned cycles or pecks), so the end mill
+drops into a hole instead of plunging; or a ramped entry.</li>
+<li>Top edges beveled with a V-bit or rounded over with a corner
+rounding bit.</li>
+<li>A shop described in TOML files (its machines, their tool tables
+and the tools on hand, taken from a real catalog), where every
+number carries its unit (<code>&quot;1/4 in&quot;</code>, <code>&quot;12 in/min&quot;</code>), so inches and
+millimeters can not be mixed up.  <code>Shops.md</code> describes the files.</li>
+<li>A tool path viewer: a self-contained HTML page that plays the path
+back in 3D.</li>
+</ul>
+<h2 id="status">Status</h2>
+<p>An early, unofficial project, not affiliated with the SolidCraft
+developers.  It is published to see whether other SolidCraft users
+want CNC support; comments are welcome in the issues.</p>
+<p><strong>Never run its G-code on a real machine without checking it first</strong>
+(in a simulator, and by cutting air).  It has only been checked on
+screen.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Python 3.11 or newer; nothing outside the standard library, except
+for the HMI (<code>scraftcam/program/hmi/</code>), which fetches Qt (<code>PySide6</code>, about
+250 MB) from PyPI the first time it starts, and the catalog
+extractor (<code>scraftcam/program/catalog/</code>), which fetches <code>pdfplumber</code> and
+<code>pypdfium2</code> the first time it opens a PDF (a network connection is
+needed then).  They go into <code>~/.scraftcam/packages/</code>, never into
+Python itself, each in a directory of its own (<code>PySide6</code> checked
+against the SHA-256 digests in <code>scraftcam/data/pins.toml</code>); <code>pip</code> is
+fetched too, since some Pythons (e.g. Ubuntu's) have none.</li>
+<li><code>git</code>, to get the code.</li>
+<li>SolidCraft, only to see the part: its GUI, or <code>solidcraft-cli</code> on
+the <code>PATH</code> for sessions with no window.  Downloads are on the
+<a href="https://github.com/tangency-labs/solidcraft/releases">SolidCraft releases</a>
+page.</li>
+</ul>
+<h2 id="getting-it">Getting It</h2>
+<p>One repository holds everything: the Python bindings for SolidCraft
+(<code>scraftcam/program/pybind/</code>) and the LinuxCNC side (<code>scraftcam/program/lcnc/</code>)
+included.  Everything is run from its top directory, with <code>python3 -m</code>;
+nothing is installed:</p>
+<pre><code>git clone https://github.com/waynegramlich/scraftcam.git
+cd scraftcam
+</code></pre>
+<h2 id="trying-it">Trying It</h2>
+<p><code>scraftcam/program/demo.py</code> makes a notched 4 x 3 inch plate, 1/2 inch
+thick, with a hole through it and a pocket around three islands.
+Each step below needs a little more than the one before it.</p>
+<ol>
+<li>
+<p>The G-code alone (no SolidCraft needed):</p>
+<pre><code>python3 -m scraftcam.program.demo &gt; demo.ngc
+</code></pre>
+<p>It prints an estimate of the run time (about 12 minutes).</p>
+</li>
+<li>
+<p>The tool path viewer (no SolidCraft needed):</p>
+<pre><code>python3 -m scraftcam.program.demo --plot demo.html &gt; demo.ngc
+</code></pre>
+<p>Open <code>demo.html</code> in a web browser.  Drag to turn the view, play
+the path back, and watch the G-code line by line.</p>
+</li>
+<li>
+<p>The part, modeled in SolidCraft with no window (needs
+<code>solidcraft-cli</code> on the <code>PATH</code>):</p>
+<pre><code>python3 -m scraftcam.program.demo headless &gt; demo.ngc
+</code></pre>
+<p>It prints the number of closed profiles it sketched (6).</p>
+</li>
+<li>
+<p>The part and its tool path in the SolidCraft GUI, started first
+with a control port (on Linux, as below; elsewhere, start the
+installed program with <code>--control 8080</code>):</p>
+<pre><code>solidcraft --control 8080 &amp;
+python3 -m scraftcam.program.demo 8080 &gt; demo.ngc
+</code></pre>
+<p>The plate is see-through, so the tool path shows inside it (it
+takes 15 to 35 seconds to build).  The cuts and the rapids are
+separate sketches, which can be hidden one at a time.</p>
+</li>
+<li>
+<p>All of it connected, in one command, on Linux, with LinuxCNC's
+simulator (installed by <code>python3 -m scraftcam.program.lcnc.install_linuxcnc</code>) and no other SolidCraft on its
+port:</p>
+<pre><code>python3 -m scraftcam --show-demo
+</code></pre>
+<p>It starts LinuxCNC, SolidCraft with the plate in it (on the table,
+vise, parallels and grid plate drawn by the HMI from the program's
+<code>(SCC: ...)</code> setup comments), and the HMI, stopped.  Press Start in the HMI, and the tool cuts
+the plate in SolidCraft.  The HMI's Quit button closes everything.</p>
+<p>Keep the mouse pointer out of SolidCraft's window while it runs:
+SolidCraft makes what is under the pointer see-through, so a pointer
+resting over the plate or the vise makes them flicker translucent.
+SolidCraft also opens a series of panels while it builds everything;
+leave them be.</p>
+<p><code>python3 -m scraftcam --show-demo --headless</code> runs the same
+thing with no windows
+(a headless SolidCraft session, the HMI drawn offscreen),
+presses Start itself, and prints what was built, with bounding
+boxes.</p>
+</li>
+</ol>
+<h2 id="the-files">The Files</h2>
+<p>The code is the package <code>scraftcam/</code>:</p>
+<ul>
+<li><code>gcode.py</code>: <code>CNC</code>, which writes the G-code (profiles, pockets,
+drilling, edge finishing).</li>
+<li><code>geometry.py</code>: outlines (<code>RoundedPolygon</code>, <code>Loop</code>) and the
+offsets that tool paths are made from.</li>
+<li><code>solid.py</code>: parts and assemblies built in SolidCraft: <code>SolidStep</code>
+(a <code>.step</code> file), <code>SolidRoundedPolygon</code> (a tree of planar polygons
+extruded to absolute heights, adding or cutting), <code>SolidRevolved</code>
+(a half profile turned, for round tools) and <code>SolidAssembly</code> (solids
+placed by position and quaternion, nested in SolidCraft's tree).
+<code>gui/outline_polygon.py</code> makes them from outline files.</li>
+<li><code>shops.py</code> (with <code>Shops.md</code> and <code>scraftcam/layers/example_shop/</code>): the shop
+description files, their reader (every problem reported at its file
+and line), and the example shop that the demonstration uses.</li>
+<li><code>home.py</code>: <code>~/.scraftcam/</code>, where <code>scraftcam</code> keeps everything it
+writes for itself (the package is treated as read only); created on
+first use, with a message, and hidden on Windows.</li>
+<li><code>packages.py</code>: fetches optional packages from PyPI into
+<code>~/.scraftcam/packages/</code> the first time they are needed.</li>
+<li><code>model_cache.py</code>: keeps models of tools and tooling as STEP files in
+<code>~/.scraftcam/tool_cache/</code>, so the second start is much faster.  One
+not used for a week is deleted, and deleting them all is always safe.</li>
+<li><code>setups.py</code> (with <code>examples/setup/</code>): a whole setup, read from JSON:
+where each piece of tooling, material and finished part goes.</li>
+<li><code>keepout.py</code>: checks every move of a program against a setup's
+keep-outs, and that rapids stay at <code>z_safe</code>.  Run it to check two
+programs in <code>examples/setup/</code>: the demonstration plate is clear of
+everything, and the grid plate's long edges deliberately are not.</li>
+<li><code>machine.py</code>: the machine and its tools as the G-code side sees
+them.</li>
+<li><code>plot.py</code> and <code>plot_template.html</code>: the tool path viewer, and the
+tool path drawn as SolidCraft sketches.</li>
+<li><code>demo.py</code>: the demonstration above.</li>
+<li><code>tooling/</code>: 3D models of tools and tooling.
+<ul>
+<li><code>tools.py</code>: tooling (mill tables, drills, a vise, a grid plate)
+and the keep-out regions around them.  Run it to see them in
+SolidCraft.</li>
+<li><code>kurt_vise.py</code>, <code>vise_setup.py</code>: the Kurt DX6 vise as an
+assembly (base, fixed jaw, movable jaw placed by the gap), and the
+vise with a parallel against each jaw.</li>
+<li><code>cutter_models.py</code>: each cutter in the shop's tools files, with
+its holder.</li>
+<li><code>mount.py</code>: stacks of tooling and material that hold work on a
+machine, with their keep-out regions.  Run it to see the first
+one.</li>
+<li><code>tool_models.py</code> (with <code>Tool_Models.md</code> and <code>guide/tool_models/</code>):
+how to make each model, with its sketch, all written from the
+code.</li>
+</ul>
+</li>
+<li><code>pybind/</code>: <code>scraftpybind.py</code>, the Python bindings for SolidCraft,
+written by <code>scraftpybind_generate.py</code>.</li>
+<li><code>controller.py</code> and <code>sim_controller.py</code>: a machine's controller,
+in LinuxCNC's vocabulary: <code>SimulatedController</code>, our own simulator
+of the G-code <code>scraftcam</code> writes, timed by length / feed, on every
+platform (the GUI's default); or <code>LinuxCNCController</code>, LinuxCNC
+itself (<code>python3 -m scraftcam --linuxcnc</code>).</li>
+<li><code>lcnc/</code>: LinuxCNC's simulator (<code>install_linuxcnc.py</code>), the bridge
+and server that drive it, and the simulations that show it in
+SolidCraft.  Needed only for <code>--linuxcnc</code>, <code>show_demo.py</code> and
+<code>tests.lcnc</code>.</li>
+<li><code>run.py</code> and <code>gui/</code>: the one GUI for the shop, the designs and the
+machines, being built (<code>python3 -m scraftcam</code>); see
+<code>scraftcam/program/gui/README.md</code>.</li>
+<li><code>hmi/</code>: the operator's HMI (<code>lcnc_hmi.py</code>, in Qt), and its link
+to LinuxCNC with everything else it does but draw
+(<code>hmi_machine.py</code>).</li>
+<li><code>catalog/</code>: <code>catxtract.py</code>, which pulls titles, text, images and
+tables out of a vendor's PDF catalog into a Markdown file per page
+(in a [Pages] tab of <code>scraftcam.program.run</code>: [Open Pages], or <code>--pages CATALOG</code>), and <code>pdf.py</code>,
+the only module that touches the PDF packages.</li>
+</ul>
+<p>Beside it, <code>tests/</code> holds the tests.  <code>scraftcam/program/show_demo.py</code>
+(<code>scraftcam.program.run --show-demo</code>) is the demonstration that connects
+everything, and <code>scraftcam/program/drive_editor.py</code> (<code>--drive-editor</code>) opens
+an outline for Claude to drive.</p>
+<ul>
+<li><code>TASKS/</code> and <code>RULES/</code>: the plans and work log kept with
+<a href="https://github.com/waynegramlich/aicontexts"><code>ai_contexts</code></a> while
+the code was written with Claude Code.</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<pre><code>python3 -m unittest discover -s tests -t .
+</code></pre>
+<p>The tests need no SolidCraft, and no display.  One more suite follows
+the whole path, from the demonstration's G-code, through the
+headless HMI (<code>scraftcam/program/hmi/</code>) and <code>serve_linuxcnc</code>, to a real
+LinuxCNC simulator, in about two minutes, when asked (it needs LinuxCNC, from
+<code>python3 -m scraftcam.program.lcnc.install_linuxcnc</code>):</p>
+<pre><code>SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.test_lcnc_end_to_end
+</code></pre>
+<h2 id="license">License</h2>
+<p>MIT No Attribution (<code>LICENSE</code>).  SolidCraft itself is MIT licensed.</p>
+</main>
+<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="example_notes/README.html">Next</a> <span class="path">scraftcam</span></nav>
+</body>
+</html>

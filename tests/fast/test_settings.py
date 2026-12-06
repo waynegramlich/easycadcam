@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.settings import (
+from scraftcam.program.settings import (
     Settings,
     SettingsError,
     make_shops_directory,
@@ -14,7 +14,11 @@ from scraftcam.settings import (
     start_shop,
     write_settings,
 )
-from scraftcam.shops import ALLOW_EDITS, EXAMPLE_SHOP_FILE, is_read_only
+from scraftcam.program.shops import (
+    ALLOW_EDITS,
+    EXAMPLE_SHOP_FILE,
+    is_read_only,
+)
 
 
 class TestSettings(unittest.TestCase):

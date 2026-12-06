@@ -13,17 +13,17 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from scraftcam import model_cache, setups
-from scraftcam.assembly import AssemblyItem
-from scraftcam.pybind.scraftpybind import (
+from scraftcam.program import model_cache, setups
+from scraftcam.program.assembly import AssemblyItem
+from scraftcam.program.pybind.scraftpybind import (
     JSON,
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,
 )
-from scraftcam.shops import read
-from scraftcam.tooling import cutter_models, mount, tools
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program.shops import read
+from scraftcam.program.tooling import cutter_models, mount, tools
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.flat_plate import use_flat_plate
 
 HERE: Path = Path(__file__).resolve().parents[2]
@@ -106,7 +106,7 @@ class TestItemKey(unittest.TestCase):
         return AssemblyItem(
             "tooling",
             "vise",
-            "scraftcam.tooling.mount:MachineViseLayer.named",
+            "scraftcam.program.tooling.mount:MachineViseLayer.named",
             dict(args),
         )
 

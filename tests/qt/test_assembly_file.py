@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.assembly_file`: outlines put together
+"""Tests of `scraftcam.program.gui.assembly_file`: outlines put together
 (`T.sa~6.11` #S6)."""
 
 import shutil
@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from scraftcam.geometry import RoundedPolygon
-from scraftcam.gui import solid_viewer
-from scraftcam.gui.assembly_file import (
+from scraftcam.program.geometry import RoundedPolygon
+from scraftcam.program.gui import solid_viewer
+from scraftcam.program.gui.assembly_file import (
     Assembly,
     assembly_cacheable,
     assembly_from_text,
@@ -22,15 +22,24 @@ from scraftcam.gui.assembly_file import (
     move_outline,
     used_by,
 )
-from scraftcam.gui.assembly_panel import AssemblyView
-from scraftcam.gui.outline_editor import OutlineEditor, ViewTab, drawing_from
-from scraftcam.gui.outline_file import OutlineError
-from scraftcam.gui.tree import ASSEMBLY, Node, outline_node, shop_children
-from scraftcam.gui.views import Panel
-from scraftcam.model import Placement
-from scraftcam.model_cache import Cacheable
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import Solid, SolidAssembly
+from scraftcam.program.gui.assembly_panel import AssemblyView
+from scraftcam.program.gui.outline_editor import (
+    OutlineEditor,
+    ViewTab,
+    drawing_from,
+)
+from scraftcam.program.gui.outline_file import OutlineError
+from scraftcam.program.gui.tree import (
+    ASSEMBLY,
+    Node,
+    outline_node,
+    shop_children,
+)
+from scraftcam.program.gui.views import Panel
+from scraftcam.program.model import Placement
+from scraftcam.program.model_cache import Cacheable
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.solid import Solid, SolidAssembly
 from tests import qt_app
 
 # The shipped Z setter: a block and a plunger standing on it.

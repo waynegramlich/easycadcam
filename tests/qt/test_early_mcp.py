@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from scraftcam.exposed import client
+from scraftcam.program.exposed import client
 
 
 def free_port() -> int:
@@ -41,7 +41,7 @@ class EarlyTest(unittest.TestCase):
                 [
                     sys.executable,
                     "-m",
-                    "scraftcam.run",
+                    "scraftcam",
                     "--headless",
                     "--mcp",
                     str(port),
@@ -90,7 +90,7 @@ class NoWaitTest(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "scraftcam.run",
+                "scraftcam",
                 "--headless",
                 "--mcp",
                 str(port),

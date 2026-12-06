@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.fields` and the panel's field rows."""
+"""Tests of `scraftcam.program.gui.fields` and the panel's field rows."""
 
 import shutil
 import tempfile
@@ -9,11 +9,11 @@ from typing import cast
 
 from PySide6.QtWidgets import QLineEdit
 
-from scraftcam.gui import fields
-from scraftcam.gui.tree import FILE, Node
-from scraftcam.gui.views import Panel, bad_style
-from scraftcam.item_dirs import tool_at
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui import fields
+from scraftcam.program.gui.tree import FILE, Node
+from scraftcam.program.gui.views import Panel, bad_style
+from scraftcam.program.item_dirs import tool_at
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # An example tool, copied before it is edited.

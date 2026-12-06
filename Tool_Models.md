@@ -1,7 +1,7 @@
 # Tool Models
 
-This document is written by `scraftcam/tooling/tool_models.py`
-(`python3 -m scraftcam.tooling.tool_models`), from the code; do not
+This document is written by `scraftcam/program/tooling/tool_models.py`
+(`python3 -m scraftcam.program.tooling.tool_models`), from the code; do not
 edit it.
 
 Each model below can be made from a description of it, in any of three
@@ -38,10 +38,10 @@ form raises `ShopError`.
 
 ## Python Interface
 
-### `scraftcam.tooling.cutter_models.model_description`
+### `scraftcam.program.tooling.cutter_models.model_description`
 
 ```python
-scraftcam.tooling.cutter_models.model_description(
+scraftcam.program.tooling.cutter_models.model_description(
     solidcraft: PyBind,
     description: dict[str, object],
     at: tuple[float, float, float] = (0.0, 0.0, 0.0),
@@ -72,10 +72,10 @@ Raises:
 * `ConnectionError`:
   If nothing listens on the port, or SolidCraft goes away.
 
-### `scraftcam.tooling.cutter_models.ModeledTool`
+### `scraftcam.program.tooling.cutter_models.ModeledTool`
 
 ```python
-scraftcam.tooling.cutter_models.ModeledTool(
+scraftcam.program.tooling.cutter_models.ModeledTool(
     body: str,
     sketch: str,
     occurrence: str,
@@ -95,10 +95,10 @@ ModeledTool.items() -> list[str]
 
 Return what `browser.visibility` shows or hides for the tool.
 
-### `scraftcam.shops.check_tool`
+### `scraftcam.program.shops.check_tool`
 
 ```python
-scraftcam.shops.check_tool(
+scraftcam.program.shops.check_tool(
     description: dict[str, object],
 ) -> tuple[str, dict[str, object]]
 ```
@@ -121,10 +121,10 @@ Returns:
 Raises:
 * `ShopError`: With every problem found.
 
-### `scraftcam.shops.ShopError`
+### `scraftcam.program.shops.ShopError`
 
 ```python
-scraftcam.shops.ShopError(problems: list[str])
+scraftcam.program.shops.ShopError(problems: list[str])
 ```
 
 The problems found in a shop description.
@@ -133,10 +133,10 @@ Attributes:
 * `problems` (`list[str]`):
   Each problem, as `FILE:LINE: KEY: message`.
 
-### `scraftcam.pybind.scraftpybind.connect`
+### `scraftcam.program.pybind.scraftpybind.connect`
 
 ```python
-scraftcam.pybind.scraftpybind.connect(where: str) -> Transport
+scraftcam.program.pybind.scraftpybind.connect(where: str) -> Transport
 ```
 
 Return a transport for a port number, or for `headless`.
@@ -152,18 +152,18 @@ Returns:
 Raises:
 * `ValueError`: If `where` is neither.
 
-### `scraftcam.pybind.scraftpybind.PyBind`
+### `scraftcam.program.pybind.scraftpybind.PyBind`
 
 ```python
-scraftcam.pybind.scraftpybind.PyBind(transport: Transport)
+scraftcam.program.pybind.scraftpybind.PyBind(transport: Transport)
 ```
 
 The top level of `scraftpybind`: SolidCraft's commands.
 
-### `scraftcam.pybind.scraftpybind.SolidCraftError`
+### `scraftcam.program.pybind.scraftpybind.SolidCraftError`
 
 ```python
-scraftcam.pybind.scraftpybind.SolidCraftError(
+scraftcam.program.pybind.scraftpybind.SolidCraftError(
     method: str,
     error: str,
     running: bool,
@@ -189,7 +189,7 @@ An end mill: square, ball or bull nose (a square end with rounded
 corners), and perhaps a rougher, its sizes the letters of
 `end_mill.outline.toml`.
 
-![End Mill sketch](scraftcam/docs/tool_models/end_mill.svg)
+![End Mill sketch](scraftcam/layers/guide/tool_models/end_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -210,7 +210,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "end_mill",
   "material": "carbide",
   "finish": "uncoated",
@@ -227,8 +227,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -271,7 +271,7 @@ unique_id = 1
 
 A twist drill, its sizes the letters of `drill.outline.toml`.
 
-![Drill sketch](scraftcam/docs/tool_models/drill.svg)
+![Drill sketch](scraftcam/layers/guide/tool_models/drill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -294,7 +294,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "drill",
   "material": "HSS",
   "finish": "black oxide",
@@ -310,8 +310,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -353,7 +353,7 @@ unique_id = 1
 A chamfer mill (a V-bit), which bevels top edges, its sizes the letters
 of `chamfer_mill.outline.toml`.
 
-![Chamfer Mill sketch](scraftcam/docs/tool_models/chamfer_mill.svg)
+![Chamfer Mill sketch](scraftcam/layers/guide/tool_models/chamfer_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -373,7 +373,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "chamfer_mill",
   "material": "carbide",
   "finish": "uncoated",
@@ -388,8 +388,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -429,7 +429,7 @@ unique_id = 1
 A corner rounding mill, which rounds top edges over to its radius.  Its
 tip (a pilot) rides along the wall below.
 
-![Corner Rounding Mill sketch](scraftcam/docs/tool_models/corner_rounding_mill.svg)
+![Corner Rounding Mill sketch](scraftcam/layers/guide/tool_models/corner_rounding_mill.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -448,7 +448,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "corner_rounding_mill",
   "material": "carbide",
   "finish": "uncoated",
@@ -462,8 +462,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -502,7 +502,7 @@ A pointed double angle shank cutter: a cone above and a cone below its
 widest point, on a thin neck, so it can chamfer bottom edges (back
 chamfering) as well as top ones.
 
-![Double Angle Cutter sketch](scraftcam/docs/tool_models/double_angle_cutter.svg)
+![Double Angle Cutter sketch](scraftcam/layers/guide/tool_models/double_angle_cutter.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -525,7 +525,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "double_angle_cutter",
   "material": "carbide",
   "finish": "uncoated",
@@ -542,8 +542,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -587,7 +587,7 @@ width = "3/8 in"
 A combined drill and countersink on a shank: a small drill at its tip,
 joined to its body by a cone.  It can not go in a `tool_table` yet.
 
-![Single End Countersink sketch](scraftcam/docs/tool_models/single_countersink.svg)
+![Single End Countersink sketch](scraftcam/layers/guide/tool_models/single_countersink.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -612,7 +612,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "single_countersink",
   "material": "HSS",
   "finish": "uncoated",
@@ -629,8 +629,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -675,7 +675,7 @@ A combined drill and countersink, cut at both ends (a center drill).
 Its `shank` means nothing, since it is cut at both ends.  It can not go
 in a `tool_table` yet.
 
-![Double End Countersink sketch](scraftcam/docs/tool_models/double_countersink.svg)
+![Double End Countersink sketch](scraftcam/layers/guide/tool_models/double_countersink.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -699,7 +699,7 @@ Other keys:
 JSON:
 
 ```
-python3 -m scraftcam.tooling.cutter_models 8080 '{
+python3 -m scraftcam.program.tooling.cutter_models 8080 '{
   "kind": "double_countersink",
   "material": "HSS",
   "finish": "uncoated",
@@ -715,8 +715,8 @@ python3 -m scraftcam.tooling.cutter_models 8080 '{
 Python:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.cutter_models import model_description
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.cutter_models import model_description
 
 with connect("8080") as transport:
     model_description(
@@ -789,15 +789,15 @@ described in [Jaw Plate](#jaw-plate).
 
 Top:
 
-![Machine vise, top](scraftcam/docs/tool_models/machine_vise_top.svg)
+![Machine vise, top](scraftcam/layers/guide/tool_models/machine_vise_top.svg)
 
 Back (the hexagon's end):
 
-![Machine vise, back](scraftcam/docs/tool_models/machine_vise_back.svg)
+![Machine vise, back](scraftcam/layers/guide/tool_models/machine_vise_back.svg)
 
 Side (from -Y):
 
-![Machine vise, side](scraftcam/docs/tool_models/machine_vise_side.svg)
+![Machine vise, side](scraftcam/layers/guide/tool_models/machine_vise_side.svg)
 
 | Letter | Units   | Description                                              |
 | ------ | ------- | -------------------------------------------------------- |
@@ -876,8 +876,8 @@ A machine vise has no tools file entry yet, so it is made in
 Python, in millimeters, like `tools.KURT_D688`:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.tools import KURT_D688
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.tools import KURT_D688
 
 with connect("8080") as transport:
     KURT_D688.model(PyBind(transport), opening=76.2)
@@ -899,10 +899,10 @@ A setup file (`examples/setup/`) names one by its `type`:
 }
 ```
 
-### `scraftcam.tooling.tools.MachineVise`
+### `scraftcam.program.tooling.tools.MachineVise`
 
 ```python
-scraftcam.tooling.tools.MachineVise(
+scraftcam.program.tooling.tools.MachineVise(
     name: str,
     base: ViseBlock,
     body: ViseBlock,
@@ -1085,10 +1085,10 @@ MachineVise.cacheable(opening: float) -> tuple[Cacheable, ...]
 
 Return the vise as models that can be cached.
 
-### `scraftcam.tooling.tools.ViseBlock`
+### `scraftcam.program.tooling.tools.ViseBlock`
 
 ```python
-scraftcam.tooling.tools.ViseBlock(
+scraftcam.program.tooling.tools.ViseBlock(
     length: float,
     width: float,
     height: float,
@@ -1134,10 +1134,10 @@ ViseBlock.model(
 
 Model the block, up from the center of its bottom face.
 
-### `scraftcam.tooling.tools.ViseNotches`
+### `scraftcam.program.tooling.tools.ViseNotches`
 
 ```python
-scraftcam.tooling.tools.ViseNotches(
+scraftcam.program.tooling.tools.ViseNotches(
     centers: tuple[float, ...],
     width: float,
     depth: float,
@@ -1193,11 +1193,11 @@ The sketches are of `tools.KURT_JAW_PLATE`, the plate on
 
 Top (clamping face down):
 
-![Jaw plate, top](scraftcam/docs/tool_models/jaw_plate_top.svg)
+![Jaw plate, top](scraftcam/layers/guide/tool_models/jaw_plate_top.svg)
 
 Clamping face:
 
-![Jaw plate, face](scraftcam/docs/tool_models/jaw_plate_face.svg)
+![Jaw plate, face](scraftcam/layers/guide/tool_models/jaw_plate_face.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -1220,17 +1220,17 @@ Not a size:
 Like the vise, it is made in Python, in millimeters:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.tools import KURT_JAW_PLATE
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.tools import KURT_JAW_PLATE
 
 with connect("8080") as transport:
     KURT_JAW_PLATE.model(PyBind(transport), "Jaw plate")
 ```
 
-### `scraftcam.tooling.tools.JawPlate`
+### `scraftcam.program.tooling.tools.JawPlate`
 
 ```python
-scraftcam.tooling.tools.JawPlate(
+scraftcam.program.tooling.tools.JawPlate(
     screw: str,
     length: float,
     width: float,
@@ -1311,11 +1311,11 @@ Hidden edges are dashed.
 
 Side:
 
-![Parallel, side](scraftcam/docs/tool_models/parallel_side.svg)
+![Parallel, side](scraftcam/layers/guide/tool_models/parallel_side.svg)
 
 End:
 
-![Parallel, end](scraftcam/docs/tool_models/parallel_end.svg)
+![Parallel, end](scraftcam/layers/guide/tool_models/parallel_end.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -1336,8 +1336,8 @@ A or B (`Parallel 3/4 in A`).
 It is made in Python, in millimeters:
 
 ```python
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.tools import Parallel
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.tools import Parallel
 
 # Its sizes in millimeters; the holes are optional.
 parallel = Parallel(
@@ -1368,10 +1368,10 @@ A setup file (`examples/setup/`) names one of the set by its
 }
 ```
 
-### `scraftcam.tooling.tools.Parallel`
+### `scraftcam.program.tooling.tools.Parallel`
 
 ```python
-scraftcam.tooling.tools.Parallel(
+scraftcam.program.tooling.tools.Parallel(
     name: str,
     height: float,
     thickness: float,
@@ -1488,11 +1488,11 @@ key changes.  Turning it off is recommended:
 
 Top:
 
-![Grid plate, top](scraftcam/docs/tool_models/grid_plate_top.svg)
+![Grid plate, top](scraftcam/layers/guide/tool_models/grid_plate_top.svg)
 
 Section A-A, across the upper left corner (2 times size):
 
-![Grid plate, section](scraftcam/docs/tool_models/grid_plate_section.svg)
+![Grid plate, section](scraftcam/layers/guide/tool_models/grid_plate_section.svg)
 
 | Letter | Units  | Description                                               |
 | ------ | ------ | --------------------------------------------------------- |
@@ -1525,7 +1525,7 @@ Not a size:
 
 A shop describes each grid plate in a file in its `tooling/`
 (`Shops.md`), as
-`scraftcam/example_shop/tooling/grid_plates/grid_plate.toml`
+`scraftcam/layers/example_shop/tooling/grid_plates/grid_plate.toml`
 describes `tools.GRID_PLATE`:
 
 ```toml
@@ -1555,9 +1555,9 @@ tooling_close_diameter = "0.196 in"
 Or it is made in Python, in millimeters:
 
 ```python
-from scraftcam.model_cache import ModelCache
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.tools import GRID_PLATE
+from scraftcam.program.model_cache import ModelCache
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.tools import GRID_PLATE
 
 # Through the cache: slow the first time, then about a second.
 with connect("8080") as transport:
@@ -1581,10 +1581,10 @@ the shop's tooling files or `tools.py`:
 }
 ```
 
-### `scraftcam.tooling.tools.GridPlate`
+### `scraftcam.program.tooling.tools.GridPlate`
 
 ```python
-scraftcam.tooling.tools.GridPlate(
+scraftcam.program.tooling.tools.GridPlate(
     name: str,
     rows: int,
     columns: int,

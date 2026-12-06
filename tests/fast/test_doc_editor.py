@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.doc_editor`: the user's editor (#c63)."""
+"""Tests for `scraftcam.program.doc_editor`: the user's editor (#c63)."""
 
 import subprocess
 import time
@@ -6,7 +6,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from scraftcam import doc_editor
+from scraftcam.program import doc_editor
 
 
 def installed(*names: str) -> Callable[[str], str | None]:

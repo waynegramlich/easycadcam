@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.model`: lengths, angles, rotations, placements."""
+"""Tests for `scraftcam.program.model`: lengths, angles, placements."""
 
 import math
 import unittest
@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from scraftcam.model import (
+from scraftcam.program.model import (
     ORIGIN,
     Angle,
     Length,

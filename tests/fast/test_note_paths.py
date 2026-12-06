@@ -9,8 +9,8 @@ is on, linking that place.
 import unittest
 from pathlib import Path
 
-from scraftcam import notes
-from scraftcam.notes import Note
+from scraftcam.program import notes
+from scraftcam.program.notes import Note
 from tests.scratch_dir import ScratchDirTest
 
 

@@ -1,6 +1,6 @@
 # Run when asked (`gh workflow run probe_linuxcnc.yml [--ref BRANCH]`),
 # now and then, on Linux and Windows: every test of `tests/fast`
-# (`T.cps~3.5` #g72); the offline tests of `scraftcam.lcnc`; install
+# (`T.cps~3.5` #g72); the offline tests of `scraftcam.program.lcnc`; install
 # LinuxCNC's simulator (`--yes` runs the commands it would ask the user
 # to run), then run a G-code program by JSON from outside the target,
 # with no display.
@@ -83,8 +83,8 @@ jobs:
       - name: install_linuxcnc --yes
         id: install
         if: ${{ !cancelled() }}
-        run: python -m scraftcam.lcnc.install_linuxcnc --yes
+        run: python -m scraftcam.program.lcnc.install_linuxcnc --yes
 
       - name: demo_linuxcnc
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: python -m scraftcam.lcnc.demo_linuxcnc
+        run: python -m scraftcam.program.lcnc.demo_linuxcnc

@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.exposed.exposed`; the samples below are
+"""Tests for `scraftcam.program.exposed.exposed`; the samples below are
 registered for each test only, in a registry of their own (#529)."""
 
 import unittest
 
-from scraftcam.exposed import exposed
-from scraftcam.exposed.exposed import ExposedError
+from scraftcam.program.exposed import exposed
+from scraftcam.program.exposed.exposed import ExposedError
 
 
 def corner_count(outline: str) -> int:

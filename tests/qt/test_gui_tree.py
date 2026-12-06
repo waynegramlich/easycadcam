@@ -1,11 +1,11 @@
-"""Tests of `scraftcam.gui.tree`."""
+"""Tests of `scraftcam.program.gui.tree`."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.gui import tree
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui import tree
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 

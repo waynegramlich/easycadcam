@@ -15,11 +15,11 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFontInfo, QTextCursor
 from PySide6.QtTest import QTest
 
-from scraftcam import lock_step
-from scraftcam.doc_editor import BUILT_IN, BUILT_IN_NAME
-from scraftcam.gui import prompt, window
-from scraftcam.gui.doc_viewer import SETTLE_MS
-from scraftcam.gui.page_edit import PageEdit
+from scraftcam.program import lock_step
+from scraftcam.program.doc_editor import BUILT_IN, BUILT_IN_NAME
+from scraftcam.program.gui import prompt, window
+from scraftcam.program.gui.doc_viewer import SETTLE_MS
+from scraftcam.program.gui.page_edit import PageEdit
 from tests import qt_app
 
 

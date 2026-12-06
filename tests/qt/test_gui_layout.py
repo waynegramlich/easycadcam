@@ -7,10 +7,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.gui import layout, window
-from scraftcam.gui.app import App
-from scraftcam.gui.layout import LAYOUT_VERSION, read_layout, save_layout
-from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
+from scraftcam.program.gui import layout, window
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.layout import (
+    LAYOUT_VERSION,
+    read_layout,
+    save_layout,
+)
+from scraftcam.program.gui.tree import ROOT_PATH, SHOPS_PATH
 from tests import qt_app
 
 # The two real nodes every tree has.

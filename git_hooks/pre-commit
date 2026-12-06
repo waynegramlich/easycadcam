@@ -1,14 +1,14 @@
 #!/bin/sh
 # Make the documents' generated files again before each commit
-# (`T.d~8` #c59): `scraftcam/SUMMARY.md`, each `README.md`'s table of
-# contents and every `.html` (`python3 -m scraftcam.docs_html`).
+# (`T.d~8` #c59): `scraftcam/layers/SUMMARY.md`, each `README.md`'s table of
+# contents and every `.html` (`python3 -m scraftcam.program.docs_html`).
 # When any was out of date, it is written and the commit stops, so
 # that the new files are looked over and added by hand; a problem
 # (a hand-edited table of contents, say) stops it too.  The
 # `tests.fast.test_docs_html` staleness test catches what slips by.
 #
 # Turned on per clone with `git config core.hooksPath git_hooks`.
-written=$(python3 -m scraftcam.docs_html) || exit 1
+written=$(python3 -m scraftcam.program.docs_html) || exit 1
 if [ -n "$written" ]; then
     echo "$written"
     echo "The documents' generated files were out of date and are" \

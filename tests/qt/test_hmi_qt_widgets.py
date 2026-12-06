@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.hmi.machine_panel`, the HMI in Qt.
+"""Tests for `scraftcam.program.hmi.machine_panel`, the HMI in Qt.
 
 Qt draws offscreen (`use_headless()`), so no display is needed; the
 HMI runs with a dry-run `HMIMachine` (no LinuxCNC).  The HMI's
@@ -19,8 +19,8 @@ from unittest import mock
 from PySide6.QtCore import QMessageLogContext, QtMsgType
 from PySide6.QtWidgets import QApplication
 
-from scraftcam.gui import prompt
-from scraftcam.hmi import hmi_machine, machine_panel
+from scraftcam.program.gui import prompt
+from scraftcam.program.hmi import hmi_machine, machine_panel
 
 # Offscreen, before the one `QApplication` is made.
 prompt.use_headless(unattended=True)

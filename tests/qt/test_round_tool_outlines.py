@@ -15,9 +15,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scraftcam.geometry import Corner
-from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
-from scraftcam.tooling.cutter_models import ARC_STEPS, profile, shop_tools
+from scraftcam.program.geometry import Corner
+from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
+from scraftcam.program.tooling.cutter_models import (
+    ARC_STEPS,
+    profile,
+    shop_tools,
+)
 from tests.qt.test_drill_outline import (
     MM,
     assert_same,

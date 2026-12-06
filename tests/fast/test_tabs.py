@@ -1,8 +1,8 @@
-"""Tests for `scraftcam.tabs`: the windows' tabs and their rules."""
+"""Tests for `scraftcam.program.tabs`: the windows' tabs and their rules."""
 
 import unittest
 
-from scraftcam.tabs import (
+from scraftcam.program.tabs import (
     LAST_EYE,
     TREE,
     Closed,
@@ -14,7 +14,7 @@ from scraftcam.tabs import (
 )
 
 
-# One test per rule of `scraftcam.tabs`: they outnumber pylint's 20.
+# One test per rule of `scraftcam.program.tabs`: they outnumber pylint's 20.
 class TabsTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     """The rules of `T.g~6` #b08-#b12, without widgets."""
 

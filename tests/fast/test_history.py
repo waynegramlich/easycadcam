@@ -1,12 +1,12 @@
-"""Tests for `scraftcam.history`: recording, undo, redo, merging."""
+"""Tests for `scraftcam.program.history`: recording, undo, redo, merging."""
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam import history
-from scraftcam.history import History, Source
+from scraftcam.program import history
+from scraftcam.program.history import History, Source
 
 
 class HistoryTest(unittest.TestCase):

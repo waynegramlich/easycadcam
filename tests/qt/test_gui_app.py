@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.app`."""
+"""Tests of `scraftcam.program.gui.app`."""
 
 import shutil
 import tempfile
@@ -6,12 +6,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam import books, shops
-from scraftcam.doc_pages import PageState
-from scraftcam.gui import app, tree
-from scraftcam.gui.fetching import Fetcher
-from scraftcam.gui.views import node_state
-from scraftcam.settings import (
+from scraftcam.program import books, shops
+from scraftcam.program.doc_pages import PageState
+from scraftcam.program.gui import app, tree
+from scraftcam.program.gui.fetching import Fetcher
+from scraftcam.program.gui.views import node_state
+from scraftcam.program.settings import (
     Settings,
     read_settings,
     settings_file,
@@ -111,7 +111,7 @@ class AppTest(unittest.TestCase):
             )
             state: PageState | None = node_state(documents)
             assert state is not None
-            self.assertEqual(state.page, books.DOCS / "docs" / "README.md")
+            self.assertEqual(state.page, books.DOCS / "guide" / "README.md")
             self.assertTrue(state.ours)
             library: tree.Node | None = model.library_root
             assert library is not None
@@ -192,8 +192,10 @@ class AppTest(unittest.TestCase):
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
             with (
-                mock.patch("scraftcam.shops.SOURCES_DIRECTORY", cache),
-                mock.patch("scraftcam.gui.views.SOURCES_DIRECTORY", cache),
+                mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
+                mock.patch(
+                    "scraftcam.program.gui.views.SOURCES_DIRECTORY", cache
+                ),
             ):
                 model: app.App = app.App(garage / "shop.toml", None)
                 model.sources_directory = cache
@@ -404,7 +406,9 @@ class CopyShopTest(unittest.TestCase):
             # In the user's shops, with their page (`T.d~8` #L5).
             mine: Path = top / "scraftcam/shops/mine/shop.toml"
             self.assertEqual(copied, mine.resolve())
-            self.assertTrue((top / "scraftcam/shops/README.md").is_file())
+            self.assertTrue(
+                (top / "scraftcam/shops/README.md").is_file()
+            )
             self.assertEqual(model.shop_title, "mine")
             self.assertIn("Copied to", model.messages[-1].text)
             ignore = copying.call_args_list[0].kwargs["ignore"]

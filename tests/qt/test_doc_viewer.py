@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.doc_viewer`: documents in the GUI (`T.d~8`)."""
+"""Tests of `scraftcam.program.gui.doc_viewer`: documents (`T.d~8`)."""
 
 import os
 import tempfile
@@ -10,8 +10,8 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from scraftcam import books, doc_check, notes
-from scraftcam.gui import doc_viewer, tree
+from scraftcam.program import books, doc_check, notes
+from scraftcam.program.gui import doc_viewer, tree
 from tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.

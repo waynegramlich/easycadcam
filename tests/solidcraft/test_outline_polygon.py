@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/gui/outline_polygon.py`: outline file to polygon."""
+"""Tests for `scraftcam/program/gui/outline_polygon.py`: outline file to polygon."""
 
 import math
 import shutil
@@ -7,30 +7,30 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.appearance import Color
-from scraftcam.geometry import Corner
-from scraftcam.gui.dimensions import RADIUS, Dimension
-from scraftcam.gui.letters import Letter
-from scraftcam.gui.outline_file import (
+from scraftcam.program.appearance import Color
+from scraftcam.program.geometry import Corner
+from scraftcam.program.gui.dimensions import RADIUS, Dimension
+from scraftcam.program.gui.letters import Letter
+from scraftcam.program.gui.outline_file import (
     Hole,
     Outline,
     Polygon,
     outline_from_text,
     outline_text,
 )
-from scraftcam.gui.outline_polygon import (
+from scraftcam.program.gui.outline_polygon import (
     outline_cacheable,
     outline_polygon,
     outline_revolved,
     outline_unit,
     polygon_from_file,
 )
-from scraftcam.gui.values import letter_values, real_corners
-from scraftcam.model import Length
-from scraftcam.model_cache import Cacheable, ModelCache
-from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import (
+from scraftcam.program.gui.values import letter_values, real_corners
+from scraftcam.program.model import Length
+from scraftcam.program.model_cache import Cacheable, ModelCache
+from scraftcam.program.pybind.scraftpybind import JSON, PyBind, connect
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.solid import (
     Level,
     Region,
     RoundedPolygon,

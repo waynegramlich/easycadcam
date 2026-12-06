@@ -14,15 +14,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.doc_pages import SHIPPED_SHOP
-from scraftcam.exposed import exposed
-from scraftcam.gui import window, window_exposed
-from scraftcam.gui.app import App
-from scraftcam.gui.narration import NarrationPanel
-from scraftcam.gui.outline_editor import OutlineEditor
-from scraftcam.gui.tab_bar import TabBar
-from scraftcam.gui.views import HELP_ARROW, Panel
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.doc_pages import SHIPPED_SHOP
+from scraftcam.program.exposed import exposed
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.narration import NarrationPanel
+from scraftcam.program.gui.outline_editor import OutlineEditor
+from scraftcam.program.gui.tab_bar import TabBar
+from scraftcam.program.gui.views import HELP_ARROW, Panel
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # A tutorial to play.

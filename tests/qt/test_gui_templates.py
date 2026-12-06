@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.templates`: following up a template change."""
+"""Tests of `scraftcam.program.gui.templates`: a template's changes."""
 
 import shutil
 import tempfile
@@ -6,13 +6,13 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from scraftcam.gui import templates
-from scraftcam.gui.app import App
-from scraftcam.gui.fields import read_item
-from scraftcam.gui.tree import FILE, Node
-from scraftcam.gui.views import Panel
-from scraftcam.item_dirs import item_at
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui import templates
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.fields import read_item
+from scraftcam.program.gui.tree import FILE, Node
+from scraftcam.program.gui.views import Panel
+from scraftcam.program.item_dirs import item_at
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop, and the new `tool_change` the tests give LinuxCNC.

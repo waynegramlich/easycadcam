@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.doc_tutorials`: tutorials made known (#c52)."""
+"""Tests for `scraftcam.program.doc_tutorials`: tutorials made known (#c52)."""
 
 import unittest
 from pathlib import Path
 
-from scraftcam import doc_tutorials, docs_html
+from scraftcam.program import doc_tutorials, docs_html
 from tests.scratch_dir import ScratchDirTest
 
 # A tutorial teaching drills, with a recording comment.

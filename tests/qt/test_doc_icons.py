@@ -6,24 +6,24 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.books import ROOT_PAGE
-from scraftcam.doc_editor import BUILT_IN, BUILT_IN_NAME
-from scraftcam.doc_pages import SHIPPED_SHOP, PageState
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.gui import prompt, window, window_exposed
-from scraftcam.gui.app import App
-from scraftcam.gui.page_edit import PageEdit
-from scraftcam.gui.tab_bar import (
+from scraftcam.program.books import ROOT_PAGE
+from scraftcam.program.doc_editor import BUILT_IN, BUILT_IN_NAME
+from scraftcam.program.doc_pages import SHIPPED_SHOP, PageState
+from scraftcam.program.exposed.exposed import ExposedError
+from scraftcam.program.gui import prompt, window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.page_edit import PageEdit
+from scraftcam.program.gui.tab_bar import (
     PAGE_WRITTEN,
     DragCircle,
     PageButton,
     TabBar,
 )
-from scraftcam.gui.tree import ROOT_PATH, SHOPS_PATH
-from scraftcam.gui.views import DOC_ROLE, Panel
-from scraftcam.packages import require
-from scraftcam.settings import make_shops_directory, settings_file
-from scraftcam.tabs import TREE
+from scraftcam.program.gui.tree import ROOT_PATH, SHOPS_PATH
+from scraftcam.program.gui.views import DOC_ROLE, Panel
+from scraftcam.program.packages import require
+from scraftcam.program.settings import make_shops_directory, settings_file
+from scraftcam.program.tabs import TREE
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

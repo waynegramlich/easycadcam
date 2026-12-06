@@ -1,9 +1,9 @@
-"""Tests of `scraftcam.gui.theme`: light and dark (#24)."""
+"""Tests of `scraftcam.program.gui.theme`: light and dark (#24)."""
 
 import unittest
 from unittest import mock
 
-from scraftcam.gui import theme
+from scraftcam.program.gui import theme
 from tests import qt_app
 
 # A sketch's text, in `LIGHT`'s colors.

@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.exposed import exposed
-from scraftcam.gui import gui_recorder, window, window_exposed
-from scraftcam.gui.app import App
+from scraftcam.program.exposed import exposed
+from scraftcam.program.gui import gui_recorder, window, window_exposed
+from scraftcam.program.gui.app import App
 from tests import qt_app
 
 # The module's functions are registered when it is imported.

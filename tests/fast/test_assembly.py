@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.assembly`."""
+"""Tests for `scraftcam.program.assembly`."""
 
 import json
 import unittest
@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scraftcam.assembly import (
+from scraftcam.program.assembly import (
     Assembly,
     AssemblyItem,
     Stock,
@@ -14,12 +14,12 @@ from scraftcam.assembly import (
     millimeters,
     resolve,
 )
-from scraftcam.demo import DemoPart, demo_assembly
-from scraftcam.setups import Setup
-from scraftcam.shops import read
-from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
-from scraftcam.tooling.tools import GridPlate
+from scraftcam.program.demo import DemoPart, demo_assembly
+from scraftcam.program.setups import Setup
+from scraftcam.program.shops import read
+from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
+from scraftcam.program.tooling.tools import GridPlate
 
 
 # Function `setUpModule()`:
@@ -93,7 +93,7 @@ def _assembly() -> Assembly:
             AssemblyItem(
                 "tooling",
                 "vise",
-                "scraftcam.tooling.mount:vise_mount",
+                "scraftcam.program.tooling.mount:vise_mount",
                 {"opening": "4 in"},
                 keep_out=((0.0, 0.0, 0.0, 10.0, 20.0, 30.0),),
                 note="Clean the jaws.",
@@ -101,7 +101,7 @@ def _assembly() -> Assembly:
             AssemblyItem(
                 "stock",
                 "plate",
-                "scraftcam.assembly:Stock",
+                "scraftcam.program.assembly:Stock",
                 {
                     "material": "aluminum_6061",
                     "size": ["4 in", "3 in", "1/2 in"],
@@ -155,7 +155,7 @@ class TestAssembly(unittest.TestCase):
             {
                 "kind": "part",
                 "name": "part",
-                "call": "scraftcam.demo:demo_part",
+                "call": "scraftcam.program.demo:demo_part",
                 "location": ["1 in", "0 in", "2mm"],
                 "keep_out": [["0 in", "0 in", "0 in", "1 in", "1mm", "1mm"]],
             },
@@ -259,14 +259,14 @@ class TestResolve(unittest.TestCase):
     def test_errors_name_the_item(self) -> None:
         """A bad call or bad arguments name the item."""
         bad: AssemblyItem = AssemblyItem(
-            "tooling", "odd", "scraftcam.assembly:Nope", {}
+            "tooling", "odd", "scraftcam.program.assembly:Nope", {}
         )
         with self.assertRaisesRegex(ValueError, "'odd'"):
             resolve(bad)
         unknown: AssemblyItem = AssemblyItem(
             "tooling",
             "vise",
-            "scraftcam.tooling.mount:MachineViseLayer.named",
+            "scraftcam.program.tooling.mount:MachineViseLayer.named",
             {"vise": "no_such_vise", "opening": "1 in"},
         )
         with self.assertRaisesRegex(ValueError, "'vise'.*kurt_d688"):

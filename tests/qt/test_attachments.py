@@ -9,24 +9,27 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QComboBox, QTableWidgetItem, QWidget
 
-from scraftcam.diagram import Stroke
-from scraftcam.geometry import ArcSegment, XYSegment
-from scraftcam.gui import outline_values
-from scraftcam.gui.assembly_file import (
+from scraftcam.program.diagram import Stroke
+from scraftcam.program.geometry import ArcSegment, XYSegment
+from scraftcam.program.gui import outline_values
+from scraftcam.program.gui.assembly_file import (
     Assembly,
     Part,
     assembly_solid,
     attachment_frame,
 )
-from scraftcam.gui.outline_attachments import X_LENGTH, attachment_strokes
-from scraftcam.gui.outline_convert import convert_text
-from scraftcam.gui.outline_diagram import outline_sheet
-from scraftcam.gui.outline_editor import (
+from scraftcam.program.gui.outline_attachments import (
+    X_LENGTH,
+    attachment_strokes,
+)
+from scraftcam.program.gui.outline_convert import convert_text
+from scraftcam.program.gui.outline_diagram import outline_sheet
+from scraftcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.gui.outline_file import (
+from scraftcam.program.gui.outline_file import (
     Attachment,
     Outline,
     OutlineError,
@@ -34,13 +37,13 @@ from scraftcam.gui.outline_file import (
     outline_from_text,
     outline_text,
 )
-from scraftcam.gui.outline_values import (
+from scraftcam.program.gui.outline_values import (
     AttachmentsTable,
     LevelsTable,
     ValuesTable,
 )
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import SolidAssembly
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.solid import SolidAssembly
 from tests import qt_app
 
 # The shipped vise block and the Z setter's block, with attachments.

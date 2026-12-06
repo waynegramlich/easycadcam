@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.machines`: the `machines/` summary."""
+"""Tests of `scraftcam.program.gui.machines`: the `machines/` summary."""
 
 import functools
 import shutil
@@ -8,13 +8,18 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QLabel, QWidget
 
-from scraftcam.gui import machines, tree
-from scraftcam.gui.app import App
-from scraftcam.gui.machines import Due, MachineControl, Report, no_report
-from scraftcam.gui.views import Panel, ShopAction
-from scraftcam.gui.window import NewMachineDialog, Window
-from scraftcam.item_dirs import item_at
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui import machines, tree
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.machines import (
+    Due,
+    MachineControl,
+    Report,
+    no_report,
+)
+from scraftcam.program.gui.views import Panel, ShopAction
+from scraftcam.program.gui.window import NewMachineDialog, Window
+from scraftcam.program.item_dirs import item_at
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop, and its `machines/` directory's item.

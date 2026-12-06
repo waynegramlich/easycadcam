@@ -8,8 +8,8 @@ the page itself always fits its view, with no sideways scrolling.
 import unittest
 from pathlib import Path
 
-from scraftcam import books
-from scraftcam.gui.doc_viewer import DocView
+from scraftcam.program import books
+from scraftcam.program.gui.doc_viewer import DocView
 from tests import qt_app
 
 # The widths tried, widest first, and how narrow a view may go.
@@ -17,7 +17,7 @@ WIDTHS: tuple[int, ...] = (900, 500, 350)
 NARROWEST: int = 300
 
 # A page with long paragraphs and nested lists, as written by hand.
-PAGE: Path = books.DOCS / "docs" / "basics.md"
+PAGE: Path = books.DOCS / "guide" / "basics.md"
 
 
 class ReflowTest(unittest.TestCase):

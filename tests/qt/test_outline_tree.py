@@ -5,36 +5,44 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.appearance import STANDARD_HATCHES
-from scraftcam.diagram import TEXT, Stroke, Weight
-from scraftcam.gui.outline_diagram import outline_sheet
-from scraftcam.gui.outline_editor import (
+from scraftcam.program.appearance import STANDARD_HATCHES
+from scraftcam.program.diagram import TEXT, Stroke, Weight
+from scraftcam.program.gui.outline_diagram import outline_sheet
+from scraftcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.gui.outline_file import (
+from scraftcam.program.gui.outline_file import (
     Outline,
     OutlineError,
     outline_from_text,
     outline_text,
 )
-from scraftcam.gui.outline_polygon import outline_cacheable, outline_extruded
-from scraftcam.gui.outline_section import (
+from scraftcam.program.gui.outline_polygon import (
+    outline_cacheable,
+    outline_extruded,
+)
+from scraftcam.program.gui.outline_section import (
     Shape,
     material,
     section_strokes,
     spans,
 )
-from scraftcam.gui.values import (
+from scraftcam.program.gui.values import (
     circle_in_loop,
     evaluate,
     formula_names,
     poking_out,
     real_corners,
 )
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.solid import Level, Solid, SolidAssembly, SolidRoundedPolygon
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.solid import (
+    Level,
+    Solid,
+    SolidAssembly,
+    SolidRoundedPolygon,
+)
 from tests import qt_app
 
 # The shipped vise block: a block, a slot, two counterbored holes and

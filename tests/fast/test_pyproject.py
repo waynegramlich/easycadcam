@@ -87,7 +87,7 @@ class PackagesTest(unittest.TestCase):
         assert isinstance(table, dict)
         self.assertEqual(table["dynamic"], ["version"])
         self.assertEqual(
-            table["scripts"], {"scraftcam": "scraftcam.run:console"}
+            table["scripts"], {"scraftcam": "scraftcam.__main__:console"}
         )
 
 

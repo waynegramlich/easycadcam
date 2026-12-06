@@ -1,12 +1,12 @@
-"""Tests for `scraftcam/tooling/vise_setup.py`: vise, parallels, plate."""
+"""Tests for `scraftcam/program/tooling/vise_setup.py`: vise, parallels, plate."""
 
 import shutil
 import unittest
 
-from scraftcam.model import Length
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.solid import Leaf, SolidAssembly
-from scraftcam.tooling.vise_setup import vise_setup
+from scraftcam.program.model import Length
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.solid import Leaf, SolidAssembly
+from scraftcam.program.tooling.vise_setup import vise_setup
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

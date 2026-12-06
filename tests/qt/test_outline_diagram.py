@@ -1,14 +1,14 @@
-"""Tests for `scraftcam.gui.outline_diagram`: outline files drawn."""
+"""Tests for `scraftcam.program.gui.outline_diagram`: outline files drawn."""
 
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scraftcam.appearance import STANDARD_HATCHES, Hatch
-from scraftcam.diagram import TEXT, Sheet, Stroke, Weight, svg
-from scraftcam.geometry import ArcSegment, LineSegment, Point
-from scraftcam.gui import outline_diagram
-from scraftcam.gui.dimensions import (
+from scraftcam.program.appearance import STANDARD_HATCHES, Hatch
+from scraftcam.program.diagram import TEXT, Sheet, Stroke, Weight, svg
+from scraftcam.program.geometry import ArcSegment, LineSegment, Point
+from scraftcam.program.gui import outline_diagram
+from scraftcam.program.gui.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,
@@ -20,9 +20,12 @@ from scraftcam.gui.dimensions import (
     Dimension,
     drawn_marks,
 )
-from scraftcam.gui.letters import Letter
-from scraftcam.gui.outline_diagram import dimension_strokes, outline_sheet
-from scraftcam.gui.outline_file import (
+from scraftcam.program.gui.letters import Letter
+from scraftcam.program.gui.outline_diagram import (
+    dimension_strokes,
+    outline_sheet,
+)
+from scraftcam.program.gui.outline_file import (
     COUNTERBORED,
     PLAIN,
     Hole,
@@ -30,7 +33,7 @@ from scraftcam.gui.outline_file import (
     Polygon,
     outline_from_text,
 )
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.shops import EXAMPLE_SHOP
 
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 

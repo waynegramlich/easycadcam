@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of `scraftcam/show_demo.py` that start nothing."""
+"""Tests of `scraftcam/program/show_demo.py` that start nothing."""
 
 import json
 import os
@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from scraftcam import show_demo
-from scraftcam.pybind import headless_server
+from scraftcam.program import show_demo
+from scraftcam.program.pybind import headless_server
 
 
 class TestLeftovers(unittest.TestCase):

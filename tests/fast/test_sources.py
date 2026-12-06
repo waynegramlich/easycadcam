@@ -1,12 +1,12 @@
-"""Tests for `scraftcam.sources`: followed shops, fetched locally."""
+"""Tests for `scraftcam.program.sources`: followed shops, fetched locally."""
 
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
-from scraftcam import sources
-from scraftcam.shops import is_read_only
+from scraftcam.program import sources
+from scraftcam.program.shops import is_read_only
 
 
 class SourcesTest(unittest.TestCase):

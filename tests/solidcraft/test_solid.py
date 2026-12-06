@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/solid.py`: solids and planar polygons."""
+"""Tests for `scraftcam/program/solid.py`: solids and planar polygons."""
 
 import math
 import shutil
@@ -9,10 +9,10 @@ from fractions import Fraction
 from pathlib import Path
 from typing import cast
 
-from scraftcam.geometry import ArcSegment, Corner, LineSegment
-from scraftcam.model import Angle, Length, Placement, Rotation
-from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
-from scraftcam.solid import (
+from scraftcam.program.geometry import ArcSegment, Corner, LineSegment
+from scraftcam.program.model import Angle, Length, Placement, Rotation
+from scraftcam.program.pybind.scraftpybind import JSON, PyBind, connect
+from scraftcam.program.solid import (
     Appearance,
     Leaf,
     Level,
@@ -25,8 +25,8 @@ from scraftcam.solid import (
     SolidStep,
     check_name,
 )
-from scraftcam.tooling.jaw_plate import JawPlate
-from scraftcam.tooling.kurt_vise import jaw_plate_solid
+from scraftcam.program.tooling.jaw_plate import JawPlate
+from scraftcam.program.tooling.kurt_vise import jaw_plate_solid
 from tests.solidcraft_checks import totals
 
 # Whether a headless SolidCraft can be run.

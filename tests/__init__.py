@@ -5,6 +5,6 @@
 its top like any other package.
 """
 
-from scraftcam.packages import require
+from scraftcam.program.packages import require
 
 require("PySide6")

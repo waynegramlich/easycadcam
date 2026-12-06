@@ -1,9 +1,9 @@
-"""Tests of `scraftcam.gui.values`: real sizes and fillet fits."""
+"""Tests of `scraftcam.program.gui.values`: real sizes and fillet fits."""
 
 import math
 import unittest
 
-from scraftcam.gui.dimensions import (
+from scraftcam.program.gui.dimensions import (
     HORIZONTAL,
     ORIGIN,
     RADIUS,
@@ -11,8 +11,8 @@ from scraftcam.gui.dimensions import (
     Dimension,
     drawn_marks,
 )
-from scraftcam.gui.letters import Letter
-from scraftcam.gui.values import (
+from scraftcam.program.gui.letters import Letter
+from scraftcam.program.gui.values import (
     evaluate,
     fillet_problems,
     first_scale,

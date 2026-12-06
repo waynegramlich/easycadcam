@@ -22,8 +22,8 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
-from scraftcam.lcnc import time_compare
-from scraftcam.lcnc.time_compare import Comparison
+from scraftcam.program.lcnc import time_compare
+from scraftcam.program.lcnc.time_compare import Comparison
 
 # How far LinuxCNC may be from ours, as a fraction of ours, by kind:
 # at 1x, and at 10x (where acceleration shows).

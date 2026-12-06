@@ -1,15 +1,16 @@
-"""Tests for `scraftcam.setup_comments`."""
+"""Tests for `scraftcam.program.setup_comments`."""
 
 import tempfile
 import unittest
 import warnings
 from pathlib import Path
 
-from scraftcam import __version__, demo, setup_comments
-from scraftcam.assembly import Assembly, AssemblyItem
-from scraftcam.shops import read
-from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam import __version__
+from scraftcam.program import demo, setup_comments
+from scraftcam.program.assembly import Assembly, AssemblyItem
+from scraftcam.program.shops import read
+from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.fast.test_assembly import assert_same
 
 
@@ -26,7 +27,7 @@ def _assembly() -> Assembly:
             AssemblyItem(
                 kind="tooling",
                 name="vise (6 in)",
-                call="scraftcam.tooling.tools:MachineVise.make",
+                call="scraftcam.program.tooling.tools:MachineVise.make",
                 args={
                     "width": "6 in",
                     "opening": "6 in",
@@ -57,7 +58,7 @@ def _assembly() -> Assembly:
             AssemblyItem(
                 kind="stock",
                 name="stock",
-                call="scraftcam.assembly:Stock",
+                call="scraftcam.program.assembly:Stock",
                 args={
                     "material": "aluminum_6061",
                     "size": ["4 in", "3 in", "1/2 in"],
@@ -93,7 +94,7 @@ class TestSetupComments(unittest.TestCase):
     def test_optional_fields_absent(self) -> None:
         """An item with only the needed fields reads back the same."""
         assembly: Assembly = Assembly(
-            [AssemblyItem("part", "plate", "scraftcam.demo:model", {})]
+            [AssemblyItem("part", "plate", "scraftcam.program.demo:model", {})]
         )
         lines: list[str] = setup_comments.write(assembly)
         self.assertFalse(any("note" in line for line in lines))
@@ -102,7 +103,11 @@ class TestSetupComments(unittest.TestCase):
     def test_header(self) -> None:
         """The shop and machine are written after the version, and read."""
         assembly: Assembly = Assembly(
-            [AssemblyItem("part", "plate", "scraftcam.demo:model", {})],
+            [
+                AssemblyItem(
+                    "part", "plate", "scraftcam.program.demo:model", {}
+                )
+            ],
             "Home shop",
             "Shop mill",
         )

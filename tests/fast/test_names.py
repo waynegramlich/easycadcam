@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import names
+from scraftcam.program import names
 
 
 class NamesTest(unittest.TestCase):

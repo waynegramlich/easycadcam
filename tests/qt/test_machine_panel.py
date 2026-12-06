@@ -15,16 +15,16 @@ from unittest import mock
 
 from PySide6.QtWidgets import QWidget
 
-from scraftcam import shops, sim_controller
-from scraftcam.assembly import Assembly
-from scraftcam.controller import ControllerKind
-from scraftcam.demo import demo_assembly, with_setup
-from scraftcam.exposed import client as mcp_client
-from scraftcam.gui import prompt
-from scraftcam.hmi import hmi_machine, machine_panel
-from scraftcam.lcnc.lcnc_client import BridgeError
-from scraftcam.setups import SHOP as EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program import shops, sim_controller
+from scraftcam.program.assembly import Assembly
+from scraftcam.program.controller import ControllerKind
+from scraftcam.program.demo import demo_assembly, with_setup
+from scraftcam.program.exposed import client as mcp_client
+from scraftcam.program.gui import prompt
+from scraftcam.program.hmi import hmi_machine, machine_panel
+from scraftcam.program.lcnc.lcnc_client import BridgeError
+from scraftcam.program.setups import SHOP as EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.qt_app import make_hmi
 
 # The project's top, its example shop and its demo program.
@@ -1095,7 +1095,7 @@ class TestHeadlessProgram(unittest.TestCase):
         }
         code = (
             "import sys; sys.modules['tkinter'] = None; "
-            "from scraftcam import run; "
+            "from scraftcam.program import run; "
             "sys.exit(run.main(sys.argv[1:]))"
         )
         with subprocess.Popen(

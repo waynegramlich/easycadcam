@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.docs_html`: `SUMMARY.md` and HTML (#c58)."""
+"""Tests for `scraftcam.program.docs_html`: `SUMMARY.md` and HTML (#c58)."""
 
 import contextlib
 import io
@@ -7,8 +7,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from scraftcam import doc_contents, docs_html
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program import doc_contents, docs_html
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -274,7 +274,7 @@ class ShippedTest(unittest.TestCase):
 
     def test_up_to_date(self) -> None:
         """`docs/`'s generated files match its pages (if not:
-        `python3 -m scraftcam.docs_html`)."""
+        `python3 -m scraftcam.program.docs_html`)."""
         generated: docs_html.Generated = docs_html.generate(docs_html.DOCS)
         self.assertEqual(generated.problems, ())
         self.assertEqual(docs_html.stale(generated), [])

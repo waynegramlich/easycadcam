@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.catalog.pdf` and the PDF side of `catxtract`.
+"""Tests for `scraftcam.program.catalog.pdf` and the PDF side of `catxtract`.
 
 The PDF is written by `write_pdf()` into a temporary directory, so no
 binary file is kept in `git`.  The tests are skipped when `pdfplumber`
@@ -17,9 +17,9 @@ from typing import Any
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
-from scraftcam.packages import PACKAGES_DIRECTORY
+from scraftcam.program.packages import PACKAGES_DIRECTORY
 
-# Look where `scraftcam.packages` puts the PDF packages.
+# Look where `scraftcam.program.packages` puts the PDF packages.
 PDF_DIRECTORY: Path = PACKAGES_DIRECTORY / "pdfplumber"
 if str(PDF_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(PDF_DIRECTORY))
@@ -146,7 +146,7 @@ class PdfTest(unittest.TestCase):
         # Imported here: without the PDF packages these tests are
         # skipped, and the modules can not be imported.
         # pylint: disable-next=import-outside-toplevel
-        from scraftcam.catalog import catxtract, pdf
+        from scraftcam.program.catalog import catxtract, pdf
 
         self.catxtract = catxtract
         self.pdf = pdf
@@ -245,7 +245,7 @@ class AppTest(unittest.TestCase):
         # skipped, and `catxtract` can not be imported; `qt_app` makes
         # the `QApplication` only when a window test runs.
         # pylint: disable=import-outside-toplevel
-        from scraftcam.catalog import catxtract
+        from scraftcam.program.catalog import catxtract
         from tests import qt_app
 
         # pylint: enable=import-outside-toplevel

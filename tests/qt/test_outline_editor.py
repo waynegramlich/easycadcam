@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.outline_editor`, chunk 1 (offscreen)."""
+"""Tests of `scraftcam.program.gui.outline_editor`, chunk 1 (offscreen)."""
 
 import math
 import shutil
@@ -21,17 +21,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.appearance import STANDARD_HATCHES
-from scraftcam.diagram import TEXT, Stroke, Weight
-from scraftcam.geometry import ArcSegment, LineSegment
-from scraftcam.gui import (
+from scraftcam.program.appearance import STANDARD_HATCHES
+from scraftcam.program.diagram import TEXT, Stroke, Weight
+from scraftcam.program.geometry import ArcSegment, LineSegment
+from scraftcam.program.gui import (
     outline_cuts,
     outline_editor,
     outline_values,
     solid_viewer,
     theme,
 )
-from scraftcam.gui.dimensions import (
+from scraftcam.program.gui.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,
@@ -47,10 +47,10 @@ from scraftcam.gui.dimensions import (
     placement_problem,
     tip_on_origin,
 )
-from scraftcam.gui.hides import HIDE_Y, Hide, across, strip
-from scraftcam.gui.letters import Letter
-from scraftcam.gui.outline_diagram import fillet_arcs, outline_strokes
-from scraftcam.gui.outline_editor import (
+from scraftcam.program.gui.hides import HIDE_Y, Hide, across, strip
+from scraftcam.program.gui.letters import Letter
+from scraftcam.program.gui.outline_diagram import fillet_arcs, outline_strokes
+from scraftcam.program.gui.outline_editor import (
     LOCKED_MESSAGE,
     READ_ONLY_MESSAGE,
     Drawing,
@@ -60,16 +60,16 @@ from scraftcam.gui.outline_editor import (
     drawing_from,
     drawing_from_text,
 )
-from scraftcam.gui.outline_file import (
+from scraftcam.program.gui.outline_file import (
     PLAIN,
     Hole,
     Polygon,
     Role,
     outline_text,
 )
-from scraftcam.gui.values import crossings
-from scraftcam.model_cache import Cacheable
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui.values import crossings
+from scraftcam.program.model_cache import Cacheable
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.shapes import HOUSE
 

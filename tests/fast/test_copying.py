@@ -1,11 +1,11 @@
-"""Tests for `scraftcam.copying`: an item copied between two shops."""
+"""Tests for `scraftcam.program.copying`: an item copied between two shops."""
 
 import datetime
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import copying, template_id
+from scraftcam.program import copying, template_id
 
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {

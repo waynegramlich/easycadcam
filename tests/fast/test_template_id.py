@@ -5,9 +5,9 @@ import shutil
 import unittest
 from pathlib import Path
 
-from scraftcam import shops, template_id
-from scraftcam.shop_writer import item_file_text
-from scraftcam.shops import EXAMPLE_SHOP, ShopError
+from scraftcam.program import shops, template_id
+from scraftcam.program.shop_writer import item_file_text
+from scraftcam.program.shops import EXAMPLE_SHOP, ShopError
 from tests.scratch_dir import ScratchDirTest
 
 

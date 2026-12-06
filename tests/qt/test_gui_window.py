@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.window` (offscreen) and `scraftcam.run`."""
+"""Tests of `scraftcam.program.gui.window` (offscreen) and `run`."""
 
 import functools
 import tempfile
@@ -12,16 +12,16 @@ from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton, QToolButton
 
-from scraftcam import run
-from scraftcam.doc_editor import BUILT_IN, OTHER_NAME
-from scraftcam.gui import prompt
-from scraftcam.gui.app import App
-from scraftcam.gui.machines import Due, MachineControl
-from scraftcam.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
-from scraftcam.gui.theme import colors
-from scraftcam.gui.tree import SHOPS_PATH
-from scraftcam.gui.views import Panel, ShopAction, TreeWatcher
-from scraftcam.gui.window import (
+from scraftcam.program import run
+from scraftcam.program.doc_editor import BUILT_IN, OTHER_NAME
+from scraftcam.program.gui import prompt
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.machines import Due, MachineControl
+from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
+from scraftcam.program.gui.theme import colors
+from scraftcam.program.gui.tree import SHOPS_PATH
+from scraftcam.program.gui.views import Panel, ShopAction, TreeWatcher
+from scraftcam.program.gui.window import (
     EXIT,
     AddShopDialog,
     CopyShopDialog,
@@ -29,10 +29,10 @@ from scraftcam.gui.window import (
     Window,
     redraw_windows,
 )
-from scraftcam.item_dirs import item_place, tool_at
-from scraftcam.seen import Seen
-from scraftcam.settings import Settings, settings_file, write_settings
-from scraftcam.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
+from scraftcam.program.item_dirs import item_place, tool_at
+from scraftcam.program.seen import Seen
+from scraftcam.program.settings import Settings, settings_file, write_settings
+from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
 
 
@@ -307,8 +307,12 @@ class WindowTest(unittest.TestCase):
 
         # Read only, whatever `.allow_edits` says in this checkout.
         with (
-            mock.patch("scraftcam.gui.views.is_read_only", return_value=True),
-            mock.patch("scraftcam.gui.app.is_read_only", return_value=True),
+            mock.patch(
+                "scraftcam.program.gui.views.is_read_only", return_value=True
+            ),
+            mock.patch(
+                "scraftcam.program.gui.app.is_read_only", return_value=True
+            ),
         ):
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -320,7 +324,7 @@ class WindowTest(unittest.TestCase):
 
         # A shop that may be changed: changed at once (#a27).
         with mock.patch(
-            "scraftcam.gui.views.is_read_only", return_value=False
+            "scraftcam.program.gui.views.is_read_only", return_value=False
         ):
             window.select_item(item)
             self.assertTrue(panel.editing)
@@ -372,7 +376,7 @@ class WindowTest(unittest.TestCase):
                 drill, None, None, speech=False, headless=True
             )
             with mock.patch(
-                "scraftcam.gui.outline_panel.is_read_only",
+                "scraftcam.program.gui.outline_panel.is_read_only",
                 return_value=locked,
             ):
                 self.assertIsNone(opener.open(window))
@@ -399,7 +403,9 @@ class WindowTest(unittest.TestCase):
         outline: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
         item = window.tree.item_at_path(outline)
         assert item is not None
-        with mock.patch("scraftcam.gui.views.is_read_only", return_value=True):
+        with mock.patch(
+            "scraftcam.program.gui.views.is_read_only", return_value=True
+        ):
             window.select_item(item)
             panel: Panel = window.panels[window.current]
             self.assertEqual(panel.title.text(), "Drill outline")
@@ -446,7 +452,7 @@ class RunTest(unittest.TestCase):
 
             # A scratch home's settings; never a search up (#693).
             settings: Path = settings_file(top)
-            with mock.patch("scraftcam.run.settings_file") as where:
+            with mock.patch("scraftcam.program.run.settings_file") as where:
                 where.return_value = settings
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
                 write_settings(Settings(top), settings)
@@ -675,8 +681,10 @@ class SourceButtonTest(unittest.TestCase):
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
             with (
-                mock.patch("scraftcam.shops.SOURCES_DIRECTORY", cache),
-                mock.patch("scraftcam.gui.views.SOURCES_DIRECTORY", cache),
+                mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
+                mock.patch(
+                    "scraftcam.program.gui.views.SOURCES_DIRECTORY", cache
+                ),
             ):
                 model: App = App(garage / "shop.toml", None)
                 model.sources_directory = cache
@@ -741,7 +749,7 @@ class NewToolTest(unittest.TestCase):
 
             # In a read only shop: greyed, saying why.
             with mock.patch(
-                "scraftcam.gui.app.is_read_only", return_value=True
+                "scraftcam.program.gui.app.is_read_only", return_value=True
             ):
                 self.assertIn("read only", model.new_tool_problem(outline))
 

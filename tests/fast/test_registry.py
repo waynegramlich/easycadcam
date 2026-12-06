@@ -1,18 +1,18 @@
-"""Tests for `scraftcam.tooling.registry` and the tooling registries."""
+"""Tests for `scraftcam.program.tooling.registry` and its registries."""
 
 import unittest
 from typing import Any
 
-from scraftcam.shops import read
-from scraftcam.tooling import tools
-from scraftcam.tooling.cutter_models import (
+from scraftcam.program.shops import read
+from scraftcam.program.tooling import tools
+from scraftcam.program.tooling.cutter_models import (
     EXAMPLE_SHOP,
     Cutter,
     register_cutters,
     shop_tools,
 )
-from scraftcam.tooling.registry import Registry, key
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program.tooling.registry import Registry, key
+from scraftcam.program.tooling.shop_registries import use_shop
 
 
 # Function `setUpModule()`:

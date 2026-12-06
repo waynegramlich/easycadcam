@@ -11,17 +11,17 @@ and boxes must agree.  Ball end mills are drawn separately.
 import unittest
 from pathlib import Path
 
-from scraftcam.gui.outline_file import Outline, outline_from_text
-from scraftcam.gui.outline_polygon import outline_revolved
-from scraftcam.gui.values import set_letters
-from scraftcam.shops import (
+from scraftcam.program.gui.outline_file import Outline, outline_from_text
+from scraftcam.program.gui.outline_polygon import outline_revolved
+from scraftcam.program.gui.values import set_letters
+from scraftcam.program.shops import (
     END_MILL_LETTERS,
     EXAMPLE_SHOP,
     EXAMPLE_SHOP_FILE,
     read,
 )
-from scraftcam.solid import Solid, SolidRevolved
-from scraftcam.tooling.cutter_models import (
+from scraftcam.program.solid import Solid, SolidRevolved
+from scraftcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )

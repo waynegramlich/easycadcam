@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.seen`: New and Changed against what was seen."""
+"""Tests for `scraftcam.program.seen`: New and Changed since seen."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.seen import Fresh, Seen, seen_path
+from scraftcam.program.seen import Fresh, Seen, seen_path
 
 
 class SeenTest(unittest.TestCase):

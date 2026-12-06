@@ -1,7 +1,7 @@
 # Shops: The Shop Description Files
 
-This document is written by `scraftcam/shops.py` (`python3 -m
-scraftcam.shops markdown > Shops.md`) from the schema that its reader
+This document is written by `scraftcam/program/shops.py` (`python3 -m
+scraftcam.program.shops markdown > Shops.md`) from the schema that its reader
 checks files against; a change is made there, never here.
 
 A shop is a directory: its `shop.toml`, and one
@@ -10,7 +10,7 @@ grid plate, a material) in the directories beside it.  The reader
 reads them all into one data structure (JSON style dictionaries,
 lists, strings, numbers and booleans), which the CNC side uses
 without knowing how the files were split.  The GUI
-(`python3 -m scraftcam.run`) writes these files; they may be edited
+(`python3 -m scraftcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
 This document describes format version `0.0.1`, the version every
@@ -54,7 +54,7 @@ shop/
   name.  Every other table is written in place.
 * The reader fills in the shop's `machines`, `tools`, `tooling` and
   `materials` from the directories.
-* The example shop is `scraftcam/example_shop/`.
+* The example shop is `scraftcam/layers/example_shop/`.
 
 ### The First Line
 
@@ -69,7 +69,7 @@ check it as it is typed:
 (`SCHEMA_URL` in `shop_schema.py` is the whole address.)
 
 The schemas are written from the same descriptions as this document
-(`python3 -m scraftcam.shop_schema`).  They check less than the
+(`python3 -m scraftcam.program.shop_schema`).  They check less than the
 reader does.
 
 ### The Header Keys

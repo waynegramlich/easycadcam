@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Shop</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="../README.html">Up</a> <a href="../example_notes/README.html">Prev</a> <a href="controllers/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; The Shop</span></nav>
+<main>
+<h1 id="the-shop">The Shop</h1>
+<!-- Auto generated table of contents starts here. -->
+<ul>
+<li><a href="controllers/README.html">Controllers</a></li>
+<li><a href="machines/README.html">Machines</a></li>
+<li><a href="stock/README.html">Stock</a> (1 section)
+<ul>
+<li><a href="stock/materials/README.html">Materials</a></li>
+</ul>
+</li>
+<li><a href="tooling/README.html">Tooling</a> (3 sections)
+<ul>
+<li><a href="tooling/grid_plate/README.html">Grid plates</a></li>
+<li><a href="tooling/vise/README.html">Vises</a></li>
+<li><a href="tooling/z_setter/README.html">Z setters</a></li>
+</ul>
+</li>
+<li><a href="tools/README.html">Tools</a> (9 sections)
+<ul>
+<li><a href="tools/chamfer_mill/README.html">Chamfer mills</a></li>
+<li><a href="tools/corner_rounding_mill/README.html">Corner rounding mills</a></li>
+<li><a href="tools/double_angle_cutter/README.html">Double angle cutters</a></li>
+<li><a href="tools/double_countersink/README.html">Double countersinks</a></li>
+<li><a href="tools/drill/README.html">Drills</a></li>
+<li><a href="tools/end_mill/README.html">End mills</a></li>
+<li><a href="tools/materials/README.html">Materials</a></li>
+<li><a href="tools/shank_drill/README.html">Shank drill</a></li>
+<li><a href="tools/single_countersink/README.html">Single countersinks</a></li>
+</ul>
+</li>
+</ul>
+<!-- Fingerprint: 682edfda -->
+<!-- Auto generated table of contents ends here. -->
+<!-- Generated from the software starts here. -->
+<h2 id="the-shop-kind">The <code>shop</code> Kind</h2>
+<p>A shop: <code>shop.toml</code>, at the top of the shop's directory. Its machines, tools, tooling and materials are the files in the directories beside it (<code>SHOP_DIRECTORIES</code>); the reader fills in <code>machines</code>, <code>tools</code>, <code>tooling</code> and <code>materials</code> from them, so <code>shop.toml</code> itself has none of them.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Letter</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>location</code></td>
+<td></td>
+<td></td>
+<td>Where the shop is.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td></td>
+<td></td>
+<td>The units the shop prefers: <code>in</code> (imperial) or <code>mm</code> (metric).</td>
+</tr>
+<tr>
+<td><code>machine_kinds</code></td>
+<td></td>
+<td></td>
+<td>The kinds of machines the shop has, computer controlled or manual (for prep work).</td>
+</tr>
+<tr>
+<td><code>machines</code></td>
+<td></td>
+<td></td>
+<td>The machines in the shop: the files in <code>machines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools</code></td>
+<td></td>
+<td></td>
+<td>The tools on hand, shared by the machines: the files in <code>tools/</code>.</td>
+</tr>
+<tr>
+<td><code>tooling</code></td>
+<td></td>
+<td></td>
+<td>The work holding on hand (grid plates for now), shared by the machines: the files in <code>tooling/</code>.</td>
+</tr>
+<tr>
+<td><code>materials</code></td>
+<td></td>
+<td></td>
+<td>The materials it cuts, and how to drill and mill them: the files in <code>stock/materials/</code>.</td>
+</tr>
+<tr>
+<td><code>tool_materials</code></td>
+<td></td>
+<td></td>
+<td>What its tools are made of, and how fast each cuts: the files in <code>tools/materials/</code>.</td>
+</tr>
+<tr>
+<td><code>catalogs</code></td>
+<td></td>
+<td></td>
+<td>The vendors' catalogs the shop's products come from: the files in <code>catalogs/</code>, one in each edition's directory.</td>
+</tr>
+</tbody>
+</table>
+<!-- Generated from the software ends here. -->
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="../README.html">Up</a> <a href="../example_notes/README.html">Prev</a> <a href="controllers/README.html">Next</a> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; The Shop</span></nav>
+</body>
+</html>

@@ -1,16 +1,16 @@
-"""Tests for `scraftcam.carousel`: the slot plan and its messages."""
+"""Tests for `scraftcam.program.carousel`: the slot plan and its messages."""
 
 import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import carousel, demo, shops
-from scraftcam.gcode import CNC
-from scraftcam.hmi import hmi_machine
-from scraftcam.machine import Machine
-from scraftcam.setups import SHOP as EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program import carousel, demo, shops
+from scraftcam.program.gcode import CNC
+from scraftcam.program.hmi import hmi_machine
+from scraftcam.program.machine import Machine
+from scraftcam.program.setups import SHOP as EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.qt_app import make_hmi
 
 

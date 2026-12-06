@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.tooling.jaw_plate`: the parametric jaw plate.
+"""Tests for `scraftcam.program.tooling.jaw_plate`: the parametric jaw plate.
 
 The SolidCraft tests run a headless `solidcraft-cli`, and are skipped
 when it is not on the `PATH`.
@@ -8,10 +8,10 @@ import shutil
 import unittest
 from fractions import Fraction
 
-from scraftcam.model import Length
-from scraftcam.pybind.scraftpybind import PyBind, connect
-from scraftcam.tooling.jaw_plate import JawPlate
-from scraftcam.tooling.tools import KURT_JAW_PLATE
+from scraftcam.program.model import Length
+from scraftcam.program.pybind.scraftpybind import PyBind, connect
+from scraftcam.program.tooling.jaw_plate import JawPlate
+from scraftcam.program.tooling.tools import KURT_JAW_PLATE
 from tests.solidcraft_checks import totals
 
 # Whether a headless SolidCraft can be run.

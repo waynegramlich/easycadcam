@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.home`."""
+"""Tests of `scraftcam.program.home`."""
 
 import contextlib
 import io
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam import home
+from scraftcam.program import home
 
 
 class MakeDirectoryTest(unittest.TestCase):

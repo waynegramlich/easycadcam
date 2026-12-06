@@ -1,9 +1,9 @@
-"""Tests of `scraftcam.gui.dimensions`: chains of dimensions."""
+"""Tests of `scraftcam.program.gui.dimensions`: chains of dimensions."""
 
 import unittest
 from dataclasses import replace
 
-from scraftcam.gui.dimensions import (
+from scraftcam.program.gui.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,

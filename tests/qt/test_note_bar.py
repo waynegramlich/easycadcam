@@ -13,8 +13,8 @@ from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from scraftcam import books, notes
-from scraftcam.gui import (
+from scraftcam.program import books, notes
+from scraftcam.program.gui import (
     gui_recorder,
     note_edit,
     notes_manager,
@@ -22,11 +22,11 @@ from scraftcam.gui import (
     window,
     window_exposed,
 )
-from scraftcam.gui.app import App
-from scraftcam.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
-from scraftcam.gui.note_edit import NoteEdit
-from scraftcam.notes import Note
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
+from scraftcam.program.gui.note_edit import NoteEdit
+from scraftcam.program.notes import Note
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -60,7 +60,7 @@ class NoteBarTest(ScratchDirTest):
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)
         self.top_window.show()
-        self.page: Path = books.DOCS / "docs" / "basics.md"
+        self.page: Path = books.DOCS / "guide" / "basics.md"
         self.before: str = self.page.read_text(encoding="utf-8")
         window_exposed.select(str(self.page))
         qt_app.process_events()

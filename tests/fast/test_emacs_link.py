@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.emacs_link`: pages sent to the user's Emacs,
+"""Tests for `scraftcam.program.emacs_link`: pages sent to the user's Emacs,
 which comes to the front (`T.d~8` #f40-#f49).  No Emacs or KWin is
 needed: a fake runner answers and records each command."""
 
@@ -7,7 +7,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from scraftcam import emacs_link
+from scraftcam.program import emacs_link
 
 
 class FakeRunner:  # pylint: disable=too-few-public-methods  # A callable.

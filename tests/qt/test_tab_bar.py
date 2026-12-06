@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.gui.tab_bar`: tabs dropped by the mouse."""
+"""Tests for `scraftcam.program.gui.tab_bar`: tabs dropped by the mouse."""
 
 import tempfile
 import unittest
@@ -41,13 +41,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam import history
-from scraftcam.exposed import exposed
-from scraftcam.gui import measure, window, window_exposed
-from scraftcam.gui import tab_bar as tab_bar_module
-from scraftcam.gui.app import App
-from scraftcam.gui.doc_viewer import DocView
-from scraftcam.gui.tab_bar import (
+from scraftcam.program import history
+from scraftcam.program.exposed import exposed
+from scraftcam.program.gui import measure, window, window_exposed
+from scraftcam.program.gui import tab_bar as tab_bar_module
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.doc_viewer import DocView
+from scraftcam.program.gui.tab_bar import (
     DRAG_INSIDE,
     TAB_MIME,
     ShortenedName,
@@ -55,17 +55,17 @@ from scraftcam.gui.tab_bar import (
     TabFrame,
     watching,
 )
-from scraftcam.gui.theme import colors
-from scraftcam.gui.tree import ROOT_PATH, Node
-from scraftcam.gui.views import (
+from scraftcam.program.gui.theme import colors
+from scraftcam.program.gui.tree import ROOT_PATH, Node
+from scraftcam.program.gui.views import (
     DROP_TAKEN,
     NODE_MIME,
     GripHandle,
     Panel,
 )
-from scraftcam.item_dirs import tool_at
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.tabs import LAST_EYE, TREE
+from scraftcam.program.item_dirs import tool_at
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.tabs import LAST_EYE, TREE
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 

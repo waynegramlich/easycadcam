@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.solidcraft_link`.
+"""Tests for `scraftcam.program.solidcraft_link`.
 
 The SolidCraft tests run a headless `solidcraft-cli`, and are skipped
 when it is not on the `PATH`.
@@ -9,7 +9,7 @@ import unittest
 from dataclasses import dataclass, field
 from typing import cast
 
-from scraftcam.model import (
+from scraftcam.program.model import (
     Angle,
     Length,
     Placement,
@@ -17,8 +17,8 @@ from scraftcam.model import (
     SolidModel,
     meta,
 )
-from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
-from scraftcam.solidcraft_link import (
+from scraftcam.program.pybind.scraftpybind import JSON, PyBind, connect
+from scraftcam.program.solidcraft_link import (
     SolidCraftLink,
     _compose,
     _inverse,
@@ -28,7 +28,7 @@ from scraftcam.solidcraft_link import (
     shape_paths,
     solidcraft_lengths,
 )
-from scraftcam.tooling.jaw_plate import JawPlate
+from scraftcam.program.tooling.jaw_plate import JawPlate
 from tests.solidcraft.test_jaw_plate import body_facts
 
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

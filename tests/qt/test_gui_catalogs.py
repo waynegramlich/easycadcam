@@ -6,13 +6,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam import shops
-from scraftcam.catalog.catxtract import App as Pages
-from scraftcam.gui import app, prompt
-from scraftcam.gui import window as window_module
-from scraftcam.gui.app import App
-from scraftcam.gui.views import Panel, ShopAction
-from scraftcam.gui.window import NewCatalogDialog, Window, index_start
+from scraftcam.program import shops
+from scraftcam.program.catalog.catxtract import App as Pages
+from scraftcam.program.gui import app, prompt
+from scraftcam.program.gui import window as window_module
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.views import Panel, ShopAction
+from scraftcam.program.gui.window import NewCatalogDialog, Window, index_start
 from tests import qt_app
 from tests.qt.test_catalog_pdf import READY, write_pdf
 
@@ -96,7 +96,7 @@ class NewCatalogTest(unittest.TestCase):
             # the panel, #606), shown, read.
             prompt.ANSWERS.append("yes")
             with mock.patch(
-                "scraftcam.gui.window.pdf_pages", return_value=456
+                "scraftcam.program.gui.window.pdf_pages", return_value=456
             ):
                 dialog.make_catalog()
             self.assertEqual(prompt.ANSWERS, [])
@@ -118,7 +118,7 @@ class NewCatalogTest(unittest.TestCase):
             again.edition.setText("2026")
             again.pdf.setText(str(pdf))
             with mock.patch(
-                "scraftcam.gui.window.pdf_pages", return_value=456
+                "scraftcam.program.gui.window.pdf_pages", return_value=456
             ):
                 again.make_catalog()
             self.assertIn("already exists", model.latest().text)

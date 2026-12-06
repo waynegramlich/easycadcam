@@ -5,15 +5,15 @@ import dataclasses
 import unittest
 from pathlib import Path
 
-from scraftcam import books, doc_pages, page_copies
-from scraftcam.copying import (
+from scraftcam.program import books, doc_pages, page_copies
+from scraftcam.program.copying import (
     COPIES,
     CopyState,
     Origin,
     copies_text,
     origins,
 )
-from scraftcam.settings import (
+from scraftcam.program.settings import (
     Settings,
     SettingsError,
     ShownPages,
@@ -132,8 +132,8 @@ class PageUpdateTest(ScratchDirTest):
         found: dict[str, Origin] = origins(self.home)
         origin: Origin = found["docs/basics.md"]
         self.ours: Path = self.write(
-            "package/docs/basics.md",
-            (books.DOCS / "docs" / "basics.md").read_text(encoding="utf-8"),
+            "package/guide/basics.md",
+            (books.DOCS / "guide" / "basics.md").read_text(encoding="utf-8"),
         )
         found[origin.path] = dataclasses.replace(
             origin, from_place=str(self.top / "package")

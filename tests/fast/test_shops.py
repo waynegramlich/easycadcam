@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
-from scraftcam import shops
-from scraftcam.item_dirs import item_at, tool_at
+from scraftcam.program import shops
+from scraftcam.program.item_dirs import item_at, tool_at
 
 # A `kind` line that does not belong in a location.
 KIND_MACHINE: str = 'kind = "machine"'

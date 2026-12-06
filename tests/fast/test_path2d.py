@@ -1,11 +1,11 @@
-"""Tests of `scraftcam.path2d`: lines and arcs through shared points."""
+"""Tests of `scraftcam.program.path2d`: lines and arcs through points."""
 
 import math
 import unittest
 
-from scraftcam.geometry import ArcSegment, Corner, XYSegment
-from scraftcam.path2d import Arc, Line, Path2D
-from scraftcam.solid import RoundedPolygon
+from scraftcam.program.geometry import ArcSegment, Corner, XYSegment
+from scraftcam.program.path2d import Arc, Line, Path2D
+from scraftcam.program.solid import RoundedPolygon
 
 
 # Class `ArcTest`:

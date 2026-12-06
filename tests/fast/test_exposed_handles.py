@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.exposed.handles` (#507), without Qt."""
+"""Tests for `scraftcam.program.exposed.handles` (#507), without Qt."""
 
 import gc
 import unittest
 
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.handles import Handles
+from scraftcam.program.exposed.exposed import ExposedError
+from scraftcam.program.exposed.handles import Handles
 
 
 # A stand-in with only what the code under test uses.

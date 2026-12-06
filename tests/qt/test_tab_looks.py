@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (
     QTabBar,
 )
 
-from scraftcam.gui import theme, window
-from scraftcam.gui.app import App
-from scraftcam.gui.tab_bar import DragCircle, TabFrame
-from scraftcam.gui.theme import colors
-from scraftcam.gui.views import ROW_ROOM, DragCircles
+from scraftcam.program.gui import theme, window
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.tab_bar import DragCircle, TabFrame
+from scraftcam.program.gui.theme import colors
+from scraftcam.program.gui.views import ROW_ROOM, DragCircles
 from tests import qt_app
 
 # A picture's size for one tree row, in pixels.

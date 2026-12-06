@@ -12,16 +12,20 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 
-from scraftcam.exposed import steps
-from scraftcam.gui import outline_exposed, tutorial
-from scraftcam.gui.outline_editor import Drawing, OutlineEditor, ViewTab
-from scraftcam.gui.outline_file import outline_text
-from scraftcam.gui.outline_values import ToolValues
-from scraftcam.gui.tree import FILE, Node
-from scraftcam.gui.tree import OUTLINE as OUTLINE_KIND
-from scraftcam.gui.views import Panel, item_text, outline_of
-from scraftcam.item_dirs import item_at
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.exposed import steps
+from scraftcam.program.gui import outline_exposed, tutorial
+from scraftcam.program.gui.outline_editor import (
+    Drawing,
+    OutlineEditor,
+    ViewTab,
+)
+from scraftcam.program.gui.outline_file import outline_text
+from scraftcam.program.gui.outline_values import ToolValues
+from scraftcam.program.gui.tree import FILE, Node
+from scraftcam.program.gui.tree import OUTLINE as OUTLINE_KIND
+from scraftcam.program.gui.views import Panel, item_text, outline_of
+from scraftcam.program.item_dirs import item_at
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop's tools, an end mill and its kind's outline.

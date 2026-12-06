@@ -12,11 +12,11 @@ from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
-from scraftcam import books, doc_pages, notes
-from scraftcam.gui import app, prompt, window
-from scraftcam.hmi import machine_panel
-from scraftcam.hmi.hmi_machine import HMIMachine
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program import books, doc_pages, notes
+from scraftcam.program.gui import app, prompt, window
+from scraftcam.program.hmi import machine_panel
+from scraftcam.program.hmi.hmi_machine import HMIMachine
+from scraftcam.program.shops import EXAMPLE_SHOP
 
 # Offscreen, before the one `QApplication` is made; the HMI's
 # questions answered from `prompt.ANSWERS`.

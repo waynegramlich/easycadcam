@@ -1,7 +1,0 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/scraftcam/schemas/material.json
-name = "steel"
-kind = "material"
-language = "English"
-version = "0.0.1"
-group = "mild"
-color = "R52% G54% B58%"

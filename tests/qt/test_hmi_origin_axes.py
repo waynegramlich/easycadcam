@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.hmi import hmi_machine
+from scraftcam.program.hmi import hmi_machine
 from tests.qt_app import make_hmi
 
 

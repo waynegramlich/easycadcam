@@ -6,22 +6,22 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.gui import (
+from scraftcam.program.gui import (
     narration,
     outline_exposed,
     window,
     window_exposed,
 )
-from scraftcam.gui.narration import NarrationPanel
-from scraftcam.gui.outline_editor import OutlineEditor
-from scraftcam.gui.tutorial_mouse import (
+from scraftcam.program.gui.narration import NarrationPanel
+from scraftcam.program.gui.outline_editor import OutlineEditor
+from scraftcam.program.gui.tutorial_mouse import (
     FLASH_MS,
     MouseFigure,
     MouseWatcher,
     Part,
 )
-from scraftcam.gui.views import Panel
-from scraftcam.packages import require
+from scraftcam.program.gui.views import Panel
+from scraftcam.program.packages import require
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

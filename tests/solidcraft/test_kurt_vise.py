@@ -1,12 +1,12 @@
-"""Tests for `scraftcam/tooling/kurt_vise.py`: the DX6 as an assembly."""
+"""Tests for `scraftcam/program/tooling/kurt_vise.py`: the DX6 as an assembly."""
 
 import shutil
 import unittest
 
-from scraftcam.model import Length
-from scraftcam.pybind.scraftpybind import JSON, PyBind, connect
-from scraftcam.solid import Leaf, SolidAssembly
-from scraftcam.tooling.kurt_vise import kurt_dx6
+from scraftcam.program.model import Length
+from scraftcam.program.pybind.scraftpybind import JSON, PyBind, connect
+from scraftcam.program.solid import Leaf, SolidAssembly
+from scraftcam.program.tooling.kurt_vise import kurt_dx6
 from tests.solidcraft_checks import totals
 
 # Whether a headless SolidCraft can be run.

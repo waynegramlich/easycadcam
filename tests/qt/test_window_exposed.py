@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.gui.window_exposed` and `scraftcam.run --mcp`."""
+"""Tests of `scraftcam.program.gui.window_exposed` and `--mcp`."""
 
 import json
 import shutil
@@ -11,21 +11,21 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.exposed import client, exposed
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.gui import window, window_exposed
-from scraftcam.gui.app import App
-from scraftcam.gui.theme import colors
-from scraftcam.gui.views import Panel
-from scraftcam.history import Source
-from scraftcam.settings import (
+from scraftcam.program.exposed import client, exposed
+from scraftcam.program.exposed.exposed import ExposedError
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.theme import colors
+from scraftcam.program.gui.views import Panel
+from scraftcam.program.history import Source
+from scraftcam.program.settings import (
     Settings,
     read_settings,
     settings_file,
     start_shop,
 )
-from scraftcam.shops import EXAMPLE_SHOP
-from scraftcam.tabs import LAST_EYE
+from scraftcam.program.shops import EXAMPLE_SHOP
+from scraftcam.program.tabs import LAST_EYE
 from tests import qt_app
 
 # What the module exposes, under the names a caller uses.
@@ -528,7 +528,7 @@ class ExposedTest(unittest.TestCase):
 
 
 class RunTest(unittest.TestCase):
-    """`scraftcam.run --headless --mcp PORT`, through the client."""
+    """`scraftcam.program.run --headless --mcp PORT`, through the client."""
 
     def test_start_call_stop(self) -> None:
         """The client starts the GUI, calls `status`, and stops it."""
@@ -569,7 +569,7 @@ class RunTest(unittest.TestCase):
         command: list[str] = [
             sys.executable,
             "-m",
-            "scraftcam.run",
+            "scraftcam",
             "--headless",
             "--tutorial",
         ]
@@ -597,7 +597,7 @@ class RunTest(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "scraftcam.run",
+                "scraftcam",
                 "--headless",
                 "--pages=/nowhere/catalog.toml",
             ],

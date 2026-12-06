@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam import copying, item_dirs, shops
-from scraftcam.item_dirs import tool_at
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program import copying, item_dirs, shops
+from scraftcam.program.item_dirs import tool_at
+from scraftcam.program.shops import EXAMPLE_SHOP
 
 
 def flatten(shop: Path) -> None:
@@ -173,7 +173,10 @@ class ItemDirsTest(unittest.TestCase):
             problems,
         )
         self.assertTrue(
-            all("scraftcam.item_dirs" in problem for problem in problems)
+            all(
+                "scraftcam.program.item_dirs" in problem
+                for problem in problems
+            )
         )
 
     def test_command(self) -> None:

@@ -13,12 +13,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.gui import prompt, window
-from scraftcam.gui.app import App
-from scraftcam.gui.tree import ROOT_PATH
-from scraftcam.gui.views import Panel
-from scraftcam.settings import ShownPages, read_settings
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program.gui import prompt, window
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.tree import ROOT_PATH
+from scraftcam.program.gui.views import Panel
+from scraftcam.program.settings import ShownPages, read_settings
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 

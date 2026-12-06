@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tree</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
+<main>
+<h2 id="the-tree">The Tree</h2>
+<p><em>scraftcam</em> organizes everything into a hierarchical tree.  Currently, the
+tree only shows directories and files, but that could change in the future.
+The <em>scraftcam</em> GUI (Graphical User Interface) basically provides access to
+view&quot;the tree&quot;.  The GUI supports 1 or more independent windows that can be
+arranged on the screen as the user chooses.  Only the user is allowed to
+change location and/or size of each window.</p>
+<p>Each window is organized as a set of horizontal tabs arranged in a row across
+window top.  Each tab corresponds to a tree node and can be in one of three
+states:</p>
+<ul>
+<li>Closed (color TBD):
+Only the tab is visible, no content is shown.</li>
+<li>Open (color TBD):
+The information about the tree node is shown immediately beneath the tab.</li>
+<li>Preview (color TBD):
+A preview node is the same as an open node, but it is easier to switch to
+another node.  Upon clicking on the preview tab name, it becomes an open node.
+A tab can be toggled between opened and closed by clicking on the tab name.</li>
+</ul>
+<!-- Claude, #g88 (2026-12-05): a tab has two states only, Closed and
+Open.  Preview is no longer a tab state; it is the [Preview] region
+beside the Tree tab (see the Tree tab paragraph). -->
+<!-- Claude, #g88 (2026-12-05), proposed text: While the pointer is
+over the Tree tab or the [Preview], the [Preview] is shown immediately
+right of the Tree tab.  It shows the `README.md` of the node under the
+pointer, or "No documentation present" when there is none; the node
+must be under the pointer about 0.3 s before the [Preview] changes
+(about 0.15 s once it is shown).  The only thing that can be done in
+the [Preview] is rolling the mouse wheel to scroll it.  When the
+pointer leaves both, the [Preview] goes away.  While it is shown, the
+open tabs to its right are squeezed in proportion, and they get their
+exact widths back when it goes.  The user drags its right border to
+set its width, which is remembered (at first, the Tree tab's width).
+The window never widens for it.  Showing and hiding the [Preview] is
+not an action: [Undo] skips it. -->
+<p>Every window always has a Tree tab, which can be either open or closed.  The
+tree tab attached to the window proper and can only be removed by closing the
+entire window.  When open, the Tree tab presents the tree in hierarchical form,
+where each tree entry shows its name.  If a node name is preceded by a
+triangle, it can be clicked upon toggle whether show or hide the associated
+children nodes.   When the name in the hierarchical tree is clicked upon,
+it will create a new tab in the &quot;current&quot; window for that node.</p>
+<!-- Claude, #g88 (2026-12-05), proposed text: The Tree tab is glued
+to the far left of its window: it can not be dragged, nothing can be
+dropped to its left, and it never moves to another window.  A click
+on a node in the tree opens its new tab immediately right of the Tree
+tab, where the [Preview] was. -->
+<p>Each tab has the following:</p>
+<ul>
+<li>Name: The name associated with the tree node.</li>
+<li>Outline Color:
+<ul>
+<li>Red: Closed</li>
+<li>Yellow: Preview Mode (which is easier to replace)</li>
+<li>Green: Open</li>
+<li>Blue: It is a tree Tab.</li>
+</ul>
+</li>
+</ul>
+<!-- Claude, #g88 (2026-12-05): Yellow (Preview Mode) goes, since
+Preview is no longer a tab state; the colours themselves are #g89. -->
+<ul>
+<li>Icons:
+<ul>
+<li>Yellow circle:
+It can be clicked upon to select/deselect one or more tabs.
+In addition, It can be dragged horizontally left or right to reorder tabs.
+It can also be dragged out of the window and &quot;released&quot; to create a new
+window with the selected tabs (and a new Tree tab.)</li>
+<li>X:
+The X can be clicked to remove the horizontal tab entirely.  A Tree tab
+never has this X.  No associated data is lost, just the tab goes away.</li>
+<li>Document Icon:
+This (color TBD) icon is present if the associated node has associated
+documentation.   Clicking on the icon creates a new tab to the immediate
+right that contains the document.</li>
+<li>Private Note Icon:
+The note icon is actually two icons.
+<ul>
+<li>TBD1: No private notes present yet.</li>
+<li>TBD2: On or more private notes are present.
+Clicking on whichever icon is present allows the user to enter the Private
+Note editor.</li>
+</ul>
+</li>
+<li>Keyboard/Mouse Input (TBD):
+Not all tabs can accept keyboard and mouse input.  Those that can are
+indicated by TBD.  Only one tab can receive keyboard/mouse input at a time
+and this is indicated by (TBD).</li>
+</ul>
+</li>
+</ul>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="guide/documents/books.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">scraftcam</a> &rsaquo; <a href="README.html">Documents</a> &rsaquo; The Tree</span></nav>
+</body>
+</html>

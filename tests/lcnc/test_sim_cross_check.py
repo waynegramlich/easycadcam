@@ -16,9 +16,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
-from scraftcam import shops
-from scraftcam.hmi import hmi_machine
-from scraftcam.sim_controller import SimulatedController, sim_machine
+from scraftcam.program import shops
+from scraftcam.program.hmi import hmi_machine
+from scraftcam.program.sim_controller import SimulatedController, sim_machine
 from tests.lcnc.test_lcnc_end_to_end import start_server, stop_server
 
 # The program: a tool change, a rapid, slow feeds (so that LinuxCNC's

@@ -1,4 +1,4 @@
-"""Tests for recordings (`scraftcam.exposed.steps`), the narration
+"""Tests for recordings (`scraftcam.program.exposed.steps`), the narration
 panel and tutorials: every `tests/steps/*.steps.md` is replayed."""
 
 import dataclasses
@@ -10,17 +10,17 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from scraftcam import __version__
-from scraftcam.exposed import steps
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.steps import Recording
-from scraftcam.gui import outline_exposed, tutorial
-from scraftcam.gui.narration import NarrationPanel
-from scraftcam.gui.outline_editor import (
+from scraftcam.program.exposed import steps
+from scraftcam.program.exposed.exposed import ExposedError
+from scraftcam.program.exposed.steps import Recording
+from scraftcam.program.gui import outline_exposed, tutorial
+from scraftcam.program.gui.narration import NarrationPanel
+from scraftcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.gui.recorder import Recorder
+from scraftcam.program.gui.recorder import Recorder
 from tests import qt_app
 
 # The recordings kept as tests and tutorials.

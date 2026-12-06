@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/scraftcam/data/schemas/material.json
+name = "6061 aluminum"
+kind = "material"
+language = "English"
+version = "0.0.1"
+group = "soft"
+color = "R82% G84% B87%"

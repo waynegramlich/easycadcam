@@ -5,10 +5,10 @@ import dataclasses
 import functools
 import unittest
 
-from scraftcam.exposed import steps
-from scraftcam.exposed.steps import Player, Recording, Step
-from scraftcam.gui import window, window_exposed
-from scraftcam.gui.app import App
+from scraftcam.program.exposed import steps
+from scraftcam.program.exposed.steps import Player, Recording, Step
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
 from tests import qt_app
 
 # A recording made of tab steps alone.

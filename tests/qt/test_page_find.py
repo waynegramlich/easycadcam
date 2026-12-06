@@ -3,13 +3,13 @@
 import unittest
 from pathlib import Path
 
-from scraftcam import notes
-from scraftcam.gui import window, window_exposed
-from scraftcam.gui.app import App
-from scraftcam.gui.page_find import count_text, next_span, prev_span
-from scraftcam.notes import Note
-from scraftcam.page_copies import copies_home
-from scraftcam.shops import EXAMPLE_SHOP
+from scraftcam.program import notes
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.page_find import count_text, next_span, prev_span
+from scraftcam.program.notes import Note
+from scraftcam.program.page_copies import copies_home
+from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 

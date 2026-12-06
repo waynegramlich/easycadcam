@@ -8,12 +8,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.geometry import Corner, Hole, RoundedPolygon
-from scraftcam.pybind.scraftpybind import HeadlessTransport, PyBind
-from scraftcam.shops import read
-from scraftcam.tooling import mount, tools
-from scraftcam.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program.geometry import Corner, Hole, RoundedPolygon
+from scraftcam.program.pybind.scraftpybind import HeadlessTransport, PyBind
+from scraftcam.program.shops import read
+from scraftcam.program.tooling import mount, tools
+from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.solidcraft_checks import assert_apart
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.

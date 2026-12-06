@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
-from scraftcam import demo, shops
-from scraftcam.hmi import hmi_machine
-from scraftcam.setups import SHOP as EXAMPLE_SHOP
-from scraftcam.tooling.shop_registries import use_shop
+from scraftcam.program import demo, shops
+from scraftcam.program.hmi import hmi_machine
+from scraftcam.program.setups import SHOP as EXAMPLE_SHOP
+from scraftcam.program.tooling.shop_registries import use_shop
 from tests.qt.test_machine_panel import RUNNING, client_machine
 from tests.qt_app import make_hmi
 

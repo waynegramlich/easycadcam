@@ -1,7 +1,7 @@
 # Check the documents (`T.d~8` #c59): links, names and syntax
-# (`scraftcam.doc_check`), and that the generated files
-# (`scraftcam/SUMMARY.md`, tables of contents, `.html`) are up to date.
-# The tests fetch `markdown-it-py` themselves (`scraftcam.packages`).
+# (`scraftcam.program.doc_check`), and that the generated files
+# (`scraftcam/layers/SUMMARY.md`, tables of contents, `.html`) are up to date.
+# The tests fetch `markdown-it-py` themselves (`scraftcam.program.packages`).
 name: documents
 
 on:

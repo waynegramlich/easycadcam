@@ -7,9 +7,9 @@ import re
 import unittest
 from typing import Any, cast
 
-from scraftcam.gcode import CNC
-from scraftcam.geometry import ArcSegment
-from scraftcam.plot import (
+from scraftcam.program.gcode import CNC
+from scraftcam.program.geometry import ArcSegment
+from scraftcam.program.plot import (
     MAX_POINTS,
     PathMove,
     SpacePoint,

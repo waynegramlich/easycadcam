@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.speech`: words handed to steps (no microphone
+"""Tests for `scraftcam.program.speech`: words handed to steps (no microphone
 or model is needed)."""
 
 import unittest
 
-from scraftcam.speech import Word, split
+from scraftcam.program.speech import Word, split
 
 
 def words(*pairs: tuple[float, str]) -> list[Word]:

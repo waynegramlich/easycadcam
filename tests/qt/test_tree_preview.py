@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.gui.tree_preview`: the [Preview] beside the
+"""Tests for `scraftcam.program.gui.tree_preview`: the [Preview] beside the
 tree (`T.g~6` #g88)."""
 
 import unittest
@@ -8,11 +8,16 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
-from scraftcam.exposed import exposed
-from scraftcam.gui import window, window_exposed
-from scraftcam.gui.app import App
-from scraftcam.gui.tree import ROOT_PATH
-from scraftcam.gui.tree_preview import FIRST_MS, NEXT_MS, NO_PAGE, PreviewPage
+from scraftcam.program.exposed import exposed
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.tree import ROOT_PATH
+from scraftcam.program.gui.tree_preview import (
+    FIRST_MS,
+    NEXT_MS,
+    NO_PAGE,
+    PreviewPage,
+)
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
@@ -67,7 +72,7 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual(self.top.preview.settle.interval(), NEXT_MS)
         self.top.preview.settle.stop()
         with mock.patch(
-            "scraftcam.gui.tree_preview.QApplication.mouseButtons",
+            "scraftcam.program.gui.tree_preview.QApplication.mouseButtons",
             return_value=Qt.MouseButton.LeftButton,
         ):
             self.top.preview.hovered(root)
@@ -137,7 +142,7 @@ class PreviewTest(unittest.TestCase):
         """A drag from the tree hides the [Preview] first, so nothing
         moves under it."""
         self.show(str(ROOT_PATH))
-        with mock.patch("scraftcam.gui.tab_bar.run_drag"):
+        with mock.patch("scraftcam.program.gui.tab_bar.run_drag"):
             self.top.drag_nodes(QMimeData())
         self.assertTrue(self.top.preview.isHidden())
 

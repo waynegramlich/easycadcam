@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from scraftcam.lcnc import lcnc_bridge, lcnc_client, serve_linuxcnc
-from scraftcam.lcnc.install_linuxcnc import InstallTarget
+from scraftcam.program.lcnc import lcnc_bridge, lcnc_client, serve_linuxcnc
+from scraftcam.program.lcnc.install_linuxcnc import InstallTarget
 
 Tool = namedtuple("Tool", "id zoffset")
 

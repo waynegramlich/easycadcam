@@ -1,18 +1,18 @@
-"""Tests of `scraftcam.shop_schema`."""
+"""Tests of `scraftcam.program.shop_schema`."""
 
 import json
 import re
 import tomllib
 import unittest
 
-from scraftcam import shop_schema, shops
+from scraftcam.program import shop_schema, shops
 
 
 class SchemaTest(unittest.TestCase):
     """Tests of the schemas made from `shops.KINDS`."""
 
     def test_current(self) -> None:
-        """The files in `scraftcam/schemas/` are what `KINDS` makes."""
+        """The files in `scraftcam/data/schemas/` are what `KINDS` makes."""
         texts: dict[str, str] = shop_schema.schemas()
         on_disk: set[str] = {
             path.name for path in shop_schema.SCHEMA_DIRECTORY.glob("*.json")
@@ -25,7 +25,7 @@ class SchemaTest(unittest.TestCase):
             self.assertEqual(
                 path.read_text(encoding="utf-8"),
                 text,
-                f"{name}: run `python3 -m scraftcam.shop_schema`",
+                f"{name}: run `python3 -m scraftcam.program.shop_schema`",
             )
             json.loads(text)
 

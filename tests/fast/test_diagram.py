@@ -1,11 +1,11 @@
-"""Tests for `scraftcam.diagram`: sheets of strokes and their SVG."""
+"""Tests for `scraftcam.program.diagram`: sheets of strokes and their SVG."""
 
 import math
 import unittest
 import xml.etree.ElementTree as ET
 
-from scraftcam.appearance import Hatch
-from scraftcam.diagram import (
+from scraftcam.program.appearance import Hatch
+from scraftcam.program.diagram import (
     MARGIN,
     TEXT,
     TEXT_FRACTION,
@@ -26,7 +26,7 @@ from scraftcam.diagram import (
     starting_height,
     svg,
 )
-from scraftcam.geometry import (
+from scraftcam.program.geometry import (
     ArcSegment,
     LineSegment,
     Loop,

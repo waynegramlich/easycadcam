@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.doc_contents`: tables of contents (#c67)."""
+"""Tests for `scraftcam.program.doc_contents`: tables of contents (#c67)."""
 
 import unittest
 from pathlib import Path
 
-from scraftcam import doc_contents
+from scraftcam.program import doc_contents
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
