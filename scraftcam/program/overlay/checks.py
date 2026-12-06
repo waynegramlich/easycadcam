@@ -1,0 +1,232 @@
+"""Consistency checks over layers (`T.d~8` #i01-#i14, #S1).
+
+A check reports only, never fixes (#i06).  Each issue is on one node
+(a path inside a layer) and is "Important" or "Other" (#i13, #i14).
+The checks here know nothing of shops: names, paths, backups.  What
+is special to a kind of tree comes in as hooks (#i25), each a
+function from a layer (and every layer, for checks across them) to
+its issues.
+"""
+
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path, PurePosixPath
+
+from ..layers import PATH_LIMIT, Layer, name_problem
+
+
+# Class `Severity`:
+class Severity(StrEnum):
+    """How much an issue matters (#i13, #i14).
+
+    Attributes:
+    * `IMPORTANT`: Something is unreadable, refused or lost.
+    * `OTHER`: Something to tidy.
+    """
+
+    IMPORTANT = "Important"
+    OTHER = "Other"
+
+
+# Class `Issue`:
+@dataclass(frozen=True, slots=True, order=True)
+class Issue:
+    """One problem found, on one node.
+
+    Constructor:
+    * `Issue(layer, path, severity, text)`
+
+    Attributes:
+    * `layer` (`str`): The layer's name.
+    * `path` (`PurePosixPath`): The node, inside the layer (`.` for
+      its root).
+    * `severity` (`Severity`): Important or Other.
+    * `text` (`str`): What is wrong, as a sentence.
+    """
+
+    # Constructor arguments:
+    layer: str = field(init=True)
+    path: PurePosixPath = field(init=True)
+    severity: Severity = field(init=True)
+    text: str = field(init=True)
+
+    def __str__(self) -> str:
+        """Return it as one line: `LAYER:PATH: Severity: text`.
+
+        Returns:
+        * (`str`): The line.
+        """
+        return f"{self.layer}:{self.path}: {self.severity}: {self.text}"
+
+
+# Class `Report`:
+@dataclass(slots=True)
+class Report:
+    """The issues one check finds in one layer.
+
+    Constructor:
+    * `Report(layer)`
+
+    Attributes:
+    * `layer` (`Layer`): The layer checked.
+    * `issues` (`list[Issue]`): What was found, in order.
+    """
+
+    # Constructor arguments:
+    layer: Layer = field(init=True)
+
+    # Remaining attributes (alphabetized):
+    issues: list[Issue] = field(init=False, default_factory=list)
+
+    def important(self, path: PurePosixPath, text: str) -> None:
+        """Add an Important issue.
+
+        Arguments:
+        * `path` (`PurePosixPath`): The node, inside the layer.
+        * `text` (`str`): What is wrong.
+        """
+        self.issues.append(
+            Issue(self.layer.name, path, Severity.IMPORTANT, text)
+        )
+
+    def other(self, path: PurePosixPath, text: str) -> None:
+        """Add an Other issue.
+
+        Arguments:
+        * `path` (`PurePosixPath`): The node, inside the layer.
+        * `text` (`str`): What is wrong.
+        """
+        self.issues.append(Issue(self.layer.name, path, Severity.OTHER, text))
+
+
+# A hook: a layer and every layer checked to its issues.
+Check = Callable[[Layer, Sequence[Layer]], list[Issue]]
+
+
+# Function `skipped()`:
+def skipped(relative: PurePosixPath) -> bool:
+    """Return whether a path is never checked: hidden, or Python's.
+
+    Arguments:
+    * `relative` (`PurePosixPath`): A path inside a layer.
+
+    Returns:
+    * (`bool`): True for one under a `.` name or `__pycache__`.
+    """
+    return any(
+        part.startswith(".") or part == "__pycache__"
+        for part in relative.parts
+    )
+
+
+# Function `walk()`:
+def walk(layer: Layer) -> Iterator[PurePosixPath]:
+    """Yield a layer's files and directories, relative to its root, in
+    a stable order, leaving out those `skipped()`.
+
+    Arguments:
+    * `layer` (`Layer`): The layer.
+
+    Yields:
+    * (`PurePosixPath`): Each path inside it.
+    """
+    if not layer.root.is_dir():
+        return
+    path: Path
+    for path in sorted(layer.root.rglob("*"), key=Path.as_posix):
+        relative: PurePosixPath = PurePosixPath(
+            path.relative_to(layer.root).as_posix()
+        )
+        if not skipped(relative):
+            yield relative
+
+
+# Function `is_backup()`:
+def is_backup(name: str) -> bool:
+    """Return whether a name is an editor's backup or autosave.
+
+    Arguments:
+    * `name` (`str`): A file's name.
+
+    Returns:
+    * (`bool`): True for `NAME~` and `#NAME#`.
+    """
+    return name.endswith("~") or (
+        len(name) > 1 and name.startswith("#") and name.endswith("#")
+    )
+
+
+# Function `name_checks()`:
+def name_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
+    """Check every name and path in a layer: Windows' rules and
+    names differing only in case are Important (#h41, #h47); long
+    paths and backups are Other.
+
+    Arguments:
+    * `layer` (`Layer`): The layer.
+    * `_layers` (`Sequence[Layer]`): Every layer (unused).
+
+    Returns:
+    * (`list[Issue]`): What was found.
+    """
+    report: Report = Report(layer)
+    seen: dict[str, PurePosixPath] = {}
+    relative: PurePosixPath
+    for relative in walk(layer):
+        # The name itself, then the whole path.
+        problem: str = name_problem(relative.name)
+        if problem:
+            report.important(
+                relative,
+                f"Bad name: {problem}.",
+            )
+        if len(relative.as_posix()) > PATH_LIMIT:
+            report.other(
+                relative,
+                f"The path is longer than {PATH_LIMIT} characters.",
+            )
+
+        # Names differing only in case are one name.
+        folded: str = relative.as_posix().casefold()
+        other: PurePosixPath | None = seen.get(folded)
+        if other is not None:
+            report.important(
+                relative,
+                f"Duplicate name: `{other.name}` differs only in case.",
+            )
+        seen.setdefault(folded, relative)
+
+        # Editors' leftovers.
+        if is_backup(relative.name):
+            report.other(
+                relative,
+                "An editor's backup file.",
+            )
+    return report.issues
+
+
+# The checks every layer gets.
+GENERIC: tuple[Check, ...] = (name_checks,)
+
+
+# Function `check_layers()`:
+def check_layers(
+    layers: Sequence[Layer], hooks: Sequence[Check] = ()
+) -> list[Issue]:
+    """Check layers with the generic checks and the hooks given.
+
+    Arguments:
+    * `layers` (`Sequence[Layer]`): The layers, highest first.
+    * `hooks` (`Sequence[Check]`): The checks special to the trees.
+
+    Returns:
+    * (`list[Issue]`): Every issue, sorted by layer, path, severity.
+    """
+    issues: set[Issue] = set()
+    layer: Layer
+    check: Check
+    for layer in layers:
+        for check in (*GENERIC, *hooks):
+            issues.update(check(layer, layers))
+    return sorted(issues)

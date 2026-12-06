@@ -106,7 +106,21 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * Still open from the tour: #h87 (the [Preview] squirms on hover),
   #h88 (too few `README.md`s: now an "Other" issue); #h90-#h95 (the
   Browsing tests) are replaced by #S5's one tree.
-* Next: "do #S1".
+* 2026-12-06 08:46: the user agreed #S1-#S8 (#i28a: the 8 old Qt
+  failures stay, compared against); #S1-#S4 within an hour.
+* #S1 done (08:55): `program/overlay/checks.py` (generic: `Issue`,
+  `Severity`, `Report`, `walk()`, `name_checks()`: bad names, case
+  clashes, long paths, backups; `check_layers(layers, hooks)`);
+  `program/shop_checks.py` (`CHECKS`: refused/unreadable `.toml`
+  by each kind's own format, no template = kind not built in and no
+  `.kind.toml`, origin gone, notes in a shop, orphaned/detached
+  notes, missing `README.md` (not `docs/`, `instances/`), stale
+  `.html`); `python3 -m scraftcam.program.check_layers [DIR...]`
+  (exit 1 on Important).  `tests.fast.test_layer_checks` (10,
+  mutation-checked).  The package: no Important; Other = 49 item
+  directories with no `README.md` (#h88) and `guide/tree.md~`.
+  #i29: spelling waits for a dictionary.
+* Next: #S2.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

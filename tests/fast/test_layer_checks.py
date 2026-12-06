@@ -1,0 +1,228 @@
+"""Tests of the consistency checks (`T.d~8` #S1): the generic ones in
+`overlay/checks.py` and the shop hooks in `shop_checks.py`."""
+
+import contextlib
+import io
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from scraftcam.program import docs_html, places
+from scraftcam.program.check_layers import main
+from scraftcam.program.layers import Layer, LayerKind, package_layers
+from scraftcam.program.notes import Note, notes_text
+from scraftcam.program.overlay.checks import Issue, Severity, check_layers
+from scraftcam.program.shop_checks import CHECKS
+
+
+class ChecksTest(unittest.TestCase):
+    """Each check on a small scratch tree, and the package clean."""
+
+    def setUp(self) -> None:
+        """Make a scratch directory."""
+        self.top: Path = Path(tempfile.mkdtemp())
+
+    def tearDown(self) -> None:
+        """Remove the scratch directory."""
+        shutil.rmtree(self.top)
+
+    def found(self, layers: list[Layer]) -> list[tuple[str, str, str]]:
+        """Return the issues as (path, severity, first word of text)."""
+        issues: list[Issue] = check_layers(layers, CHECKS)
+        return [
+            (str(issue.path), str(issue.severity), issue.text.split(":")[0])
+            for issue in issues
+        ]
+
+    def plain(self, name: str = "plain") -> Layer:
+        """Return an empty shop-kind layer with no `shop.toml`."""
+        root: Path = self.top / name
+        root.mkdir()
+        (root / "README.md").write_text("# Plain\n", encoding="utf-8")
+        return Layer(name, root, LayerKind.SHOP, writable=True)
+
+    def test_names(self) -> None:
+        """Bad names, case clashes, backups and long paths."""
+        layer: Layer = self.plain()
+        (layer.root / "AUX.md").write_text("x", encoding="utf-8")
+        (layer.root / "page.md~").write_text("x", encoding="utf-8")
+        (layer.root / "#page.md#").write_text("x", encoding="utf-8")
+        deep: Path = layer.root / ("d" * 120)
+        deep.mkdir()
+        (deep / "README.md").write_text("# D\n", encoding="utf-8")
+        (deep / ("f" * 90)).write_text("x", encoding="utf-8")
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn(("AUX.md", "Important", "Bad name"), found)
+        self.assertIn(("page.md~", "Other", "An editor's backup file."), found)
+        self.assertIn(
+            ("#page.md#", "Other", "An editor's backup file."), found
+        )
+        self.assertIn(
+            (
+                f"{'d' * 120}/{'f' * 90}",
+                "Other",
+                "The path is longer than 200 characters.",
+            ),
+            found,
+        )
+
+    def test_case_clash(self) -> None:
+        """Two names differing only in case are one name."""
+        layer: Layer = self.plain()
+        (layer.root / "Page.md").write_text("a", encoding="utf-8")
+        (layer.root / "page.md").write_text("b", encoding="utf-8")
+        found: list[tuple[str, str, str]] = self.found([layer])
+        clashes: list[tuple[str, str, str]] = [
+            item for item in found if item[2] == "Duplicate name"
+        ]
+        self.assertEqual(len(clashes), 1)
+        self.assertEqual(clashes[0][1], "Important")
+
+    def test_missing_readme(self) -> None:
+        """A node directory with no page; `docs/` needs none."""
+        layer: Layer = self.plain()
+        (layer.root / "tools").mkdir()
+        (layer.root / "docs").mkdir()
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn(("tools", "Other", "No page"), found)
+        self.assertNotIn(("docs", "Other", "No page"), found)
+
+    def test_unreadable_toml(self) -> None:
+        """A `.toml` that is not TOML, or of another N."""
+        layer: Layer = self.plain()
+        (layer.root / "bad.toml").write_text("= x", encoding="utf-8")
+        (layer.root / "new.toml").write_text(
+            'format = "9.0"\n', encoding="utf-8"
+        )
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn(("bad.toml", "Important", "Unreadable"), found)
+        self.assertIn(("new.toml", "Important", "Unreadable"), found)
+
+    def shop(self) -> Layer:
+        """Return a scratch copy of the example shop, as a layer."""
+        root: Path = self.top / "shop"
+        shutil.copytree(places.EXAMPLE_SHOP, root)
+        return Layer("shop", root, LayerKind.SHOP, writable=True)
+
+    def test_shop_refused_and_no_template(self) -> None:
+        """The reader's problems, on their files; a tool whose kind
+        is not built in and has no `.kind.toml`."""
+        layer: Layer = self.shop()
+        drill: Path = (
+            layer.root / "tools/drill/instances/15_64_in_hss_jobber_drill/"
+            "15_64_in_hss_jobber_drill.toml"
+        )
+        tool: str = "tools/frob/instances/one/one.toml"
+        path: Path = layer.root / tool
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            drill.read_text(encoding="utf-8").replace(
+                'kind = "drill"', 'kind = "frob"'
+            ),
+            encoding="utf-8",
+        )
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn((tool, "Important", "No template"), found)
+        self.assertIn((tool, "Important", "Refused"), found)
+
+    def test_origin_gone_and_notes_in_shop(self) -> None:
+        """A copy whose origin is gone; a notes file in a shop."""
+        layer: Layer = self.shop()
+        (layer.root / "_copies.toml").write_text(
+            'format = "1.0"\n\n[[copies]]\npath = "shop.toml"\n'
+            'from_shop = "Gone"\nfrom_place = "/no/such/place"\n'
+            'from_path = "shop.toml"\nsha256 = ""\ndate = ""\n',
+            encoding="utf-8",
+        )
+        note: Note = Note("guide/basics.md", "", "", "words", "", "Text.")
+        (layer.root / "stray.md").write_text(
+            notes_text([note]), encoding="utf-8"
+        )
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn(("shop.toml", "Important", "Origin gone"), found)
+        self.assertIn(("stray.md", "Important", "Notes in a shop"), found)
+
+    def test_notes(self) -> None:
+        """An orphaned note (page gone), a detached one (words gone),
+        and an attached one (nothing)."""
+        guide: Layer = package_layers()[0]
+        root: Path = self.top / "notes"
+        (root / "guide").mkdir(parents=True)
+        written: list[Note] = [
+            Note("guide/no_such_page.md", "", "", "lost", "", "A."),
+            Note("guide/basics.md", "", "", "zzz not there zzz", "", "B."),
+            Note(
+                "guide/basics.md",
+                "scraftcam Basics",
+                "",
+                "loosely modeled on a typical web browser",
+                "",
+                "C.",
+            ),
+        ]
+        (root / "guide/basics.md").write_text(
+            notes_text(written), encoding="utf-8"
+        )
+        notes: Layer = Layer("notes", root, LayerKind.NOTES, writable=True)
+        found: list[tuple[str, str, str]] = self.found([guide, notes])
+        mine: list[tuple[str, str, str]] = [
+            item for item in found if item[0] == "guide/basics.md"
+        ]
+        self.assertEqual(
+            sorted(mine),
+            [
+                ("guide/basics.md", "Important", "Orphaned note on “lost”"),
+                (
+                    "guide/basics.md",
+                    "Other",
+                    "Detached note on “zzz not there zzz”",
+                ),
+            ],
+        )
+
+    def test_stale_html(self) -> None:
+        """A shop page whose `.html` is out of date; one up to date."""
+        layer: Layer = self.plain()
+        (layer.root / "shop.toml").write_text(
+            'kind = "shop"\n', encoding="utf-8"
+        )
+        (layer.root / "tools").mkdir()
+        (layer.root / "tools/README.md").write_text(
+            "# Tools\n", encoding="utf-8"
+        )
+        path: Path
+        text: str
+        for path, text in docs_html.shop_html(layer.root).items():
+            path.write_text(text, encoding="utf-8")
+        self.assertNotIn("Stale", [item[2] for item in self.found([layer])])
+        (layer.root / "tools/README.md").write_text(
+            "# Tools\n\nChanged.\n", encoding="utf-8"
+        )
+        found: list[tuple[str, str, str]] = self.found([layer])
+        self.assertIn(("tools/README.html", "Other", "Stale"), found)
+
+    def test_package_has_no_important(self) -> None:
+        """The package's own layers have no Important issue."""
+        issues: list[Issue] = check_layers(package_layers(), CHECKS)
+        important: list[str] = [
+            str(issue)
+            for issue in issues
+            if issue.severity == Severity.IMPORTANT
+        ]
+        self.assertEqual(important, [])
+
+    def test_command(self) -> None:
+        """The command's status: 1 for an Important issue."""
+        layer: Layer = self.plain()
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(main([str(layer.root)]), 0)
+            (layer.root / "bad.toml").write_text("= x", encoding="utf-8")
+            self.assertEqual(main([str(layer.root)]), 1)
+        self.assertIn(
+            "plain:bad.toml: Important: Unreadable", printed.getvalue()
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
