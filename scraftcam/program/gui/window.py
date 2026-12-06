@@ -1615,6 +1615,10 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
+        # A click on a layer's box only ticks it (`T.d~8` #i77).
+        if self.tree.box_clicked:
+            self.tree.box_clicked = False
+            return
         self.preview.stop()
         self.select_item(item)
         self.show_tabs()

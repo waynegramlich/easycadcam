@@ -21,6 +21,15 @@ next is in `TASKS/Issue_Counter.md`.
   [Remove Source] in the GUI (MCP `layer_source` still works); #i75
   Preview's tick is kept only through the saved layout (the
   `(preview)` tab), not as a setting of its own (#i43).
+* Tour (12:30): #i76 the layers' boxes ignored clicks (`DragCircles`
+  shifts rows by `ROW_ROOM`; its `editorEvent()` now shifts too) and
+  #i77 a box click opened a tab (`TreeView.box_clicked`): fixed,
+  `test_box_clicked`.  #i78 (the user): hover-to-preview goes; with
+  Preview ticked a click on a node shows it in the preview tab (no own
+  tab; Keep makes it), unticked a click opens its tab as now; Qt's
+  tooltips stay.  Claude's proposal, awaiting the user: a node with a
+  tab of its own is previewed too, Keep greyed; `tree_hover` becomes
+  the click.
 * Old: #i29 spelling (needs a dictionary); #i30 a reload's check of
   one's own shop ~0.2 s; #i31 fixed (the preview tests patch the
   held buttons); #h87, #h88; a surviving mutation in

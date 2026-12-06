@@ -117,6 +117,7 @@ from .tree import (
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
+    QAbstractItemModel,
     QByteArray,
     QEvent,
     QFileSystemWatcher,
@@ -3154,6 +3155,38 @@ class DragCircles(QStyledItemDelegate):
         )
         painter.restore()
 
+    def editorEvent(
+        self,
+        event: QEvent,
+        model: QAbstractItemModel,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> bool:
+        """Take a click on a layer's box where it is drawn, after the
+        space (Qt's override, `T.d~8` #i76); a click that ticks it is
+        noted, so that it opens no tab (#i77).
+
+        Arguments:
+        * `event` (`QEvent`): The mouse or key event.
+        * `model` (`QAbstractItemModel`): The tree's model.
+        * `option` (`QStyleOptionViewItem`): The row's place and state.
+        * `index` (`QModelIndex | QPersistentModelIndex`): The row.
+
+        Returns:
+        * (`bool`): True when the box took it.
+        """
+        shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
+        shifted.rect = option.rect.adjusted(ROW_ROOM, 0, 0, 0)
+        taken: bool = super().editorEvent(event, model, shifted, index)
+        tree: QObject | None = self.parent()
+        if (
+            taken
+            and isinstance(tree, TreeView)
+            and event.type() == QEvent.Type.MouseButtonRelease
+        ):
+            tree.box_clicked = True
+        return taken
+
     def sizeHint(
         self,
         option: QStyleOptionViewItem,
@@ -3360,6 +3393,9 @@ class TreeView(QTreeWidget):
       page (its node's path and page state),
       its document icon pressed (set by the window, `T.d~8` #c61).
     * `reveals` (`Reveals`): Shows where a copy landed (#D15).
+    * `box_clicked` (`bool`): True from a click that ticked a layer's
+      box until the window has seen it: such a click opens no tab
+      (`T.d~8` #i77).
     * `on_switch` (`Callable[[str, bool], None]`): Called with a
       layer's name and its box's tick when a top node's box is
       clicked (`T.d~8` #i58).
@@ -3387,6 +3423,7 @@ class TreeView(QTreeWidget):
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
         self.on_switch: Callable[[str, bool], None] = no_switch
+        self.box_clicked: bool = False
         self.itemChanged.connect(self.box_changed)
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)

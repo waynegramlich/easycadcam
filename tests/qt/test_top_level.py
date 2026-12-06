@@ -7,12 +7,20 @@ Run alone with `python3 -m unittest tests.qt.test_top_level`.
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+)
 
 from scraftcam.program import notes
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.tree import NOTES_PATH, ROOT_PATH, Node
+from scraftcam.program.gui.views import ROW_ROOM
 from scraftcam.program.notes import Note
+from scraftcam.program.overlay.switches import shown as layer_shown
 from tests import qt_app
 
 
@@ -92,6 +100,31 @@ class TopLevelTest(unittest.TestCase):
         self.assertNotEqual(self.guide().children, [])
         self.top.open_start_page()
         self.assertIn(str(ROOT_PATH), self.top.tab_panels)
+
+    def test_box_clicked(self) -> None:
+        """A mouse click on a layer's box, where it is drawn, ticks it,
+        and opens no tab (`T.d~8` #i76, #i77)."""
+        tree = self.top.tree
+        item = window_exposed.top_boxes(tree)["guide"]
+        index = tree.indexFromItem(item)
+        option: QStyleOptionViewItem = QStyleOptionViewItem()
+        option.rect = tree.visualItemRect(item).adjusted(ROW_ROOM, 0, 0, 0)
+        delegate = tree.itemDelegate()
+        assert isinstance(delegate, QStyledItemDelegate)
+        delegate.initStyleOption(option, index)
+        box: QRect = tree.style().subElementRect(
+            QStyle.SubElement.SE_ItemViewItemCheckIndicator, option, tree
+        )
+        self.top.tab_name(0)
+        tabs: list[str] = [tab.node for tab in self.top.tab_holder.tabs]
+        QTest.mouseClick(
+            tree.viewport(), Qt.MouseButton.LeftButton, pos=box.center()
+        )
+        qt_app.process_events()
+        self.assertFalse(layer_shown("guide"))
+        self.assertEqual([tab.node for tab in self.top.tab_holder.tabs], tabs)
+        self.assertEqual(self.top.tab_holder.focus, 0)
+        window_exposed.layer_switch("guide", True)
 
     def guide(self) -> Node:
         """Return the Guide's top node."""
