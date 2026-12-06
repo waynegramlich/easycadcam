@@ -1,5 +1,6 @@
 """Tests for `scraftcam.program.seen`: New and Changed since seen."""
 
+import datetime
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,6 +41,33 @@ class SeenTest(unittest.TestCase):
             self.assertTrue(Seen(shop, file).is_hidden(new))
             again.set_hidden(new, False)
             self.assertFalse(Seen(shop, file).is_hidden(new))
+
+    def test_one_file_for_every_shop(self) -> None:
+        """Each shop is a table of one `_seen.toml`, its files' hashes
+        with when they were seen; a newer N is not read (#g06a)."""
+        with tempfile.TemporaryDirectory() as scratch:
+            top: Path = Path(scratch)
+            file: Path = seen_path(top, top / "notes")
+            self.assertEqual(file.name, "_seen.toml")
+            pages: list[Path] = []
+            for name in ("library", "friend"):
+                (top / name).mkdir()
+                page: Path = top / name / "a.toml"
+                page.write_text(name)
+                Seen(top / name, file).look([page])
+                pages.append(page)
+            text: str = file.read_text(encoding="utf-8")
+            self.assertIn('[layers."library".files]', text)
+            self.assertIn('[layers."friend".files]', text)
+            library: Seen = Seen(top / "library", file)
+            self.assertEqual(library.fresh(pages[0]), Fresh.SEEN)
+            when: datetime.datetime = library.times["a.toml"]
+            self.assertIsNotNone(when.tzinfo)
+            self.assertEqual(
+                Seen(top / "friend", file).fresh(pages[1]), Fresh.SEEN
+            )
+            file.write_text(text.replace('format = "1.0"', 'format = "2.0"'))
+            self.assertTrue(Seen(top / "library", file).baseline)
 
 
 if __name__ == "__main__":

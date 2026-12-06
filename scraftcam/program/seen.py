@@ -6,16 +6,19 @@ URLs later, #G8) flags each item that arrived since one last looked
 (New) or changed since (Changed), so that after an update one sees
 only what is new (`T.d~8` #994-#999).
 
-What was seen is each file's SHA-256 as last seen, kept per computer
-in `~/.scraftcam/seen/HASH16.toml` (`T.d~8` #a06): losing it only
-makes a fresh baseline.  The first sight of a shop is that baseline,
-nothing New (#999).  Comparing hashes needs no copy of the old
-version, so no release manifest is needed (#a07's purpose met).
+What was seen is each file's SHA-256 as last seen, with the date and
+time it was seen, kept in `_seen.toml` at the root of the user's
+notes tree, a table per layer (`T.d~8` #g06a, #g06b): it follows the
+user, and losing it only makes a fresh baseline.  The first sight of
+a shop is that baseline, nothing New (#999).  Comparing hashes needs
+no copy of the old version, so no release manifest is needed (#a07's
+purpose met).
 
 Items hidden in a followed shop are kept in the same file (`T.d~8`
 #a31: per computer until `sources.toml`, #G8, can share them).
 """
 
+import datetime
 import hashlib
 import json
 import tomllib
@@ -23,10 +26,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from .home import HOME_DIRECTORY
+from . import formats
 
-# Where what was seen is kept.
-SEEN_DIRECTORY: Path = HOME_DIRECTORY / "seen"
+# The file, at the root of the notes tree (`T.d~8` #g06b).
+SEEN_NAME: str = "_seen.toml"
 
 
 # Class `Fresh`:
@@ -45,18 +48,28 @@ class Fresh(StrEnum):
 
 
 # Function `seen_path()`:
-def seen_path(shop: Path, directory: Path) -> Path:
-    """Return the file that keeps what was seen of a shop.
+def seen_path(_shop: Path, directory: Path) -> Path:
+    """Return the file that keeps what was seen: one for every shop,
+    each a table of its own (`Seen.layer`).
 
     Arguments:
-    * `shop` (`Path`): The shop's directory.
-    * `directory` (`Path`): Where such files are kept.
+    * `_shop` (`Path`): The shop's directory (one file holds all).
+    * `directory` (`Path`): The notes tree.
 
     Returns:
-    * (`Path`): Its file, named from the shop's absolute path.
+    * (`Path`): `NOTES/_seen.toml`.
     """
-    digest: str = hashlib.sha256(str(shop.resolve()).encode()).hexdigest()
-    return directory / f"{digest[:16]}.toml"
+    return directory / SEEN_NAME
+
+
+# Function `now()`:
+def now() -> datetime.datetime:
+    """Return the time now, to the second, with its time zone.
+
+    Returns:
+    * (`datetime.datetime`): Now.
+    """
+    return datetime.datetime.now().astimezone().replace(microsecond=0)
 
 
 # Function `file_hash()`:
@@ -89,6 +102,9 @@ class Seen:
     * `baseline` (`bool`): True when nothing was kept yet: the first
       sight, after which nothing is New.
     * `hidden` (`set[str]`): The items hidden, by path (#G7).
+    * `layer` (`str`): Its table's name: the shop's directory's name.
+    * `times` (`dict[str, datetime.datetime]`): When each file was
+      seen, by path (#g06a).
 
     Constructor:
     * `Seen(shop, file)`
@@ -102,26 +118,52 @@ class Seen:
     baseline: bool = field(init=False, default=True)
     hashes: dict[str, str] = field(init=False, default_factory=dict)
     hidden: set[str] = field(init=False, default_factory=set)
+    layer: str = field(init=False, default="")
+    times: dict[str, datetime.datetime] = field(
+        init=False, default_factory=dict
+    )
 
     def __post_init__(self) -> None:
-        """Read what was kept, if anything."""
-        if self.file is None or not self.file.is_file():
+        """Read what was kept of this shop's layer, if anything."""
+        self.layer = self.shop.resolve().name
+        table: object = self.layers().get(self.layer)
+        if not isinstance(table, dict):
             return
+        hidden: object = table.get("hidden", [])
+        if isinstance(hidden, list):
+            self.hidden = {str(entry) for entry in hidden}
+        files: object = table.get("files", {})
+        if not isinstance(files, dict):
+            return
+        key: object
+        entry: object
+        for key, entry in files.items():
+            if isinstance(entry, dict):
+                self.hashes[str(key)] = str(entry.get("hash", ""))
+                when: object = entry.get("seen")
+                if isinstance(when, datetime.datetime):
+                    self.times[str(key)] = when
+        self.baseline = False
+
+    def layers(self) -> dict[str, object]:
+        """Return every layer's table in the file, none when it is not
+        there or not readable (by its format, `T.d~8` #f77).
+
+        Returns:
+        * (`dict[str, object]`): The tables, by layer.
+        """
+        if self.file is None or not self.file.is_file():
+            return {}
         try:
             data: dict[str, object] = tomllib.loads(
                 self.file.read_text(encoding="utf-8")
             )
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-            return
-        hidden: object = data.get("hidden", [])
-        if isinstance(hidden, list):
-            self.hidden = {str(entry) for entry in hidden}
-        files: object = data.get("files", {})
-        if isinstance(files, dict):
-            self.hashes = {
-                str(key): str(value) for key, value in files.items()
-            }
-            self.baseline = False
+            return {}
+        tables: object = data.get("layers", {})
+        if formats.problem(data) or not isinstance(tables, dict):
+            return {}
+        return {str(name): table for name, table in tables.items()}
 
     def key(self, path: Path) -> str:
         """Return a file's key: its path relative to the shop.
@@ -159,9 +201,10 @@ class Seen:
         """
         changed: bool = False
         for path in paths:
-            now: str = file_hash(path)
-            if now and self.hashes.get(self.key(path)) != now:
-                self.hashes[self.key(path)] = now
+            hashed: str = file_hash(path)
+            if hashed and self.hashes.get(self.key(path)) != hashed:
+                self.hashes[self.key(path)] = hashed
+                self.times[self.key(path)] = now()
                 changed = True
         if changed or self.baseline:
             self.baseline = False
@@ -195,26 +238,52 @@ class Seen:
             self.hidden.discard(self.key(path))
         self.save()
 
-    def text(self) -> str:
-        """Return the file's text.
+    def table_text(self) -> list[str]:
+        """Return this layer's table's lines.
 
         Returns:
-        * (`str`): The TOML, by path.
+        * (`list[str]`): The TOML lines, by path.
         """
+        name: str = json.dumps(self.layer)
         lines: list[str] = [
-            "# What was seen of a shop (written by scraftcam; deleting it",
-            "# only makes a fresh start).",
-            f"shop = {json.dumps(str(self.shop.resolve()))}",
+            f"[layers.{name}]",
             "hidden = ["
             + ", ".join(json.dumps(key) for key in sorted(self.hidden))
             + "]",
             "",
-            "[files]",
+            f"[layers.{name}.files]",
         ]
-        lines.extend(
-            f"{json.dumps(key)} = {json.dumps(value)}"
-            for key, value in sorted(self.hashes.items())
-        )
+        key: str
+        hashed: str
+        for key, hashed in sorted(self.hashes.items()):
+            when: datetime.datetime | None = self.times.get(key)
+            seen: str = "" if when is None else f", seen = {when.isoformat()}"
+            lines.append(
+                f"{json.dumps(key)} = {{ hash = {json.dumps(hashed)}{seen} }}"
+            )
+        return lines
+
+    def text(self) -> str:
+        """Return the file's text: the other layers' tables as kept,
+        this one's as it is now.
+
+        Returns:
+        * (`str`): The TOML.
+        """
+        lines: list[str] = [
+            "# What was seen of each shop (written by scraftcam; deleting",
+            "# it only makes a fresh start).",
+            f'{formats.KEY} = "{formats.CURRENT}"',
+        ]
+        tables: dict[str, Seen] = {}
+        name: str
+        for name in self.layers():
+            if name != self.layer:
+                tables[name] = Seen(self.shop.parent / name, self.file)
+        tables[self.layer] = self
+        for name in sorted(tables):
+            lines.append("")
+            lines.extend(tables[name].table_text())
         return "\n".join(lines) + "\n"
 
     def save(self) -> None:

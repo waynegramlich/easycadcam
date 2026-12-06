@@ -87,8 +87,7 @@ from .gui.outline_panel import (  # noqa: E402
 )
 from .home import HOME_DIRECTORY  # noqa: E402
 from .lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
-from .notes import refind_notes  # noqa: E402
-from .seen import SEEN_DIRECTORY  # noqa: E402
+from .notes import notes_file, refind_notes  # noqa: E402
 from .page_copies import copies_home  # noqa: E402
 from .settings import (  # noqa: E402
     SettingsError,
@@ -270,7 +269,10 @@ def main(arguments: list[str]) -> int:
     model: App = App(early_shop() or start_file(), None)
     model.program = options.program or ""
     model.keep_layout = not options.headless
-    model.seen_directory = None if options.headless else SEEN_DIRECTORY
+    # What was seen, at the notes tree's root (`T.d~8` #g06b).
+    model.seen_directory = (
+        None if options.headless else notes_file(copies_home(settings_file()))
+    )
     if not options.headless:
         model.keep_history(HOME_DIRECTORY / "history")
         model.fetch_at_start = True
