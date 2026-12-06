@@ -86,6 +86,8 @@ from ..tabs import (
 # fetches the PDF packages.
 if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
+from ..overlay.switches import REMOVE, UPDATE
+from ..overlay.switches import shown as layer_shown
 from . import gui_recorder, measure, prompt, recorded_actions, tab_bar, theme
 from .app import (
     FIRST_SHOP,
@@ -104,7 +106,6 @@ from .doc_viewer import DocView
 from .fetching import Fetcher
 from .fields import shop_units
 from .gui_recorder import Call
-from .layer_switches import REMOVE, UPDATE, SwitchRow
 from .layout import layout_path, read_layout, save_layout
 from .machines import (
     MachineControl,
@@ -137,6 +138,7 @@ from .undo_bar import ShortLabel, UndoBar
 from .views import (
     DROP_TAKEN,
     NODE_MIME,
+    SHOW_IN_TREE,
     GripHandle,
     Panel,
     ShopAction,
@@ -260,6 +262,10 @@ CATALOG_WINDOWS: dict[str, "Pages"] = {}
 
 # The button that makes an empty shop (`T.d~8` #S11c).
 ADD_SHOP: str = "Add Shop"
+
+# The top line's button that follows another shop or notes layer
+# (`T.d~8` #i57).
+ADD_SOURCE: str = "Add Source"
 
 # The tree's buttons for New and Changed items (#G6).
 PREV_NEW: str = "Prev New"
@@ -1037,14 +1043,10 @@ class Window(QWidget):
         self.message_label: ShortLabel = ShortLabel()
         top.addWidget(self.message_label, 2)
         self.add_button(top, ADD_SHOP, self.add_shop)  # `T.d~8` #i03.
+        # [Add Source] beside it (`T.d~8` #i57).
+        self.add_button(top, ADD_SOURCE, self.add_source_here)
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
-
-        # The layers' switches, under the top line (`T.d~8` #S4).
-        self.switch_row: SwitchRow = SwitchRow(
-            self.switch_layer, self.source_chosen
-        )
-        self.switch_row.add_button.clicked.connect(self.add_source_here)
 
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
@@ -1088,7 +1090,6 @@ class Window(QWidget):
         # The bands, top to bottom.
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.addLayout(top)
-        layout.addWidget(self.switch_row)
         layout.addWidget(self.tab_bar)
         layout.addWidget(self.splitter, 1)
 
@@ -1112,7 +1113,7 @@ class Window(QWidget):
     def open_start_page(self) -> None:
         """Open the Guide's tab with the guide, at every start while the
         Guide is switched on (#139, #955, `T.d~8` #i23)."""
-        if str(ROOT_PATH) in self.tree.nodes:
+        if str(ROOT_PATH) in self.tree.nodes and layer_shown("guide"):
             self.click_node(str(ROOT_PATH))
             self.panels[0].show_guide(self.guide_text())
 
@@ -1164,9 +1165,6 @@ class Window(QWidget):
         )
         self.show_stop_all()
         self.undo_bar.show_history()
-        switches: list[Switch] = model.switches()
-        self.switch_row.setVisible(bool(switches))
-        self.switch_row.show_switches(switches)
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
@@ -1258,7 +1256,14 @@ class Window(QWidget):
         found.addWidget(self.search.count)
         layout.addLayout(found)
         self.show_search()
+
+        # "☑ Show in Tree": what the top nodes' boxes do (`T.d~8`
+        # #i63).
+        boxes: QLabel = QLabel(SHOW_IN_TREE)
+        boxes.setToolTip("Tick a layer's box to show what it holds.")
+        layout.addWidget(boxes)
         layout.addWidget(self.tree, 1)
+        self.tree.on_switch = self.switch_layer
 
         # The preview tab's view follows the pointer on the tree
         # (`T.d~8` #i40).
@@ -3418,10 +3423,6 @@ class Window(QWidget):
                 self.anchor = str(node.path)
             if self.model.look_at(node):
                 self.tree.relabel(item)
-
-            # The other layers mix into the shop last clicked (#i17).
-            if not node.layer:
-                self.model.clicked_shop(node.path)
         self.show_new_buttons()
 
     def book_of(self, node: Node) -> Node | None:
@@ -3591,7 +3592,7 @@ class Window(QWidget):
                 view.notes.reload_page()
 
     def add_source_here(self) -> None:
-        """[Add Source] on the switch row (`T.d~8` #S4): ask for a
+        """[Add Source] on the top line (`T.d~8` #i57): ask for a
         shop or a notes layer to follow, floating over this window's
         panels; a shop is followed by one's first own shop."""
         places: list[Path] = self.model.own_places()
@@ -3601,8 +3602,9 @@ class Window(QWidget):
         prompt.float_in(self.splitter, dialog)
 
     def source_chosen(self, name: str, word: str) -> None:
-        """A followed source's ▾ choice on the switch row (`T.d~8` #S4):
-        fetch it again, or stop following it.
+        """Update or Remove a followed source by its layer's name
+        (`T.d~8` #S4; MCP's `layer_source`): fetch it again, or stop
+        following it.
 
         Arguments:
         * `name` (`str`): Its layer's name.

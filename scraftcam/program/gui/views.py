@@ -40,6 +40,7 @@ from ..history import History
 from ..item_dirs import item_place, template_of
 from ..names import problem as name_rule
 from ..notes import Note
+from ..overlay.switches import shown as layer_shown
 from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
@@ -270,6 +271,13 @@ PATH_ROLE: int = Qt.ItemDataRole.UserRole
 
 # A tree item's page state (`doc_pages.PageState`, `T.d~8` #c61).
 DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
+
+# A layer's top node's layer name, its box's (`T.d~8` #i58).
+SWITCH_ROLE: int = Qt.ItemDataRole.UserRole + 8
+
+# A layer box's tooltip, and the line above the tree (#i58, #i63).
+SHOW_LAYER: str = "Show this layer"
+SHOW_IN_TREE: str = "☑ Show in Tree"
 
 
 # Function `item_text()`:
@@ -3201,6 +3209,15 @@ def doc_renderer(state: PageState) -> QSvgRenderer:
 
 
 # Function `no_doc()`:
+def no_switch(_name: str, _on: bool) -> None:
+    """Do nothing (the default `on_switch`).
+
+    Arguments:
+    * `_name` (`str`): The layer (unused).
+    * `_on` (`bool`): Its tick (unused).
+    """
+
+
 def no_doc(_path: Path, _state: PageState) -> None:
     """Open no page (a tree without a window)."""
 
@@ -3343,6 +3360,9 @@ class TreeView(QTreeWidget):
       page (its node's path and page state),
       its document icon pressed (set by the window, `T.d~8` #c61).
     * `reveals` (`Reveals`): Shows where a copy landed (#D15).
+    * `on_switch` (`Callable[[str, bool], None]`): Called with a
+      layer's name and its box's tick when a top node's box is
+      clicked (`T.d~8` #i58).
     """
 
     def __init__(self) -> None:
@@ -3366,6 +3386,8 @@ class TreeView(QTreeWidget):
         self.drop_data: QMimeData | None = None
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
+        self.on_switch: Callable[[str, bool], None] = no_switch
+        self.itemChanged.connect(self.box_changed)
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -3664,12 +3686,40 @@ class TreeView(QTreeWidget):
             )
         elif node.about:
             item.setToolTip(0, node.about)
+
+        # A layer's top node: its box (`T.d~8` #i58).
+        if node.switch:
+            item.setData(0, SWITCH_ROLE, node.switch)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                0,
+                Qt.CheckState.Checked
+                if layer_shown(node.switch)
+                else Qt.CheckState.Unchecked,
+            )
+            item.setToolTip(0, SHOW_LAYER)
         self.nodes[key] = node
         child: Node
         for child in node.children:
             self.add(child, item, opened)
         item.setExpanded(key in opened)
         return item
+
+    def box_changed(self, item: QTreeWidgetItem, _column: int) -> None:
+        """A top node's box clicked: its layer is shown or hidden
+        (`T.d~8` #i58).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item changed.
+        * `_column` (`int`): Its column (unused).
+        """
+        name: object = item.data(0, SWITCH_ROLE)
+        if not isinstance(name, str) or not name:
+            return
+        # After the click: the tree is made again, this item too.
+        on: bool = item.checkState(0) == Qt.CheckState.Checked
+        if on != layer_shown(name):
+            QTimer.singleShot(0, functools.partial(self.on_switch, name, on))
 
     def opened(self) -> list[str]:
         """Return the paths of the items open (#186).

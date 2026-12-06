@@ -1,5 +1,5 @@
-"""Layer switches (`T.d~8` #i15, #i16, #S4): one checkbox per layer,
-in a row at the top of each window, in the layer's colour.  Every
+"""Layer switches (`T.d~8` #i15, #i16, #i58): one checkbox per layer,
+on its top node in the tree, in the layer's colour.  Every
 layer can be switched off, one's own too; the names switched off are
 kept in the settings (`hidden_layers`).
 
@@ -13,6 +13,10 @@ from ..layers import LayerKind
 
 # The layers switched off, by name (`notes.show_layer()` keeps them).
 HIDDEN_LAYERS: set[str] = set()
+
+# What a followed source's layer can be told (MCP's `layer_source`).
+UPDATE: str = "Update"
+REMOVE: str = "Remove"
 
 # One's own notes layer's name on its switch.
 MINE: str = "mine"

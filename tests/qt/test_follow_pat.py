@@ -54,7 +54,7 @@ class FollowPatTest(unittest.TestCase):
         self.assertEqual(listed[0].kind, "directory")
         self.top.redraw()
         labels: list[str] = flat(self.top.tree.labels())
-        self.assertTrue(any(label.endswith(f"({NAME})") for label in labels))
+        self.assertIn(NAME, window_exposed.top_boxes(self.top.tree))
         special: Path = next(self.shop.rglob(f"{ONLY_PAT}.toml"))
         cached: list[Path] = list(
             self.model.sources_directory.rglob(special.name)
@@ -68,7 +68,7 @@ class FollowPatTest(unittest.TestCase):
         self.assertEqual(sources.read_sources(self.place), listed)
         window_exposed.select(str(books.DOCS / "basics.md"))
         shown = window_exposed.shown_notes(0)
-        self.assertIn(NAME, self.top.switch_row.boxes)
+        self.assertIn(NAME, window_exposed.top_boxes(self.top.tree))
         self.assertIn(f"Note ({NAME}):", shown.browser.toPlainText())
 
         # Stopped: out of both lists, gone from the tree and the page.

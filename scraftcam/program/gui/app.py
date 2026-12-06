@@ -50,7 +50,6 @@ from ..notes import (
     use_followed,
     use_notes,
 )
-from ..notes import shop_of as notes_shop_of
 from ..overlay.checks import Issue
 from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
 from ..overlay.switches import shown as layer_shown
@@ -81,7 +80,6 @@ from ..shops import (
     shop_of,
 )
 from ..tabs import Closed, Tabs
-from .one_tree import base_of, one_tree
 from .tree import (
     DESIGN_LIMIT,
     SHOP,
@@ -89,6 +87,9 @@ from .tree import (
     ShopRole,
     design_tree,
     gather_hidden,
+    guide_node,
+    layer_node,
+    notes_layer_node,
     notes_node,
     shop_tree,
     whole_tree,
@@ -623,9 +624,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `design_root` (`Node | None`): The design's tree, if any.
     * `issue_places` (`list[tuple[Path, Issue]]`): The last check's
       issues, each with its file or directory (`T.d~8` #S6).
-    * `merge_target` (`Path | None`): The shop last clicked (its
-      directory, resolved), which the other layers mix into
-      (`T.d~8` #i17); `None` for the first.
     * `checker` (`Checker | None`): Checks the layers and writes the
       issues layers at each reload (`T.d~8` #S3); `None` until the
       first, or with no settings (a test's).
@@ -686,7 +684,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     tabs: Tabs = field(init=False, default_factory=Tabs)
     closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
     checker: Checker | None = field(init=False, default=None)
-    merge_target: Path | None = field(init=False, default=None)
     issue_places: list[tuple[Path, Issue]] = field(
         init=False, default_factory=list
     )
@@ -956,16 +953,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         )
         self.check_layers()
 
-        # One tree (`T.d~8` #i17): one's own shops, the other shop
-        # layers switched on mixed into the one last clicked; before
-        # the user has one, the empty shop and the others alone.
-        self.root = whole_tree(
-            self.tree_shops(),
-            self.design_root,
-            roots,
-            guide=layer_shown("guide"),
-            notes=self.private_notes(),
-        )
+        # Every layer a top node with its box, nothing mixed (`T.d~8`
+        # #i49-#i55); then the design.
+        self.root = whole_tree(self.top_layers(roots), self.design_root)
         self.tree_version += 1
         self.follow_tabs()
         self.changed()
@@ -1510,23 +1500,96 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             (name, root) for name, root in others if layer_shown(name)
         ]
 
-    def tree_shops(self) -> list[Node]:
-        """Return the shops' top nodes for the one tree (`T.d~8` #i17):
-        one's own, the other layers switched on mixed into the shop
-        last clicked (the first, until one is); before the user has a
-        shop, the empty one and the others alone (#i27).
+    def top_layers(self, roots: PageRoots) -> list[Node]:
+        """Return every layer's top node, in order, each with its box
+        (`T.d~8` #i49-#i55): one's shops, Private Notes, Important,
+        Other, the followed shops and notes, Internal, the Guide, the
+        example shop, scraftcam's notes.  A layer switched off is its
+        name alone (#i56); before the user has a shop, the empty one
+        leads, with no box (#i27).
+
+        Arguments:
+        * `roots` (`PageRoots`): Where the Guide is read from.
 
         Returns:
         * (`list[Node]`): The top nodes, in order.
         """
-        owns: list[Node]
-        others: list[tuple[str, Node]]
-        owns, others = self.shop_layers()
-        if owns and self.merge_target not in {
-            base_of(own).resolve() for own in owns
-        }:
-            self.merge_target = base_of(owns[0]).resolve()
-        return one_tree(owns, self.merge_target, others, self.first_shop())
+        # One's shops, each its own layer.
+        library_shown: bool = (
+            self.shop is not None and self.shop.resolve() == LIBRARY.resolve()
+        )
+        found: list[tuple[str, Node]] = [
+            (root.path.parent.name, root)
+            for root in (
+                None if library_shown else self.shop_root,
+                *self.other_roots,
+            )
+            if root is not None
+        ]
+
+        # One's notes and the issues, when notes are kept.
+        home: Path | None = (
+            None if self.settings is None else copies_home(self.settings)
+        )
+        mine: Node | None = self.private_notes()
+        if mine is not None:
+            found.append((MINE, mine))
+        name: str
+        tree: Path
+        if home is not None:
+            for name, tree in issues_trees(home):
+                found.append(
+                    (name, notes_layer_node(name, tree, f"{name} issues."))
+                )
+
+        # The followed shops and notes, Internal.
+        source: Node
+        for source in self.source_roots:
+            place: Path = source.path.parent.resolve()
+            found.append((self.source_names.get(place, place.name), source))
+        for name, tree in FOLLOWED[1:]:
+            found.append(
+                (name, notes_layer_node(name, tree, f"{name}'s notes."))
+            )
+        if home is not None:
+            found.append(
+                (
+                    INTERNAL_NAME,
+                    notes_layer_node(
+                        INTERNAL_NAME,
+                        internal_tree(home),
+                        "Claude's findings.",
+                    ),
+                )
+            )
+
+        # The package's: the Guide, the example shop, its notes.
+        found.append(("guide", guide_node(roots)))
+        library: Node | None = (
+            self.shop_root if library_shown else self.library_root
+        )
+        if library is not None:
+            library.shown = library.shown or "Example Shop"
+            found.append((LIBRARY_LAYER, library))
+        package_name: str
+        package_tree: Path
+        package_name, package_tree = FOLLOWED[0]
+        found.append(
+            (
+                package_name,
+                notes_layer_node(
+                    f"{package_name} notes",
+                    package_tree,
+                    "The notes shipped with scraftcam.",
+                ),
+            )
+        )
+        layers: list[Node] = [
+            layer_node(node, name, switched_on=layer_shown(name))
+            for name, node in found
+        ]
+        first: Node | None = self.first_shop()
+        return layers if first is None else [first, *layers]
 
     def private_notes(self) -> Node | None:
         """Return Private Notes' node: a child per page with one's own
@@ -1536,7 +1599,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Returns:
         * (`Node | None`): The node.
         """
-        if self.settings is None or not layer_shown(MINE):
+        if self.settings is None:
             return None
         home: Path = copies_home(self.settings)
         tree: Path = notes_file(home)
@@ -1550,21 +1613,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 )
                 pages.append((key, file, orphan))
         return notes_node(pages)
-
-    def clicked_shop(self, path: Path) -> None:
-        """Note the shop last clicked: the other layers mix into it
-        (`T.d~8` #i17); the tree is made again when it changes.
-
-        Arguments:
-        * `path` (`Path`): The node clicked's file or directory.
-        """
-        place: Path | None = notes_shop_of(path.resolve())
-        if place is None or place == self.merge_target:
-            return
-        if place not in {own.resolve() for own in self.own_places()}:
-            return
-        self.merge_target = place
-        self.reload_tree()
 
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).

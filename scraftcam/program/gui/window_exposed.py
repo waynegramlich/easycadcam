@@ -20,12 +20,13 @@ from ..exposed.exposed import ExposedError
 from ..history import Source
 from ..item_dirs import SHOP_FILE, loose_items
 from ..notes import NOTES_HOME, find_note, notes_file, read_notes
+from ..overlay.switches import REMOVE, UPDATE
+from ..overlay.switches import shown as layer_shown
 from ..packages import require
 from ..tabs import Tab
 from . import gui_recorder, measure, window
 from .app import App, Message
 from .doc_viewer import DocView
-from .layer_switches import REMOVE, UPDATE, SwitchRow
 from .machines import MachineControl
 from .narration import NarrationPanel
 from .note_bar import NoteBar
@@ -44,6 +45,7 @@ from .views import (
     HELP_ARROW,
     MARK_MARGIN,
     PATH_ROLE,
+    SWITCH_ROLE,
     GripHandle,
     Panel,
     TreeView,
@@ -74,7 +76,6 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QAbstractButton,
     QApplication,
-    QCheckBox,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -1485,26 +1486,27 @@ def note_close(window_number: int = 0) -> dict[str, object]:
 # Function `layer_switches()`:
 @exposed.reads
 def layer_switches(window_number: int = 0) -> list[dict[str, object]]:
-    """Return the layers' switches on a window's row (`T.d~8` #S4).
+    """Return the layers' switches, the boxes on the tree's top nodes
+    (`T.d~8` #S4, #i58).
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
     * (`list[dict[str, object]]`): Each switch's `name`, `kind`,
-      `on`, `color` and `followed` (a ▾ with Update and Remove), in
-      the row's order.
+      `on`, `color` and `followed` (Update and Remove), in the
+      layers' order.
     """
-    row: SwitchRow = _window(window_number).switch_row
+    top: window.Window = _window(window_number)
     return [
         {
             "name": switch.name,
             "kind": str(switch.kind),
-            "on": row.boxes[switch.name].isChecked(),
+            "on": layer_shown(switch.name),
             "color": switch.color,
             "followed": bool(switch.url),
         }
-        for switch in row.shown_switches
+        for switch in top.model.switches()
     ]
 
 
@@ -1513,7 +1515,8 @@ def layer_switches(window_number: int = 0) -> list[dict[str, object]]:
 def layer_switch(
     name: str, shown: bool, window_number: int = 0
 ) -> dict[str, object]:
-    """Tick a layer's switch, or untick it (`T.d~8` #i16, #S4).
+    """Tick a layer's box on its top node, or untick it (`T.d~8` #i16,
+    #i58, #i70).
 
     Arguments:
     * `name` (`str`): The layer's name (e.g. "scraftcam", "mine").
@@ -1527,14 +1530,19 @@ def layer_switch(
     Raises:
     * `ExposedError`: If there is no such layer.
     """
-    row: SwitchRow = _window(window_number).switch_row
-    box: QCheckBox | None = row.boxes.get(name)
-    if box is None:
-        raise ExposedError(
-            f"no layer `{name}`; there are: {', '.join(row.boxes)}"
-        )
-    if box.isChecked() != shown:
-        box.click()
+    # The layer's top node's box (`T.d~8` #i58, #i70), ticked as a
+    # click does; the rows is made again after it.
+    rows: QTreeWidget = _window(window_number).tree
+    boxes: dict[str, QTreeWidgetItem] = top_boxes(rows)
+    item: QTreeWidgetItem | None = boxes.get(name)
+    if item is None:
+        raise ExposedError(f"no layer `{name}`; there are: {', '.join(boxes)}")
+    wanted: Qt.CheckState = (
+        Qt.CheckState.Checked if shown else Qt.CheckState.Unchecked
+    )
+    if item.checkState(0) != wanted:
+        item.setCheckState(0, wanted)
+        QApplication.processEvents()
     text: str = ""
     try:
         text = shown_notes(window_number).browser.toPlainText()
@@ -1542,10 +1550,31 @@ def layer_switch(
         pass  # No page shown.
     return {
         "layers": {
-            each: other.isChecked() for each, other in row.boxes.items()
+            each: box.checkState(0) == Qt.CheckState.Checked
+            for each, box in top_boxes(rows).items()
         },
         "text": text,
     }
+
+
+# Function `top_boxes()`:
+def top_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
+    """Return the tree's top nodes that have a layer's box, by layer.
+
+    Arguments:
+    * `rows` (`QTreeWidget`): The tree.
+
+    Returns:
+    * (`dict[str, QTreeWidgetItem]`): Each layer's top item.
+    """
+    found: dict[str, QTreeWidgetItem] = {}
+    index: int
+    for index in range(rows.topLevelItemCount()):
+        item: QTreeWidgetItem | None = rows.topLevelItem(index)
+        name: object = None if item is None else item.data(0, SWITCH_ROLE)
+        if item is not None and isinstance(name, str) and name:
+            found[name] = item
+    return found
 
 
 # Function `layer_source()`:
@@ -1566,21 +1595,23 @@ def layer_source(name: str, action: str, window_number: int = 0) -> str:
       neither.
     """
     top: window.Window = _window(window_number)
-    if name not in top.switch_row.menus:
+    followed: list[str] = [
+        switch.name for switch in top.model.switches() if switch.url
+    ]
+    if name not in followed:
         raise ExposedError(
-            f"`{name}` is no followed source; they are: "
-            + ", ".join(top.switch_row.menus)
+            f"`{name}` is no followed source; they are: " + ", ".join(followed)
         )
     if action not in (UPDATE, REMOVE):
         raise ExposedError(f'the action is "{UPDATE}" or "{REMOVE}"')
-    top.switch_row.choose(name, action)
+    top.source_chosen(name, action)
     return top.model.latest().text
 
 
 # Function `layer_add_source()`:
 @exposed.changes
 def layer_add_source(window_number: int = 0) -> bool:
-    """Press [Add Source] on the switch row (`T.d~8` #S4): its form
+    """Press [Add Source] on the top line (`T.d~8` #i57): its form
     floats over the window's panels.
 
     Arguments:
@@ -1589,7 +1620,7 @@ def layer_add_source(window_number: int = 0) -> bool:
     Returns:
     * (`bool`): True once pressed.
     """
-    _window(window_number).switch_row.add_button.click()
+    _window(window_number).buttons[window.ADD_SOURCE].click()
     return True
 
 

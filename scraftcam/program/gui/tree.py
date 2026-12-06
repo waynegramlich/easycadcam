@@ -149,6 +149,9 @@ class Node:  # pylint: disable=too-many-instance-attributes
       #c83a).
     * `layer` (`str`): The layer it comes from, when not one's own: it
       shows grey, read only (`T.d~8` #i17); `""` for one's own.
+    * `switch` (`str`): For a layer's top node, the layer's name: the
+      node has a checkbox showing it (`T.d~8` #i49, #i58); `""` for
+      every other node.
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -168,6 +171,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     order: tuple[str, float] = field(init=False, default=("", 0.0))
     page: Path | None = field(init=False, default=None)
     shown: str = field(init=False, default="")
+    switch: str = field(init=False, default="")
     tool: bool = field(init=False, default=False)
 
     def __post_init__(self) -> None:
@@ -696,49 +700,99 @@ NOTES_PATH: Path = Path("/(private notes)")
 
 
 # Function `whole_tree()`:
-def whole_tree(  # pylint: disable=too-many-arguments
-    shops: list[Node],
-    design: Node | None,
-    roots: PageRoots | None = None,
-    *,
-    guide: bool = True,
-    notes: Node | None = None,
-) -> Node:
-    """Return the holder of the top nodes (`T.d~8` #i03): one's shops,
-    Private Notes, the Guide (its page the Guide's front page, its
-    pages under it, #i23) when switched on, and the design when there
-    is one.  The holder is never shown; [Add Shop] is on the top line.
+def whole_tree(layers: list[Node], design: Node | None) -> Node:
+    """Return the holder of the top nodes (`T.d~8` #i49-#i55): every
+    layer's node, in order, each with its box, then the design when
+    there is one.  The holder is never shown.
 
     Arguments:
-    * `shops` (`list[Node]`): The shops' top nodes, in order.
+    * `layers` (`list[Node]`): The layers' top nodes, in order.
     * `design` (`Node | None`): The design's root, if any.
-    * `roots` (`PageRoots | None`): Where the root page and the
-      Guide are read from: the user's copies, or `None` for the
-      package's (`T.d~8` #S1).
-    * `guide` (`bool`): True to show the Guide.
-    * `notes` (`Node | None`): Private Notes' node, if notes are kept.
 
     Returns:
     * (`Node`): The holder.
     """
     top: Node = Node("(top)", DIRECTORY, TOP_PATH)
-    top.children.extend(shops)
-    if notes is not None:
-        top.children.append(notes)
-    if guide:
-        if roots is None:
-            roots = package_roots()
-        book: Node = Node("Guide", ROOT, ROOT_PATH)
-        book.shown = "Guide"
-        book.about = "How scraftcam works, and its examples."
-        book.page = roots.root_page if roots.root_page.is_file() else None
-        documents: Path = roots.documents
-        if (documents / README).is_file():
-            book.children.extend(pages_node(documents).children)
-        top.children.append(book)
+    top.children.extend(layers)
     if design is not None:
         top.children.append(design)
     return top
+
+
+# Function `guide_node()`:
+def guide_node(roots: PageRoots | None = None) -> Node:
+    """Return the Guide's node: its page the Guide's front page, its
+    pages under it (`T.d~8` #i23).
+
+    Arguments:
+    * `roots` (`PageRoots | None`): Where the root page and the
+      Guide are read from: the user's copies, or `None` for the
+      package's (`T.d~8` #S1).
+
+    Returns:
+    * (`Node`): The node.
+    """
+    if roots is None:
+        roots = package_roots()
+    book: Node = Node("Guide", ROOT, ROOT_PATH)
+    book.shown = "Guide"
+    book.about = "How scraftcam works, and its examples."
+    book.page = roots.root_page if roots.root_page.is_file() else None
+    documents: Path = roots.documents
+    if (documents / README).is_file():
+        book.children.extend(pages_node(documents).children)
+    return book
+
+
+# Function `layer_node()`:
+def layer_node(node: Node, name: str, *, switched_on: bool) -> Node:
+    """Make a node a layer's top node, with its box (`T.d~8` #i50,
+    #i56): switched off, a bare node of its name, nothing under it.
+
+    Arguments:
+    * `node` (`Node`): The layer's node.
+    * `name` (`str`): The layer's name, its switch.
+    * `switched_on` (`bool`): Whether the layer is switched on.
+
+    Returns:
+    * (`Node`): The node, or its bare copy.
+    """
+    if not switched_on:
+        bare: Node = Node(node.name, node.kind, node.path, node.error)
+        bare.shown = node.shown
+        bare.about = node.about
+        bare.layer = node.layer
+        node = bare
+    node.switch = name
+    return node
+
+
+# Function `notes_layer_node()`:
+def notes_layer_node(title: str, tree: Path, about: str) -> Node:
+    """Return a notes layer's node: a child per page it notes
+    (`T.d~8` #i68).
+
+    Arguments:
+    * `title` (`str`): What the tree shows.
+    * `tree` (`Path`): The layer's notes tree.
+    * `about` (`str`): Its tooltip.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node(title, DIRECTORY, tree)
+    node.shown = title
+    node.about = about
+    node.layer = title
+    if tree.is_dir():
+        file: Path
+        for file in sorted(tree.rglob("*.md"), key=Path.as_posix):
+            key: str = file.relative_to(tree).as_posix()
+            child: Node = Node(key, DOCUMENT, file)
+            child.shown = key
+            child.layer = title
+            node.children.append(child)
+    return node
 
 
 # Function `notes_node()`:

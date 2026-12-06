@@ -1,9 +1,9 @@
-"""The layers' switch row (`T.d~8` #S4).
+"""The layers' switches, boxes on the tree's top nodes (`T.d~8`
+#S4, #i58).
 
 Run alone with `python3 -m unittest tests.qt.test_layer_switches`.
 """
 
-import shutil
 import unittest
 from pathlib import Path
 
@@ -15,13 +15,12 @@ from scraftcam.program.gui.tree import Node
 from scraftcam.program.make_pat import NAME
 from scraftcam.program.notes import Note
 from scraftcam.program.overlay.switches import FIXED_COLORS, MINE
-from scraftcam.program.settings import Settings, write_settings
 from tests import qt_app
 from tests.qt.test_mcp_audit import missing
 
 
 class LayerSwitchesTest(unittest.TestCase):
-    """Garage, with settings: a switch per layer at the top."""
+    """Garage, with settings: a box per layer's top node."""
 
     def setUp(self) -> None:
         """Garage, its settings and sources scratch, and Pat."""
@@ -97,49 +96,26 @@ class LayerSwitchesTest(unittest.TestCase):
         self.assertNotIn(NAME, self.names())
 
     def test_shop_layer_switched_off(self) -> None:
-        """A followed shop's items are mixed into Garage, grey; its
-        switch off takes them out of the tree, on brings them back
-        (`T.d~8` #S5)."""
+        """A followed shop is a top node of its own, nothing mixed into
+        Garage; its box off leaves its name alone, on brings its items
+        back (`T.d~8` #i49, #i56)."""
         self.model.add_source(self.place, "", str(self.pat_shop), "directory")
         self.top.redraw()
 
         def pats() -> int:
-            """Return how many of the tree's labels are Pat's."""
-            return sum(
-                1
-                for each in self.top.tree.nodes.values()
-                if each.layer == NAME
-            )
+            """Return how many items are under Pat's top node."""
+            item = window_exposed.top_boxes(self.top.tree)[NAME]
+            return item.childCount()
 
+        garage: Node = self.top.tree.nodes[
+            str(self.place.resolve() / "shop.toml")
+        ]
+        self.assertFalse(any(each.layer == NAME for each in garage.walk()))
         self.assertGreater(pats(), 0)
         window_exposed.layer_switch(NAME, False)
         self.assertEqual(pats(), 0)
         window_exposed.layer_switch(NAME, True)
         self.assertGreater(pats(), 0)
-
-    def test_mixed_into_shop_clicked(self) -> None:
-        """With two shops of one's own, the others mix into the one
-        last clicked (`T.d~8` #i17)."""
-        work: Path = self.place.parent / "work"
-        shutil.copytree(self.place, work)
-        assert self.model.settings is not None
-        write_settings(Settings(shops=(work,)), self.model.settings)
-        self.model.add_source(self.place, "", str(self.pat_shop), "directory")
-        self.top.redraw()
-
-        def has_pats(place: Path) -> bool:
-            """Return whether a shop's root in the tree holds Pat's."""
-            root: Node = self.top.tree.nodes[str(place / "shop.toml")]
-            return any(each.layer == NAME for each in root.walk())
-
-        self.assertTrue(has_pats(self.place.resolve()))
-        self.assertFalse(has_pats(work.resolve()))
-        item = self.top.item_at(work.resolve() / "shop.toml")
-        assert item is not None
-        self.top.select_item(item)
-        self.assertEqual(self.model.merge_target, work.resolve())
-        self.assertFalse(has_pats(self.place.resolve()))
-        self.assertTrue(has_pats(work.resolve()))
 
     def test_add_source_floats(self) -> None:
         """[Add Source] floats its form over the window."""
@@ -149,10 +125,9 @@ class LayerSwitchesTest(unittest.TestCase):
         self.assertTrue(any(box.isVisible() for box in boxes))
 
     def test_every_control_routed(self) -> None:
-        """The row's boxes, ▾ and [Add Source] all have MCP calls."""
+        """[Add Source] on the top line has its MCP call."""
         self.model.add_source(None, "", str(self.pat_notes), "directory")
         self.top.redraw()
-        self.assertTrue(self.top.switch_row.isVisibleTo(self.top))
         self.assertEqual(missing(self.top), [])
 
 
