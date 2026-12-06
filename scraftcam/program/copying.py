@@ -27,6 +27,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
+from . import formats
 from .item_dirs import INSTANCES, item_home, template_of
 from .shops import (
     ASSEMBLY_SUFFIX,
@@ -547,6 +548,8 @@ def origins(target: Path) -> dict[str, Origin]:
         )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         return {}
+    if formats.problem(data):
+        return {}  # Another N: not ours to read (`T.d~8` #f77).
     copies: object = data.get("copies", [])
     found: dict[str, Origin] = {}
     if isinstance(copies, list):
@@ -573,6 +576,7 @@ def copies_text(found: dict[str, Origin]) -> str:
     lines: list[str] = [
         "# Where each file copied into this shop came from (written by",
         "# scraftcam; the hash is what was copied).",
+        f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for path in sorted(found):
         origin: Origin = found[path]

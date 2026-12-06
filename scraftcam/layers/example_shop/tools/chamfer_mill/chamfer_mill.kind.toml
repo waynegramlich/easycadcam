@@ -3,7 +3,7 @@
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726).
 
-format = 1
+format = "1.0"
 kind = "chamfer_mill"
 summary = "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.outline.toml`."
 example = '''

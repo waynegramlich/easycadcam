@@ -2,6 +2,6 @@
 name = "O1 tool steel"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "alloy"
 color = "R42% G44% B48%"

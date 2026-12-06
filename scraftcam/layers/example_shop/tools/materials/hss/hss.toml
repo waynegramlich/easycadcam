@@ -2,7 +2,7 @@
 name = "HSS"
 kind = "tool_material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 speed_factor = "100 %"
 description = "High speed steel: the speeds and feeds are worked out for it."
 color = "R16% G17% B19%"

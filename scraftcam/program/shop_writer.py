@@ -23,8 +23,16 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
+from . import formats
 from .shop_schema import schema_line
-from .shops import BARE_KEY, HEADER, KINDS, TableField, TableKind
+from .shops import (
+    BARE_KEY,
+    FORMAT_VERSION,
+    HEADER,
+    KINDS,
+    TableField,
+    TableKind,
+)
 from .template_id import template_dir, with_kind
 
 # The widest line written, and the widest piece of a wrapped string.
@@ -284,8 +292,17 @@ def item_text(item: dict[str, object]) -> str:
     kind_name: object = item.get("kind")
     if not isinstance(kind_name, str) or kind_name not in KINDS:
         raise ValueError(f"{kind_name!r} is not a kind of shop file")
+
+    # A file of a newer format is read, never written; what is written
+    # is in this program's format (`T.d~8` #f73a, #f77).
+    if not formats.may_write(item):
+        raise ValueError(
+            f"format {item.get(formats.KEY)!r} is from a newer scraftcam: "
+            "read only"
+        )
+    current: dict[str, object] = {**item, formats.KEY: FORMAT_VERSION}
     lines: list[str] = [schema_line(kind_name)]
-    lines.extend(table_lines(item, KINDS[kind_name], (), header=True))
+    lines.extend(table_lines(current, KINDS[kind_name], (), header=True))
     return "\n".join(lines) + "\n"
 
 

@@ -3,7 +3,7 @@
 # has (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726, #727).
 
-format = 1
+format = "1.0"
 kind = "double_angle_cutter"
 summary = "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`."
 example = '''

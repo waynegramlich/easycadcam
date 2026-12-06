@@ -3,7 +3,7 @@
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726, #727).
 
-format = 1
+format = "1.0"
 kind = "corner_rounding_mill"
 summary = "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.outline.toml`."
 example = '''

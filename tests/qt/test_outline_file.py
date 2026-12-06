@@ -60,7 +60,7 @@ class OutlineFileTest(unittest.TestCase):
         """What is written reads back the same, and writes the same."""
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(
-            text.startswith('kind = "outline"\nversion = 7\nrevolve = true')
+            text.startswith('kind = "outline"\nformat = "7.0"\nrevolve = true')
         )
         self.assertIn('to = "y_axis"', text)
         self.assertIn('from = "origin"', text)
@@ -89,15 +89,22 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(outline_text(back), text)
 
     def test_old_version(self) -> None:
-        """Only version 7 is read; older files were converted once
-        (#773, #883), and one without a version is refused too."""
+        """Only format 7 is read, a newer 7.M too; older files were
+        converted once (#773, #883), and one without a format is
+        refused too (`T.d~8` #f73a)."""
         text: str = outline_text(HALF_DRILL)
         self.assertEqual(outline_from_text(text), HALF_DRILL)
+        self.assertEqual(
+            outline_from_text(
+                text.replace('format = "7.0"', 'format = "7.1"')
+            ),
+            HALF_DRILL,
+        )
         old: str
-        for old in ("version = 6", "version = 8", ""):
+        for old in ('format = "6.0"', 'format = "8.0"', "version = 7", ""):
             with self.assertRaises(OutlineError) as caught:
-                outline_from_text(text.replace("version = 7", old))
-            self.assertIn("version", str(caught.exception))
+                outline_from_text(text.replace('format = "7.0"', old))
+            self.assertIn("format", str(caught.exception))
 
     def test_names(self) -> None:
         """Corners are written and read by name (#787): a dimension's
@@ -306,7 +313,7 @@ class OutlineFileTest(unittest.TestCase):
             outline_from_text('kind = "tool"', "x")
         with self.assertRaises(OutlineError):
             outline_from_text(
-                'kind = "outline"\nversion = 7\n[[vertices]]\nat = [1]', "x"
+                'kind = "outline"\nformat = "7.0"\n[[vertices]]\nat = [1]', "x"
             )
         lengthy: Outline = Outline(
             [(0.0, 0.0)], [], [Dimension("L", LENGTH, 0, 0)]
@@ -325,7 +332,7 @@ class OutlineFileTest(unittest.TestCase):
         (#93, #95)."""
         bad: str = (
             'kind = "outline"\n'
-            "version = 7\n"
+            'format = "7.0"\n'
             "revolve = true\n"
             '[letters.A]\nname = "a"\ndefault = "1 in"\nhelp = ""\n'
             '[letters.B]\nname = "b"\n'

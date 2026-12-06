@@ -2,7 +2,7 @@
 name = "Grid plate"
 kind = "grid_plate"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   The example shop's work holding.  The grid plate is \
   `tools.GRID_PLATE`, so that a setup naming it uses the same cached \

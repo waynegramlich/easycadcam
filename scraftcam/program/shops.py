@@ -40,7 +40,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeAlias, cast
 
-from . import places
+from . import formats, places
 from .appearance import color_problem, hatch_problem
 from .home import HOME_DIRECTORY
 from .item_dirs import (
@@ -54,7 +54,7 @@ from .machine import DrillCycle, Machine, ToolEntry, ToolKind
 from .template_id import template_dir, template_kind
 
 # The format version that this module reads and describes.
-FORMAT_VERSION: str = "0.0.1"
+FORMAT_VERSION: str = str(formats.CURRENT)
 
 # Where a value is in a file: its keys, and its indices in lists.
 KeyPath: TypeAlias = tuple[str | int, ...]
@@ -137,7 +137,7 @@ FORMS: tuple[str, ...] = (
     "boolean",
     "choice",
     "choice_list",
-    "version",
+    "format",
     "triple",
     "page_ranges",
     "date",
@@ -362,13 +362,13 @@ HEADER: tuple[TableField, ...] = (
         how="In English, e.g. `English` or `German`.",
     ),
     TableField(
-        "version",
-        "version",
-        "The format version, `MAJOR.MINOR.PATCH`.",
+        "format",
+        "format",
+        'The file\'s format, `"N.M"` (`T.d~8` #f73a).',
         True,
         how=(
-            "The version of scraftcam's file format the file was "
-            "written in, set by scraftcam: not the item's own version."
+            "The format scraftcam wrote the file in, set by "
+            "scraftcam: not the item's own version."
         ),
     ),
     TableField(
@@ -968,13 +968,13 @@ def declared_kind(kind: str) -> TableKind:
     example: object = data.get("example")
     tables: object = data.get("fields")
     if (
-        data.get("format") != 1
+        formats.problem(data) != ""
         or data.get("kind") != kind
         or not isinstance(summary, str)
         or not isinstance(example, str)
         or not isinstance(tables, list)
     ):
-        raise ValueError(f"{found[0]}: not a format 1 `{kind}` declaration")
+        raise ValueError(f"{found[0]}: not a readable `{kind}` declaration")
     special: tuple[TableField, ...] = tuple(
         _declared_field(table, f"{found[0]}: fields[{index}]")
         for index, table in enumerate(tables)
@@ -1069,7 +1069,7 @@ KINDS: dict[str, TableKind] = {
 name = "Home shop"
 kind = "shop"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 units = "in"
 machine_kinds = ["cnc_mill", "cnc_router"]
 
@@ -1160,7 +1160,7 @@ address = "700 All American Way, Sunnyvale, CA 94086"
 name = "Shop mill"
 kind = "machine"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 machine = "mill"
 
 [controller]
@@ -1405,7 +1405,7 @@ air = false
 name = "LinuxCNC"
 kind = "controller"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 post_processor = "linuxcnc"
 tool_change = "T{number:02d} M6"
 """,
@@ -1562,7 +1562,7 @@ finish_allowance = "0.05 in"
 name = "Tools"
 kind = "tools"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [[end_mills]]
 name = "1/4 in 2 flute carbide end mill"
@@ -1632,7 +1632,7 @@ feed = "4 in/min"
 name = "Tooling"
 kind = "tooling"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [[grid_plates]]
 name = "Small grid plate"
@@ -1808,7 +1808,7 @@ tooling_close_diameter = "0.196 in"
 name = "Materials"
 kind = "materials"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [end_milling]
 plunge_factor = "50 %"
@@ -2110,8 +2110,8 @@ without knowing how the files were split.  The GUI
 (`python3 -m scraftcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
-This document describes format version `{version}`, the version every
-file carries in its `version` key.
+This document describes format version `{version}`, the format every
+file carries in its `format` key.
 
 In the tables, a row whose first cell is empty continues the row
 above it, so that no line is too wide to read in a text editor.
@@ -3489,7 +3489,7 @@ def scalar_problem(value: object, schema: TableField) -> str:
     problem: str = ""
     if form in UNITS:
         problem = measurement_problem(value, UNITS[form])
-    elif form in ("string", "choice", "version"):
+    elif form in ("string", "choice", "format"):
         problem = _string_problem(value, schema)
     elif form == "triple":
         if not isinstance(value, str) or VERSION.fullmatch(value) is None:
@@ -3694,17 +3694,10 @@ def _string_problem(value: object, schema: TableField) -> str:
     if schema.key == "post_processor":
         return post_processor_problem(value)
 
-    # A version has the same major version, and no newer minor one.
-    if schema.form == "version":
-        found: re.Match[str] | None = VERSION.fullmatch(value)
-        ours: re.Match[str] | None = VERSION.fullmatch(FORMAT_VERSION)
-        assert ours is not None, "FORMAT_VERSION is a version"
-        if found is None:
-            return f'"{value}" is not a version (MAJOR.MINOR.PATCH)'
-        if found.group(1) != ours.group(1) or int(found.group(2)) > int(
-            ours.group(2)
-        ):
-            return f'version "{value}" can not be read (only {FORMAT_VERSION})'
+    # A format of our N is read, a newer M too (never written: the
+    # writer refuses it); another N is not (`T.d~8` #f73a, #f77).
+    if schema.form == "format":
+        return formats.problem({formats.KEY: value})
     return ""
 
 

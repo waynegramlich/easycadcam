@@ -8,7 +8,7 @@ in the assembly's, or a `.step` from elsewhere, as it is (#783f):
 
 ```
 kind = "assembly"
-version = 2
+format = "2.0"
 
 [letters.H]
 name = "Height"
@@ -57,7 +57,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TypeAlias, assert_never
 
-from .. import geometry
+from .. import formats, geometry
 from ..appearance import Color
 from ..geometry import Corner
 from ..model import Angle, Length, Placement, Rotation
@@ -98,6 +98,9 @@ from .values import (
 # The assembly file format's version; only it is read: 2 since parts
 # are put on attachments, not vertices (`T.sa~6.11` #898).
 ASSEMBLY_VERSION: int = 2
+
+# Written as `format = "2.0"` (`T.d~8` #f73a).
+ASSEMBLY_FORMAT: formats.Format = formats.Format(ASSEMBLY_VERSION, 0)
 
 
 # Class `JointKind`:
@@ -286,11 +289,9 @@ def assembly_from_text(text: str, source: str = "") -> Assembly:
     data, reader = toml_reader(text, source)
     if data.get("kind") != "assembly":
         reader.note("kind", 'is not "assembly"')
-    if data.get("version") != ASSEMBLY_VERSION:
-        reader.note(
-            "version",
-            f"is {data.get('version')!r}; only {ASSEMBLY_VERSION} is read",
-        )
+    problem: str = formats.problem(data, ASSEMBLY_FORMAT)
+    if problem:
+        reader.note(formats.KEY, problem)
     assembly: Assembly = Assembly(reader.letters(data.get("letters", {})))
     found: object = data.get("parts")
     if not isinstance(found, list) or not found:
@@ -429,7 +430,10 @@ def assembly_text(assembly: Assembly) -> str:
     Returns:
     * (`str`): The file's text.
     """
-    lines: list[str] = ['kind = "assembly"', f"version = {ASSEMBLY_VERSION}"]
+    lines: list[str] = [
+        'kind = "assembly"',
+        f'{formats.KEY} = "{ASSEMBLY_FORMAT}"',
+    ]
     letter: Letter
     for letter in assembly.letters:
         lines += _letter_lines(letter)

@@ -2,6 +2,6 @@
 name = "stainless steel"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "hard"
 color = "R74% G76% B79%"

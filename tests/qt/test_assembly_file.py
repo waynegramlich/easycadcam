@@ -383,7 +383,7 @@ class MotionTest(unittest.TestCase):
 # The setup of `NestingTest`: the vise as a part, a Z setter block on
 # the corner of its slot, the opening a letter of the setup's.
 SETUP: str = """kind = "assembly"
-version = 2
+format = "2.0"
 
 [letters.OPEN]
 name = "Opening"

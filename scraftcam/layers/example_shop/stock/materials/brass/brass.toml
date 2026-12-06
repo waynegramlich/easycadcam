@@ -2,6 +2,6 @@
 name = "brass"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "soft"
 color = "R80% G65% B30%"

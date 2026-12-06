@@ -151,17 +151,21 @@ class TestExamples(unittest.TestCase):
         """Each tool's file example passes the reader, in a shop."""
         shop = (
             'name = "Shop"\nkind = "shop"\n'
-            'language = "English"\nversion = "0.0.1"\n'
+            'language = "English"\nformat = "1.0"\n'
         )
         for page in tool_models.PAGES:
             # The private helper is tested on its own.
             entry = tool_models._toml(page)  # pylint: disable=W0212
             with tempfile.TemporaryDirectory() as directory:
                 top = Path(directory)
-                (top / "shop.toml").write_text(shop, encoding="utf-8", newline="\n")
+                (top / "shop.toml").write_text(
+                    shop, encoding="utf-8", newline="\n"
+                )
                 (top / "tools").mkdir()
                 (top / "tools" / "sample.toml").write_text(
-                    entry, encoding="utf-8", newline="\n",
+                    entry,
+                    encoding="utf-8",
+                    newline="\n",
                 )
                 tools = shops.read(top)["tools"]
                 assert isinstance(tools, list)

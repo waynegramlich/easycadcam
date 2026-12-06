@@ -1038,7 +1038,7 @@ def _toml(page: ModelPage) -> str:
         "name": f"Sample {page.title.lower()}",
         "kind": page.kind,
         "language": "English",
-        "version": FORMAT_VERSION,
+        "format": FORMAT_VERSION,
         "unique_id": 1,
         **{k: v for k, v in page.sample.items() if k != "kind"},
     }

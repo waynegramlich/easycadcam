@@ -2,6 +2,6 @@
 name = "titanium"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "hard"
 color = "R60% G60% B65%"

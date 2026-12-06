@@ -1,5 +1,5 @@
 kind = "assembly"
-version = 2
+format = "2.0"
 
 [letters.H]
 name = "Height"

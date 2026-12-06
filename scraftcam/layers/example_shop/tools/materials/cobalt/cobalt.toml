@@ -2,7 +2,7 @@
 name = "cobalt"
 kind = "tool_material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 speed_factor = "110 %"
 description = """\
   M42 cobalt high speed steel; Claude's guess (usually run a little \

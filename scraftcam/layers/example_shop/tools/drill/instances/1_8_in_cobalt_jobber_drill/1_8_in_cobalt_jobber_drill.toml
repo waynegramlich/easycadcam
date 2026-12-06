@@ -2,7 +2,7 @@
 name = "1/8 in cobalt jobber drill"
 kind = "drill"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 unique_id = 6
 description = "Split point, for hard material"
 D = "1/8 in"

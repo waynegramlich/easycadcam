@@ -2,7 +2,7 @@
 name = "15/64 in HSS jobber drill"
 kind = "drill"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 unique_id = 5
 description = "Entry holes for the 1/4 in end mill"
 D = "15/64 in"

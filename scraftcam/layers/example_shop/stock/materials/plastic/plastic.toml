@@ -2,6 +2,6 @@
 name = "plastic"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "soft"
 color = "R90% G90% B85%"

@@ -406,9 +406,7 @@ class CopyShopTest(unittest.TestCase):
             # In the user's shops, with their page (`T.d~8` #L5).
             mine: Path = top / "scraftcam/shops/mine/shop.toml"
             self.assertEqual(copied, mine.resolve())
-            self.assertTrue(
-                (top / "scraftcam/shops/README.md").is_file()
-            )
+            self.assertTrue((top / "scraftcam/shops/README.md").is_file())
             self.assertEqual(model.shop_title, "mine")
             self.assertIn("Copied to", model.messages[-1].text)
             ignore = copying.call_args_list[0].kwargs["ignore"]

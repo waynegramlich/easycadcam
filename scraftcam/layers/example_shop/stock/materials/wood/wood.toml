@@ -2,6 +2,6 @@
 name = "wood"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "soft"
 color = "R72% G55% B35%"

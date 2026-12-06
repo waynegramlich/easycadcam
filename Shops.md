@@ -13,8 +13,8 @@ without knowing how the files were split.  The GUI
 (`python3 -m scraftcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
-This document describes format version `0.0.1`, the version every
-file carries in its `version` key.
+This document describes format version `1.0`, the format every
+file carries in its `format` key.
 
 In the tables, a row whose first cell is empty continues the row
 above it, so that no line is too wide to read in a text editor.
@@ -76,15 +76,16 @@ reader does.
 
 Every file starts with the same keys:
 
-| Key        | Value   | Required | Meaning                                   |
-| ---------- | ------- | -------- | ----------------------------------------- |
-| `name`     | string  | yes      | Unique among the things of its kind.      |
-| `kind`     | string  | yes      | What the rest of the file is.             |
-| `language` | string  | yes      | The language of the names and notes.      |
-| `version`  | version | yes      | The format version, `MAJOR.MINOR.PATCH`.  |
-| `notes`    | string  | no       | Anything worth writing down about it (the |
-|            |         |          | GUI shows and edits it; `#` comments are  |
-|            |         |          | not kept).                                |
+| Key        | Value  | Required | Meaning                                    |
+| ---------- | ------ | -------- | ------------------------------------------ |
+| `name`     | string | yes      | Unique among the things of its kind.       |
+| `kind`     | string | yes      | What the rest of the file is.              |
+| `language` | string | yes      | The language of the names and notes.       |
+| `format`   | format | yes      | The file's format, `"N.M"` (`T.d~8`        |
+|            |        |          | #f73a).                                    |
+| `notes`    | string | no       | Anything worth writing down about it (the  |
+|            |        |          | GUI shows and edits it; `#` comments are   |
+|            |        |          | not kept).                                 |
 
 * `name`: things refer to each other by name, so no two things of
   the same kind may share one.
@@ -223,7 +224,7 @@ has a `name` even when it is not a file of its own.
 name = "Home shop"
 kind = "shop"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 units = "in"
 machine_kinds = ["cnc_mill", "cnc_router"]
 
@@ -278,7 +279,7 @@ is not a file of its own.
 name = "Shop mill"
 kind = "machine"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 machine = "mill"
 
 [controller]
@@ -483,7 +484,7 @@ own.
 name = "LinuxCNC"
 kind = "controller"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 post_processor = "linuxcnc"
 tool_change = "T{number:02d} M6"
 ```
@@ -590,7 +591,7 @@ machine).  It has a `name` even when it is not a file of its own.
 name = "Tools"
 kind = "tools"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [[end_mills]]
 name = "1/4 in 2 flute carbide end mill"
@@ -1195,7 +1196,7 @@ not a file of its own.
 name = "Tooling"
 kind = "tooling"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [[grid_plates]]
 name = "Small grid plate"
@@ -1301,7 +1302,7 @@ its own.
 name = "Materials"
 kind = "materials"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 
 [end_milling]
 plunge_factor = "50 %"

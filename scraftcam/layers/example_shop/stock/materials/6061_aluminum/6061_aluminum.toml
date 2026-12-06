@@ -2,6 +2,6 @@
 name = "6061 aluminum"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "soft"
 color = "R82% G84% B87%"

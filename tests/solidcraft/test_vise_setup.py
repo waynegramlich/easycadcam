@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/program/tooling/vise_setup.py`: vise, parallels, plate."""
+"""Tests for `scraftcam/program/tooling/vise_setup.py`: vise and plate."""
 
 import shutil
 import unittest

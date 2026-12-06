@@ -53,7 +53,7 @@ class FieldsTest(unittest.TestCase):
             row.schema.key for row in fields.rows(self.item, "in")
         ]
         self.assertEqual(
-            keys[:5], ["name", "kind", "language", "version", "notes"]
+            keys[:5], ["name", "kind", "language", "format", "notes"]
         )
         self.assertFalse(self.row("kind").editable)
         self.assertTrue(self.row("radius").editable)

@@ -2,7 +2,7 @@
 name = "1/4 in 90 deg double angle shank cutter"
 kind = "double_angle_cutter"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   Page 114 (the table starts on page 112): pointed double angle shank \
   cutter, which reaches under an edge to chamfer it from below."""

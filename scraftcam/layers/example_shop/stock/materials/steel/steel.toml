@@ -2,6 +2,6 @@
 name = "steel"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "mild"
 color = "R52% G54% B58%"

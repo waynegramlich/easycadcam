@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
-from scraftcam.program import shops
+from scraftcam.program import shop_writer, shops
 from scraftcam.program.item_dirs import item_at, tool_at
 
 # A `kind` line that does not belong in a location.
@@ -526,7 +526,7 @@ class TestReader(CopiedShop):
         A controller with no `post_processor` is LinuxCNC (#151).
         """
         self.change(self.LINUXCNC, 'post_processor = "linuxcnc"\n', "")
-        self.change(self.MILL, 'version = "0.0.1"\n', "")
+        self.change(self.MILL, 'format = "1.0"\n', "")
         self.change(
             "shop.toml",
             'address = "',
@@ -537,18 +537,26 @@ class TestReader(CopiedShop):
             [
                 self.at("shop.toml", KIND_MACHINE)
                 + ": location.kind: a `location` belongs here",
-                f"{self.MILL}:1: `version` is missing",
+                f"{self.MILL}:1: `format` is missing",
             ],
         )
 
     def test_versions(self) -> None:
-        """A newer minor version, or another major one, is refused."""
-        self.change(self.LINUXCNC, '"0.0.1"', '"0.1.0"')
-        self.change(self.MILL, '"0.0.1"', '"1.0.0"')
+        """A newer M of our format is read, never written; another N,
+        or a format that is not `"N.M"`, is refused (`T.d~8` #f73a)."""
+        self.change(self.LINUXCNC, '"1.0"', '"1.1"')
+        self.change(self.MILL, '"1.0"', '"2.0"')
         problems = self.problems()
-        self.assertEqual(len(problems), 2)
-        self.assertTrue(problems[0].startswith(f"{self.LINUXCNC}:5: version"))
-        self.assertTrue(problems[1].startswith(f"{self.MILL}:5: version"))
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith(f"{self.MILL}:5: format"))
+        with (self.directory / self.LINUXCNC).open("rb") as file:
+            newer: dict[str, object] = tomllib.load(file)
+        with self.assertRaisesRegex(ValueError, "newer"):
+            shop_writer.item_text(newer)
+        self.change(self.MILL, '"2.0"', '"1.0.0"')
+        self.assertTrue(
+            self.problems()[0].startswith(f"{self.MILL}:5: format")
+        )
 
     def test_names(self) -> None:
         """Names unique in a kind; files where they belong."""
@@ -840,7 +848,7 @@ class TestCatalogs(CopiedShop):
             'name = "Shars 2026"\n'
             'kind = "catalog"\n'
             'language = "English"\n'
-            'version = "0.0.1"\n'
+            'format = "1.0"\n'
             'vendor = "Shars"\n'
             'edition = "2026"\n'
             'pdf = "2026_Shars_Catalog.pdf"\n'

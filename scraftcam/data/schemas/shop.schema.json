@@ -19,10 +19,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -166,10 +166,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -209,10 +209,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -330,10 +330,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -385,10 +385,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -448,10 +448,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -524,10 +524,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -601,10 +601,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -677,10 +677,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -766,10 +766,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -807,10 +807,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -934,10 +934,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1109,10 +1109,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1280,10 +1280,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1327,10 +1327,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1470,10 +1470,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1607,10 +1607,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1760,10 +1760,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -1913,10 +1913,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2066,10 +2066,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2109,10 +2109,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2224,10 +2224,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2307,10 +2307,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2352,10 +2352,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2403,10 +2403,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2445,10 +2445,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2487,10 +2487,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2533,10 +2533,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2578,10 +2578,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",
@@ -2628,10 +2628,10 @@
           "description": "The language of the names and notes.",
           "type": "string"
         },
-        "version": {
-          "description": "The format version, `MAJOR.MINOR.PATCH`.",
+        "format": {
+          "description": "The file's format, `\"N.M\"` (`T.d~8` #f73a).",
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
         },
         "notes": {
           "description": "Anything worth writing down about it (the GUI shows and edits it; `#` comments are not kept).",

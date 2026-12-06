@@ -2,6 +2,6 @@
 name = "acrylic"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "soft"
 color = "R85% G92% B95% T60%"

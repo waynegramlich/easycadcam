@@ -66,6 +66,7 @@ import tomllib
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from .. import formats
 from .dimensions import (
     ANGLE,
     DIAMETER,
@@ -100,6 +101,9 @@ AXES: tuple[str, ...] = ("x", "y")
 # `[[revolved]]`).  Only the latest is read: the shipped outlines are
 # converted once (#773, `outline_convert.py`).
 VERSION: int = 7
+
+# Written as `format = "7.0"` (`T.d~8` #f73a).
+FORMAT: formats.Format = formats.Format(VERSION, 0)
 
 # A vertex's name (#787): a letter, then letters, digits or `_`.
 VERTEX_NAME: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -1035,7 +1039,7 @@ def outline_text(outline: Outline) -> str:
     """
     lines: list[str] = [
         'kind = "outline"',
-        f"version = {VERSION}",
+        f'{formats.KEY} = "{FORMAT}"',
         f"revolve = {'true' if outline.revolve else 'false'}",
     ]
     if outline.note_radius:
@@ -1440,12 +1444,9 @@ class _Reader:
         if not _is_number(height) or float(height) < 0.0:  # type: ignore[arg-type]  # Checked.
             self.note("text_height", "is not a number, 0 or more")
             height = 0.0
-        version: object = data.get("version")
-        if version != VERSION:
-            self.note(
-                "version",
-                f"is {version!r}; only {VERSION} is read (#773)",
-            )
+        unreadable: str = formats.problem(data, FORMAT)
+        if unreadable:
+            self.note(formats.KEY, f"{unreadable} (#773)")
         names: list[str] = []
         points: list[tuple[float, float]] = self.vertices(
             data.get("vertices", []), names

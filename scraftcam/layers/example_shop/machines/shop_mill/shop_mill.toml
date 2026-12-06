@@ -2,7 +2,7 @@
 name = "Shop mill"
 kind = "machine"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = "An example of a small knee mill converted to CNC."
 machine = "mill"
 

@@ -2,7 +2,7 @@
 name = "aluminum"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   The materials this shop cuts, each naming its group: generic ones \
   first, then particular alloys."""

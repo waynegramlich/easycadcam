@@ -2,6 +2,6 @@
 name = "medium cast iron"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "cast"
 color = "R33% G33% B35%"

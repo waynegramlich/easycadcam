@@ -2,7 +2,7 @@
 name = "Shop router"
 kind = "machine"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   An example of a 5 by 10 foot CNC router, sharing the mill's \
   controller file.  Its spindle takes ER20 collets itself."""

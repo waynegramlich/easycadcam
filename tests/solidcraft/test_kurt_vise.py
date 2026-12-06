@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/program/tooling/kurt_vise.py`: the DX6 as an assembly."""
+"""Tests for `scraftcam/program/tooling/kurt_vise.py`: the DX6 vise."""
 
 import shutil
 import unittest

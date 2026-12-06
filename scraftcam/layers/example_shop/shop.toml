@@ -2,7 +2,7 @@
 name = "Home shop"
 kind = "shop"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   An example shop, at a public address (the Sunnyvale police station). \
   Example tools, from the Shars Tool 2026 catalog (pages below).  On \

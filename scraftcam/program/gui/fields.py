@@ -40,7 +40,7 @@ PLAIN: tuple[str, ...] = (
     "positive_integer",
     "boolean",
     "date",
-    "version",
+    "format",
     "triple",
     "page_ranges",
     "color",
@@ -49,7 +49,7 @@ PLAIN: tuple[str, ...] = (
 
 # The header keys shown but not edited: changing them changes what
 # the file is.
-FIXED: tuple[str, ...] = ("kind", "version")
+FIXED: tuple[str, ...] = ("kind", "format")
 
 # The unit each kind of measurement is shown in, for a shop in inches
 # and in millimeters (a kind not listed is shown as typed).

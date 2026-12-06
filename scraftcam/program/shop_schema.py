@@ -57,7 +57,7 @@ HATCH_PATTERN: str = f"^(?:{HATCH.pattern}\\+)*{HATCH.pattern}$"
 # The schemas of the forms that need nothing from their key.
 SIMPLE: dict[str, dict[str, object]] = {
     "string": {"type": "string"},
-    "version": {"type": "string", "pattern": r"^\d+\.\d+\.\d+$"},
+    "format": {"type": "string", "pattern": r"^(0|[1-9]\d*)\.(0|[1-9]\d*)$"},
     "triple": {"type": "string", "pattern": r"^\d+\.\d+\.\d+$"},
     "integer": {"type": "integer"},
     "positive_integer": {"type": "integer", "minimum": 1},

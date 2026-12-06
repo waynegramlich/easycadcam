@@ -2,6 +2,6 @@
 name = "soft cast iron"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "mild"
 color = "R38% G38% B40%"

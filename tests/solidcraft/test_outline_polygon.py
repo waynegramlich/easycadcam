@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/program/gui/outline_polygon.py`: outline file to polygon."""
+"""Tests for `scraftcam/program/gui/outline_polygon.py`: to polygons."""
 
 import math
 import shutil
@@ -102,7 +102,9 @@ class TestOutlinePolygon(unittest.TestCase):
         """A file is read; a revolved one is refused."""
         with tempfile.TemporaryDirectory() as directory:
             path: Path = Path(directory) / "flat.outline.toml"
-            path.write_text(outline_text(flat_drill()), encoding="utf-8", newline="\n")
+            path.write_text(
+                outline_text(flat_drill()), encoding="utf-8", newline="\n"
+            )
             self.assertEqual(
                 polygon_from_file(path).corners,
                 outline_polygon(flat_drill()).corners,

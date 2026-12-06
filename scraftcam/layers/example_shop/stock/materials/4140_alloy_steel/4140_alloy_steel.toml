@@ -2,6 +2,6 @@
 name = "4140 alloy steel"
 kind = "material"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 group = "alloy"
 color = "R45% G47% B52%"

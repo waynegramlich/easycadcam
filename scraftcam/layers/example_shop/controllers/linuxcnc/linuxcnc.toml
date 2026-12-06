@@ -2,7 +2,7 @@
 name = "LinuxCNC"
 kind = "controller"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = """\
   The baseline controller. The operator is told which tool to put in, \
   and the program pauses (`M0`) until Start is pressed again."""

@@ -3,7 +3,7 @@
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726).
 
-format = 1
+format = "1.0"
 kind = "end_mill"
 summary = "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.outline.toml`."
 example = '''

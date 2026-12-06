@@ -324,7 +324,7 @@ def new_catalog_text(vendor: str, edition: str, pdf: str, pages: int) -> str:
             "name": f"{vendor} {edition}",
             "kind": "catalog",
             "language": "English",
-            "version": FORMAT_VERSION,
+            "format": FORMAT_VERSION,
             "vendor": vendor,
             "edition": edition,
             "pdf": pdf,
@@ -548,7 +548,7 @@ def new_machine_text(name: str, kind: str, template: dict[str, object]) -> str:
     controller: dict[str, object] = {
         key: value
         for key, value in template.items()
-        if key not in ("kind", "language", "version", "template")
+        if key not in ("kind", "language", "format", "template")
     }
     controller["template"] = template.get("name", "")
     return item_text(
@@ -556,7 +556,7 @@ def new_machine_text(name: str, kind: str, template: dict[str, object]) -> str:
             "name": " ".join(name.split()),
             "kind": "machine",
             "language": "English",
-            "version": FORMAT_VERSION,
+            "format": FORMAT_VERSION,
             "machine": kind,
             "axes": [{"letter": letter} for letter in NEW_AXES[kind]],
             "controller": controller,
@@ -1832,7 +1832,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 f"name = {json.dumps(name)}\n"
                 'kind = "shop"\n'
                 'language = "English"\n'
-                'version = "0.0.1"\n'
+                'format = "1.0"\n'
                 f"units = {json.dumps(units)}\n",
                 encoding="utf-8",
                 newline="\n",
@@ -1902,7 +1902,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             "name": name,
             "kind": kind,
             "language": "English",
-            "version": FORMAT_VERSION,
+            "format": FORMAT_VERSION,
             "unique_id": next_unique_id(shop),
             **values,
         }

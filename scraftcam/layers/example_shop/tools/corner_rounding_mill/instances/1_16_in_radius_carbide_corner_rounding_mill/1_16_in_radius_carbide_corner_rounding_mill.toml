@@ -2,7 +2,7 @@
 name = "1/16 in radius carbide corner rounding mill"
 kind = "corner_rounding_mill"
 language = "English"
-version = "0.0.1"
+format = "1.0"
 notes = "Page 60: 2 flute solid carbide corner rounding mill, unflared."
 unique_id = 8
 description = "Rounds top edges over"

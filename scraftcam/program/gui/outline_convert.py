@@ -14,7 +14,13 @@ import sys
 import tomllib
 from pathlib import Path
 
-from .outline_file import Outline, outline_from_data, outline_text
+from .. import formats
+from .outline_file import (
+    FORMAT,
+    Outline,
+    outline_from_data,
+    outline_text,
+)
 
 
 # Function `converted()`:
@@ -55,7 +61,8 @@ def converted(data: dict[str, object]) -> dict[str, object]:
             if role != "other":
                 region["role"] = role
             _level(levels, z).append(region)
-    data["version"] = 7
+    del data["version"]
+    data[formats.KEY] = str(FORMAT)
     data["levels"] = levels
     data["revolved"] = revolved
     return data

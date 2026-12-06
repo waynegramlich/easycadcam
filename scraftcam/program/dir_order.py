@@ -18,6 +18,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import formats
+
 # A directory's own order.
 ORDER_FILE: str = "_order.toml"
 
@@ -85,9 +87,14 @@ def first_names(directory: Path) -> tuple[list[str], list[str]]:
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         return [], [f"unreadable: {error}"]
 
-    # One key, `first`, a list of names.
+    # Its format, then one key, `first`, a list of names.
+    unreadable: str = formats.problem(table)
+    if unreadable:
+        return [], [unreadable]
     first: object = table.get("first", [])
-    others: list[str] = sorted(key for key in table if key != "first")
+    others: list[str] = sorted(
+        key for key in table if key not in ("first", formats.KEY)
+    )
     problems: list[str] = [f"unknown key `{key}`" for key in others]
     if not isinstance(first, list) or not all(
         isinstance(name, str) for name in first
