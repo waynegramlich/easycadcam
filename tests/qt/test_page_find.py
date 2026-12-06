@@ -66,12 +66,18 @@ class SearchTest(unittest.TestCase):
             self.assertEqual(str(hit["text"]).lower(), "drill")
             if not nodes or nodes[-1] != hit["node"]:
                 nodes.append(str(hit["node"]))
-        self.assertEqual(nodes[: len(counts)], list(counts))
+        # In tree order from where it starts (the Guide, shown at the
+        # start, is the last top node, `T.d~8` #S7), wrapping round.
+        order: list[str] = list(counts)
+        start: int = order.index(nodes[0])
+        self.assertEqual(nodes[: len(counts)], order[start:] + order[:start])
         self.assertEqual(nodes[-1], nodes[0])  # Wrapped.
 
         # Cleared: no counts, [Next Hit] greyed.
         window_exposed.search("")
-        self.assertFalse(item.text(0).endswith(")"))
+        shown = self.top.tree.node_of(item)
+        assert shown is not None
+        self.assertEqual(item.text(0), self.top.tree.labelled(item, shown))
         self.assertFalse(self.top.buttons[window.NEXT_HIT].isEnabled())
         self.assertEqual(window_exposed.search("zzqqx")["counts"], {})
 

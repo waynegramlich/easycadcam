@@ -950,7 +950,8 @@ class Panel(QFrame):
     * `hide_button` (`QPushButton`): [Hide], or [Unhide] for a hidden
       item, on an item of a shop one copies from (#G7).
     * `source_button` (`QPushButton`): [Update Source] on a followed
-      source's root (#G8; [Add Source] is on the Browsing tab).
+      source's root (#G8; [Add Source] is on the switch row, `T.d~8`
+      #S4).
     * `unfollow_button` (`QPushButton`): [Remove Source] beside it
       (`T.d~8` #h81).
     * `remove_source` (`Callable[[], None]`): What [Remove Source]
@@ -1615,8 +1616,8 @@ class Panel(QFrame):
             self.new_tool(self.node.path)
 
     def show_source_button(self) -> None:
-        """Show [Add Source] on one's own shop's root, [Update Source]
-        on a followed shop's (#G8)."""
+        """Show [Update Source] and [Remove Source] on a followed shop's
+        root (#G8)."""
         shop: bool = self.node is not None and self.node.kind == SHOP
         followed: bool = (
             shop
@@ -1625,9 +1626,9 @@ class Panel(QFrame):
                 SOURCES_DIRECTORY.resolve()
             )
         )
-        # [Add Source] is on the Browsing tab's top line (`T.d~8`
-        # #h81); a followed source's own root has [Update Source] and
-        # [Remove Source].
+        # [Add Source] is on the switch row (`T.d~8` #S4); a followed
+        # source's own root, shown alone before one has a shop (#i27),
+        # has [Update Source] and [Remove Source], as its ▾ does.
         self.source_button.setVisible(followed)
         self.source_button.setText("Update Source")
         self.source_button.setToolTip(
@@ -1650,8 +1651,7 @@ class Panel(QFrame):
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.clicked.connect(self._press_unfollow)
         button.setToolTip(
-            "Stop following it: it leaves the Browsing tab ([Undo] brings "
-            "it back)"
+            "Stop following it: it leaves the tree ([Undo] brings it back)"
         )
         button.hide()
         return button

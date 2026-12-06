@@ -77,10 +77,11 @@ the user's root, #f68, and the package layout of The Layout below.)
   (`#S10`).  Each layer is one tree, a shop or notes (#g05d).
 * Nothing is merged on disk: the program shows one tree, the union
   of the layers by relative path, and remembers each node's layers.
-* Day to day a user sees only their own tree (what they copied into
-  it included), their notes over it; other shops' layers, the
-  package's too, show only while browsing (#h32).  The Guide's pages
-  are always the installed package's, never copied.
+* The switches decide what the one tree holds (#i15-#i17, replacing
+  browsing, #h32): one checkbox per layer in a row at the top of
+  each window, in its colour, every layer switchable, one's own too.
+  The Guide's pages are always the installed package's, never
+  copied.
 * Before the user has a shop, the package shows read only, beside
   an empty `Your_Shop_Please_Rename` node; the first drop on it asks
   where the shop goes (offering `~/scraftcam/shops/`) and `git
@@ -90,28 +91,71 @@ the user's root, #f68, and the package layout of The Layout below.)
   it means copying it into the user's shop first ([Copy to my
   shop]), never a silent copy.
 * The user's shop always comes first: where a path differs, the
-  user's file is `NAME` and the package's `NAME.N` (#h63).  Notes
-  are ranked apart: the user's, then the package's example notes.
+  other layer's file shows beside the user's as `NAME (Pat)`, the
+  layer's first word when unique (#i20.1, replacing `NAME.N`,
+  #h63).  Notes are ranked apart: the user's, then the issues,
+  Internal, then those followed.
 
-#### Browsing
+#### One Tree and the Switches
 
-* Browsing is a second tree tab, "Browsing", beside the tree tab;
-  opened and closed like any tab, so there is no mode (#h49a).  It
-  shows the other layers' trees.
-* A node, or a sub-tree, dragged from it and dropped anywhere on the
+(Updated by Claude, 2026-12-06, from #i01-#i27, built in this
+round's #S1-#S7; the user's to revise.  Browsing, #h49a, went.)
+
+* The other shop layers switched on (the library, the shops
+  followed) mix into the user's shop last clicked, grey, read only;
+  before the user has a shop, each is its own top node beside
+  `Your_Shop_Please_Rename` (#i17, #i27).
+* The switch row: "Layers:", a box per layer (one's shops, `mine`,
+  Important, Other, Internal, the followed shops and notes, the
+  package's), each followed source with a ▾ (Update, Remove), and
+  [Add Source] at its end (#i15, #i16).  The names switched off are
+  kept as `hidden_layers` in the settings.
+* The top level: one's shops, Private Notes (a child per noted page,
+  orphans marked), the Guide when switched on (its front page opened
+  at every start), and the design when open; no "scraftcam" root;
+  [Add Shop] on the top line (#i02, #i03, #i23).
+* A node, or a sub-tree, dragged from another layer and dropped
+  anywhere on the
   user's shop lands at its own relative path, bringing what it needs
   (its template, `.kind.toml`).  All or nothing, one [Undo]; a
   different file already at a path refuses the drop before release,
   naming it (#h39, #h40).
 * A file found in several layers: identical copies show as one; one
-  that differs from the higher one shows beside it as `NAME.N`.  The
-  [Preview] shows each, so they can be compared (#h27).
+  that differs from the higher one shows beside it as `NAME (Pat)`.
+  The [Preview] shows each, so they can be compared (#h27, #i20.1).
 * What is new: `_seen.toml` at the root of the user's notes records,
   per layer and path, the date and time (ISO 8601, with its time
   zone) and the file's SHA-256 when it was seen; a tab opened or a
-  [Preview] settled counts as seen.  Browsing marks the nodes with
+  [Preview] settled counts as seen.  The tree marks the nodes with
   no record (new) or a different hash (changed) (#g06a, #g06b,
   #h50).
+
+#### Checks and Issues
+
+(Added by Claude, 2026-12-06, from #i01-#i14, #i18-#i22; the user's
+to revise.)
+
+* A checker reports, never fixes (#i06): a command (`python3 -m
+  scraftcam.program.check_layers [DIR...]`), a test over the
+  package, at the GUI's start and after each change, and on a
+  source followed (#i04).  The generic checks are in
+  `program/overlay/`, the shops' through a hook (#i25).
+* Important: unreadable or refused, no template, a name differing
+  only in case, a bad name, an origin gone, notes in a shop, an
+  orphaned note.  Other: a missing `README.md`, an editor's backup,
+  a detached note, a long path, a stale `.html`; spelling later
+  (#i13, #i14, #i29).
+* Issues are notes on a whole node (no words) in two notes layers,
+  Important and Other, in `~/scraftcam/issues/`; Claude's findings
+  likewise in "Internal", `~/scraftcam/internal/` (#i07, #i18,
+  #i19, #i26).  A node's notes are listed by layer, then
+  alphabetically, numbered, under the page's title (#i22).
+* The node, or its nearest open ancestor, ends `(Important:3,
+  Other:1)!`; a press on it opens down to the nodes with issues, on
+  the node selects it (#i08, #i11, #i12).  The issues are listed at
+  the top of its panel and its [Preview] (#i09).  No issues tab; the
+  tree's page icons are gone (#i14).  A broken issues file is said
+  on the top line (#i21).
 
 #### Names and Formats
 
@@ -139,9 +183,8 @@ the user's root, #f68, and the package layout of The Layout below.)
   offering `~/scraftcam/notes/` (#h52).  Notes are never copied
   between trees (#h33, #h34).
 * Other people's notes layers are followed, read only, each turned
-  on or off by its chip on the line under the page viewer's buttons
-  ("Notes: ■ mine ■ Pat □ Lee"; one's own always on) (#h33c,
-  #h36a).
+  on or off by its switch at the top of the window, one's own too
+  (#h33c, #i16; the page's "Notes:" chips went).
 * Each layer's notes, and the words they hang on, are in its colour,
   with the author's name ("Note (Pat):"); six colours, then they
   repeat; search hits stay black on yellow.  Words two layers claim
@@ -190,6 +233,11 @@ its own (#f63), after a fairly complete run of the test suites.
 * #S9 `_seen.toml` and the new and changed marks.
 * #S10 (later) [Add Source]: other people's shops and notes from a
   directory or a git URL (#h53, #h59-#h62).
+
+The second round (2026-12-06, #i01-#i27): #S1 the checker; #S2 node
+notes and Internal; #S3 the issues layers written; #S4 the switch
+row; #S5 one tree, Browsing gone; #S6 the marks, panel lines, page
+icons gone; #S7 the top level; #S8 tidy, these notes, suites, tour.
 
 ### The Layout
 

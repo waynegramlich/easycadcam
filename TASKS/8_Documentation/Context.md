@@ -215,7 +215,16 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   to the top line's [Add Shop].
   #i31: `test_tree_preview` fails after `test_tab_bar` in one run
   (so at `e7d9f76` too); alone it passes.
-* Next: #S8.
+* #S8 done (09:55) but the tour: Browsing-era comments brought up
+  to date; Details.md's Layers updated (One Tree and the Switches;
+  Checks and Issues; the second round's steps; marked as Claude's
+  for the user to revise).  Suites: fast 667 OK; Qt 662 with only
+  the old failures (`test_gui_recorder`, `test_gui_layout` x3,
+  `test_new_note_shown`, `test_page_find.test_no_trail_of_tabs`
+  #h20, `test_play_tutorial`); `test_page_find.test_search` now
+  takes the hits in tree order from the Guide (the last top node).
+* Next: the user's tour of #S1-#S7 (the switch row, one tree, marks,
+  Private Notes, the Guide switch, [Add Shop] on the top line).
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.
