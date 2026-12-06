@@ -85,9 +85,8 @@ def route(top: window.Window, control: QWidget) -> str:
             "history_button",
         ),
         (control in tabs.pages, "tab_page"),
-        # The preview tab's box and its Keep (`T.d~8` #i70).
+        # The preview tab's box (`T.d~8` #i70).
         (control is top.preview_box, "preview_toggle"),
-        (control is tabs.keep_box, "tab_keep"),
         (control in tabs.closers, "tab_close"),
         (control.objectName().startswith(HELP_ARROW), "field_help"),
         # Qt's scroll arrows on a narrow panel's inner tabs only reach

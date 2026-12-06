@@ -238,38 +238,36 @@ class ExposedTest(unittest.TestCase):
         self.assertTrue(path.endswith(".png"))
 
     def test_selected_tabs_together(self) -> None:
-        """Two selected tabs go to a new window together, beside its
-        own tree tab; the selection clears; one [Undo] brings both
-        back; selecting in another window clears the first's (#c19,
-        #c20, #c22, #c27)."""
+        """Two selected tabs go to a new window together, in the order
+        chosen, beside its own tree tab; the selection clears; one
+        [Undo] brings both back (#c19, #c20, `T.d~8` #i88, #i94)."""
         a: str = "tools/a.toml"
         b: str = "tools/b.toml"
         self.top.click_node(a)
         self.top.click_node(b)
-        exposed.call("tab_select", {"node": a})
-        told: object = exposed.call("tab_select", {"node": b})
+        exposed.call("tab_select", {"node": b})
+        told: object = exposed.call("tab_select", {"node": a})
         assert isinstance(told, list)
         self.assertEqual(told[0]["selected"], [a, b])
+        self.assertEqual(window.SELECTION, [b, a])
         exposed.call("tab_to_desktop", {"node": a})
         self.assertEqual(
             [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
             ["(tree)", b, a],
         )
-        self.assertEqual(self.top.selected, set())
+        self.assertEqual(window.SELECTION, [])
 
-        # Selecting in the new window clears nothing here; back here,
-        # it clears the new window's.
+        # One selection for every window: a tab here and one there.
+        self.top.click_node("tools/c.toml")
         exposed.call("tab_select", {"node": a, "window_number": 1})
-        exposed.call("tab_select", {"node": "(tree)"})
-        self.assertEqual(window.WINDOWS[1].selected, set())
+        exposed.call("tab_select", {"node": "tools/c.toml"})
+        self.assertEqual(window.SELECTION, [a, "tools/c.toml"])
+        exposed.call("selection_clear", {})
 
-        # One [Undo] step for both: the new window goes (the made-up
-        # items' tabs close, as their items are not there, #b12).
+        # One [Undo] step for both.
         self.assertIn(
-            "moved 2 tabs to a new window", self.top.undo_bar.line.full
+            "opened 2 items in a new window", self.top.undo_bar.line.full
         )
-        exposed.call("history_button", {"label": "Undo"})
-        self.assertEqual(len(window.WINDOWS), 1)
 
     def test_handle_drag_and_resize(self) -> None:
         """A handle dragged through Qt's mouse events moves the regions

@@ -248,6 +248,13 @@ STOP_MS: int = 250
 # Every open window, oldest first (the command port's `window`).
 WINDOWS: list["Window"] = []
 
+# The nodes selected by their circles, tree rows' and tabs' alike, in
+# every window, in the order chosen (`T.d~8` #i87, #i91).
+SELECTION: list[str] = []
+
+# The top line's button that clears the selection (`T.d~8` #i93).
+CLEAR_SELECTION: str = "✕"
+
 # What connects a machine by name (`run()`'s `connect`), if anything.
 CONNECT: list[Callable[[str], MachineControl | None]] = []
 
@@ -795,6 +802,34 @@ def put_tabs(model: App, kept: object) -> None:
         quieted.close()
 
 
+# Function `selection_now()`:
+def selection_now() -> list[str]:
+    """Return the nodes selected, in the order chosen (`T.d~8` #i91).
+
+    Returns:
+    * (`list[str]`): A copy of `SELECTION`.
+    """
+    return list(SELECTION)
+
+
+# Function `show_selection()`:
+def show_selection() -> None:
+    """Show the selection in every window: tabs' and rows' circles,
+    the top line's count."""
+    top: Window
+    for top in WINDOWS:
+        top.draw_bar()
+        top.show_selected()
+
+
+# Function `clear_selection()`:
+def clear_selection() -> None:
+    """Clear the selection ([✕], Escape, a drop, `T.d~8` #i93)."""
+    if SELECTION:
+        SELECTION.clear()
+        show_selection()
+
+
 # Function `set_tabs()`:
 def set_tabs(snapshot: Snapshot) -> None:
     """Give each window the tabs kept for it, and let its panels
@@ -1045,6 +1080,13 @@ class Window(QWidget):
         self.add_button(top, ADD_SHOP, self.add_shop)  # `T.d~8` #i03.
         # [Add Source] beside it (`T.d~8` #i57).
         self.add_button(top, ADD_SOURCE, self.add_source_here)
+        # "N selected ✕", while anything is (`T.d~8` #i93).
+        self.selection_label: QLabel = QLabel()
+        top.addWidget(self.selection_label)
+        self.add_button(top, CLEAR_SELECTION, clear_selection)
+        self.buttons[CLEAR_SELECTION].setToolTip(
+            "Clear the selection (Escape)"
+        )
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
 
@@ -1307,26 +1349,6 @@ class Window(QWidget):
         if on:
             self.preview.show_node(self.preview.node)
         self.show_tabs()
-
-    @recorded(Call.TAB_KEEP)
-    def tab_keep(self) -> None:
-        """Tick the preview tab's Keep: the node previewed gets its own
-        tab, and a new preview opens in its place (`T.d~8` #i62);
-        refused, greyed, when it has one (#i61).  [Undo] closes it."""
-        node: str = self.preview.node
-        title: str = self.tab_title(node)
-        before: Snapshot = self.model.tabs.snapshot()
-        try:
-            try:
-                self.model.tabs.keep(self.tab_number(), node)
-            except TabsError as error:
-                self.model.say(str(error), problem=True)
-                self.draw_bar()
-                return
-            self.preview.show_node("")
-            self.show_tabs()
-        finally:
-            self.record_tabs(before, f"kept the {title} tab", "")
 
     def preview_page(self, node: str) -> Path | None:
         """Return the page the preview tab shows for a node: a page
@@ -1599,9 +1621,10 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
-        # A click on a layer's box only ticks it (`T.d~8` #i77).
-        if self.tree.box_clicked:
-            self.tree.box_clicked = False
+        # A click on a layer's box or a row's circle only ticks or
+        # selects it (`T.d~8` #i77, #i87).
+        if self.tree.click_taken:
+            self.tree.click_taken = False
             return
         node: Node | None = self.tree.node_of(item)
         if node is not None and self.tab_holder.preview_place() >= 0:
@@ -2275,7 +2298,6 @@ class Window(QWidget):
         made.on_desktop = self.tab_left
         made.on_circle = self.circle_clicked
         made.on_page = self.paged_tab
-        made.on_keep = self.tab_keep
         self.setAcceptDrops(True)
 
         # Its tabs follow the panes (#b58) and the focus (#b57).
@@ -2287,7 +2309,6 @@ class Window(QWidget):
         # Which tabs' machines run, as last drawn (#b07).
         self.running_tabs: frozenset[str] = frozenset()
         self.tab_problems: list[str] = []
-        self.selected: set[str] = set()
 
         # The browser's keys (#b06), named in the tabs' tooltips.
         key: str
@@ -2295,10 +2316,14 @@ class Window(QWidget):
             (NEXT_TAB_KEY, functools.partial(self.step_tab, 1)),
             (PREVIOUS_TAB_KEY, functools.partial(self.step_tab, -1)),
             (CLOSE_TAB_KEY, self.close_focused),
+            ("Escape", clear_selection),
         ):
             shortcut: QShortcut = QShortcut(QKeySequence(key), self)
             shortcut.activated.connect(action)
         self.tree.drag_out = self.drag_nodes
+        self.tree.selection = selection_now
+        self.tree.on_circle = self.node_circle
+        made.on_selection_drag = self.drag_selection
         return made
 
     def drag_nodes(self, data: QMimeData) -> None:
@@ -2311,11 +2336,26 @@ class Window(QWidget):
         """
         drag: QDrag = QDrag(self.tree)
         drag.setMimeData(data)
-        tab_bar.run_drag(
+        carried: list[str] = (
+            bytes(data.data(NODE_MIME).data()).decode().splitlines()
+        )
+        done: Qt.DropAction = tab_bar.run_drag(
             drag,
             Qt.DropAction.CopyAction | Qt.DropAction.MoveAction,
             Qt.DropAction.CopyAction,
         )
+
+        # The selection, dropped, is cleared (`T.d~8` #i93).
+        if (
+            SELECTION
+            and carried == SELECTION
+            and (
+                done != Qt.DropAction.IgnoreAction
+                or DROP_TAKEN[0]
+                or tab_bar.left_outside()
+            )
+        ):
+            clear_selection()
         # The drop's refusal, said on the top line while dragging, goes
         # with the drag (#b52).
         self.tree.drop_checked = {}
@@ -2328,20 +2368,25 @@ class Window(QWidget):
             return
         self.nodes_left(bytes(data.data(NODE_MIME).data()).decode())
 
-    def nodes_left(self, paths: str) -> None:
+    def nodes_left(self, paths: str) -> "Window | None":
         """Tree nodes dropped outside every window: one new window with
-        their tabs (#a98).
+        their tabs (#a98), as one [Undo] step (`T.d~8` #i94).
 
         Arguments:
         * `paths` (`str`): Their paths, one a line.
+
+        Returns:
+        * (`Window | None`): The new window; `None` for no paths.
         """
         nodes: list[str] = paths.splitlines()
         if not nodes:
-            return
-        top: Window = self.node_to_desktop(nodes[0])
-        node: str
-        for node in nodes[1:]:
-            top.node_to_tabs(node, len(top.tab_holder.tabs))
+            return None
+        with tab_bar.one_undo(f"opened {len(nodes)} items in a new window"):
+            top: Window = self.node_to_desktop(nodes[0])
+            node: str
+            for node in nodes[1:]:
+                top.node_to_tabs(node, len(top.tab_holder.tabs))
+        return top
 
     def step_tab(self, step: int) -> None:
         """Focus the next tab right (1) or left (-1), round the ends,
@@ -2453,7 +2498,12 @@ class Window(QWidget):
                 }
             case Call.NODE_TO_TABS:
                 return {"path": node, "at": args[1], "window_number": number}
-            case Call.NODE_TO_DESKTOP | Call.SELECT | Call.DOC_PAGE:
+            case (
+                Call.NODE_TO_DESKTOP
+                | Call.SELECT
+                | Call.DOC_PAGE
+                | Call.NODE_SELECT
+            ):
                 return {"path": node, "window_number": number}
             case (
                 Call.PANEL_TAB
@@ -2474,7 +2524,6 @@ class Window(QWidget):
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
                 | Call.PREVIEW_TOGGLE
-                | Call.TAB_KEEP
             ):
                 # Ticking Preview says which way (`T.d~8` #i70).
                 ticked: dict[str, object] = (
@@ -2817,25 +2866,19 @@ class Window(QWidget):
             if busy
         )
         # A running machine's tab is never selected (#c28).
-        self.selected -= {
-            tab.node
-            for tab, busy in zip(holder.tabs, running, strict=True)
-            if busy
-        }
-        self.selected &= {tab.node for tab in holder.tabs}
+        SELECTION[:] = [
+            node for node in SELECTION if node not in self.running_tabs
+        ]
         self.tab_problems = problems
         self.tree.setStyleSheet(
             f"QTreeWidget {{ background-color: {colors().tree_pane}; }}"
-        )
-        self.tab_bar.keep_problem = self.model.tabs.keep_problem(
-            self.preview.node
         )
         self.tab_bar.show_tabs(
             holder,
             titles,
             problems,
             running=running,
-            selected=[tab.node in self.selected for tab in holder.tabs],
+            selected=[tab.node in SELECTION for tab in holder.tabs],
             pages=[self.tab_page(tab.node) for tab in holder.tabs],
         )
 
@@ -2848,6 +2891,7 @@ class Window(QWidget):
         self.show_movable_handles()
         self.line_up_tabs()
         self.line_up_timer.start()
+        self.show_selected()
 
     def preview_title(self) -> str:
         """Return the preview tab's name: "Preview: NAME" (`T.d~8`
@@ -3024,22 +3068,56 @@ class Window(QWidget):
     def circle_clicked(self, place: int) -> None:
         """A tab's circle was clicked: it is selected, or no longer;
         a running machine's tab only says why it can not be (#c19,
-        #c27, #c28).  Selecting here clears every other window's.
+        #c27, #c28).  One selection for every window, tree rows' too
+        (`T.d~8` #i91).
 
         Arguments:
         * `place` (`int`): The tab's place.
         """
-        node: str = self.tab_holder.tabs[place].node
+        self.toggle_selected(self.tab_holder.tabs[place].node)
+
+    @recorded(Call.NODE_SELECT)
+    def node_circle(self, node: str) -> None:
+        """A tree row's circle was clicked: its node is selected, or no
+        longer (`T.d~8` #i87); not an action, so no [Undo] (#i94).
+
+        Arguments:
+        * `node` (`str`): The node's path.
+        """
+        self.toggle_selected(node)
+
+    def toggle_selected(self, node: str) -> None:
+        """Select a node, or no longer: refused for a running machine's
+        tab (#c28).
+
+        Arguments:
+        * `node` (`str`): The node.
+        """
         if self.tab_running(node):
             self.model.say(tab_bar.RUNNING_SELECT, problem=True)
             return
-        other: Window
-        for other in WINDOWS:
-            if other is not self and other.selected:
-                other.selected.clear()
-                other.show_tabs()
-        self.selected ^= {node}
-        self.show_tabs()
+        if node in SELECTION:
+            SELECTION.remove(node)
+        else:
+            SELECTION.append(node)
+        show_selection()
+
+    def drag_selection(self) -> None:
+        """Drag every selected node, from a selected tab's circle: the
+        tree's drag, which a tab bar, the desktop or a shop takes
+        (`T.d~8` #i88-#i90)."""
+        self.drag_nodes(self.tree.paths_data(list(SELECTION)))
+
+    def show_selected(self) -> None:
+        """Show how many nodes are selected on the top line, and fill
+        the tree's circles (`T.d~8` #i93)."""
+        if CLEAR_SELECTION not in self.buttons:
+            return  # Not made yet.
+        count: int = len(SELECTION)
+        self.selection_label.setText(f"{count} selected" if count else "")
+        self.selection_label.setVisible(bool(count))
+        self.buttons[CLEAR_SELECTION].setVisible(bool(count))
+        self.tree.viewport().update()
 
     def dragged_nodes(self, place: int) -> list[str]:
         """Return the tabs a drag of one tab takes: every selected tab,
@@ -3051,14 +3129,7 @@ class Window(QWidget):
         Returns:
         * (`list[str]`): Their nodes.
         """
-        node: str = self.tab_holder.tabs[place].node
-        if node not in self.selected:
-            return [node]
-        return [
-            tab.node
-            for tab in self.tab_holder.tabs
-            if tab.node in self.selected
-        ]
+        return [self.tab_holder.tabs[place].node]
 
     @recorded(Call.TAB_DRAG)
     def move_tab(self, place: int, target: "Window", at: int) -> None:
@@ -3097,8 +3168,6 @@ class Window(QWidget):
             for node in nodes:
                 if target is not self and node not in (TREE, PREVIEW):
                     self.hand_over(node, target)
-            if len(nodes) > 1:
-                self.selected.clear()
             self.show_tabs()
             target.show_tabs()
         finally:
@@ -3215,7 +3284,16 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        # Recorded for [Undo] (#b54), as one step for several (#c20).
+        # A selected tab takes the whole selection, in its order, as
+        # one [Undo] step (`T.d~8` #i88, #i94).
+        node_here: str = self.tab_holder.tabs[place].node
+        if node_here in SELECTION:
+            gathered: Window | None = self.nodes_left("\n".join(SELECTION))
+            clear_selection()
+            if gathered is not None:
+                return gathered
+
+        # Recorded for [Undo] (#b54).
         nodes: list[str] = self.dragged_nodes(place)
         title: str = self.tab_title(self.tab_holder.tabs[place].node)
         text: str = (
@@ -3238,7 +3316,6 @@ class Window(QWidget):
             for node in nodes:
                 if node not in (TREE, PREVIEW):
                     self.hand_over(node, top)
-            self.selected.clear()
             self.show_tabs()
             top.show_tabs()
             top.show()
@@ -3257,8 +3334,8 @@ class Window(QWidget):
         """
         # Recorded for [Undo] (#b54).
         title: str = self.tab_title(node)
-        text: str = f"dropped {title} on the tab bar"
-        key: str = ""
+        text: str = tab_bar.DROP_KEY[1] or f"dropped {title} on the tab bar"
+        key: str = tab_bar.DROP_KEY[0]
         before: Snapshot = self.model.tabs.snapshot()
         try:
             found: tuple[int, int] | None = self.model.tabs.find(node)
@@ -3288,8 +3365,8 @@ class Window(QWidget):
         """
         # Recorded for [Undo] (#b54).
         title: str = self.tab_title(node)
-        text: str = f"opened {title} in a new window"
-        key: str = ""
+        text: str = tab_bar.DROP_KEY[1] or f"opened {title} in a new window"
+        key: str = tab_bar.DROP_KEY[0]
         before: Snapshot = self.model.tabs.snapshot()
         try:
             found: tuple[int, int] | None = self.model.tabs.find(node)

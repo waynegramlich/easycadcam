@@ -48,6 +48,7 @@ def close_every_window() -> None:
     process_events()
     notes.use_notes(None)
     doc_pages.use_library(doc_pages.SHIPPED_SHOP)
+    window.SELECTION.clear()  # One for every window (`T.d~8` #i91).
 
 
 # Function `example_window()`:

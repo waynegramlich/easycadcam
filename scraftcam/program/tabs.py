@@ -12,7 +12,7 @@ without Qt:
 * A window may have one preview tab, glued right of the tree tab
   (`T.d~8` #i42): a lookout showing the node the pointer rests on,
   never a node's own tab, so the one tab per node rule leaves it
-  out.  Its Keep makes the node's own tab beside it (#i62).
+  out.
 * A window always has a tab whose eye is open (#b08i): when its last
   open tab is closed, hidden or moved away, the tree tab's eye
   opens; the tree tab's eye can not close while it is the only one
@@ -37,8 +37,6 @@ TREE: str = "(tree)"
 # The preview tab's node, which no real node uses (`T.d~8` #i42).
 PREVIEW: str = "(preview)"
 
-# Why Keep is greyed (`T.d~8` #i61).
-ALREADY_OPEN: str = "Already open: click its tab"
 
 # Why the last open eye can not close (#b08i).
 LAST_EYE: str = "A window always shows at least one tab."
@@ -453,45 +451,6 @@ class Tabs:
             holder.tabs.insert(place, Tab(PREVIEW, True))
         elif not shown and place >= 0:
             self.close(window, place)
-
-    def keep_problem(self, node: str) -> str:
-        """Say why the preview's Keep is greyed, "" when it is not.
-
-        Arguments:
-        * `node` (`str`):
-          The node previewed; "" for none.
-
-        Returns:
-        * (`str`): The reason (`T.d~8` #i61).
-        """
-        if not node:
-            return "Nothing is previewed yet."
-        return ALREADY_OPEN if self.find(node) is not None else ""
-
-    def keep(self, window: int, node: str) -> None:
-        """Tick the preview's Keep: the node gets its own tab where
-        the preview was, open and focused, and a new preview opens in
-        its place (`T.d~8` #i62).
-
-        Arguments:
-        * `window` (`int`):
-          The window's place.
-        * `node` (`str`):
-          The node previewed.
-
-        Raises:
-        * `TabsError`: when `keep_problem()` gives a reason, or the
-          window has no preview tab.
-        """
-        problem: str = self.keep_problem(node)
-        if problem:
-            raise TabsError(problem)
-        holder: TabWindow = self._window(window)
-        place: int = holder.preview_place()
-        if place < 0:
-            raise TabsError("This window shows no preview.")
-        holder.tabs.insert(place + 1, Tab(node, True))
-        holder.focus = place + 1
 
     def click_tab(self, window: int, place: int) -> None:
         """Click a tab's name: it shows and takes the focus (#b09).

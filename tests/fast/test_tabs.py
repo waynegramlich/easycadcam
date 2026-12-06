@@ -3,7 +3,6 @@
 import unittest
 
 from scraftcam.program.tabs import (
-    ALREADY_OPEN,
     LAST_EYE,
     PREVIEW,
     TREE,
@@ -343,16 +342,6 @@ class PreviewTabTest(unittest.TestCase):
         self.tabs.open_at(0, "c", at=0)
         self.assertEqual(self.nodes(), [TREE, PREVIEW, "c", "b", "a"])
         self.assertIsNone(self.tabs.find(PREVIEW))
-
-    def test_keep(self) -> None:
-        """Keep gives the node its own tab beside the preview, refused
-        when it has one (#i61, #i62)."""
-        self.assertEqual(self.tabs.keep_problem("a"), ALREADY_OPEN)
-        with self.assertRaises(TabsError):
-            self.tabs.keep(0, "a")
-        self.tabs.keep(0, "b")
-        self.assertEqual(self.nodes(), [TREE, PREVIEW, "b", "a"])
-        self.assertEqual(self.tabs.windows[0].focus, 2)
 
     def test_untick_and_restore(self) -> None:
         """Unticking removes it; a restored layout puts it beside the

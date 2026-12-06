@@ -3140,14 +3140,24 @@ class DragCircles(QStyledItemDelegate):
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
         shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
         super().paint(painter, shifted, index)
-        if not option.state & QStyle.StateFlag.State_MouseOver:
-            return
 
-        # The circle in the space.
+        # The circle: filled while its node is selected, always shown;
+        # hollow under the pointer, as a tab's (`T.d~8` #i87, #c19).
+        tree: QObject | None = self.parent()
+        chosen: bool = (
+            isinstance(tree, TreeView)
+            and str(index.data(PATH_ROLE)) in tree.selection()
+        )
+        if not chosen and not option.state & QStyle.StateFlag.State_MouseOver:
+            return
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(colors().ink), 1.0))
-        painter.setBrush(QBrush(QColor(colors().handle)))
+        # As a tab's: filled, inked, when chosen; else a yellow ring.
+        yellow: QColor = QColor(colors().handle)
+        painter.setPen(QPen(QColor(colors().ink) if chosen else yellow, 1.5))
+        painter.setBrush(
+            QBrush(yellow) if chosen else QBrush(Qt.BrushStyle.NoBrush)
+        )
         painter.drawEllipse(
             QPointF(rect.left() + ROW_ROOM / 2.0, rect.center().y() + 0.5),
             ROW_CIRCLE / 2.0,
@@ -3184,7 +3194,7 @@ class DragCircles(QStyledItemDelegate):
             and isinstance(tree, TreeView)
             and event.type() == QEvent.Type.MouseButtonRelease
         ):
-            tree.box_clicked = True
+            tree.click_taken = True
         return taken
 
     def sizeHint(
@@ -3242,6 +3252,23 @@ def doc_renderer(state: PageState) -> QSvgRenderer:
 
 
 # Function `no_doc()`:
+def no_selection() -> list[str]:
+    """Return no selection (the default `TreeView.selection`).
+
+    Returns:
+    * (`list[str]`): Empty.
+    """
+    return []
+
+
+def no_circle(_node: str) -> None:
+    """Do nothing (the default `TreeView.on_circle`).
+
+    Arguments:
+    * `_node` (`str`): The node (unused).
+    """
+
+
 def no_switch(_name: str, _on: bool) -> None:
     """Do nothing (the default `on_switch`).
 
@@ -3393,9 +3420,16 @@ class TreeView(QTreeWidget):
       page (its node's path and page state),
       its document icon pressed (set by the window, `T.d~8` #c61).
     * `reveals` (`Reveals`): Shows where a copy landed (#D15).
-    * `box_clicked` (`bool`): True from a click that ticked a layer's
-      box until the window has seen it: such a click opens no tab
-      (`T.d~8` #i77).
+    * `click_taken` (`bool`): True from a click that ticked a layer's
+      box, or clicked a row's circle, until the window has seen it:
+      such a click opens no tab and previews nothing (`T.d~8` #i77,
+      #i87).
+    * `circle_press` (`str`): The node whose circle the left button
+      went down on, "" for none.
+    * `selection` (`Callable[[], list[str]]`): The selected nodes, in
+      the order chosen (the window's, `T.d~8` #i91).
+    * `on_circle` (`Callable[[str], None]`): Called with a node whose
+      circle was clicked: it is selected, or no longer.
     * `on_switch` (`Callable[[str, bool], None]`): Called with a
       layer's name and its box's tick when a top node's box is
       clicked (`T.d~8` #i58).
@@ -3423,7 +3457,10 @@ class TreeView(QTreeWidget):
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
         self.on_switch: Callable[[str, bool], None] = no_switch
-        self.box_clicked: bool = False
+        self.click_taken: bool = False
+        self.circle_press: str = ""
+        self.selection: Callable[[], list[str]] = no_selection
+        self.on_circle: Callable[[str], None] = no_circle
         self.itemChanged.connect(self.box_changed)
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
@@ -3446,11 +3483,50 @@ class TreeView(QTreeWidget):
         self.reveals.pressed = True
         point: QPoint = event.position().toPoint()
         item: QTreeWidgetItem | None = self.itemAt(point)
+        self.circle_press = self.circle_at(point)
         if item is not None and self.on_mark(item, point):
             self.open_issues(item)
             event.accept()
             return
         super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """A press and release on a row's circle selects its node, or
+        no longer, and opens no tab (`T.d~8` #i87); else as Qt does
+        (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The release.
+        """
+        pressed: str = self.circle_press
+        self.circle_press = ""
+        if (
+            pressed
+            and event.button() == Qt.MouseButton.LeftButton
+            and self.circle_at(event.position().toPoint()) == pressed
+        ):
+            self.click_taken = True
+            self.on_circle(pressed)
+            self.viewport().update()
+        super().mouseReleaseEvent(event)
+
+    def circle_at(self, point: QPoint) -> str:
+        """Return the node whose circle, in the space before its row, a
+        point is on (`T.d~8` #i87).
+
+        Arguments:
+        * `point` (`QPoint`): The point, in the viewport.
+
+        Returns:
+        * (`str`): The node's path, "" for none.
+        """
+        item: QTreeWidgetItem | None = self.itemAt(point)
+        if item is None:
+            return ""
+        left: int = self.visualItemRect(item).left()
+        if not left <= point.x() < left + ROW_ROOM:
+            return ""
+        return str(item.data(0, PATH_ROLE))
 
     def mark(self, item: QTreeWidgetItem) -> str:
         """Return an item's issue mark (`T.d~8` #i08, #i11): its own
@@ -3840,11 +3916,22 @@ class TreeView(QTreeWidget):
         * `supportedActions` (`Qt.DropAction`): Qt's actions, passed
           on.
         """
+        self.circle_press = ""  # A drag, not a click.
         out: Callable[[QMimeData], None] | None = self.drag_out
         if out is None:
             super().startDrag(supportedActions)
             return
-        data: QMimeData = self.mimeData(self.selectedItems())
+
+        # From a selected node: the whole selection, in its order
+        # (`T.d~8` #i88); else the rows Qt selected.
+        chosen: list[str] = self.selection()
+        current: QTreeWidgetItem | None = self.currentItem()
+        data: QMimeData = (
+            self.paths_data(chosen)
+            if current is not None
+            and str(current.data(0, PATH_ROLE)) in chosen
+            else self.mimeData(self.selectedItems())
+        )
         if data.formats():
             # Narrowed above; pylint infers only the `None` it starts as.
             out(data)  # pylint: disable=not-callable
@@ -3859,26 +3946,37 @@ class TreeView(QTreeWidget):
         Returns:
         * (`QMimeData`): Their paths under `ITEM_MIME`, else nothing.
         """
-        data: QMimeData = QMimeData()
-        nodes: list[Node] = [
-            node
-            for node in (self.node_of(item) for item in items)
-            if node is not None and is_copyable(node.path)
-        ]
-        if nodes:
-            data.setData(
-                ITEM_MIME,
-                "\n".join(str(node.path) for node in nodes).encode(),
-            )
+        return self.paths_data(
+            [
+                str(node.path)
+                for node in (self.node_of(item) for item in items)
+                if node is not None
+            ]
+        )
 
-        # Every node, copyable or not, for a tab bar (`T.g~6` #a98).
-        every: list[str] = [
-            str(node.path)
-            for node in (self.node_of(item) for item in items)
-            if node is not None
+    def paths_data(self, paths: list[str]) -> QMimeData:
+        """Return a drag's data for nodes by path: those that may be
+        copied under `ITEM_MIME`, every one under `NODE_MIME`, in order
+        (`T.g~6` #a98, `T.d~8` #i90).
+
+        Arguments:
+        * `paths` (`list[str]`): The nodes' paths.
+
+        Returns:
+        * (`QMimeData`): The data; empty for none.
+        """
+        data: QMimeData = QMimeData()
+        copied: list[str] = [
+            path
+            for path in paths
+            if not path.startswith("(") and is_copyable(Path(path))
         ]
-        if every:
-            data.setData(NODE_MIME, "\n".join(every).encode())
+        if copied:
+            data.setData(ITEM_MIME, "\n".join(copied).encode())
+
+        # Every node, copyable or not, for a tab bar.
+        if paths:
+            data.setData(NODE_MIME, "\n".join(paths).encode())
         return data
 
     def drop_place(self, event: QDropEvent) -> tuple[list[Path], Path] | None:

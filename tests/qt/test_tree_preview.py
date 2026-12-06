@@ -5,15 +5,15 @@ import unittest
 from unittest import mock
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
-from PySide6.QtGui import QWheelEvent
-from PySide6.QtWidgets import QCheckBox, QToolButton, QTreeWidgetItem
+from PySide6.QtGui import QDrag, QWheelEvent
+from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from scraftcam.program.exposed import exposed
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.tree_preview import NO_PAGE, PreviewPage
-from scraftcam.program.tabs import ALREADY_OPEN
+from scraftcam.program.gui.views import NODE_MIME
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
@@ -31,6 +31,8 @@ class PreviewTest(unittest.TestCase):
         self.top: window.Window = window.Window(App(None, None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
+        window.SELECTION.clear()
+        self.addCleanup(window.SELECTION.clear)
         self.top.click_node("a")
         self.top.resize(1000, 600)
         qt_app.process_events()
@@ -113,26 +115,75 @@ class PreviewTest(unittest.TestCase):
         self.top.click_node(root)
         self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
 
-    def test_keep(self) -> None:
-        """Keep makes the node's own tab beside the preview, which
-        starts afresh; greyed when the node has a tab (`T.d~8` #i61,
-        #i62)."""
+    def test_circle_selects(self) -> None:
+        """A click on a row's circle selects its node, sticky, opening
+        no tab and previewing nothing; tabs' circles join the same
+        selection, in the order chosen; ✕ clears it (`T.d~8` #i87,
+        #i91, #i93)."""
         root: str = str(ROOT_PATH)
-        self.top.preview_toggle(True)
-        self.show(root)
-        box: object = self.top.tab_bar.keep_box
-        assert isinstance(box, QCheckBox)
-        self.assertFalse(box.isEnabled())
-        self.assertEqual(box.toolTip(), ALREADY_OPEN)
         self.top.tab_close(self.nodes().index(root))
-        self.show(root)
-        box = self.top.tab_bar.keep_box
-        assert isinstance(box, QCheckBox)
-        self.assertTrue(box.isEnabled())
-        box.click()
-        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
+        self.top.preview_toggle(True)
+        before: list[str] = self.nodes()
+        told: object = exposed.call("node_select", {"path": self.bare})
+        self.assertEqual(told, [self.bare])
+        self.assertEqual(self.nodes(), before)
         self.assertEqual(self.top.preview.node, "")
-        self.assertTrue(self.top.preview_box.isChecked())
+        self.assertEqual(self.top.selection_label.text(), "1 selected")
+        self.assertFalse(self.top.buttons[window.CLEAR_SELECTION].isHidden())
+        self.top.circle_clicked(self.nodes().index("a"))
+        self.assertEqual(exposed.call("selection", {}), [self.bare, "a"])
+        exposed.call("node_select", {"path": self.bare})
+        self.assertEqual(window.SELECTION, ["a"])
+        exposed.call("selection_clear", {})
+        self.assertEqual(window.SELECTION, [])
+        self.assertTrue(self.top.selection_label.isHidden())
+
+    def test_selection_dragged(self) -> None:
+        """A selected tab's drag carries the whole selection, in order,
+        as the tree's does; taken, the selection clears (`T.d~8`
+        #i88, #i93)."""
+        self.top.node_circle(self.bare)
+        self.top.circle_clicked(self.nodes().index("a"))
+        carried: list[str] = []
+
+        def dropped(
+            drag: QDrag, _actions: object, _default: object
+        ) -> Qt.DropAction:
+            """Note what the drag carries; the drop is taken."""
+            data: QMimeData = drag.mimeData()
+            carried.extend(
+                bytes(data.data(NODE_MIME).data()).decode().splitlines()
+            )
+            return Qt.DropAction.CopyAction
+
+        with mock.patch(
+            "scraftcam.program.gui.tab_bar.run_drag", side_effect=dropped
+        ):
+            self.top.tab_bar.drag_tab(self.nodes().index("a"))
+        self.assertEqual(carried, [self.bare, "a"])
+        self.assertEqual(window.SELECTION, [])
+
+    def test_tree_drag_to_bar(self) -> None:
+        """A drag from a selected row carries the selection, in order;
+        dropped on a tab bar, each gets its tab there, in that order
+        (`T.d~8` #i88, #i89)."""
+        root: str = str(ROOT_PATH)
+        self.top.tab_close(self.nodes().index(root))
+        self.top.node_circle(self.bare)
+        self.top.node_circle(root)
+        item: QTreeWidgetItem | None = self.top.tree.nodes_item(root)
+        assert item is not None
+        self.top.tree.setCurrentItem(item)
+        sent: list[QMimeData] = []
+        self.top.tree.drag_out = sent.append
+        self.top.tree.startDrag(Qt.DropAction.CopyAction)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(
+            bytes(sent[0].data(NODE_MIME).data()).decode().splitlines(),
+            [self.bare, root],
+        )
+        self.top.tab_bar.take_drop(sent[0], 10**6)
+        self.assertEqual(self.nodes()[-2:], [self.bare, root])
 
     def test_close_unticks(self) -> None:
         """The preview tab's X unticks Preview (`T.d~8` #i60)."""
@@ -180,15 +231,13 @@ class PreviewTest(unittest.TestCase):
 
     def test_over_mcp(self) -> None:
         """`preview_toggle` opens the preview tab, `select` shows a node
-        in it, `tab_keep` keeps it (`T.d~8` #i70, #i78)."""
+        in it (`T.d~8` #i70, #i78)."""
         root: str = str(ROOT_PATH)
         self.top.tab_close(self.nodes().index(root))
         exposed.call("preview_toggle", {"on": True})
         exposed.call("select", {"path": root})
         self.assertEqual(self.top.preview.node, root)
         self.assertNotIn(root, self.nodes())
-        exposed.call("tab_keep", {})
-        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
         exposed.call("preview_toggle", {"on": False})
         self.assertNotIn("(preview)", self.nodes())
 

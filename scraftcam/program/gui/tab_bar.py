@@ -53,7 +53,6 @@ from PySide6.QtGui import (  # noqa: E402
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
-    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -130,9 +129,7 @@ PAGE_WRITTEN: str = "Show this tab's page"
 PAGE_MISSING: str = "This page is not written yet: make it"
 CLOSE: str = "Close this tab (Ctrl+W)"
 
-# The preview tab's Keep and X (`T.d~8` #i42, #i60, #i62).
-KEEP: str = "Keep"
-KEEP_TIP: str = "Make this node's own tab; a new preview opens here."
+# The preview tab's X (`T.d~8` #i60).
 PREVIEW_CLOSE: str = "Untick Preview: the preview tab goes."
 DRAG: str = (
     "Drag this tab along the bar to move it, onto another window's "
@@ -338,6 +335,31 @@ def show_strips(shown: bool) -> None:
 
 
 # Function `watching()`:
+# A drop of several nodes is one [Undo] step (`T.d~8` #i94): its
+# merge key and words while it is taken, "" between drops.
+DROP_KEY: list[str] = ["", ""]
+DROP_NUMBERS: Iterator[int] = itertools.count(1)
+
+
+# Function `one_undo()`:
+@contextmanager
+def one_undo(words: str) -> Iterator[None]:
+    """Make the tab changes of one drop of several nodes one [Undo]
+    step, said in these words (`T.d~8` #i94).
+
+    Arguments:
+    * `words` (`str`): What the drop did, for the Undo line.
+
+    Yields:
+    * (`None`): While the drop is taken.
+    """
+    DROP_KEY[:] = [f"drop {next(DROP_NUMBERS)}", words]
+    try:
+        yield
+    finally:
+        DROP_KEY[:] = ["", ""]
+
+
 @contextmanager
 def watching() -> Iterator[None]:
     """Keep `DRAG_INSIDE` while a drag runs: the watcher is on the
@@ -624,11 +646,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `tree_place` (`int`): The tree tab's place, -1 for none.
     * `glued` (`int`): How many tabs are glued at the left: the tree
       tab, and the preview tab when there is one.
-    * `keep_box` (`QCheckBox | None`): The preview tab's Keep box,
-      `None` with no preview tab (`T.d~8` #i62).
-    * `keep_problem` (`str`): Why Keep is greyed, "" when it is not
-      (#i61); set by the window before `show_tabs()`.
-    * `on_keep` (`Callable[[], None]`): Called when Keep is ticked.
+    * `on_selection_drag` (`Callable[[], None]`): Called when a
+      selected tab is dragged: the window drags the whole selection
+      (`T.d~8` #i88).
     * `mark` (`QWidget`): The insertion marker, shown where a drag
       over the bar would land (#b56).
     * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
@@ -669,9 +689,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.eyes_open: list[bool] = []
         self.tree_place: int = -1
         self.glued: int = 0
-        self.keep_box: QCheckBox | None = None
-        self.keep_problem: str = ""
-        self.on_keep: Callable[[], None] = _nothing0
+        self.on_selection_drag: Callable[[], None] = _nothing0
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.mark.hide()
@@ -724,7 +742,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.pages = []
         self.names = []
         self.closers = []
-        self.keep_box = None
 
         # Each tab, before the stretch at the end; where the tree's is.
         self.tree_place = next(
@@ -787,8 +804,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
           Its page icon, after the circle, as the tree's (`T.d~8`
           #g26); `None` for none (the tree tab has none, #g27).
         * `preview` (`bool`):
-          True for the preview tab: teal, no circle, its Keep box
-          before its X (`T.d~8` #i42).
+          True for the preview tab: teal, no circle (`T.d~8` #i42).
         """
         # The frame, coloured by its state (`T.g~6` #g47).
         frame: TabFrame = TabFrame(self, place)
@@ -837,8 +853,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             name.setToolTip(eye_problem)
             name.setCursor(Qt.CursorShape.ForbiddenCursor)
         layout.addWidget(name)
-        if preview:
-            layout.addWidget(self.make_keep_box())
         closer: QToolButton | None = (
             None
             if tree
@@ -880,30 +894,6 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         closer.clicked.connect(functools.partial(self.on_close, place))
         return closer
 
-    def make_keep_box(self) -> QCheckBox:
-        """Return the preview tab's Keep box, greyed with the reason
-        when the node has a tab already (`T.d~8` #i61, #i62).
-
-        Returns:
-        * (`QCheckBox`): The box, unticked.
-        """
-        box: QCheckBox = QCheckBox(KEEP)
-        box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        box.setEnabled(not self.keep_problem)
-        box.setToolTip(self.keep_problem or KEEP_TIP)
-        box.toggled.connect(self.keep_ticked)
-        self.keep_box = box
-        return box
-
-    def keep_ticked(self, ticked: bool) -> None:
-        """Pass Keep's tick on, to `on_keep` as it is now.
-
-        Arguments:
-        * `ticked` (`bool`): True when ticked.
-        """
-        if ticked:
-            self.on_keep()
-
     def page_button(
         self, place: int, page: PageState | None
     ) -> PageButton | None:
@@ -940,8 +930,12 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `place` (`int`): The tab's place.
         """
-        # The glued tabs stay (`T.d~8` #i42).
+        # The glued tabs stay (`T.d~8` #i42); a selected tab takes
+        # the whole selection with it, as the tree's drag (#i88).
         if place < self.glued and place != self.tree_place:
+            return
+        if self.selected[place]:
+            self.on_selection_drag()
             return
 
         # A running machine's tab stays (#c28).
@@ -1167,8 +1161,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             bytes(data.data(NODE_MIME).data()).decode().splitlines()
         )
         path: str
-        for offset, path in enumerate(paths):
-            self.on_node_drop(path, at + offset)
+        with one_undo(f"dropped {len(paths)} items on the tab bar"):
+            for offset, path in enumerate(paths):
+                self.on_node_drop(path, at + offset)
         return True
 
 
@@ -1292,7 +1287,7 @@ def _application() -> QApplication | None:
 
 # Function `_nothing1()`:
 def _nothing0() -> None:
-    """Do nothing (the default `on_keep`)."""
+    """Do nothing (the default `on_selection_drag`)."""
 
 
 def _nothing1(_place: int) -> None:

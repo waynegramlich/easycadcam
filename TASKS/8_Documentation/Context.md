@@ -42,6 +42,39 @@ next is in `TASKS/Issue_Counter.md`.
   `scratchpad/tour2/.scraftcam` of the session before); it runs old
   code: stop it before the next tour.
 
+## #S12, Circles Select, Drags Make Tabs (decided 13:00, built 13:40)
+
+* Built: `window.SELECTION` (global, ordered), `selection_now()`,
+  `show_selection()`, `clear_selection()`; `Window.node_circle()`
+  (recorded `node_select`), `toggle_selected()`, `drag_selection()`,
+  `show_selected()` ("N selected", ✕ = `CLEAR_SELECTION`, Escape);
+  `TreeView.circle_at()`, `circle_press`, `click_taken`,
+  `paths_data()`, `selection`, `on_circle`; `TabBar.on_selection_drag`
+  (a selected tab drags the selection as nodes);
+  `tab_bar.one_undo()`/`DROP_KEY` (one [Undo] per drop); Keep gone
+  (`Tabs.keep()`, MCP `tab_keep`).  MCP `node_select`, `selection`,
+  `selection_clear`.  Tests: `test_tree_preview` (`test_circle_selects`,
+  `test_selection_dragged`, `test_tree_drag_to_bar`).
+
+(#i80-#i85, Claude's circle-promotes plan, superseded by #i86-#i94.)
+
+* Preview ☐ only shows the preview tab: the node clicked last.  Keep
+  goes.  A row click with Preview unticked opens its tab as now
+  (#i86.1).
+* A tree row's circle, like a tab's, is clicked to select (sticky);
+  another click unselects.  Plain filled circles, no numbers; nodes
+  land in the order clicked (#i87.2).
+* One global selection: tree nodes and tabs, from every window; a
+  node and its tab are one (#i91).  No dimming: a drop that can not
+  take all of it refuses before release, saying why (#i92.1).
+* A drag from a selected circle carries the whole selection, from an
+  unselected one only that node (#i88, assumed 1, as #c26).  Dropped
+  on a tab bar: tabs there, existing tabs moved (#i89.1); on the
+  desktop: a new window; on a shop: all copied, all or nothing, one
+  [Undo] (#i90.1, "how people will shop").
+* Every window's top line: "N selected ✕" (✕, Escape or a drop
+  clears it, #i93.1).  Selecting is not an action: no [Undo] (#i94).
+
 ## As Built (#S9-#S10, 2026-12-06 noon)
 
 * Preview tab: `tabs.PREVIEW`, `Tab.is_preview()`, `is_glued()`,

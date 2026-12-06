@@ -45,6 +45,7 @@ from .views import (
     HELP_ARROW,
     MARK_MARGIN,
     PATH_ROLE,
+    ROW_ROOM,
     SWITCH_ROLE,
     GripHandle,
     Panel,
@@ -415,7 +416,7 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
         "place": place,
         "model_eye": tab.eye,
         "focused": place == top.tab_holder.focus,
-        "selected": tab.node in top.selected,
+        "selected": tab.node in window.SELECTION,
         "running": top.tab_running(tab.node),
     }
     if place < len(tab_bar.frames):
@@ -582,31 +583,6 @@ def preview_toggle(
     return tabs()
 
 
-# Function `tab_keep()`:
-@exposed.changes
-def tab_keep(window_number: int = 0) -> list[dict[str, object]]:
-    """Tick the preview tab's Keep: the node previewed gets its own
-    tab, and a new preview opens in its place (`T.d~8` #i62).
-
-    Arguments:
-    * `window_number` (`int`): The window, from 0.
-
-    Returns:
-    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
-
-    Raises:
-    * `ExposedError`: with no preview tab, or when Keep is greyed
-      (the node has a tab already, #i61).
-    """
-    box: QAbstractButton | None = _window(window_number).tab_bar.keep_box
-    if box is None:
-        raise ExposedError("This window shows no preview tab.")
-    if not box.isEnabled():
-        raise ExposedError(box.toolTip())
-    box.click()
-    return tabs()
-
-
 # Function `tab_page()`:
 @exposed.changes
 def tab_page(node: str, window_number: int = 0) -> list[dict[str, object]]:
@@ -651,8 +627,72 @@ def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
     told: list[dict[str, object]] = tabs()
     shown: dict[str, object]
     for shown, other in zip(told, window.WINDOWS, strict=False):
-        shown["selected"] = sorted(other.selected)
+        shown["selected"] = sorted(
+            tab.node
+            for tab in other.tab_holder.tabs
+            if tab.node in window.SELECTION
+        )
     return told
+
+
+# Function `node_select()`:
+@exposed.changes
+def node_select(path: str, window_number: int = 0) -> list[str]:
+    """Click a tree row's circle: its node is selected, or no longer
+    (`T.d~8` #i87); one selection for every window, tabs' too (#i91).
+
+    Arguments:
+    * `path` (`str`): The node's path, as `tree` names it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[str]`): The selection, in the order chosen.
+
+    Raises:
+    * `ExposedError`: If no row has that path.
+    """
+    rows: TreeView = _window(window_number).tree
+    item: QTreeWidgetItem | None = rows.nodes_item(path)
+    if item is None:
+        item = rows.item_at_path(Path(path).resolve())
+    if item is None:
+        raise ExposedError(f"no item for {path}")
+    rows.scrollToItem(item)
+    rect: QRect = rows.visualItemRect(item)
+    point: QPoint = QPoint(rect.left() + ROW_ROOM // 2, rect.center().y())
+    QTest.mouseClick(rows.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    return list(window.SELECTION)
+
+
+# Function `selection()`:
+@exposed.reads
+def selection() -> list[str]:
+    """Return the nodes selected, tree rows' and tabs', in the order
+    chosen (`T.d~8` #i91).
+
+    Returns:
+    * (`list[str]`): Their paths.
+    """
+    return list(window.SELECTION)
+
+
+# Function `selection_clear()`:
+@exposed.changes
+def selection_clear(window_number: int = 0) -> list[str]:
+    """Press the top line's ✕: nothing is selected (`T.d~8` #i93).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[str]`): The selection, empty.
+    """
+    button: QPushButton = _window(window_number).buttons[
+        window.CLEAR_SELECTION
+    ]
+    if button.isVisible():
+        button.click()
+    return list(window.SELECTION)
 
 
 # Function `tab_close()`:
