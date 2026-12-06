@@ -45,24 +45,22 @@ class FollowPatTest(unittest.TestCase):
         self.model: App = self.top.model
 
     def test_follow_and_stop(self) -> None:
-        """Pat's shop: its items in Browsing, marked "(Pat)"; Pat's
+        """Pat's shop: its items mixed into Garage, marked "(Pat)"; Pat's
         notes: a "Pat" box, Pat's notes in the page; [Remove Source]
         stops both."""
         self.model.add_source(self.place, "", str(self.shop), "directory")
         listed: list[sources.Source] = sources.read_sources(self.place)
         self.assertEqual([each.name for each in listed], [NAME])
         self.assertEqual(listed[0].kind, "directory")
-        window_exposed.top_button("Browse")
-        labels: list[str] = flat(window_exposed.browsing()["tree"])
+        self.top.redraw()
+        labels: list[str] = flat(self.top.tree.labels())
         self.assertTrue(any(label.endswith(f"({NAME})") for label in labels))
-        view = self.top.browse_view
-        assert view is not None
         special: Path = next(self.shop.rglob(f"{ONLY_PAT}.toml"))
         cached: list[Path] = list(
             self.model.sources_directory.rglob(special.name)
         )
         self.assertEqual(len(cached), 1)
-        self.assertIsNotNone(view.tree.item_at_path(cached[0].resolve()))
+        self.assertIsNotNone(self.top.item_at(cached[0].resolve()))
 
         # Pat's notes, followed without a shop's list (#h80).
         self.model.add_source(None, "", str(self.notes), "directory")
@@ -73,12 +71,13 @@ class FollowPatTest(unittest.TestCase):
         self.assertIn(NAME, self.top.switch_row.boxes)
         self.assertIn(f"Note ({NAME}):", shown.browser.toPlainText())
 
-        # Stopped: out of both lists, gone from Browsing and the page.
+        # Stopped: out of both lists, gone from the tree and the page.
         for path in (self.shop, self.notes):
             self.model.remove_source(str(path.resolve()))
         self.assertEqual(sources.read_sources(self.place), [])
         self.assertNotIn(NAME, [name for name, _ in notes.FOLLOWED])
-        labels = flat(window_exposed.browsing()["tree"])
+        self.top.redraw()
+        labels = flat(self.top.tree.labels())
         self.assertFalse(any(label.endswith(f"({NAME})") for label in labels))
 
     def test_no_layer(self) -> None:

@@ -147,6 +147,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
     * `tool` (`bool`): Whether it is a tool, which keeps `order`
       even when its directory's `_order.toml` names it (`T.d~8`
       #c83a).
+    * `layer` (`str`): The layer it comes from, when not one's own: it
+      shows grey, read only (`T.d~8` #i17); `""` for one's own.
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -162,6 +164,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     about: str = field(init=False, default="")
     children: list["Node"] = field(init=False, default_factory=list)
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
+    layer: str = field(init=False, default="")
     order: tuple[str, float] = field(init=False, default=("", 0.0))
     page: Path | None = field(init=False, default=None)
     shown: str = field(init=False, default="")

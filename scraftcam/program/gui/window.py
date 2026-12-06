@@ -97,7 +97,6 @@ from .app import (
     pdf_pages,
     shop_name,
 )
-from .browsing import BROWSING_TAB, BrowseView
 from .doc_viewer import DocView
 from .fetching import Fetcher
 from .fields import shop_units
@@ -263,9 +262,6 @@ ADD_SHOP: str = "Add Shop"
 PREV_NEW: str = "Prev New"
 NEXT_NEW: str = "Next New"
 CLEAR_NEW: str = "Clear New"
-
-# [Browse]: the Browsing tab (`T.d~8` #S6, #h73).
-BROWSE: str = "Browse"
 
 # [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
 # pauses before the pages are searched.
@@ -949,10 +945,6 @@ class Window(QWidget):
       (#135).
     * `splitter` (`QSplitter`): The tree, then the panels.
     * `tree` (`TreeView`): The shop's and the design's files.
-    * `browse_view` (`BrowseView | None`): The Browsing tab's view,
-      once [Browse] is pressed here (`T.d~8` #S6).
-    * `anchor_browsed` (`bool`): True when the anchor was clicked in
-      the Browsing tab, not the tree.
     * `tree_pane` (`QWidget`): The tree, shown by its tab's eye
       (#G12): the tree's column, and `preview` right of it.
     * `preview` (`TreePreview`): The [Preview], shown while the
@@ -1048,8 +1040,6 @@ class Window(QWidget):
         self.anchor: str = ""
         self.walking: bool = False
         self.tree: TreeView = TreeView()
-        self.browse_view: BrowseView | None = None
-        self.anchor_browsed: bool = False
         self.preview: TreePreview = TreePreview()
         # [Undo] [Redo] on the top line, after [Stop All], so that
         # hiding the tree never hides them (#b16).
@@ -1173,7 +1163,6 @@ class Window(QWidget):
             roots: list[Node] = [] if model.root is None else [model.root]
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
-            self.fill_browsing()
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
             if first:
@@ -1231,7 +1220,6 @@ class Window(QWidget):
         self.add_button(line, PREV_NEW, functools.partial(self.step_new, -1))
         self.add_button(line, NEXT_NEW, functools.partial(self.step_new, 1))
         self.add_button(line, CLEAR_NEW, self.clear_new)
-        self.add_button(line, BROWSE, self.open_browsing)
         line.addStretch(1)
         layout.addLayout(line)
 
@@ -3367,10 +3355,6 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
-        # One of the Browsing tab's (`T.d~8` #S6).
-        if item.treeWidget() is not self.tree:
-            self.select_browsed(item)
-            return
         node: Node | None = self.tree.node_of(item)
         if node is not None:
             name: str = self.connected_name(node)
@@ -3394,9 +3378,12 @@ class Window(QWidget):
             # Seen now (#G6): its mark goes, and its branches' counts.
             if not self.walking:
                 self.anchor = str(node.path)
-                self.anchor_browsed = False
             if self.model.look_at(node):
                 self.tree.relabel(item)
+
+            # The other layers mix into the shop last clicked (#i17).
+            if not node.layer:
+                self.model.clicked_shop(node.path)
         self.show_new_buttons()
 
     def book_of(self, node: Node) -> Node | None:
@@ -3437,19 +3424,12 @@ class Window(QWidget):
             view.browser.setSource(QUrl.fromLocalFile(str(chapter.path)))
 
     def walked(self) -> TreeView:
-        """Return the tree the anchor is in: the window's, or the
-        Browsing tab's, where the library and followed shops are
-        (`T.d~8` #S6, #S9).
+        """Return the tree the anchor is in: the window's, the one
+        tree since the Browsing tab went (`T.d~8` #S5, #i17).
 
         Returns:
         * (`TreeView`): The tree.
         """
-        if (
-            self.browse_view is not None
-            and self.anchor_browsed
-            and self.anchor in self.browse_view.tree.nodes
-        ):
-            return self.browse_view.tree
         return self.tree
 
     def fresh_nodes(self) -> list[Node]:
@@ -3483,10 +3463,7 @@ class Window(QWidget):
         tree.setCurrentItem(item)
         self.walking = True
         try:
-            if tree is self.tree:
-                self.select_item(item)
-            else:
-                self.select_browsed(item)
+            self.select_item(item)
         finally:
             self.walking = False
 
@@ -3559,18 +3536,6 @@ class Window(QWidget):
             self.model.say(str(error), problem=True)
             return
         self.open_path(str(path))
-
-    def add_source(self) -> None:
-        """Ask for a shop or a notes layer to follow ([Add Source] on
-        the Browsing tab, #G8, `T.d~8` #h79, #h81); a shop is followed
-        by the shop compared with."""
-        if self.browse_view is None:
-            return
-        own: Node | None = self.model.browse_layers()[0]
-        dialog: AddSourceDialog = AddSourceDialog(
-            self, self.model, None if own is None else own.path.parent
-        )
-        prompt.float_in(self.browse_view, dialog)
 
     def switch_layer(self, name: str, on: bool) -> None:
         """A layer's switch ticked or not (`T.d~8` #i16): kept, and
@@ -3701,7 +3666,6 @@ class Window(QWidget):
         Returns:
         * (`Focus`): The focus.
         """
-        # The Browsing tab's item, when it was clicked last (#S6).
         tree: TreeView = self.walked()
         item: QTreeWidgetItem | None = tree.currentItem()
         node: Node | None = None if item is None else tree.node_of(item)
@@ -3761,10 +3725,6 @@ class Window(QWidget):
                     branch.setExpanded(True)
             selected: Path = Path(focus.selected)
             trees: list[TreeView] = [self.tree]
-            if self.browse_view is not None:
-                trees.insert(
-                    0 if self.anchor_browsed else 1, self.browse_view.tree
-                )
             for place in (selected, *selected.parents):
                 for tree in trees:
                     found: QTreeWidgetItem | None = tree.nodes_item(str(place))
@@ -3861,40 +3821,8 @@ class Window(QWidget):
         here: QWidget = self.panels[self.current] if self.panels else self
         return here
 
-    def open_browsing(self) -> None:
-        """[Browse]: the Browsing tab, opened like any tab, or focused
-        where it is (`T.d~8` #S6, #h49a, #h73)."""
-        self.click_node(BROWSING_TAB)
-        holder: Window = next(
-            (top for top in WINDOWS if BROWSING_TAB in top.tab_panels),
-            self,
-        )
-        panel: Panel | None = holder.tab_panels.get(BROWSING_TAB)
-        if panel is None:
-            return
-        if holder.browse_view is None:
-            view: BrowseView = BrowseView()
-            view.tree.setAcceptDrops(False)
-            view.tree.itemClicked.connect(holder.select_browsed)
-            view.add_button.clicked.connect(holder.add_source)
-            holder.browse_view = view
-        panel.hold_view(holder.browse_view, "Browsing", "Browsing")
-        holder.fill_browsing()
-
-    def fill_browsing(self) -> None:
-        """Show the shop compared with and the other layers again, if
-        the Browsing tab is in this window (#h67b, #h67c)."""
-        if self.browse_view is None:
-            return
-        own: Node | None
-        others: list[tuple[str, Node]]
-        own, others = self.model.browse_layers()
-        self.browse_view.fill(own, others, self.model.tree_version)
-
     def item_at(self, path: Path) -> QTreeWidgetItem | None:
-        """Return the item for a path: the tree's, else the Browsing
-        tab's (opened if need be), where the library and followed
-        shops are (`T.d~8` #S6).
+        """Return the tree's item for a path.
 
         Arguments:
         * `path` (`Path`): The item's file or directory.
@@ -3902,38 +3830,7 @@ class Window(QWidget):
         Returns:
         * (`QTreeWidgetItem | None`): The item, `None` for none.
         """
-        found: QTreeWidgetItem | None = self.tree.item_at_path(path)
-        if found is not None:
-            return found
-        if self.browse_view is None:
-            self.open_browsing()
-        if self.browse_view is None:
-            return None
-        return self.browse_view.tree.item_at_path(path)
-
-    def select_browsed(self, item: QTreeWidgetItem) -> None:
-        """A Browsing node clicked: its tab, read only, as the tree's
-        library items (`T.d~8` #S6).
-
-        Arguments:
-        * `item` (`QTreeWidgetItem`): The item clicked.
-        """
-        if self.browse_view is None:
-            return
-        node: Node | None = self.browse_view.tree.node_of(item)
-        if node is None:
-            return
-        self.browse_view.tree.setCurrentItem(item)
-        self.click_node(str(node.path))
-        self.free_panel().show_node(node, shop_units(self.model.shop))
-
-        # Seen now (#G6): its New mark goes; it anchors the New buttons.
-        if not self.walking:
-            self.anchor = str(node.path)
-            self.anchor_browsed = True
-        if self.model.look_at(node):
-            self.browse_view.tree.relabel(item)
-        self.show_new_buttons()
+        return self.tree.item_at_path(path)
 
     def free_panel(self) -> Panel:
         """Return the current panel: the focused tab's (#G12).

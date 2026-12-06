@@ -164,7 +164,25 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   Browsing tab's [Add Source] and the panels' [Update Source]/[Remove
   Source] stay until #S5 deletes Browsing.  `test_gui_layout`'s 3
   failures are the old ones (checked against `a331db1`).
-* Next: #S5.
+* 2026-12-06 09:14: the user asked for #S5-#S8 in another hour (no
+  blockers; #S8's tour is the user's).
+* #S5 done (09:25): one tree; Browsing deleted (`gui/browsing.py`,
+  `tests/qt/test_browsing.py`, [Browse], MCP `browsing`,
+  `browse_select`).  `gui/one_tree.py` (no Qt): `short_names()`
+  (a layer's first word when unique, #i20.1), `marked()` (grey:
+  `Node.layer`; `every=False` names only a lone layer's top),
+  `merge()` (a differing file is `NAME (Pat)`, no `NAME.N`),
+  `one_tree()`.  `App.shop_layers()` (switched on; the library is
+  `LIBRARY_LAYER` "example_shop"), `tree_shops()`, `merge_target`,
+  `clicked_shop()` (from `Window.select_item()` on one's own node);
+  `switch_layer()` reloads the tree.  `TreeView` greys
+  `node.layer` nodes (`views.OTHER_LAYER_COLOR`).  Tests:
+  `tests.fast.test_one_tree` (4), `test_layer_switches` (+2), all
+  mutation-checked; `test_gui_window`, `test_follow_pat`,
+  `test_first_shop`, `test_window_exposed`, `test_gui_app` follow.
+  The panels' [Update Source]/[Remove Source] remain on a lone
+  source's root (before one has a shop).
+* Next: #S6.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

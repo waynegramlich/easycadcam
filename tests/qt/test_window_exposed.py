@@ -106,9 +106,8 @@ class ExposedTest(unittest.TestCase):
             mine: Path = top / "scraftcam" / "shops" / "mine" / "shop.toml"
             self.assertTrue(mine.is_file())
             exposed.call("select", {"path": str(mine)})
-            # [Add Source] is on the Browsing tab (`T.d~8` #h81).
-            exposed.call("top_button", {"label": "Browse"})
-            exposed.call("panel_button", {"label": "Add Source"})
+            # [Add Source] is on the switch row (`T.d~8` #S4).
+            exposed.call("layer_add_source", {})
             exposed.call("form_fill", {"field": "URL", "text": "/no/such"})
             exposed.call("form_press", {"label": "Follow"})
             shown: object = exposed.call("form", {})
@@ -414,7 +413,6 @@ class ExposedTest(unittest.TestCase):
                         "Prev New",
                         "Next New",
                         "Clear New",
-                        "Browse",
                         "Prev",
                         "Next",
                     ],

@@ -49,7 +49,9 @@ from ..notes import (
     use_followed,
     use_notes,
 )
+from ..notes import shop_of as notes_shop_of
 from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
+from ..overlay.switches import shown as layer_shown
 from ..page_copies import PageRoots, copies_home, package_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -77,6 +79,7 @@ from ..shops import (
     shop_of,
 )
 from ..tabs import Closed, Tabs
+from .one_tree import base_of, one_tree
 from .tree import (
     DESIGN_LIMIT,
     SHOP,
@@ -105,6 +108,9 @@ UNITS: tuple[str, ...] = ("in", "mm")
 # The library: the shipped example shop, read only, the first shop
 # items are copied from (`T.d~8` #965, `T.g~6` #G3).
 LIBRARY: Path = EXAMPLE_SHOP / SHOP_FILE
+
+# The library's layer name, as its switch and its nodes show it.
+LIBRARY_LAYER: str = "example_shop"
 
 # The empty shop shown until the user has one: the first drop on it
 # makes it (`T.d~8` #S7, #h35, #h41).
@@ -612,6 +618,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
+    * `merge_target` (`Path | None`): The shop last clicked (its
+      directory, resolved), which the other layers mix into
+      (`T.d~8` #i17); `None` for the first.
     * `checker` (`Checker | None`): Checks the layers and writes the
       issues layers at each reload (`T.d~8` #S3); `None` until the
       first, or with no settings (a test's).
@@ -672,6 +681,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     tabs: Tabs = field(init=False, default_factory=Tabs)
     closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
     checker: Checker | None = field(init=False, default=None)
+    merge_target: Path | None = field(init=False, default=None)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
@@ -938,19 +948,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         )
         self.check_layers()
 
-        # The user's own shops only: the sources followed and the
-        # library show in the Browsing tab (`T.d~8` #h32, #h67a, #S6);
-        # before the user has one, the empty shop to drop on (#S7).
+        # One tree (`T.d~8` #i17): one's own shops, the other shop
+        # layers switched on mixed into the one last clicked; before
+        # the user has one, the empty shop and the others alone.
         self.root = whole_tree(
-            [
-                root
-                for root in (
-                    self.first_shop(),
-                    self.shop_root,
-                    *self.other_roots,
-                )
-                if root is not None
-            ],
+            self.tree_shops(),
             self.design_root,
             roots,
         )
@@ -1121,7 +1123,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             show_layer(name, on)
         except OSError as error:
             self.say(f"Not kept: {error}", problem=True)
-        self.changed()
+        self.reload_tree()  # The tree holds what is on (#i17).
 
     def check_layers(self) -> None:
         """Check every layer and write the issues layers (`T.d~8` #i04,
@@ -1424,31 +1426,72 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # Its hidden items gathered at the end of each directory (#G7).
         gather_hidden(root, self.is_hidden)
 
-    def browse_layers(self) -> tuple[Node | None, list[tuple[str, Node]]]:
-        """Return what the Browsing tab shows: the user's shop shown,
-        then the other shop layers, highest first (`T.d~8` #S6, #h63,
-        #h67c).
+    def shop_layers(self) -> tuple[list[Node], list[tuple[str, Node]]]:
+        """Return the shop layers switched on (`T.d~8` #i16, #i17):
+        one's own shops' roots, and each other shop layer's name and
+        root (the library, then the shops followed), highest first.
 
         Returns:
-        * (`tuple[Node | None, list[tuple[str, Node]]]`): The user's
-          shop's root (`None` while the library is the shop shown),
-          and each other layer's name and root.
+        * (`tuple[list[Node], list[tuple[str, Node]]]`): One's own,
+          and the others.
         """
         library_shown: bool = (
             self.shop is not None and self.shop.resolve() == LIBRARY.resolve()
         )
-        own: Node | None = None if library_shown else self.shop_root
+        owns: list[Node] = [
+            root
+            for root in (
+                None if library_shown else self.shop_root,
+                *self.other_roots,
+            )
+            if root is not None and layer_shown(root.path.parent.name)
+        ]
         others: list[tuple[str, Node]] = []
         library: Node | None = (
             self.shop_root if library_shown else self.library_root
         )
         if library is not None:
-            others.append(("example shop", library))
+            others.append((LIBRARY_LAYER, library))
         source: Node
         for source in self.source_roots:
             place: Path = source.path.parent.resolve()
             others.append((self.source_names.get(place, place.name), source))
-        return own, others
+        return owns, [
+            (name, root) for name, root in others if layer_shown(name)
+        ]
+
+    def tree_shops(self) -> list[Node]:
+        """Return the shops' top nodes for the one tree (`T.d~8` #i17):
+        one's own, the other layers switched on mixed into the shop
+        last clicked (the first, until one is); before the user has a
+        shop, the empty one and the others alone (#i27).
+
+        Returns:
+        * (`list[Node]`): The top nodes, in order.
+        """
+        owns: list[Node]
+        others: list[tuple[str, Node]]
+        owns, others = self.shop_layers()
+        if owns and self.merge_target not in {
+            base_of(own).resolve() for own in owns
+        }:
+            self.merge_target = base_of(owns[0]).resolve()
+        return one_tree(owns, self.merge_target, others, self.first_shop())
+
+    def clicked_shop(self, path: Path) -> None:
+        """Note the shop last clicked: the other layers mix into it
+        (`T.d~8` #i17); the tree is made again when it changes.
+
+        Arguments:
+        * `path` (`Path`): The node clicked's file or directory.
+        """
+        place: Path | None = notes_shop_of(path.resolve())
+        if place is None or place == self.merge_target:
+            return
+        if place not in {own.resolve() for own in self.own_places()}:
+            return
+        self.merge_target = place
+        self.reload_tree()
 
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).
@@ -1557,8 +1600,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if not fresh:
             return
 
-        # Each item by its own shop: the Browsing tab mixes several
-        # (`T.d~8` #S6).
+        # Each item by its own shop: the one tree mixes several
+        # (`T.d~8` #i17).
         by_shop: dict[Path, list[Path]] = {}
         item: Node
         for item in fresh:
@@ -2079,7 +2122,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         node.shown = f"{FIRST_SHOP} (drag things here)"
         node.about = (
             "Your shop, not made yet: drag things here from the "
-            "Browsing tab, and it is made, where you choose."
+            "other shops, and it is made, where you choose."
         )
         return node
 

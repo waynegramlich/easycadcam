@@ -571,7 +571,9 @@ class NextNewTest(unittest.TestCase):
         """Drills unseen: [Next New] shows the first, marking it seen;
         [Clear New] clears the rest; [Undo] brings the marks back."""
         with tempfile.TemporaryDirectory() as temporary:
-            model: App = qt_app.garage(temporary)[1]
+            place: Path
+            model: App
+            place, model = qt_app.garage(temporary)
             model.seen_directory = Path(temporary) / "seen"
 
             # Seen: everything but three drills.
@@ -591,12 +593,10 @@ class NextNewTest(unittest.TestCase):
             model.reload_tree()
             window: Window = Window(model)
             self.addCleanup(window.close)
-            # In the Browsing tab, the library mixed into Garage (#S6).
-            window.open_browsing()
-            assert window.browse_view is not None
-            root = window.browse_view.tree.topLevelItem(0)
+            # In the one tree, the library mixed into Garage (#S5).
+            root = window.item_at(place / "shop.toml")
             assert root is not None
-            merged = window.browse_view.tree.node_of(root)
+            merged = window.tree.node_of(root)
             assert merged is not None
             fresh: int = merged.fresh_count()
             self.assertGreaterEqual(fresh, 2)
@@ -619,7 +619,7 @@ class NextNewTest(unittest.TestCase):
             model.history.undo()
             model.reload_tree()
             window.redraw()
-            root = window.browse_view.tree.topLevelItem(0)
+            root = window.item_at(place / "shop.toml")
             assert root is not None
             self.assertIn(f"({fresh - 1} new)", root.text(0))
 
@@ -666,8 +666,9 @@ class SourceButtonTest(unittest.TestCase):
     """[Add Source] and [Update Source] on shop roots (#G8)."""
 
     def test_source_buttons(self) -> None:
-        """[Add Source] on the Browsing tab; a followed shop, fetched
-        from a .zip, [Update Source] and [Remove Source] (#h81)."""
+        """A followed shop, fetched from a .zip, mixed into one's own
+        (`T.d~8` #S5): no [Add Source] on the shop's panel (it is on
+        the switch row, #S4)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             cache: Path = top / "cache"
@@ -694,19 +695,12 @@ class SourceButtonTest(unittest.TestCase):
                 assert item is not None
                 window.select_item(item)
                 panel: Panel = window.panels[window.current]
-                # [Add Source] is on the Browsing tab (`T.d~8` #h81).
                 self.assertTrue(panel.source_button.isHidden())
-                window.open_browsing()
-                assert window.browse_view is not None
-                self.assertFalse(window.browse_view.add_button.isHidden())
                 model.add_source(garage, "Theirs", str(archive))
-                followed: Path = model.source_roots[0].path
-                item = window.item_at(followed)
-                assert item is not None
-                window.select_item(item)
-                panel = window.panels[window.current]
-                self.assertEqual(panel.source_button.text(), "Update Source")
-                self.assertFalse(panel.unfollow_button.isHidden())
+                self.assertEqual(len(model.source_roots), 1)
+                self.assertIsNone(
+                    window.item_at(model.source_roots[0].path.parent)
+                )
 
 
 class NewToolTest(unittest.TestCase):

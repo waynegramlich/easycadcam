@@ -102,7 +102,11 @@ class AppTest(unittest.TestCase):
             self.assertEqual(labels[0], "Introduction")
             self.assertEqual(model.root.page, books.ROOT_PAGE)
             self.assertEqual(books.ROOT_PAGE, books.DOCS / "README.md")
-            self.assertIn(model.shop_root, model.root.children)
+            # The tree holds a copy, the library mixed in (`T.d~8` #S5).
+            self.assertIn(
+                model.shop_root.path,
+                [child.path for child in model.root.children],
+            )
             library: tree.Node | None = model.library_root
             assert library is not None
             locked: bool = shops.is_read_only(library.path)

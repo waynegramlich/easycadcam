@@ -24,7 +24,6 @@ from ..packages import require
 from ..tabs import Tab
 from . import gui_recorder, measure, window
 from .app import App, Message
-from .browsing import BrowseView
 from .doc_viewer import DocView
 from .layer_switches import REMOVE, UPDATE, SwitchRow
 from .machines import MachineControl
@@ -1010,58 +1009,6 @@ def copy_shop(name: str) -> str:
     return str(file)
 
 
-# Function `browsing()`:
-@exposed.reads
-def browsing(window_number: int = 0) -> dict[str, object]:
-    """Tell what the Browsing tab shows (`T.d~8` #S6).
-
-    Arguments:
-    * `window_number` (`int`): The window, from 0.
-
-    Returns:
-    * (`dict[str, object]`): `compared`, the line naming the shop
-      compared with, and `tree`, per root its label, then a list per
-      child; both empty before [Browse] is pressed there.
-    """
-    view: BrowseView | None = _window(window_number).browse_view
-    if view is None:
-        return {"compared": "", "tree": []}
-    return {"compared": view.compared.text(), "tree": view.tree.labels()}
-
-
-# Function `browse_select()`:
-@exposed.changes
-def browse_select(
-    path: str, window_number: int = 0, opening: bool = False
-) -> str:
-    """Click the Browsing tab's node for `path` (`T.d~8` #S6): its
-    tab opens, read only.
-
-    Arguments:
-    * `path` (`str`): The node's file or directory.
-    * `window_number` (`int`): The window, from 0.
-    * `opening` (`bool`): True to press [Browse] first when the tab
-      is not open.
-
-    Returns:
-    * (`str`): The label of the panel then shown.
-
-    Raises:
-    * `ExposedError`: If the tab is not open, or has no such node.
-    """
-    top: window.Window = _window(window_number)
-    if opening and top.browse_view is None:
-        top.open_browsing()
-    view: BrowseView | None = top.browse_view
-    if view is None:
-        raise ExposedError("the Browsing tab is not open: press [Browse]")
-    item: QTreeWidgetItem | None = view.tree.item_at_path(Path(path).resolve())
-    if item is None:
-        raise ExposedError(f"no item for {path}")
-    top.select_browsed(item)
-    return top.panels[top.current].title.text()
-
-
 # Function `tree()`:
 @exposed.reads
 def tree(window_number: int = 0, icons: bool = False) -> list[object]:
@@ -1744,12 +1691,9 @@ def select(path: str, window_number: int = 0) -> dict[str, object]:
     """
     top: window.Window = _window(window_number)
     item: QTreeWidgetItem | None = top.tree.item_at_path(Path(path).resolve())
-    if item is not None:
-        top.tree_clicked(item)
-    else:
-        # Not the user's own: the library and the shops followed are
-        # in the Browsing tab (`T.d~8` #S6).
-        browse_select(path, window_number, opening=True)
+    if item is None:
+        raise ExposedError(f"no item for {path}")
+    top.tree_clicked(item)
     panel: Panel = top.panels[top.current]
     fields: dict[str, str] = {
         key: entry_text(entry) for key, entry in panel.entries.items()

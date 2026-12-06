@@ -54,9 +54,9 @@ class FirstShopTest(unittest.TestCase):
             self.assertIsNone(model.first_shop())
 
     def test_dropped_in_the_tree(self) -> None:
-        """Dragged from the Browsing tab onto the empty shop in the tree,
-        as a person does: taken, the shop made (the user's tour,
-        2026-12-05)."""
+        """Dragged from the library's node onto the empty shop beside
+        it in the one tree, as a person does: taken, the shop made (the
+        user's tour, 2026-12-05; `T.d~8` #S5)."""
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)

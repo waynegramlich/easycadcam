@@ -2420,8 +2420,7 @@ class Panel(QFrame):
         self.tabs.setCurrentWidget(editor)
 
     def hold_view(self, view: QWidget, title: str, tab: str) -> None:
-        """Show a view, on no item, as the panel's only inner tab (the
-        Browsing tab's tree, `T.d~8` #S6).
+        """Show a view, on no item, as the panel's only inner tab.
 
         Arguments:
         * `view` (`QWidget`): The view.
@@ -3184,6 +3183,11 @@ def no_doc(_path: Path, _state: PageState) -> None:
     """Open no page (a tree without a window)."""
 
 
+# Other layers' items are grey, read only (`T.d~8` #h67d, #h78): a mid
+# grey, readable on light and dark.
+OTHER_LAYER_COLOR: str = "#8a8a8a"
+
+
 # Class `TreeView`:
 # Class `Reveals`:
 class Reveals:
@@ -3501,6 +3505,12 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         if node.kind == ERROR:
             item.setForeground(0, QBrush(QColor(colors().problem)))
             item.setToolTip(0, node.error)
+        elif node.layer:
+            # Another layer's, read only: grey (`T.d~8` #h67d, #i17).
+            item.setForeground(0, QBrush(QColor(OTHER_LAYER_COLOR)))
+            item.setToolTip(
+                0, f"From {node.layer}, read only: drag it to your shop"
+            )
         elif node.about:
             item.setToolTip(0, node.about)
         self.nodes[key] = node
