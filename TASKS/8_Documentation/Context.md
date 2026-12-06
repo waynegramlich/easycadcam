@@ -154,8 +154,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     under a paragraph own first, then by layer (`with_notes()`
     rebuilt, `note_place()`; `noted()` gone).  Left of #h43: a
     followed note on words one's own holds is shown, its words not
-    bolded again, but not yet underlined in its colour
-    (`NoteBar.show_notes()`).  Full Qt suite not rerun after these.
+    bolded again; underlined in its layer's colour since 20:35
+    (`NoteBar.show_notes()`, `held`; `tests.qt.test_followed_layers`).
+    Full Qt suite rerun: only the 8 old failures
+    (`test_copy_between_shops` brought to #h76).
   * Next: the user's tour of all of it.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty

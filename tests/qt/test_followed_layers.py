@@ -8,6 +8,8 @@ from pathlib import Path
 from scraftcam.program import books, notes
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.note_bar import NoteBar, layer_color
+from scraftcam.program.notes import Note
 from scraftcam.program.settings import read_settings
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -47,3 +49,38 @@ class FollowedLayersTest(ScratchDirTest):
         self.assertEqual(read_settings(settings).hidden_notes, ("scraftcam",))
         shown = window_exposed.notes_layer("scraftcam", True)
         self.assertIn("Note (scraftcam):", str(shown["text"]))
+
+    def test_words_held_by_one_s_own(self) -> None:
+        """One's own note on words a followed note holds: both shown,
+        one's own first; the words underlined in the layer's colour
+        (#h43, #h44)."""
+        tree: Path = notes.notes_file(self.top / "scraftcam")
+        notes.write_notes(
+            tree,
+            [
+                Note(
+                    "guide/basics.md",
+                    "scraftcam Basics",
+                    "",
+                    "typical web browser",
+                    "",
+                    "Mine.",
+                )
+            ],
+        )
+        shown: NoteBar = window_exposed.shown_notes(0)
+        shown.reload_page()
+        text: str = shown.browser.toPlainText()
+        self.assertIn("Note: Mine.", text)
+        self.assertIn("Note (scraftcam):", text)
+        self.assertLess(
+            text.index("Note: Mine."), text.index("Note (scraftcam):")
+        )
+        underlines: list[str] = [
+            mark.format.underlineColor().name()
+            for mark in shown.browser.extraSelections()
+            if mark.format.fontUnderline()
+            or mark.format.underlineStyle()
+            != mark.format.underlineStyle().NoUnderline
+        ]
+        self.assertIn(layer_color("scraftcam"), underlines)

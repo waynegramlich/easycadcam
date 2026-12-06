@@ -587,12 +587,16 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         look.setForeground(QColor(NOTE_TEXT_COLOR))
         marks: list[QTextEdit.ExtraSelection] = []
         note: Note
+        held: list[tuple[int, int]] = []
         for note in self.shown:
             span: tuple[int, int] | None = find_note(note, text)
             if span is not None:
                 marks.append(self.selection(span, look))
+                held.append(span)
 
-        # The followed layers' words, each in its layer's colour (#h37).
+        # The followed layers' words, each in its layer's colour (#h37);
+        # words one's own note holds keep its colour, the layer's an
+        # underline (#h43).
         looks: dict[str, QTextCharFormat] = {}
         name: str
         for name, note in shown_followed(self.page()):
@@ -600,8 +604,18 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 looks[name] = QTextCharFormat()
                 looks[name].setForeground(QColor(layer_color(name)))
             span = find_note(note, text)
-            if span is not None:
+            if span is None:
+                continue
+            if any(span[0] < end and start < span[1] for start, end in held):
+                under: QTextCharFormat = QTextCharFormat()
+                under.setUnderlineStyle(
+                    QTextCharFormat.UnderlineStyle.SingleUnderline
+                )
+                under.setUnderlineColor(QColor(layer_color(name)))
+                marks.append(self.selection(span, under))
+            else:
                 marks.append(self.selection(span, looks[name]))
+                held.append(span)
 
         # The notes' own paragraphs, after their words' paragraph; a
         # followed one starts "Note (NAME):".

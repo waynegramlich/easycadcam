@@ -310,11 +310,9 @@ class AppTest(unittest.TestCase):
                     "instances/*_drill/*.toml"
                 )
             )
-            # No drill template there: greyed, saying so (#D18).
-            self.assertIn(
-                "Copy the drill template",
-                dict(model.copy_targets(drill))[place],
-            )
+            # No drill template there: allowed, the drop brings it
+            # (`T.d~8` #h40, #h76).
+            self.assertEqual(dict(model.copy_targets(drill))[place], "")
             qt_app.drill_template(place)
             targets: list[tuple[Path, str]] = model.copy_targets(drill)
             self.assertIn((place, ""), targets)
