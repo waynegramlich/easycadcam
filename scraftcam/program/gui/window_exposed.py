@@ -560,6 +560,52 @@ def tab_name(node: str, window_number: int = 0) -> list[dict[str, object]]:
     return tabs()
 
 
+# Function `preview_toggle()`:
+@exposed.changes
+def preview_toggle(
+    on: bool, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Tick or untick "Preview" on the tree's line: the preview tab,
+    `(preview)`, opens right of the tree tab, or goes (`T.d~8` #i42).
+
+    Arguments:
+    * `on` (`bool`): True to tick it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+    """
+    box: QAbstractButton = _window(window_number).preview_box
+    if box.isChecked() != on:
+        box.click()
+    return tabs()
+
+
+# Function `tab_keep()`:
+@exposed.changes
+def tab_keep(window_number: int = 0) -> list[dict[str, object]]:
+    """Tick the preview tab's Keep: the node previewed gets its own
+    tab, and a new preview opens in its place (`T.d~8` #i62).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: with no preview tab, or when Keep is greyed
+      (the node has a tab already, #i61).
+    """
+    box: QAbstractButton | None = _window(window_number).tab_bar.keep_box
+    if box is None:
+        raise ExposedError("This window shows no preview tab.")
+    if not box.isEnabled():
+        raise ExposedError(box.toolTip())
+    box.click()
+    return tabs()
+
+
 # Function `tab_page()`:
 @exposed.changes
 def tab_page(node: str, window_number: int = 0) -> list[dict[str, object]]:
@@ -1669,8 +1715,8 @@ def notes_done(window_number: int = 0) -> dict[str, object]:
 @exposed.changes
 def tree_hover(path: str, window_number: int = 0) -> dict[str, object]:
     """Rest the pointer on the tree item for `path`, as long as the
-    [Preview] waits, or take it out of the tree's pane ("") (`T.g~6`
-    #g88).
+    preview tab waits, or take it out of the tree ("": the preview
+    keeps its node, `T.d~8` #i40a) (`T.g~6` #g88).
 
     Arguments:
     * `path` (`str`): The item's node (as `tree` names it), file or
@@ -1678,13 +1724,14 @@ def tree_hover(path: str, window_number: int = 0) -> dict[str, object]:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): The [Preview]: `shown`, its `node` and
+    * (`dict[str, object]`): The preview tab: `shown`, its `node` and
       its `page` ("" for "No documentation present").
 
     Raises:
     * `ExposedError`: If no item has that path.
     """
-    # Out of the pane: the [Preview] goes; else it shows the node.
+    # Out of the tree: the preview keeps its node; else it shows the
+    # node, when its tab is open.
     top: window.Window = _window(window_number)
     if not path:
         top.preview.stop()

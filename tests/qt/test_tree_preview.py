@@ -1,12 +1,12 @@
-"""Tests for `scraftcam.program.gui.tree_preview`: the [Preview] beside the
-tree (`T.g~6` #g88)."""
+"""Tests for `scraftcam.program.gui.tree_preview`: the preview tab
+beside the tree tab (`T.g~6` #g88, `T.d~8` #i39-#i70)."""
 
 import unittest
 from unittest import mock
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
-from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtWidgets import QCheckBox, QToolButton, QTreeWidgetItem
 
 from scraftcam.program.exposed import exposed
 from scraftcam.program.gui import window, window_exposed
@@ -18,6 +18,7 @@ from scraftcam.program.gui.tree_preview import (
     NO_PAGE,
     PreviewPage,
 )
+from scraftcam.program.tabs import ALREADY_OPEN
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
@@ -39,6 +40,15 @@ class PreviewTest(unittest.TestCase):
         self.top.resize(1000, 600)
         qt_app.process_events()
 
+        # No button held, whatever an earlier test's clicks left in
+        # Qt's state (`T.d~8` #i31).
+        self.enterContext(
+            mock.patch(
+                "scraftcam.program.gui.tree_preview.QApplication.mouseButtons",
+                return_value=Qt.MouseButton.NoButton,
+            )
+        )
+
     def show(self, node: str) -> None:
         """Rest the pointer on a node until the [Preview] shows it.
 
@@ -49,20 +59,47 @@ class PreviewTest(unittest.TestCase):
         self.top.preview.settled()
         qt_app.process_events()
 
+    def nodes(self) -> list[str]:
+        """Return the window's tabs' nodes, left to right.
+
+        Returns:
+        * (`list[str]`): The nodes.
+        """
+        return [tab.node for tab in self.top.tab_holder.tabs]
+
     def test_shows_the_page(self) -> None:
-        """A node's page is shown; a node with none says so (#g88r)."""
+        """Ticking Preview opens the preview tab right of the tree tab;
+        a node's page is shown, a node with none says so (#g88r,
+        `T.d~8` #i42)."""
         root: str = str(ROOT_PATH)
         self.assertIsNotNone(self.top.preview_page(root))
         self.assertTrue(self.top.preview.isHidden())
-        self.show(root)
+        self.top.preview_box.click()
+        qt_app.process_events()
+        self.assertEqual(self.nodes()[:2], ["(tree)", "(preview)"])
         self.assertFalse(self.top.preview.isHidden())
+        self.assertEqual(self.top.tab_bar.names[1].text(), "Preview")
+        self.show(root)
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
+        self.assertTrue(
+            self.top.tab_bar.names[1].text().startswith("Preview: ")
+        )
         self.show("a")
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.empty)
         self.assertEqual(self.top.preview.empty.text(), NO_PAGE)
 
+    def test_not_while_unticked(self) -> None:
+        """With Preview unticked, resting on a node starts nothing."""
+        item: QTreeWidgetItem | None = self.top.tree.nodes_item(str(ROOT_PATH))
+        assert item is not None
+        self.top.tree_hovered(item)
+        self.assertFalse(self.top.preview.settle.isActive())
+        self.top.preview_toggle(True)
+        self.top.tree_hovered(item)
+        self.assertTrue(self.top.preview.settle.isActive())
+
     def test_delays(self) -> None:
-        """The pointer rests longer before the first [Preview] than
+        """The pointer rests longer before the first preview than
         before the next (#g88m); nothing while a button is held."""
         root: str = str(ROOT_PATH)
         self.top.preview.hovered(root)
@@ -78,73 +115,61 @@ class PreviewTest(unittest.TestCase):
             self.top.preview.hovered(root)
         self.assertFalse(self.top.preview.settle.isActive())
 
-    def test_widths_given_back(self) -> None:
-        """The open views right of the tree give the [Preview] its
-        width, in proportion, and get exactly their widths back; the
-        window never widens; its width is remembered (#g88o, #g88p)."""
-        before: list[int] = self.top.splitter.sizes()
-        width: int = self.top.width()
-        column: int = self.top.preview.column.width()
-        self.show(str(ROOT_PATH))
-        during: list[int] = self.top.splitter.sizes()
-        self.assertEqual(self.top.width(), width)
-        self.assertGreater(during[0], before[0])
-        self.assertLess(during[1], before[1])
-        self.assertLess(during[2], before[2])
-        self.assertEqual(self.top.preview.column.width(), column)
-        self.top.preview.stop()
-        qt_app.process_events()
-        self.assertTrue(self.top.preview.isHidden())
-        self.assertEqual(self.top.splitter.sizes(), before)
-        self.assertGreater(self.top.preview.width_left, 0)
-
-    def test_leaving(self) -> None:
-        """Leaving the tree's pane hides the [Preview] a moment later,
-        unless the pointer is back (#g88k)."""
-        self.show(str(ROOT_PATH))
-        self.top.preview.went_out()
-        self.assertTrue(self.top.preview.leave.isActive())
-        with mock.patch.object(self.top.preview, "inside", return_value=True):
-            self.top.preview.left()
-        self.assertFalse(self.top.preview.isHidden())
-        with mock.patch.object(self.top.preview, "inside", return_value=False):
-            self.top.preview.left()
-        self.assertTrue(self.top.preview.isHidden())
-
-    def test_click_opens_a_tab(self) -> None:
-        """A click in the tree hides the [Preview] and opens the node's
-        tab right of the tree tab (#g88q)."""
+    def test_glued(self) -> None:
+        """The preview tab stays beside the tree tab: not moved, and a
+        node clicked opens its tab right of it (#g88q, `T.d~8` #i42)."""
         root: str = str(ROOT_PATH)
-        self.top.tab_close(2)
-        self.assertEqual(
-            [tab.node for tab in self.top.tab_holder.tabs], ["(tree)", "a"]
-        )
-        self.show(root)
+        self.top.preview_toggle(True)
+        before: list[str] = self.nodes()
+        self.top.move_tab(1, self.top, len(before))
+        self.assertEqual(self.nodes(), before)
         item: QTreeWidgetItem | None = self.top.tree.nodes_item(root)
         assert item is not None
+        self.top.tab_close(self.nodes().index(root))
         self.top.tree_clicked(item)
-        qt_app.process_events()
+        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
+
+    def test_keep(self) -> None:
+        """Keep makes the node's own tab beside the preview, which
+        starts afresh; greyed when the node has a tab (`T.d~8` #i61,
+        #i62)."""
+        root: str = str(ROOT_PATH)
+        self.top.preview_toggle(True)
+        self.show("a")
+        box: object = self.top.tab_bar.keep_box
+        assert isinstance(box, QCheckBox)
+        self.assertFalse(box.isEnabled())
+        self.assertEqual(box.toolTip(), ALREADY_OPEN)
+        self.top.tab_close(self.nodes().index(root))
+        self.show(root)
+        box = self.top.tab_bar.keep_box
+        assert isinstance(box, QCheckBox)
+        self.assertTrue(box.isEnabled())
+        box.click()
+        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
+        self.assertEqual(self.top.preview.node, "")
+        self.assertTrue(self.top.preview_box.isChecked())
+
+    def test_close_unticks(self) -> None:
+        """The preview tab's X unticks Preview (`T.d~8` #i60)."""
+        self.top.preview_toggle(True)
+        self.assertTrue(self.top.preview_box.isChecked())
+        closer: object = self.top.tab_bar.closers[1]
+        assert isinstance(closer, QToolButton)
+        closer.click()
+        self.assertNotIn("(preview)", self.nodes())
+        self.assertFalse(self.top.preview_box.isChecked())
         self.assertTrue(self.top.preview.isHidden())
-        self.assertEqual(
-            [tab.node for tab in self.top.tab_holder.tabs],
-            ["(tree)", root, "a"],
-        )
 
-        # Not again on the node clicked, until the pointer is on
-        # another (#h23).
-        self.top.preview.hovered(root)
-        self.assertFalse(self.top.preview.settle.isActive())
-        self.top.preview.hovered("a")
-        self.top.preview.hovered(root)
-        self.assertTrue(self.top.preview.settle.isActive())
-
-    def test_drag_hides(self) -> None:
-        """A drag from the tree hides the [Preview] first, so nothing
-        moves under it."""
+    def test_leaving_keeps(self) -> None:
+        """Leaving the tree, or dragging from it, keeps the last node
+        (`T.d~8` #i40a)."""
+        self.top.preview_toggle(True)
         self.show(str(ROOT_PATH))
         with mock.patch("scraftcam.program.gui.tab_bar.run_drag"):
             self.top.drag_nodes(QMimeData())
-        self.assertTrue(self.top.preview.isHidden())
+        self.assertEqual(self.top.preview.node, str(ROOT_PATH))
+        self.assertFalse(self.top.preview.isHidden())
 
     def test_read_only(self) -> None:
         """Nothing works in the [Preview] but the wheel: no selection,
@@ -170,16 +195,24 @@ class PreviewTest(unittest.TestCase):
         zoom.assert_not_called()
 
     def test_over_mcp(self) -> None:
-        """`tree_hover` shows a node in the [Preview] at once, and ""
-        takes the pointer out (#g88i)."""
-        page: object = self.top.preview_page(str(ROOT_PATH))
-        told: object = exposed.call("tree_hover", {"path": str(ROOT_PATH)})
+        """`preview_toggle` opens the preview tab, `tree_hover` shows a
+        node at once, "" keeps it, `tab_keep` keeps it (#g88i,
+        `T.d~8` #i70)."""
+        root: str = str(ROOT_PATH)
+        self.top.tab_close(self.nodes().index(root))
+        exposed.call("preview_toggle", {"on": True})
+        page: object = self.top.preview_page(root)
+        told: object = exposed.call("tree_hover", {"path": root})
         assert isinstance(told, dict)
         self.assertTrue(told["shown"])
         self.assertEqual(told["page"], str(page))
         told = exposed.call("tree_hover", {"path": ""})
         assert isinstance(told, dict)
-        self.assertFalse(told["shown"])
+        self.assertEqual(told["node"], root)
+        exposed.call("tab_keep", {})
+        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
+        exposed.call("preview_toggle", {"on": False})
+        self.assertNotIn("(preview)", self.nodes())
 
 
 if __name__ == "__main__":

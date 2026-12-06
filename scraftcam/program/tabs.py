@@ -7,8 +7,12 @@ or hides its view.  The rules, kept here so that they are tested
 without Qt:
 
 * A node has at most one tab, in exactly one window (#b08).
-* Every window has one tree tab, with no X; it may be moved only
-  within its own window (#b08d).
+* Every window has one tree tab, with no X, glued at the far left
+  (#b08d, `T.g~6` #g88t).
+* A window may have one preview tab, glued right of the tree tab
+  (`T.d~8` #i42): a lookout showing the node the pointer rests on,
+  never a node's own tab, so the one tab per node rule leaves it
+  out.  Its Keep makes the node's own tab beside it (#i62).
 * A window always has a tab whose eye is open (#b08i): when its last
   open tab is closed, hidden or moved away, the tree tab's eye
   opens; the tree tab's eye can not close while it is the only one
@@ -29,6 +33,12 @@ from dataclasses import dataclass, field
 
 # The tree tab's node, which no real node uses.
 TREE: str = "(tree)"
+
+# The preview tab's node, which no real node uses (`T.d~8` #i42).
+PREVIEW: str = "(preview)"
+
+# Why Keep is greyed (`T.d~8` #i61).
+ALREADY_OPEN: str = "Already open: click its tab"
 
 # Why the last open eye can not close (#b08i).
 LAST_EYE: str = "A window always shows at least one tab."
@@ -184,6 +194,25 @@ class Tab:
         tree: bool = self.node == TREE
         return tree
 
+    def is_preview(self) -> bool:
+        """Return whether this is its window's preview tab.
+
+        Returns:
+        * (`bool`): True for the preview tab (`T.d~8` #i42).
+        """
+        preview: bool = self.node == PREVIEW
+        return preview
+
+    def is_glued(self) -> bool:
+        """Return whether this tab is glued at the left: the tree tab
+        or the preview tab, neither a node's own tab.
+
+        Returns:
+        * (`bool`): True for either.
+        """
+        glued: bool = self.node in (TREE, PREVIEW)
+        return glued
+
 
 # Class `TabWindow`:
 @dataclass(slots=True)
@@ -213,6 +242,31 @@ class TabWindow:
             index for index, tab in enumerate(self.tabs) if tab.is_tree()
         )
         return place
+
+    def preview_place(self) -> int:
+        """Return the preview tab's place, -1 for none.
+
+        Returns:
+        * (`int`): Its index in `tabs`, or -1.
+        """
+        place: int = next(
+            (index for index, tab in enumerate(self.tabs) if tab.is_preview()),
+            -1,
+        )
+        return place
+
+    def first_free(self) -> int:
+        """Return the first place right of the glued tabs, where a
+        node's tab may go.
+
+        Returns:
+        * (`int`): The tree tab's place plus one, plus one more with
+          a preview tab.
+        """
+        free: int = self.tree_place() + 1
+        if self.preview_place() >= 0:
+            free += 1
+        return free
 
     def open_count(self) -> int:
         """Return how many tabs show their view.
@@ -302,7 +356,9 @@ class Tabs:
         """
         gone: TabWindow = self._window(window)
         del self.windows[window]
-        nodes: list[str] = [tab.node for tab in gone.tabs if not tab.is_tree()]
+        nodes: list[str] = [
+            tab.node for tab in gone.tabs if not tab.is_glued()
+        ]
         return nodes
 
     def number(self, holder: TabWindow) -> int:
@@ -339,7 +395,7 @@ class Tabs:
         found: tuple[int, int] | None = None
         for number, holder in enumerate(self.windows):
             for place, tab in enumerate(holder.tabs):
-                if tab.node == node and not tab.is_tree():
+                if tab.node == node and not tab.is_glued():
                     found = (number, place)
         return found
 
@@ -363,8 +419,8 @@ class Tabs:
         Raises:
         * `TabsError`: when `node` is the tree's own name.
         """
-        if node == TREE:
-            raise TabsError(f"{TREE} names no node.")
+        if node in (TREE, PREVIEW):
+            raise TabsError(f"{node} names no node.")
 
         # A node shown already: its tab, wherever it is.
         found: tuple[int, int] | None = self.find(node)
@@ -372,11 +428,70 @@ class Tabs:
             self.click_tab(*found)
             return found[0]
 
-        # A new tab, right of the tree tab (#g88q).
+        # A new tab, right of the tree tab and the preview (#g88q).
         holder: TabWindow = self._window(window)
-        holder.focus = holder.tree_place() + 1
+        holder.focus = holder.first_free()
         holder.tabs.insert(holder.focus, Tab(node, True))
         return window
+
+    def set_preview(self, window: int, *, shown: bool) -> None:
+        """Tick or untick a window's Preview: its preview tab opens,
+        glued right of the tree tab, or goes (`T.d~8` #i42, #i60).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `shown` (`bool`):
+          True to open it, False to close it.
+        """
+        holder: TabWindow = self._window(window)
+        place: int = holder.preview_place()
+        if shown and place < 0:
+            place = holder.tree_place() + 1
+            if holder.focus >= place:
+                holder.focus += 1
+            holder.tabs.insert(place, Tab(PREVIEW, True))
+        elif not shown and place >= 0:
+            self.close(window, place)
+
+    def keep_problem(self, node: str) -> str:
+        """Say why the preview's Keep is greyed, "" when it is not.
+
+        Arguments:
+        * `node` (`str`):
+          The node previewed; "" for none.
+
+        Returns:
+        * (`str`): The reason (`T.d~8` #i61).
+        """
+        if not node:
+            return "Nothing is previewed yet."
+        return ALREADY_OPEN if self.find(node) is not None else ""
+
+    def keep(self, window: int, node: str) -> None:
+        """Tick the preview's Keep: the node gets its own tab where
+        the preview was, open and focused, and a new preview opens in
+        its place (`T.d~8` #i62).
+
+        Arguments:
+        * `window` (`int`):
+          The window's place.
+        * `node` (`str`):
+          The node previewed.
+
+        Raises:
+        * `TabsError`: when `keep_problem()` gives a reason, or the
+          window has no preview tab.
+        """
+        problem: str = self.keep_problem(node)
+        if problem:
+            raise TabsError(problem)
+        holder: TabWindow = self._window(window)
+        place: int = holder.preview_place()
+        if place < 0:
+            raise TabsError("This window shows no preview.")
+        holder.tabs.insert(place + 1, Tab(node, True))
+        holder.focus = place + 1
 
     def click_tab(self, window: int, place: int) -> None:
         """Click a tab's name: it shows and takes the focus (#b09).
@@ -448,7 +563,8 @@ class Tabs:
         * (`str`): The node whose tab closed.
 
         Raises:
-        * `TabsError`: for the tree tab, which has no X.
+        * `TabsError`: for the tree tab, which has no X.  (The
+          preview tab's X unticks Preview, `T.d~8` #i60.)
         """
         # The tree tab has no X.
         holder: TabWindow = self._window(window)
@@ -482,21 +598,25 @@ class Tabs:
 
         Raises:
         * `TabsError`: for the tree tab, glued at the far left of its
-          own window (#b08g, #g88t).
+          own window (#b08g, #g88t), and the preview tab, glued beside
+          it (`T.d~8` #i42).
         """
-        # A window keeps its own tree tab, at the far left (#g88t).
+        # A window keeps its own tree tab, at the far left (#g88t),
+        # and its preview beside it.
         holder: TabWindow = self._window(window)
         tab: Tab = self._tab(holder, place)
         target: TabWindow = self._window(to)
         if tab.is_tree():
             raise TabsError("The tree tab stays at the far left.")
+        if tab.is_preview():
+            raise TabsError("The preview tab stays beside the tree tab.")
 
         # Out of its place, into the new one.
         focused: Tab = holder.tabs[holder.focus]
         holder.tabs.pop(place)
         if to == window and at > place:
             at -= 1
-        at = min(max(at, 1), len(target.tabs))
+        at = min(max(at, target.first_free()), len(target.tabs))
         target.tabs.insert(at, tab)
 
         # Reordered, the focus stays on its tab.
@@ -532,7 +652,12 @@ class Tabs:
           The place they land, counted before they leave.
         """
         holder: TabWindow = self._window(window)
-        moving: list[Tab] = [tab for tab in holder.tabs if tab.node in nodes]
+        moving: list[Tab] = [
+            tab
+            for tab in holder.tabs
+            if tab.node in nodes and not tab.is_glued()
+        ]
+        nodes = [tab.node for tab in moving]
 
         # Within the window: taken out, put back together.
         if to == window:
@@ -545,19 +670,17 @@ class Tabs:
             rest: list[Tab] = [
                 tab for tab in holder.tabs if tab.node not in nodes
             ]
-            landing: int = min(max(at - before, 0), len(rest))
+            glued: int = sum(1 for tab in rest if tab.is_glued())
+            landing: int = min(max(at - before, glued), len(rest))
             holder.tabs[:] = rest[:landing] + moving + rest[landing:]
             holder.focus = holder.tabs.index(focused)
             return
 
         # To another window, one after another, the tree tab left.
-        offset: int = 0
+        offset: int
         tab: Tab
-        for tab in moving:
-            if tab.is_tree():
-                continue
+        for offset, tab in enumerate(moving):
             self.move(window, holder.tabs.index(tab), to=to, at=at + offset)
-            offset += 1
         target: TabWindow = self._window(to)
         target.focus = min(max(at, 0), len(target.tabs) - 1)
 
@@ -579,7 +702,7 @@ class Tabs:
         moving: list[str] = [
             tab.node
             for tab in holder.tabs
-            if tab.node in nodes and not tab.is_tree()
+            if tab.node in nodes and not tab.is_glued()
         ]
         if not moving:
             return self.new_window(tree_eye=True)
@@ -608,6 +731,8 @@ class Tabs:
         tab: Tab = self._tab(holder, place)
         if tab.is_tree():
             return self.new_window(tree_eye=True)
+        if tab.is_preview():
+            raise TabsError("The preview tab stays beside the tree tab.")
 
         # Another moves into a new window beside its hidden tree.
         new: int = self.new_window(tree_eye=False)
@@ -630,8 +755,8 @@ class Tabs:
         * `TabsError`: when `node` is the tree's own name.
         """
         # A tab it has moves; it shows, focused, even when reordered.
-        if node == TREE:
-            raise TabsError(f"{TREE} names no node.")
+        if node in (TREE, PREVIEW):
+            raise TabsError(f"{node} names no node.")
         holder: TabWindow = self._window(window)
         found: tuple[int, int] | None = self.find(node)
         if found is not None:
@@ -644,8 +769,8 @@ class Tabs:
             self.click_tab(window, place)
             return
 
-        # Else a new tab there, never left of the tree tab (#g88t).
-        at = min(max(at, 1), len(holder.tabs))
+        # Else a new tab there, never left of the glued tabs (#g88t).
+        at = min(max(at, holder.first_free()), len(holder.tabs))
         holder.tabs.insert(at, Tab(node, True))
         holder.focus = at
 
@@ -692,10 +817,10 @@ class Tabs:
             for number, other in enumerate(self.windows)
             if number != window
             for tab in other.tabs
-            if not tab.is_tree()
+            if not tab.is_glued()
         }
         kept: list[Tab] = [
-            tab for tab in tabs if tab.is_tree() or tab.node not in elsewhere
+            tab for tab in tabs if tab.is_glued() or tab.node not in elsewhere
         ]
         focused: Tab = (
             kept[focus]
@@ -704,10 +829,14 @@ class Tabs:
         )
 
         # The tree tab first, glued at the far left (#g88t), even in
-        # a layout saved before it was.
-        holder.tabs = [tab for tab in kept if tab.is_tree()] + [
-            tab for tab in kept if not tab.is_tree()
-        ]
+        # a layout saved before it was; the preview beside it.
+        holder.tabs = (
+            [tab for tab in kept if tab.is_tree()]
+            + [tab for tab in kept if tab.is_preview()][:1]
+            + [tab for tab in kept if not tab.is_glued()]
+        )
+        if focused not in holder.tabs:
+            focused = holder.tabs[0]
         holder.focus = holder.tabs.index(focused)
         holder.keep_shown()
 

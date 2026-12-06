@@ -155,9 +155,9 @@ class RecordedActionsTest(unittest.TestCase):
         )
 
     def test_settled_previews_recorded(self) -> None:
-        """Only a [Preview] the pointer rested on is recorded, as
-        `tree_hover`, and its going as `tree_hover` with no node; a
-        tree click's hiding is part of the click (`T.g~6` #g88u)."""
+        """Only a preview the pointer rested on is recorded, as
+        `tree_hover`, and ticking Preview as `preview_toggle` (`T.g~6`
+        #g88u, `T.d~8` #i70)."""
         path: Path = gui_recorder.begin(
             "",
             window.problems_now,
@@ -165,13 +165,11 @@ class RecordedActionsTest(unittest.TestCase):
             directory=self.drill.parent,
         )
         node: str = str(self.drill)
+        self.top.preview_box.click()
         preview = self.top.preview
         preview.hovered(str(self.place))
         preview.hovered(node)
         preview.settled()
-        with mock.patch.object(preview, "inside", return_value=False):
-            preview.went_out()
-            preview.left()
         preview.hovered(node)
         preview.settled()
         exposed.call("select", {"path": node})
@@ -179,13 +177,12 @@ class RecordedActionsTest(unittest.TestCase):
         recorded: list[dict[str, object]] = gui_recorder.steps(path)
         self.assertEqual(
             [step["call"] for step in recorded],
-            ["tree_hover", "tree_hover", "tree_hover", "select"],
+            ["preview_toggle", "tree_hover", "select"],
         )
         self.assertEqual(
-            [step["arguments"] for step in recorded[:3]],
+            [step["arguments"] for step in recorded[:2]],
             [
-                {"path": node, "window_number": 0},
-                {"path": "", "window_number": 0},
+                {"on": True, "window_number": 0},
                 {"path": node, "window_number": 0},
             ],
         )

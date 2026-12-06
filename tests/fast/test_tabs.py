@@ -3,9 +3,12 @@
 import unittest
 
 from scraftcam.program.tabs import (
+    ALREADY_OPEN,
     LAST_EYE,
+    PREVIEW,
     TREE,
     Closed,
+    Tab,
     Tabs,
     TabsError,
     bar_places,
@@ -306,6 +309,62 @@ class HangingTest(unittest.TestCase):
             ),
             [(0, 20), (20, 155), (175, 25)],
         )
+
+
+class PreviewTabTest(unittest.TestCase):
+    """The preview tab, glued right of the tree tab (`T.d~8` #i42)."""
+
+    def setUp(self) -> None:
+        """One window: the tree tab and `a`, Preview ticked."""
+        self.tabs: Tabs = Tabs()
+        self.tabs.new_window()
+        self.tabs.click(0, "a")
+        self.tabs.set_preview(0, shown=True)
+
+    def nodes(self) -> list[str]:
+        """Return window 0's tabs' nodes.
+
+        Returns:
+        * (`list[str]`): The nodes, left to right.
+        """
+        return [tab.node for tab in self.tabs.windows[0].tabs]
+
+    def test_glued(self) -> None:
+        """It sits right of the tree tab, keeps the focus where it was,
+        can not move, and nothing lands left of it."""
+        self.assertEqual(self.nodes(), [TREE, PREVIEW, "a"])
+        self.assertEqual(self.tabs.windows[0].focus, 2)
+        with self.assertRaises(TabsError):
+            self.tabs.move(0, 1, to=0, at=3)
+        with self.assertRaises(TabsError):
+            self.tabs.to_desktop(0, 1)
+        self.tabs.move(0, 2, to=0, at=0)
+        self.tabs.click(0, "b")
+        self.tabs.open_at(0, "c", at=0)
+        self.assertEqual(self.nodes(), [TREE, PREVIEW, "c", "b", "a"])
+        self.assertIsNone(self.tabs.find(PREVIEW))
+
+    def test_keep(self) -> None:
+        """Keep gives the node its own tab beside the preview, refused
+        when it has one (#i61, #i62)."""
+        self.assertEqual(self.tabs.keep_problem("a"), ALREADY_OPEN)
+        with self.assertRaises(TabsError):
+            self.tabs.keep(0, "a")
+        self.tabs.keep(0, "b")
+        self.assertEqual(self.nodes(), [TREE, PREVIEW, "b", "a"])
+        self.assertEqual(self.tabs.windows[0].focus, 2)
+
+    def test_untick_and_restore(self) -> None:
+        """Unticking removes it; a restored layout puts it beside the
+        tree tab, once."""
+        self.tabs.set_preview(0, shown=False)
+        self.assertEqual(self.nodes(), [TREE, "a"])
+        self.tabs.restore_window(
+            0,
+            [Tab("a", True), Tab(PREVIEW, True), Tab(TREE, True)],
+            0,
+        )
+        self.assertEqual(self.nodes(), [TREE, PREVIEW, "a"])
 
 
 if __name__ == "__main__":

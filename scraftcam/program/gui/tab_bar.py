@@ -53,6 +53,7 @@ from PySide6.QtGui import (  # noqa: E402
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -128,6 +129,11 @@ ELLIPSIS: str = "\u2026"
 PAGE_WRITTEN: str = "Show this tab's page"
 PAGE_MISSING: str = "This page is not written yet: make it"
 CLOSE: str = "Close this tab (Ctrl+W)"
+
+# The preview tab's Keep and X (`T.d~8` #i42, #i60, #i62).
+KEEP: str = "Keep"
+KEEP_TIP: str = "Make this node's own tab; a new preview opens here."
+PREVIEW_CLOSE: str = "Untick Preview: the preview tab goes."
 DRAG: str = (
     "Drag this tab along the bar to move it, onto another window's "
     "tabs, or onto the desktop for a new window; Ctrl+Tab and "
@@ -485,7 +491,12 @@ class TabFrame(QFrame):
 
 # Function `paint_tab()`:
 def paint_tab(
-    frame: QFrame, *, opened: bool, focused: bool, tree: bool
+    frame: QFrame,
+    *,
+    opened: bool,
+    focused: bool,
+    tree: bool,
+    preview: bool = False,
 ) -> None:
     """Colour a tab by its state, so that a click's effect shows at a
     glance (`T.g~6` #g47): closed light red, open light yellow, open
@@ -497,10 +508,14 @@ def paint_tab(
     * `opened` (`bool`): True when its view shows.
     * `focused` (`bool`): True when it is the window's focused tab.
     * `tree` (`bool`): True for the tree tab.
+    * `preview` (`bool`): True for the preview tab: teal, outlined
+      as the tree tab (`T.d~8` #i58).
     """
     scheme: Colors = colors()
     fill: str = (
-        scheme.closed_tab
+        scheme.preview_tab
+        if preview
+        else scheme.closed_tab
         if not opened
         else scheme.focus_tab
         if focused
@@ -508,7 +523,7 @@ def paint_tab(
     )
     edge: str = (
         f"2px solid {scheme.tree_edge}"
-        if tree
+        if tree or preview
         else f"1px solid {scheme.quiet}"
     )
     frame.setObjectName("tabFrame")
@@ -607,6 +622,13 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
     * `number` (`int`): Its key in `BARS`, carried by its dragged
       tabs.
     * `tree_place` (`int`): The tree tab's place, -1 for none.
+    * `glued` (`int`): How many tabs are glued at the left: the tree
+      tab, and the preview tab when there is one.
+    * `keep_box` (`QCheckBox | None`): The preview tab's Keep box,
+      `None` with no preview tab (`T.d~8` #i62).
+    * `keep_problem` (`str`): Why Keep is greyed, "" when it is not
+      (#i61); set by the window before `show_tabs()`.
+    * `on_keep` (`Callable[[], None]`): Called when Keep is ticked.
     * `mark` (`QWidget`): The insertion marker, shown where a drag
       over the bar would land (#b56).
     * `spans` (`list[tuple[int, int] | None]`): Each tab's region's
@@ -646,6 +668,10 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.spans: list[tuple[int, int] | None] = []
         self.eyes_open: list[bool] = []
         self.tree_place: int = -1
+        self.glued: int = 0
+        self.keep_box: QCheckBox | None = None
+        self.keep_problem: str = ""
+        self.on_keep: Callable[[], None] = _nothing0
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.mark.hide()
@@ -698,12 +724,14 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.pages = []
         self.names = []
         self.closers = []
+        self.keep_box = None
 
         # Each tab, before the stretch at the end; where the tree's is.
         self.tree_place = next(
             (place for place, tab in enumerate(holder.tabs) if tab.is_tree()),
             -1,
         )
+        self.glued = sum(1 for tab in holder.tabs if tab.is_glued())
         place: int
         for place, tab in enumerate(holder.tabs):
             self.add_tab(
@@ -712,6 +740,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 eye=tab.eye,
                 eye_problem=eye_problems[place],
                 tree=tab.is_tree(),
+                preview=tab.is_preview(),
                 focused=place == holder.focus,
                 running=running is not None and running[place],
                 page=None if pages is None else pages[place],
@@ -733,6 +762,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         focused: bool,
         running: bool = False,
         page: PageState | None = None,
+        preview: bool = False,
     ) -> None:
         """Add one tab at the bar's end.
 
@@ -756,18 +786,23 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         * `page` (`PageState | None`):
           Its page icon, after the circle, as the tree's (`T.d~8`
           #g26); `None` for none (the tree tab has none, #g27).
+        * `preview` (`bool`):
+          True for the preview tab: teal, no circle, its Keep box
+          before its X (`T.d~8` #i42).
         """
         # The frame, coloured by its state (`T.g~6` #g47).
         frame: TabFrame = TabFrame(self, place)
         frame.setFrameShape(QFrame.Shape.StyledPanel)
         frame.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        paint_tab(frame, opened=eye, focused=focused, tree=tree)
+        paint_tab(
+            frame, opened=eye, focused=focused, tree=tree, preview=preview
+        )
         layout: QHBoxLayout = QHBoxLayout(frame)
         layout.setContentsMargins(3, 1, 3, 1)
         layout.setSpacing(3)
         # No circle on the tree tab: it is glued at the far left
         # (`T.g~6` #g88t).
-        if not tree:
+        if not (tree or preview):
             layout.addWidget(
                 DragCircle(
                     self,
@@ -778,7 +813,9 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             )
 
         # The page icon, after the circle, away from the X (#g26).
-        self.pages.append(None if tree else self.page_button(place, page))
+        self.pages.append(
+            None if tree or preview else self.page_button(place, page)
+        )
         if self.pages[-1] is not None:
             layout.addWidget(self.pages[-1])
 
@@ -790,9 +827,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         name.setToolTip(DRAG)
         if tree:
             # The tree tab is special: "TREE", bold (#g52).
-            bold: QFont = name.font()
-            bold.setBold(True)
-            name.setFont(bold)
+            name.setStyleSheet("font-weight: bold")
         if running:
             name.setStyleSheet(f"color: {colors().problem}")
 
@@ -802,15 +837,14 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             name.setToolTip(eye_problem)
             name.setCursor(Qt.CursorShape.ForbiddenCursor)
         layout.addWidget(name)
-        closer: QToolButton | None = None
-        if not tree:
-            closer = QToolButton()
-            closer.setText("✕")
-            closer.setAutoRaise(True)
-            closer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            closer.setToolTip(RUNNING_CLOSE if running else CLOSE)
-            closer.setEnabled(not running)
-            closer.clicked.connect(functools.partial(self.on_close, place))
+        if preview:
+            layout.addWidget(self.make_keep_box())
+        closer: QToolButton | None = (
+            None
+            if tree
+            else self.make_closer(place, preview=preview, running=running)
+        )
+        if closer is not None:
             layout.addWidget(closer)
 
         # Kept; placed by `line_up()`.
@@ -819,6 +853,56 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.frames.append(frame)
         self.names.append(name)
         self.closers.append(closer)
+
+    def make_closer(
+        self, place: int, *, preview: bool, running: bool
+    ) -> QToolButton:
+        """Return a tab's X, its click passed on to `on_close`.
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        * `preview` (`bool`): True for the preview tab, whose X
+          unticks Preview (`T.d~8` #i60).
+        * `running` (`bool`): True for a running machine's tab, whose
+          X is greyed (#b08h).
+
+        Returns:
+        * (`QToolButton`): The X.
+        """
+        closer: QToolButton = QToolButton()
+        closer.setText("✕")
+        closer.setAutoRaise(True)
+        closer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        closer.setToolTip(
+            PREVIEW_CLOSE if preview else RUNNING_CLOSE if running else CLOSE
+        )
+        closer.setEnabled(not running)
+        closer.clicked.connect(functools.partial(self.on_close, place))
+        return closer
+
+    def make_keep_box(self) -> QCheckBox:
+        """Return the preview tab's Keep box, greyed with the reason
+        when the node has a tab already (`T.d~8` #i61, #i62).
+
+        Returns:
+        * (`QCheckBox`): The box, unticked.
+        """
+        box: QCheckBox = QCheckBox(KEEP)
+        box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        box.setEnabled(not self.keep_problem)
+        box.setToolTip(self.keep_problem or KEEP_TIP)
+        box.toggled.connect(self.keep_ticked)
+        self.keep_box = box
+        return box
+
+    def keep_ticked(self, ticked: bool) -> None:
+        """Pass Keep's tick on, to `on_keep` as it is now.
+
+        Arguments:
+        * `ticked` (`bool`): True when ticked.
+        """
+        if ticked:
+            self.on_keep()
 
     def page_button(
         self, place: int, page: PageState | None
@@ -856,6 +940,10 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `place` (`int`): The tab's place.
         """
+        # The glued tabs stay (`T.d~8` #i42).
+        if place < self.glued and place != self.tree_place:
+            return
+
         # A running machine's tab stays (#c28).
         if self.running[place]:
             self.on_circle(place)
@@ -902,8 +990,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         place: int
         frame: TabFrame
-        # Never left of the tree tab, glued there (`T.g~6` #g88t).
-        least: int = self.tree_place + 1
+        # Never left of the glued tabs (`T.g~6` #g88t, `T.d~8` #i42).
+        least: int = max(self.tree_place + 1, self.glued)
         for place, frame in sorted(enumerate(self.frames), key=_left_edge):
             if frame.geometry().center().x() >= x:
                 return max(place, least)
@@ -1203,6 +1291,10 @@ def _application() -> QApplication | None:
 
 
 # Function `_nothing1()`:
+def _nothing0() -> None:
+    """Do nothing (the default `on_keep`)."""
+
+
 def _nothing1(_place: int) -> None:
     """Do nothing (a bar's callback not yet set).
 

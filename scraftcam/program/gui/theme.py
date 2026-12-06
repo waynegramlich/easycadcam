@@ -56,11 +56,13 @@ class Colors:  # pylint: disable=too-many-instance-attributes
       out as special (#b72, #g52): a dark blue.
     * `tree_pane` (`str`): The tree's background while it is open: a
       light blue.
+    * `preview_tab` (`str`): The preview tab's background: teal
+      (`T.d~8` #i58).
 
     Constructor:
     * `Colors(problem, bad, quiet, paper, ink, tool, pocket,
       warning, handle, x_axis, y_axis, closed_tab, open_tab,
-      focus_tab, tree_edge, tree_pane)`
+      focus_tab, tree_edge, tree_pane, preview_tab)`
     """
 
     # Constructor arguments:
@@ -80,6 +82,7 @@ class Colors:  # pylint: disable=too-many-instance-attributes
     focus_tab: str = field(init=True)
     tree_edge: str = field(init=True)
     tree_pane: str = field(init=True)
+    preview_tab: str = field(init=True)
 
 
 # The two schemes.  `LIGHT`'s sketch colors are those the sketches are
@@ -101,6 +104,7 @@ LIGHT: Colors = Colors(
     focus_tab="#9fd49a",
     tree_edge="#1f3f8f",
     tree_pane="#e3eefc",
+    preview_tab="#7fd1c8",
 )
 DARK: Colors = Colors(
     problem="#ff6b6b",
@@ -119,6 +123,7 @@ DARK: Colors = Colors(
     focus_tab="#36702f",
     tree_edge="#8fb0ff",
     tree_pane="#1d2a3d",
+    preview_tab="#2a6f69",
 )
 
 # What the windows do when the scheme changes, set by `follow()`.

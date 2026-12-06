@@ -73,6 +73,7 @@ from ..settings import (
 from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
 from ..sources import FetchKind, SourcesError, guess_kind, missing_tool
 from ..tabs import (
+    PREVIEW,
     TREE,
     Snapshot,
     Tab,
@@ -168,7 +169,6 @@ from PySide6.QtCore import (  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
     QCloseEvent,
     QColor,
-    QCursor,
     QDesktopServices,
     QDrag,
     QDragEnterEvent,
@@ -188,6 +188,7 @@ from PySide6.QtGui import (  # noqa: E402
 )
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -264,6 +265,12 @@ ADD_SHOP: str = "Add Shop"
 PREV_NEW: str = "Prev New"
 NEXT_NEW: str = "Next New"
 CLEAR_NEW: str = "Clear New"
+
+# The box that opens the preview tab (`T.d~8` #i42).
+PREVIEW_BOX: str = "Preview"
+PREVIEW_TIP: str = (
+    "Show the node the pointer rests on in a preview tab beside the tree."
+)
 
 # [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
 # pauses before the pages are searched.
@@ -948,9 +955,10 @@ class Window(QWidget):
     * `splitter` (`QSplitter`): The tree, then the panels.
     * `tree` (`TreeView`): The shop's and the design's files.
     * `tree_pane` (`QWidget`): The tree, shown by its tab's eye
-      (#G12): the tree's column, and `preview` right of it.
-    * `preview` (`TreePreview`): The [Preview], shown while the
-      pointer is over the tree's pane (`T.g~6` #g88).
+      (#G12).
+    * `preview` (`TreePreview`): The preview tab's view, shown while
+      Preview is ticked (`T.d~8` #i42).
+    * `preview_box` (`QCheckBox`): "Preview" on the tree's line.
     * `undo_bar` (`UndoBar`): [Undo] [Redo] and what [Undo] would
       undo (#G1).
     * `anchor` (`str`): The path of the item last clicked, under which
@@ -1234,6 +1242,12 @@ class Window(QWidget):
         self.add_button(line, NEXT_NEW, functools.partial(self.step_new, 1))
         self.add_button(line, CLEAR_NEW, self.clear_new)
         line.addStretch(1)
+
+        # "Preview ☐" opens the preview tab (`T.d~8` #i42).
+        self.preview_box: QCheckBox = QCheckBox(PREVIEW_BOX)
+        self.preview_box.setToolTip(PREVIEW_TIP)
+        self.preview_box.toggled.connect(self.preview_toggle)
+        line.addWidget(self.preview_box)
         layout.addLayout(line)
 
         # The search: one field, [Next Hit], the count (`T.d~8` #S4).
@@ -1245,52 +1259,29 @@ class Window(QWidget):
         layout.addLayout(found)
         self.show_search()
         layout.addWidget(self.tree, 1)
-        return self.with_preview(pane)
 
-    def with_preview(self, column: QWidget) -> QWidget:
-        """Return the tree's pane: its column, and the [Preview] right
-        of it, shown while the pointer is over either (`T.g~6` #g88).
-
-        Arguments:
-        * `column` (`QWidget`): The tree, its buttons and search.
-
-        Returns:
-        * (`QWidget`): The pane, for the splitter's left.
-        """
-        # The column and the [Preview], side by side.
-        self.preview.column = column
+        # The preview tab's view follows the pointer on the tree
+        # (`T.d~8` #i40).
         self.preview.page_of = self.preview_page
         self.preview.lines_of = self.issue_lines
-        self.preview.inside = self.pointer_in_tree_pane
         self.preview.on_settle = self.preview_settled
-        self.preview.on_show = self.show_preview
-        self.preview.on_hide = self.hide_preview
-        pane: QWidget = QWidget()
-        layout: QHBoxLayout = QHBoxLayout(pane)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(column, 1)
-        layout.addWidget(self.preview, 1)
-
-        # The pointer on a node, and leaving the pane.
         self.tree.setMouseTracking(True)
         self.tree.itemEntered.connect(self.tree_hovered)
-        pane.installEventFilter(self.preview.watcher)
         return pane
 
     def tree_hovered(self, item: QTreeWidgetItem) -> None:
-        """The pointer is on a tree node: the [Preview] shows it once
-        it rests there (`T.g~6` #g88m).
+        """The pointer is on a tree node: the preview tab, if open,
+        shows it once it rests there (`T.g~6` #g88m, `T.d~8` #i40).
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The node's item.
         """
         node: Node | None = self.tree.node_of(item)
-        if node is not None:
+        if node is not None and self.tab_holder.preview_place() >= 0:
             self.preview.hovered(str(node.path))
 
     def preview_settled(self, node: str) -> None:
-        """Show the node the pointer rested on in the [Preview],
+        """Show the node the pointer rested on in the preview tab,
         recorded as `tree_hover`; only settled ones are (#g88u).
 
         Arguments:
@@ -1306,11 +1297,51 @@ class Window(QWidget):
             """
             return {"path": node, "window_number": WINDOWS.index(self)}
 
+        # Never once the window is closed (a timer left running).
+        if self not in WINDOWS:
+            return
         with gui_recorder.step(Call.TREE_HOVER, arguments):
-            self.preview.show_settled(node)
+            self.preview.show_node(node)
+            self.draw_bar()
+
+    @recorded(Call.PREVIEW_TOGGLE)
+    def preview_toggle(self, on: bool) -> None:
+        """Tick or untick "Preview ☐": the preview tab opens, glued
+        right of the tree tab, or goes (`T.d~8` #i42, #i60).  Not an
+        action: no [Undo] (#g88i).
+
+        Arguments:
+        * `on` (`bool`): True to open it.
+        """
+        if (self.tab_holder.preview_place() >= 0) == on:
+            return
+        self.model.tabs.set_preview(self.tab_number(), shown=on)
+        if on:
+            self.preview.show_node(self.preview.node)
+        self.show_tabs()
+
+    @recorded(Call.TAB_KEEP)
+    def tab_keep(self) -> None:
+        """Tick the preview tab's Keep: the node previewed gets its own
+        tab, and a new preview opens in its place (`T.d~8` #i62);
+        refused, greyed, when it has one (#i61).  [Undo] closes it."""
+        node: str = self.preview.node
+        title: str = self.tab_title(node)
+        before: Snapshot = self.model.tabs.snapshot()
+        try:
+            try:
+                self.model.tabs.keep(self.tab_number(), node)
+            except TabsError as error:
+                self.model.say(str(error), problem=True)
+                self.draw_bar()
+                return
+            self.preview.show_node("")
+            self.show_tabs()
+        finally:
+            self.record_tabs(before, f"kept the {title} tab", "")
 
     def preview_page(self, node: str) -> Path | None:
-        """Return the page the [Preview] shows for a node: a page
+        """Return the page the preview tab shows for a node: a page
         itself, else its `README.md` (`T.g~6` #g88r, #g88v).
 
         Arguments:
@@ -1325,87 +1356,6 @@ class Window(QWidget):
         if shown.kind == DOCUMENT and shown.path.suffix == ".md":
             return shown.path
         return own_page(shown)
-
-    def pointer_in_tree_pane(self) -> bool:
-        """Return whether the pointer is over the tree or the [Preview].
-
-        Returns:
-        * (`bool`): True when it is.
-        """
-        pane: QWidget = self.tree_pane
-        return pane.isVisible() and pane.rect().contains(
-            pane.mapFromGlobal(QCursor.pos())
-        )
-
-    def show_preview(self) -> None:
-        """Make room for the [Preview]: the tree's pane widens by its
-        width, taken from the open views right of it in proportion,
-        which get their widths back when it goes (`T.g~6` #g88o,
-        #g88p); the window never widens."""
-        # The widths as they are, kept; the tree's column held.
-        sizes: list[int] = self.splitter.sizes()
-        self.preview.kept = list(sizes)
-        tree_at: int = self.splitter.indexOf(self.tree_pane)
-        column: int = self.preview.column.width()
-        self.preview.column.setFixedWidth(column)
-
-        # Its width: as last dragged, else the tree's; taken from the
-        # open views to the right, in proportion, or, with none, half
-        # the tree's pane.
-        width: int = self.preview.width_left or column
-        others: list[int] = [
-            index
-            for index, size in enumerate(sizes)
-            if index > tree_at and size > 0
-        ]
-        pool: int = sum(sizes[index] for index in others)
-        if pool <= 0:
-            self.preview.column.setFixedWidth(max(1, sizes[tree_at] // 2))
-        else:
-            width = min(width, pool * 2 // 3)
-            taken: int = 0
-            index: int
-            for index in others:
-                share: int = width * sizes[index] // pool
-                sizes[index] -= share
-                taken += share
-            sizes[tree_at] += taken
-        self.preview.show()
-        self.splitter.setSizes(sizes)
-        self.line_up_tabs()
-
-    def hide_preview(self) -> None:
-        """Give the [Preview]'s room back: the views get their widths
-        as they were, its own width remembered (`T.g~6` #g88o,
-        #g88p); recorded as `tree_hover` with no node (#g88u), unless
-        part of another action (a tree click)."""
-
-        # What the step is replayed with.
-        def arguments() -> dict[str, object]:
-            """Return the step's arguments.
-
-            Returns:
-            * (`dict[str, object]`): No node, this window.
-            """
-            return {"path": "", "window_number": WINDOWS.index(self)}
-
-        with gui_recorder.step(Call.TREE_HOVER, arguments):
-            self.give_preview_room_back()
-
-    def give_preview_room_back(self) -> None:
-        """Hide the [Preview] and give the views their widths back."""
-        # Its width as left, for next time.
-        self.preview.width_left = max(1, self.preview.width())
-        self.preview.hide()
-        self.preview.column.setMinimumWidth(0)
-        self.preview.column.setMaximumWidth(16777215)
-
-        # The widths back, unless the views changed meanwhile.
-        kept: list[int] = self.preview.kept
-        self.preview.kept = []
-        if len(kept) == self.splitter.count():
-            self.splitter.setSizes(kept)
-        self.line_up_tabs()
 
     def make_search(self) -> None:
         """Set up the search field and the pause after typing
@@ -1654,16 +1604,13 @@ class Window(QWidget):
             self.show_page_of(Path(target), editing=False)
 
     def tree_clicked(self, item: QTreeWidgetItem) -> None:
-        """A tree item clicked: its own tab, right of the tree tab, or
-        the one it has (#g88q, #h18); the [Preview] goes first, giving
-        its room back, and does not come back on this node (#h23).
+        """A tree item clicked: its own tab, right of the tree tab and
+        the preview, or the one it has (#g88q, #h18).
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The item clicked.
         """
-        clicked: Node | None = self.tree.node_of(item)
-        with gui_recorder.quiet():
-            self.preview.stop("" if clicked is None else str(clicked.path))
+        self.preview.stop()
         self.select_item(item)
         self.show_tabs()
 
@@ -2332,6 +2279,7 @@ class Window(QWidget):
         made.on_desktop = self.tab_left
         made.on_circle = self.circle_clicked
         made.on_page = self.paged_tab
+        made.on_keep = self.tab_keep
         self.setAcceptDrops(True)
 
         # Its tabs follow the panes (#b58) and the focus (#b57).
@@ -2365,10 +2313,8 @@ class Window(QWidget):
         Arguments:
         * `data` (`QMimeData`): What the tree's drag carries.
         """
-        # The [Preview] goes first, so nothing moves under the drag
-        # (`T.g~6` #g88).
-        with gui_recorder.quiet():
-            self.preview.stop()
+        # The preview keeps its node under the drag (`T.g~6` #g88).
+        self.preview.stop()
         drag: QDrag = QDrag(self.tree)
         drag.setMimeData(data)
         tab_bar.run_drag(
@@ -2431,6 +2377,8 @@ class Window(QWidget):
         """
         if node == TREE:
             return "Tree"
+        if node == PREVIEW:
+            return "Preview"
         shown: Node | None = self.tree.nodes.get(node)
         return node if shown is None else shown.label()
 
@@ -2525,15 +2473,23 @@ class Window(QWidget):
                 | Call.TREE_HOVER
             ):
                 # Recorded by `recorded_actions`, `observe()` or the
-                # [Preview], never by a method.
+                # preview tab, never by a method.
                 return {"window_number": number}
             case (
                 Call.HANDLE_DRAG
                 | Call.HISTORY_BUTTON
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
+                | Call.PREVIEW_TOGGLE
+                | Call.TAB_KEEP
             ):
-                return {"window_number": number}
+                # Ticking Preview says which way (`T.d~8` #i70).
+                ticked: dict[str, object] = (
+                    {"on": args[0] is True}
+                    if call is Call.PREVIEW_TOGGLE
+                    else {}
+                )
+                return {**ticked, "window_number": number}
             case _:
                 assert_never(call)
 
@@ -2596,7 +2552,7 @@ class Window(QWidget):
         # A panel per tab; those of closed tabs go.
         holder: TabWindow = self.tab_window()
         nodes: list[str] = [
-            tab.node for tab in holder.tabs if not tab.is_tree()
+            tab.node for tab in holder.tabs if not tab.is_glued()
         ]
         node: str
         for node in [node for node in self.tab_panels if node not in nodes]:
@@ -2611,12 +2567,11 @@ class Window(QWidget):
         # `T.g~6` #g42); the focus.
         place: int
         for place, tab in enumerate(holder.tabs):
-            widget: QWidget = (
-                self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
-            )
+            widget: QWidget = self.tab_widget(tab)
             self.splitter.insertWidget(place, widget)
             widget.setVisible(tab.eye)
             self.watch_pane(widget)
+        self.preview.setVisible(holder.preview_place() >= 0)
         # Only the neighbours of what closed or opened change width;
         # every other view keeps the width its user gave it (`T.g~6`
         # #g39, #g41).
@@ -2627,6 +2582,22 @@ class Window(QWidget):
         elif self.panels:
             self.current = min(self.current, len(self.panels) - 1)
         self.draw_bar()
+
+    def tab_widget(self, tab: Tab) -> QWidget:
+        """Return a tab's view: the tree's pane, the preview, or the
+        node's panel.
+
+        Arguments:
+        * `tab` (`Tab`): The tab, its panel made already.
+
+        Returns:
+        * (`QWidget`): Its view.
+        """
+        if tab.is_tree():
+            return self.tree_pane
+        if tab.is_preview():
+            return self.preview
+        return self.tab_panels[tab.node]
 
     def shown_widths(self) -> list[tuple[QWidget, int]]:
         """Return the splitter's shown widgets and their widths, in
@@ -2820,6 +2791,8 @@ class Window(QWidget):
             titles.append(
                 "TREE"
                 if tab.node == TREE
+                else self.preview_title()
+                if tab.node == PREVIEW
                 else tab.node
                 if node is None
                 else f"{node.label()} (template)"
@@ -2861,6 +2834,9 @@ class Window(QWidget):
         self.tree.setStyleSheet(
             f"QTreeWidget {{ background-color: {colors().tree_pane}; }}"
         )
+        self.tab_bar.keep_problem = self.model.tabs.keep_problem(
+            self.preview.node
+        )
         self.tab_bar.show_tabs(
             holder,
             titles,
@@ -2870,10 +2846,26 @@ class Window(QWidget):
             pages=[self.tab_page(tab.node) for tab in holder.tabs],
         )
 
+        # "Preview ☐" follows its tab ([Undo] may bring it or take it).
+        self.preview_box.blockSignals(True)
+        self.preview_box.setChecked(holder.preview_place() >= 0)
+        self.preview_box.blockSignals(False)
+
         self.set_least_widths()
         self.show_movable_handles()
         self.line_up_tabs()
         self.line_up_timer.start()
+
+    def preview_title(self) -> str:
+        """Return the preview tab's name: "Preview: NAME" (`T.d~8`
+        #i42).
+
+        Returns:
+        * (`str`): The name, "Preview" alone before any node.
+        """
+        if not self.preview.node:
+            return "Preview"
+        return f"Preview: {self.tab_title(self.preview.node)}"
 
     def show_movable_handles(self) -> None:
         """Show only the handles that can move: those with an open view
@@ -2918,9 +2910,7 @@ class Window(QWidget):
             least: int = leasts[place]
             if not tab.eye:
                 continue
-            pane: QWidget = (
-                self.tree_pane if tab.is_tree() else self.tab_panels[tab.node]
-            )
+            pane: QWidget = self.tab_widget(tab)
             wanted: int = least + extra.get(place, 0)
             pane.setMinimumWidth(wanted)
             total += wanted
@@ -2946,6 +2936,8 @@ class Window(QWidget):
                 if not tab.eye
                 else self.tree_pane
                 if tab.is_tree()
+                else self.preview
+                if tab.is_preview()
                 else self.tab_panels.get(tab.node)
             )
             if widget is None or widget.isHidden():
@@ -3110,7 +3102,7 @@ class Window(QWidget):
                 return
             node: str
             for node in nodes:
-                if target is not self and node != TREE:
+                if target is not self and node not in (TREE, PREVIEW):
                     self.hand_over(node, target)
             if len(nodes) > 1:
                 self.selected.clear()
@@ -3251,7 +3243,7 @@ class Window(QWidget):
             )
             node: str
             for node in nodes:
-                if node != TREE:
+                if node not in (TREE, PREVIEW):
                     self.hand_over(node, top)
             self.selected.clear()
             self.show_tabs()
@@ -3364,6 +3356,11 @@ class Window(QWidget):
         Arguments:
         * `place` (`int`): The tab's place.
         """
+        # The preview's X unticks Preview (`T.d~8` #i60).
+        if self.tab_holder.tabs[place].is_preview():
+            self.preview_toggle(False)
+            return
+
         # Recorded for [Undo] (#b54).
         title: str = self.tab_title(self.tab_holder.tabs[place].node)
         text: str = f"closed the {title} tab"
@@ -4203,7 +4200,7 @@ class Window(QWidget):
                     continue
                 node: object = entry.get("node")
                 if not isinstance(node, str) or not (
-                    node == TREE or node in self.tree.nodes
+                    node in (TREE, PREVIEW) or node in self.tree.nodes
                 ):
                     continue
                 if any(tab.node == node for tab in tabs):
@@ -4246,9 +4243,11 @@ class Window(QWidget):
         tabs: list[dict[str, object]] = []
         tab: Tab
         for tab in self.tab_holder.tabs:
-            widget: QWidget | None = self.tree_pane
-            if not tab.is_tree():
-                widget = self.tab_panels.get(tab.node)
+            widget: QWidget | None = (
+                self.tab_widget(tab)
+                if tab.is_glued()
+                else self.tab_panels.get(tab.node)
+            )
             tabs.append(
                 {
                     "node": tab.node,
