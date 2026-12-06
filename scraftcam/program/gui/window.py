@@ -1028,6 +1028,7 @@ class Window(QWidget):
         # with twice the Undo line's room (#b42).
         self.message_label: ShortLabel = ShortLabel()
         top.addWidget(self.message_label, 2)
+        self.add_button(top, ADD_SHOP, self.add_shop)  # `T.d~8` #i03.
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
 
@@ -1101,7 +1102,8 @@ class Window(QWidget):
         )
 
     def open_start_page(self) -> None:
-        """Open the root's tab with the guide (#139, #955)."""
+        """Open the Guide's tab with the guide, at every start while the
+        Guide is switched on (#139, #955, `T.d~8` #i23)."""
         if str(ROOT_PATH) in self.tree.nodes:
             self.click_node(str(ROOT_PATH))
             self.panels[0].show_guide(self.guide_text())
@@ -1162,7 +1164,10 @@ class Window(QWidget):
         # then the selected item's action row.
         if self.tree.version != model.tree_version:
             # The one root (#a53); at first, it and Shops open.
-            roots: list[Node] = [] if model.root is None else [model.root]
+            # The top nodes; their holder is never shown (`T.d~8` #i03).
+            roots: list[Node] = (
+                [] if model.root is None else model.root.children
+            )
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
             self.tree.show_issues(
@@ -3780,7 +3785,17 @@ class Window(QWidget):
                 for where in (place, place / SHOP_FILE)
             ),
         ]
+        # A note changed: the page stays shown, not its notes file
+        # under Private Notes (`T.d~8` #S7).
+        settings: Path | None = self.model.settings
+        kept: Path | None = (
+            None
+            if settings is None
+            else notes_file(copies_home(settings)).resolve()
+        )
         for place in places:
+            if kept is not None and place.resolve().is_relative_to(kept):
+                continue
             item: QTreeWidgetItem | None = self.tree.item_at_path(
                 place.resolve()
             )

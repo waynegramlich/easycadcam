@@ -19,7 +19,6 @@ from scraftcam.program.gui.app import App
 from scraftcam.program.gui.machines import Due, MachineControl
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.program.gui.theme import colors
-from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import (
     Panel,
     ShopAction,
@@ -908,15 +907,8 @@ class NewShopTest(unittest.TestCase):
             model.settings = settings_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            # [Add Shop] on the root (#a54, #h71), seen in its panel.
-            shops_item = window.item_at(ROOT_PATH)
-            assert shops_item is not None
-            window.select_item(shops_item)
-            self.assertTrue(
-                window.panels[window.current]
-                .shop_buttons[ShopAction.ADD_SHOP]
-                .isVisibleTo(window.panels[window.current])
-            )
+            # [Add Shop] on the top line (`T.d~8` #i03).
+            self.assertTrue(window.buttons["Add Shop"].isVisibleTo(window))
             dialog: AddShopDialog = AddShopDialog(window, model)
 
             # In: always the user's shops (`T.d~8` #L5); [Make] greyed

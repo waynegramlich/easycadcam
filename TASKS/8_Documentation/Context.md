@@ -199,7 +199,23 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `tests.qt.test_issue_marks` (3); one mutation survives
   (`open_issues()`'s parent loop: something else opens the branch
   in the bare tree; not found in time).
-* Next: #S7.
+* #S7 done (09:46): no "scraftcam" root: `whole_tree()` returns a
+  holder (`TOP_PATH`, never shown; `Window.redraw()` fills its
+  children): one's shops, Private Notes (`NOTES_PATH`,
+  `tree.notes_node()`, `App.private_notes()`: a child per notes
+  file, `KEY (orphaned)` when no candidate page is there; gone with
+  `mine` off), the Guide (`ROOT_PATH` kept as its path, kind ROOT,
+  its page the front page, its pages under it; gone with `guide`
+  off; `open_start_page()` opens it), the design.  [Add Shop] on
+  the top line (the panel's button hidden).  `show_undone_tree()`
+  never jumps to a notes file.  `shown_notes()` says "no page is
+  shown" with no panel (it raised `IndexError`).  Tests:
+  `tests.qt.test_top_level` (4, mutation-checked);
+  `qt_app.unwrapped()` skips Guide and Private Notes; others moved
+  to the top line's [Add Shop].
+  #i31: `test_tree_preview` fails after `test_tab_bar` in one run
+  (so at `e7d9f76` too); alone it passes.
+* Next: #S8.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

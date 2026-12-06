@@ -687,48 +687,84 @@ def edit_path(node: Node) -> Path | None:
 # A directory's own page (`T.d~8` #L3).
 README: str = "README.md"
 
-# The one root's item and the shops' item, by paths that are no
-# file's (`T.d~8` #a53).
+# The Guide's top node (it was the one root's, `T.d~8` #a53, #i23),
+# the holder of the top nodes (never shown, #i03) and Private Notes'
+# node (#i02), by paths that are no file's.
 ROOT_PATH: Path = Path("/(scraftcam)")
+TOP_PATH: Path = Path("/(top)")
+NOTES_PATH: Path = Path("/(private notes)")
 
 
 # Function `whole_tree()`:
-def whole_tree(
+def whole_tree(  # pylint: disable=too-many-arguments
     shops: list[Node],
     design: Node | None,
     roots: PageRoots | None = None,
+    *,
+    guide: bool = True,
+    notes: Node | None = None,
 ) -> Node:
-    """Return the one root, its page the Guide's front page: the
-    Guide's pages, each shop, and the design when there is one
-    (`T.d~8` #a53, #h65, #h67a, #h70); [Add Shop] is on the root's
-    panel (#h71).
+    """Return the holder of the top nodes (`T.d~8` #i03): one's shops,
+    Private Notes, the Guide (its page the Guide's front page, its
+    pages under it, #i23) when switched on, and the design when there
+    is one.  The holder is never shown; [Add Shop] is on the top line.
 
     Arguments:
-    * `shops` (`list[Node]`): The shops' roots, in order.
+    * `shops` (`list[Node]`): The shops' top nodes, in order.
     * `design` (`Node | None`): The design's root, if any.
     * `roots` (`PageRoots | None`): Where the root page and the
       Guide are read from: the user's copies, or `None` for the
       package's (`T.d~8` #S1).
+    * `guide` (`bool`): True to show the Guide.
+    * `notes` (`Node | None`): Private Notes' node, if notes are kept.
 
     Returns:
-    * (`Node`): The root.
+    * (`Node`): The holder.
     """
-    root: Node = Node("scraftcam", ROOT, ROOT_PATH)
-    root.shown = "scraftcam"
-    root.about = "The Guide, your shops, the design."
-    if roots is None:
-        roots = package_roots()
-    # The Guide's pages first, the root's page its front page (#h65).
-    root.page = roots.root_page if roots.root_page.is_file() else None
-    documents: Path = roots.documents
-    if (documents / README).is_file():
-        root.children.extend(pages_node(documents).children)
-
-    # Then each shop, then the design (#h67a, #h70).
-    root.children.extend(shops)
+    top: Node = Node("(top)", DIRECTORY, TOP_PATH)
+    top.children.extend(shops)
+    if notes is not None:
+        top.children.append(notes)
+    if guide:
+        if roots is None:
+            roots = package_roots()
+        book: Node = Node("Guide", ROOT, ROOT_PATH)
+        book.shown = "Guide"
+        book.about = "How scraftcam works, and its examples."
+        book.page = roots.root_page if roots.root_page.is_file() else None
+        documents: Path = roots.documents
+        if (documents / README).is_file():
+            book.children.extend(pages_node(documents).children)
+        top.children.append(book)
     if design is not None:
-        root.children.append(design)
-    return root
+        top.children.append(design)
+    return top
+
+
+# Function `notes_node()`:
+def notes_node(pages: list[tuple[str, Path, bool]]) -> Node:
+    """Return Private Notes' node: a child per page one has notes on,
+    an orphan's (its page gone) marked (`T.d~8` #i02).
+
+    Arguments:
+    * `pages` (`list[tuple[str, Path, bool]]`): Each noted page's key
+      (`guide/basics.md`), its notes file, and whether it is an
+      orphan.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node("Private Notes", DIRECTORY, NOTES_PATH)
+    node.shown = "Private Notes"
+    node.about = "Your own notes, by the page they are on."
+    key: str
+    file: Path
+    orphan: bool
+    for key, file, orphan in pages:
+        child: Node = Node(key, DOCUMENT, file)
+        child.shown = f"{key} (orphaned)" if orphan else key
+        node.children.append(child)
+    return node
 
 
 # Function `pages_node()`:

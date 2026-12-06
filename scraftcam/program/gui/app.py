@@ -45,6 +45,7 @@ from ..notes import (
     internal_tree,
     issues_trees,
     notes_file,
+    page_paths,
     show_layer,
     use_followed,
     use_notes,
@@ -88,6 +89,7 @@ from .tree import (
     ShopRole,
     design_tree,
     gather_hidden,
+    notes_node,
     shop_tree,
     whole_tree,
 )
@@ -961,6 +963,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.tree_shops(),
             self.design_root,
             roots,
+            guide=layer_shown("guide"),
+            notes=self.private_notes(),
         )
         self.tree_version += 1
         self.follow_tabs()
@@ -1523,6 +1527,29 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         }:
             self.merge_target = base_of(owns[0]).resolve()
         return one_tree(owns, self.merge_target, others, self.first_shop())
+
+    def private_notes(self) -> Node | None:
+        """Return Private Notes' node: a child per page with one's own
+        notes, orphans marked (`T.d~8` #i02); `None` without settings
+        or with one's notes switched off.
+
+        Returns:
+        * (`Node | None`): The node.
+        """
+        if self.settings is None or not layer_shown(MINE):
+            return None
+        home: Path = copies_home(self.settings)
+        tree: Path = notes_file(home)
+        pages: list[tuple[str, Path, bool]] = []
+        if tree.is_dir():
+            file: Path
+            for file in sorted(tree.rglob("*.md"), key=Path.as_posix):
+                key: str = file.relative_to(tree).as_posix()
+                orphan: bool = not any(
+                    page.is_file() for page in page_paths(key, home)
+                )
+                pages.append((key, file, orphan))
+        return notes_node(pages)
 
     def clicked_shop(self, path: Path) -> None:
         """Note the shop last clicked: the other layers mix into it

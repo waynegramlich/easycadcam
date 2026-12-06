@@ -1219,6 +1219,8 @@ def shown_notes(window_number: int) -> NoteBar:
     """
     # The [Edit] tab in front: its page as shown (#e68a).
     top: window.Window = _window(window_number)
+    if not 0 <= top.current < len(top.panels):
+        raise ExposedError("no page is shown")
     panel: Panel = top.panels[top.current]
     edit: PageEdit | None = panel.page_edit
     if edit is not None and panel.tabs.currentWidget() is edit:

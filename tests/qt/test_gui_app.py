@@ -96,11 +96,15 @@ class AppTest(unittest.TestCase):
             assert model.root is not None
             # The Guide's pages first, its front page the root's
             # (`T.d~8` #h65), then each shop (#h70).
+            # The top nodes: the shop, then the Guide, its page the
+            # front page, its pages under it (`T.d~8` #i03, #i23).
             labels: list[str] = [
                 child.label() for child in model.root.children
             ]
-            self.assertEqual(labels[0], "Introduction")
-            self.assertEqual(model.root.page, books.ROOT_PAGE)
+            self.assertEqual(labels, ["Garage (shop)", "Guide"])
+            guide: tree.Node = model.root.children[1]
+            self.assertEqual(guide.children[0].label(), "Introduction")
+            self.assertEqual(guide.page, books.ROOT_PAGE)
             self.assertEqual(books.ROOT_PAGE, books.DOCS / "README.md")
             # The tree holds a copy, the library mixed in (`T.d~8` #S5).
             self.assertIn(

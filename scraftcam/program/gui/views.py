@@ -1542,9 +1542,8 @@ class Panel(QFrame):
         catalogs: bool = node is not None and (
             shop or is_catalogs_directory(node)
         )
-        self.shop_buttons[ShopAction.ADD_SHOP].setVisible(
-            node is not None and node.kind == ROOT
-        )
+        # [Add Shop] is on the top line now (`T.d~8` #i03).
+        self.shop_buttons[ShopAction.ADD_SHOP].setVisible(False)
         self.shop_buttons[ShopAction.ADD_SHOP].setToolTip(
             "Add a shop that is there, or make a new one"
         )

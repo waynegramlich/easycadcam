@@ -98,8 +98,8 @@ class ExposedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             self.model.settings = settings_file(top)
-            exposed.call("select", {"path": "/(scraftcam)"})
-            exposed.call("panel_button", {"label": "Add Shop"})
+            # [Add Shop] is on the top line (`T.d~8` #i03).
+            exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
             # Always in the user's shops (`T.d~8` #L5).
@@ -124,8 +124,8 @@ class ExposedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             self.model.settings = settings_file(top)
-            exposed.call("select", {"path": "/(scraftcam)"})
-            exposed.call("panel_button", {"label": "Add Shop"})
+            # [Add Shop] is on the top line (`T.d~8` #i03).
+            exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
             mine: Path = top / "scraftcam" / "shops" / "mine"
@@ -409,6 +409,7 @@ class ExposedTest(unittest.TestCase):
                 {
                     "buttons": [
                         "Stop All",
+                        "Add Shop",
                         "Exit",
                         "Prev New",
                         "Next New",

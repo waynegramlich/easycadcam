@@ -256,6 +256,17 @@ def unwrapped(labels: object) -> list[object]:
     """
     found: list[object] = []
     for root in labels if isinstance(labels, list) else []:
+        # The Guide and Private Notes are top nodes now (`T.d~8` #i03).
+        if (
+            isinstance(root, list)
+            and root
+            and root[0]
+            in (
+                "Guide",
+                "Private Notes",
+            )
+        ):
+            continue
         if not (isinstance(root, list) and root and root[0] == "scraftcam"):
             found.append(root)
             continue
