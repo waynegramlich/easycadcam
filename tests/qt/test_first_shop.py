@@ -8,8 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtCore import QMimeData, QPointF, Qt
+from PySide6.QtGui import QDragMoveEvent, QDropEvent
+
 from scraftcam.program.gui import window
 from scraftcam.program.gui.app import FIRST_SHOP, LIBRARY, App
+from scraftcam.program.gui.views import TreeView
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -48,6 +52,53 @@ class FirstShopTest(unittest.TestCase):
             if shutil.which("git") is not None:
                 self.assertTrue((place / ".git").is_dir())
             self.assertIsNone(model.first_shop())
+
+    def test_dropped_in_the_tree(self) -> None:
+        """Dragged from the Browsing tab onto the empty shop in the tree,
+        as a person does: taken, the shop made (the user's tour,
+        2026-12-05)."""
+        window.WINDOWS.clear()
+        self.addCleanup(window.WINDOWS.clear)
+        self.addCleanup(qt_app.close_every_window)
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary).resolve()
+            model: App = App(LIBRARY, None)
+            model.settings = top / ".scraftcam" / "settings.toml"
+            model.reload_tree()
+            shown: window.Window = window.Window(model)
+            shown.show()
+            qt_app.process_events()
+            place: Path = top / "scraftcam" / "shops" / FIRST_SHOP
+            target = shown.tree.item_at_path(place / "shop.toml")
+            assert target is not None
+            hss: Path = EXAMPLE_SHOP / "tools/materials/hss/hss.toml"
+            dragged = shown.item_at(hss)
+            assert dragged is not None
+            source = dragged.treeWidget()
+            assert isinstance(source, TreeView)
+            data: QMimeData = source.mimeData([dragged])
+            point: QPointF = QPointF(
+                shown.tree.visualItemRect(target).center()
+            )
+            moving: QDragMoveEvent = QDragMoveEvent(
+                point.toPoint(),
+                Qt.DropAction.CopyAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            shown.tree.dragMoveEvent(moving)
+            self.assertTrue(moving.isAccepted())
+            dropped: QDropEvent = QDropEvent(
+                point,
+                Qt.DropAction.CopyAction,
+                data,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            shown.tree.dropEvent(dropped)
+            self.assertTrue((place / "shop.toml").is_file())
+            self.assertTrue((place / hss.relative_to(EXAMPLE_SHOP)).is_file())
 
 
 if __name__ == "__main__":

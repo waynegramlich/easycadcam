@@ -3651,6 +3651,10 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         paths: list[Path] = [
             Path(line) for line in raw.decode().splitlines() if line
         ]
+        # A shop not made yet (the empty first shop, `T.d~8` #S7) is
+        # its own place: there is no `shop.toml` above it to find.
+        if node.kind == SHOP and not node.path.is_file():
+            return paths, node.path.parent
         return paths, shop_of(node.path)
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:

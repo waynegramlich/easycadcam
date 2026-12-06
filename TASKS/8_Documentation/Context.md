@@ -209,6 +209,15 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     line added to every `.toml` but `tools/materials/`, an end mill
     only Pat has; Pat's notes on the basics page); tests
     `tests.qt.test_follow_pat`.  A `.N` goes at a tool label's end.
+  * Tour (21:27, scratch home `scratchpad/tour/home`, Pat in
+    `scratchpad/tour/pat`, GUI on MCP 8765, recording
+    `/tmp/scraftcam_2026-12-05_21:27.rec`): "working pretty well".
+    #h87: the [Preview] on hover jars: the window's content squirms;
+    #h88: too few `README.md`s, so most previews say "No
+    documentation present".  Tests asked, in order: #h89 the first
+    shop by a drop, #h90 Browsing, #h91 follow Pat's shop, #h92 a
+    drill dropped from Browsing brings its template, #h93 follow
+    Pat's notes, #h94 the Pat box, #h95 [Remove Source].
   * Next: the user's tour, with Pat
     (`python3 -m scraftcam.program.make_pat DIR`).
   * #f35: [Delete Note] on the note editor's top line, beside
