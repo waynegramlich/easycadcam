@@ -44,6 +44,7 @@ from ..settings import (
     SettingsError,
     make_shops_directory,
     read_settings,
+    shops_directory,
     write_settings,
 )
 from ..shop_writer import item_file_text, item_text
@@ -64,6 +65,7 @@ from ..shops import (
 from ..tabs import Closed, Tabs
 from .tree import (
     DESIGN_LIMIT,
+    SHOP,
     Node,
     ShopRole,
     design_tree,
@@ -89,6 +91,10 @@ UNITS: tuple[str, ...] = ("in", "mm")
 # The library: the shipped example shop, read only, the first shop
 # items are copied from (`T.d~8` #965, `T.g~6` #G3).
 LIBRARY: Path = EXAMPLE_SHOP / SHOP_FILE
+
+# The empty shop shown until the user has one: the first drop on it
+# makes it (`T.d~8` #S7, #h35, #h41).
+FIRST_SHOP: str = "Your_Shop_Please_Rename"
 
 # The kinds of machine [New Machine] makes (#141), and each one's axes;
 # the rest is left out, "not initialized yet" (#145).
@@ -907,11 +913,16 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.settings,
         )
         # The user's own shops only: the sources followed and the
-        # library show in the Browsing tab (`T.d~8` #h32, #h67a, #S6).
+        # library show in the Browsing tab (`T.d~8` #h32, #h67a, #S6);
+        # before the user has one, the empty shop to drop on (#S7).
         self.root = whole_tree(
             [
                 root
-                for root in (self.shop_root, *self.other_roots)
+                for root in (
+                    self.first_shop(),
+                    self.shop_root,
+                    *self.other_roots,
+                )
                 if root is not None
             ],
             self.design_root,
@@ -1550,6 +1561,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Returns:
         * (`str`): The first refusal, named, or "".
         """
+        # The empty first shop takes anything: it is made at the drop
+        # (`T.d~8` #S7).
+        if target.name == FIRST_SHOP and not (target / SHOP_FILE).exists():
+            return ""
         same: str = "Already here, the same."
         problems: list[tuple[Path, str]] = [
             (path, self.drop_problem(path, target)) for path in paths
@@ -1758,7 +1773,32 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             raise ValueError("there is no settings file, so no shops place")
         return make_shops_directory(self.settings).resolve()
 
-    def new_shop(self, name: str, units: str) -> Path:
+    def first_shop(self) -> Node | None:
+        """Return the empty shop shown until the user has one, its
+        place `~/scraftcam/shops/Your_Shop_Please_Rename/` (`T.d~8`
+        #S7, #h41); `None` once they have a shop (or no settings).
+
+        Returns:
+        * (`Node | None`): Its node, nothing under it.
+        """
+        if (
+            self.settings is None
+            or self.shop is None
+            or self.shop.resolve() != LIBRARY.resolve()
+        ):
+            return None
+        place: Path = shops_directory(self.settings) / FIRST_SHOP
+        node: Node = Node(FIRST_SHOP, SHOP, place / SHOP_FILE)
+        node.shown = f"{FIRST_SHOP} (drag things here)"
+        node.about = (
+            "Your shop, not made yet: drag things here from the "
+            "Browsing tab, and it is made, where you choose."
+        )
+        return node
+
+    def new_shop(
+        self, name: str, units: str, holder: Path | None = None
+    ) -> Path:
         """Make an empty shop in `~/scraftcam/shops/` (`T.d~8` #L5),
         named `name`, and show it first,
         ready for items copied in ([Add Shop] with a new name, #G2;
@@ -1767,6 +1807,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Arguments:
         * `name` (`str`): The shop's name, also its directory's.
         * `units` (`str`): Its units, `"in"` or `"mm"`.
+        * `holder` (`Path | None`): Where it goes; `None` for the
+          user's shops (`~/scraftcam/shops/`).
 
         Returns:
         * (`Path`): Its `shop.toml`.
@@ -1777,7 +1819,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `OSError`: If it can not be written.
         """
         # The place, as [Copy Shop] checks it, and the units.
-        holder: Path = self.shops_place()
+        if holder is None:
+            holder = self.shops_place()
         problem: str = copy_problem(str(holder), name) or self.name_problem(
             name
         )

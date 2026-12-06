@@ -24,7 +24,9 @@ import functools
 import getpass
 import importlib
 import os
+import shutil
 import signal
+import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -81,6 +83,7 @@ if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
 from . import gui_recorder, measure, prompt, recorded_actions, tab_bar, theme
 from .app import (
+    FIRST_SHOP,
     NEW_MACHINE_KINDS,
     UNITS,
     App,
@@ -104,6 +107,7 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
+from .note_bar import ELSEWHERE
 from .page_find import (
     HIT_COLOR,
     Found,
@@ -2024,10 +2028,68 @@ class Window(QWidget):
         * `paths` (`list[Path]`): The items dropped.
         * `place` (`Path`): The To shop's directory.
         """
+        # The empty first shop: made first, where the user says (#S7).
+        if place.name == FIRST_SHOP and not (place / SHOP_FILE).exists():
+            made: Path | None = self.make_first_shop(place)
+            if made is None:
+                return
+            place = made
         try:
             self.model.copy_items(paths, place)
         except (ValueError, OSError) as error:
             self.model.say(str(error), problem=True)
+
+    def make_first_shop(self, place: Path) -> Path | None:
+        """Make the user's first shop at the first drop on it: asked
+        where (`~/scraftcam/shops/` offered first), made, and put under
+        `git` (`T.d~8` #S7, #h41); with no one there, the place
+        offered.
+
+        Arguments:
+        * `place` (`Path`): Its place offered,
+          `~/scraftcam/shops/Your_Shop_Please_Rename`.
+
+        Returns:
+        * (`Path | None`): The shop's directory; `None` when not made
+          (cancelled, or a problem, said).
+        """
+        # Where: the place offered, or another chosen.
+        holder: Path = place.parent
+        if not prompt.UNATTENDED or prompt.ANSWERS:
+            answer: str | None = prompt.ask_radio(
+                self,
+                "Where your shop goes",
+                "Your shop is a directory of its own, under version "
+                "control; rename it at any time.",
+                [
+                    (str(place), "Recommended: with your shops."),
+                    (ELSEWHERE, "Choose a directory."),
+                ],
+            )
+            if answer is None:
+                return None
+            if answer == ELSEWHERE:
+                chosen: str = prompt.ask_directory(
+                    self, "Where your shop goes", str(holder)
+                )
+                if not chosen:
+                    return None
+                holder = Path(chosen)
+
+        # Made and shown, then under `git` when it is there.
+        try:
+            made: Path = self.model.new_shop(FIRST_SHOP, "in", holder).parent
+        except (ValueError, SettingsError, OSError) as error:
+            self.model.say(f"Your shop was not made: {error}", problem=True)
+            return None
+        if shutil.which("git") is None:
+            self.model.say(
+                f"Made {made}; `git` is not installed, so it is not under "
+                "version control yet."
+            )
+        else:
+            subprocess.run(["git", "init", "-q"], cwd=made, check=False)
+        return made
 
     def remove_shop(self, panel: Panel) -> None:
         """Ask, in the shop's panel, whether to take it out of the tree
