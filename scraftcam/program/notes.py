@@ -154,9 +154,12 @@ class Note:
       A few words after them, as shown.
     * `text` (`str`):
       The note itself (Markdown).
+    * `node` (`bool`):
+      True for a note on the whole node, on no words (`T.d~8` #i18):
+      shown at the page's top, never detached.
 
     Constructor:
-    * `Note(page, heading, before, words, after, text)`
+    * `Note(page, heading, before, words, after, text, node)`
     """
 
     # Constructor arguments:
@@ -166,6 +169,28 @@ class Note:
     words: str = field(init=True)
     after: str = field(init=True)
     text: str = field(init=True)
+    node: bool = field(init=True, default=False)
+
+
+# The "Internal" notes layer (`T.d~8` #i19, #i26): Claude's findings
+# and other notes made for the user, on whole nodes, in
+# `~/scraftcam/internal/`; shown after one's own, before those
+# followed.
+INTERNAL_NAME: str = "Internal"
+INTERNAL_DIRECTORY: str = "internal"
+
+
+# Function `internal_tree()`:
+def internal_tree(home: Path) -> Path:
+    """Return the "Internal" notes layer's tree.
+
+    Arguments:
+    * `home` (`Path`): The user's `~/scraftcam`.
+
+    Returns:
+    * (`Path`): `~/scraftcam/internal/`.
+    """
+    return home / INTERNAL_DIRECTORY
 
 
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
@@ -260,7 +285,7 @@ def followed_notes(page: Path, home: Path) -> list[tuple[str, Note]]:
     found: list[tuple[str, Note]] = []
     name: str
     tree: Path
-    for name, tree in FOLLOWED:
+    for name, tree in [(INTERNAL_NAME, internal_tree(home)), *FOLLOWED]:
         try:
             kept: list[Note] = read_notes(tree / key)
         except (OSError, UnicodeDecodeError):
@@ -413,6 +438,7 @@ def parse_notes(text: str) -> list[Note]:
     for page, body in sections:
         rest: str = "\n".join(body).strip()
         anchor: dict[str, str] = {}
+        node: bool = False
         if rest.startswith("<!-- note "):
             end: int = rest.find("-->")
             found: re.Match[str] | None = ANCHOR.match(rest[: end + 3])
@@ -422,6 +448,7 @@ def parse_notes(text: str) -> list[Note]:
                 except json.JSONDecodeError:
                     loaded = {}
                 if isinstance(loaded, dict):
+                    node = loaded.get("node") is True
                     anchor = {
                         str(key): str(value) for key, value in loaded.items()
                     }
@@ -434,6 +461,7 @@ def parse_notes(text: str) -> list[Note]:
                 anchor.get("words", ""),
                 anchor.get("after", ""),
                 rest,
+                node,
             )
         )
     return notes
@@ -452,15 +480,15 @@ def notes_text(notes: list[Note]) -> str:
     parts: list[str] = [PREAMBLE]
     note: Note
     for note in notes:
-        anchor: str = json.dumps(
-            {
-                "heading": note.heading,
-                "before": note.before,
-                "words": note.words,
-                "after": note.after,
-            },
-            ensure_ascii=False,
-        )
+        kept: dict[str, str | bool] = {
+            "heading": note.heading,
+            "before": note.before,
+            "words": note.words,
+            "after": note.after,
+        }
+        if note.node:
+            kept["node"] = True
+        anchor: str = json.dumps(kept, ensure_ascii=False)
         # The noted words, linking to the page (#e52).
         shown: str = " ".join(note.words.split()) or note.page
         shown = shown.replace("\\", "\\\\").replace("]", "\\]")
@@ -710,6 +738,8 @@ def is_detached(note: Note, home: Path) -> bool:
         markdown: str = page_of(note, home).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return True
+    if note.node:
+        return False  # On the whole node: there while its page is.
     return find_note(note, shown_text(markdown)) is None
 
 
@@ -1175,10 +1205,17 @@ def with_notes(
     Returns:
     * (`str`): The Markdown to show.
     """
+    # Notes on the whole node at the top (#i22); the rest placed.
     placed: list[Placed]
     gone: list[Note]
-    placed, gone = placed_notes(markdown, notes, followed or [])
-    shown: str = put_in(markdown, placed)
+    placed, gone = placed_notes(
+        markdown,
+        [note for note in notes if not note.node],
+        [(name, note) for name, note in followed or [] if not note.node],
+    )
+    shown: str = under_title(
+        put_in(markdown, placed), node_notes_text(notes, followed or [])
+    )
 
     # The notes whose words are gone.
     if gone:
@@ -1191,6 +1228,106 @@ def with_notes(
             )
         )
     return shown.rstrip("\n") + "\n"
+
+
+# Function `under_title()`:
+def under_title(markdown: str, top: str) -> str:
+    """Return a page with something put at its top: after its title
+    when it starts with one (`# Title`), else first.
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `top` (`str`): What to put there ("" for nothing).
+
+    Returns:
+    * (`str`): The page.
+    """
+    if not top:
+        return markdown
+    stripped: str = markdown.lstrip("\n")
+    if stripped.startswith("# "):
+        title: str
+        rest: str
+        title, _, rest = stripped.partition("\n")
+        return f"{title}\n\n{top}{rest.lstrip(chr(10))}"
+    return top + markdown
+
+
+# Function `node_notes()`:
+def node_notes(
+    notes: list[Note], followed: list[tuple[str, Note]]
+) -> list[tuple[str, Note]]:
+    """Return the notes on a whole node, listed by layer (one's own
+    first, then the others in their order), then alphabetically
+    (`T.d~8` #i22).
+
+    Arguments:
+    * `notes` (`list[Note]`): One's own notes on the page.
+    * `followed` (`list[tuple[str, Note]]`): The other layers' notes,
+      each with its layer's name, in the layers' order.
+
+    Returns:
+    * (`list[tuple[str, Note]]`): Each node note with its layer's
+      name ("" for one's own), in the order they are numbered.
+    """
+    layers: list[str] = [""]
+    name: str
+    for name, _ in followed:
+        if name not in layers:
+            layers.append(name)
+    found: list[tuple[str, Note]] = [
+        ("", note) for note in notes if note.node
+    ] + [(name, note) for name, note in followed if note.node]
+
+    def order(item: tuple[str, Note]) -> tuple[int, str, str]:
+        """Return a node note's place: its layer, then its text."""
+        return (
+            layers.index(item[0]),
+            item[1].text.strip().casefold(),
+            item[1].text,
+        )
+
+    return sorted(found, key=order)
+
+
+# Function `node_notes_text()`:
+def node_notes_text(
+    notes: list[Note], followed: list[tuple[str, Note]]
+) -> str:
+    """Return the notes on a whole node as shown at the page's top: a
+    numbered list between horizontal lines, each "Note:" or "Note
+    (NAME):" (`T.d~8` #i22); "" when there are none.
+
+    Arguments:
+    * `notes` (`list[Note]`): One's own notes on the page.
+    * `followed` (`list[tuple[str, Note]]`): The other layers' notes,
+      each with its layer's name.
+
+    Returns:
+    * (`str`): The Markdown, ending in a blank line.
+    """
+    listed: list[tuple[str, Note]] = node_notes(notes, followed)
+    if not listed:
+        return ""
+    items: list[str] = []
+    number: int
+    name: str
+    note: Note
+    for number, (name, note) in enumerate(listed, start=1):
+        label: str = f"Note ({name}):" if name else NOTE_LABEL
+        lines: list[str] = sealed(note.text).strip().splitlines() or [
+            EMPTY_NOTE
+        ]
+        head: str = f"{number}. "
+        pad: str = " " * len(head)
+        items.append(
+            f"{head}{label} {lines[0].strip()}"
+            + "".join(
+                f"\n{pad}{line}" if line.strip() else "\n"
+                for line in lines[1:]
+            )
+        )
+    return "***\n\n" + "\n".join(items) + "\n\n***\n\n"
 
 
 # The marks around each note's text in `editor_text()`: characters

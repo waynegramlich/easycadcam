@@ -314,6 +314,8 @@ def note_pages(layer: Layer, layers: Sequence[Layer]) -> list[Issue]:
                     f"`{note.page}` is gone.",
                 )
                 continue
+            if note.node:
+                continue  # On the whole node: never detached.
             if not any(
                 notes.find_note(
                     note, shown_text(page.read_text(encoding="utf-8"))

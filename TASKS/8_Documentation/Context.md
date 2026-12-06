@@ -120,7 +120,16 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   mutation-checked).  The package: no Important; Other = 49 item
   directories with no `README.md` (#h88) and `guide/tree.md~`.
   #i29: spelling waits for a dictionary.
-* Next: #S2.
+* #S2 done (08:57): `notes.Note.node` (a note on the whole node,
+  `"node": true` in its anchor; never detached); `node_notes()`
+  orders them (one's own, then each layer in turn, each
+  alphabetically, case ignored); `with_notes()` shows them numbered
+  under the page's title between `***` lines ("Note (NAME):"),
+  `under_title()`; the "Internal" layer (`INTERNAL_NAME`,
+  `internal_tree()` = `~/scraftcam/internal/`) read first among the
+  followed (`followed_notes()`); `note_bar` marks no words for them.
+  `tests.fast.test_node_notes` (6, mutation-checked).
+* Next: #S3.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

@@ -595,7 +595,9 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         note: Note
         held: list[tuple[int, int]] = []
         for note in self.shown:
-            span: tuple[int, int] | None = find_note(note, text)
+            span: tuple[int, int] | None = (
+                None if note.node else find_note(note, text)
+            )
             if span is not None:
                 marks.append(self.selection(span, look))
                 held.append(span)
@@ -609,7 +611,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             if name not in looks:
                 looks[name] = QTextCharFormat()
                 looks[name].setForeground(QColor(layer_color(name)))
-            span = find_note(note, text)
+            span = None if note.node else find_note(note, text)
             if span is None:
                 continue
             if any(span[0] < end and start < span[1] for start, end in held):
