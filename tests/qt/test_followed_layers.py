@@ -39,15 +39,18 @@ class FollowedLayersTest(ScratchDirTest):
         off, kept in the settings; on again, they come back."""
         text: str = window_exposed.shown_notes(0).browser.toPlainText()
         self.assertIn("Note (scraftcam):", text)
-        shown: dict[str, object] = window_exposed.notes_layer(
+        shown: dict[str, object] = window_exposed.layer_switch(
             "scraftcam", False
         )
-        self.assertEqual(shown["layers"], {"scraftcam": False})
+        layers: object = shown["layers"]
+        assert isinstance(layers, dict)
+        self.assertFalse(layers["scraftcam"])
+        self.assertTrue(layers["mine"])
         self.assertNotIn("Note (scraftcam):", str(shown["text"]))
         settings: Path | None = self.model.settings
         assert settings is not None
-        self.assertEqual(read_settings(settings).hidden_notes, ("scraftcam",))
-        shown = window_exposed.notes_layer("scraftcam", True)
+        self.assertEqual(read_settings(settings).hidden_layers, ("scraftcam",))
+        shown = window_exposed.layer_switch("scraftcam", True)
         self.assertIn("Note (scraftcam):", str(shown["text"]))
 
     def test_words_held_by_one_s_own(self) -> None:

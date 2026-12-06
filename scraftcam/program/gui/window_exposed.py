@@ -26,6 +26,7 @@ from . import gui_recorder, measure, window
 from .app import App, Message
 from .browsing import BrowseView
 from .doc_viewer import DocView
+from .layer_switches import REMOVE, UPDATE, SwitchRow
 from .machines import MachineControl
 from .narration import NarrationPanel
 from .note_bar import NoteBar
@@ -1454,40 +1455,115 @@ def note_close(window_number: int = 0) -> dict[str, object]:
     return {"notes": notes}
 
 
-# Function `notes_layer()`:
-@exposed.changes
-def notes_layer(
-    name: str, shown: bool, window_number: int = 0
-) -> dict[str, object]:
-    """Tick a followed notes layer's box on the page shown, or untick
-    it (`T.d~8` #h36a).
+# Function `layer_switches()`:
+@exposed.reads
+def layer_switches(window_number: int = 0) -> list[dict[str, object]]:
+    """Return the layers' switches on a window's row (`T.d~8` #S4).
 
     Arguments:
-    * `name` (`str`): The layer's name (e.g. "scraftcam").
-    * `shown` (`bool`): True to show its notes.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Each switch's `name`, `kind`,
+      `on`, `color` and `followed` (a ▾ with Update and Remove), in
+      the row's order.
+    """
+    row: SwitchRow = _window(window_number).switch_row
+    return [
+        {
+            "name": switch.name,
+            "kind": str(switch.kind),
+            "on": row.boxes[switch.name].isChecked(),
+            "color": switch.color,
+            "followed": bool(switch.url),
+        }
+        for switch in row.shown_switches
+    ]
+
+
+# Function `layer_switch()`:
+@exposed.changes
+def layer_switch(
+    name: str, shown: bool, window_number: int = 0
+) -> dict[str, object]:
+    """Tick a layer's switch, or untick it (`T.d~8` #i16, #S4).
+
+    Arguments:
+    * `name` (`str`): The layer's name (e.g. "scraftcam", "mine").
+    * `shown` (`bool`): True to switch it on.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
     * (`dict[str, object]`): `layers`, each layer's name and whether
-      it is shown, and `text`, the page as shown.
+      it is on, and `text`, the page as shown ("" for none).
 
     Raises:
-    * `ExposedError`: If no page is shown, or there is no such layer.
+    * `ExposedError`: If there is no such layer.
     """
-    notes: NoteBar = shown_notes(window_number)
-    box: QCheckBox | None = notes.layer_boxes.get(name)
+    row: SwitchRow = _window(window_number).switch_row
+    box: QCheckBox | None = row.boxes.get(name)
     if box is None:
         raise ExposedError(
-            f"no layer `{name}`; there are: {', '.join(notes.layer_boxes)}"
+            f"no layer `{name}`; there are: {', '.join(row.boxes)}"
         )
-    box.setChecked(shown)
+    if box.isChecked() != shown:
+        box.click()
+    text: str = ""
+    try:
+        text = shown_notes(window_number).browser.toPlainText()
+    except ExposedError:
+        pass  # No page shown.
     return {
         "layers": {
-            each: other.isChecked()
-            for each, other in notes.layer_boxes.items()
+            each: other.isChecked() for each, other in row.boxes.items()
         },
-        "text": notes.browser.toPlainText(),
+        "text": text,
     }
+
+
+# Function `layer_source()`:
+@exposed.changes
+def layer_source(name: str, action: str, window_number: int = 0) -> str:
+    """Choose Update or Remove on a followed source's ▾ (`T.d~8` #S4).
+
+    Arguments:
+    * `name` (`str`): The source's layer name.
+    * `action` (`str`): "Update" or "Remove".
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The top line's message after it.
+
+    Raises:
+    * `ExposedError`: If it is no followed source, or the action is
+      neither.
+    """
+    top: window.Window = _window(window_number)
+    if name not in top.switch_row.menus:
+        raise ExposedError(
+            f"`{name}` is no followed source; they are: "
+            + ", ".join(top.switch_row.menus)
+        )
+    if action not in (UPDATE, REMOVE):
+        raise ExposedError(f'the action is "{UPDATE}" or "{REMOVE}"')
+    top.switch_row.choose(name, action)
+    return top.model.latest().text
+
+
+# Function `layer_add_source()`:
+@exposed.changes
+def layer_add_source(window_number: int = 0) -> bool:
+    """Press [Add Source] on the switch row (`T.d~8` #S4): its form
+    floats over the window's panels.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`bool`): True once pressed.
+    """
+    _window(window_number).switch_row.add_button.click()
+    return True
 
 
 # Function `notes_press()`:

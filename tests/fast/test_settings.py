@@ -113,6 +113,18 @@ class TestSettings(unittest.TestCase):
                 read_settings(self.file)
             self.assertIn(str(self.file), str(caught.exception))
 
+    def test_hidden_layers(self) -> None:
+        """The layers switched off are kept as `hidden_layers`; an
+        older file's `hidden_notes` is read as it (`T.d~8` #S4)."""
+        self.file.parent.mkdir(parents=True)
+        self.file.write_text('hidden_notes = ["Pat"]\n', encoding="utf-8")
+        self.assertEqual(read_settings(self.file).hidden_layers, ("Pat",))
+        write_settings(Settings(hidden_layers=("mine", "Pat")), self.file)
+        self.assertIn("hidden_layers = [", self.file.read_text())
+        self.assertEqual(
+            read_settings(self.file).hidden_layers, ("mine", "Pat")
+        )
+
 
 class TestReadOnly(unittest.TestCase):
     """A shop in the package is read only, but for `.allow_edits`."""

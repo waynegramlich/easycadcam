@@ -9,7 +9,7 @@ from pathlib import Path
 from scraftcam.program import books, notes, sources
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.make_pat import NAME, ONLY_PAT, make_pat
+from scraftcam.program.make_pat import NAME, ONLY_PAT
 from tests import qt_app
 
 
@@ -39,17 +39,10 @@ class FollowPatTest(unittest.TestCase):
         """Garage, its settings and sources scratch, and Pat."""
         self.place: Path
         self.top: window.Window
-        self.place, self.top = qt_app.garage_window(self)
-        self.addCleanup(notes.use_notes, None)
-        home: Path = self.place.parent
-        self.model: App = self.top.model
-        self.model.settings = home / ".scraftcam" / "settings.toml"
-        self.model.sources_directory = home / "sources"
         self.shop: Path
         self.notes: Path
-        self.shop, self.notes = make_pat(home / "pat")
-        self.model.reload_tree()
-        self.top.redraw()
+        self.place, self.top, self.shop, self.notes = qt_app.pat_garage(self)
+        self.model: App = self.top.model
 
     def test_follow_and_stop(self) -> None:
         """Pat's shop: its items in Browsing, marked "(Pat)"; Pat's
@@ -77,7 +70,7 @@ class FollowPatTest(unittest.TestCase):
         self.assertEqual(sources.read_sources(self.place), listed)
         window_exposed.select(str(books.DOCS / "basics.md"))
         shown = window_exposed.shown_notes(0)
-        self.assertIn(NAME, shown.layer_boxes)
+        self.assertIn(NAME, self.top.switch_row.boxes)
         self.assertIn(f"Note ({NAME}):", shown.browser.toPlainText())
 
         # Stopped: out of both lists, gone from Browsing and the page.

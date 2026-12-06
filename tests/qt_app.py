@@ -16,6 +16,7 @@ from scraftcam.program import books, doc_pages, notes
 from scraftcam.program.gui import app, prompt, window
 from scraftcam.program.hmi import machine_panel
 from scraftcam.program.hmi.hmi_machine import HMIMachine
+from scraftcam.program.make_pat import make_pat
 from scraftcam.program.shops import EXAMPLE_SHOP
 
 # Offscreen, before the one `QApplication` is made; the HMI's
@@ -124,6 +125,37 @@ def garage_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     top: window.Window = window.Window(app.App(place / "shop.toml", None))
     top.show()
     return place, top
+
+
+# Function `pat_garage()`:
+def pat_garage(
+    test: unittest.TestCase,
+) -> tuple[Path, window.Window, Path, Path]:
+    """Make Garage in a window (`garage_window()`), with settings and
+    sources kept in its scratch home, and Pat's shop and notes there
+    to follow (`make_pat`, `T.d~8` #S10).
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`tuple[Path, window.Window, Path, Path]`): Garage's directory,
+      its window, Pat's shop and Pat's notes.
+    """
+    place: Path
+    top: window.Window
+    place, top = garage_window(test)
+    test.addCleanup(notes.use_notes, None)
+    home: Path = place.parent
+    model: app.App = top.model
+    model.settings = home / ".scraftcam" / "settings.toml"
+    model.sources_directory = home / "sources"
+    shop: Path
+    kept: Path
+    shop, kept = make_pat(home / "pat")
+    model.reload_tree()
+    top.redraw()
+    return place, top, shop, kept
 
 
 # Function `drill_template()`:

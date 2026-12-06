@@ -57,6 +57,7 @@ from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
 from ..notes import Note, note_hits, notes_file, page_paths, read_notes
+from ..overlay.switches import Switch
 from ..packages import require
 from ..page_copies import copies_home
 from ..page_search import Glob
@@ -101,6 +102,7 @@ from .doc_viewer import DocView
 from .fetching import Fetcher
 from .fields import shop_units
 from .gui_recorder import Call
+from .layer_switches import REMOVE, UPDATE, SwitchRow
 from .layout import layout_path, read_layout, save_layout
 from .machines import (
     MachineControl,
@@ -1035,6 +1037,12 @@ class Window(QWidget):
         self.add_button(top, EXIT, self.exit_program)
         self.explain_top_line()
 
+        # The layers' switches, under the top line (`T.d~8` #S4).
+        self.switch_row: SwitchRow = SwitchRow(
+            self.switch_layer, self.source_chosen
+        )
+        self.switch_row.add_button.clicked.connect(self.add_source_here)
+
         # The tree on the left, then the panels; the first is current.
         self.splitter: QSplitter = splitter(Qt.Orientation.Horizontal)
         self.anchor: str = ""
@@ -1079,6 +1087,7 @@ class Window(QWidget):
         # The bands, top to bottom.
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.addLayout(top)
+        layout.addWidget(self.switch_row)
         layout.addWidget(self.tab_bar)
         layout.addWidget(self.splitter, 1)
 
@@ -1153,6 +1162,9 @@ class Window(QWidget):
         )
         self.show_stop_all()
         self.undo_bar.show_history()
+        switches: list[Switch] = model.switches()
+        self.switch_row.setVisible(bool(switches))
+        self.switch_row.show_switches(switches)
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
@@ -3559,6 +3571,53 @@ class Window(QWidget):
             self, self.model, None if own is None else own.path.parent
         )
         prompt.float_in(self.browse_view, dialog)
+
+    def switch_layer(self, name: str, on: bool) -> None:
+        """A layer's switch ticked or not (`T.d~8` #i16): kept, and
+        every window's pages shown again with its notes or without.
+
+        Arguments:
+        * `name` (`str`): The layer.
+        * `on` (`bool`): True to switch it on.
+        """
+        self.model.switch_layer(name, on)
+        top: Window
+        view: DocView
+        for top in WINDOWS:
+            for view in top.findChildren(DocView):
+                view.notes.reload_page()
+
+    def add_source_here(self) -> None:
+        """[Add Source] on the switch row (`T.d~8` #S4): ask for a
+        shop or a notes layer to follow, floating over this window's
+        panels; a shop is followed by one's first own shop."""
+        places: list[Path] = self.model.own_places()
+        dialog: AddSourceDialog = AddSourceDialog(
+            self, self.model, places[0] if places else None
+        )
+        prompt.float_in(self.splitter, dialog)
+
+    def source_chosen(self, name: str, word: str) -> None:
+        """A followed source's ▾ choice on the switch row (`T.d~8` #S4):
+        fetch it again, or stop following it.
+
+        Arguments:
+        * `name` (`str`): Its layer's name.
+        * `word` (`str`): `UPDATE` or `REMOVE`.
+        """
+        switch: Switch | None = next(
+            (each for each in self.model.switches() if each.name == name),
+            None,
+        )
+        if switch is None or not switch.url:
+            return
+        try:
+            if word == UPDATE:
+                self.model.update_source(switch.root)
+            elif word == REMOVE:
+                self.model.remove_source(switch.url)
+        except SourcesError as error:
+            self.model.say(str(error), problem=True)
 
     def remove_source(self, panel: Panel) -> None:
         """Stop following the source a panel shows ([Remove Source],

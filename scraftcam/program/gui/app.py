@@ -43,10 +43,13 @@ from ..notes import (
     FOLLOWED_NOTES,
     INTERNAL_NAME,
     internal_tree,
+    issues_trees,
     notes_file,
+    show_layer,
     use_followed,
     use_notes,
 )
+from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
 from ..page_copies import PageRoots, copies_home, package_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -1065,6 +1068,60 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 continue
             kept.append(layer)
         return kept
+
+    def switches(self) -> list[Switch]:
+        """Return a switch per layer, in the row's order (`T.d~8`
+        #i15, #i16): one's own shops, one's own notes, the issues,
+        Internal, the followed shops and notes, the package's.
+
+        Returns:
+        * (`list[Switch]`): Each layer's switch; none without
+          settings (a test's), whose notes are not kept.
+        """
+        if self.settings is None:
+            return []
+        home: Path = copies_home(self.settings)
+        followed_names: list[str] = [name for name, _ in FOLLOWED]
+        found: list[Switch] = []
+        place: int = len(followed_names)
+
+        # The issues layers after one's own notes; they are not
+        # checked themselves.
+        layers: list[Layer] = self.checked_layers(home)
+        mine: int = next(
+            (at for at, layer in enumerate(layers) if layer.name == "notes"),
+            0,
+        )
+        layers[mine + 1 : mine + 1] = [
+            Layer(name, tree, LayerKind.NOTES, writable=False)
+            for name, tree in issues_trees(home)
+        ]
+        layer: Layer
+        for layer in layers:
+            name: str = MINE if layer.name == "notes" else layer.name
+            url: str = self.source_urls.get(layer.root.resolve(), "")
+            color: str
+            if layer.kind == LayerKind.NOTES and name in followed_names:
+                color = color_of(name, followed_names.index(name))
+            else:
+                color = color_of(name, place)
+                place += name not in FIXED_COLORS
+            found.append(Switch(name, layer.kind, layer.root, color, url))
+        return found
+
+    def switch_layer(self, name: str, on: bool) -> None:
+        """Switch a layer on or off, kept in the settings (`T.d~8`
+        #i16); the pages and the tree are shown again.
+
+        Arguments:
+        * `name` (`str`): The layer's name.
+        * `on` (`bool`): True to switch it on.
+        """
+        try:
+            show_layer(name, on)
+        except OSError as error:
+            self.say(f"Not kept: {error}", problem=True)
+        self.changed()
 
     def check_layers(self) -> None:
         """Check every layer and write the issues layers (`T.d~8` #i04,

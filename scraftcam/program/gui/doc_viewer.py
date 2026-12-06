@@ -78,6 +78,8 @@ from ..notes import (  # noqa: E402
     shown_followed,
     with_notes,
 )
+from ..overlay.switches import MINE  # noqa: E402
+from ..overlay.switches import shown as layer_shown  # noqa: E402
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
 from .flow_layout import FlowLayout  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
@@ -352,7 +354,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
             and self.notes_shown
         ):
             page: Path = Path(self.page.resolved(wanted).toLocalFile())
-            found: list[Note] = notes_on(page)
+            found: list[Note] = notes_on(page) if layer_shown(MINE) else []
             followed: list[tuple[str, Note]] = shown_followed(page)
             if found or followed:
                 try:
@@ -925,7 +927,6 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(row)
         layout.addWidget(self.notes.guide_row)  # Under its button.
-        layout.addWidget(self.notes.layer_row)  # Followed notes (#h36a).
         layout.addWidget(self.where)
         layout.addWidget(self.browser, 1)
         layout.addWidget(self.notes)

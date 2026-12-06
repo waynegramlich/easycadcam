@@ -40,6 +40,7 @@ from typing import assert_never
 from . import books, places
 from .history import History
 from .overlay.checks import Severity
+from .overlay.switches import HIDDEN_LAYERS
 from .page_search import Glob, shown_text
 from .settings import (
     Settings,
@@ -129,7 +130,7 @@ def use_notes(
             use_tree(None)
         else:
             use_tree(kept.notes)
-            HIDDEN_LAYERS.update(kept.hidden_notes)
+            HIDDEN_LAYERS.update(kept.hidden_layers)
     if home is not None:
         NOTES_HOME.append(home)
     if history is not None:
@@ -274,10 +275,6 @@ def use_followed(layers: list[tuple[str, Path]]) -> None:
     FOLLOWED[:] = [PACKAGE_NOTES, *layers]
 
 
-# The followed layers turned off (`T.d~8` #h36a; `use_notes()`).
-HIDDEN_LAYERS: set[str] = set()
-
-
 # Function `shown_followed()`:
 def shown_followed(page: Path) -> list[tuple[str, Note]]:
     """Return the notes of the followed layers turned on, on a page,
@@ -300,8 +297,9 @@ def shown_followed(page: Path) -> list[tuple[str, Note]]:
 
 # Function `show_layer()`:
 def show_layer(name: str, shown: bool) -> None:
-    """Turn a followed layer's notes on or off, kept in the settings
-    (`T.d~8` #h36a).
+    """Switch a layer on or off, kept in the settings (`T.d~8` #h36a,
+    #i16): a notes layer's notes shown or not (one's own too, as
+    `switches.MINE`).
 
     Arguments:
     * `name` (`str`): The layer's name.
@@ -321,7 +319,7 @@ def show_layer(name: str, shown: bool) -> None:
     except SettingsError:
         return
     write_settings(
-        dataclasses.replace(kept, hidden_notes=tuple(sorted(HIDDEN_LAYERS))),
+        dataclasses.replace(kept, hidden_layers=tuple(sorted(HIDDEN_LAYERS))),
         NOTES_SETTINGS[0],
     )
 

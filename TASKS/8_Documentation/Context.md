@@ -144,7 +144,27 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `tests.qt.test_issue_layers` (2).
   #i30: a reload's check of one's own shop costs ~0.2 s (the reader
   0.08, stale `.html` 0.06); a thread later if it shows.
-* Next: #S4.
+* #S4 done (09:12): the switch row under each window's top line
+  (`gui/layer_switches.py` `SwitchRow`: "Layers:", a box per layer
+  in its colour, a ▾ Update/Remove on each followed source, [Add
+  Source] at the end; hidden with no settings).  `App.switches()`
+  (one's own shops, `mine`, Important, Other, Internal, followed
+  shops and notes, the package's; `overlay/switches.py`: `Switch`,
+  `HIDDEN_LAYERS`, `MINE`, `FIXED_COLORS`, `color_of()`),
+  `App.switch_layer()`; `Window.switch_layer()` reloads every page,
+  `add_source_here()` (floats over the panels), `source_chosen()`.
+  "mine" off hides one's own notes (`doc_viewer`, `note_bar`).  The
+  page's "Notes:" boxes are gone.  Settings `hidden_layers` (an old
+  `hidden_notes` read as it).  MCP: `layer_switches`,
+  `layer_switch` (replaces `notes_layer`), `layer_source`,
+  `layer_add_source`; the audit routes them.  Tests:
+  `tests.qt.test_layer_switches` (5, mutation-checked),
+  `test_settings.test_hidden_layers`; `qt_app.pat_garage()`.
+  Shop layers' switches are kept but change no tree until #S5.  The
+  Browsing tab's [Add Source] and the panels' [Update Source]/[Remove
+  Source] stay until #S5 deletes Browsing.  `test_gui_layout`'s 3
+  failures are the old ones (checked against `a331db1`).
+* Next: #S5.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

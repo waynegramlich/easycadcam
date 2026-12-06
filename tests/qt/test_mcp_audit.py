@@ -72,12 +72,14 @@ def route(top: window.Window, control: QWidget) -> str:
         return ""
     routes: list[tuple[bool, str]] = [
         (control in top.buttons.values(), "top_button"),
-        # A followed notes layer's box; "mine" is never pressed (#h36a).
+        # The layers' switches, a source's ▾, [Add Source] (`T.d~8` #S4).
         (
             isinstance(control, QCheckBox)
-            and control.objectName().startswith("notesLayer"),
-            "notes_layer",
+            and control.objectName().startswith("layerSwitch:"),
+            "layer_switch",
         ),
+        (control.objectName().startswith("layerSource:"), "layer_source"),
+        (control.objectName() == "layerAddSource", "layer_add_source"),
         (
             control in (top.undo_bar.undo_button, top.undo_bar.redo_button),
             "history_button",
