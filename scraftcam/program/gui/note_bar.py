@@ -14,10 +14,13 @@ editing a note are apart: the notes are `notes.py`'s, private, in
 """
 
 import dataclasses
+import functools
 from pathlib import Path
 
 from ..notes import (
     EMPTY_NOTE,
+    FOLLOWED,
+    HIDDEN_LAYERS,
     NOTE_LABEL,
     NOTES_HISTORY,
     NOTES_HOME,
@@ -29,6 +32,8 @@ from ..notes import (
     notes_on,
     page_key,
     read_notes,
+    show_layer,
+    shown_followed,
     use_tree,
     write_notes,
 )
@@ -59,6 +64,7 @@ from PySide6.QtGui import (  # noqa: E402
     QTextCursor,
 )
 from PySide6.QtWidgets import (  # noqa: E402
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -76,6 +82,33 @@ from .notes_manager import NotesManager  # noqa: E402
 # The notes' text and words in the page: one medium blue, about
 # 4:1 against white and against a dark page (`T.d~8` #e89).
 NOTE_TEXT_COLOR: str = "#3a78e0"
+
+# A followed layer's colour, by its place among them: six, readable
+# on light and dark, then they repeat (`T.d~8` #h37, #h42).
+LAYER_COLORS: tuple[str, ...] = (
+    "#d0661c",
+    "#2e9e5b",
+    "#9b59b6",
+    "#c0398a",
+    "#1f9eab",
+    "#b8860b",
+)
+
+
+# Function `layer_color()`:
+def layer_color(name: str) -> str:
+    """Return a followed layer's colour (`T.d~8` #h37, #h42).
+
+    Arguments:
+    * `name` (`str`): The layer's name.
+
+    Returns:
+    * (`str`): Its colour, `#rrggbb`.
+    """
+    names: list[str] = [each for each, _ in FOLLOWED]
+    place: int = names.index(name) if name in names else len(names)
+    return LAYER_COLORS[place % len(LAYER_COLORS)]
+
 
 # How long typing pauses before a note is written.
 WRITE_PAUSE_MS: int = 500
@@ -202,6 +235,55 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         browser.installEventFilter(self)  # Esc while waiting.
         browser.selectionChanged.connect(self.show_buttons)
         browser.viewport().installEventFilter(self)
+
+        # "Notes: ■ mine ■ scraftcam": one's own always on, each
+        # followed layer turned on or off, in its colour (#h36a).
+        self.layer_row: QWidget = QWidget()
+        row: QHBoxLayout = QHBoxLayout(self.layer_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(QLabel("Notes:"))
+        mine: QCheckBox = QCheckBox("mine")
+        mine.setObjectName("notesLayerMine")
+        mine.setChecked(True)
+        mine.setEnabled(False)
+        mine.setToolTip("Your own notes are always shown")
+        mine.setStyleSheet(f"color: {NOTE_TEXT_COLOR}")
+        row.addWidget(mine)
+        self.layer_boxes: dict[str, QCheckBox] = {}
+        name: str
+        for name, _ in FOLLOWED:
+            box: QCheckBox = QCheckBox(name)
+            box.setObjectName(f"notesLayer:{name}")
+            box.setStyleSheet(f"color: {layer_color(name)}")
+            box.setToolTip(f"Show {name}'s notes, read only")
+            box.toggled.connect(functools.partial(self._show_layer, name))
+            row.addWidget(box)
+            self.layer_boxes[name] = box
+        row.addStretch(1)
+        self._show_layer_boxes()
+
+    def _show_layer_boxes(self) -> None:
+        """Tick each followed layer's box as the settings have it."""
+        name: str
+        box: QCheckBox
+        for name, box in self.layer_boxes.items():
+            box.blockSignals(True)
+            box.setChecked(name not in HIDDEN_LAYERS)
+            box.blockSignals(False)
+
+    def _show_layer(self, name: str, shown: bool) -> None:
+        """A followed layer's box ticked or not: its notes shown or not,
+        kept (`T.d~8` #h36a).
+
+        Arguments:
+        * `name` (`str`): The layer.
+        * `shown` (`bool`): True to show its notes.
+        """
+        try:
+            show_layer(name, shown)
+        except OSError as error:
+            self.problem.emit(f"Not kept: {error}")
+        self.reload_page()
 
     def page(self) -> Path:
         """Return the page shown.
@@ -484,6 +566,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
     def page_changed(self) -> None:
         """Show the new page's notes' marks; the box closes.  The same
         page shown again (a note changed) keeps it open."""
+        self._show_layer_boxes()
         if self.page() == self.last_page:
             self.show_notes()
             return
@@ -509,17 +592,36 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             if span is not None:
                 marks.append(self.selection(span, look))
 
-        # The notes' own paragraphs, after their words' paragraph.
+        # The followed layers' words, each in its layer's colour (#h37).
+        looks: dict[str, QTextCharFormat] = {}
+        name: str
+        for name, note in shown_followed(self.page()):
+            if name not in looks:
+                looks[name] = QTextCharFormat()
+                looks[name].setForeground(QColor(layer_color(name)))
+            span = find_note(note, text)
+            if span is not None:
+                marks.append(self.selection(span, looks[name]))
+
+        # The notes' own paragraphs, after their words' paragraph; a
+        # followed one starts "Note (NAME):".
         block: QTextBlock = self.browser.document().begin()
         while block.isValid():
-            if self.note_at(block) >= 0:
+            line: str = block.text().strip()
+            shade: QTextCharFormat | None = (
+                look if self.note_at(block) >= 0 else None
+            )
+            for name, layer_look in looks.items():
+                if line.startswith(f"Note ({name}):"):
+                    shade = layer_look
+            if shade is not None:
                 marks.append(
                     self.selection(
                         (
                             block.position(),
                             block.position() + block.length() - 1,
                         ),
-                        look,
+                        shade,
                     )
                 )
             block = block.next()

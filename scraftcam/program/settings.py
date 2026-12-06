@@ -55,9 +55,12 @@ class Settings:
     * `notes` (`Path | None`):
       The notes tree, chosen at the first note; `None` until then
       (`T.d~8` #h52).
+    * `hidden_notes` (`tuple[str, ...]`):
+      The followed notes layers turned off, by name (`T.d~8` #h36a).
 
     Constructor:
-    * `Settings(last_shop=None, shops=(), editor="", notes=None)`
+    * `Settings(last_shop=None, shops=(), editor="", notes=None,
+      hidden_notes=())`
     """
 
     # Constructor arguments:
@@ -65,6 +68,7 @@ class Settings:
     shops: tuple[Path, ...] = field(init=True, default=())
     editor: str = field(init=True, default="")
     notes: Path | None = field(init=True, default=None)
+    hidden_notes: tuple[str, ...] = field(init=True, default=())
 
 
 # Function `settings_file()`:
@@ -130,11 +134,19 @@ def read_settings(path: Path) -> Settings:
     if notes is not None and not isinstance(notes, str):
         raise SettingsError(f"{path}: notes must be a directory")
 
+    # `hidden_notes`: the followed notes layers turned off (#h36a).
+    hidden: object = data.get("hidden_notes", [])
+    if not isinstance(hidden, list) or not all(
+        isinstance(name, str) for name in hidden
+    ):
+        raise SettingsError(f"{path}: hidden_notes must be a list of names")
+
     return Settings(
         None if last is None else Path(last).expanduser(),
         tuple(Path(str(entry)).expanduser() for entry in listed),
         editor,
         None if notes is None else Path(notes).expanduser(),
+        tuple(str(name) for name in hidden),
     )
 
 
@@ -171,6 +183,15 @@ def settings_text(settings: Settings) -> str:
             [
                 "# Where your notes are.",
                 f"notes = {json.dumps(str(settings.notes))}",
+            ]
+        )
+    if settings.hidden_notes:
+        lines.extend(
+            [
+                "# The notes layers you follow but have turned off.",
+                "hidden_notes = ["
+                + ", ".join(json.dumps(name) for name in settings.hidden_notes)
+                + "]",
             ]
         )
     return "\n".join(lines) + "\n"

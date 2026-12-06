@@ -121,253 +121,34 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     finished), `58e3ca0` (#S8 begun: `layers/example_notes/guide/
     basics.md`, three notes for the user to revise; `notes.FOLLOWED`,
     `followed_notes()`; the page generator leaves notes layers alone).
-  * Next: #S6 the Browsing tab ([Browse] on the tree's top line,
-    #h73): a second tree-like region, about 20 places in
-    `gui/window.py` treat `tabs.TREE` specially, plus MCP routes
-    (#0) and recordings; #S7; #S8 (example notes drafted by Claude,
-    #h74; layer names, #h75).
-* The union decided (the user, 2026-12-05, #h27-#h30): every tree
-  a layer with the same layout (package, user's tree, notes, added
-  sources), merged only in software by relative path; only the
-  user's tree and the notes tree are written, everything else read
-  only (copy first, explicitly, never copy-on-write); a same-path
-  file identical to the higher priority one shows once, a differing
-  one as `NAME.N`, compared in the [Preview]; notes a tree mirroring
-  the paths (replacing `~/scraftcam/notes.md`).  #f68 (copy
-  everything) is replaced.  Proposed text for Details.md "### Layers"
-  put in Details.md "### Layers" (lines 68-88), the user: "looks
-  fine".  #h32 (the user): everyday a user sees only their own tree
-  (copies included) and their notes; other trees, and `NAME.N`, only
-  while shopping.  Other people's notes layers to be treated apart
-  from shop layers.  #h33c (the user): other notes trees are
-  followed, each enabled/disabled by the user (no mechanism yet);
-  notes are never copied between trees (#h34 moot).  #h35 agreed:
-  before a shop exists the package read only; the Guide always the
-  installed package's; making a shop must be easy: grab a node or a
-  sub-tree, drop it into the shop, everything lands in the right
-  place.  Asked (recommendations): #h36 a "Notes" node, a checkbox
-  per notes layer; #h37 a colour per followed layer plus the
-  author's name, read only; #h38 word overlap checked against own
-  notes only; #h39 a drop lands at the same relative path wherever
-  on the shop it is dropped, all or nothing, a differing file there
-  refuses it before release; #h40 a drop carries what it needs
-  (template, `.kind.toml`); #h41 an empty "My Shop" node, the first
-  drop asks where (under `~/scraftcam/shops/`) and `git init`s.
-  Answers (the user): #h36 the function agreed, the GUI not (put:
-  #h36a chips in the viewer's always-shown line, recommended; #h36b
-  the tree node; #h36c the manager); #h37, #h39, #h40, #h41 agreed,
-  the first shop named `Your_Shop_Please_Rename` (Claude: lower case
-  by #a73, `your_shop_please_rename/`, label may read "Your Shop
-  (please rename)"); #h38 minor: each layer's words and notes in its
-  colour (the user wrote `---`; the source stays `***`, #e86).
-  Asked: #h42 six colours, then repeat; #h43 overlapped words take
-  the higher layer's colour, the other underlined; #h44 stacked notes
-  own first, then layers by priority; #h45 notes keyed relative to
-  the shop root (the Guide to the package), not `page_key()`'s tree
-  place, so followed notes match copies and renames cost nothing.
-  Answers (the user): #h36a, #h38 (`***`), #h42-#h45 agreed.  #h41:
-  any capitals; names follow Windows' rules (no `<>:"/\\|?*`, no
-  reserved names, no trailing space or dot, no case-only twins, path
-  length #f64).  Asked: #h46 #a73 only for our shipped files; #h47
-  union matches names ignoring case, the higher layer's spelling.
-  Re-prompted the older open ones: #g05, #g06a (what's new since
-  last looked), #f73, #f77, #f63-#f65, #g13 (maybe settled by
-  `T.cps~3.5`); #g06 settled by #h32; #f74, #f75, #f79 mostly moot.
-  #h47 agreed (names breaking Windows' rules refused; case ignored
-  in matching).  #h46 expanded (#a73 at Details.md:65-66): #h46a keep
-  it for shipped files only (recommended), #h46b drop it.
-  #h27-#h47 written into Details.md "### Layers" (lines 68-119).
-  Open for the design: #h46, #g05, #g06a, #f73, #f77, #f63-#f65,
-  #g13, and the user's further discussion (#h31).
-  The user wants every issue cleared before coding.  Top 5 asked:
-  #g05 (recommended `scraftcam/guide/` the Guide with root README
-  and SUMMARY, `content/` a shop layer holding `example_shop/`,
-  `data/` for `schemas/`, `pins.toml`, `plot_template.html`; code
-  stays), #h48 a layer is a directory of shops (recommended), #h46,
-  #f73 (`format = N` in every TOML from the move; converters at the
-  first change), #f77 (an older program reads and writes nothing it
-  does not understand, saying which release is needed).  Then #g13,
-  #g06a, #f63, #f65, #h31: ten open in all.
-  #g05 (the user, others skipped for now): the package's top holds
-  `__init__.py`, maybe `__main__.py`, `README.md`, and `union/` (or
-  `overlay/`) with `example_shop/` and `example_notes/`.  Claude:
-  #g05a add `__main__.py`; #g05b the README agreed (not the PyPI
-  front page); #g05c name `layers/` recommended over `union/`,
-  `overlay/`; #g05d example notes good, and a layer is then one tree
-  (answers #h48 the other way); #g05e the 56 modules stay at the
-  top, the Guide `layers/guide/` (a third layer), `schemas/`,
-  `pins.toml`, `plot_template.html` into `scraftcam/data/`.
-  Packaging: `pyproject.toml:64-68` globs, `test_pyproject` checks.
-  Answers: #g05a, #g05b, #g05c.1 (`layers/`), #g05d agreed (#h48
-  settled: a layer is one tree).  #g05e (the user): keep the top
-  uncluttered, code in a code directory, maybe `__main__.py` setting
-  the path; dislikes organizing by the program's name (a PyPI name
-  clash).  Claude: #g05f the PyPI name may differ from the import
-  name (`beautifulsoup4`/`bs4`); #g05g no path setting (tests,
-  checkers never run it; 56 modules would become top-level names);
-  #g05h one code subpackage `program/` (or `app/`), relative imports
-  (463 of 583 already; 120 absolute to convert; tests 546 by `sed`),
-  its own commit (#f63).  Top 5 now: #g05e/h, #h46, #f73, #f77,
-  #g13; then #g06a, #f63, #f65, #h31.  Refresh the top 5 after each
-  of the user's answers (the user, 2026-12-05).
-  Answers: #g05f noted; #g05g agreed (no path setting); #g05h
-  `program/`, its own commit after a fairly complete run of the test
-  suites; #f63 settled (moves in commits of their own).  No coding
-  until the blocking issues are clear (the user).  Top 5 now: #g05i
-  the Guide as `layers/guide/` (recommended), #g05j `scraftcam/data/`
-  for `schemas/`, `pins.toml`, `plot_template.html`, #h46, #f73,
-  #f77; then #g13, #g06a, #f65, #h31.
-  Answers: #g05g no path setting; #g05i (`layers/guide/`), #g05j
-  (`scraftcam/data/`), #f73, #f77 agreed; #h46 not understood (no
-  Windows machine).  Top 5 now: #h46 re-explained (#a73 is our style,
-  Windows' rules what is allowed; keep #a73 for shipped files);
-  #f73a `format = "N.M"` as a string (M additive: an older program
-  reads, never writes); #h49 shopping as a second tree tab
-  "SHOPPING", no mode (recommended), or a toggle, or a pop-up (no);
-  #g13 confirm settled by `T.cps~3.5`; #g06a a per-user "seen"
-  record beside the notes, new/changed marked in SHOPPING.  Then
-  #h31; #f65 Claude settles (fix the URL when the page moves).
-  Answers: #h46 as recommended; #f73a; #h49a, the tab maybe named
-  "Browsing" (no money changes hands; "shopping" becomes "browsing"
-  in Details.md at the next write); #g13 confirmed; #g06a agreed,
-  with a full date/time.  Claude: plus the SHA-256 (git resets
-  mtimes).  Top 5 now: #g06b `_seen.toml` at the notes tree's root
-  (recommended); #h50 seen = a tab opened or a preview settled;
-  #h51 `page_copies.py`/`ShownPages` go, `notes.md` moved into a
-  notes tree once; #h52 notes tree default `~/scraftcam/notes/`;
-  #h31 steps drafted: #S1 relative imports, #S2 the move (`program/`,
-  `layers/`, `data/`, `__main__.py`), #S3 formats, #S4 union reader,
-  #S5 notes tree, #S6 Browsing tab and drops, #S7 the first shop,
-  #S8 followed notes, #S9 seen marks.
-  Answers: #g06a/#g06b (a) `_seen.toml`, #h50, #h51, #h52, #h31 (the
-  steps) agreed.  No more blocking issues (Claude settles: all code
-  subpackages into `program/`; `python3 -m scraftcam` everywhere; a
-  TOML without `format` reads as "1.0"; `_copies.toml` origins
-  rewritten).  #h53 [Add Source] outside #S1-#S9, before a later
-  step.  Next: write #h32-#h52 and the steps into Details.md
-  "### Layers", commit, then #S1.
-  The user wants every issue knocked down before that commit; asked
-  to confirm Claude's own settlements: #h54 all code into
-  `program/`; #h55 `python3 -m scraftcam` the one start; #h56 a
-  missing `format` reads "1.0", added on next write; #h57
-  `_copies.toml` origins rewritten in #S2, tested; #h53 waits.
-  Answers: #h54, #h57 agreed; #h56: just do it, a one-off script
-  adds `format = "1.0"` (package and `~/scraftcam/shops/`), no
-  update code (only the user and Claude use it).  Left: #h55 (not
-  answered) and #h53 (re-explained: [Add Source] after #S9,
-  recommended, or #S10 now).  The commit waits for these.
-  Answers: #h55 agreed, with `#!/usr/bin/env python3` and +x on
-  `__main__.py`; #h53b: [Add Source] is #S10.  Asked: #h58 run as a
-  file, `__main__.py` puts the checkout's directory (above the
-  package) on the path, then starts the package; `[project.scripts]`
-  for installs.  #S10's: #h59 local directory and git URL (cloned to
-  `~/.scraftcam/sources/`), `.tgz` later; #h60 `_sources.toml` at
-  the notes tree's root; #h61 `_layer.toml` (`kind`, `format`) at
-  every layer's root; #h62 updates only by [Update] (`git pull`);
-  #h63 priority: user's shop, notes, package, sources as added.
-  Next round: [Add Source]/[Remove Source] placement; sources are
-  data only, never run.
-  Answers: #h58 agreed; #S10 deferred (the user), #h59-#h62 with
-  it.  Left for #S1-#S9: #h63 narrowed (user's shop above the
-  package's `example_shop/`; notes ranked apart: user's, then
-  `example_notes/`).  #h61 not needed before #S10.
-  #h63: the user's shop always first.  All blockers for #S1-#S9
-  cleared; everything written into Details.md "### Layers" (lines
-  69-193: Browsing, Names and Formats, Notes, The Package, Steps);
-  #a73 at 65-67 now ours only; The Layout's two bullets marked
-  replaced (212-214, 218-222).  Next: commit, then #S1.
-  `tree.md` is out of date; it served to fix the preview (#g88),
-  needed for shopping (#h26).
-* 2026-12-04 night: the tab work moved to `T.g~6` (its "Where It
-  Stands"); the root and union design above waits there too.
-* #S1-#S3 committed (`dc20557`, `aa7ae3f`); #f28a and #S4a
-  (#f30-#f33) committed with this squeeze.  The user (11:05): "quite
-  workable".
-* [Edit] in the user's Emacs (2026-12-04 afternoon, #f37-#f54,
-  `scraftcam/emacs_link.py`, `tests.fast.test_emacs_link`): a
-  server made sure of (`emacs --daemon` when none answers, #f43);
-  the page opened by one `emacsclient --eval` in a frame on the
-  screen, never the daemon's hidden `F1` (#f41), a frame already
-  showing it first (#f45), a new frame when none; on KDE a KWin
-  script over `qdbus6` (loaded, run, unloaded) brings the Emacs
-  window naming the page forward (#f42); GNOME and Windows best
-  effort, untested (#f47); sent from a thread, problems to the top
-  line by `Window.editor_problem` (#f49).  Other editors:
-  `doc_editor.launch()`.  The user's `~/.scraftcam/settings.toml`
-  has `editor = "emacsclient ..."` (#f40).  Vim dropped (#f50).
-  Checked live by asking KWin for its active window (a probe
-  script's `print()` lands in `journalctl --user`).  Tests fake the
-  runner, `which` and the daemon starter: never a real Emacs.
-* The root reorganization (2026-12-04, being discussed, #f55-#f79;
-  nothing built): our content moves to `scraftcam/root/` (inside the
-  package: the wheel ships it, one path in a checkout and an
-  install), one `README.md` per tree node, no "Documents" node,
-  `SUMMARY.md` a plain walk of the root.  The user's root asked for
-  once (#f67).  Copy everything into the user's root, upgrades only
-  when asked, so a root is one consistent snapshot that stands alone
-  (#f68, the user agreed; replaces "everything shown is copied").
-  Private notes: where they are kept is the user's choice; the place
-  may be remembered (even under git), the content only if the user
-  says so; not in `~/.scraftcam/` (disposable).  Waiting: #f62-#f66
-  (GitHub: `.gitattributes` for `.html`, moves in commits of their
-  own, Windows path length, the Documentation URL), #f61 (setuptools
-  finding packages), #f73-#f79 (formats, upgrade screen, deletions),
-  and sharing shops (the user's next topic).
-* The union (the user, 2026-12-04 evening, #f82-#f94): the program
-  from PyPI, GitHub or `uv`; content sources (the package's, GitHub,
-  `.tgz`, GitLab, ...) each a layer of the root's layout with a
-  priority; notes a layer of their own, shareable if the user likes.
-  Day to day only the user's own tree (their git/hg) and the notes
-  layer are used.  "Shopping" (a special mode, allowed, #f90) shows
-  the union, other layers' same names as `NAME.N` (display only;
-  items known by (layer, path), #f83); its one action is dragging
-  into the user's tree (carrying what an item needs, #f92).  The
-  user's tree is preloaded at the first start (#f91, details open).
-  Pages about the program are never copied: always the installed
-  package's (#f93, being worked out).  Every TOML format versioned,
-  copies recording when and from whom (#f93).  A copy with a newer
-  version in its source says so (#f94).
-* The user's path (2026-12-04, #f95-#g11), the frame for the
-  reorganization: 1. first run, a click-through example mills a
-  part, all read only from the package; 2. exploring, reading and
-  private notes (the first note asks where notes live, #g08); 3.
-  [Start My Shop] (a place, `git init`, shopping the example shop);
-  4. [Add Source].  Every tree a layer from day one: the package
-  (read only, always there, itself a shopping source, #g06a), the
-  user's (from stage 3), notes (from the first note), other sources.
-  Notes move to a better home, e.g. following a copy (#g09; sharing
-  notes not thought through).  Copies: SHA-256 per file in the copy
-  record decides modified (#g03); read only set by us after each
-  checkout (`os.chmod`, git and hg keep no write bit, #g01).  The
-  package: `guide/` and `content/` apart (#f98); the rest of
-  `scraftcam/`'s layout open (#g05); the Guide in the normal tree
-  open (#g06).  Undo/Redo must work every time (#g11).  The first-
-  run example (#g10) under discussion.
-* #g21 done (2026-12-04 night): setuptools finds the packages
-  (`[tool.setuptools.packages.find]`, `scraftcam*`, leaving out
-  `__pycache__` and names starting with a digit, which ship as their
-  parent's data); `tests.fast.test_pyproject` compares its finding
-  with `scraftcam/`'s directories; `.gitattributes` marks `*.html`
-  generated (#f62).  The clean wheel: 361 files, unchanged.  #g24: a
-  fresh clone could not build before (an empty `docs/shop` in the
-  old list).  #g25: build releases from a clean checkout (in place
-  took ~100 untracked files).
-* #S5 (2026-12-04 night, #g26-#g30): every tab but the tree's has
-  its node's page icon between the eye and the name (`PageButton`,
-  `Window.tab_page()`, `paged_tab()`, MCP `tab_page`), pressed as the
-  tree's icon; the tree keeps its icons for now (#g29).  On tabs the
-  eye and the icon are as high as the drag circle (9 px); the icon
-  two lines and a half-size lock (`icon_svg(small=True)`); the eye's
-  iris 75% green (`#00bf00`), lashes brown.
-* Emacs again (#g31-#g33): a second Emacs started from the launcher
-  skipped `server-start` (the user's `~/.emacs`: `(unless
-  (server-running-p) (server-start))`) because our daemon held the
-  server.  Now no daemon ever: with no server the GUI starts `emacs
-  --eval SERVER_LISP PAGE`, a window that becomes the server (#g32);
-  a page put in a new frame while another Emacs runs says both PIDs
-  on the top line (#g33).  Tried live: the GUI's own Emacs, then the
-  user's from the launcher ("GNU Emacs (GUI)", recommended).
-* Next, #S4c, decided:
+  * #S6 (committed): `gui/browsing.py` (`BrowseView`, `browsed()`:
+    the user's shop with the library and sources mixed in, `NAME
+    (layer)`, `NAME.N`, then each layer's root alone for its
+    buttons); [Browse] on the tree's top line opens "(Browsing)" as a
+    tab (`Window.open_browsing()`, `Panel.hold_view()`); clicks open
+    the node's tab (`select_browsed()`); `Window.item_at()`,
+    `walked()`, `anchor_browsed` (New buttons, [Undo] focus);
+    `App.browse_layers()`; `App.clear_new()` per shop.  MCP
+    `browsing`, `browse_select`; `select` falls back to Browsing.
+    The library and sources are out of the everyday tree.
+  * #S7 (committed): `App.first_shop()`, `FIRST_SHOP`; a drop on it
+    is allowed (`drops_problem`); `Window.make_first_shop()` asks
+    where (radio, "Somewhere else" and a directory), `new_shop(...,
+    holder)`, `git init`.  A tool dropped still needs its template
+    (copying refuses otherwise): not changed (#h40 says the drop
+    brings it; to check with the user).
+  * #S8 (committed when its Qt run passes): `with_notes(...,
+    followed)` labels "Note (NAME):"; `note_bar.LAYER_COLORS` (six),
+    `layer_color()`; a row "Notes: [mine] [scraftcam]" of boxes
+    (`layer_row`, `layer_boxes`), kept as `hidden_notes` in the
+    settings (`notes.show_layer()`, `HIDDEN_LAYERS`); MCP
+    `notes_layer`.  Left: #h43 (overlapped words: the followed note
+    is left out, not underlined) and #h44 (stacked notes go in their
+    words' order, not one's own first).
+  * Asked: #h76 a dropped tool brings its template (recommended,
+    #h40) or the refusal says to drop it first; #h77 finish #h43 and
+    #h44 now; #h78 other layers' nodes grey in Browsing (#h67d).
+  * Next: the user's tour of all of it.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

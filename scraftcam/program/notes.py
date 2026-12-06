@@ -39,7 +39,12 @@ from pathlib import Path
 from . import books, places
 from .history import History
 from .page_search import Glob, shown_text
-from .settings import SettingsError, read_settings
+from .settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
 from .shops import SHOP_FILE
 
 # The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
@@ -110,14 +115,19 @@ def use_notes(
     NOTES_SHOPS.clear()
     NOTES_TREE.clear()
     NOTES_SETTINGS.clear()
+    HIDDEN_LAYERS.clear()
     if settings is not None:
         NOTES_SETTINGS.append(settings)
 
-        # The notes tree chosen at the first note, if any (#h52).
+        # The notes tree chosen at the first note, if any (#h52), and
+        # the followed layers turned off (#h36a).
         try:
-            use_tree(read_settings(settings).notes)
+            kept: Settings = read_settings(settings)
         except SettingsError:
             use_tree(None)
+        else:
+            use_tree(kept.notes)
+            HIDDEN_LAYERS.update(kept.hidden_notes)
     if home is not None:
         NOTES_HOME.append(home)
     if history is not None:
@@ -161,6 +171,58 @@ class Note:
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
 # notes show it (#h75), and its tree; the package's own first.
 FOLLOWED: list[tuple[str, Path]] = [("scraftcam", places.EXAMPLE_NOTES)]
+
+
+# The followed layers turned off (`T.d~8` #h36a; `use_notes()`).
+HIDDEN_LAYERS: set[str] = set()
+
+
+# Function `shown_followed()`:
+def shown_followed(page: Path) -> list[tuple[str, Note]]:
+    """Return the notes of the followed layers turned on, on a page,
+    when notes are kept (`use_notes()`).
+
+    Arguments:
+    * `page` (`Path`): The page.
+
+    Returns:
+    * (`list[tuple[str, Note]]`): Each layer's name and note.
+    """
+    if not NOTES_HOME:
+        return []
+    return [
+        (name, note)
+        for name, note in followed_notes(page, NOTES_HOME[0])
+        if name not in HIDDEN_LAYERS
+    ]
+
+
+# Function `show_layer()`:
+def show_layer(name: str, shown: bool) -> None:
+    """Turn a followed layer's notes on or off, kept in the settings
+    (`T.d~8` #h36a).
+
+    Arguments:
+    * `name` (`str`): The layer's name.
+    * `shown` (`bool`): True to show its notes.
+
+    Raises:
+    * `OSError`: If the settings can not be written.
+    """
+    if shown:
+        HIDDEN_LAYERS.discard(name)
+    else:
+        HIDDEN_LAYERS.add(name)
+    if not NOTES_SETTINGS:
+        return
+    try:
+        kept: Settings = read_settings(NOTES_SETTINGS[0])
+    except SettingsError:
+        return
+    write_settings(
+        dataclasses.replace(kept, hidden_notes=tuple(sorted(HIDDEN_LAYERS))),
+        NOTES_SETTINGS[0],
+    )
 
 
 # Function `followed_notes()`:
@@ -914,7 +976,11 @@ def source_match(note: Note, markdown: str) -> re.Match[str] | None:
 
 
 # Function `with_notes()`:
-def with_notes(markdown: str, notes: list[Note]) -> str:
+def with_notes(
+    markdown: str,
+    notes: list[Note],
+    followed: list[tuple[str, Note]] | None = None,
+) -> str:
     """Return a page as shown with its notes, never written back
     (`T.d~8` #e55): each note's words in bold italics, the note
     after their paragraph, heading or table, between horizontal
@@ -936,39 +1002,50 @@ def with_notes(markdown: str, notes: list[Note]) -> str:
     Arguments:
     * `markdown` (`str`): The page.
     * `notes` (`list[Note]`): Its notes.
+    * `followed` (`list[tuple[str, Note]] | None`): The followed
+      layers' notes, each with its layer's name, labelled "Note
+      (NAME):" (#h37); words another note holds already are left to
+      it (#h43), and a followed note whose words are gone is not
+      shown.
 
     Returns:
     * (`str`): The Markdown to show.
     """
-    # Each note's place, the last first so earlier places hold.
-    placed: list[tuple[re.Match[str], Note]] = []
+    # Each note's place and label; one's own first (#h44).
+    placed: list[tuple[re.Match[str], Note, str]] = []
     gone: list[Note] = []
+    labelled: list[tuple[str, Note]] = [("", note) for note in notes] + [
+        (f"Note ({name}):", note) for name, note in followed or []
+    ]
+    label: str
     note: Note
-    for note in notes:
+    for label, note in labelled:
         match: re.Match[str] | None = source_match(note, markdown)
         if match is None or any(
             match.start() < other.end() and other.start() < match.end()
-            for other, _ in placed
+            for other, _, _ in placed
         ):
-            gone.append(note)
+            if not label:
+                gone.append(note)
         else:
-            placed.append((match, note))
+            placed.append((match, note, label))
 
     # The last first, so that the earlier places still hold.
-    def start_of(pair: tuple[re.Match[str], Note]) -> int:
+    def start_of(entry: tuple[re.Match[str], Note, str]) -> int:
         """Return where a note's words start.
 
         Arguments:
-        * `pair` (`tuple[re.Match[str], Note]`): The words and note.
+        * `entry` (`tuple[re.Match[str], Note, str]`): The words,
+          note and label.
 
         Returns:
         * (`int`): Their start.
         """
-        return pair[0].start()
+        return entry[0].start()
 
     shown: str = markdown
-    for match, note in sorted(placed, key=start_of, reverse=True):
-        shown = noted(shown, match, note)
+    for match, note, label in sorted(placed, key=start_of, reverse=True):
+        shown = noted(shown, match, note, label)
 
     # The notes whose words are gone.
     if gone:
@@ -994,7 +1071,7 @@ STRUCTURE: re.Pattern[str] = re.compile(r"(#|```|~~~|[-*+>|]\s|\d+[.)]\s)")
 
 
 # Function `note_block()`:
-def note_block(text: str, indent: int) -> str:
+def note_block(text: str, indent: int, label: str = "") -> str:
     """Return a note as shown after its paragraph (`T.d~8` #e86,
     #e87a): "Note:" and its text between two horizontal lines, each
     line at an indent (`***`, never `---`, which would make the line
@@ -1003,19 +1080,22 @@ def note_block(text: str, indent: int) -> str:
     Arguments:
     * `text` (`str`): The note's text.
     * `indent` (`int`): The indent, in spaces: the list item's text's.
+    * `label` (`str`): Its label, "" for `NOTE_LABEL` (a followed
+      layer's note names its layer, "Note (scraftcam):", #h37).
 
     Returns:
     * (`str`): Its lines, with a blank line before and after.
     """
+    label = label or NOTE_LABEL
     pad: str = " " * indent
     lines: list[str] = sealed(text).strip().splitlines() or [EMPTY_NOTE]
 
     # "Note:" on a line of its own before Markdown's structure (#f06).
     first: str = lines[0].strip().lstrip(OPEN_MARK)
     if STRUCTURE.match(first) is not None:
-        lines = [NOTE_LABEL, *lines]
+        lines = [label, *lines]
     else:
-        lines[0] = f"{NOTE_LABEL} {lines[0].strip()}"
+        lines[0] = f"{label} {lines[0].strip()}"
     body: str = "\n".join(pad + line for line in lines)
     return f"\n\n{pad}***\n\n{body}\n\n{pad}***\n\n"
 
@@ -1148,7 +1228,9 @@ def block_end(markdown: str, line_end: int) -> int:
 
 
 # Function `noted()`:
-def noted(markdown: str, match: re.Match[str], note: Note) -> str:
+def noted(
+    markdown: str, match: re.Match[str], note: Note, label: str = ""
+) -> str:
     """Return a page with one note put in: its words in bold italics,
     the note after their paragraph, heading or table, between
     horizontal lines (`T.d~8` #e86, #e87a); notes on one paragraph
@@ -1158,6 +1240,7 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
     * `markdown` (`str`): The page.
     * `match` (`re.Match[str]`): The note's words in it.
     * `note` (`Note`): The note.
+    * `label` (`str`): Its label, "" for `NOTE_LABEL`.
 
     Returns:
     * (`str`): The page with the note.
@@ -1183,12 +1266,14 @@ def noted(markdown: str, match: re.Match[str], note: Note) -> str:
         else block_end(markdown, line_end)
     )
     rest: str = markdown[end:].lstrip("\n")
-    block: str = note_block(note.text or placeholder(note.words), indent)
+    block: str = note_block(
+        note.text or placeholder(note.words), indent, label
+    )
 
     # A note already there (put in before, its words later): one
     # horizontal line between the two, not two.
     pad: str = " " * indent
-    if rest.startswith(f"{pad}***\n\n{pad}{NOTE_LABEL}"):
+    if rest.startswith(f"{pad}***\n\n{pad}Note"):
         block = block[: -len(f"{pad}***\n\n")]
     return (
         markdown[: match.start()]

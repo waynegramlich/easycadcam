@@ -378,7 +378,11 @@ class NoteBarTest(ScratchDirTest):
         shown: str = self.notes.browser.toPlainText()
         self.assertIn("\n\nNote: Mine, qxz.\n\n", shown)
         self.assertEqual(self.page.read_text(encoding="utf-8"), self.before)
-        marks = self.notes.browser.extraSelections()
+        marks = [
+            mark
+            for mark in self.notes.browser.extraSelections()
+            if mark.format.foreground().color().name() == NOTE_TEXT_COLOR
+        ]
         self.assertEqual(len(marks), 2)  # The words and the note.
         self.assertEqual(
             marks[0].format.foreground().color().name(), NOTE_TEXT_COLOR

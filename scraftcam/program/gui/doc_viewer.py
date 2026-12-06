@@ -72,7 +72,12 @@ from ..doc_browser import (  # noqa: E402
 from ..doc_check import SCHEME, anchors, broken  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
-from ..notes import Note, notes_on, with_notes  # noqa: E402
+from ..notes import (  # noqa: E402
+    Note,
+    notes_on,
+    shown_followed,
+    with_notes,
+)
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
 from .flow_layout import FlowLayout  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
@@ -348,9 +353,12 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         ):
             page: Path = Path(self.page.resolved(wanted).toLocalFile())
             found: list[Note] = notes_on(page)
-            if found:
+            followed: list[tuple[str, Note]] = shown_followed(page)
+            if found or followed:
                 try:
-                    return with_notes(page.read_text(encoding="utf-8"), found)
+                    return with_notes(
+                        page.read_text(encoding="utf-8"), found, followed
+                    )
                 except (OSError, UnicodeDecodeError):
                     pass
 
@@ -917,6 +925,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(row)
         layout.addWidget(self.notes.guide_row)  # Under its button.
+        layout.addWidget(self.notes.layer_row)  # Followed notes (#h36a).
         layout.addWidget(self.where)
         layout.addWidget(self.browser, 1)
         layout.addWidget(self.notes)

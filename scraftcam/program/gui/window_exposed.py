@@ -72,6 +72,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QAbstractButton,
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -1451,6 +1452,42 @@ def note_close(window_number: int = 0) -> dict[str, object]:
     if NOTES_HOME:
         notes = [note.text for note in read_notes(notes_file(NOTES_HOME[0]))]
     return {"notes": notes}
+
+
+# Function `notes_layer()`:
+@exposed.changes
+def notes_layer(
+    name: str, shown: bool, window_number: int = 0
+) -> dict[str, object]:
+    """Tick a followed notes layer's box on the page shown, or untick
+    it (`T.d~8` #h36a).
+
+    Arguments:
+    * `name` (`str`): The layer's name (e.g. "scraftcam").
+    * `shown` (`bool`): True to show its notes.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `layers`, each layer's name and whether
+      it is shown, and `text`, the page as shown.
+
+    Raises:
+    * `ExposedError`: If no page is shown, or there is no such layer.
+    """
+    notes: NoteBar = shown_notes(window_number)
+    box: QCheckBox | None = notes.layer_boxes.get(name)
+    if box is None:
+        raise ExposedError(
+            f"no layer `{name}`; there are: {', '.join(notes.layer_boxes)}"
+        )
+    box.setChecked(shown)
+    return {
+        "layers": {
+            each: other.isChecked()
+            for each, other in notes.layer_boxes.items()
+        },
+        "text": notes.browser.toPlainText(),
+    }
 
 
 # Function `notes_press()`:
