@@ -52,15 +52,19 @@ class Settings:
     * `editor` (`str`):
       The command that edits a page, `{file}` standing for it, or
       "" until one is chosen (`T.d~8` #c63, `doc_editor`).
+    * `notes` (`Path | None`):
+      The notes tree, chosen at the first note; `None` until then
+      (`T.d~8` #h52).
 
     Constructor:
-    * `Settings(last_shop=None, shops=(), editor="")`
+    * `Settings(last_shop=None, shops=(), editor="", notes=None)`
     """
 
     # Constructor arguments:
     last_shop: Path | None = field(init=True, default=None)
     shops: tuple[Path, ...] = field(init=True, default=())
     editor: str = field(init=True, default="")
+    notes: Path | None = field(init=True, default=None)
 
 
 # Function `settings_file()`:
@@ -121,10 +125,16 @@ def read_settings(path: Path) -> Settings:
     if not isinstance(editor, str):
         raise SettingsError(f"{path}: editor must be a command")
 
+    # `notes`: the notes tree, if chosen (`T.d~8` #h52).
+    notes: object = data.get("notes")
+    if notes is not None and not isinstance(notes, str):
+        raise SettingsError(f"{path}: notes must be a directory")
+
     return Settings(
         None if last is None else Path(last).expanduser(),
         tuple(Path(str(entry)).expanduser() for entry in listed),
         editor,
+        None if notes is None else Path(notes).expanduser(),
     )
 
 
@@ -154,6 +164,13 @@ def settings_text(settings: Settings) -> str:
             [
                 "# The command that edits a page; {file} is the page.",
                 f"editor = {json.dumps(settings.editor)}",
+            ]
+        )
+    if settings.notes is not None:
+        lines.extend(
+            [
+                "# Where your notes are.",
+                f"notes = {json.dumps(str(settings.notes))}",
             ]
         )
     return "\n".join(lines) + "\n"

@@ -21,6 +21,7 @@ from ..notes import (
     NOTE_LABEL,
     NOTES_HISTORY,
     NOTES_HOME,
+    NOTES_SETTINGS,
     Note,
     find_note,
     heading_before,
@@ -28,9 +29,16 @@ from ..notes import (
     notes_on,
     page_key,
     read_notes,
+    use_tree,
     write_notes,
 )
 from ..packages import require
+from ..settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -59,6 +67,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from . import prompt  # noqa: E402
 from .gui_recorder import observe  # noqa: E402
 from .notes_manager import NotesManager  # noqa: E402
 
@@ -74,6 +83,9 @@ WRITE_PAUSE_MS: int = 500
 # The button's words, and the guide's colours: more than one place
 # matches the highlight, or only it does (#e74).
 ATTACH: str = "Private Notes"
+
+# The answer that chooses another place for the notes tree (#h52).
+ELSEWHERE: str = "Somewhere else"
 MATCH_MANY: str = "#d00000"
 MATCH_ONE: str = "#008000"
 
@@ -251,9 +263,61 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.guide_row.cancel()
         why: str = self.refusal()
         if self.browser.textCursor().hasSelection() and not why:
-            self.new_note()
+            if self._chosen_place():
+                self.new_note()
             return
         self.open_manager(why)
+
+    def _chosen_place(self) -> bool:
+        """Ask, at the first note, where the notes tree goes, offering
+        `~/scraftcam/notes/` first, and keep the answer in the settings
+        (`T.d~8` #h52); with no one there, the default is taken.
+
+        Returns:
+        * (`bool`): True to go on making the note.
+        """
+        if not NOTES_SETTINGS or not NOTES_HOME:
+            return True
+        try:
+            kept: Settings = read_settings(NOTES_SETTINGS[0])
+        except SettingsError:
+            return True
+        if kept.notes is not None:
+            use_tree(kept.notes)
+            return True
+
+        # The default, or another directory chosen.
+        place: Path = notes_file(NOTES_HOME[0])
+        if not prompt.UNATTENDED or prompt.ANSWERS:
+            answer: str | None = prompt.ask_radio(
+                self.browser,
+                "Where your notes go",
+                "Your private notes are kept in a tree of their own, "
+                "never in a shop.",
+                [
+                    (str(place), "Recommended: beside your shops."),
+                    (ELSEWHERE, "Choose a directory."),
+                ],
+            )
+            if answer is None:
+                return False
+            if answer == ELSEWHERE:
+                chosen: str = prompt.ask_directory(
+                    self.browser, "Where your notes go", str(place.parent)
+                )
+                if not chosen:
+                    return False
+                place = Path(chosen)
+
+        # Kept, then used.
+        try:
+            write_settings(
+                dataclasses.replace(kept, notes=place), NOTES_SETTINGS[0]
+            )
+        except OSError as error:
+            self.problem.emit(f"Not kept: {error}")
+        use_tree(place)
+        return True
 
     def refusal(self) -> str:
         """Return why the words highlighted can not have a note (#e93,

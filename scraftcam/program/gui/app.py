@@ -904,6 +904,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 for root in (self.shop_root, *self.other_roots)
                 if root is not None
             ],
+            self.settings,
         )
         # The user's own shops, then (until the Browsing tab takes
         # them, #S6) the sources followed and the library (`T.d~8`

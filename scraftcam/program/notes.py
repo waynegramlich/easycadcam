@@ -39,6 +39,7 @@ from pathlib import Path
 from . import books, places
 from .history import History
 from .page_search import Glob, shown_text
+from .settings import SettingsError, read_settings
 from .shops import SHOP_FILE
 
 # The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
@@ -77,12 +78,19 @@ NOTES_HISTORY: list[History] = []
 # The user's shops, where `shop/...` keys are looked for (`use_notes()`).
 NOTES_SHOPS: list[Path] = []
 
+# The notes tree chosen, when it is not the default (`use_tree()`).
+NOTES_TREE: list[Path] = []
+
+# The settings file, where the notes tree chosen is kept (#h52).
+NOTES_SETTINGS: list[Path] = []
+
 
 # Function `use_notes()`:
 def use_notes(
     home: Path | None,
     history: History | None = None,
     shops: list[Path] | None = None,
+    settings: Path | None = None,
 ) -> None:
     """Keep notes in a home's notes tree, or none, their changes in
     the GUI's History (`T.d~8` #S8).
@@ -94,10 +102,22 @@ def use_notes(
       undone; `None` for none.
     * `shops` (`list[Path] | None`): The user's shops' directories,
       where a `shop/...` note's page is looked for.
+    * `settings` (`Path | None`): The settings file, which keeps the
+      notes tree chosen at the first note (`T.d~8` #h52).
     """
     NOTES_HOME.clear()
     NOTES_HISTORY.clear()
     NOTES_SHOPS.clear()
+    NOTES_TREE.clear()
+    NOTES_SETTINGS.clear()
+    if settings is not None:
+        NOTES_SETTINGS.append(settings)
+
+        # The notes tree chosen at the first note, if any (#h52).
+        try:
+            use_tree(read_settings(settings).notes)
+        except SettingsError:
+            use_tree(None)
     if home is not None:
         NOTES_HOME.append(home)
     if history is not None:
@@ -146,9 +166,22 @@ def notes_file(home: Path) -> Path:
     * `home` (`Path`): The user's `~/scraftcam`.
 
     Returns:
-    * (`Path`): `~/scraftcam/notes/`.
+    * (`Path`): The tree chosen (`use_tree()`), else
+      `~/scraftcam/notes/`.
     """
-    return home / NOTES_NAME
+    return NOTES_TREE[0] if NOTES_TREE else home / NOTES_NAME
+
+
+# Function `use_tree()`:
+def use_tree(tree: Path | None) -> None:
+    """Keep notes in a chosen tree, or the default (`T.d~8` #h52).
+
+    Arguments:
+    * `tree` (`Path | None`): The tree; `None` for the default.
+    """
+    NOTES_TREE.clear()
+    if tree is not None:
+        NOTES_TREE.append(tree)
 
 
 # Function `shop_of()`:

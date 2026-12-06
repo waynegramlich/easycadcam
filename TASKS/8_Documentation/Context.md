@@ -109,8 +109,19 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     clicks a narrow row's name start (its middle is the page icon).
     `make_shops_directory()` still writes `~/scraftcam/shops/README.md`,
     which no node shows now.
-  * Next: #S5's notes location prompt (#h72), #S6 Browsing ([Browse]
-    on the tree's top line, #h73), #S7, #S8 (example notes, #h74).
+  * #S4's finish committed and pushed (`git log`: "#S4 finished").
+  * #S5 finished (19:27): the first note asks where the notes tree
+    goes (`NoteBar._chosen_place()`, `prompt.ask_radio()` in the
+    viewer: `~/scraftcam/notes/` recommended, or "Somewhere else"
+    and a directory); kept as `notes =` in `settings.toml`
+    (`Settings.notes`); `notes.use_tree()`, `NOTES_TREE`,
+    `NOTES_SETTINGS`; unattended (tests, `--headless`) the default
+    is taken.  `tests.qt.test_notes_place`.
+  * Next: #S6 the Browsing tab ([Browse] on the tree's top line,
+    #h73): a second tree-like region, about 20 places in
+    `gui/window.py` treat `tabs.TREE` specially, plus MCP routes
+    (#0) and recordings; #S7; #S8 (example notes drafted by Claude,
+    #h74; layer names, #h75).
 * The union decided (the user, 2026-12-05, #h27-#h30): every tree
   a layer with the same layout (package, user's tree, notes, added
   sources), merged only in software by relative path; only the
