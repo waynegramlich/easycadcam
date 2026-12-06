@@ -9,217 +9,69 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## Where It Stands (2026-12-05; resume here after `/clear`)
 
-* The user's #S1-#S9 run (2026-12-05 17:53, one hour, the user out;
-  `hg` checkpoints only, to be replayed as one git commit per step,
-  #S2 alone):
-  * #S1 done: the package's 120 absolute imports relative.
-  * #S2 done: `scraftcam/` holds `__init__.py`, `__main__.py` (`#!`,
-    +x; run as a file it puts the checkout on the path, #h58),
-    `README.md` (a short map), `program/` (all code), `layers/`
-    (`README.md` and `SUMMARY.md`, the root page, for now: the
-    documents' root is `layers/`; `guide/` was `docs/`,
-    `example_shop/`, `example_notes/` with a `README.md`), `data/`
-    (`schemas/`, `pins.toml`, `plot_template.html`).
-    `program/places.py` holds every path (no `__file__` counting);
-    `places.PROGRAM_NAME` for `-m`.  `python3 -m scraftcam`;
-    `[project.scripts]` `scraftcam.__main__:console`; pre-commit hook,
-    workflows, mypy.ini (a stale `show_demo.py` dropped) updated.
-    Fast 639 OK; Qt as before (7 failing at `a3beffc` too:
-    `test_gui_recorder`, `test_gui_layout` x3, `test_page_find`
-    #h20, `test_play_tutorial`; `test_new_note_shown` only in the
-    full run); pylint as before (9 duplicate-code, 2 size).
-  * #S3 done for shared files: `program/formats.py` (`Format`,
-    `Access`, `problem()`, `may_write()`); shop files `format =
-    "1.0"` (was `version = "0.0.1"`; `shop_writer.item_text()`
-    refuses a newer M), kind files `"1.0"`, outlines `"7.0"`,
-    assemblies `"2.0"`, `_order.toml` and `_copies.toml` `"1.0"`
-    (one-off scripts, the package and `~/scraftcam/shops/`).
-    Left: the outline editor and `_copies.toml` writers do not yet
-    refuse a newer M; `~/.scraftcam/` files keep their own versions.
-  * #S4 begun: `program/layers.py` (`Layer`, `LayerKind`,
-    `package_layers()`, `name_problem()`, `path_problem()`, `key()`,
-    `union()` with `NAME.N`), `tests.fast.test_layers`; not yet in
-    the tree.
-  * A slip, undone: the #S2 rewrite first reached `TASKS/` (the
-    user's `Details.md` files too); all restored with `hg revert`.
-  * Committed and pushed (#h64): `ab35b46` #S1, `0eff8d7` #S2 (moves,
-    221 renames), `bae5c73` #S3; `.gitignore`/`.hgignore` follow
-    `.allow_edits` to `layers/example_shop/`.  #S4's `layers.py` not
-    yet committed.
-  * Asked (2026-12-05 evening): #h65 the root page into
-    `guide/README.md` with `SUMMARY.md` (recommended; `layers/` only
-    directories) or `scraftcam/README.md`; #h66 `~/.scraftcam/` holds
-    caches, downloads and state (settings, layouts, history,
-    recordings, `seen/`, `sources/`): `seen/` to `_seen.toml` (#S9),
-    `sources/` with #S10, the rest keeps its own versions; #h67a
-    everyday tree: Guide, each of the user's shops, the design; #h67b
-    Browsing one merged tree, others marked by layer, `NAME.N`;
-    #h67c compared with the shop last clicked; #h67d other layers'
-    nodes `NAME (layer)` grey, read only.  These block #S4-#S9.
-  * Answers: #h65.1 (root page into `guide/README.md`, `SUMMARY.md`
-    with it, `layers/` only directories), #h66 as recommended, #h67a.1,
-    #h67b.1, #h67c.1, #h67d.1 agreed.  Asked: #h68 machines run from
-    read only layers too (recommended); #h69 notes shared by path
-    across the user's shops, notes tree `guide/` and `shop/`
-    (recommended) or per shop; #h70 the "Shops" node and its page
-    dropped (recommended) or kept.
-  * Answers: #h68.1, #h69.1, #h70.1 agreed; the user: do #S4-#S9,
-    commit and push after each, one hour (19:47).
-  * #S4: the root page merged into `layers/guide/README.md` (with
-    `SUMMARY.md`); `layers/` only directories; `books.DOCS` is the
-    Guide; `docs_html` writes each layer (`TOPS`); the tree: the
-    Guide's pages, then "Shops", then the design.  "Shops" kept for
-    now (its panel has [Add Shop], [New Shop], [Add Source]: where
-    they go is the user's choice, asked); the library and sources
-    stay in the tree until the Browsing tab (#S6).  The outline
-    editor never saves over a newer 7.M (`writable()`).
-  * #S5: notes are a tree, `~/scraftcam/notes/`, a file per page at
-    its key, `guide/...` or `shop/...` (shared by all shops), the
-    directory 700; `use_notes(home, history, shops)`.  The page
-    copies are gone (`page_copies.py` keeps `PageRoots`,
-    `package_roots()`, `copies_home()`); the start-up question and
-    `settings.pages` gone (an old `pages =` is read past).  Not done:
-    the first note asking where the notes tree goes (#h52).
-  * #S9: `_seen.toml` at the notes root, a table per layer, each
-    file's hash and when it was seen; `format = "1.0"`.
-  * Not started: #S6 (the Browsing tab; `copying.copy_item()` already
-    drops at the same relative path with what it needs), #S7, #S8.
-  * Committed and pushed: `0c48ced` (#S4 and #S5, shared files),
-    `3d996cb` (#S9).  Asked: #h71 where [Add Shop], [New Shop], [Add
-    Source] go when "Shops" goes (root node's panel recommended);
-    #h72 the notes location question now or later.
-  * Asked (the user back): #h73 how the Browsing tab opens: [Browse]
-    on the tree's top line, right of the tree tab (recommended), or
-    always there glued second, or from a tree node.  #h71-#h73 block
-    #S6-#S8.
-  * Answers: #h71.1 (the shop buttons on the root node's panel),
-    #h72.1 (the notes location asked now, with #S6-#S8), #h73.1
-    ([Browse] on the tree's top line).  Asked: #h74 example notes
-    drafted by Claude (recommended); #h75 a followed layer's name:
-    "scraftcam" for the package's, else the directory's, until #S10
-    (recommended).  Claude settles: six colours, the notes prompt
-    (`notes =` in `settings.toml`), `git init` (skipped without git),
-    a Browsing click opens the node's tab read only.
-  * Answers: #h74.1 (Claude drafts the example notes), #h75.1; the
-    user: 45 more minutes (from 19:20), commit and push per step.
-  * #S4 finished (19:26): the "Shops" node and its kind gone
-    (`SHOPS`, `SHOPS_PATH`); the shops sit under the root; [Add Shop]
-    on the root's panel (#h71); `qt_app.unwrapped()` keeps children
-    whose labels end in their kind; `test_press_beside_selects` now
-    clicks a narrow row's name start (its middle is the page icon).
-    `make_shops_directory()` still writes `~/scraftcam/shops/README.md`,
-    which no node shows now.
-  * #S4's finish committed and pushed (`git log`: "#S4 finished").
-  * #S5 finished (19:27): the first note asks where the notes tree
-    goes (`NoteBar._chosen_place()`, `prompt.ask_radio()` in the
-    viewer: `~/scraftcam/notes/` recommended, or "Somewhere else"
-    and a directory); kept as `notes =` in `settings.toml`
-    (`Settings.notes`); `notes.use_tree()`, `NOTES_TREE`,
-    `NOTES_SETTINGS`; unattended (tests, `--headless`) the default
-    is taken.  `tests.qt.test_notes_place`.
-  * Committed and pushed: `3834e06` (#S4 finished), `db0c552` (#S5
-    finished), `58e3ca0` (#S8 begun: `layers/example_notes/guide/
-    basics.md`, three notes for the user to revise; `notes.FOLLOWED`,
-    `followed_notes()`; the page generator leaves notes layers alone).
-  * #S6 (committed): `gui/browsing.py` (`BrowseView`, `browsed()`:
-    the user's shop with the library and sources mixed in, `NAME
-    (layer)`, `NAME.N`, then each layer's root alone for its
-    buttons); [Browse] on the tree's top line opens "(Browsing)" as a
-    tab (`Window.open_browsing()`, `Panel.hold_view()`); clicks open
-    the node's tab (`select_browsed()`); `Window.item_at()`,
-    `walked()`, `anchor_browsed` (New buttons, [Undo] focus);
-    `App.browse_layers()`; `App.clear_new()` per shop.  MCP
-    `browsing`, `browse_select`; `select` falls back to Browsing.
-    The library and sources are out of the everyday tree.
-  * #S7 (committed): `App.first_shop()`, `FIRST_SHOP`; a drop on it
-    is allowed (`drops_problem`); `Window.make_first_shop()` asks
-    where (radio, "Somewhere else" and a directory), `new_shop(...,
-    holder)`, `git init`.  A tool dropped still needs its template
-    (copying refuses otherwise): not changed (#h40 says the drop
-    brings it; to check with the user).
-  * #S8 (committed when its Qt run passes): `with_notes(...,
-    followed)` labels "Note (NAME):"; `note_bar.LAYER_COLORS` (six),
-    `layer_color()`; a row "Notes: [mine] [scraftcam]" of boxes
-    (`layer_row`, `layer_boxes`), kept as `hidden_notes` in the
-    settings (`notes.show_layer()`, `HIDDEN_LAYERS`); MCP
-    `notes_layer`.  Left: #h43 (overlapped words: the followed note
-    is left out, not underlined) and #h44 (stacked notes go in their
-    words' order, not one's own first).
-  * Asked: #h76 a dropped tool brings its template (recommended,
-    #h40) or the refusal says to drop it first; #h77 finish #h43 and
-    #h44 now; #h78 other layers' nodes grey in Browsing (#h67d).
-  * #h76, #h77, #h78 (the user agreed; committed, 20:30): a dropped
-    tool brings its missing template (`copying.with_templates()`);
-    Browsing's other-layer items grey (`OTHER_LAYER_COLOR`); notes
-    under a paragraph own first, then by layer (`with_notes()`
-    rebuilt, `note_place()`; `noted()` gone).  Left of #h43: a
-    followed note on words one's own holds is shown, its words not
-    bolded again; underlined in its layer's colour since 20:35
-    (`NoteBar.show_notes()`, `held`; `tests.qt.test_followed_layers`).
-    Full Qt suite rerun: only the 8 old failures
-    (`test_copy_between_shops` brought to #h76).
-  * #S10 discussed before the tour (the user, 20:40): much exists
-    (`sources.py`, #G8: archives, GitHub as archive, local
-    directories, cache `~/.scraftcam/sources/`, [Add Source] and
-    [Update Source] on a shop's panel, the list in the shop's
-    `sources.toml`).  Asked: #h79 notes layers followed too, each
-    layer's root a `_layer.toml` (`kind`, `name`, #h61); #h80 the
-    list: shop sources in the shop's `sources.toml`, notes sources
-    in `_sources.toml` at the notes root (recommended), or all
-    private, or all in the shop; #h81 [Add Source]/[Remove Source]
-    on the Browsing tab's top line, [Update]/[Remove] on each
-    source's handle (recommended), or as now plus a notes button;
-    #h82 fetch archives as now, not `git` (recommended).  Claude
-    settles: `sources.toml` gets `format`, #f77 for sources, rank
-    after the package, chips follow new layers.
-  * The user's idea (20:45): test #S10 with a duplicate of our own
-    layers.  Claude: a "Pat" copy of the example shop and notes, as
-    a local-directory source, with deliberate differences (a changed
-    file -> `NAME.1`; an item only Pat has; one with no template in
-    the user's shop, #h76; Pat's notes: other words, words one's own
-    holds #h43, two under a paragraph #h44).  Asked #h83: a test
-    helper plus `python3 -m scraftcam.program.make_pat DIR` for the
-    tour (recommended), or the helper only.  Order: #S10 before the
-    tour, Pat its test data.
-  * Answers: #h84.1 (the sweep and the deliberate differences, one
-    command; settles #h83); #h85 withdrawn (no timestamps in files:
-    hashes compare, git keeps times).  #h79, #h81 agreed; #h80
-    agreed, the name asked (`_followed_notes.toml` recommended);
-    #h82: archives, git and hg all fine (the user: Merkle trees;
-    Claude: git and hg are them, no web-manifest protocol).  Asked
-    #h86: [Add Source] with a "Kind" choice (archive, git, hg,
-    directory), guessed, greyed when the tool is missing; GitHub
-    stays an archive by default (recommended).
-  * #S10 done (21:20; the user: "do #S10 now", Claude took the
-    recommendations `_followed_notes.toml` and #h86.1):
-    `sources.FetchKind` (archive, git, hg, directory), `guess_kind()`,
-    `missing_tool()`, `clone()`; `Source.kind`; `sources.toml` and
-    `_followed_notes.toml` say `format`; `read_source_list()`,
-    `sources_text(key, about)`; `layer_in()` reads `_layer.toml`
-    (`kind`, `name`; a shop without one is a shop); `fetch(url, dir,
-    kind)` returns the layer's root.  The app: `add_source(place |
-    None, name, url, kind)` (a notes layer into the notes root's
-    `_followed_notes.toml`, a shop into its shop's `sources.toml`),
-    `remove_source(url)`, `follow_notes_layers()` (`notes.FOLLOWED`,
-    `use_followed()`), `source_names`.  GUI: [Add Source] on the
-    Browsing tab (`BrowseView.add_button`), the form with "Kind"
-    (git, hg greyed when missing); a source's root [Update Source]
-    and [Remove Source] (`Panel.unfollow_button`); the note bar's
-    boxes follow the layers.  `program/make_pat.py` (Pat's shop: a
-    line added to every `.toml` but `tools/materials/`, an end mill
-    only Pat has; Pat's notes on the basics page); tests
-    `tests.qt.test_follow_pat`.  A `.N` goes at a tool label's end.
-  * Tour (21:27, scratch home `scratchpad/tour/home`, Pat in
-    `scratchpad/tour/pat`, GUI on MCP 8765, recording
-    `/tmp/scraftcam_2026-12-05_21:27.rec`): "working pretty well".
-    #h87: the [Preview] on hover jars: the window's content squirms;
-    #h88: too few `README.md`s, so most previews say "No
-    documentation present".  Tests asked, in order: #h89 the first
-    shop by a drop, #h90 Browsing, #h91 follow Pat's shop, #h92 a
-    drill dropped from Browsing brings its template, #h93 follow
-    Pat's notes, #h94 the Pat box, #h95 [Remove Source].
-  * Next: the user's tour, with Pat
-    (`python3 -m scraftcam.program.make_pat DIR`).
+* Squeezed 2026-12-05 22:00 (thirteenth time): the evening's run log,
+  answer by answer, is in `hg cat -r d0ef7792cef0
+  TASKS/8_Documentation/Context.md`.  Details.md's "### Layers" is
+  the design (#h27-#h63); git `ab35b46`..`38ea310` the steps.
+* Built and pushed (#S1-#S10, all of Details.md's Steps):
+  * #S1-#S2: `scraftcam/` = `__init__.py`, `__main__.py` (`#!`, +x),
+    `README.md`, `program/` (all code, relative imports;
+    `program/places.py` every path), `layers/` (`guide/`,
+    `example_shop/`, `example_notes/`), `data/`.  `python3 -m
+    scraftcam`.
+  * #S3: `program/formats.py`; every shared TOML `format = "N.M"`
+    (shop files `"1.0"`, outlines `"7.0"`, assemblies `"2.0"`,
+    `_order.toml`, `_copies.toml`, `sources.toml`, `_seen.toml`,
+    `_followed_notes.toml`); a newer M read, never written.
+  * #S4: `program/layers.py` (union, `NAME.N`, Windows' names);
+    `books.DOCS` is the Guide, its README the root page; no "Shops"
+    node; [Add Shop] on the root's panel.
+  * #S5: notes a tree, `~/scraftcam/notes/` (`guide/...`,
+    `shop/...`), 700; the first note asks where (`notes =`); page
+    copies gone.
+  * #S6: the Browsing tab ([Browse], `gui/browsing.py`): the user's
+    shop with the library and followed shops mixed in, others grey
+    `NAME (layer)`, `NAME.N`, each layer's root at the end; New
+    buttons and [Undo] work there.
+  * #S7: `Your_Shop_Please_Rename` while the library is the only
+    shop; the first drop asks where, makes it, `git init`s
+    (`38ea310`: a drop in the tree reaches it).
+  * #S8: followed notes in the page, "Note (NAME):", six colours, the
+    "Notes:" boxes (`hidden_notes`), own first (#h44), underline on
+    shared words (#h43).
+  * #S9: `_seen.toml` at the notes root (hash and time per file).
+  * #S10: [Add Source] on Browsing (Kind: archive, git, hg,
+    directory); `_layer.toml` (`kind`, `name`); shops in the shop's
+    `sources.toml`, notes in `_followed_notes.toml`; [Update Source],
+    [Remove Source]; a dropped tool brings its template (#h76).
+    `python3 -m scraftcam.program.make_pat DIR`: Pat's shop and
+    notes, to test with (#h83, #h84).
+* Tests: fast 639 OK; Qt 646 with the same 8 old failures
+  (`test_gui_recorder`, `test_gui_layout` x3, `test_page_find`
+  #h20, `test_play_tutorial`, `test_new_note_shown` in a full run).
+* The tour (2026-12-05 evening; scratch home `scratchpad/tour/home`,
+  shops and notes `scratchpad/tour/scraftcam/`, Pat in
+  `scratchpad/tour/pat/`; start: `python3 -m scraftcam --mcp 8765
+  --wait`, then `client --port 8765 call start home=...
+  shop=.../Your_Shop_Please_Rename/shop.toml`; layouts emptied
+  first).  #h89 (the first shop by a drop) passed after `38ea310`.
+  #h90-#h95 not yet tried (Browsing; follow Pat's shop; a drill
+  brings its template; Pat's notes; the Pat box; [Remove Source]).
+* Open, for the user (newest first):
+  * The user: "only expecting shops and private_notes in the top
+    level of the tree; everything else feels wrong."  #i01 the
+    Guide: a layer in Browsing (recommended), a [Guide] button, or
+    both; #i02 "Private Notes": a node per noted page, grouped
+    `guide/`, `shop/`, its panel the notes place and followed layers
+    (recommended), or one node with a list; #i03 drop the
+    "scraftcam" root, [Add Shop] to the tree's top line
+    (recommended), or keep it.  A design, when open, stays at the
+    top after "Private Notes".
+  * #h97: a shop looks like a page (red "?"): a shop icon and a
+    template `README.md` for a new shop (recommended).
+  * #h87: the [Preview] on hover makes the window squirm; #h88: too
+    few `README.md`s ("No documentation present").
+* Next: answers to #i01-#i03 and #h97, build them, then #h90-#h95.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.
