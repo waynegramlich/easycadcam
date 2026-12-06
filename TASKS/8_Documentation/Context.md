@@ -7,8 +7,63 @@ answer by answer, #e86-#f26, with the options dropped; `hg cat -r
 c87d1cf0b3fb ...` the 2026-12-03 evening's tour).  Issue numbers are
 shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-04 11:15; resume here after `/clear`)
+## Where It Stands (2026-12-05; resume here after `/clear`)
 
+* The union decided (the user, 2026-12-05, #h27-#h30): every tree
+  a layer with the same layout (package, user's tree, notes, added
+  sources), merged only in software by relative path; only the
+  user's tree and the notes tree are written, everything else read
+  only (copy first, explicitly, never copy-on-write); a same-path
+  file identical to the higher priority one shows once, a differing
+  one as `NAME.N`, compared in the [Preview]; notes a tree mirroring
+  the paths (replacing `~/scraftcam/notes.md`).  #f68 (copy
+  everything) is replaced.  Proposed text for Details.md "### Layers"
+  put in Details.md "### Layers" (lines 68-88), the user: "looks
+  fine".  #h32 (the user): everyday a user sees only their own tree
+  (copies included) and their notes; other trees, and `NAME.N`, only
+  while shopping.  Other people's notes layers to be treated apart
+  from shop layers.  #h33c (the user): other notes trees are
+  followed, each enabled/disabled by the user (no mechanism yet);
+  notes are never copied between trees (#h34 moot).  #h35 agreed:
+  before a shop exists the package read only; the Guide always the
+  installed package's; making a shop must be easy: grab a node or a
+  sub-tree, drop it into the shop, everything lands in the right
+  place.  Asked (recommendations): #h36 a "Notes" node, a checkbox
+  per notes layer; #h37 a colour per followed layer plus the
+  author's name, read only; #h38 word overlap checked against own
+  notes only; #h39 a drop lands at the same relative path wherever
+  on the shop it is dropped, all or nothing, a differing file there
+  refuses it before release; #h40 a drop carries what it needs
+  (template, `.kind.toml`); #h41 an empty "My Shop" node, the first
+  drop asks where (under `~/scraftcam/shops/`) and `git init`s.
+  Answers (the user): #h36 the function agreed, the GUI not (put:
+  #h36a chips in the viewer's always-shown line, recommended; #h36b
+  the tree node; #h36c the manager); #h37, #h39, #h40, #h41 agreed,
+  the first shop named `Your_Shop_Please_Rename` (Claude: lower case
+  by #a73, `your_shop_please_rename/`, label may read "Your Shop
+  (please rename)"); #h38 minor: each layer's words and notes in its
+  colour (the user wrote `---`; the source stays `***`, #e86).
+  Asked: #h42 six colours, then repeat; #h43 overlapped words take
+  the higher layer's colour, the other underlined; #h44 stacked notes
+  own first, then layers by priority; #h45 notes keyed relative to
+  the shop root (the Guide to the package), not `page_key()`'s tree
+  place, so followed notes match copies and renames cost nothing.
+  Answers (the user): #h36a, #h38 (`***`), #h42-#h45 agreed.  #h41:
+  any capitals; names follow Windows' rules (no `<>:"/\\|?*`, no
+  reserved names, no trailing space or dot, no case-only twins, path
+  length #f64).  Asked: #h46 #a73 only for our shipped files; #h47
+  union matches names ignoring case, the higher layer's spelling.
+  Re-prompted the older open ones: #g05, #g06a (what's new since
+  last looked), #f73, #f77, #f63-#f65, #g13 (maybe settled by
+  `T.cps~3.5`); #g06 settled by #h32; #f74, #f75, #f79 mostly moot.
+  #h47 agreed (names breaking Windows' rules refused; case ignored
+  in matching).  #h46 expanded (#a73 at Details.md:65-66): #h46a keep
+  it for shipped files only (recommended), #h46b drop it.
+  #h27-#h47 written into Details.md "### Layers" (lines 68-119).
+  Open for the design: #h46, #g05, #g06a, #f73, #f77, #f63-#f65,
+  #g13, and the user's further discussion (#h31).
+  `tree.md` is out of date; it served to fix the preview (#g88),
+  needed for shopping (#h26).
 * 2026-12-04 night: the tab work moved to `T.g~6` (its "Where It
   Stands"); the root and union design above waits there too.
 * #S1-#S3 committed (`dc20557`, `aa7ae3f`); #f28a and #S4a

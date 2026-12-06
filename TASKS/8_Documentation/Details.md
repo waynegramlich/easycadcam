@@ -65,6 +65,59 @@ are in `Context.md`.)
 * File names are lower case with `_`; only `README.md` and
   `SUMMARY.md` have capitals (#a73).
 
+### Layers
+
+(Agreed 2026-12-05, #h27-#h47; it replaces copying everything into
+the user's root, #f68.)
+
+* Every tree is a layer with the same layout: the package's content
+  (always there), the user's own tree, the user's private notes, and
+  any sources the user adds (GitHub, a `.tgz`, GitLab, ...).  Each
+  layer has a priority.
+* Nothing is merged on disk: the program shows one tree, the union
+  of the layers by relative path, and remembers each node's layers.
+* Day to day a user sees only their own tree (what they copied into
+  it included), their notes over it; other shops' layers, the
+  package's too, show only while shopping (#h32).  The Guide's pages
+  are always the installed package's.
+* Before the user has a shop, the package shows read only, beside
+  an empty `Your_Shop_Please_Rename` node; the first drop on it asks
+  where the shop goes and `git init`s it there (#h35, #h41).
+* Only two layers are ever written: the user's tree and the notes
+  tree.  Everything else is read only, greyed where it is shown;
+  changing it means copying it into the user's tree first ([Copy to
+  my shop]), never a silent copy.
+* Shopping: a node, or a sub-tree, dropped anywhere on the user's
+  shop lands at its own relative path, bringing what it needs (its
+  template, `.kind.toml`).  All or nothing, one [Undo]; a different
+  file already at a path refuses the drop before release, naming it
+  (#h39, #h40).
+* A file found in several layers, while shopping: identical copies
+  show as one; one that differs from the higher priority file shows
+  beside it as `NAME.N`.  The [Preview] shows each, so they can be
+  compared (#h27).
+* Names keep the capitals they are given and follow Windows' rules:
+  none of `< > : " / \ | ? *` or control characters, no reserved
+  name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), no
+  trailing space or dot, paths well under 260 characters.  A name
+  breaking them is refused as it is typed.  Names differing only in
+  case are the same name, in one tree and across layers (#h41,
+  #h47).
+* Notes mirror the tree: a node's notes are at the same path in the
+  notes tree, relative to the shop's root (the Guide's to the
+  package), so they follow copies and survive renaming a shop
+  (#h29, #h45).  Notes are never copied between trees (#h33, #h34).
+* Other people's notes layers are followed, read only, each turned
+  on or off by its chip on the line under the page viewer's buttons
+  ("Notes: ■ mine ■ Pat □ Lee"; one's own always on) (#h33c,
+  #h36a).
+* Each layer's notes, and the words they hang on, are in its colour,
+  with the author's name ("Note (Pat):"); six colours, then they
+  repeat; search hits stay black on yellow.  Words two layers claim
+  take the higher layer's colour, the other's as an underline.
+  Notes under one paragraph: one's own first, then the followed
+  layers by priority, `***` between (#h37, #h38, #h42-#h44).
+
 ### The Layout
 
 (Agreed 2026-12-02, #d08-#d26, after the tour; it replaces the
@@ -84,14 +137,16 @@ the unit that moves, so each is one directory.)
   root's page, and the Guide's pages (introduction, downloading,
   basics, the outline editor, the Guide) are in `scraftcam/docs/`
   (#d23a).  The top-level `docs/` goes; the top-level `README.md`
-  stays the GitHub and PyPI front page (#d01).
+  stays the GitHub and PyPI front page (#d01).  (To be revised for
+  Layers: #g05, #g06.)
 * "Shops" is a real directory, `~/scraftcam/shops/`, holding the
   user's own shops (garage, work, a friend's), each in its own
   directory; its `README.md` is the user's page about them, made from
   a short template of ours on the first start (#d24).  [New Shop]
   and [Copy Shop] put shops there; followed sources (cached in
   `~/.scraftcam/`) and the library (in the package) still show under
-  "Shops", read only (#d25a).
+  "Shops", read only (#d25a).  (To be revised for Layers: #g05,
+  #g06.)
 * A shop's directories:
   * The shop: `README.md` (its generated index inside, #c96b),
     `shop.toml`.
