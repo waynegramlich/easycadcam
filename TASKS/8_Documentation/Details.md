@@ -63,50 +63,81 @@ are in `Context.md`.)
   comments are the only HTML (#c71); headings anchored by GitHub's
   rule.  No symbolic links (#c45).
 * File names are lower case with `_`; only `README.md` and
-  `SUMMARY.md` have capitals (#a73).
+  `SUMMARY.md` have capitals (#a73).  This is our style, for what
+  we ship; users' names follow Windows' rules (#h46, Layers).
 
 ### Layers
 
-(Agreed 2026-12-05, #h27-#h47; it replaces copying everything into
-the user's root, #f68.)
+(Agreed 2026-12-05, #h27-#h63; it replaces copying everything into
+the user's root, #f68, and the package layout of The Layout below.)
 
-* Every tree is a layer with the same layout: the package's content
-  (always there), the user's own tree, the user's private notes, and
-  any sources the user adds (GitHub, a `.tgz`, GitLab, ...).  Each
-  layer has a priority.
+* Every tree is a layer with the same layout: the package's layers
+  (the Guide, the example shop, the example notes), the user's own
+  shop, the user's private notes, and later sources the user adds
+  (`#S10`).  Each layer is one tree, a shop or notes (#g05d).
 * Nothing is merged on disk: the program shows one tree, the union
   of the layers by relative path, and remembers each node's layers.
 * Day to day a user sees only their own tree (what they copied into
   it included), their notes over it; other shops' layers, the
-  package's too, show only while shopping (#h32).  The Guide's pages
-  are always the installed package's.
+  package's too, show only while browsing (#h32).  The Guide's pages
+  are always the installed package's, never copied.
 * Before the user has a shop, the package shows read only, beside
   an empty `Your_Shop_Please_Rename` node; the first drop on it asks
-  where the shop goes and `git init`s it there (#h35, #h41).
-* Only two layers are ever written: the user's tree and the notes
-  tree.  Everything else is read only, greyed where it is shown;
-  changing it means copying it into the user's tree first ([Copy to
-  my shop]), never a silent copy.
-* Shopping: a node, or a sub-tree, dropped anywhere on the user's
-  shop lands at its own relative path, bringing what it needs (its
-  template, `.kind.toml`).  All or nothing, one [Undo]; a different
-  file already at a path refuses the drop before release, naming it
-  (#h39, #h40).
-* A file found in several layers, while shopping: identical copies
-  show as one; one that differs from the higher priority file shows
-  beside it as `NAME.N`.  The [Preview] shows each, so they can be
-  compared (#h27).
+  where the shop goes (offering `~/scraftcam/shops/`) and `git
+  init`s it there (#h35, #h41).
+* Only two layers are ever written: the user's shop and their notes.
+  Everything else is read only, greyed where it is shown; changing
+  it means copying it into the user's shop first ([Copy to my
+  shop]), never a silent copy.
+* The user's shop always comes first: where a path differs, the
+  user's file is `NAME` and the package's `NAME.N` (#h63).  Notes
+  are ranked apart: the user's, then the package's example notes.
+
+#### Browsing
+
+* Browsing is a second tree tab, "Browsing", beside the tree tab;
+  opened and closed like any tab, so there is no mode (#h49a).  It
+  shows the other layers' trees.
+* A node, or a sub-tree, dragged from it and dropped anywhere on the
+  user's shop lands at its own relative path, bringing what it needs
+  (its template, `.kind.toml`).  All or nothing, one [Undo]; a
+  different file already at a path refuses the drop before release,
+  naming it (#h39, #h40).
+* A file found in several layers: identical copies show as one; one
+  that differs from the higher one shows beside it as `NAME.N`.  The
+  [Preview] shows each, so they can be compared (#h27).
+* What is new: `_seen.toml` at the root of the user's notes records,
+  per layer and path, the date and time (ISO 8601, with its time
+  zone) and the file's SHA-256 when it was seen; a tab opened or a
+  [Preview] settled counts as seen.  Browsing marks the nodes with
+  no record (new) or a different hash (changed) (#g06a, #g06b,
+  #h50).
+
+#### Names and Formats
+
 * Names keep the capitals they are given and follow Windows' rules:
   none of `< > : " / \ | ? *` or control characters, no reserved
   name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), no
   trailing space or dot, paths well under 260 characters.  A name
   breaking them is refused as it is typed.  Names differing only in
   case are the same name, in one tree and across layers (#h41,
-  #h47).
+  #h47).  What we ship also follows #a73 (#h46).
+* Every TOML file says its format, `format = "N.M"` (a string: TOML
+  reads `1.10` as `1.1`).  N changes when an older program can not
+  read the file; M when something is only added.  An older program
+  reads a file of its N and a higher M, ignoring what it does not
+  know, but never writes it, and reads nothing of a higher N; either
+  way it says which release is needed (#f73, #f73a, #f77).  Today's
+  files are given `format = "1.0"` once, by a script (#h56).
+
+#### Notes
+
 * Notes mirror the tree: a node's notes are at the same path in the
   notes tree, relative to the shop's root (the Guide's to the
   package), so they follow copies and survive renaming a shop
-  (#h29, #h45).  Notes are never copied between trees (#h33, #h34).
+  (#h29, #h45).  The first note asks where the notes tree goes,
+  offering `~/scraftcam/notes/` (#h52).  Notes are never copied
+  between trees (#h33, #h34).
 * Other people's notes layers are followed, read only, each turned
   on or off by its chip on the line under the page viewer's buttons
   ("Notes: ■ mine ■ Pat □ Lee"; one's own always on) (#h33c,
@@ -116,7 +147,49 @@ the user's root, #f68.)
   repeat; search hits stay black on yellow.  Words two layers claim
   take the higher layer's colour, the other's as an underline.
   Notes under one paragraph: one's own first, then the followed
-  layers by priority, `***` between (#h37, #h38, #h42-#h44).
+  layers by rank, `***` between (#h37, #h38, #h42-#h44).
+
+#### The Package
+
+* `scraftcam/` holds `__init__.py`, `__main__.py`, `README.md` (the
+  Guide's front page), and three directories (#g05):
+  * `program/`: all the code, every module and code subpackage,
+    importing each other relatively (#g05h, #h54).
+  * `layers/`: `guide/`, `example_shop/`, `example_notes/` (#g05c,
+    #g05d, #g05i).
+  * `data/`: the program's own files, `schemas/`, `pins.toml`,
+    `plot_template.html` (#g05j).
+* `python3 -m scraftcam` starts the program, the one way (#h55).
+  `__main__.py` starts `#!/usr/bin/env python3`, its execute bit set;
+  run as a file, it puts the checkout's directory (the one holding
+  `scraftcam/`) on the import path first.  Installs get a
+  `scraftcam` command from `[project.scripts]` (#h58).  Nothing else
+  sets the import path (#g05g).
+* The name on PyPI may differ from the import name, so a name taken
+  there renames nothing (#g05f).
+* The old page copies into `~/scraftcam/` (`page_copies.py`, the
+  `pages =` setting) go; `~/scraftcam/notes.md` moves into a notes
+  tree once (#h51).
+
+#### Steps
+
+Each tested and committed before the next; a move is a commit of
+its own (#f63), after a fairly complete run of the test suites.
+
+* #S1 the package's absolute imports made relative.
+* #S2 the move into `program/`, `layers/`, `data/`; `__main__.py`;
+  `python3 -m scraftcam` everywhere; `_copies.toml` origins
+  rewritten, tested (#h57).
+* #S3 `format = "N.M"` in every TOML, and the reader's rules.
+* #S4 the union reader: layers, ranks, names matched ignoring case,
+  Windows' rules, read only but for the user's shop and notes.
+* #S5 the notes tree, from `notes.md`; the page copies gone.
+* #S6 the Browsing tab, and drops landing at their own paths.
+* #S7 `Your_Shop_Please_Rename` and the first drop.
+* #S8 followed notes: chips, colours, underlines, order.
+* #S9 `_seen.toml` and the new and changed marks.
+* #S10 (later) [Add Source]: other people's shops and notes from a
+  directory or a git URL (#h53, #h59-#h62).
 
 ### The Layout
 
@@ -137,16 +210,16 @@ the unit that moves, so each is one directory.)
   root's page, and the Guide's pages (introduction, downloading,
   basics, the outline editor, the Guide) are in `scraftcam/docs/`
   (#d23a).  The top-level `docs/` goes; the top-level `README.md`
-  stays the GitHub and PyPI front page (#d01).  (To be revised for
-  Layers: #g05, #g06.)
+  stays the GitHub and PyPI front page (#d01).  (Replaced by Layers:
+  The Package.)
 * "Shops" is a real directory, `~/scraftcam/shops/`, holding the
   user's own shops (garage, work, a friend's), each in its own
   directory; its `README.md` is the user's page about them, made from
   a short template of ours on the first start (#d24).  [New Shop]
   and [Copy Shop] put shops there; followed sources (cached in
   `~/.scraftcam/`) and the library (in the package) still show under
-  "Shops", read only (#d25a).  (To be revised for Layers: #g05,
-  #g06.)
+  "Shops", read only (#d25a).  (Replaced by
+  Layers: other shops show while browsing.)
 * A shop's directories:
   * The shop: `README.md` (its generated index inside, #c96b),
     `shop.toml`.

@@ -62,6 +62,103 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   #h27-#h47 written into Details.md "### Layers" (lines 68-119).
   Open for the design: #h46, #g05, #g06a, #f73, #f77, #f63-#f65,
   #g13, and the user's further discussion (#h31).
+  The user wants every issue cleared before coding.  Top 5 asked:
+  #g05 (recommended `scraftcam/guide/` the Guide with root README
+  and SUMMARY, `content/` a shop layer holding `example_shop/`,
+  `data/` for `schemas/`, `pins.toml`, `plot_template.html`; code
+  stays), #h48 a layer is a directory of shops (recommended), #h46,
+  #f73 (`format = N` in every TOML from the move; converters at the
+  first change), #f77 (an older program reads and writes nothing it
+  does not understand, saying which release is needed).  Then #g13,
+  #g06a, #f63, #f65, #h31: ten open in all.
+  #g05 (the user, others skipped for now): the package's top holds
+  `__init__.py`, maybe `__main__.py`, `README.md`, and `union/` (or
+  `overlay/`) with `example_shop/` and `example_notes/`.  Claude:
+  #g05a add `__main__.py`; #g05b the README agreed (not the PyPI
+  front page); #g05c name `layers/` recommended over `union/`,
+  `overlay/`; #g05d example notes good, and a layer is then one tree
+  (answers #h48 the other way); #g05e the 56 modules stay at the
+  top, the Guide `layers/guide/` (a third layer), `schemas/`,
+  `pins.toml`, `plot_template.html` into `scraftcam/data/`.
+  Packaging: `pyproject.toml:64-68` globs, `test_pyproject` checks.
+  Answers: #g05a, #g05b, #g05c.1 (`layers/`), #g05d agreed (#h48
+  settled: a layer is one tree).  #g05e (the user): keep the top
+  uncluttered, code in a code directory, maybe `__main__.py` setting
+  the path; dislikes organizing by the program's name (a PyPI name
+  clash).  Claude: #g05f the PyPI name may differ from the import
+  name (`beautifulsoup4`/`bs4`); #g05g no path setting (tests,
+  checkers never run it; 56 modules would become top-level names);
+  #g05h one code subpackage `program/` (or `app/`), relative imports
+  (463 of 583 already; 120 absolute to convert; tests 546 by `sed`),
+  its own commit (#f63).  Top 5 now: #g05e/h, #h46, #f73, #f77,
+  #g13; then #g06a, #f63, #f65, #h31.  Refresh the top 5 after each
+  of the user's answers (the user, 2026-12-05).
+  Answers: #g05f noted; #g05g agreed (no path setting); #g05h
+  `program/`, its own commit after a fairly complete run of the test
+  suites; #f63 settled (moves in commits of their own).  No coding
+  until the blocking issues are clear (the user).  Top 5 now: #g05i
+  the Guide as `layers/guide/` (recommended), #g05j `scraftcam/data/`
+  for `schemas/`, `pins.toml`, `plot_template.html`, #h46, #f73,
+  #f77; then #g13, #g06a, #f65, #h31.
+  Answers: #g05g no path setting; #g05i (`layers/guide/`), #g05j
+  (`scraftcam/data/`), #f73, #f77 agreed; #h46 not understood (no
+  Windows machine).  Top 5 now: #h46 re-explained (#a73 is our style,
+  Windows' rules what is allowed; keep #a73 for shipped files);
+  #f73a `format = "N.M"` as a string (M additive: an older program
+  reads, never writes); #h49 shopping as a second tree tab
+  "SHOPPING", no mode (recommended), or a toggle, or a pop-up (no);
+  #g13 confirm settled by `T.cps~3.5`; #g06a a per-user "seen"
+  record beside the notes, new/changed marked in SHOPPING.  Then
+  #h31; #f65 Claude settles (fix the URL when the page moves).
+  Answers: #h46 as recommended; #f73a; #h49a, the tab maybe named
+  "Browsing" (no money changes hands; "shopping" becomes "browsing"
+  in Details.md at the next write); #g13 confirmed; #g06a agreed,
+  with a full date/time.  Claude: plus the SHA-256 (git resets
+  mtimes).  Top 5 now: #g06b `_seen.toml` at the notes tree's root
+  (recommended); #h50 seen = a tab opened or a preview settled;
+  #h51 `page_copies.py`/`ShownPages` go, `notes.md` moved into a
+  notes tree once; #h52 notes tree default `~/scraftcam/notes/`;
+  #h31 steps drafted: #S1 relative imports, #S2 the move (`program/`,
+  `layers/`, `data/`, `__main__.py`), #S3 formats, #S4 union reader,
+  #S5 notes tree, #S6 Browsing tab and drops, #S7 the first shop,
+  #S8 followed notes, #S9 seen marks.
+  Answers: #g06a/#g06b (a) `_seen.toml`, #h50, #h51, #h52, #h31 (the
+  steps) agreed.  No more blocking issues (Claude settles: all code
+  subpackages into `program/`; `python3 -m scraftcam` everywhere; a
+  TOML without `format` reads as "1.0"; `_copies.toml` origins
+  rewritten).  #h53 [Add Source] outside #S1-#S9, before a later
+  step.  Next: write #h32-#h52 and the steps into Details.md
+  "### Layers", commit, then #S1.
+  The user wants every issue knocked down before that commit; asked
+  to confirm Claude's own settlements: #h54 all code into
+  `program/`; #h55 `python3 -m scraftcam` the one start; #h56 a
+  missing `format` reads "1.0", added on next write; #h57
+  `_copies.toml` origins rewritten in #S2, tested; #h53 waits.
+  Answers: #h54, #h57 agreed; #h56: just do it, a one-off script
+  adds `format = "1.0"` (package and `~/scraftcam/shops/`), no
+  update code (only the user and Claude use it).  Left: #h55 (not
+  answered) and #h53 (re-explained: [Add Source] after #S9,
+  recommended, or #S10 now).  The commit waits for these.
+  Answers: #h55 agreed, with `#!/usr/bin/env python3` and +x on
+  `__main__.py`; #h53b: [Add Source] is #S10.  Asked: #h58 run as a
+  file, `__main__.py` puts the checkout's directory (above the
+  package) on the path, then starts the package; `[project.scripts]`
+  for installs.  #S10's: #h59 local directory and git URL (cloned to
+  `~/.scraftcam/sources/`), `.tgz` later; #h60 `_sources.toml` at
+  the notes tree's root; #h61 `_layer.toml` (`kind`, `format`) at
+  every layer's root; #h62 updates only by [Update] (`git pull`);
+  #h63 priority: user's shop, notes, package, sources as added.
+  Next round: [Add Source]/[Remove Source] placement; sources are
+  data only, never run.
+  Answers: #h58 agreed; #S10 deferred (the user), #h59-#h62 with
+  it.  Left for #S1-#S9: #h63 narrowed (user's shop above the
+  package's `example_shop/`; notes ranked apart: user's, then
+  `example_notes/`).  #h61 not needed before #S10.
+  #h63: the user's shop always first.  All blockers for #S1-#S9
+  cleared; everything written into Details.md "### Layers" (lines
+  69-193: Browsing, Names and Formats, Notes, The Package, Steps);
+  #a73 at 65-67 now ours only; The Layout's two bullets marked
+  replaced (212-214, 218-222).  Next: commit, then #S1.
   `tree.md` is out of date; it served to fix the preview (#g88),
   needed for shopping (#h26).
 * 2026-12-04 night: the tab work moved to `T.g~6` (its "Where It
