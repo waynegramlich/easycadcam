@@ -158,6 +158,39 @@ class Note:
     text: str = field(init=True)
 
 
+# The notes layers followed (`T.d~8` #h33c): each one's name, as its
+# notes show it (#h75), and its tree; the package's own first.
+FOLLOWED: list[tuple[str, Path]] = [("scraftcam", places.EXAMPLE_NOTES)]
+
+
+# Function `followed_notes()`:
+def followed_notes(page: Path, home: Path) -> list[tuple[str, Note]]:
+    """Return the notes of the layers followed on a page, read only,
+    each with its layer's name, in the layers' order (#h37, #h44).
+
+    Arguments:
+    * `page` (`Path`): The page.
+    * `home` (`Path`): The user's `~/scraftcam`.
+
+    Returns:
+    * (`list[tuple[str, Note]]`): Each layer's name and note; none
+      for a page outside the Guide and the shops.
+    """
+    key: str = page_key(page, home)
+    if Path(key).is_absolute():
+        return []
+    found: list[tuple[str, Note]] = []
+    name: str
+    tree: Path
+    for name, tree in FOLLOWED:
+        try:
+            kept: list[Note] = read_notes(tree / key)
+        except (OSError, UnicodeDecodeError):
+            continue
+        found.extend((name, note) for note in kept if note.page == key)
+    return found
+
+
 # Function `notes_file()`:
 def notes_file(home: Path) -> Path:
     """Return where the notes are: the notes tree.
