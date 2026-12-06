@@ -16,6 +16,7 @@
 @6.10_GUI_Cleanup/Context.md
 @6.11_Support_Assemblies/Details.md
 @6.12_Tutorials_Across_the_Whole_GUI/Details.md
+@6.12.1_Tutorial_Layer/Details.md
 @7_MCP_Interface/Details.md
 @7_MCP_Interface/Context.md
 @8_Documentation/Details.md

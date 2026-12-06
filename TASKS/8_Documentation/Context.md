@@ -57,21 +57,56 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   first).  #h89 (the first shop by a drop) passed after `38ea310`.
   #h90-#h95 not yet tried (Browsing; follow Pat's shop; a drill
   brings its template; Pat's notes; the Pat box; [Remove Source]).
-* Open, for the user (newest first):
-  * The user: "only expecting shops and private_notes in the top
-    level of the tree; everything else feels wrong."  #i01 the
-    Guide: a layer in Browsing (recommended), a [Guide] button, or
-    both; #i02 "Private Notes": a node per noted page, grouped
-    `guide/`, `shop/`, its panel the notes place and followed layers
-    (recommended), or one node with a list; #i03 drop the
-    "scraftcam" root, [Add Shop] to the tree's top line
-    (recommended), or keep it.  A design, when open, stays at the
-    top after "Private Notes".
-  * #h97: a shop looks like a page (red "?"): a shop icon and a
-    template `README.md` for a new shop (recommended).
-  * #h87: the [Preview] on hover makes the window squirm; #h88: too
-    few `README.md`s ("No documentation present").
-* Next: answers to #i01-#i03 and #h97, build them, then #h90-#h95.
+* 2026-12-06: the user wanted consistency checks; that grew into how
+  they show.  Discussion answer by answer: `hg cat -r d6089ca968be
+  TASKS/8_Documentation/Context.md`.  Decided (#i01-#i27):
+  * The checker reports only, never fixes (#i06); runs everywhere:
+    a command, a test over the package, at the GUI's start and after
+    each change, on a source followed (#i04).  Two issue layers,
+    "Important" (unreadable or refused, no template, duplicate name
+    or id, bad name, origin gone, notes in a shop, orphaned note) and
+    "Other" (missing README, backups, detached note, spelling, long
+    path, stale html) (#i13, #i14), in `~/scraftcam/issues/` (#i07);
+    a broken issues file is said on the top line (#i21).
+  * Issues are notes on a whole node (no words), as are Claude's
+    findings, in a notes layer "Internal" at `~/scraftcam/internal/`
+    (#i18, #i19, #i26); a node's notes: "listed by layer, then
+    alphabetically", numbered (#i22).
+  * Marks: the node, or its nearest open ancestor, ends
+    `(Important:3, Other:1)!` (#i08, #i11); a press opens down to the
+    issue nodes, on the node selects it (#i12); the lines at the top
+    of its panel and in its [Preview] (#i09).  No issues tab.  The
+    tree's page icons go (#i14).
+  * Layers: one checkbox per layer, at the top only, in its colour;
+    every layer shown and switchable, own shop and notes too
+    (#i15.2, #i16); the page's "Notes:" boxes go.
+  * One tree (#i17): the switches decide what it holds; Browsing
+    goes.  Others' items merge into the shop last clicked, grey,
+    `drill (Pat)` (a layer's first word when unique; replaces
+    `NAME.N`, #i20.1); before the user has a shop, each other shop is
+    its own top node beside `Your_Shop_Please_Rename` (#i27).
+  * The top level: the user's shops, "Private Notes" (a child per
+    noted page, orphans marked, #i02), the Guide when switched on (a
+    layer, on by default, its front page opened at every start,
+    #i23), a design when open; no "scraftcam" root, [Add Shop] on the
+    top line (#i03).
+  * Generic code (layers, switches, issues, node notes) in
+    `program/overlay/`, shop checks through a hook (#i25): the user
+    sees these as features most GUIs need.
+  * The tutorial layer: its own task, `T.tl2~6.12.1` (#i24).
+* Steps (this round; no blockers): #S1 the checker
+  (`program/overlay/checks.py`, `program/shop_checks.py`, `python3
+  -m scraftcam.program.check_layers DIR...`, tests); #S2 node notes,
+  sorted, numbered, the "Internal" layer; #S3 the issues layers
+  written, when the checker runs; #S4 the switch row ([Add Source]
+  and a source's ▾ Update/Remove there; `hidden_layers`); #S5 one
+  tree (Browsing deleted); #S6 the marks, the press, panel lines,
+  page icons gone; #S7 the top level; #S8 tidy, Details.md's Layers,
+  suites, tour.  Each tested, committed and pushed.
+* Still open from the tour: #h87 (the [Preview] squirms on hover),
+  #h88 (too few `README.md`s: now an "Other" issue); #h90-#h95 (the
+  Browsing tests) are replaced by #S5's one tree.
+* Next: "do #S1".
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.
