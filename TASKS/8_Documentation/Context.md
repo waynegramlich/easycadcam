@@ -129,7 +129,22 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `internal_tree()` = `~/scraftcam/internal/`) read first among the
   followed (`followed_notes()`); `note_bar` marks no words for them.
   `tests.fast.test_node_notes` (6, mutation-checked).
-* Next: #S3.
+* #S3 done (09:01): `program/issues.py`: each issue a node note
+  (`node_page()`: a directory's `README.md`, a page itself, another
+  file its item's page, "`FILE`: " before the text; "In LAYER: "
+  for a layer not the user's); `write_issues()` rewrites
+  `~/scraftcam/issues/important/` and `other/` (unchanged files
+  kept, gone ones and empty directories removed); `broken()` for
+  the top line (#i21); `Checker` checks read only layers once
+  (`forget()` after a fetch).  `notes.home_layers()`: Important,
+  Other, Internal, read before the followed.  `App.check_layers()`
+  at each `reload_tree()` (none without settings),
+  `checked_layers()`; `check_layers(layers, hooks, checked)`.
+  Tests: `tests.fast.test_issues` (7, mutation-checked),
+  `tests.qt.test_issue_layers` (2).
+  #i30: a reload's check of one's own shop costs ~0.2 s (the reader
+  0.08, stale `.html` 0.06); a thread later if it shows.
+* Next: #S4.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

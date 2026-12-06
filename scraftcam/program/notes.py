@@ -35,9 +35,11 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import assert_never
 
 from . import books, places
 from .history import History
+from .overlay.checks import Severity
 from .page_search import Glob, shown_text
 from .settings import (
     Settings,
@@ -193,6 +195,64 @@ def internal_tree(home: Path) -> Path:
     return home / INTERNAL_DIRECTORY
 
 
+# The issues layers (`T.d~8` #i07, #i13, `issues.py`): the
+# checker's findings as notes on whole nodes, in
+# `~/scraftcam/issues/important/` and `.../other/`, read before
+# "Internal".
+ISSUES_DIRECTORY: str = "issues"
+
+
+# Function `layer_directory()`:
+def layer_directory(severity: Severity) -> str:
+    """Return the directory of a severity's issues layer.
+
+    Arguments:
+    * `severity` (`Severity`): Important or Other.
+
+    Returns:
+    * (`str`): `important` or `other`.
+    """
+    match severity:
+        case Severity.IMPORTANT:
+            return "important"
+        case Severity.OTHER:
+            return "other"
+        case _:
+            assert_never(severity)
+
+
+# Function `issues_trees()`:
+def issues_trees(home: Path) -> list[tuple[str, Path]]:
+    """Return the issues layers, as followed notes layers are: each
+    one's name and tree, Important first.
+
+    Arguments:
+    * `home` (`Path`): The user's `~/scraftcam`.
+
+    Returns:
+    * (`list[tuple[str, Path]]`): `("Important", .../important)`,
+      `("Other", .../other)`.
+    """
+    return [
+        (str(severity), home / ISSUES_DIRECTORY / layer_directory(severity))
+        for severity in Severity
+    ]
+
+
+# Function `home_layers()`:
+def home_layers(home: Path) -> list[tuple[str, Path]]:
+    """Return the notes layers the program keeps in the user's home,
+    read before those followed: the issues, then "Internal".
+
+    Arguments:
+    * `home` (`Path`): The user's `~/scraftcam`.
+
+    Returns:
+    * (`list[tuple[str, Path]]`): Each one's name and tree.
+    """
+    return [*issues_trees(home), (INTERNAL_NAME, internal_tree(home))]
+
+
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
 # notes show it (#h75), and its tree; the package's own first, then
 # those added ([Add Source], #h79, `use_followed()`).
@@ -285,7 +345,7 @@ def followed_notes(page: Path, home: Path) -> list[tuple[str, Note]]:
     found: list[tuple[str, Note]] = []
     name: str
     tree: Path
-    for name, tree in [(INTERNAL_NAME, internal_tree(home)), *FOLLOWED]:
+    for name, tree in [*home_layers(home), *FOLLOWED]:
         try:
             kept: list[Note] = read_notes(tree / key)
         except (OSError, UnicodeDecodeError):

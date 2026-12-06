@@ -212,13 +212,18 @@ GENERIC: tuple[Check, ...] = (name_checks,)
 
 # Function `check_layers()`:
 def check_layers(
-    layers: Sequence[Layer], hooks: Sequence[Check] = ()
+    layers: Sequence[Layer],
+    hooks: Sequence[Check] = (),
+    checked: Sequence[Layer] | None = None,
 ) -> list[Issue]:
     """Check layers with the generic checks and the hooks given.
 
     Arguments:
-    * `layers` (`Sequence[Layer]`): The layers, highest first.
+    * `layers` (`Sequence[Layer]`): Every layer, highest first (the
+      checks across layers see them all).
     * `hooks` (`Sequence[Check]`): The checks special to the trees.
+    * `checked` (`Sequence[Layer] | None`): The layers to check;
+      `None` for all of them.
 
     Returns:
     * (`list[Issue]`): Every issue, sorted by layer, path, severity.
@@ -226,7 +231,7 @@ def check_layers(
     issues: set[Issue] = set()
     layer: Layer
     check: Check
-    for layer in layers:
+    for layer in layers if checked is None else checked:
         for check in (*GENERIC, *hooks):
             issues.update(check(layer, layers))
     return sorted(issues)

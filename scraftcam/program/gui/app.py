@@ -35,8 +35,18 @@ from .. import names as dir_names
 from ..doc_pages import use_library
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
+from ..issues import Checker
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
-from ..notes import FOLLOWED_NOTES, notes_file, use_followed, use_notes
+from ..layers import Layer, LayerKind, package_layers
+from ..notes import (
+    FOLLOWED,
+    FOLLOWED_NOTES,
+    INTERNAL_NAME,
+    internal_tree,
+    notes_file,
+    use_followed,
+    use_notes,
+)
 from ..page_copies import PageRoots, copies_home, package_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -47,6 +57,7 @@ from ..settings import (
     shops_directory,
     write_settings,
 )
+from ..shop_checks import CHECKS
 from ..shop_writer import item_file_text, item_text
 from ..shops import (
     ALLOW_EDITS,
@@ -598,6 +609,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
+    * `checker` (`Checker | None`): Checks the layers and writes the
+      issues layers at each reload (`T.d~8` #S3); `None` until the
+      first, or with no settings (a test's).
     * `library_root` (`Node | None`): The library's tree, when the
       shop is not the library itself (`T.d~8` #S11a).
     * `root` (`Node | None`): The one root, everything under it
@@ -654,6 +668,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     shop_title: str = field(init=False, default=NONE_NAME)
     tabs: Tabs = field(init=False, default_factory=Tabs)
     closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
+    checker: Checker | None = field(init=False, default=None)
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
@@ -918,6 +933,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             ],
             self.settings,
         )
+        self.check_layers()
+
         # The user's own shops only: the sources followed and the
         # library show in the Browsing tab (`T.d~8` #h32, #h67a, #S6);
         # before the user has one, the empty shop to drop on (#S7).
@@ -1000,6 +1017,67 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             for root in roots
             if root is not None and not is_read_only(root.path)
         ]
+
+    def checked_layers(self, home: Path) -> list[Layer]:
+        """Return every layer the checker checks: one's own shops and
+        notes (written), then the followed shops and notes and the
+        package's (read only), each once.
+
+        Arguments:
+        * `home` (`Path`): The user's `~/scraftcam`.
+
+        Returns:
+        * (`list[Layer]`): The layers, highest first.
+        """
+        found: list[Layer] = [
+            Layer(place.name, place, LayerKind.SHOP, writable=True)
+            for place in self.own_places()
+        ]
+        found += [
+            Layer(name, tree, LayerKind.NOTES, writable=True)
+            for name, tree in (
+                ("notes", notes_file(home)),
+                (INTERNAL_NAME, internal_tree(home)),
+            )
+        ]
+        found += [
+            Layer(
+                self.source_names.get(root.path.parent.resolve(), "source"),
+                root.path.parent,
+                LayerKind.SHOP,
+                writable=False,
+            )
+            for root in self.source_roots
+        ]
+        found += [
+            Layer(name, tree, LayerKind.NOTES, writable=False)
+            for name, tree in FOLLOWED
+        ]
+        found += package_layers()
+
+        # Each root once, each name once.
+        kept: list[Layer] = []
+        layer: Layer
+        for layer in found:
+            if layer.root.resolve() in {
+                other.root.resolve() for other in kept
+            } or layer.name in {other.name for other in kept}:
+                continue
+            kept.append(layer)
+        return kept
+
+    def check_layers(self) -> None:
+        """Check every layer and write the issues layers (`T.d~8` #i04,
+        #S3); a problem doing it is said on the top line (#i21).  With
+        no settings (a test's), nothing is checked."""
+        if self.settings is None:
+            return
+        home: Path = copies_home(self.settings)
+        if self.checker is None or self.checker.home != home:
+            self.checker = Checker(home, CHECKS)
+        problem: str = self.checker.run(self.checked_layers(home))
+        if problem:
+            self.say(problem, problem=True)
 
     def followed(self) -> list[sources.Source]:
         """Return the sources one's own shops follow, each once.
