@@ -169,8 +169,24 @@ class Note:
 
 
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
-# notes show it (#h75), and its tree; the package's own first.
-FOLLOWED: list[tuple[str, Path]] = [("scraftcam", places.EXAMPLE_NOTES)]
+# notes show it (#h75), and its tree; the package's own first, then
+# those added ([Add Source], #h79, `use_followed()`).
+PACKAGE_NOTES: tuple[str, Path] = ("scraftcam", places.EXAMPLE_NOTES)
+FOLLOWED: list[tuple[str, Path]] = [PACKAGE_NOTES]
+
+# The list of notes layers followed, at the notes tree's root (#h80).
+FOLLOWED_NOTES: str = "_followed_notes.toml"
+
+
+# Function `use_followed()`:
+def use_followed(layers: list[tuple[str, Path]]) -> None:
+    """Follow the package's notes and these, in order (#h79).
+
+    Arguments:
+    * `layers` (`list[tuple[str, Path]]`): Each fetched notes layer's
+      name and tree.
+    """
+    FOLLOWED[:] = [PACKAGE_NOTES, *layers]
 
 
 # The followed layers turned off (`T.d~8` #h36a; `use_notes()`).
@@ -975,6 +991,154 @@ def source_match(note: Note, markdown: str) -> re.Match[str] | None:
     return max(found, key=score)
 
 
+# A note placed in a page: its words, the note, its label, its rank
+# (0 one's own, then each followed layer's) and whether its words are
+# marked (not when another note holds them, #h43).
+Placed = tuple[re.Match[str], Note, str, int, bool]
+
+
+# Function `placed_notes()`:
+def placed_notes(
+    markdown: str, notes: list[Note], followed: list[tuple[str, Note]]
+) -> tuple[list[Placed], list[Note]]:
+    """Return where each note goes in a page, one's own first, and
+    one's own whose words are gone (`T.d~8` #h43, #h44).
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `notes` (`list[Note]`): One's own notes.
+    * `followed` (`list[tuple[str, Note]]`): The followed layers'
+      notes, each with its layer's name.
+
+    Returns:
+    * (`tuple[list[Placed], list[Note]]`): The notes placed, and one's
+      own detached; a followed note whose words are gone is dropped.
+    """
+    placed: list[Placed] = []
+    gone: list[Note] = []
+    layers: list[str] = []
+    name: str
+    for name, _ in followed:
+        if name not in layers:
+            layers.append(name)
+    labelled: list[tuple[str, int, Note]] = [
+        ("", 0, note) for note in notes
+    ] + [
+        (f"Note ({name}):", 1 + layers.index(name), note)
+        for name, note in followed
+    ]
+    label: str
+    rank: int
+    note: Note
+    for label, rank, note in labelled:
+        match: re.Match[str] | None = source_match(note, markdown)
+        taken: bool = match is not None and any(
+            match.start() < other.end() and other.start() < match.end()
+            for other, _, _, _, bold in placed
+            if bold
+        )
+        if match is None or (taken and not label):
+            if not label:
+                gone.append(note)
+        else:
+            placed.append((match, note, label, rank, not taken))
+    return placed, gone
+
+
+# Function `stacked()`:
+def stacked(blocks: list[tuple[int, int, str, int]]) -> str:
+    """Return the notes after one paragraph, in their order, one
+    horizontal line between each two (#e87a, #h44).
+
+    Arguments:
+    * `blocks` (`list[tuple[int, int, str, int]]`): Each note's rank,
+      words' start, block (`note_block()`) and indent.
+
+    Returns:
+    * (`str`): The blocks joined.
+    """
+    ordered: list[tuple[int, int, str, int]] = sorted(blocks)
+    joined: str = ""
+    index: int
+    entry: tuple[int, int, str, int]
+    for index, entry in enumerate(ordered):
+        tail: str = f"{' ' * entry[3]}***\n\n"
+        piece: str = entry[2] if index == 0 else entry[2].lstrip("\n")
+        joined += piece[: -len(tail)] if index < len(ordered) - 1 else piece
+    return joined
+
+
+# Function `gathered()`:
+def gathered(
+    markdown: str, placed: list[Placed]
+) -> tuple[dict[int, list[tuple[int, int, str, int]]], list[tuple[int, int]]]:
+    """Return the notes to put after each paragraph, and the words to
+    mark (`put_in()`).
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `placed` (`list[Placed]`): The notes placed.
+
+    Returns:
+    * (`tuple[dict[int, list[tuple[int, int, str, int]]],
+      list[tuple[int, int]]]`): By paragraph end, each note's rank,
+      words' start, block and indent; and the spans to mark.
+    """
+    blocks: dict[int, list[tuple[int, int, str, int]]] = {}
+    bolds: list[tuple[int, int]] = []
+    match: re.Match[str]
+    note: Note
+    label: str
+    rank: int
+    bold: bool
+    for match, note, label, rank, bold in placed:
+        end, indent = note_place(markdown, match)
+        text: str = note.text or placeholder(note.words)
+        blocks.setdefault(end, []).append(
+            (rank, match.start(), note_block(text, indent, label), indent)
+        )
+        if bold:
+            bolds.append((match.start(), match.end()))
+    return blocks, bolds
+
+
+# Function `put_in()`:
+def put_in(markdown: str, placed: list[Placed]) -> str:
+    """Return a page with notes put in: words marked in bold italics,
+    the notes after their paragraph (`note_place()`).
+
+    Arguments:
+    * `markdown` (`str`): The page.
+    * `placed` (`list[Placed]`): The notes placed (`placed_notes()`).
+
+    Returns:
+    * (`str`): The page with them.
+    """
+    blocks: dict[int, list[tuple[int, int, str, int]]]
+    bolds: list[tuple[int, int]]
+    blocks, bolds = gathered(markdown, placed)
+
+    # From the back, so earlier places hold: at one place the notes
+    # before the words' marks.
+    events: list[tuple[int, int, int]] = [(end, 1, 0) for end in blocks] + [
+        (first, 0, last) for first, last in bolds
+    ]
+    shown: str = markdown
+    place: int
+    kind: int
+    last: int
+    for place, kind, last in sorted(events, reverse=True):
+        if kind == 0:
+            shown = shown[:place] + f"***{shown[place:last]}***" + shown[last:]
+        else:
+            shown = (
+                shown[:place]
+                + stacked(blocks[place])
+                + shown[place:].lstrip("\n")
+            )
+    return shown
+
+
 # Function `with_notes()`:
 def with_notes(
     markdown: str,
@@ -1011,78 +1175,10 @@ def with_notes(
     Returns:
     * (`str`): The Markdown to show.
     """
-    # Each note's place; one's own first.  A followed note on words a
-    # note holds already keeps them unbolded (#h43).
-    placed: list[tuple[re.Match[str], Note, str, int, bool]] = []
-    gone: list[Note] = []
-    layers: list[str] = []
-    for name, _ in followed or []:
-        if name not in layers:
-            layers.append(name)
-    labelled: list[tuple[str, int, Note]] = [
-        ("", 0, note) for note in notes
-    ] + [
-        (f"Note ({name}):", 1 + layers.index(name), note)
-        for name, note in followed or []
-    ]
-    label: str
-    rank: int
-    note: Note
-    for label, rank, note in labelled:
-        match: re.Match[str] | None = source_match(note, markdown)
-        taken: bool = match is not None and any(
-            match.start() < other.end() and other.start() < match.end()
-            for other, _, _, _, bold in placed
-            if bold
-        )
-        if match is None or (taken and not label):
-            if not label:
-                gone.append(note)
-        else:
-            placed.append((match, note, label, rank, not taken))
-
-    # The notes after each paragraph: one's own first, then each
-    # followed layer's, each in its words' order (#h44).
-    blocks: dict[int, list[tuple[int, int, str, int]]] = {}
-    bolds: list[tuple[int, int]] = []
-    bold: bool
-    for match, note, label, rank, bold in placed:
-        end, indent = note_place(markdown, match)
-        text: str = note.text or placeholder(note.words)
-        blocks.setdefault(end, []).append(
-            (rank, match.start(), note_block(text, indent, label), indent)
-        )
-        if bold:
-            bolds.append((match.start(), match.end()))
-
-    # Put in from the back, so earlier places hold: at one place the
-    # notes before the words' marks.
-    events: list[tuple[int, int, int]] = [(end, 1, 0) for end in blocks] + [
-        (first, 0, last) for first, last in bolds
-    ]
-    shown: str = markdown
-    place: int
-    kind: int
-    other_end: int
-    for place, kind, other_end in sorted(events, reverse=True):
-        if kind == 0:
-            shown = (
-                shown[:place]
-                + f"***{shown[place:other_end]}***"
-                + shown[other_end:]
-            )
-            continue
-        stacked: list[tuple[int, int, str, int]] = sorted(blocks[place])
-        joined: str = ""
-        index: int
-        entry: tuple[int, int, str, int]
-        for index, entry in enumerate(stacked):
-            tail: str = f"{' ' * entry[3]}***\n\n"
-            piece: str = entry[2] if index == 0 else entry[2].lstrip("\n")
-            joined += (
-                piece[: -len(tail)] if index < len(stacked) - 1 else piece
-            )
-        shown = shown[:place] + joined + shown[place:].lstrip("\n")
+    placed: list[Placed]
+    gone: list[Note]
+    placed, gone = placed_notes(markdown, notes, followed or [])
+    shown: str = put_in(markdown, placed)
 
     # The notes whose words are gone.
     if gone:

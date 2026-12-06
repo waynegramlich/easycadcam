@@ -36,7 +36,7 @@ from ..doc_pages import use_library
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
-from ..notes import use_notes
+from ..notes import FOLLOWED_NOTES, notes_file, use_followed, use_notes
 from ..page_copies import PageRoots, copies_home, package_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
@@ -606,6 +606,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       settings, each its own root, in order (`T.g~6` #G2).
     * `source_roots` (`list[Node]`): The shops followed from URLs,
       each its own read only root (#G8).
+    * `source_names` (`dict[Path, str]`): Each followed shop's name,
+      by its directory in the cache.
     * `source_urls` (`dict[Path, str]`): Each followed shop's URL, by
       its directory in the cache.
     * `sources_directory` (`Path`): Where followed shops are fetched
@@ -661,6 +663,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     seen: dict[Path, Seen] = field(init=False, default_factory=dict)
     source_roots: list[Node] = field(init=False, default_factory=list)
     source_urls: dict[Path, str] = field(init=False, default_factory=dict)
+    source_names: dict[Path, str] = field(init=False, default_factory=dict)
     sources_directory: Path = field(init=False, default=SOURCES_DIRECTORY)
     seen_directory: Path | None = field(init=False, default=None)
     fetch_at_start: bool = field(init=False, default=False)
@@ -869,8 +872,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             root: Node = shop_tree(cache / SHOP_FILE, ShopRole.SOURCE)
             root.shown = f"{source.name} (source, read only)"
             self.source_urls[cache.resolve()] = source.url
+            self.source_names[cache.resolve()] = source.name
             self.flag_fresh(root)
             self.source_roots.append(root)
+
+        self.follow_notes_layers()
 
         # The library's New and Changed items (#G6).
         if self.library_root is not None:
@@ -1016,6 +1022,66 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
         return found
 
+    def follow_notes_layers(self) -> None:
+        """Follow the notes layers listed, already fetched (`T.d~8`
+        #h79); one not fetched, or no notes layer, is passed over."""
+        followed: list[tuple[str, Path]] = []
+        source: sources.Source
+        for source in self.followed_notes():
+            found: tuple[Path, str, str] | None = sources.layer_in(
+                sources.cache_of(source.url, self.sources_directory)
+            )
+            if found is None or found[1] != "notes":
+                continue
+            followed.append((source.name, found[0]))
+            self.source_urls[found[0].resolve()] = source.url
+        use_followed(followed)
+
+    def followed_notes_file(self) -> Path | None:
+        """Return the list of notes layers followed, at the notes
+        tree's root (`T.d~8` #h80), if notes are kept.
+
+        Returns:
+        * (`Path | None`): `NOTES/_followed_notes.toml`, or `None`.
+        """
+        if self.settings is None:
+            return None
+        return notes_file(copies_home(self.settings)) / FOLLOWED_NOTES
+
+    def followed_notes(self) -> list[sources.Source]:
+        """Return the notes layers followed (#h79, #h80).
+
+        Returns:
+        * (`list[sources.Source]`): In the list's order; a list that
+          does not read is said, and none followed.
+        """
+        file: Path | None = self.followed_notes_file()
+        if file is None:
+            return []
+        try:
+            return sources.read_source_list(file, "notes")
+        except sources.SourcesError as error:
+            self.messages.append(Message(str(error), True))
+            return []
+
+    def source_of(self, url: str) -> sources.Source | None:
+        """Return a followed source's entry, shop or notes, by URL.
+
+        Arguments:
+        * `url` (`str`): Its URL.
+
+        Returns:
+        * (`sources.Source | None`): Its entry, `None` for none.
+        """
+        return next(
+            (
+                source
+                for source in (*self.followed(), *self.followed_notes())
+                if source.url == url
+            ),
+            None,
+        )
+
     def following(self, url: str) -> list[tuple[Path, sources.Source]]:
         """Return one's own shops that follow a URL, with their entry.
 
@@ -1038,39 +1104,121 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
         return found
 
-    def add_source(self, place: Path, name: str, url: str) -> None:
-        """Follow a shop from a URL ([Add Source], #G8): fetched now,
-        then named in the shop's `sources.toml` ([Undo] takes it
-        out; the fetched copy stays in the cache).
+    def add_source(
+        self, place: Path | None, name: str, url: str, kind: str = ""
+    ) -> None:
+        """Follow a shop or a notes layer ([Add Source], #G8, `T.d~8`
+        #h79): fetched now, then named in the shop's `sources.toml`
+        (a shop) or the notes tree's `_followed_notes.toml` (notes,
+        #h80); [Undo] takes it out, the fetched copy stays cached.
 
         Arguments:
-        * `place` (`Path`): One's own shop that follows it.
-        * `name` (`str`): What it is called.
-        * `url` (`str`): An archive, a GitHub repository or a local
-          directory (`sources.fetch()`).
+        * `place` (`Path | None`): One's own shop that follows a shop
+          (`None` before there is one: notes only).
+        * `name` (`str`): What it is called ("" for its own name).
+        * `url` (`str`): An archive, a GitHub, git or hg repository, or
+          a local directory (`sources.fetch()`).
+        * `kind` (`str`): How it is fetched (`sources.FetchKind`), ""
+          to guess (#h86).
 
         Raises:
         * `SourcesError`: When it can not be fetched, or the list read.
         """
-        name = name.strip() or Path(url.rstrip("/")).stem
         url = url.strip()
 
         # A directory or file named once, however typed (#a62).
         if "://" not in url:
             url = str(Path(url).expanduser().resolve())
-        sources.fetch(url, self.sources_directory)
-        listed: list[sources.Source] = sources.read_sources(place)
+        sources.fetch(url, self.sources_directory, kind)
+        found: tuple[Path, str, str] | None = sources.layer_in(
+            sources.cache_of(url, self.sources_directory)
+        )
+        layer: str = "shop" if found is None else found[1]
+        name = (
+            name.strip()
+            or (found[2] if found is not None else "")
+            or Path(url.rstrip("/")).stem
+        )
+
+        # Kept in the list for its kind.
+        file: Path | None
+        key: str
+        about: str
+        if layer == "notes":
+            file, key = self.followed_notes_file(), "notes"
+            about = "The notes layers you follow"
+        elif place is None:
+            raise sources.SourcesError(
+                f"{url} is a shop: make your own shop first, to follow it"
+            )
+        else:
+            file, key = place / sources.SOURCES_FILE, "sources"
+            about = "The shops this shop copies from"
+        if file is None:
+            raise sources.SourcesError("notes are not kept here")
+        listed: list[sources.Source] = sources.read_source_list(file, key)
         if url not in {source.url for source in listed}:
-            file: Path = place / sources.SOURCES_FILE
             with self.history.action(f"followed {name}") as action:
                 action.touch(file)
+                file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(
-                    sources.sources_text([*listed, sources.Source(name, url)]),
+                    sources.sources_text(
+                        [*listed, sources.Source(name, url, (), kind)],
+                        key,
+                        about,
+                    ),
                     encoding="utf-8",
                     newline="\n",
                 )
         self.reload_tree()
         self.say(f"Following {name}.")
+
+    def remove_source(self, url: str) -> None:
+        """Stop following a source ([Remove Source], `T.d~8` #h81):
+        taken out of every list naming it; [Undo] puts it back.
+
+        Arguments:
+        * `url` (`str`): Its URL.
+
+        Raises:
+        * `SourcesError`: When a list can not be read.
+        """
+        lists: list[tuple[Path, str, str]] = [
+            (
+                place / sources.SOURCES_FILE,
+                "sources",
+                "The shops this shop copies from",
+            )
+            for place in self.own_places()
+        ]
+        notes_list: Path | None = self.followed_notes_file()
+        if notes_list is not None:
+            lists.append((notes_list, "notes", "The notes layers you follow"))
+        name: str = url
+        with self.history.action(f"stopped following {url}") as action:
+            file: Path
+            key: str
+            about: str
+            for file, key, about in lists:
+                listed: list[sources.Source] = sources.read_source_list(
+                    file, key
+                )
+                kept: list[sources.Source] = [
+                    source for source in listed if source.url != url
+                ]
+                if kept == listed:
+                    continue
+                name = next(
+                    source.name for source in listed if source.url == url
+                )
+                action.touch(file)
+                file.write_text(
+                    sources.sources_text(kept, key, about),
+                    encoding="utf-8",
+                    newline="\n",
+                )
+        self.reload_tree()
+        self.say(f"No longer following {name}.")
 
     def update_source(self, place: Path) -> None:
         """Fetch a followed shop again ([Update Source], #G8); what
@@ -1085,7 +1233,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         url: str | None = self.source_urls.get(place.resolve())
         if url is None:
             return
-        sources.fetch(url, self.sources_directory)
+        entry: sources.Source | None = self.source_of(url)
+        sources.fetch(
+            url, self.sources_directory, "" if entry is None else entry.kind
+        )
         self.reload_tree()
         self.say(f"Updated {place.name} from {url}.")
 
@@ -1160,7 +1311,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             others.append(("example shop", library))
         source: Node
         for source in self.source_roots:
-            others.append((source.path.parent.name, source))
+            place: Path = source.path.parent.resolve()
+            others.append((self.source_names.get(place, place.name), source))
         return own, others
 
     def look_at(self, node: Node) -> bool:

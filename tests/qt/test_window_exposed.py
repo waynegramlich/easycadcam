@@ -106,6 +106,8 @@ class ExposedTest(unittest.TestCase):
             mine: Path = top / "scraftcam" / "shops" / "mine" / "shop.toml"
             self.assertTrue(mine.is_file())
             exposed.call("select", {"path": str(mine)})
+            # [Add Source] is on the Browsing tab (`T.d~8` #h81).
+            exposed.call("top_button", {"label": "Browse"})
             exposed.call("panel_button", {"label": "Add Source"})
             exposed.call("form_fill", {"field": "URL", "text": "/no/such"})
             exposed.call("form_press", {"label": "Follow"})

@@ -158,7 +158,59 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     (`NoteBar.show_notes()`, `held`; `tests.qt.test_followed_layers`).
     Full Qt suite rerun: only the 8 old failures
     (`test_copy_between_shops` brought to #h76).
-  * Next: the user's tour of all of it.
+  * #S10 discussed before the tour (the user, 20:40): much exists
+    (`sources.py`, #G8: archives, GitHub as archive, local
+    directories, cache `~/.scraftcam/sources/`, [Add Source] and
+    [Update Source] on a shop's panel, the list in the shop's
+    `sources.toml`).  Asked: #h79 notes layers followed too, each
+    layer's root a `_layer.toml` (`kind`, `name`, #h61); #h80 the
+    list: shop sources in the shop's `sources.toml`, notes sources
+    in `_sources.toml` at the notes root (recommended), or all
+    private, or all in the shop; #h81 [Add Source]/[Remove Source]
+    on the Browsing tab's top line, [Update]/[Remove] on each
+    source's handle (recommended), or as now plus a notes button;
+    #h82 fetch archives as now, not `git` (recommended).  Claude
+    settles: `sources.toml` gets `format`, #f77 for sources, rank
+    after the package, chips follow new layers.
+  * The user's idea (20:45): test #S10 with a duplicate of our own
+    layers.  Claude: a "Pat" copy of the example shop and notes, as
+    a local-directory source, with deliberate differences (a changed
+    file -> `NAME.1`; an item only Pat has; one with no template in
+    the user's shop, #h76; Pat's notes: other words, words one's own
+    holds #h43, two under a paragraph #h44).  Asked #h83: a test
+    helper plus `python3 -m scraftcam.program.make_pat DIR` for the
+    tour (recommended), or the helper only.  Order: #S10 before the
+    tour, Pat its test data.
+  * Answers: #h84.1 (the sweep and the deliberate differences, one
+    command; settles #h83); #h85 withdrawn (no timestamps in files:
+    hashes compare, git keeps times).  #h79, #h81 agreed; #h80
+    agreed, the name asked (`_followed_notes.toml` recommended);
+    #h82: archives, git and hg all fine (the user: Merkle trees;
+    Claude: git and hg are them, no web-manifest protocol).  Asked
+    #h86: [Add Source] with a "Kind" choice (archive, git, hg,
+    directory), guessed, greyed when the tool is missing; GitHub
+    stays an archive by default (recommended).
+  * #S10 done (21:20; the user: "do #S10 now", Claude took the
+    recommendations `_followed_notes.toml` and #h86.1):
+    `sources.FetchKind` (archive, git, hg, directory), `guess_kind()`,
+    `missing_tool()`, `clone()`; `Source.kind`; `sources.toml` and
+    `_followed_notes.toml` say `format`; `read_source_list()`,
+    `sources_text(key, about)`; `layer_in()` reads `_layer.toml`
+    (`kind`, `name`; a shop without one is a shop); `fetch(url, dir,
+    kind)` returns the layer's root.  The app: `add_source(place |
+    None, name, url, kind)` (a notes layer into the notes root's
+    `_followed_notes.toml`, a shop into its shop's `sources.toml`),
+    `remove_source(url)`, `follow_notes_layers()` (`notes.FOLLOWED`,
+    `use_followed()`), `source_names`.  GUI: [Add Source] on the
+    Browsing tab (`BrowseView.add_button`), the form with "Kind"
+    (git, hg greyed when missing); a source's root [Update Source]
+    and [Remove Source] (`Panel.unfollow_button`); the note bar's
+    boxes follow the layers.  `program/make_pat.py` (Pat's shop: a
+    line added to every `.toml` but `tools/materials/`, an end mill
+    only Pat has; Pat's notes on the basics page); tests
+    `tests.qt.test_follow_pat`.  A `.N` goes at a tool label's end.
+  * Next: the user's tour, with Pat
+    (`python3 -m scraftcam.program.make_pat DIR`).
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

@@ -24,7 +24,9 @@ require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtGui import QBrush, QColor  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QHBoxLayout,
     QLabel,
+    QPushButton,
     QTreeWidgetItem,
     QTreeWidgetItemIterator,
     QVBoxLayout,
@@ -92,7 +94,13 @@ def marked(node: Node, layer: str, suffix: str = "") -> Node:
     for each in made.walk():
         shown: str = each.label()
         if each is made and suffix:
-            shown = shown.replace(each.name, f"{each.name}{suffix}", 1)
+            # After the name when the label shows it, else at its end
+            # (a tool's label is made from its sizes).
+            shown = (
+                shown.replace(each.name, f"{each.name}{suffix}", 1)
+                if each.name in shown
+                else f"{shown}{suffix}"
+            )
         each.shown = f"{shown} ({layer})"
     return made
 
@@ -193,6 +201,8 @@ class BrowseView(QWidget):
     """The Browsing tab's view: what it is compared with, and its tree.
 
     Attributes:
+    * `add_button` (`QPushButton`): [Add Source]: follow a shop or a
+      notes layer (`T.d~8` #h81).
     * `compared` (`QLabel`): "Compared with: SHOP".
     * `tree` (`TreeView`): The merged tree.
     """
@@ -202,6 +212,15 @@ class BrowseView(QWidget):
         super().__init__()
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        line: QHBoxLayout = QHBoxLayout()
+        self.add_button: QPushButton = QPushButton("Add Source")
+        self.add_button.setToolTip(
+            "Follow a shop or someone's notes: an archive, a GitHub, git "
+            "or hg repository, or a directory"
+        )
+        line.addWidget(self.add_button)
+        line.addStretch(1)
+        layout.addLayout(line)
         self.compared: QLabel = QLabel()
         self.compared.setObjectName("browseCompared")
         layout.addWidget(self.compared)

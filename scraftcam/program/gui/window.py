@@ -39,6 +39,7 @@ from typing import (
     Protocol,
     TypeVar,
     assert_never,
+    cast,
 )
 
 from ..doc_editor import (
@@ -67,7 +68,7 @@ from ..settings import (
     write_settings,
 )
 from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
-from ..sources import SourcesError
+from ..sources import FetchKind, SourcesError, guess_kind, missing_tool
 from ..tabs import (
     TREE,
     Snapshot,
@@ -177,6 +178,8 @@ from PySide6.QtGui import (  # noqa: E402
     QKeySequence,
     QResizeEvent,
     QShortcut,
+    QStandardItem,
+    QStandardItemModel,
     QTextCharFormat,
     QTextCursor,
 )
@@ -1807,7 +1810,7 @@ class Window(QWidget):
         panel.settle_copy = self.settle_copy
         panel.hide_state = self.hide_state
         panel.set_hidden = self.model.set_hidden
-        panel.add_source = functools.partial(self.add_source, panel)
+        panel.remove_source = functools.partial(self.remove_source, panel)
         panel.shop_action = functools.partial(self.shop_action, panel)
         panel.name_problem = self.model.name_problem
         panel.new_tool_problem = self.model.new_tool_problem
@@ -3545,17 +3548,36 @@ class Window(QWidget):
             return
         self.open_path(str(path))
 
-    def add_source(self, panel: Panel) -> None:
-        """Ask for a shop to follow ([Add Source], #G8).
+    def add_source(self) -> None:
+        """Ask for a shop or a notes layer to follow ([Add Source] on
+        the Browsing tab, #G8, `T.d~8` #h79, #h81); a shop is followed
+        by the shop compared with."""
+        if self.browse_view is None:
+            return
+        own: Node | None = self.model.browse_layers()[0]
+        dialog: AddSourceDialog = AddSourceDialog(
+            self, self.model, None if own is None else own.path.parent
+        )
+        prompt.float_in(self.browse_view, dialog)
+
+    def remove_source(self, panel: Panel) -> None:
+        """Stop following the source a panel shows ([Remove Source],
+        `T.d~8` #h81).
 
         Arguments:
-        * `panel` (`Panel`): The panel showing one's own shop's root.
+        * `panel` (`Panel`): The panel showing its root.
         """
-        if panel.node is not None:
-            dialog: AddSourceDialog = AddSourceDialog(
-                self, self.model, panel.node.path.parent
-            )
-            prompt.float_in(panel, dialog)
+        if panel.node is None:
+            return
+        url: str | None = self.model.source_urls.get(
+            panel.node.path.parent.resolve()
+        )
+        if url is None:
+            return
+        try:
+            self.model.remove_source(url)
+        except SourcesError as error:
+            self.model.say(str(error), problem=True)
 
     def update_source(self, panel: Panel) -> None:
         """Fetch a followed shop again ([Update Source], #G8).
@@ -3795,6 +3817,7 @@ class Window(QWidget):
             view: BrowseView = BrowseView()
             view.tree.setAcceptDrops(False)
             view.tree.itemClicked.connect(holder.select_browsed)
+            view.add_button.clicked.connect(holder.add_source)
             holder.browse_view = view
         panel.hold_view(holder.browse_view, "Browsing", "Browsing")
         holder.fill_browsing()
@@ -4746,42 +4769,68 @@ class RemoveShopDialog(QDialog):
 
 # Class `AddSourceDialog`:
 class AddSourceDialog(QDialog):
-    """Which shop to follow, and its name ([Add Source], #G8).
+    """Which shop or notes layer to follow, how it is fetched, and its
+    name ([Add Source], #G8, `T.d~8` #h79, #h86).
 
     Attributes:
     * `model` (`App`): What every window shows.
-    * `place` (`Path`): One's own shop that follows it.
+    * `place` (`Path | None`): One's own shop that follows a shop
+      (`None` before there is one: notes only).
     * `name` (`QLineEdit`): What it is called.
-    * `url` (`QLineEdit`): A GitHub repository, an archive, or a
-      directory.
+    * `url` (`QLineEdit`): An archive, a GitHub, git or hg repository,
+      or a directory.
+    * `kind` (`QComboBox`): How it is fetched, guessed as typed; git
+      and hg greyed when not installed.
     * `follow_button` (`QPushButton`): [Follow], greyed with no URL.
     """
 
-    def __init__(self, parent: QWidget, model: App, place: Path) -> None:
+    def __init__(
+        self, parent: QWidget, model: App, place: Path | None
+    ) -> None:
         """Make the form; `open()` shows it.
 
         Arguments:
         * `parent` (`QWidget`): The window it belongs to.
         * `model` (`App`): What every window shows.
-        * `place` (`Path`): One's own shop that follows it.
+        * `place` (`Path | None`): One's own shop that follows a shop.
         """
         super().__init__(parent)
         self.model: App = model
-        self.place: Path = place
+        self.place: Path | None = place
         self.setWindowTitle("Add Source")
         form: QFormLayout = QFormLayout(self)
         form.addRow(
             QLabel(
-                "Follow a shop: its items can then be copied, and what "
-                "changes in it is flagged."
+                "Follow a shop or someone's notes: a shop's items can "
+                "then be copied, notes shown, and what changes is "
+                "flagged."
             )
         )
         self.url: QLineEdit = QLineEdit()
         self.url.setPlaceholderText(
-            "a GitHub repository, a .zip or .tar.gz, or a directory"
+            "a .zip or .tar.gz, a GitHub, git or hg repository, or a directory"
         )
         self.url.textChanged.connect(self.check)
         form.addRow("URL:", self.url)
+
+        # How it is fetched: guessed, changeable; a missing program's
+        # kind greyed, saying why (#h86).
+        self.kind: QComboBox = QComboBox()
+        each: FetchKind
+        for each in FetchKind:
+            self.kind.addItem(each.value)
+            tool: str = missing_tool(each)
+            if tool:
+                index: int = self.kind.count() - 1
+                item: QStandardItem | None = cast(
+                    QStandardItemModel, self.kind.model()
+                ).item(index)
+                if item is not None:
+                    item.setEnabled(False)
+                    item.setToolTip(f"`{tool}` is not installed")
+        self.kind_chosen: bool = False
+        self.kind.activated.connect(self.chose_kind)
+        form.addRow("Kind:", self.kind)
         self.name: QLineEdit = QLineEdit()
         self.name.setPlaceholderText("e.g. Shars catalog")
         form.addRow("Name:", self.name)
@@ -4798,8 +4847,15 @@ class AddSourceDialog(QDialog):
         form.addRow(buttons)
         self.check()
 
+    def chose_kind(self, _index: int) -> None:
+        """The kind chosen by hand: no longer guessed."""
+        self.kind_chosen = True
+
     def check(self) -> None:
-        """Grey [Follow] until there is a URL, saying why."""
+        """Guess the kind (unless chosen), and grey [Follow] until there
+        is a URL, saying why."""
+        if not self.kind_chosen:
+            self.kind.setCurrentText(guess_kind(self.url.text()).value)
         empty: bool = not self.url.text().strip()
         self.follow_button.setEnabled(not empty)
         self.follow_button.setToolTip("First give its URL" if empty else "")
@@ -4808,7 +4864,10 @@ class AddSourceDialog(QDialog):
         """Fetch and follow it ([Follow]); on a problem, say so, stay."""
         try:
             self.model.add_source(
-                self.place, self.name.text(), self.url.text()
+                self.place,
+                self.name.text(),
+                self.url.text(),
+                self.kind.currentText(),
             )
         except (SourcesError, OSError) as error:
             self.model.say(str(error), problem=True)

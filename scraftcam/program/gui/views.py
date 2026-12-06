@@ -933,10 +933,12 @@ class Panel(QFrame):
       keeps mine (set by the window).
     * `hide_button` (`QPushButton`): [Hide], or [Unhide] for a hidden
       item, on an item of a shop one copies from (#G7).
-    * `source_button` (`QPushButton`): [Add Source] on one's own
-      shop's root, [Update Source] on a followed shop's (#G8).
-    * `add_source` (`Callable[[], None]`): What [Add Source] calls
-      (set by the window).
+    * `source_button` (`QPushButton`): [Update Source] on a followed
+      source's root (#G8; [Add Source] is on the Browsing tab).
+    * `unfollow_button` (`QPushButton`): [Remove Source] beside it
+      (`T.d~8` #h81).
+    * `remove_source` (`Callable[[], None]`): What [Remove Source]
+      calls (set by the window).
     * `shop_buttons` (`dict[ShopAction, QPushButton]`): [Copy Shop], [New
       Machine] and [New Catalog], shown on what they act on (#a40).
     * `shop_action` (`Callable[[ShopAction], None]`): What a shop
@@ -1042,12 +1044,12 @@ class Panel(QFrame):
         ] = no_comparison
         self.settle_copy: Callable[[Path, bool], None] = no_settle
         self.hide_state: Callable[[Path], bool | None] = no_hide_state
-        self.add_source: Callable[[], None] = no_edit
         self.shop_action: Callable[[ShopAction], None] = no_action
         self.name_problem: Callable[[str, Path | None], str] = no_name_problem
         self.new_tool_problem: Callable[[Path], str] = no_new_problem
         self.new_tool: Callable[[Path], None] = no_new_tool
         self.update_source: Callable[[], None] = no_edit
+        self.remove_source: Callable[[], None] = no_edit
         self.set_hidden: Callable[[Path, bool], None] = no_set_hidden
         self.copy_targets: Callable[[Path], list[tuple[Path, str]]] = (
             no_targets
@@ -1105,6 +1107,7 @@ class Panel(QFrame):
         self.remove_button: QPushButton = QPushButton("Remove from Tree")
         self.hide_button: QPushButton = QPushButton("Hide")
         self.source_button: QPushButton = QPushButton("Add Source")
+        self.unfollow_button: QPushButton = self._unfollow_button()
         self.shop_buttons: dict[ShopAction, QPushButton] = {
             action: QPushButton(action.value) for action in ShopAction
         }
@@ -1403,6 +1406,7 @@ class Panel(QFrame):
         line.addWidget(self.remove_button)
         line.addWidget(self.hide_button)
         line.addWidget(self.source_button)
+        line.addWidget(self.unfollow_button)
         for button in self.shop_buttons.values():
             line.addWidget(button)
         line.addWidget(self.copy_button)
@@ -1599,23 +1603,40 @@ class Panel(QFrame):
                 SOURCES_DIRECTORY.resolve()
             )
         )
-        locked: bool = self.node is not None and is_read_only(self.node.path)
-        self.source_button.setVisible(shop and (followed or not locked))
-        self.source_button.setText(
-            "Update Source" if followed else "Add Source"
-        )
+        # [Add Source] is on the Browsing tab's top line (`T.d~8`
+        # #h81); a followed source's own root has [Update Source] and
+        # [Remove Source].
+        self.source_button.setVisible(followed)
+        self.source_button.setText("Update Source")
         self.source_button.setToolTip(
             "Fetch it again: what changed is flagged New or Changed"
-            if followed
-            else "Follow a shop: GitHub repository, archive or directory"
         )
+        self.unfollow_button.setVisible(followed)
 
     def _press_source(self) -> None:
-        """Follow a shop, or fetch a followed one again."""
-        if self.source_button.text() == "Update Source":
-            self.update_source()
-        else:
-            self.add_source()
+        """Fetch a followed source again ([Update Source])."""
+        self.update_source()
+
+    def _unfollow_button(self) -> QPushButton:
+        """Return [Remove Source], hidden until a followed source's root
+        is shown (`T.d~8` #h81).
+
+        Returns:
+        * (`QPushButton`): The button.
+        """
+        button: QPushButton = QPushButton("Remove Source")
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.clicked.connect(self._press_unfollow)
+        button.setToolTip(
+            "Stop following it: it leaves the Browsing tab ([Undo] brings "
+            "it back)"
+        )
+        button.hide()
+        return button
+
+    def _press_unfollow(self) -> None:
+        """Stop following a source ([Remove Source], `T.d~8` #h81)."""
+        self.remove_source()
 
     def _press_hide(self) -> None:
         """Hide the item, or show it again ([Hide], [Unhide])."""

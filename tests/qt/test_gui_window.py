@@ -666,8 +666,8 @@ class SourceButtonTest(unittest.TestCase):
     """[Add Source] and [Update Source] on shop roots (#G8)."""
 
     def test_source_buttons(self) -> None:
-        """One's own shop offers [Add Source]; a followed one, fetched
-        from a .zip, [Update Source]."""
+        """[Add Source] on the Browsing tab; a followed shop, fetched
+        from a .zip, [Update Source] and [Remove Source] (#h81)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             cache: Path = top / "cache"
@@ -694,8 +694,11 @@ class SourceButtonTest(unittest.TestCase):
                 assert item is not None
                 window.select_item(item)
                 panel: Panel = window.panels[window.current]
-                self.assertEqual(panel.source_button.text(), "Add Source")
-                self.assertFalse(panel.source_button.isHidden())
+                # [Add Source] is on the Browsing tab (`T.d~8` #h81).
+                self.assertTrue(panel.source_button.isHidden())
+                window.open_browsing()
+                assert window.browse_view is not None
+                self.assertFalse(window.browse_view.add_button.isHidden())
                 model.add_source(garage, "Theirs", str(archive))
                 followed: Path = model.source_roots[0].path
                 item = window.item_at(followed)
@@ -703,6 +706,7 @@ class SourceButtonTest(unittest.TestCase):
                 window.select_item(item)
                 panel = window.panels[window.current]
                 self.assertEqual(panel.source_button.text(), "Update Source")
+                self.assertFalse(panel.unfollow_button.isHidden())
 
 
 class NewToolTest(unittest.TestCase):

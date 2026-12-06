@@ -22,15 +22,81 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import tomllib
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
+from typing import assert_never
 
+from . import formats
 from .shops import SHOP_FILE, SOURCES_DIRECTORY
+
+# A layer's own file, at its root: what it is and what it is called
+# (`T.d~8` #h61, #h79).
+LAYER_FILE: str = "_layer.toml"
+
+
+# Class `FetchKind`:
+class FetchKind(StrEnum):
+    """How a source is fetched (`T.d~8` #h82, #h86).
+
+    Attributes:
+    * `ARCHIVE`: A `.zip`, `.tar.gz` or `.tgz` (a GitHub page as its
+      archive), downloaded or copied.
+    * `GIT`: `git clone --depth 1`.
+    * `HG`: `hg clone`.
+    * `DIRECTORY`: A local directory, copied.
+    """
+
+    ARCHIVE = "archive"
+    GIT = "git"
+    HG = "hg"
+    DIRECTORY = "directory"
+
+
+# Function `guess_kind()`:
+def guess_kind(url: str) -> FetchKind:
+    """Return how a source is most likely fetched, from what was typed.
+
+    Arguments:
+    * `url` (`str`): A URL or a path.
+
+    Returns:
+    * (`FetchKind`): A local directory, a `.git` URL as git, else an
+      archive (GitHub's pages included).
+    """
+    text: str = url.strip()
+    if "://" not in text and Path(text).expanduser().is_dir():
+        return FetchKind.DIRECTORY
+    if text.endswith(".git"):
+        return FetchKind.GIT
+    return FetchKind.ARCHIVE
+
+
+# Function `missing_tool()`:
+def missing_tool(kind: FetchKind) -> str:
+    """Return the program a fetch kind needs that is not installed.
+
+    Arguments:
+    * `kind` (`FetchKind`): The kind.
+
+    Returns:
+    * (`str`): `git` or `hg` when it is needed and missing, else "".
+    """
+    match kind:
+        case FetchKind.GIT | FetchKind.HG:
+            program: str = kind.value
+            return "" if shutil.which(program) else program
+        case FetchKind.ARCHIVE | FetchKind.DIRECTORY:
+            return ""
+        case _:
+            assert_never(kind)
+
 
 # A shop's list of the shops it follows.
 SOURCES_FILE: str = "sources.toml"
@@ -58,15 +124,17 @@ class Source:
     * `url` (`str`): Where it is fetched from.
     * `hidden` (`tuple[str, ...]`): Its items hidden, by path in it
       (#G7, `T.d~8` #a31: shared with the shop that follows it).
+    * `kind` (`str`): How it is fetched (`FetchKind`), "" to guess.
 
     Constructor:
-    * `Source(name, url, hidden=())`
+    * `Source(name, url, hidden=(), kind="")`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     url: str = field(init=True)
     hidden: tuple[str, ...] = field(init=True, default=())
+    kind: str = field(init=True, default="")
 
 
 # Function `read_sources()`:
@@ -82,7 +150,24 @@ def read_sources(shop: Path) -> list[Source]:
     Raises:
     * `SourcesError`: When the file can not be read or is wrong.
     """
-    path: Path = shop / SOURCES_FILE
+    return read_source_list(shop / SOURCES_FILE, "sources")
+
+
+# Function `read_source_list()`:
+def read_source_list(path: Path, key: str) -> list[Source]:
+    """Return a list of sources: a shop's `sources.toml` (`sources`),
+    or the notes layers followed, `_followed_notes.toml` (`notes`).
+
+    Arguments:
+    * `path` (`Path`): The file.
+    * `key` (`str`): Its tables' name.
+
+    Returns:
+    * (`list[Source]`): In the file's order; none without the file.
+
+    Raises:
+    * `SourcesError`: When the file can not be read or is wrong.
+    """
     if not path.is_file():
         return []
     try:
@@ -91,9 +176,12 @@ def read_sources(shop: Path) -> list[Source]:
         )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise SourcesError(f"{path}: {error}") from error
-    entries: object = data.get("sources", [])
+    unreadable: str = formats.problem(data)
+    if unreadable:
+        raise SourcesError(f"{path}: {unreadable}")
+    entries: object = data.get(key, [])
     if not isinstance(entries, list):
-        raise SourcesError(f"{path}: sources must be a list of tables")
+        raise SourcesError(f"{path}: {key} must be a list of tables")
     found: list[Source] = []
     for entry in entries:
         if not isinstance(entry, dict):
@@ -105,32 +193,49 @@ def read_sources(shop: Path) -> list[Source]:
         hidden: object = entry.get("hidden", [])
         if not isinstance(hidden, list):
             raise SourcesError(f"{path}: hidden must be a list of paths")
-        found.append(Source(name, url, tuple(str(item) for item in hidden)))
+        kind: object = entry.get("kind", "")
+        if kind not in ("", *FetchKind):
+            raise SourcesError(
+                f"{path}: kind must be one of {', '.join(FetchKind)}"
+            )
+        found.append(
+            Source(name, url, tuple(str(item) for item in hidden), str(kind))
+        )
     return found
 
 
 # Function `sources_text()`:
-def sources_text(sources: list[Source]) -> str:
-    """Return `sources.toml`'s text.
+def sources_text(
+    sources: list[Source],
+    key: str = "sources",
+    about: str = "The shops this shop copies from",
+) -> str:
+    """Return a list of sources' text: `sources.toml`, or
+    `_followed_notes.toml` (`key` "notes").
 
     Arguments:
     * `sources` (`list[Source]`): The sources, in order.
+    * `key` (`str`): Its tables' name.
+    * `about` (`str`): What the list is, for its first line.
 
     Returns:
     * (`str`): The TOML.
     """
     lines: list[str] = [
-        "# The shops this shop copies from (scraftcam's [Add Source]).",
+        f"# {about} (scraftcam's [Add Source]).",
+        f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for source in sources:
         lines.extend(
             [
                 "",
-                "[[sources]]",
+                f"[[{key}]]",
                 f"name = {json.dumps(source.name)}",
                 f"url = {json.dumps(source.url)}",
             ]
         )
+        if source.kind:
+            lines.append(f"kind = {json.dumps(source.kind)}")
         if source.hidden:
             lines.append(
                 "hidden = ["
@@ -174,6 +279,45 @@ def shop_in(directory: Path) -> Path | None:
             if (child / SHOP_FILE).is_file():
                 return child
     return None
+
+
+# Function `layer_in()`:
+def layer_in(directory: Path) -> tuple[Path, str, str] | None:
+    """Return the layer in a fetched source: its root, kind and name,
+    from its `_layer.toml` at its top or one directory down; a shop
+    without one is a shop, named by its directory (`T.d~8` #h79).
+
+    Arguments:
+    * `directory` (`Path`): The fetched source.
+
+    Returns:
+    * (`tuple[Path, str, str] | None`): The root, `"shop"` or
+      `"notes"`, and the name ("" for none given); `None` for none.
+    """
+    places: list[Path] = [directory]
+    if directory.is_dir():
+        places += sorted(
+            (child for child in directory.iterdir() if child.is_dir()),
+            key=Path.as_posix,
+        )
+    place: Path
+    for place in places:
+        file: Path = place / LAYER_FILE
+        if not file.is_file():
+            continue
+        try:
+            data: dict[str, object] = tomllib.loads(
+                file.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            return None
+        kind: object = data.get("kind")
+        name: object = data.get("name", "")
+        if formats.problem(data) or kind not in ("shop", "notes"):
+            return None
+        return place, str(kind), str(name) if isinstance(name, str) else ""
+    shop: Path | None = shop_in(directory)
+    return None if shop is None else (shop, "shop", "")
 
 
 # Function `archive_url()`:
@@ -225,24 +369,57 @@ def unpack(archive: Path, target: Path, *, zipped: bool) -> None:
         raise SourcesError(f"{archive}: {error}") from error
 
 
+# Function `clone()`:
+def clone(how: FetchKind, url: str, fresh: Path) -> None:
+    """Clone a git or hg repository (`T.d~8` #h82, #h86).
+
+    Arguments:
+    * `how` (`FetchKind`): `GIT` (`--depth 1`) or `HG`.
+    * `url` (`str`): The repository.
+    * `fresh` (`Path`): Where it goes (not there yet).
+
+    Raises:
+    * `SourcesError`: When the clone fails, with what it said.
+    """
+    command: list[str] = (
+        ["git", "clone", "--depth", "1", "--quiet", url, str(fresh)]
+        if how == FetchKind.GIT
+        else ["hg", "clone", "--quiet", url, str(fresh)]
+    )
+    done: subprocess.CompletedProcess[str] = subprocess.run(
+        command, capture_output=True, text=True, check=False
+    )
+    if done.returncode != 0:
+        raise SourcesError(
+            f"{url}: {how.value} clone failed: {done.stderr.strip()}"
+        )
+
+
 # Function `fetch()`:
-def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
+def fetch(
+    url: str, directory: Path = SOURCES_DIRECTORY, kind: str = ""
+) -> Path:
     """Fetch a source afresh ([Add Source], [Update Source]).
 
     Arguments:
     * `url` (`str`): An archive (URL or path), a GitHub repository,
-      or a local directory holding a shop.
+      a git or hg repository, or a local directory holding a layer.
     * `directory` (`Path`): Where sources are kept.
+    * `kind` (`str`): How (`FetchKind`), "" to guess (#h86).
 
     Returns:
-    * (`Path`): The shop's directory in the cache.
+    * (`Path`): The layer's root in the cache (`layer_in()`).
 
     Raises:
-    * `SourcesError`: When it can not be fetched, or holds no shop.
+    * `SourcesError`: When it can not be fetched, or holds no layer.
     """
+    how: FetchKind = FetchKind(kind) if kind else guess_kind(url)
+    tool: str = missing_tool(how)
+    if tool:
+        raise SourcesError(f"{url}: `{tool}` is not installed")
     cache: Path = cache_of(url, directory)
     local: Path = Path(url).expanduser()
-    if "://" not in url and not local.exists():
+    if how == FetchKind.ARCHIVE and "://" not in url and not local.exists():
         raise SourcesError(
             f"{url}: there is nothing there (give a directory holding a "
             "shop, an archive, or a URL)"
@@ -253,7 +430,9 @@ def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
     with tempfile.TemporaryDirectory(dir=directory) as scratch:
         fresh: Path = Path(scratch) / "fresh"
         try:
-            if "://" not in url and local.is_dir():
+            if how in (FetchKind.GIT, FetchKind.HG):
+                clone(how, url, fresh)
+            elif "://" not in url and local.is_dir():
                 shutil.copytree(local, fresh)
             else:
                 where: str = archive_url(url)
@@ -272,10 +451,12 @@ def fetch(url: str, directory: Path = SOURCES_DIRECTORY) -> Path:
             raise SourcesError(f"{url}: {error}") from error
         shutil.rmtree(cache, ignore_errors=True)
         fresh.rename(cache)
-    shop: Path | None = shop_in(cache)
-    if shop is None:
-        raise SourcesError(f"{url}: no {SHOP_FILE} in it")
-    return shop
+    found: tuple[Path, str, str] | None = layer_in(cache)
+    if found is None:
+        raise SourcesError(
+            f"{url}: no {SHOP_FILE} or {LAYER_FILE} (kind shop or notes) in it"
+        )
+    return found[0]
 
 
 # Function `missing()`:

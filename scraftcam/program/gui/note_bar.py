@@ -249,24 +249,30 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         mine.setToolTip("Your own notes are always shown")
         mine.setStyleSheet(f"color: {NOTE_TEXT_COLOR}")
         row.addWidget(mine)
-        self.layer_boxes: dict[str, QCheckBox] = {}
-        name: str
-        for name, _ in FOLLOWED:
-            box: QCheckBox = QCheckBox(name)
-            box.setObjectName(f"notesLayer:{name}")
-            box.setStyleSheet(f"color: {layer_color(name)}")
-            box.setToolTip(f"Show {name}'s notes, read only")
-            box.toggled.connect(functools.partial(self._show_layer, name))
-            row.addWidget(box)
-            self.layer_boxes[name] = box
         row.addStretch(1)
+        self.layer_line: QHBoxLayout = row
+        self.layer_boxes: dict[str, QCheckBox] = {}
         self._show_layer_boxes()
 
     def _show_layer_boxes(self) -> None:
-        """Tick each followed layer's box as the settings have it."""
+        """A box per followed layer, added as layers are followed
+        ([Add Source], `T.d~8` #h79), hidden when no longer; each
+        ticked as the settings have it."""
+        followed: list[str] = [name for name, _ in FOLLOWED]
         name: str
+        for name in followed:
+            if name in self.layer_boxes:
+                continue
+            made: QCheckBox = QCheckBox(name)
+            made.setObjectName(f"notesLayer:{name}")
+            made.setStyleSheet(f"color: {layer_color(name)}")
+            made.setToolTip(f"Show {name}'s notes, read only")
+            made.toggled.connect(functools.partial(self._show_layer, name))
+            self.layer_line.insertWidget(self.layer_line.count() - 1, made)
+            self.layer_boxes[name] = made
         box: QCheckBox
         for name, box in self.layer_boxes.items():
+            box.setVisible(name in followed)
             box.blockSignals(True)
             box.setChecked(name not in HIDDEN_LAYERS)
             box.blockSignals(False)
