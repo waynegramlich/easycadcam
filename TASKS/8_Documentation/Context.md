@@ -8,7 +8,25 @@ TASKS/8_Documentation/Context.md`; the 2026-12-05 evening's run log
 -r af9c02742479 ...`.  Issue numbers are shared by every task; the
 next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-06 12:20; resume here after `/clear`)
+## Where It Stands (2026-12-06 13:50; resume here after `/clear`)
+
+* #S9-#S12 built, committed, pushed (last `15daa44`); the user's tour
+  of #S12: "working pretty well".  The GUI is not running.
+* Open, the user mulling (asked, not answered), templates and
+  instances: The Layout already has `tools/drill/` (template: outline,
+  `.kind.toml`, `README.md`) with `instances/NAME/` children, and a
+  copy brings the template (`copying.copy_targets()`,
+  `with_templates()`).  #i95 the tree shows the machinery: show
+  "Drill" with its drills under it, no `instances` level, the
+  template's files in its panel (Claude's proposal).  #i96 the two
+  shops' templates differ (today refused): 1 use the destination's
+  if every letter the drill sets exists there (recommended), 2 bring
+  the sender's as `drill (Pat)`, 3 refuse.  #i97 a template copied
+  without its drills via [Copy to ▸] on its panel.  #i98 the words
+  "template"/"instance" kept out of an end user's sight.  The user
+  will clarify the real issues after `/clear`.
+
+## Earlier Today (12:20)
 
 * #S9 (`daabe34`) and #S10 (`cd34cee`) built, tested, committed and
   pushed; #S11's deletions (switch row, hover region, `one_tree.py`)
