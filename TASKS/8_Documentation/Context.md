@@ -8,37 +8,45 @@ TASKS/8_Documentation/Context.md`; the 2026-12-05 evening's run log
 -r af9c02742479 ...`.  Issue numbers are shared by every task; the
 next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-06 10:00; resume here after `/clear`)
+## Where It Stands (2026-12-06 12:20; resume here after `/clear`)
 
-* Next: "go" on #S9-#S11 (below), one hour, `date` for the time;
-  no blockers.  Each step tested, checked, committed and pushed.
-* A GUI may still be running from the tour (MCP port 8765, started
-  `python3 -m scraftcam --mcp 8765 --wait`, home
-  `scratchpad/tour2/.scraftcam`, shop `scratchpad/tour2/scraftcam/
-  shops/Garage`, Pat in `scratchpad/tour2/pat/`; the session's
-  scratchpad is `/tmp/claude-1000/-home-wayne-public-html-projects-
-  scraftcam-scraftcam/17b454af-5c5d-4849-b6eb-902d6fc228d9/`).  Check
-  with `client --port 8765 call status` before starting another; it
-  runs the code before #S9, so restart it for the next tour (the user
-  presses; Claude reads `/tmp/scraftcam_*.rec`).
-* This morning (`git` `b4ddcd9`..`935bd14`), built from #i01-#i27:
-  #S1 the checker, #S2 node notes and Internal, #S3 the issues
-  layers, #S4 the switch row, #S5 one tree (Browsing gone), #S6
-  issue marks, #S7 the top level, #S8 tidy and Details.md's Layers.
-  Details.md's "One Tree and the Switches" and "Checks and Issues"
-  describe it; #S10 below changes One Tree (nothing mixed now).
-* Suites at `935bd14`: fast 667 OK; Qt 662 with only the old
-  failures (`test_gui_recorder`, `test_gui_layout` x3,
-  `test_new_note_shown` in a full run, `test_page_find`
-  `test_no_trail_of_tabs` #h20, `test_play_tutorial`).
-* Open: #i29 spelling (needs a dictionary); #i30 a reload's check of
-  one's own shop ~0.2 s (a thread later); #i31 `test_tree_preview`
-  fails after `test_tab_bar` in one run (old, passes alone); #h87,
-  #h88 (missing `README.md`s are now Other issues); a surviving
-  mutation in `TreeView.open_issues()` (something else opens the
-  branch in a bare tree).
+* #S9 (`daabe34`) and #S10 (`cd34cee`) built, tested, committed and
+  pushed; #S11's deletions (switch row, hover region, `one_tree.py`)
+  went with them.  #S11's suites run, then a tour (the user presses).
+* Left from #i39-#i70 (new, for the user): #i71 Important's and
+  Other's children are their issue files, not italic pointers to the
+  nodes (#i68); #i72 an unticked layer's name lacks its issue summary
+  (#i56); #i73 tabs from an unticked layer are not greyed (#i56);
+  #i74 a followed notes layer has no panel, so no [Update Source]
+  [Remove Source] in the GUI (MCP `layer_source` still works); #i75
+  Preview's tick is kept only through the saved layout (the
+  `(preview)` tab), not as a setting of its own (#i43).
+* Old: #i29 spelling (needs a dictionary); #i30 a reload's check of
+  one's own shop ~0.2 s; #i31 fixed (the preview tests patch the
+  held buttons); #h87, #h88; a surviving mutation in
+  `TreeView.open_issues()`.
+* A GUI from the morning's tour may still run on port 8765 (home
+  `scratchpad/tour2/.scraftcam` of the session before); it runs old
+  code: stop it before the next tour.
 
-## Next: #S9-#S11 (decided 2026-12-06, #i39-#i70)
+## As Built (#S9-#S10, 2026-12-06 noon)
+
+* Preview tab: `tabs.PREVIEW`, `Tab.is_preview()`, `is_glued()`,
+  `TabWindow.preview_place()`, `first_free()`; `Tabs.set_preview()`,
+  `keep_problem()`, `keep()` (`ALREADY_OPEN`).  `gui/tree_preview.py`
+  is the tab's view only (`hovered()`, `settled()`, `show_node()`,
+  `stop()`).  `Window.preview_box`, `preview_toggle()`, `tab_keep()`,
+  `preview_title()`, `tab_widget()`; `TabBar.keep_box`, `on_keep`,
+  `glued`, `make_closer()`; theme `preview_tab`.  MCP
+  `preview_toggle`, `tab_keep`; `tree_hover` "" keeps the node.
+* Top level: `App.top_layers()`; `tree.whole_tree(layers, design)`,
+  `guide_node()`, `layer_node()`, `notes_layer_node()`; `Node.switch`;
+  `TreeView` `SWITCH_ROLE`, `box_changed()` (deferred `on_switch`),
+  `SHOW_IN_TREE` line.  [Add Source] on the top line (`ADD_SOURCE`).
+  MCP `layer_switch` ticks a top node's box (`top_boxes()`);
+  `overlay.switches` holds `UPDATE`, `REMOVE`.
+
+## #S9-#S11 as Decided (2026-12-06, #i39-#i70)
 
 * The preview is a tab, read only (scrolls, nothing edits, links
   inert): a lookout, never the node's tab, so #0 (one tab per node in

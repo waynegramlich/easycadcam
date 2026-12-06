@@ -570,9 +570,8 @@ class NextNewTest(unittest.TestCase):
         """Drills unseen: [Next New] shows the first, marking it seen;
         [Clear New] clears the rest; [Undo] brings the marks back."""
         with tempfile.TemporaryDirectory() as temporary:
-            place: Path
             model: App
-            place, model = qt_app.garage(temporary)
+            _, model = qt_app.garage(temporary)
             model.seen_directory = Path(temporary) / "seen"
 
             # Seen: everything but three drills.
@@ -592,8 +591,8 @@ class NextNewTest(unittest.TestCase):
             model.reload_tree()
             window: Window = Window(model)
             self.addCleanup(window.close)
-            # In the one tree, the library mixed into Garage (#S5).
-            root = window.item_at(place / "shop.toml")
+            # The library is a top node of its own (`T.d~8` #i49).
+            root = window.item_at(EXAMPLE_SHOP / "shop.toml")
             assert root is not None
             merged = window.tree.node_of(root)
             assert merged is not None
@@ -618,7 +617,7 @@ class NextNewTest(unittest.TestCase):
             model.history.undo()
             model.reload_tree()
             window.redraw()
-            root = window.item_at(place / "shop.toml")
+            root = window.item_at(EXAMPLE_SHOP / "shop.toml")
             assert root is not None
             self.assertIn(f"({fresh - 1} new)", root.text(0))
 
@@ -781,11 +780,13 @@ class UndoShowsTest(unittest.TestCase):
             window.undo_bar.redo()
             shown = window.panels[window.current].node
             assert shown is not None
-            # Copied again, the library's drill shows once, as the
-            # shop's (`T.d~8` #h27): the focus lands on the copy.
-            self.assertEqual(
-                shown.path,
-                (place / drill.relative_to(EXAMPLE_SHOP)).resolve(),
+            # Copied again: the library's drill stays shown, and the
+            # copy is back in Garage (`T.d~8` #i49: nothing mixed).
+            self.assertEqual(shown.path, drill)
+            self.assertIsNotNone(
+                window.item_at(
+                    (place / drill.relative_to(EXAMPLE_SHOP)).resolve()
+                )
             )
 
 

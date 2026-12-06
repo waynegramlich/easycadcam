@@ -410,6 +410,7 @@ class ExposedTest(unittest.TestCase):
                     "buttons": [
                         "Stop All",
                         "Add Shop",
+                        "Add Source",
                         "Exit",
                         "Prev New",
                         "Next New",

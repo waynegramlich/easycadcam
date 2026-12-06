@@ -1135,7 +1135,9 @@ class PanelTest(TabsCase):
     def test_long_message_shortened(self) -> None:
         """A long message is shortened in the middle, its start and end
         shown, the whole in its tooltip (#b42)."""
-        self.top.resize(600, 400)
+        # Wide enough for the top line's buttons, [Add Source] among
+        # them (`T.d~8` #i57).
+        self.top.resize(800, 400)
         qt_app.process_events()
         long: str = "The start. " + "x" * 300 + " The end."
         self.model.say(long)
