@@ -44,6 +44,8 @@ def region_of(top: Window, tab: Tab) -> QWidget | None:
         return None
     if tab.is_tree():
         return top.tree_pane
+    if tab.is_preview():
+        return top.preview  # `T.d~8` #i42, #i79.
     return top.tab_panels.get(tab.node)
 
 

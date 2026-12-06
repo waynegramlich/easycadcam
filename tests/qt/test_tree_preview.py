@@ -9,7 +9,7 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QCheckBox, QToolButton, QTreeWidgetItem
 
 from scraftcam.program.exposed import exposed
-from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.tree_preview import (
@@ -78,6 +78,7 @@ class PreviewTest(unittest.TestCase):
         qt_app.process_events()
         self.assertEqual(self.nodes()[:2], ["(tree)", "(preview)"])
         self.assertFalse(self.top.preview.isHidden())
+        self.assertEqual(measure.problems(self.top), [])
         self.assertEqual(self.top.tab_bar.names[1].text(), "Preview")
         self.show(root)
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
