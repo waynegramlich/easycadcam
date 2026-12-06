@@ -37,14 +37,16 @@ from .page_edit import PageEdit
 from .page_find import Found
 from .prompt import FloatingBox
 from .tab_bar import TabBar
+from .tree import Node
 from .tutorial_mouse import Pointer
 from .views import (
     DOC_ROLE,
     HELP_ARROW,
+    MARK_MARGIN,
+    PATH_ROLE,
     GripHandle,
     Panel,
     TreeView,
-    doc_rect,
     entry_text,
 )
 
@@ -1076,8 +1078,9 @@ def shop_layout(shop: str) -> list[str]:
 # Function `doc_page()`:
 @exposed.changes
 def doc_page(path: str, window_number: int = 0) -> dict[str, object]:
-    """Press the document icon of the tree item for `path` (`T.d~8`
-    #c61), with Qt's mouse events.
+    """Open the page of the tree item for `path`, as its document icon
+    did (`T.d~8` #c61; the tree's icons went, #i14): its [Page], or a
+    red "?" made into a page.
 
     Arguments:
     * `path` (`str`): The item's file or directory.
@@ -1097,19 +1100,48 @@ def doc_page(path: str, window_number: int = 0) -> dict[str, object]:
         raise ExposedError(f"no item for {path}")
     state: object = item.data(0, DOC_ROLE)
     if not isinstance(state, PageState):
-        raise ExposedError(f"{path} has no document icon")
-    top.tree.scrollToItem(item)
-    QApplication.processEvents()
-    where: QRect = doc_rect(top.tree.visualItemRect(item))
-    QTest.mouseClick(
-        top.tree.viewport(), Qt.MouseButton.LeftButton, pos=where.center()
-    )
+        raise ExposedError(f"{path} has no page")
+    top.tree.open_doc(Path(str(item.data(0, PATH_ROLE))), state)
     return {
         "page": str(state.page),
         "written": state.written,
         "ours": state.ours,
         "message": top.model.messages[-1].text if top.model.messages else "",
     }
+
+
+# Function `issue_mark()`:
+@exposed.changes
+def issue_mark(path: str, window_number: int = 0) -> list[object]:
+    """Press the issue mark of the tree item for `path`, with Qt's
+    mouse events (`T.d~8` #i12): the tree opens down to the nodes with
+    issues.
+
+    Arguments:
+    * `path` (`str`): The item's file or directory.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[object]`): The tree's labels then (`tree`).
+
+    Raises:
+    * `ExposedError`: If no item has that path, or it has no mark.
+    """
+    top: window.Window = _window(window_number)
+    item: QTreeWidgetItem | None = top.tree.item_at_path(Path(path).resolve())
+    node: Node | None = None if item is None else top.tree.node_of(item)
+    if item is None or node is None:
+        raise ExposedError(f"no item for {path}")
+    if not top.tree.mark(item):
+        raise ExposedError(f"{path} has no issue mark")
+    top.tree.scrollToItem(item)
+    QApplication.processEvents()
+    rect: QRect = top.tree.visualItemRect(item)
+    where: QPoint = QPoint(
+        top.tree.mark_left(item, node) + 2 * MARK_MARGIN, rect.center().y()
+    )
+    QTest.mouseClick(top.tree.viewport(), Qt.MouseButton.LeftButton, pos=where)
+    return top.tree.labels()
 
 
 # Function `search()`:

@@ -28,6 +28,7 @@ import shutil
 import signal
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -57,6 +58,7 @@ from ..exposed.exposed import ExposedError
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
 from ..notes import Note, note_hits, notes_file, page_paths, read_notes
+from ..overlay.checks import Issue, Severity
 from ..overlay.switches import Switch
 from ..packages import require
 from ..page_copies import copies_home
@@ -1163,6 +1165,12 @@ class Window(QWidget):
             roots: list[Node] = [] if model.root is None else [model.root]
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
+            self.tree.show_issues(
+                {
+                    path: dict(Counter(str(each.severity) for each in found))
+                    for path, found in model.node_issues().items()
+                }
+            )
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
             if first:
@@ -1247,6 +1255,7 @@ class Window(QWidget):
         # The column and the [Preview], side by side.
         self.preview.column = column
         self.preview.page_of = self.preview_page
+        self.preview.lines_of = self.issue_lines
         self.preview.inside = self.pointer_in_tree_pane
         self.preview.on_settle = self.preview_settled
         self.preview.on_show = self.show_preview
@@ -1483,7 +1492,7 @@ class Window(QWidget):
                     )
                 item.setText(
                     0,
-                    node.label()
+                    self.tree.labelled(item, node)
                     + count_text(counts.get(str(node.path), 0), below),
                 )
             iterator += 1
@@ -1720,12 +1729,19 @@ class Window(QWidget):
         browser.setTextCursor(cursor)
         browser.ensureCursorVisible()
 
-    def tree_opened(self, _item: QTreeWidgetItem) -> None:
+    def tree_opened(self, item: QTreeWidgetItem) -> None:
         """A branch opened or closed: a search's counts follow (`T.d~8`
         #S4); the widths stay as the user left them, the tree scrolling
-        sideways if need be (`T.g~6` #g44a; it was refitted, #43)."""
+        sideways if need be (`T.g~6` #g44a; it was refitted, #43); its
+        issue mark too (`T.d~8` #i11).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The branch.
+        """
         if self.search.found is not None:
             self.show_counts()
+        else:
+            self.tree.remark(item)
 
     def fit_tree(self) -> None:
         """Make the tree as wide as its labels; the panels shown share
@@ -1782,6 +1798,25 @@ class Window(QWidget):
             self.fit_width(sizes)
         self.make_current(panel)
 
+    def issue_lines(self, node: Node | str) -> list[str]:
+        """Return a node's issues, a line each: "Important: TEXT"
+        (`T.d~8` #i09).
+
+        Arguments:
+        * `node` (`Node | str`): The node, or its path.
+
+        Returns:
+        * (`list[str]`): The lines, Important first.
+        """
+        path: str = node if isinstance(node, str) else str(node.path)
+        found: list[Issue] = self.model.node_issues().get(path, [])
+        return [
+            f"{issue.severity}: {issue.text}"
+            for severity in Severity
+            for issue in found
+            if issue.severity == severity
+        ]
+
     def adopt(self, panel: Panel) -> None:
         """Make a panel this row's, on its right (#184).
 
@@ -1789,6 +1824,7 @@ class Window(QWidget):
         * `panel` (`Panel`): The panel, new or from another row.
         """
         panel.history = self.model.history
+        panel.issues_of = self.issue_lines
         panel.controls = machine_controls
         panel.open_machine = self.open_machine
         panel.open_path = self.open_path

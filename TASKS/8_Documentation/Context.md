@@ -182,7 +182,24 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `test_first_shop`, `test_window_exposed`, `test_gui_app` follow.
   The panels' [Update Source]/[Remove Source] remain on a lone
   source's root (before one has a shop).
-* Next: #S6.
+* #S6 done (09:35): marks `NAME (Important:3, Other:1)!` on a
+  node's own issues, plus those under it while closed
+  (`TreeView.mark()`, `labelled()`, `remark()` on open/close,
+  `show_issues()` after each fill; search counts keep them); a
+  press on the mark opens down to the nodes with issues
+  (`on_mark()`, `mark_left()`, `open_issues()`), on the name
+  selects as before.  `App.issue_places`, `node_issues()` (an
+  issue's file, else the nearest node above; `NAME/NAME.toml` and
+  `shop.toml` stand for their directories).  `Window.issue_lines()`
+  -> `Panel.issue_lines` (red, under the title) and the [Preview]'s
+  empty text (`TreePreview.lines_of`); a page shows them as node
+  notes already.  The tree's page icons are gone (no room, no
+  drawing, no press; `DOC_ROLE` kept for `doc_page`, which now
+  opens the page directly).  MCP `issue_mark`.  Tests:
+  `tests.qt.test_issue_marks` (3); one mutation survives
+  (`open_issues()`'s parent loop: something else opens the branch
+  in the bare tree; not found in time).
+* Next: #S7.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty
     note deletes it.

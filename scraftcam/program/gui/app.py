@@ -50,6 +50,7 @@ from ..notes import (
     use_notes,
 )
 from ..notes import shop_of as notes_shop_of
+from ..overlay.checks import Issue
 from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
 from ..overlay.switches import shown as layer_shown
 from ..page_copies import PageRoots, copies_home, package_roots
@@ -618,6 +619,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
+    * `issue_places` (`list[tuple[Path, Issue]]`): The last check's
+      issues, each with its file or directory (`T.d~8` #S6).
     * `merge_target` (`Path | None`): The shop last clicked (its
       directory, resolved), which the other layers mix into
       (`T.d~8` #i17); `None` for the first.
@@ -682,6 +685,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
     checker: Checker | None = field(init=False, default=None)
     merge_target: Path | None = field(init=False, default=None)
+    issue_places: list[tuple[Path, Issue]] = field(
+        init=False, default_factory=list
+    )
 
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
@@ -1134,9 +1140,49 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         home: Path = copies_home(self.settings)
         if self.checker is None or self.checker.home != home:
             self.checker = Checker(home, CHECKS)
-        problem: str = self.checker.run(self.checked_layers(home))
+        layers: list[Layer] = self.checked_layers(home)
+        problem: str = self.checker.run(layers)
+        roots: dict[str, Path] = {layer.name: layer.root for layer in layers}
+        self.issue_places = [
+            ((roots[issue.layer] / issue.path).resolve(), issue)
+            for issue in self.checker.last
+            if issue.layer in roots
+        ]
         if problem:
             self.say(problem, problem=True)
+
+    def node_issues(self) -> dict[str, list[Issue]]:
+        """Return the issues on each tree node (`T.d~8` #i08): an
+        issue's file or directory, else the nearest node above it (an
+        item's directory is its file's node; a shop's its
+        `shop.toml`'s).
+
+        Returns:
+        * (`dict[str, list[Issue]]`): By node path; none for a node
+          with none.
+        """
+        if self.root is None or not self.issue_places:
+            return {}
+
+        # Each node by its path, and its directory's when it stands for
+        # one (`NAME/NAME.toml`, `shop.toml`).
+        index: dict[Path, str] = {}
+        node: Node
+        for node in self.root.walk():
+            path: Path = node.path.resolve()
+            index.setdefault(path, str(node.path))
+            if path.name == SHOP_FILE or path.stem == path.parent.name:
+                index.setdefault(path.parent, str(node.path))
+        found: dict[str, list[Issue]] = {}
+        place: Path
+        issue: Issue
+        for place, issue in self.issue_places:
+            where: Path
+            for where in (place, *place.parents):
+                if where in index:
+                    found.setdefault(index[where], []).append(issue)
+                    break
+        return found
 
     def followed(self) -> list[sources.Source]:
         """Return the sources one's own shops follow, each once.

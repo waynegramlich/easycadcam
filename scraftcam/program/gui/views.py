@@ -20,6 +20,7 @@
 
 import functools
 import importlib
+from collections import Counter
 from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
@@ -126,7 +127,6 @@ from PySide6.QtCore import (  # noqa: E402
     QPoint,
     QPointF,
     QRect,
-    QRectF,
     QSize,
     Qt,
     QTimer,
@@ -819,6 +819,18 @@ def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     return outline if outline.is_file() else None
 
 
+def _no_issues(_node: Node) -> list[str]:
+    """Return no issue lines (until the window gives its own).
+
+    Arguments:
+    * `_node` (`Node`): The node (unused).
+
+    Returns:
+    * (`list[str]`): None.
+    """
+    return []
+
+
 # Class `Panel`:
 # A panel shows an item, a machine, the guide or the `machines/`
 # summary, each with its own few methods, so the counts are fine.
@@ -828,6 +840,10 @@ class Panel(QFrame):
 
     Attributes:
     * `title` (`QLabel`): The item's label.
+    * `issue_lines` (`QLabel`): The item's issues, a line each, under
+      its title (`T.d~8` #i09); hidden with none.
+    * `issues_of` (`Callable[[Node], list[str]]`): A node's issue
+      lines (the window's).
     * `text` (`QPlainTextEdit`): What the item holds, read only (for
       a shop file, what its fields do not show).
     * `node` (`Node | None`): The item shown, if any.
@@ -1093,6 +1109,13 @@ class Panel(QFrame):
         layout: QVBoxLayout = QVBoxLayout(self.inner)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addLayout(self._make_title_line())
+        self.issue_lines: QLabel = QLabel()
+        self.issue_lines.setObjectName("panelIssues")
+        self.issue_lines.setWordWrap(True)
+        self.issue_lines.setStyleSheet(f"color: {colors().problem}")
+        self.issue_lines.hide()
+        layout.addWidget(self.issue_lines)
+        self.issues_of: Callable[[Node], list[str]] = _no_issues
         self.path_line: PathLabel = PathLabel()
         self.path_line.hide()
         layout.addWidget(self.path_line)
@@ -2473,6 +2496,11 @@ class Panel(QFrame):
         self.show_page_view(node)
         self.show_fields_tab(node)
 
+        # Its issues, a line each, at the top (`T.d~8` #i09).
+        lines: list[str] = self.issues_of(node)
+        self.issue_lines.setText("\n".join(lines))
+        self.issue_lines.setVisible(bool(lines))
+
     def show_fields_tab(self, node: Node) -> None:
         """Show [Fields] unless a node is only a page (the root, Shops,
         a directory of the Guide's pages): then [Page] alone, in front
@@ -3102,13 +3130,8 @@ class DragCircles(QStyledItemDelegate):
         # The row itself, moved right by the space.
         rect: QRect = option.rect
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
-        shifted.rect = rect.adjusted(ROW_ROOM + DOC_ROOM, 0, 0, 0)
+        shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
         super().paint(painter, shifted, index)
-
-        # The document icon, for a row that has a page (#c61).
-        state: object = index.data(DOC_ROLE)
-        if isinstance(state, PageState):
-            doc_renderer(state).render(painter, QRectF(doc_rect(rect)))
         if not option.state & QStyle.StateFlag.State_MouseOver:
             return
 
@@ -3139,7 +3162,7 @@ class DragCircles(QStyledItemDelegate):
         * (`QSize`): Its size.
         """
         size: QSize = super().sizeHint(option, index)
-        return QSize(size.width() + ROW_ROOM + DOC_ROOM, size.height())
+        return QSize(size.width() + ROW_ROOM, size.height())
 
 
 # Function `doc_rect()`:
@@ -3286,12 +3309,22 @@ class Reveals:
         self.tree.verticalScrollBar().setValue(self.scroll)
 
 
-# Its state plus the window's hooks for drops (#G3, #a45).
-class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
+# The severities in a mark, in order, and the room between a label and
+# its mark (`T.d~8` #i08, #i11).
+ISSUE_ORDER: tuple[str, ...] = ("Important", "Other")
+MARK_MARGIN: int = 4
+
+
+# Its state plus the window's hooks for drops (#G3, #a45).  Its issue
+# marks (`T.d~8` #S6) add public methods the window and MCP call.
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
+class TreeView(QTreeWidget):
     """The one tree: the shop's and the design's files.
 
     Attributes:
     * `nodes` (`dict[str, Node]`): Each item's node, by its path.
+    * `issues` (`dict[str, dict[str, int]]`): Each node's issues,
+      counted by severity, by its path (`T.d~8` #S6).
     * `version` (`int`): The model's `tree_version` last shown.
     * `active` (`set[str]`): The machines marked active (#610).
     * `machine_names` (`dict[str, str]`): Each machine file's machine
@@ -3318,6 +3351,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         super().__init__()
         self.setHeaderHidden(True)
         self.nodes: dict[str, Node] = {}
+        self.issues: dict[str, dict[str, int]] = {}
         self.version: int = -1
         self.active: set[str] = set()
         self.machine_names: dict[str, str] = {}
@@ -3344,26 +3378,144 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         self.setDefaultDropAction(Qt.DropAction.CopyAction)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        """Open a row's page when its document icon is pressed (#c61),
-        else press as Qt does (Qt's override).
+        """A press on a row's issue mark opens down to the nodes with
+        issues (`T.d~8` #i12); elsewhere, as Qt does (Qt's override).
 
         Arguments:
         * `event` (`QMouseEvent`): The press.
         """
         # A press keeps the tree as it is now (#D15).
         self.reveals.pressed = True
-
-        # The icon of the row under the pointer.
         point: QPoint = event.position().toPoint()
-        index: QModelIndex = self.indexAt(point)
-        state: object = index.data(DOC_ROLE) if index.isValid() else None
-        if isinstance(state, PageState) and doc_rect(
-            self.visualRect(index)
-        ).contains(point):
-            self.open_doc(Path(str(index.data(PATH_ROLE))), state)
+        item: QTreeWidgetItem | None = self.itemAt(point)
+        if item is not None and self.on_mark(item, point):
+            self.open_issues(item)
             event.accept()
             return
         super().mousePressEvent(event)
+
+    def mark(self, item: QTreeWidgetItem) -> str:
+        """Return an item's issue mark (`T.d~8` #i08, #i11): its own
+        issues', and, while it is closed, those under it, counted by
+        severity, as `(Important:3, Other:1)!`; "" for none.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+
+        Returns:
+        * (`str`): The mark, with a space before it.
+        """
+        counts: Counter[str] = Counter()
+        path: str = str(item.data(0, PATH_ROLE))
+        counts.update(self.issues.get(path, {}))
+        if not item.isExpanded():
+            node: Node | None = self.nodes.get(path)
+            below: list[Node] = [] if node is None else list(node.walk())[1:]
+            each: Node
+            for each in below:
+                counts.update(self.issues.get(str(each.path), {}))
+        if not counts:
+            return ""
+        parts: list[str] = [
+            f"{severity}:{counts[severity]}"
+            for severity in ISSUE_ORDER
+            if counts[severity]
+        ]
+        return f" ({', '.join(parts)})!"
+
+    def labelled(self, item: QTreeWidgetItem, node: Node) -> str:
+        """Return an item's text: its node's label and its issue mark.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+        * `node` (`Node`): Its node.
+
+        Returns:
+        * (`str`): The text.
+        """
+        return node.label() + self.mark(item)
+
+    def remark(self, item: QTreeWidgetItem) -> None:
+        """Show an item's text again, its mark as it is open or closed.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+        """
+        node: Node | None = self.node_of(item)
+        if node is not None:
+            item.setText(0, self.labelled(item, node))
+
+    def show_issues(self, issues: dict[str, dict[str, int]]) -> None:
+        """Show these issues' marks (`T.d~8` #S6).
+
+        Arguments:
+        * `issues` (`dict[str, dict[str, int]]`): Each node's issues
+          counted by severity, by its path.
+        """
+        self.issues = issues
+        found: QTreeWidgetItemIterator = QTreeWidgetItemIterator(self)
+        while found.value() is not None:
+            self.remark(found.value())
+            found += 1
+
+    def on_mark(self, item: QTreeWidgetItem, point: QPoint) -> bool:
+        """Return whether a point is on an item's issue mark.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+        * `point` (`QPoint`): The point, in the viewport.
+
+        Returns:
+        * (`bool`): True when right of the item's label, on its mark.
+        """
+        node: Node | None = self.node_of(item)
+        if node is None or not self.mark(item):
+            return False
+        return point.x() >= self.mark_left(item, node)
+
+    def mark_left(self, item: QTreeWidgetItem, node: Node) -> int:
+        """Return where an item's mark starts, in the viewport.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item.
+        * `node` (`Node`): Its node.
+
+        Returns:
+        * (`int`): Its left edge's x.
+        """
+        rect: QRect = self.visualItemRect(item)
+        return (
+            rect.left()
+            + ROW_ROOM
+            + MARK_MARGIN
+            + self.fontMetrics().horizontalAdvance(node.label())
+        )
+
+    def open_issues(self, item: QTreeWidgetItem) -> None:
+        """Open down to every node under an item with issues of its own
+        (`T.d~8` #i12).
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The item whose mark was pressed.
+        """
+        node: Node | None = self.node_of(item)
+        if node is None:
+            return
+        each: Node
+        for each in node.walk():
+            if str(each.path) not in self.issues or each is node:
+                continue
+            found: QTreeWidgetItem | None = self.nodes_item(str(each.path))
+            parent: QTreeWidgetItem | None = (
+                None if found is None else found.parent()
+            )
+            while parent is not None:
+                parent.setExpanded(True)
+                if parent is item:
+                    break
+                parent = parent.parent()
+        item.setExpanded(True)
+        self.show_issues(self.issues)
 
     def mark_active(self, names: set[str]) -> None:
         """Draw the active machines' items as [Stop All] is drawn
@@ -3497,8 +3649,8 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         else:
             item = QTreeWidgetItem(parent)
         key: str = str(node.path)
-        item.setText(0, node.label())
         item.setData(0, PATH_ROLE, key)
+        item.setText(0, node.label())
         state: PageState | None = node_state(node)
         if state is not None:
             item.setData(0, DOC_ROLE, state)
@@ -3582,7 +3734,7 @@ class TreeView(QTreeWidget):  # pylint: disable=too-many-instance-attributes
         while current is not None:
             node: Node | None = self.node_of(current)
             if node is not None:
-                current.setText(0, node.label())
+                current.setText(0, self.labelled(current, node))
             current = current.parent()
 
     def mimeTypes(self) -> list[str]:

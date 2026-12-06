@@ -34,6 +34,18 @@ def _nothing() -> None:
     """Do nothing (the callbacks' default)."""
 
 
+def _no_lines(_node: str) -> list[str]:
+    """Return no issue lines (until the window gives its own).
+
+    Arguments:
+    * `_node` (`str`): The node's path (unused).
+
+    Returns:
+    * (`list[str]`): None.
+    """
+    return []
+
+
 def _no_page(_node: str) -> Path | None:
     """Return no page (the default `page_of`).
 
@@ -98,7 +110,9 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
     * `page` (`PreviewPage`):
       The page shown.
     * `empty` (`QLabel`):
-      "No documentation present".
+      "No documentation present", and the node's issues.
+    * `lines_of` (`Callable[[str], list[str]]`):
+      A node's issues, one line each (`T.d~8` #i09; the window's).
     * `node` (`str`):
       The node shown; "" before the first.
     * `pending` (`str`):
@@ -163,6 +177,7 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
 
         # The window's part.
         self.page_of: Callable[[str], Path | None] = _no_page
+        self.lines_of: Callable[[str], list[str]] = _no_lines
         self.inside: Callable[[], bool] = _outside
         self.on_settle: Callable[[str], None] = self.show_settled
         self.on_show: Callable[[], None] = _nothing
@@ -217,6 +232,9 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
         self.node = node
         page: Path | None = self.page_of(node)
         if page is None or not page.is_file():
+            # Its issues under the words (`T.d~8` #i09); a page shows
+            # them at its top, as notes on the whole node.
+            self.empty.setText("\n\n".join([NO_PAGE, *self.lines_of(node)]))
             self.setCurrentWidget(self.empty)
             return
         self.page.show_file(page)
