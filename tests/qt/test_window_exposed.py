@@ -412,6 +412,7 @@ class ExposedTest(unittest.TestCase):
                         "Prev New",
                         "Next New",
                         "Clear New",
+                        "Browse",
                         "Prev",
                         "Next",
                     ],

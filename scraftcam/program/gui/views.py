@@ -2398,6 +2398,28 @@ class Panel(QFrame):
         self.tabs.addTab(editor, "Outline")
         self.tabs.setCurrentWidget(editor)
 
+    def hold_view(self, view: QWidget, title: str, tab: str) -> None:
+        """Show a view, on no item, as the panel's only inner tab (the
+        Browsing tab's tree, `T.d~8` #S6).
+
+        Arguments:
+        * `view` (`QWidget`): The view.
+        * `title` (`str`): The panel's title.
+        * `tab` (`str`): Its inner tab's name.
+        """
+        self.drop_outline()
+        self.drop_summary()
+        self.node = None
+        self.hide_own_guide()
+        self.title.setText(title)
+        self.title.setStyleSheet("")
+        if self.tabs.indexOf(view) < 0:
+            self.tabs.addTab(view, tab)
+        index: int
+        for index in range(self.tabs.count()):
+            self.tabs.setTabVisible(index, self.tabs.widget(index) is view)
+        self.tabs.setCurrentWidget(view)
+
     def drop_summary(self) -> None:
         """Take the `machines/` summary away, if it is shown."""
         if self.summary is not None:

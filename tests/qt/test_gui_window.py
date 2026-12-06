@@ -20,7 +20,12 @@ from scraftcam.program.gui.machines import Due, MachineControl
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.program.gui.theme import colors
 from scraftcam.program.gui.tree import ROOT_PATH
-from scraftcam.program.gui.views import Panel, ShopAction, TreeWatcher
+from scraftcam.program.gui.views import (
+    Panel,
+    ShopAction,
+    TreeView,
+    TreeWatcher,
+)
 from scraftcam.program.gui.window import (
     EXIT,
     AddShopDialog,
@@ -208,14 +213,14 @@ class WindowTest(unittest.TestCase):
             )
 
             # The design, in its own tab's panel (#G12).
-            item = window.tree.item_at_path(design)
+            item = window.item_at(design)
             assert item is not None
             window.select_item(item)
             plate: Panel = window.panels[window.current]
             self.assertEqual(plate.text.toPlainText(), "A plate.")
 
             # The bad file in a new tab, current, in red.
-            item = window.tree.item_at_path(top / "shop" / "bad.toml")
+            item = window.item_at(top / "shop" / "bad.toml")
             assert item is not None
             window.select_item(item)
             bad: Panel = window.panels[window.current]
@@ -244,13 +249,13 @@ class WindowTest(unittest.TestCase):
             )
 
             # A directory: no [Edit].
-            item = window.tree.item_at_path(top / "notes")
+            item = window.item_at(top / "notes")
             assert item is not None
             window.select_item(item)
             self.assertTrue(window.panels[window.current].edit_row.isHidden())
 
             # The design: [Edit] runs the editor chosen for pages.
-            item = window.tree.item_at_path(design)
+            item = window.item_at(design)
             assert item is not None
             window.select_item(item)
             self.assertFalse(window.panels[window.current].edit_row.isHidden())
@@ -305,7 +310,7 @@ class WindowTest(unittest.TestCase):
         drill: Path = EXAMPLE_SHOP / tool_at(
             "tools", "drill", "15_64_in_hss_jobber_drill"
         )
-        item = window.tree.item_at_path(drill)
+        item = window.item_at(drill)
         assert item is not None
 
         # Read only, whatever `.allow_edits` says in this checkout.
@@ -340,7 +345,7 @@ class WindowTest(unittest.TestCase):
             model: App = App(EXAMPLE_SHOP_FILE, None)
             model.settings = settings_file(top)
             window: Window = Window(model)
-            item = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            item = window.item_at(EXAMPLE_SHOP_FILE)
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -404,7 +409,7 @@ class WindowTest(unittest.TestCase):
         model: App = App(EXAMPLE_SHOP_FILE, None)
         window: Window = Window(model)
         outline: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
-        item = window.tree.item_at_path(outline)
+        item = window.item_at(outline)
         assert item is not None
         with mock.patch(
             "scraftcam.program.gui.views.is_read_only", return_value=True
@@ -477,7 +482,7 @@ class CopyToTest(unittest.TestCase):
             window: Window = Window(model)
             self.addCleanup(window.close)
             drill: Path = qt_app.example_drill()
-            item = window.tree.item_at_path(drill)
+            item = window.item_at(drill)
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -493,27 +498,15 @@ class CopyToTest(unittest.TestCase):
             )
 
             # The copy's panel says where it came from (#G5).
-            copied = window.tree.item_at_path(
-                place / drill.relative_to(EXAMPLE_SHOP)
-            )
+            copied = window.item_at(place / drill.relative_to(EXAMPLE_SHOP))
             assert copied is not None
             window.select_item(copied)
             panel = window.panels[window.current]
             self.assertFalse(panel.origin_row.isHidden())
             self.assertIn("Same as in", panel.origin_line.text())
             self.assertFalse(panel.update_button.isEnabled())
-            item = window.tree.item_at_path(drill)
-            assert item is not None
-            window.select_item(item)
-            panel = window.panels[window.current]
-
-            # Again: greyed, saying why.
-            panel.copy_menu.aboutToShow.emit()
-            actions = {
-                action.text(): action for action in panel.copy_menu.actions()
-            }
-            self.assertFalse(actions["garage"].isEnabled())
-            self.assertIn("Already here", actions["garage"].toolTip())
+            # Copied, the library's drill is shown once, as the shop's
+            # (`T.d~8` #h27); copying it again is refused, saying why.
             self.assertIn(
                 "Already here", window.tree.drop_problem([drill], place)
             )
@@ -536,11 +529,13 @@ class CopyToTest(unittest.TestCase):
             )
             window.show()
             qt_app.process_events()
-            root = window.tree.item_at_path(place / "shop.toml")
+            root = window.item_at(place / "shop.toml")
             assert root is not None
-            dragged = window.tree.item_at_path(other)
+            dragged = window.item_at(other)
             assert dragged is not None
-            data: QMimeData = window.tree.mimeData([dragged])
+            browse_tree = dragged.treeWidget()
+            assert isinstance(browse_tree, TreeView)
+            data: QMimeData = browse_tree.mimeData([dragged])
             drop: QDropEvent = QDropEvent(
                 QPointF(window.tree.visualItemRect(root).center()),
                 Qt.DropAction.CopyAction,
@@ -555,7 +550,7 @@ class CopyToTest(unittest.TestCase):
 
             # Dragged over it again: refused, said on the top line
             # (#a45).
-            root = window.tree.item_at_path(place / "shop.toml")
+            root = window.item_at(place / "shop.toml")
             assert root is not None
             moving: QDragMoveEvent = QDragMoveEvent(
                 window.tree.visualItemRect(root).center(),
@@ -596,10 +591,14 @@ class NextNewTest(unittest.TestCase):
             model.reload_tree()
             window: Window = Window(model)
             self.addCleanup(window.close)
-            root = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            # In the Browsing tab, the library mixed into Garage (#S6).
+            window.open_browsing()
+            assert window.browse_view is not None
+            root = window.browse_view.tree.topLevelItem(0)
             assert root is not None
-            assert model.library_root is not None
-            fresh: int = model.library_root.fresh_count()
+            merged = window.browse_view.tree.node_of(root)
+            assert merged is not None
+            fresh: int = merged.fresh_count()
             self.assertGreaterEqual(fresh, 2)
             self.assertIn(f"({fresh} new)", root.text(0))
 
@@ -620,7 +619,7 @@ class NextNewTest(unittest.TestCase):
             model.history.undo()
             model.reload_tree()
             window.redraw()
-            root = window.tree.item_at_path(EXAMPLE_SHOP_FILE)
+            root = window.browse_view.tree.topLevelItem(0)
             assert root is not None
             self.assertIn(f"({fresh - 1} new)", root.text(0))
 
@@ -638,7 +637,7 @@ class HideTest(unittest.TestCase):
             window: Window = Window(model)
             self.addCleanup(window.close)
             drill: Path = qt_app.example_drill()
-            item = window.tree.item_at_path(drill)
+            item = window.item_at(drill)
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -646,20 +645,18 @@ class HideTest(unittest.TestCase):
             panel.hide_button.click()
 
             # Under "1 hidden", the last item of its directory.
-            hidden = window.tree.item_at_path(item_place(drill) / "(hidden)")
+            hidden = window.item_at(item_place(drill) / "(hidden)")
             assert hidden is not None
             self.assertEqual(hidden.text(0), "1 hidden")
             parent = hidden.parent()
             assert parent is not None
             self.assertIs(parent.child(parent.childCount() - 1), hidden)
-            item = window.tree.item_at_path(drill)
+            item = window.item_at(drill)
             assert item is not None
             window.select_item(item)
             self.assertEqual(panel.hide_button.text(), "Unhide")
             panel.hide_button.click()
-            self.assertIsNone(
-                window.tree.item_at_path(item_place(drill) / "(hidden)")
-            )
+            self.assertIsNone(window.item_at(item_place(drill) / "(hidden)"))
             model.history.undo()
             model.reload_tree()
             self.assertTrue(model.is_hidden(drill))
@@ -693,7 +690,7 @@ class SourceButtonTest(unittest.TestCase):
                 model.sources_directory = cache
                 window: Window = Window(model)
                 self.addCleanup(window.close)
-                item = window.tree.item_at_path(garage / "shop.toml")
+                item = window.item_at(garage / "shop.toml")
                 assert item is not None
                 window.select_item(item)
                 panel: Panel = window.panels[window.current]
@@ -701,7 +698,7 @@ class SourceButtonTest(unittest.TestCase):
                 self.assertFalse(panel.source_button.isHidden())
                 model.add_source(garage, "Theirs", str(archive))
                 followed: Path = model.source_roots[0].path
-                item = window.tree.item_at_path(followed)
+                item = window.item_at(followed)
                 assert item is not None
                 window.select_item(item)
                 panel = window.panels[window.current]
@@ -721,7 +718,7 @@ class NewToolTest(unittest.TestCase):
             window: Window = Window(model)
             self.addCleanup(window.close)
             outline: Path = place / "tools" / "drill" / "drill.outline.toml"
-            item = window.tree.item_at_path(outline)
+            item = window.item_at(outline)
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -770,13 +767,13 @@ class UndoShowsTest(unittest.TestCase):
             window: Window = Window(model)
             self.addCleanup(window.close)
             drill: Path = qt_app.example_drill()
-            item = window.tree.item_at_path(drill)
+            item = window.item_at(drill)
             assert item is not None
             window.tree.setCurrentItem(item)
             window.select_item(item)
             qt_app.drill_template(place)
             model.copy_item(drill, place)
-            elsewhere = window.tree.item_at_path(place / "shop.toml")
+            elsewhere = window.item_at(place / "shop.toml")
             assert elsewhere is not None
             window.tree.setCurrentItem(elsewhere)
             window.select_item(elsewhere)
@@ -787,7 +784,12 @@ class UndoShowsTest(unittest.TestCase):
             window.undo_bar.redo()
             shown = window.panels[window.current].node
             assert shown is not None
-            self.assertEqual(shown.path, drill)
+            # Copied again, the library's drill shows once, as the
+            # shop's (`T.d~8` #h27): the focus lands on the copy.
+            self.assertEqual(
+                shown.path,
+                (place / drill.relative_to(EXAMPLE_SHOP)).resolve(),
+            )
 
 
 class CompareTest(unittest.TestCase):
@@ -812,7 +814,7 @@ class CompareTest(unittest.TestCase):
             original.write_text("x = 2\n")
             window: Window = Window(model)
             self.addCleanup(window.close)
-            item = window.tree.item_at_path(copy)
+            item = window.item_at(copy)
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -869,7 +871,7 @@ class NewShopTest(unittest.TestCase):
             model.add_shop(other)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            item = window.tree.item_at_path(other / "shop.toml")
+            item = window.item_at(other / "shop.toml")
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -909,7 +911,7 @@ class NewShopTest(unittest.TestCase):
             window: Window = Window(model)
             self.addCleanup(window.close)
             # [Add Shop] on the root (#a54, #h71), seen in its panel.
-            shops_item = window.tree.item_at_path(ROOT_PATH)
+            shops_item = window.item_at(ROOT_PATH)
             assert shops_item is not None
             window.select_item(shops_item)
             self.assertTrue(
@@ -953,7 +955,7 @@ class NewShopTest(unittest.TestCase):
 
             # Its root selected, the actions act on it (#G2).
             window.redraw()
-            item = window.tree.item_at_path(other / "shop.toml")
+            item = window.item_at(other / "shop.toml")
             assert item is not None
             window.select_item(item)
             self.assertEqual(window.selected_shop(), other / "shop.toml")

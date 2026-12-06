@@ -117,6 +117,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
     (`Settings.notes`); `notes.use_tree()`, `NOTES_TREE`,
     `NOTES_SETTINGS`; unattended (tests, `--headless`) the default
     is taken.  `tests.qt.test_notes_place`.
+  * Committed and pushed: `3834e06` (#S4 finished), `db0c552` (#S5
+    finished), `58e3ca0` (#S8 begun: `layers/example_notes/guide/
+    basics.md`, three notes for the user to revise; `notes.FOLLOWED`,
+    `followed_notes()`; the page generator leaves notes layers alone).
   * Next: #S6 the Browsing tab ([Browse] on the tree's top line,
     #h73): a second tree-like region, about 20 places in
     `gui/window.py` treat `tabs.TREE` specially, plus MCP routes
@@ -521,6 +525,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## How Claude Works Here (the user, 2026-12-03)
 
+* (the user, 2026-12-05) With no blockers, finish every step of
+  the plan, GUI ones too, before stopping: the user tries the GUI all
+  at once.  Stopping early to have each step tried makes the user the
+  bottleneck.
 * Coding steps are #Sn (never #Dn), new each round, each with a
   time limit taken with `date`; estimates have run 3-5x high.
 * "git msg/commit/push": write the message, commit and push without

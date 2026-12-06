@@ -906,18 +906,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             ],
             self.settings,
         )
-        # The user's own shops, then (until the Browsing tab takes
-        # them, #S6) the sources followed and the library (`T.d~8`
-        # #h32, #h67a).
+        # The user's own shops only: the sources followed and the
+        # library show in the Browsing tab (`T.d~8` #h32, #h67a, #S6).
         self.root = whole_tree(
             [
                 root
-                for root in (
-                    self.shop_root,
-                    *self.other_roots,
-                    *self.source_roots,
-                    self.library_root,
-                )
+                for root in (self.shop_root, *self.other_roots)
                 if root is not None
             ],
             self.design_root,
@@ -1133,6 +1127,31 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # Its hidden items gathered at the end of each directory (#G7).
         gather_hidden(root, self.is_hidden)
 
+    def browse_layers(self) -> tuple[Node | None, list[tuple[str, Node]]]:
+        """Return what the Browsing tab shows: the user's shop shown,
+        then the other shop layers, highest first (`T.d~8` #S6, #h63,
+        #h67c).
+
+        Returns:
+        * (`tuple[Node | None, list[tuple[str, Node]]]`): The user's
+          shop's root (`None` while the library is the shop shown),
+          and each other layer's name and root.
+        """
+        library_shown: bool = (
+            self.shop is not None and self.shop.resolve() == LIBRARY.resolve()
+        )
+        own: Node | None = None if library_shown else self.shop_root
+        others: list[tuple[str, Node]] = []
+        library: Node | None = (
+            self.shop_root if library_shown else self.library_root
+        )
+        if library is not None:
+            others.append(("example shop", library))
+        source: Node
+        for source in self.source_roots:
+            others.append((source.path.parent.name, source))
+        return own, others
+
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).
 
@@ -1239,11 +1258,21 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         ]
         if not fresh:
             return
-        seen: Seen = self.seen_of(shop_of(node.path))
+
+        # Each item by its own shop: the Browsing tab mixes several
+        # (`T.d~8` #S6).
+        by_shop: dict[Path, list[Path]] = {}
+        item: Node
+        for item in fresh:
+            by_shop.setdefault(shop_of(item.path), []).append(item.path)
         with self.history.action(f"cleared New under {node.name}") as action:
-            if seen.file is not None:
-                action.touch(seen.file)
-            seen.look([item.path for item in fresh])
+            place: Path
+            paths: list[Path]
+            for place, paths in by_shop.items():
+                seen: Seen = self.seen_of(place)
+                if seen.file is not None:
+                    action.touch(seen.file)
+                seen.look(paths)
         self.reload_tree()
 
     def shop_places(self) -> list[Path]:
