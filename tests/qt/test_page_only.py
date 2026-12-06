@@ -14,13 +14,10 @@ from PySide6.QtWidgets import (
 )
 
 from scraftcam.program.gui import prompt, window
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import Panel
-from scraftcam.program.settings import ShownPages, read_settings
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
-from tests.scratch_dir import ScratchDirTest
 
 
 class PageOnlyTest(unittest.TestCase):
@@ -58,35 +55,6 @@ class PageOnlyTest(unittest.TestCase):
         self.assertTrue(
             panel.tabs.isTabVisible(panel.tabs.indexOf(panel.split))
         )
-
-
-class PagesQuestionTest(ScratchDirTest):
-    """From a source checkout, which pages: two buttons, kept in the
-    settings, asked once (`T.d~8` #e40)."""
-
-    def test_choose_pages(self) -> None:
-        """The answer is kept; a wrong one, or none, keeps nothing."""
-        window.WINDOWS.clear()
-        self.addCleanup(window.WINDOWS.clear)
-        self.addCleanup(qt_app.close_every_window)
-        self.addCleanup(prompt.ANSWERS.clear)
-        self.addCleanup(prompt.ASKED.clear)
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
-        model.settings = self.top / ".scraftcam" / "settings.toml"
-        top: window.Window = window.Window(model)
-        prompt.ANSWERS.append("Show them all")
-        top.choose_pages()
-        self.assertEqual(
-            read_settings(model.settings).pages, ShownPages.UNASKED
-        )
-        self.assertIn("Detected", prompt.ASKED[-1])
-        prompt.ANSWERS.append(window.COPIED_PAGES)
-        top.choose_pages()
-        self.assertEqual(
-            read_settings(model.settings).pages, ShownPages.COPIES
-        )
-        top.choose_pages()  # Asked once only.
-        self.assertEqual(len(prompt.ASKED), 2)
 
 
 class RadioTest(unittest.TestCase):

@@ -105,6 +105,27 @@ VERSION: int = 7
 # Written as `format = "7.0"` (`T.d~8` #f73a).
 FORMAT: formats.Format = formats.Format(VERSION, 0)
 
+
+# Function `writable()`:
+def writable(text: str) -> bool:
+    """Return whether an outline file's text may be written over: not
+    when a newer scraftcam wrote it (`T.d~8` #f73a, #f77).
+
+    Arguments:
+    * `text` (`str`): The file's text as read.
+
+    Returns:
+    * (`bool`): False for a newer M of our format.
+    """
+    try:
+        data: dict[str, object] = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return True  # Not ours to judge: the reader reports it.
+    return formats.problem(data, FORMAT) != "" or formats.may_write(
+        data, FORMAT
+    )
+
+
 # A vertex's name (#787): a letter, then letters, digits or `_`.
 VERTEX_NAME: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 

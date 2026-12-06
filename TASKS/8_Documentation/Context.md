@@ -9,6 +9,81 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## Where It Stands (2026-12-05; resume here after `/clear`)
 
+* The user's #S1-#S9 run (2026-12-05 17:53, one hour, the user out;
+  `hg` checkpoints only, to be replayed as one git commit per step,
+  #S2 alone):
+  * #S1 done: the package's 120 absolute imports relative.
+  * #S2 done: `scraftcam/` holds `__init__.py`, `__main__.py` (`#!`,
+    +x; run as a file it puts the checkout on the path, #h58),
+    `README.md` (a short map), `program/` (all code), `layers/`
+    (`README.md` and `SUMMARY.md`, the root page, for now: the
+    documents' root is `layers/`; `guide/` was `docs/`,
+    `example_shop/`, `example_notes/` with a `README.md`), `data/`
+    (`schemas/`, `pins.toml`, `plot_template.html`).
+    `program/places.py` holds every path (no `__file__` counting);
+    `places.PROGRAM_NAME` for `-m`.  `python3 -m scraftcam`;
+    `[project.scripts]` `scraftcam.__main__:console`; pre-commit hook,
+    workflows, mypy.ini (a stale `show_demo.py` dropped) updated.
+    Fast 639 OK; Qt as before (7 failing at `a3beffc` too:
+    `test_gui_recorder`, `test_gui_layout` x3, `test_page_find`
+    #h20, `test_play_tutorial`; `test_new_note_shown` only in the
+    full run); pylint as before (9 duplicate-code, 2 size).
+  * #S3 done for shared files: `program/formats.py` (`Format`,
+    `Access`, `problem()`, `may_write()`); shop files `format =
+    "1.0"` (was `version = "0.0.1"`; `shop_writer.item_text()`
+    refuses a newer M), kind files `"1.0"`, outlines `"7.0"`,
+    assemblies `"2.0"`, `_order.toml` and `_copies.toml` `"1.0"`
+    (one-off scripts, the package and `~/scraftcam/shops/`).
+    Left: the outline editor and `_copies.toml` writers do not yet
+    refuse a newer M; `~/.scraftcam/` files keep their own versions.
+  * #S4 begun: `program/layers.py` (`Layer`, `LayerKind`,
+    `package_layers()`, `name_problem()`, `path_problem()`, `key()`,
+    `union()` with `NAME.N`), `tests.fast.test_layers`; not yet in
+    the tree.
+  * A slip, undone: the #S2 rewrite first reached `TASKS/` (the
+    user's `Details.md` files too); all restored with `hg revert`.
+  * Committed and pushed (#h64): `ab35b46` #S1, `0eff8d7` #S2 (moves,
+    221 renames), `bae5c73` #S3; `.gitignore`/`.hgignore` follow
+    `.allow_edits` to `layers/example_shop/`.  #S4's `layers.py` not
+    yet committed.
+  * Asked (2026-12-05 evening): #h65 the root page into
+    `guide/README.md` with `SUMMARY.md` (recommended; `layers/` only
+    directories) or `scraftcam/README.md`; #h66 `~/.scraftcam/` holds
+    caches, downloads and state (settings, layouts, history,
+    recordings, `seen/`, `sources/`): `seen/` to `_seen.toml` (#S9),
+    `sources/` with #S10, the rest keeps its own versions; #h67a
+    everyday tree: Guide, each of the user's shops, the design; #h67b
+    Browsing one merged tree, others marked by layer, `NAME.N`;
+    #h67c compared with the shop last clicked; #h67d other layers'
+    nodes `NAME (layer)` grey, read only.  These block #S4-#S9.
+  * Answers: #h65.1 (root page into `guide/README.md`, `SUMMARY.md`
+    with it, `layers/` only directories), #h66 as recommended, #h67a.1,
+    #h67b.1, #h67c.1, #h67d.1 agreed.  Asked: #h68 machines run from
+    read only layers too (recommended); #h69 notes shared by path
+    across the user's shops, notes tree `guide/` and `shop/`
+    (recommended) or per shop; #h70 the "Shops" node and its page
+    dropped (recommended) or kept.
+  * Answers: #h68.1, #h69.1, #h70.1 agreed; the user: do #S4-#S9,
+    commit and push after each, one hour (19:47).
+  * #S4: the root page merged into `layers/guide/README.md` (with
+    `SUMMARY.md`); `layers/` only directories; `books.DOCS` is the
+    Guide; `docs_html` writes each layer (`TOPS`); the tree: the
+    Guide's pages, then "Shops", then the design.  "Shops" kept for
+    now (its panel has [Add Shop], [New Shop], [Add Source]: where
+    they go is the user's choice, asked); the library and sources
+    stay in the tree until the Browsing tab (#S6).  The outline
+    editor never saves over a newer 7.M (`writable()`).
+  * #S5: notes are a tree, `~/scraftcam/notes/`, a file per page at
+    its key, `guide/...` or `shop/...` (shared by all shops), the
+    directory 700; `use_notes(home, history, shops)`.  The page
+    copies are gone (`page_copies.py` keeps `PageRoots`,
+    `package_roots()`, `copies_home()`); the start-up question and
+    `settings.pages` gone (an old `pages =` is read past).  Not done:
+    the first note asking where the notes tree goes (#h52).
+  * #S9: `_seen.toml` at the notes root, a table per layer, each
+    file's hash and when it was seen; `format = "1.0"`.
+  * Not started: #S6 (the Browsing tab; `copying.copy_item()` already
+    drops at the same relative path with what it needs), #S7, #S8.
 * The union decided (the user, 2026-12-05, #h27-#h30): every tree
   a layer with the same layout (package, user's tree, notes, added
   sources), merged only in software by relative path; only the

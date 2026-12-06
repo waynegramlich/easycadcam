@@ -24,6 +24,7 @@ from scraftcam.program.gui.outline_file import (
     letter_scope_problems,
     outline_from_text,
     outline_text,
+    writable,
 )
 
 # Half a drill point, revolved: a tip angle from the Y axis and a
@@ -87,6 +88,15 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(back.letters[1].formula, "PA / 2")
         self.assertEqual(back.letters[1].default, "59 deg")
         self.assertEqual(outline_text(back), text)
+
+    def test_writable(self) -> None:
+        """A newer 7.M is shown but never written over (`T.d~8` #f77)."""
+        text: str = outline_text(HALF_DRILL)
+        self.assertTrue(writable(text))
+        self.assertFalse(
+            writable(text.replace('format = "7.0"', 'format = "7.1"'))
+        )
+        self.assertTrue(writable("not = = toml"))
 
     def test_old_version(self) -> None:
         """Only format 7 is read, a newer 7.M too; older files were

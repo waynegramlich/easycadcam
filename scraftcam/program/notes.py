@@ -1,14 +1,17 @@
 """The user's notes on pages (`T.d~8` #S5, #e08, #e24).
 
-All notes are in one Markdown file, `~/scraftcam/notes.md`, readable
-by the user only (mode 600), never uploaded or copied with a shop or
-page.  Each note is a section: a heading, the words it is on linking
-its page by its place in the tree, the same whichever root is shown
-(`page_key()`, #e52, #e53); those words again, with a few around
-them, in an HTML comment; then the note itself:
+The notes are a tree of their own, `~/scraftcam/notes/`, mirroring
+the pages (`T.d~8` #h29, #h45, #h69): a page's notes are in the file
+at its path, `guide/...` for the Guide's pages and `shop/...` for a
+shop's, relative to the shop's root, so that they follow copies and
+are shared by all of the user's shops.  Each file is readable by the
+user only (mode 600), never uploaded or copied with a shop or page.
+Each note is a section: a heading, the words it is on linking its
+page by that key (`page_key()`); those words again, with a few
+around them, in an HTML comment; then the note itself:
 
 ```markdown
-## [the words selected](docs/basics.md)
+## [the words selected](guide/basics.md)
 
 <!-- note {"heading": "Basics", "before": "a few words", "words":
 "the words selected", "after": "and a few after"} -->
@@ -33,12 +36,19 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import books
+from . import books, places
 from .history import History
 from .page_search import Glob, shown_text
+from .shops import SHOP_FILE
 
-# The notes file, in the directory of the user's copies.
-NOTES_NAME: str = "notes.md"
+# The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
+NOTES_NAME: str = "notes"
+
+# The two halves of the notes tree (`T.d~8` #h69), and where the
+# notes on pages in neither go.
+GUIDE_KEY: str = "guide"
+SHOP_KEY: str = "shop"
+ELSEWHERE: str = "_elsewhere.md"
 
 # How many words are kept on each side of a note's words.
 AROUND: int = 4
@@ -64,24 +74,35 @@ NOTES_HOME: list[Path] = []
 # The GUI's History, where notes' changes go (`use_notes()`, #S8).
 NOTES_HISTORY: list[History] = []
 
+# The user's shops, where `shop/...` keys are looked for (`use_notes()`).
+NOTES_SHOPS: list[Path] = []
+
 
 # Function `use_notes()`:
-def use_notes(home: Path | None, history: History | None = None) -> None:
-    """Keep notes in a home's notes file, or none, their changes in
+def use_notes(
+    home: Path | None,
+    history: History | None = None,
+    shops: list[Path] | None = None,
+) -> None:
+    """Keep notes in a home's notes tree, or none, their changes in
     the GUI's History (`T.d~8` #S8).
 
     Arguments:
-    * `home` (`Path | None`): The user's copies' directory,
-      `~/scraftcam`; `None` for no notes.
+    * `home` (`Path | None`): The user's `~/scraftcam`; `None` for
+      no notes.
     * `history` (`History | None`): Where notes' changes go, to be
       undone; `None` for none.
+    * `shops` (`list[Path] | None`): The user's shops' directories,
+      where a `shop/...` note's page is looked for.
     """
     NOTES_HOME.clear()
     NOTES_HISTORY.clear()
+    NOTES_SHOPS.clear()
     if home is not None:
         NOTES_HOME.append(home)
     if history is not None:
         NOTES_HISTORY.append(history)
+    NOTES_SHOPS.extend(shops or [])
 
 
 # Class `Note`:
@@ -119,62 +140,73 @@ class Note:
 
 # Function `notes_file()`:
 def notes_file(home: Path) -> Path:
-    """Return where the notes are.
+    """Return where the notes are: the notes tree.
 
     Arguments:
-    * `home` (`Path`): The user's copies' directory, `~/scraftcam`.
+    * `home` (`Path`): The user's `~/scraftcam`.
 
     Returns:
-    * (`Path`): `~/scraftcam/notes.md`.
+    * (`Path`): `~/scraftcam/notes/`.
     """
     return home / NOTES_NAME
 
 
-# The library's place in the tree: `library/` in the user's copies,
-# the example shop in the package (`page_copies`).
-LIBRARY: str = "library"
-PACKAGE_LIBRARY: str = "example_shop"
+# Function `shop_of()`:
+def shop_of(page: Path) -> Path | None:
+    """Return the shop a page is in: the nearest directory above it
+    holding a `shop.toml`.
+
+    Arguments:
+    * `page` (`Path`): The page (resolved).
+
+    Returns:
+    * (`Path | None`): The shop's directory, if it is in one.
+    """
+    directory: Path
+    for directory in page.parents:
+        if (directory / SHOP_FILE).is_file():
+            return directory
+    return None
 
 
 # Function `page_key()`:
 def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
-    """Return how a note names its page: relative to the tree's root,
-    the same whichever root is shown (`T.d~8` #e53).
+    """Return how a note names its page: its path in the notes tree,
+    `guide/...` for the Guide's pages, `shop/...` for a shop's,
+    relative to the shop's root (`T.d~8` #h45, #h69).
 
     Arguments:
     * `page` (`Path`): The page.
-    * `home` (`Path`): The user's copies' directory, where the notes
-      file is (`~/scraftcam`).
-    * `package` (`Path`): The package's directory, the root when its
-      own pages are shown.
+    * `home` (`Path`): The user's `~/scraftcam` (pages under it, not
+      in a shop, are named relative to it).
+    * `package` (`Path`): The Guide's directory.
 
     Returns:
-    * (`str`): Relative to `home` (`docs/basics.md`,
-      `library/tools/README.md`, `shops/garage/...`), or to the
-      package, its example shop as `library/`; absolute outside both.
+    * (`str`): `guide/basics.md`, `shop/tools/drill/README.md`; else
+      relative to `home`, or absolute outside it.
     """
     resolved: Path = page.resolve()
+    guide: Path = package.resolve()
+    if resolved.is_relative_to(guide):
+        return f"{GUIDE_KEY}/{resolved.relative_to(guide).as_posix()}"
+    shop: Path | None = shop_of(resolved)
+    if shop is not None:
+        return f"{SHOP_KEY}/{resolved.relative_to(shop).as_posix()}"
     base: Path = home.resolve()
     if resolved.is_relative_to(base):
         return resolved.relative_to(base).as_posix()
-    root: Path = package.resolve()
-    if resolved.is_relative_to(root):
-        parts: tuple[str, ...] = resolved.relative_to(root).parts
-        if parts and parts[0] == PACKAGE_LIBRARY:
-            parts = (LIBRARY, *parts[1:])
-        return Path(*parts).as_posix()
     return resolved.as_posix()
 
 
 # Function `page_paths()`:
 def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
-    """Return the pages a note's page name may stand for: its copy,
-    then the package's own (`T.d~8` #e53).
+    """Return the pages a note's key may stand for: the Guide's, or
+    the page in each of the user's shops, then the example shop's.
 
     Arguments:
     * `key` (`str`): The note's `page`.
-    * `home` (`Path`): The user's copies' directory.
-    * `package` (`Path`): The package's directory.
+    * `home` (`Path`): The user's `~/scraftcam`.
+    * `package` (`Path`): The Guide's directory.
 
     Returns:
     * (`list[Path]`): The candidates (which may not exist).
@@ -183,9 +215,16 @@ def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
     if path.is_absolute():
         return [path]
     parts: tuple[str, ...] = path.parts
-    if parts and parts[0] == LIBRARY:
-        parts = (PACKAGE_LIBRARY, *parts[1:])
-    return [home / path, package / Path(*parts)]
+    if parts and parts[0] == GUIDE_KEY:
+        return [package / Path(*parts[1:])]
+    if parts and parts[0] == SHOP_KEY:
+        rest: Path = Path(*parts[1:])
+        shops: list[Path] = [*NOTES_SHOPS, places.EXAMPLE_SHOP]
+        unique: dict[Path, Path] = {
+            shop.resolve(): shop / rest for shop in shops
+        }
+        return list(unique.values())
+    return [home / path]
 
 
 # Function `page_of()`:
@@ -290,17 +329,24 @@ def notes_text(notes: list[Note]) -> str:
 
 # Function `read_notes()`:
 def read_notes(path: Path) -> list[Note]:
-    """Read the notes file; a missing one holds no notes.
+    """Read the notes tree (or one notes file); a missing one holds no
+    notes.
 
     Arguments:
-    * `path` (`Path`): The notes file.
+    * `path` (`Path`): The notes tree, or a file.
 
     Returns:
-    * (`list[Note]`): Its notes.
+    * (`list[Note]`): Its notes, file by file in path order.
 
     Raises:
     * `OSError`: If it is there but can not be read.
     """
+    if path.is_dir():
+        return [
+            note
+            for file in sorted(path.rglob("*.md"), key=Path.as_posix)
+            for note in parse_notes(file.read_text(encoding="utf-8"))
+        ]
     if not path.exists():
         return []
     return parse_notes(path.read_text(encoding="utf-8"))
@@ -308,22 +354,48 @@ def read_notes(path: Path) -> list[Note]:
 
 # Function `write_notes()`:
 def write_notes(path: Path, notes: list[Note]) -> None:
-    """Write the notes file, readable by the user only (mode 600).
+    """Write the notes tree: each page's notes in the file at its key
+    (`ELSEWHERE` for an absolute one), readable by the user only
+    (mode 600); files left with no notes go.
 
     Arguments:
-    * `path` (`Path`): The notes file.
-    * `notes` (`list[Note]`): Its notes.
+    * `path` (`Path`): The notes tree.
+    * `notes` (`list[Note]`): Every note.
 
     Raises:
     * `OSError`: If it can not be written.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor: int = os.open(
-        path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600
-    )
-    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-        file.write(notes_text(notes))
-    path.chmod(0o600)
+    # The notes of each file, in their order.
+    by_file: dict[Path, list[Note]] = {}
+    note: Note
+    for note in notes:
+        relative: str = (
+            ELSEWHERE if Path(note.page).is_absolute() else (note.page)
+        )
+        by_file.setdefault(path / relative, []).append(note)
+
+    # Each written, only by the user; the rest removed.  The tree's
+    # directory is the user's alone (700), so a file put back by
+    # [Undo] or [Redo] is private too.
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.chmod(0o700)
+    file: Path
+    kept: list[Note]
+    for file, kept in by_file.items():
+        file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        descriptor: int = os.open(
+            file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8") as opened:
+            opened.write(notes_text(kept))
+        file.chmod(0o600)
+    for file in sorted(path.rglob("*.md"), reverse=True):
+        if file not in by_file:
+            file.unlink()
+    directory: Path
+    for directory in sorted(path.rglob("*"), reverse=True):
+        if directory.is_dir() and not any(directory.iterdir()):
+            directory.rmdir()
 
 
 # Function `add_note()`:
@@ -642,7 +714,7 @@ def refind_notes(home: Path) -> int:
     * `OSError`: If the notes can not be read or written.
     """
     path: Path = notes_file(home)
-    if not path.is_file():
+    if not path.exists():
         return 0
 
     # Older notes: pages named by the tree's root, headings by their
@@ -654,12 +726,12 @@ def refind_notes(home: Path) -> int:
         else note
         for note in kept
     ]
-    if notes_text(named) != path.read_text(encoding="utf-8"):
+    if named != kept:
         write_notes(path, named)
     pages: list[Path] = [
         page
         for page in sorted(home.rglob("*.md"), key=Path.as_posix)
-        if page != path
+        if not page.is_relative_to(path)
     ]
     return refind_moved(path, pages)
 

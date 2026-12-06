@@ -12,20 +12,18 @@ shops shown in the tree, in order (`T.g~6` #G2), and the editor:
 last_shop = "~/scraftcam/shops/garage"
 shops = ["~/scraftcam/shops/garage", "~/scraftcam/shops/work"]
 editor = "emacs {file}"
-pages = "copies"
 ```
 
 The library (the example shop) is always shown too and is never
-listed.  With no file, it is the only shop (#682).  `pages` is the
-answer, from a source checkout, to which pages to show (`T.d~8`
-#S1, #e17: `ShownPages`).  An older file's
-`shop_directories` is read past and dropped when it is next written.
+listed.  With no file, it is the only shop (#682).  An older file's
+`shop_directories`, or its `pages` (the page copies, gone with the
+layers, `T.d~8` #h51), is read past and dropped when it is next
+written.
 """
 
 import json
 import tomllib
 from dataclasses import dataclass, field
-from enum import StrEnum
 from pathlib import Path
 
 from . import home as home_module
@@ -33,21 +31,6 @@ from .shops import EXAMPLE_SHOP, SHOP_FILE
 
 # The settings file, under the user's home.
 SETTINGS: Path = Path(".scraftcam") / "settings.toml"
-
-
-# Class `ShownPages`:
-class ShownPages(StrEnum):
-    """Which pages are shown, asked once when running from a source
-    checkout (`T.d~8` #S1, #e17, `page_copies`).
-
-    * `UNASKED`: not asked yet (the copies are shown).
-    * `COPIES`: the user's copies in `~/scraftcam/`.
-    * `PACKAGE`: the package's own, to edit them for the package.
-    """
-
-    UNASKED = ""
-    COPIES = "copies"
-    PACKAGE = "package"
 
 
 # Class `SettingsError`:
@@ -69,18 +52,15 @@ class Settings:
     * `editor` (`str`):
       The command that edits a page, `{file}` standing for it, or
       "" until one is chosen (`T.d~8` #c63, `doc_editor`).
-    * `pages` (`ShownPages`):
-      Which pages are shown (`T.d~8` #S1, #e17).
 
     Constructor:
-    * `Settings(last_shop=None, shops=(), editor="", pages=ShownPages.UNASKED)`
+    * `Settings(last_shop=None, shops=(), editor="")`
     """
 
     # Constructor arguments:
     last_shop: Path | None = field(init=True, default=None)
     shops: tuple[Path, ...] = field(init=True, default=())
     editor: str = field(init=True, default="")
-    pages: ShownPages = field(init=True, default=ShownPages.UNASKED)
 
 
 # Function `settings_file()`:
@@ -141,16 +121,10 @@ def read_settings(path: Path) -> Settings:
     if not isinstance(editor, str):
         raise SettingsError(f"{path}: editor must be a command")
 
-    # `pages`: one of `ShownPages` (`T.d~8` #e17).
-    pages: object = data.get("pages", "")
-    if pages not in tuple(ShownPages):
-        choices: str = ", ".join(f'"{each}"' for each in ShownPages if each)
-        raise SettingsError(f"{path}: pages must be one of {choices}")
     return Settings(
         None if last is None else Path(last).expanduser(),
         tuple(Path(str(entry)).expanduser() for entry in listed),
         editor,
-        ShownPages(str(pages)),
     )
 
 
@@ -180,13 +154,6 @@ def settings_text(settings: Settings) -> str:
             [
                 "# The command that edits a page; {file} is the page.",
                 f"editor = {json.dumps(settings.editor)}",
-            ]
-        )
-    if settings.pages:
-        lines.extend(
-            [
-                "# The pages shown: your copies, or the package's own.",
-                f"pages = {json.dumps(str(settings.pages))}",
             ]
         )
     return "\n".join(lines) + "\n"

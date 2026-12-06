@@ -84,7 +84,7 @@ class ShownTextTest(unittest.TestCase):
 
     def test_page_hits(self) -> None:
         """A real page is searched as shown; a missing one has none."""
-        page: Path = books.DOCS / "guide" / "README.md"
+        page: Path = books.DOCS / "README.md"
         self.assertTrue(page_hits(Glob("guide"), page))
         self.assertFalse(page_hits(Glob("]("), page))
         self.assertEqual(page_hits(Glob("x"), Path("/no/such.md")), [])

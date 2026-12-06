@@ -42,9 +42,10 @@ DOCUMENTS: tuple[str, ...] = (
     "Shops.md",
     "Tool_Models.md",
     "scraftcam/program/gui/README.md",
-    "scraftcam/layers/README.md",
+    "scraftcam/README.md",
     "scraftcam/layers/guide",
     "scraftcam/layers/example_shop",
+    "scraftcam/layers/example_notes",
 )
 
 # A book's table of contents.

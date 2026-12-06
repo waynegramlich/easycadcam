@@ -1,9 +1,9 @@
-"""Tests of how notes name their pages (`T.d~8` #e52, #e53).
+"""Tests of how notes name their pages (`T.d~8` #h45, #h69).
 
 Run alone with `python3 -m unittest tests.fast.test_note_paths`: a
-note names its page by its place in the tree, the same for the
-user's copy and the package's own, and its heading is the words it
-is on, linking that place.
+note names its page by its path in the notes tree, `guide/...` for
+the Guide's pages and `shop/...` for a shop's, relative to the
+shop's root, so that every shop holding the page shares its notes.
 """
 
 import unittest
@@ -15,23 +15,25 @@ from tests.scratch_dir import ScratchDirTest
 
 
 class NotePathsTest(ScratchDirTest):
-    """A scratch home and a scratch package, each with the same page."""
+    """A scratch Guide, two shops with the same page, and a home."""
 
     def setUp(self) -> None:
-        """Write `docs/basics.md` and the library's tools page in both
-        roots."""
+        """Write the Guide's `basics.md` and each shop's tools page."""
         super().setUp()
         self.home: Path = self.top / "home" / "scraftcam"
-        self.package: Path = self.top / "package"
-        for root, library in (
-            (self.home, "library"),
-            (self.package, "example_shop"),
-        ):
-            self.write(f"{root.relative_to(self.top)}/docs/basics.md", "# B\n")
-            self.write(
-                f"{root.relative_to(self.top)}/{library}/tools/README.md",
-                "# Tools\n",
-            )
+        self.guide: Path = self.top / "guide"
+        self.write("guide/basics.md", "# B\n")
+        for shop in ("garage", "work"):
+            self.write(f"{shop}/shop.toml", 'name = "x"\n')
+            self.write(f"{shop}/tools/README.md", "# Tools\n")
+        notes.use_notes(
+            self.home, shops=[self.top / "garage", self.top / "work"]
+        )
+
+    def tearDown(self) -> None:
+        """Keep no notes after the test."""
+        notes.use_notes(None)
+        super().tearDown()
 
     def key(self, page: Path) -> str:
         """Return a page's name in a note.
@@ -42,58 +44,56 @@ class NotePathsTest(ScratchDirTest):
         Returns:
         * (`str`): Its name.
         """
-        return notes.page_key(page, self.home, self.package)
+        return notes.page_key(page, self.home, self.guide)
 
-    def test_same_name_either_root(self) -> None:
-        """A copy and the package's own page have one name; the
-        library is `library/` in both; outside, a path stays whole."""
-        self.assertEqual(
-            self.key(self.home / "docs/basics.md"), "docs/basics.md"
-        )
-        self.assertEqual(
-            self.key(self.package / "docs/basics.md"), "docs/basics.md"
-        )
-        self.assertEqual(
-            self.key(self.package / "example_shop/tools/README.md"),
-            "library/tools/README.md",
-        )
+    def test_keys(self) -> None:
+        """The Guide's pages are `guide/...`; a page in any shop is
+        `shop/...`, so both shops share it; outside, a path stays
+        whole."""
+        self.assertEqual(self.key(self.guide / "basics.md"), "guide/basics.md")
+        for shop in ("garage", "work"):
+            self.assertEqual(
+                self.key(self.top / shop / "tools/README.md"),
+                "shop/tools/README.md",
+            )
         outside: Path = self.write("elsewhere.md", "# E\n")
         self.assertEqual(self.key(outside), outside.resolve().as_posix())
         self.assertEqual(
-            notes.page_paths(
-                "library/tools/README.md", self.home, self.package
-            ),
-            [
-                self.home / "library/tools/README.md",
-                self.package / "example_shop/tools/README.md",
+            notes.page_paths("shop/tools/README.md", self.home, self.guide)[
+                :2
             ],
+            [
+                self.top / "garage/tools/README.md",
+                self.top / "work/tools/README.md",
+            ],
+        )
+        self.assertEqual(
+            notes.page_paths("guide/basics.md", self.home, self.guide),
+            [self.guide / "basics.md"],
         )
 
     def test_heading_is_the_words(self) -> None:
         """The heading shows the words, `]` escaped, linking the page;
         it reads back the same."""
-        note: Note = Note("docs/basics.md", "B", "", "a [b] c", "", "Mine.")
+        note: Note = Note("guide/basics.md", "B", "", "a [b] c", "", "Mine.")
         text: str = notes.notes_text([note])
-        self.assertIn("## [a [b\\] c](docs/basics.md)", text)
+        self.assertIn("## [a [b\\] c](guide/basics.md)", text)
         self.assertEqual(notes.parse_notes(text), [note])
 
-    def test_older_notes_rewritten(self) -> None:
-        """At start, an older note's whole path becomes its place in
-        the tree, and its heading its words."""
-        page: Path = (self.home / "docs/basics.md").resolve()
-        file: Path = notes.notes_file(self.home)
-        file.write_text(
-            f"# Notes\n\n## [{page}]({page})\n\n"
-            '<!-- note {"heading": "B", "before": "", "words": "B", '
-            '"after": ""} -->\n\nOld.\n',
-            encoding="utf-8",
-            newline="\n",
-        )
-        notes.refind_notes(self.home)
-        self.assertEqual(notes.read_notes(file)[0].page, "docs/basics.md")
-        self.assertIn(
-            "## [B](docs/basics.md)", file.read_text(encoding="utf-8")
-        )
+    def test_tree(self) -> None:
+        """Each page's notes in the file at its key; emptied files go."""
+        tree: Path = notes.notes_file(self.home)
+        kept: list[Note] = [
+            Note("guide/basics.md", "B", "", "B", "", "One."),
+            Note("shop/tools/README.md", "Tools", "", "Tools", "", "Two."),
+        ]
+        notes.write_notes(tree, kept)
+        self.assertTrue((tree / "guide/basics.md").is_file())
+        self.assertTrue((tree / "shop/tools/README.md").is_file())
+        self.assertEqual(notes.read_notes(tree), kept)
+        notes.write_notes(tree, kept[:1])
+        self.assertFalse((tree / "shop").exists())
+        self.assertEqual(notes.read_notes(tree), kept[:1])
 
 
 if __name__ == "__main__":

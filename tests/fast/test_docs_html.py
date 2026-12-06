@@ -275,9 +275,11 @@ class ShippedTest(unittest.TestCase):
     def test_up_to_date(self) -> None:
         """`docs/`'s generated files match its pages (if not:
         `python3 -m scraftcam.program.docs_html`)."""
-        generated: docs_html.Generated = docs_html.generate(docs_html.DOCS)
-        self.assertEqual(generated.problems, ())
-        self.assertEqual(docs_html.stale(generated), [])
+        top: Path
+        for top in docs_html.TOPS:
+            generated: docs_html.Generated = docs_html.generate(top)
+            self.assertEqual(generated.problems, ())
+            self.assertEqual(docs_html.stale(generated), [])
 
 
 if __name__ == "__main__":

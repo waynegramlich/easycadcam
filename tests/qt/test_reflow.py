@@ -17,7 +17,7 @@ WIDTHS: tuple[int, ...] = (900, 500, 350)
 NARROWEST: int = 300
 
 # A page with long paragraphs and nested lists, as written by hand.
-PAGE: Path = books.DOCS / "guide" / "basics.md"
+PAGE: Path = books.DOCS / "basics.md"
 
 
 class ReflowTest(unittest.TestCase):

@@ -700,10 +700,10 @@ def whole_tree(
     shops_page: Path | None = None,
     roots: PageRoots | None = None,
 ) -> Node:
-    """Return the one root, its page scraftcam's root page: Documents
-    (the Guide's pages, `scraftcam/layers/guide/`), Shops (one's own, those
-    followed, the library; its page the user's), and the design when
-    there is one (`T.d~8` #a53, #L6, #d36a).
+    """Return the one root, its page the Guide's front page: the
+    Guide's pages, Shops, and the design when there is one (`T.d~8`
+    #a53, #h65, #h67a).  The "Shops" node holds the shop buttons
+    until they have another place (#h70).
 
     Arguments:
     * `shops` (`list[Node]`): The shops' roots, in order.
@@ -719,13 +719,16 @@ def whole_tree(
     """
     root: Node = Node("scraftcam", ROOT, ROOT_PATH)
     root.shown = "scraftcam"
-    root.about = "Everything: the documents, the shops, the design."
+    root.about = "The Guide, your shops, the design."
     if roots is None:
         roots = package_roots()
+    # The Guide's pages first, the root's page its front page (#h65).
     root.page = roots.root_page if roots.root_page.is_file() else None
     documents: Path = roots.documents
     if (documents / README).is_file():
-        root.children.append(pages_node(documents))
+        root.children.extend(pages_node(documents).children)
+
+    # Then the shops, then the design (#h67a).
     group: Node = Node("Shops", SHOPS, SHOPS_PATH)
     group.shown = "Shops"
     group.about = "Your shops, the shops you follow, and the library."

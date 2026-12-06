@@ -81,19 +81,20 @@ class NotesTest(ScratchDirTest):
         first: Note = self.note_on("jobber drill", 0, "Long.\n\n* a list")
         notes.add_note(self.file, first)
         # Windows has no such mode bits (a profile is private to its user).
+        written: Path = self.file / "docs" / "drills.md"
         if sys.platform != "win32":
-            self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(written.stat().st_mode), 0o600)
         self.assertEqual(notes.read_notes(self.file), [first])
         self.assertIn(
             "## [jobber drill](docs/drills.md)",
-            (self.file.read_text(encoding="utf-8")),
+            (written.read_text(encoding="utf-8")),
         )
 
         # The user's edit in their editor is kept by the next write.
-        edited: str = self.file.read_text(encoding="utf-8").replace(
+        edited: str = written.read_text(encoding="utf-8").replace(
             "Long.", "Very long."
         )
-        self.file.write_text(edited, encoding="utf-8", newline="\n")
+        written.write_text(edited, encoding="utf-8", newline="\n")
         second: Note = self.note_on("center drill", 0, "Stiff.")
         both: list[Note] = notes.add_note(self.file, second)
         self.assertEqual(both[0].text, "Very long.\n\n* a list")

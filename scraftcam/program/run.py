@@ -88,8 +88,8 @@ from .gui.outline_panel import (  # noqa: E402
 from .home import HOME_DIRECTORY  # noqa: E402
 from .lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
 from .notes import refind_notes  # noqa: E402
-from .page_copies import copies_home, copy_pages  # noqa: E402
 from .seen import SEEN_DIRECTORY  # noqa: E402
+from .page_copies import copies_home  # noqa: E402
 from .settings import (  # noqa: E402
     SettingsError,
     make_shops_directory,
@@ -285,14 +285,13 @@ def main(arguments: list[str]) -> int:
         except OSError as error:
             model.say(f"No place for your shops: {error}", problem=True)
 
-    # The pages shown copied to the user's home, so that every one
-    # can be edited and noted, on a shown start (`T.d~8` #S1).
+    # Notes whose pages moved outside the GUI found again, on a shown
+    # start (`T.d~8` #e26).
     if not options.headless:
         try:
-            copy_pages(model.settings)
             refind_notes(copies_home(model.settings))
         except (OSError, UnicodeDecodeError) as error:
-            model.say(f"The pages were not copied: {error}", problem=True)
+            model.say(f"Notes not found again: {error}", problem=True)
 
     # The shops the settings list, now that it is known (#G2).
     model.reload_tree()

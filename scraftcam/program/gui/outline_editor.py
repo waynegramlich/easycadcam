@@ -173,6 +173,7 @@ from .outline_file import (  # noqa: E402
     letter_scope_problems,
     outline_from_text,
     outline_text,
+    writable,
 )
 from .outline_polygon import outline_cacheable, outline_unit  # noqa: E402
 from .outline_values import (  # noqa: E402
@@ -285,6 +286,9 @@ CHANGE_WORDS: tuple[str, ...] = (
 # What a refused change says, by why the outline may not be changed
 # (#590b, `T.toasl~6.8` #755-#757).
 READ_ONLY_MESSAGE: str = "Choose the [Edit] tab to change the outline."
+NEWER_MESSAGE: str = (
+    "A newer scraftcam wrote this outline: it is shown, never saved."
+)
 LOCKED_MESSAGE: str = (
     "This outline is read only: [Copy Shop] makes a shop of your own."
 )
@@ -5808,6 +5812,12 @@ class OutlineEditor(QWidget):
             or self.tool_values
             or QApplication.mouseButtons() != Qt.MouseButton.NoButton
         ):
+            return
+
+        # A file a newer scraftcam wrote is read, never written over.
+        if self.saved and not writable(self.saved):
+            self.view.message = NEWER_MESSAGE
+            self.show_message()
             return
         text: str = outline_text(self.drawing)
         picture: Path = svg_path(self.path)

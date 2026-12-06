@@ -30,19 +30,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
-from .. import copying, doc_pages, page_copies, sources
+from .. import copying, doc_pages, sources
 from .. import names as dir_names
 from ..doc_pages import use_library
 from ..docs_html import refresh_shop
 from ..history import History, load_history, save_history
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
 from ..notes import use_notes
-from ..page_copies import PageRoots, copies_home, package_roots, page_roots
+from ..page_copies import PageRoots, copies_home, package_roots
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
     SettingsError,
-    ShownPages,
     make_shops_directory,
     read_settings,
     shops_directory,
@@ -901,7 +900,15 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         use_notes(
             None if self.settings is None else copies_home(self.settings),
             self.history,
+            [
+                root.path.parent
+                for root in (self.shop_root, *self.other_roots)
+                if root is not None
+            ],
         )
+        # The user's own shops, then (until the Browsing tab takes
+        # them, #S6) the sources followed and the library (`T.d~8`
+        # #h32, #h67a).
         self.root = whole_tree(
             [
                 root
@@ -1294,14 +1301,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # (`docs/`) otherwise was never copied.
         state: copying.CopyState
         origin: copying.Origin | None
-        if self.is_page_copy(path) and self.settings is not None:
-            state = page_copies.page_state(path, self.settings)
-            origin = page_copies.page_origin(path, self.settings)
-        else:
-            place: Path = shop_of(path)
-            if not path.resolve().is_relative_to(place.resolve()):
-                return "", False
-            state, origin = copying.item_state(path, place)
+        place: Path = shop_of(path)
+        if not path.resolve().is_relative_to(place.resolve()):
+            return "", False
+        state, origin = copying.item_state(path, place)
         if origin is None:
             return "", False
         source: str = origin.from_shop
@@ -1340,12 +1343,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
           when there is nothing to compare), and True when it changed
           here too ([Take Theirs], [Keep Mine]).
         """
-        # A copy of our pages (`T.d~8` #S2).
-        if self.is_page_copy(path) and self.settings is not None:
-            return page_copies.page_comparison(path, self.settings), (
-                page_copies.page_state(path, self.settings)
-                == copying.CopyState.BOTH
-            )
         place: Path = shop_of(path)
         state: copying.CopyState = copying.item_state(path, place)[0]
         if state not in (copying.CopyState.UPDATE, copying.CopyState.BOTH):
@@ -1376,9 +1373,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `path` (`Path`): The item's `.toml`.
         * `theirs` (`bool`): True to take theirs, False to keep mine.
         """
-        if self.is_page_copy(path):
-            self.settle_page(path, theirs=theirs)
-            return
         place: Path = shop_of(path)
         files: list[Path] = [
             file for file, _ in copying.differing(path, place)
@@ -1393,45 +1387,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             else:
                 copying.keep_mine(path, place)
         self.reload_tree()
-
-    def is_page_copy(self, path: Path) -> bool:
-        """Return whether a file is a copy of one of our pages
-        (`T.d~8` #S2).
-
-        Arguments:
-        * `path` (`Path`): The file.
-
-        Returns:
-        * (`bool`): True when its origin is recorded in the copies'
-          home.
-        """
-        return (
-            self.settings is not None
-            and page_copies.page_origin(path, self.settings) is not None
-        )
-
-    def settle_page(self, page: Path, *, theirs: bool) -> None:
-        """Take ours into a copied page ([Update], [Take Theirs]) or
-        keep the copy ([Keep Mine]); [Undo] reverses either
-        (`T.d~8` #S2).
-
-        Arguments:
-        * `page` (`Path`): The copied page.
-        * `theirs` (`bool`): True to take ours, False to keep it.
-        """
-        if self.settings is None:
-            return
-        home: Path = page_copies.copies_home(self.settings)
-        word: str = "updated" if theirs else "kept"
-        try:
-            with self.history.action(f"{word} {page.name}") as action:
-                action.touch(page, home / copying.COPIES)
-                page_copies.settle_page(page, self.settings, theirs=theirs)
-        except OSError as error:
-            self.say(f"{page.name} not {word}: {error}", problem=True)
-            return
-        self.reload_tree()
-        self.say(f"{page.name} {word}.")
 
     def own_shop(self) -> Path | None:
         """Return the directory of the user's shop, if one is open.
@@ -1529,9 +1484,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Arguments:
         * `path` (`Path`): The item's `.toml`.
         """
-        if self.is_page_copy(path):
-            self.settle_page(path, theirs=True)
-            return
         place: Path = shop_of(path)
         with self.history.action(
             f"updated {path.name.split('.')[0]}"
@@ -1758,19 +1710,13 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.say(f"Removed {place.name} from the tree; its files are kept.")
 
     def page_roots(self) -> PageRoots:
-        """Return where the pages shown are read from (`T.d~8` #S1).
+        """Return where the pages shown are read from: the package's
+        own (`T.d~8` #h51).
 
         Returns:
-        * (`PageRoots`): the user's copies, unless the settings say
-          the package's (or there are none, or no settings).
+        * (`PageRoots`): The Guide and the example shop.
         """
-        if self.settings is None:
-            return package_roots()
-        try:
-            pages: ShownPages = read_settings(self.settings).pages
-        except SettingsError:
-            pages = ShownPages.UNASKED
-        return page_roots(self.settings, pages)
+        return package_roots()
 
     def shops_place(self) -> Path:
         """Return the directory of the user's own shops, made with its

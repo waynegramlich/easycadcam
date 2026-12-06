@@ -60,12 +60,12 @@ class NoteBarTest(ScratchDirTest):
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)
         self.top_window.show()
-        self.page: Path = books.DOCS / "guide" / "basics.md"
+        self.page: Path = books.DOCS / "basics.md"
         self.before: str = self.page.read_text(encoding="utf-8")
         window_exposed.select(str(self.page))
         qt_app.process_events()
         self.notes: NoteBar = window_exposed.shown_notes(0)
-        self.file: Path = self.top / "scraftcam" / "notes.md"
+        self.file: Path = self.top / "scraftcam" / "notes"
 
     def words(self, count: int = 2, skip: int = 1) -> str:
         """Return some words of the page's first paragraph, as shown.
@@ -337,6 +337,11 @@ class NoteBarTest(ScratchDirTest):
         edit.write()
         self.assertEqual(self.texts(), ["is an awe"])
 
+    def _assert_private(self) -> None:
+        """The notes tree is the user's alone (#e24): its directory
+        700, whatever [Undo] and [Redo] put back in it."""
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o700)
+
     def test_other_file(self) -> None:
         """A write still pending when notes move to another file is
         not written there (#e83)."""
@@ -345,10 +350,12 @@ class NoteBarTest(ScratchDirTest):
         elsewhere: Path = self.top / "elsewhere"
         notes.use_notes(elsewhere)
         edit.write()
-        self.assertFalse(
-            "mine" in notes.notes_file(elsewhere).read_text(encoding="utf-8")
-            if notes.notes_file(elsewhere).exists()
-            else False
+        self.assertNotIn(
+            "mine",
+            [
+                note.text
+                for note in notes.read_notes(notes.notes_file(elsewhere))
+            ],
         )
 
     def test_note(self) -> None:
@@ -360,7 +367,7 @@ class NoteBarTest(ScratchDirTest):
         self.attach(words)
         listed: dict[str, object] = window_exposed.note_type("Mine, qxz.")
         self.assertEqual(listed["notes"], ["Mine, qxz."])
-        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        self._assert_private()
         kept: list[Note] = notes.read_notes(self.file)
         self.assertEqual([note.text for note in kept], ["Mine, qxz."])
         self.assertEqual(kept[0].words, words)
@@ -431,12 +438,12 @@ class NoteBarTest(ScratchDirTest):
         self.press("undo")
         self.press("undo")
         self.assertEqual(self.texts(), [])
-        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        self._assert_private()
         self.press("redo")
         self.press("redo")
         self.press("redo")
         self.assertEqual(self.texts(), ["one two"])
-        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        self._assert_private()
 
     def test_undo_steps(self) -> None:
         """A second note is a step of its own, and so is typing in a

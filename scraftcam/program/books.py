@@ -22,7 +22,7 @@ from .doc_check import CONTENTS, SCHEME, heading_text, prose_lines
 # the package itself is the root (`T.d~8` #L4, #d23a): its
 # `README.md`, the Guide's pages in `docs/`, the example shop's
 # beside its objects (#L3).  Code directories hold no pages.
-DOCS: Path = places.LAYERS
+DOCS: Path = places.GUIDE
 ROOT_PAGE: Path = DOCS / "README.md"
 GUIDE: Path = DOCS / CONTENTS
 
