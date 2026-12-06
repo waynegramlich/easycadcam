@@ -13,7 +13,7 @@ import sys
 import weakref
 from dataclasses import dataclass, field
 
-from scraftcam.exposed.exposed import ExposedError
+from .exposed import ExposedError
 
 
 @dataclass(slots=True)

@@ -12,11 +12,11 @@ import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from scraftcam.doc_pages import PageState, icon_svg
-from scraftcam.gui.theme import Colors, colors
-from scraftcam.gui.views import DROP_TAKEN, NODE_MIME
-from scraftcam.packages import require
-from scraftcam.tabs import TabWindow, bar_places
+from ..doc_pages import PageState, icon_svg
+from ..packages import require
+from ..tabs import TabWindow, bar_places
+from .theme import Colors, colors
+from .views import DROP_TAKEN, NODE_MIME
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

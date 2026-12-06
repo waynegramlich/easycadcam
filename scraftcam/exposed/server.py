@@ -28,8 +28,8 @@ import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from scraftcam import __version__
-from scraftcam.exposed import exposed
+from .. import __version__
+from . import exposed
 
 # A runner runs one call and returns its result (#510).
 Runner = Callable[[Callable[[], object]], object]

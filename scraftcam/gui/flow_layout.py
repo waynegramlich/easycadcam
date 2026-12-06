@@ -7,7 +7,7 @@ panel shows them on two or three lines instead of insisting on the
 width of one.
 """
 
-from scraftcam.packages import require
+from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

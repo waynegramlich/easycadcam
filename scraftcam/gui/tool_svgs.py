@@ -20,9 +20,9 @@ import sys
 import tomllib
 from pathlib import Path
 
-from scraftcam.gui.outline_editor import tool_svg
-from scraftcam.item_dirs import INSTANCES, is_item_file
-from scraftcam.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
+from ..item_dirs import INSTANCES, is_item_file
+from ..shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
+from .outline_editor import tool_svg
 
 
 # Function `tool_values()`:

@@ -15,7 +15,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication, QLabel, QStackedWidget, QWidget
 
-from scraftcam.gui.doc_viewer import DocBrowser
+from .doc_viewer import DocBrowser
 
 # How long the pointer rests on a node before the [Preview] shows it:
 # longer the first time, shorter once it is shown (#g88m).

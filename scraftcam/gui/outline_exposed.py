@@ -15,11 +15,11 @@ import typing
 import weakref
 from pathlib import Path
 
-from scraftcam.exposed import exposed
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.handles import Handles
-from scraftcam.gui.dimensions import ORIGIN
-from scraftcam.packages import require
+from ..exposed import exposed
+from ..exposed.exposed import ExposedError
+from ..exposed.handles import Handles
+from ..packages import require
+from .dimensions import ORIGIN
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -34,9 +34,9 @@ from ..home import HOME_DIRECTORY  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
-    from scraftcam.gui.dimensions import Dimension
-    from scraftcam.gui.letters import Letter
-    from scraftcam.gui.outline_editor import (
+    from .dimensions import Dimension
+    from .letters import Letter
+    from .outline_editor import (
         Drawing,
         OutlineEditor,
         OutlineView,
@@ -265,7 +265,7 @@ def _code_name(drawing: Drawing, code: int) -> str:
     """
     # `outline_editor` imports this module's importers: imported late.
     # pylint: disable-next=import-outside-toplevel
-    from scraftcam.gui.outline_editor import MIRRORED
+    from .outline_editor import MIRRORED
 
     if code == ORIGIN:
         return "Origin"
@@ -318,7 +318,7 @@ def _place(view: OutlineView, target: str) -> tuple[QPointF, int | None]:
     """
     # `outline_editor` imports this module's importers: imported late.
     # pylint: disable-next=import-outside-toplevel
-    from scraftcam.gui.outline_editor import mirror_code
+    from .outline_editor import mirror_code
 
     match: re.Match[str] | None = TARGET.match(target.strip())
     if match is None:

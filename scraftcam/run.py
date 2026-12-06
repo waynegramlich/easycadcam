@@ -68,11 +68,11 @@ if __package__ in (None, ""):
 # MCP first (`T.g~6` #a48): when run as a program, the port opens
 # before Qt and the GUI are imported; `--wait` waits for `start`.
 if TYPE_CHECKING:
-    from scraftcam.early import EarlyServer
+    from .early import EarlyServer
 
 early_server: "EarlyServer | None" = None
 if __name__ == "__main__":
-    from scraftcam.early import open_early
+    from .early import open_early
 
     early_server = open_early(sys.argv[1:])
 
@@ -81,30 +81,30 @@ if __name__ == "__main__":
 import argparse  # noqa: E402
 from collections.abc import Callable  # noqa: E402
 
-from scraftcam.controller import ControllerKind  # noqa: E402
-from scraftcam.gui import prompt, window  # noqa: E402
-from scraftcam.gui.app import App  # noqa: E402
-from scraftcam.gui.machines import Due, MachineControl, Report  # noqa: E402
-from scraftcam.gui.outline_panel import (  # noqa: E402
+from .controller import ControllerKind  # noqa: E402
+from .gui import prompt, window  # noqa: E402
+from .gui.app import App  # noqa: E402
+from .gui.machines import Due, MachineControl, Report  # noqa: E402
+from .gui.outline_panel import (  # noqa: E402
     NEW_OUTLINE,
     RECORDINGS,
     OutlinePanel,
 )
-from scraftcam.home import HOME_DIRECTORY  # noqa: E402
-from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
-from scraftcam.notes import refind_notes  # noqa: E402
-from scraftcam.page_copies import copies_home, copy_pages  # noqa: E402
-from scraftcam.seen import SEEN_DIRECTORY  # noqa: E402
-from scraftcam.settings import (  # noqa: E402
+from .home import HOME_DIRECTORY  # noqa: E402
+from .lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
+from .notes import refind_notes  # noqa: E402
+from .page_copies import copies_home, copy_pages  # noqa: E402
+from .seen import SEEN_DIRECTORY  # noqa: E402
+from .settings import (  # noqa: E402
     SettingsError,
     make_shops_directory,
     read_settings,
     settings_file,
     start_shop,
 )
-from scraftcam.shops import EXAMPLE_SHOP_FILE  # noqa: E402
-from scraftcam.sim_controller import SimulatedController  # noqa: E402
-from scraftcam.sim_controller import serve as sim_serve  # noqa: E402
+from .shops import EXAMPLE_SHOP_FILE  # noqa: E402
+from .sim_controller import SimulatedController  # noqa: E402
+from .sim_controller import serve as sim_serve  # noqa: E402
 
 # pylint: enable=wrong-import-position
 
@@ -153,13 +153,13 @@ def main(arguments: list[str]) -> int:
     if arguments[:1] == ["--show-demo"]:
         # Imported only for its flag, so the GUI starts without it.
         # pylint: disable-next=import-outside-toplevel
-        from scraftcam import show_demo
+        from . import show_demo
 
         return show_demo.main(arguments[1:])
     if arguments[:1] == ["--drive-editor"]:
         # Imported only for its flag, so the GUI starts without it.
         # pylint: disable-next=import-outside-toplevel
-        from scraftcam import drive_editor
+        from . import drive_editor
 
         drive_editor.main(arguments[1:])
         return 0
@@ -347,8 +347,8 @@ def machine_maker(
         """Make the HMI for the machine `name`, the program open."""
         # Only now: it needs LinuxCNC's client, which the GUI does not.
         # pylint: disable=import-outside-toplevel
-        from scraftcam.hmi import machine_panel
-        from scraftcam.hmi.hmi_machine import Intervention
+        from .hmi import machine_panel
+        from .hmi.hmi_machine import Intervention
 
         # pylint: enable=import-outside-toplevel
 
@@ -387,7 +387,7 @@ def machine_maker(
 
         # Reached over MCP (#604): importing registers the functions.
         # pylint: disable-next=import-outside-toplevel
-        from scraftcam.hmi import hmi_exposed
+        from .hmi import hmi_exposed
 
         hmi_exposed.HMIS.add(hmi)
         hmi.on_quit = window.close_all

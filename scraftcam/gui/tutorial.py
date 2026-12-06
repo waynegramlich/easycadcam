@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import typing
 
-from scraftcam.exposed.steps import Player, Recording, View
-from scraftcam.gui import outline_exposed
-from scraftcam.gui.narration import NarrationPanel
-from scraftcam.gui.tutorial_mouse import MouseWatcher
-from scraftcam.packages import require
+from ..exposed.steps import Player, Recording, View
+from ..packages import require
+from . import outline_exposed
+from .narration import NarrationPanel
+from .tutorial_mouse import MouseWatcher
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
-    from scraftcam.gui.outline_editor import OutlineEditor
+    from .outline_editor import OutlineEditor
 
 # The window size every replay sees (#498).
 SIZE: tuple[int, int] = (1280, 800)

@@ -20,17 +20,17 @@ import typing
 from functools import partial
 from pathlib import Path
 
-from scraftcam.exposed import exposed
-from scraftcam.exposed.steps import (
+from ..exposed import exposed
+from ..exposed.steps import (
     Recording,
     Step,
     View,
     recording_markdown,
 )
-from scraftcam.gui import outline_exposed
-from scraftcam.gui.outline_file import outline_text
-from scraftcam.packages import require
-from scraftcam.speech import Microphone, Word, split, transcribe
+from ..packages import require
+from ..speech import Microphone, Word, split, transcribe
+from . import outline_exposed
+from .outline_file import outline_text
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -52,7 +52,7 @@ from PySide6.QtWidgets import QApplication, QToolButton, QWidget  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
-    from scraftcam.gui.outline_editor import OutlineEditor
+    from .outline_editor import OutlineEditor
 
 # The events that start a gesture.
 STARTS: frozenset[QEvent.Type] = frozenset(

@@ -14,25 +14,30 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
-from scraftcam.doc_pages import PageState
-from scraftcam.exposed import exposed
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.gui import gui_recorder, measure, window
-from scraftcam.gui.app import App, Message
-from scraftcam.gui.doc_viewer import DocView
-from scraftcam.gui.machines import MachineControl
-from scraftcam.gui.narration import NarrationPanel
-from scraftcam.gui.note_bar import NoteBar
-from scraftcam.gui.note_edit import NoteEdit
-from scraftcam.gui.notes_manager import NoteRow, NotesManager
-from scraftcam.gui.outline_editor import OutlineEditor, OutlineView
-from scraftcam.gui.outline_exposed import SHOTS
-from scraftcam.gui.page_edit import PageEdit
-from scraftcam.gui.page_find import Found
-from scraftcam.gui.prompt import FloatingBox
-from scraftcam.gui.tab_bar import TabBar
-from scraftcam.gui.tutorial_mouse import Pointer
-from scraftcam.gui.views import (
+from ..doc_pages import PageState
+from ..exposed import exposed
+from ..exposed.exposed import ExposedError
+from ..history import Source
+from ..item_dirs import SHOP_FILE, loose_items
+from ..notes import NOTES_HOME, find_note, notes_file, read_notes
+from ..packages import require
+from ..tabs import Tab
+from . import gui_recorder, measure, window
+from .app import App, Message
+from .doc_viewer import DocView
+from .machines import MachineControl
+from .narration import NarrationPanel
+from .note_bar import NoteBar
+from .note_edit import NoteEdit
+from .notes_manager import NoteRow, NotesManager
+from .outline_editor import OutlineEditor, OutlineView
+from .outline_exposed import SHOTS
+from .page_edit import PageEdit
+from .page_find import Found
+from .prompt import FloatingBox
+from .tab_bar import TabBar
+from .tutorial_mouse import Pointer
+from .views import (
     DOC_ROLE,
     HELP_ARROW,
     GripHandle,
@@ -41,11 +46,6 @@ from scraftcam.gui.views import (
     doc_rect,
     entry_text,
 )
-from scraftcam.history import Source
-from scraftcam.item_dirs import SHOP_FILE, loose_items
-from scraftcam.notes import NOTES_HOME, find_note, notes_file, read_notes
-from scraftcam.packages import require
-from scraftcam.tabs import Tab
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

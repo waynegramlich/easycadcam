@@ -22,26 +22,25 @@ import typing
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scraftcam.exposed import steps
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.steps import Recording
-from scraftcam.gui import outline_exposed, tutorial
-from scraftcam.gui.outline_editor import (
+from ..exposed import steps
+from ..exposed.exposed import ExposedError
+from ..exposed.steps import Recording
+from ..home import HOME_DIRECTORY
+from ..shops import is_read_only
+from ..speech import gain_problems
+from . import outline_exposed, tutorial
+from .outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from,
     drawing_from_text,
 )
-from scraftcam.gui.outline_file import OutlineError
-from scraftcam.gui.recorder import Recorder
-from scraftcam.shops import is_read_only
-from scraftcam.speech import gain_problems
-
-from ..home import HOME_DIRECTORY
+from .outline_file import OutlineError
+from .recorder import Recorder
 
 if typing.TYPE_CHECKING:
-    from scraftcam.gui.views import Panel
-    from scraftcam.gui.window import Window
+    from .views import Panel
+    from .window import Window
 
 # What a bare `--outline` gives: a new outline, kept in no file.
 NEW_OUTLINE: Path = Path()

@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from scraftcam.packages import require
+from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

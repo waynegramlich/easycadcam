@@ -14,10 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.steps import Player, Recording, Step
-from scraftcam.gui.tutorial_mouse import MouseFigure
-from scraftcam.packages import require
+from ..exposed.exposed import ExposedError
+from ..exposed.steps import Player, Recording, Step
+from ..packages import require
+from .tutorial_mouse import MouseFigure
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

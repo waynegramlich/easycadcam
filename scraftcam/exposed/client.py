@@ -40,7 +40,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from scraftcam.exposed.server import PATH
+from .server import PATH
 
 # The port used unless `--port` says otherwise (`.mcp.json` has 8765).
 PORT: int = 8766

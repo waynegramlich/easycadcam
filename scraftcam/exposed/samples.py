@@ -5,8 +5,8 @@ named, so the protocol can be tried before any GUI is exposed
 (`T.mi~7` #509).
 """
 
-from scraftcam import __version__
-from scraftcam.exposed import exposed
+from .. import __version__
+from . import exposed
 
 
 @exposed.reads

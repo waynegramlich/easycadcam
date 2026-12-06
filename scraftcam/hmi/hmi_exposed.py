@@ -14,12 +14,12 @@ import json
 import typing
 import weakref
 
-from scraftcam.exposed import exposed
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.exposed.handles import Handles
+from ..exposed import exposed
+from ..exposed.exposed import ExposedError
+from ..exposed.handles import Handles
 
 if typing.TYPE_CHECKING:
-    from scraftcam.hmi.machine_panel import HMI
+    from .machine_panel import HMI
 
 # The session's handles, and the HMIs (the machine panels' controls).
 HANDLES: Handles = Handles()

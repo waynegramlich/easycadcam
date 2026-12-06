@@ -55,9 +55,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scraftcam import __version__
-from scraftcam.exposed import exposed
-from scraftcam.exposed.exposed import ExposedError
+from .. import __version__
+from . import exposed
+from .exposed import ExposedError
 
 # The recording format this module reads and writes.
 FORMAT: int = 2

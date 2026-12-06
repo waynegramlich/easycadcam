@@ -25,7 +25,7 @@ from __future__ import annotations
 import os
 import sys
 
-from scraftcam.packages import require
+from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

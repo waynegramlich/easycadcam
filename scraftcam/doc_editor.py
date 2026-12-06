@@ -21,7 +21,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scraftcam import emacs_link
+from . import emacs_link
 
 # Where `{file}` goes in a command.
 FILE: str = "{file}"

@@ -48,12 +48,12 @@ from pathlib import Path
 from types import FrameType
 from typing import Any, assert_never, cast
 
-from scraftcam.controller import ControllerKind
-from scraftcam.exposed import client
-from scraftcam.lcnc.lcnc_client import PORT as LINUXCNC_PORT
-from scraftcam.lcnc.lcnc_client import BridgeClient, BridgeError
-from scraftcam.pybind.scraftpybind import SOLIDCRAFT_APPIMAGE, PyBind, connect
-from scraftcam.shops import EXAMPLE_SHOP_FILE
+from .controller import ControllerKind
+from .exposed import client
+from .lcnc.lcnc_client import PORT as LINUXCNC_PORT
+from .lcnc.lcnc_client import BridgeClient, BridgeError
+from .pybind.scraftpybind import SOLIDCRAFT_APPIMAGE, PyBind, connect
+from .shops import EXAMPLE_SHOP_FILE
 
 # Where everything is.
 PROJECT: Path = Path(__file__).resolve().parent.parent

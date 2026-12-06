@@ -12,8 +12,8 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from scraftcam.exposed.exposed import ExposedError
-from scraftcam.packages import require
+from ..packages import require
+from .exposed import ExposedError
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.

@@ -192,7 +192,7 @@ def transcribe(path: Path) -> list[Word]:
     * (`list[Word]`): the words, in order.
     """
     # Fetched the first time (#531): the package, then the model.
-    from scraftcam.packages import require  # pylint: disable=import-outside-toplevel
+    from .packages import require  # pylint: disable=import-outside-toplevel
 
     require("faster_whisper")
     # Imported only when speech is used: it is large.

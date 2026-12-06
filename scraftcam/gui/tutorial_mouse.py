@@ -23,8 +23,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from enum import StrEnum
 
-from scraftcam.gui.theme import colors
-from scraftcam.packages import require
+from ..packages import require
+from .theme import colors
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
