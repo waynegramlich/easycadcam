@@ -148,6 +148,14 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   * Asked: #h76 a dropped tool brings its template (recommended,
     #h40) or the refusal says to drop it first; #h77 finish #h43 and
     #h44 now; #h78 other layers' nodes grey in Browsing (#h67d).
+  * #h76, #h77, #h78 (the user agreed; committed, 20:30): a dropped
+    tool brings its missing template (`copying.with_templates()`);
+    Browsing's other-layer items grey (`OTHER_LAYER_COLOR`); notes
+    under a paragraph own first, then by layer (`with_notes()`
+    rebuilt, `note_place()`; `noted()` gone).  Left of #h43: a
+    followed note on words one's own holds is shown, its words not
+    bolded again, but not yet underlined in its colour
+    (`NoteBar.show_notes()`).  Full Qt suite not rerun after these.
   * Next: the user's tour of all of it.
   * #f35: [Delete Note] on the note editor's top line, beside
     [Done] ([Undo] brings it back); Backspace in an already empty

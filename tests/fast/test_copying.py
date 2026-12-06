@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam.program import copying, template_id
+from scraftcam.program.template_id import DEFINING
 
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {
@@ -167,14 +168,24 @@ class CopyingTest(unittest.TestCase):
         self.assertEqual(here.read_text(), "theirs again\n")
         self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
 
-    def test_template_first(self) -> None:
-        """No template there, no tool: greyed, saying which (#D18)."""
-        self.assertIn(
-            "Copy the drill template into Garage first",
-            copying.drop_problem(DRILL, self.source, self.target),
+    def test_template_brought(self) -> None:
+        """No template there: the tool brings its template's defining
+        files, then goes into it (`T.d~8` #h40, #h76)."""
+        self.assertEqual(
+            copying.drop_problem(DRILL, self.source, self.target), ""
         )
-        with self.assertRaises(ValueError):
-            copying.copy_item(DRILL, self.source, self.target)
+        copying.copy_item(DRILL, self.source, self.target)
+        self.assertTrue((self.target / DRILL).is_file())
+        defining: list[Path] = [
+            file
+            for file in (self.source / "tools" / "drill").glob("*.toml")
+            if file.name.endswith(DEFINING)
+        ]
+        self.assertTrue(defining)
+        for file in defining:
+            self.assertTrue(
+                (self.target / file.relative_to(self.source)).is_file()
+            )
 
     def test_into_a_renamed_template(self) -> None:
         """A tool goes into the template matching its own, under any

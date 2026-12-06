@@ -22,7 +22,14 @@ from .tree import DIRECTORY, SHOP, Node
 require("PySide6")
 
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget  # noqa: E402
+from PySide6.QtGui import QBrush, QColor  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QLabel,
+    QTreeWidgetItem,
+    QTreeWidgetItemIterator,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .views import TreeView  # noqa: E402
 
@@ -30,6 +37,10 @@ from .views import TreeView  # noqa: E402
 
 # The tab's node, a name in parentheses: never a file's.
 BROWSING_TAB: str = "(Browsing)"
+
+# Other layers' items are grey, read only (`T.d~8` #h67d, #h78): a mid
+# grey, readable on light and dark.
+OTHER_LAYER_COLOR: str = "#8a8a8a"
 
 
 # Function `base_of()`:
@@ -213,3 +224,13 @@ class BrowseView(QWidget):
             + ("no shop of yours yet" if own is None else own.label())
         )
         self.tree.fill(browsed(own, others), version)
+
+        # Other layers' items grey (#h67d, #h78).
+        endings: tuple[str, ...] = tuple(f"({name})" for name, _ in others)
+        grey: QBrush = QBrush(QColor(OTHER_LAYER_COLOR))
+        found: QTreeWidgetItemIterator = QTreeWidgetItemIterator(self.tree)
+        while found.value() is not None:
+            item: QTreeWidgetItem = found.value()
+            if item.text(0).endswith(endings):
+                item.setForeground(0, grey)
+            found += 1

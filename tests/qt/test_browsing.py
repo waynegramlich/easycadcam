@@ -7,8 +7,10 @@ import shutil
 import unittest
 from pathlib import Path
 
+from PySide6.QtWidgets import QTreeWidgetItem, QTreeWidgetItemIterator
+
 from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.browsing import BROWSING_TAB
+from scraftcam.program.gui.browsing import BROWSING_TAB, OTHER_LAYER_COLOR
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -70,6 +72,18 @@ class BrowsingTest(unittest.TestCase):
             any(label.casefold().startswith("hss.") for label in labels)
         )
         self.assertTrue(any(label.startswith("carbide.1") for label in labels))
+        # Grey, read only (#h67d, #h78).
+        view = self.top.browse_view
+        assert view is not None
+        greys: list[str] = []
+        found: QTreeWidgetItemIterator = QTreeWidgetItemIterator(view.tree)
+        while found.value() is not None:
+            item: QTreeWidgetItem = found.value()
+            if item.text(0).endswith("(example shop)"):
+                greys.append(item.foreground(0).color().name())
+            found += 1
+        self.assertTrue(greys)
+        self.assertEqual(set(greys), {OTHER_LAYER_COLOR})
         machines: Path = EXAMPLE_SHOP / "machines"
         label: str = window_exposed.browse_select(str(machines))
         self.assertTrue(label)

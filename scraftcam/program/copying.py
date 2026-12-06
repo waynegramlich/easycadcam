@@ -386,6 +386,40 @@ def items_of(item: Path, source: Path) -> list[Path]:
     return found
 
 
+# Function `with_templates()`:
+def with_templates(
+    items: list[Path], source: Path, target: Path
+) -> list[Path]:
+    """Return a drop's items with the templates its tools need that the
+    To shop lacks: a tool dropped brings its template (`T.d~8` #h40,
+    #h76).
+
+    Arguments:
+    * `items` (`list[Path]`): The items (`items_of()`), relative.
+    * `source` (`Path`): The From shop's directory.
+    * `target` (`Path`): The To shop's directory.
+
+    Returns:
+    * (`list[Path]`): The items, then each missing template's defining
+      files, relative, sorted.
+    """
+    brought: frozenset[Path] = carried_templates(items)
+    added: set[Path] = set()
+    each: Path
+    for each in items:
+        if INSTANCES not in each.parts:
+            continue
+        if place_in(each, source, target, brought) is not None:
+            continue
+        holder: Path = template_of(each)
+        added |= {
+            file.relative_to(source)
+            for file in (source / holder).glob("*.toml")
+            if file.name.endswith(DEFINING)
+        }
+    return sorted(set(items) | added, key=Path.as_posix)
+
+
 # Function `copy_targets()`:
 def copy_targets(item: Path, source: Path, target: Path) -> list[Path]:
     """Return every file a drop may write in the To shop, a tool's in
@@ -400,7 +434,7 @@ def copy_targets(item: Path, source: Path, target: Path) -> list[Path]:
     * (`list[Path]`): The files, in the To shop.
     """
     found: list[Path] = []
-    items: list[Path] = items_of(item, source)
+    items: list[Path] = with_templates(items_of(item, source), source, target)
     carried: frozenset[Path] = carried_templates(items)
     each: Path
     for each in items:
@@ -487,7 +521,9 @@ def items_problem(item: Path, source: Path, target: Path) -> str:
     Returns:
     * (`str`): The reason, or "".
     """
-    carried: list[Path] = items_of(item, source)
+    carried: list[Path] = with_templates(
+        items_of(item, source), source, target
+    )
     if not carried:
         return "There are no tools or tooling in it to copy."
     brought: frozenset[Path] = carried_templates(carried)
@@ -624,7 +660,7 @@ def copy_item(
     found: dict[str, Origin] = origins(target)
     copied: list[Path] = []
     files: list[Path] = []
-    items: list[Path] = items_of(item, source)
+    items: list[Path] = with_templates(items_of(item, source), source, target)
     carried: frozenset[Path] = carried_templates(items)
     for each in items:
         files.extend(
