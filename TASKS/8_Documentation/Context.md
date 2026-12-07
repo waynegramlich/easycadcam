@@ -1,59 +1,47 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-06 16:42 (fifteenth time).
+Made 2026-11-24 (#651); squeezed 2026-12-06 19:30 (sixteenth time).
 The history is in `hg` and `git`: the file before this squeeze, with
-#S9-#S12 (the preview tab, layers as top nodes, circles select,
-#i39-#i98) in full, is `hg cat -r dbfc13bdfe2c
-TASKS/8_Documentation/Context.md`; earlier, `97b5c90644c3` (this
-morning's steps), `d0ef7792cef0` (2026-12-05 evening),
-`af9c02742479` (2026-12-04 notes).  Issue numbers are shared by
-every task; the next is in `TASKS/Issue_Counter.md`.
+the Filtered Views steps #S1-#S6 built item by item, is `hg cat -r
+12bb631f8427 TASKS/8_Documentation/Context.md`; before that
+`dbfc13bdfe2c` (#S9-#S12 of the last round, #i39-#i98),
+`97b5c90644c3`, `d0ef7792cef0`, `af9c02742479`.  Issue numbers are
+shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
-## Where It Stands (2026-12-06 16:42; resume here after `/clear`)
+## Where It Stands (2026-12-06 19:30; resume here after `/clear`)
 
-* Filtered Views decided (#i99-#j15) and its steps #S1-#S6 accepted
-  by the user (estimates 4.5-7 h in all).  #S1 done 2026-12-06
-  16:55: `shop_children()` lists every entry; new `Kind.OTHER`
-  (`other_node()`, panel text or size); an item stays its `.toml`
-  node, its directory's other files its children (#j16, Claude's
-  choice, for the tour: the strict form would be a directory node
-  with the `.toml` a child).  #S2-#S3 done 16:59:
-  `program/filters.py` (`read_filter()`, `read_filters()`, `apply()`
-  on any node with `path`, `kind`, `children`, returning `Filtered`:
-  the copy, `hidden_by` path -> filter name for #S5, `marks_to` path
-  -> nearest shown ancestor for the marks); the four in
-  `scraftcam/layers/filters/`; Hide Templates also hides
-  `*.outline.svg` and `README.html` (Claude's reading of #j05);
-  `tests/fast/test_filters.py`.  #S4 done 17:09: `Window.filters`,
-  `filters_on` (from `ticked_at_first`; kept as `filters` in the
-  layout, `snapshot()`/`restore()`), `filtered_roots()` filters each
-  SHOP top node only (not the Guide, notes, design) and adds
-  `tree.filters_node()` last; `issue_counts()` moves a hidden node's
-  issues up (`marks_to`); `switch_filter()` recorded as
-  `Call.FILTER_SWITCH`; `TreeView.on_filter`, `views.FILTER_ROLE`;
-  MCP `filter_switch`, `filter_switches`; "TREE (filtered)".
-  Recordings get the ticks from the layout they start from (#j15).
-  `tree.all_entries()` adds what `ordered()` leaves out
-  (`_order.toml`, editors' backups), for #S1's one to one.  Tests
-  `tests/qt/test_filter_switches.py`; `qt_app.unwrapped()` skips
-  Filters.  #S5 and #j18 done 17:15: the search scans hidden nodes
-  after the shown (`Window.hidden_nodes()`), takes their hits out of
-  stepping (`hidden_hits()`) and says them under the count
-  (`SearchRow.hidden`, "Also N hidden by <link>"; a click unticks,
-  `untick_for_search()`); `tree.carry_fresh()` puts a hidden node's
-  New/Changed on its nearest shown ancestor (`Node.fresh_hidden`).
-  #S6 17:25: `fast` and `qt` suites run file by file (6 min); two
-  failures were ours (a panel's issue lines now include its hidden
-  nodes', `issue_lines()`; the tree tab test knows "TREE
-  (filtered)"), fixed.  #j19: six files fail the same at `69aead8`,
-  before this round, so not ours: `test_doc_icons`
-  (`test_press_beside_selects`), `test_gui_layout` (3),
-  `test_gui_recorder` (`test_record_and_replay`), `test_note_bar`
-  (2), `test_page_find` (`test_no_trail_of_tabs`),
-  `test_play_tutorial` (`test_play`).  Left: the user's tour
-  (#j16, #j17 to judge there).
-* Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
-  user's tour: "working pretty well".  The GUI is not running.
+* Filtered Views #S1-#S6 built, tested, committed and pushed
+  (`8bb7836`..`966bf98`, and this squeeze).  The user's first look:
+  "behaving as expected.  I can live with this."  The GUI is not
+  running.
+* Next: the user's GUI tour of #j16, #j17, #j20-#j25 (interrupted;
+  the list with how to try each is below), then #j19.
+* #j19 (the user: fix after the tour): six test files fail the same
+  at `69aead8`, before this round, so not ours: `test_doc_icons`
+  (`test_press_beside_selects`), `test_gui_layout` (`test_round_trip`,
+  `test_snapshot`, `test_windows_come_back`), `test_gui_recorder`
+  (`test_record_and_replay`), `test_note_bar` (`test_manager`,
+  `test_two_notes`), `test_page_find` (`test_no_trail_of_tabs`),
+  `test_play_tutorial` (`test_play`).
+* To try (the user's answers to be recorded here):
+  * #j16: an item stays its `.toml` node, its other files as
+    children (e.g. "Drill (1/8in cobalt)" with its `.svg`); or the
+    strict form, a directory node with the `.toml` a child?
+  * #j17: Hide Templates also hides `*.outline.svg` and
+    `README.html`: keep?
+  * #j20: filters apply only to shops, not the Guide, notes, design.
+  * #j21: Hide Templates alone: the drills directly under
+    `tools/drill/`, `instances/` gone.
+  * #j22: all four ticked: `tools/drill/` goes; an already empty
+    directory stays.
+  * #j23: Hide Instances, search a word only in a tool's
+    `README.md`: "Also N hidden by Hide Instances", [Next Hit]
+    skips it, the link unticks.
+  * #j24: ticks per window, kept with the layout across restarts;
+    or one global setting?
+  * #j25: a hidden node's New/Changed ● on its nearest shown
+    ancestor (hard by hand).
+
 * #i95-#i98 (templates and instances in the tree, copying between
   differing templates) are superseded by Filtered Views, except #i96
   (two shops' templates differ on a copy: today refused; Claude
@@ -99,25 +87,14 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   hidden node go to its nearest shown ancestor (#j14).  MCP
   `filter_switch`, recorded; a recording sets every box at its
   start (#j15, the user may revisit).
-* Steps (this round; each tested, mutation-checked, checkers clean,
-  committed and pushed):
-  * #S1 the default view one to one: `gui/tree.py`
-    `shop_children()`'s hiding goes (`instances/` lifting at its
-    `INSTANCES` branch, `.kind.toml`, `_` files, `README.md`,
-    catalog `pages/`); an item is its directory (its `.toml`,
-    `.svg`, `README.md` as children); tests counting nodes fixed.
-  * #S2 `program/filters.py` (`NodeType`, `Children`, `Filter`,
-    `read_filter()`, `format` checked); the four in
-    `scraftcam/layers/filters/`; fast tests.
-  * #S3 `filters.apply(tree, filters)` (pure, no Qt): hide, lift,
-    prune, emptied directories; marks to the nearest shown ancestor;
-    fast tests.
-  * #S4 the GUI: the "Filters" node and boxes, ticks per window
-    (first start from `ticked_at_first`), "TREE (filtered)",
-    `Filters (NAMES)`; MCP `filter_switch`, recordings set every
-    box; Qt tests, the audit.
-  * #S5 search over hidden nodes.
-  * #S6 suites (background), these notes, a tour.
+* Code: `program/filters.py` (`read_filters()`, `apply()` pure,
+  returning `Filtered`: the copy, `hidden_by`, `marks_to`);
+  `gui/tree.py` (`Kind.OTHER`, `all_entries()`, `filters_node()`,
+  `carry_fresh()`); `gui/window.py` (`filters_on`,
+  `filtered_roots()`, `switch_filter()`, `hidden_nodes()`,
+  `hidden_hits()`, `untick_for_search()`, `issue_counts()`); MCP
+  `filter_switch`, `filter_switches`, `filter_boxes`.  Tests
+  `tests/fast/test_filters.py`, `tests/qt/test_filter_switches.py`.
 
 ## Where the Code Is
 
