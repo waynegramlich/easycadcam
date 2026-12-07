@@ -39,8 +39,6 @@ from ..page_copies import PageRoots, package_roots
 from ..seen import Fresh
 from ..shops import (
     ASSEMBLY_SUFFIX,
-    CATALOG,
-    CATALOG_PAGES,
     KIND_SUFFIX,
     KINDS,
     OUTLINE_SUFFIX,
@@ -86,6 +84,9 @@ class Kind(StrEnum):
     * `HIDDEN`: The items hidden in a directory of a shop one copies
       from, gathered at its end (#G7, `T.d~8` #a30).
     * `ROOT`: The one root, everything under it (`T.d~8` #a53).
+    * `OTHER`: Any other file in a shop (an `.svg`, an `.html`, a
+      `.kind.toml`, an `_order.toml`), shown as it is: the tree is
+      the files one to one (`T.d~8` #i99).
     """
 
     SHOP = "shop"
@@ -101,6 +102,7 @@ class Kind(StrEnum):
     BOOK = "book"
     HIDDEN = "hidden"
     ROOT = "root"
+    OTHER = "other"
 
 
 # The kinds by their old names, as most code tests them.
@@ -117,6 +119,7 @@ DOCUMENT: Final = Kind.DOCUMENT
 BOOK: Final = Kind.BOOK
 HIDDEN: Final = Kind.HIDDEN
 ROOT: Final = Kind.ROOT
+OTHER: Final = Kind.OTHER
 
 # Directories never shown.
 SKIPPED: tuple[str, ...] = ("__pycache__",)
@@ -395,6 +398,22 @@ def document_node(path: Path) -> Node:
     * (`Node`): Its item, sorted by its file's name.
     """
     node: Node = Node(path.stem, DOCUMENT, path)
+    node.order = (path.name.lower(), 0.0)
+    return node
+
+
+# Function `other_node()`:
+def other_node(path: Path) -> Node:
+    """Make the item of a file that is no shop item, document or
+    outline (`T.d~8` #i99): shown by its file name.
+
+    Arguments:
+    * `path` (`Path`): The file.
+
+    Returns:
+    * (`Node`): Its item, sorted by its file's name.
+    """
+    node: Node = Node(path.name, OTHER, path)
     node.order = (path.name.lower(), 0.0)
     return node
 
@@ -936,32 +955,25 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     * `skip` (`Path | None`): A file not to list (`shop.toml`).
 
     Returns:
-    * (`list[Node]`): Its directories and `.toml` files.
+    * (`list[Node]`): Its entries, every one (`T.d~8` #i99).
     """
     children: list[Node] = []
     first: list[str] = first_names(directory)[0]
     path: Path
     for path in entries(directory):
-        # A catalog's `pages/` is its PDF and `catxtract`'s working
-        # files, shown in the catalog's panel (`T.c~6.3` #59).
-        if path.name == CATALOG_PAGES and (directory / CATALOG).is_file():
-            continue
-
-        # A file named with a leading `_` is scraftcam's own (`T.d~8`
-        # #a10: `_copies.toml`), never shown.
-        if path.name.startswith("_"):
+        # Every entry is shown, one to one (`T.d~8` #i99, #j08): what
+        # is not wanted is hidden by a filter, in the view only.
+        if path == skip:
             continue
         own: Path | None = item_file(path) if path.is_dir() else None
         if path.is_dir() and (path / CONTENTS).is_file():
             children.append(book_node(path / CONTENTS))
-        elif path.is_dir() and path.name == INSTANCES:
-            # A template's tools, shown as its own children (`T.d~8`
-            # #L2, #d30a).
-            children += shop_children(path)
         elif own is not None:
             # An item is a directory, shown as its `.toml` (`T.d~8`
-            # #L1).
-            children.append(toml_node(own))
+            # #L1); its other files are its children (#i99).
+            item: Node = toml_node(own)
+            item.children = shop_children(path, skip=own)
+            children.append(item)
         elif path.is_dir():
             branch: Node = Node(path.name, DIRECTORY, path)
             branch.about = about_directory(path)
@@ -971,14 +983,16 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             children.append(outline_node(path))
         elif path.name.endswith(ASSEMBLY_SUFFIX):
             children.append(assembly_node(path))
-        elif path.name.endswith(KIND_SUFFIX):
-            continue  # A kind's declaration, not shown yet (#726).
-        elif path.suffix == ".toml" and path != skip:
+        elif (
+            path.suffix == ".toml"
+            and not path.name.endswith(KIND_SUFFIX)
+            and not path.name.startswith("_")
+        ):
             children.append(toml_node(path))
-        elif path.suffix == ".md" and path.name != README:
-            # A directory's `README.md` is its own page, shown by its
-            # icon (`T.d~8` #L3).
+        elif path.suffix == ".md":
             children.append(document_node(path))
+        else:
+            children.append(other_node(path))
 
     # Those `_order.toml` names first (an item by its directory's
     # name, `T.d~8` #L1), but tools (#c83a); then

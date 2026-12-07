@@ -12,7 +12,12 @@ every task; the next is in `TASKS/Issue_Counter.md`.
 ## Where It Stands (2026-12-06 16:42; resume here after `/clear`)
 
 * Filtered Views decided (#i99-#j15) and its steps #S1-#S6 accepted
-  by the user; nothing built yet.  Next: #S1.
+  by the user (estimates 4.5-7 h in all).  #S1 done 2026-12-06
+  16:55: `shop_children()` lists every entry; new `Kind.OTHER`
+  (`other_node()`, panel text or size); an item stays its `.toml`
+  node, its directory's other files its children (#j16, Claude's
+  choice, for the tour: the strict form would be a directory node
+  with the `.toml` a child).  Next: #S2.
 * Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
   user's tour: "working pretty well".  The GUI is not running.
 * #i95-#i98 (templates and instances in the tree, copying between

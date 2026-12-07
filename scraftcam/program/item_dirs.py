@@ -154,9 +154,9 @@ def item_home(path: Path) -> Path:
 
 
 def item_place(path: Path) -> Path:
-    """Return the directory an item is listed in, in the tree: its
-    template's for a tool (`instances/` is not shown, #d30a), else the
-    one holding it.
+    """Return the directory an item belongs to: its template's for a
+    tool (the one above `instances/`, #d30a), else the one holding
+    it.  (The tree now shows `instances/` too, `T.d~8` #i99.)
 
     Arguments:
     * `path` (`Path`):

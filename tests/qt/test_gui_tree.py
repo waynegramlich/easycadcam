@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam.program.gui import tree
+from scraftcam.program.gui.views import item_text
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -30,7 +31,8 @@ class ShopTreeTest(unittest.TestCase):
         qt_app.shop_alone(self)
 
     def test_shop(self) -> None:
-        """Directories first; names from `name`; errors kept, with lines."""
+        """Directories first; names from `name`; errors kept, with
+        lines; every other file shown (`T.d~8` #i99)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / "shop.toml").write_text('name = "Home"\n')
@@ -38,7 +40,7 @@ class ShopTreeTest(unittest.TestCase):
             (top / "machines" / "mill.toml").write_text('name = "Mill"\n')
             (top / "a.toml").write_text("x = 1\n")
             (top / "Bad.toml").write_text("x = \n")
-            (top / "notes.txt").write_text("not shown\n")
+            (top / "notes.txt").write_text("shown\n")
             (top / ".hidden").mkdir()
             root: tree.Node = tree.shop_tree(top / "shop.toml")
             self.assertEqual(
@@ -48,13 +50,15 @@ class ShopTreeTest(unittest.TestCase):
                     ["machines (directory)", ["Mill (file)"]],
                     ["a (file)"],
                     ["Bad.toml (error)"],
+                    ["notes.txt (other)"],
                 ],
             )
             self.assertIn("syntax error", root.children[2].error)
             self.assertIn("line 1", root.children[2].error)
 
     def test_catalog_pages(self) -> None:
-        """A catalog's `pages/` is not shown; another `pages/` is."""
+        """A catalog's `pages/` is shown, as any `pages/` is (`T.d~8`
+        #i99)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / "shop.toml").write_text('name = "Home"\n')
@@ -72,7 +76,11 @@ class ShopTreeTest(unittest.TestCase):
                         ["pages (empty directory)"],
                         [
                             "shars (directory)",
-                            ["2026 (directory)", ["Shars 2026 (file)"]],
+                            [
+                                "2026 (directory)",
+                                ["pages (empty directory)"],
+                                ["Shars 2026 (file)"],
+                            ],
                         ],
                     ],
                 ],
@@ -173,31 +181,68 @@ class ShopTreeTest(unittest.TestCase):
         self.assertIn("An end mill", under["end_mill"])
         self.assertIn("What its tools are made of", under["materials"])
         self.assertIn("The stock parts are cut from", about["stock"])
-        grid: tree.Node = plates.children[0]
+        instances: tree.Node = plates.children[0]
+        self.assertEqual(instances.name, "instances")  # Shown (#i99).
+        grid: tree.Node = instances.children[0]
         self.assertIn("A grid plate", grid.about)
         self.assertIn("Aluminum", grid.about)
+
+
+class OtherFileTest(unittest.TestCase):
+    """Any other file is shown as it is (`T.d~8` #i99)."""
+
+    def test_other_text(self) -> None:
+        """Its panel shows its text, or its size when it has none."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            text: Path = top / "a.svg"
+            text.write_text("<svg/>\n", encoding="utf-8")
+            binary: Path = top / "b.png"
+            binary.write_bytes(b"\x89PNG\xff\xfe")
+            nodes: list[tree.Node] = tree.shop_children(top)
+            self.assertEqual(
+                [node.label() for node in nodes],
+                ["a.svg (other)", "b.png (other)"],
+            )
+            self.assertEqual(item_text(nodes[0]), "<svg/>\n")
+            self.assertEqual(item_text(nodes[1]), f"{binary}\n6 bytes.")
 
 
 class OutlineItemTest(unittest.TestCase):
     """A kind's outline file is an item, first in its directory."""
 
     def test_outline_items(self) -> None:
-        """Listed first, by its kind; `.svg` hidden (#615, #731, #732)."""
+        """Listed first of the files, by its kind; every file shown,
+        `instances/` too, a tool's own files under it (#615, #731,
+        `T.d~8` #i99)."""
         drills: list[tree.Node] = tree.shop_children(
             EXAMPLE_SHOP / "tools" / "drill"
         )
         self.assertEqual(
             [node.label() for node in drills],
             [
+                "instances (directory)",
                 "Drill outline",
-                "Drill (1/8in cobalt)",
-                "Drill (15/64in HSS)",
+                "drill.kind.toml (other)",
+                "drill.outline.svg (other)",
+                "README.html (other)",
+                "README (document)",
             ],
         )
-        self.assertEqual(drills[0].kind, tree.OUTLINE)
-        self.assertEqual(tree.edit_path(drills[0]), drills[0].path)
+        tools: list[tree.Node] = drills[0].children
         self.assertEqual(
-            tree.shop_relative(drills[0].path),
+            [node.label() for node in tools],
+            ["Drill (1/8in cobalt)", "Drill (15/64in HSS)"],
+        )
+        self.assertEqual(
+            [node.label() for node in tools[0].children],
+            ["1_8_in_cobalt_jobber_drill.svg (other)"],
+        )
+        outline: tree.Node = drills[1]
+        self.assertEqual(outline.kind, tree.OUTLINE)
+        self.assertEqual(tree.edit_path(outline), outline.path)
+        self.assertEqual(
+            tree.shop_relative(outline.path),
             "tools/drill/drill.outline.toml",
         )
 

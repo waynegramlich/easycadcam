@@ -352,6 +352,14 @@ def item_text(node: Node) -> str:
                 text = node.path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError) as error:
                 text = f"{node.path}: can not be read: {error}"
+        case Kind.OTHER:
+            # Any other file: its text, else its size (`T.d~8` #i99).
+            try:
+                text = node.path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                text = f"{node.path}\n{node.path.stat().st_size} bytes."
+            except OSError as error:
+                text = f"{node.path}: can not be read: {error}"
         case Kind.ROOT:
             text = (
                 "scraftcam: everything is under this root.\n\n"

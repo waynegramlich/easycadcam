@@ -33,7 +33,7 @@ from scraftcam.program.gui.window import (
     Window,
     redraw_windows,
 )
-from scraftcam.program.item_dirs import item_place, tool_at
+from scraftcam.program.item_dirs import item_home, tool_at
 from scraftcam.program.seen import Seen
 from scraftcam.program.settings import Settings, settings_file, write_settings
 from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
@@ -642,8 +642,10 @@ class HideTest(unittest.TestCase):
             self.assertEqual(panel.hide_button.text(), "Hide")
             panel.hide_button.click()
 
-            # Under "1 hidden", the last item of its directory.
-            hidden = window.item_at(item_place(drill) / "(hidden)")
+            # Under "1 hidden", the last item of its directory,
+            # `instances/` (shown, `T.d~8` #i99).
+            holder: Path = item_home(drill).parent
+            hidden = window.item_at(holder / "(hidden)")
             assert hidden is not None
             self.assertEqual(hidden.text(0), "1 hidden")
             parent = hidden.parent()
@@ -654,7 +656,7 @@ class HideTest(unittest.TestCase):
             window.select_item(item)
             self.assertEqual(panel.hide_button.text(), "Unhide")
             panel.hide_button.click()
-            self.assertIsNone(window.item_at(item_place(drill) / "(hidden)"))
+            self.assertIsNone(window.item_at(holder / "(hidden)"))
             model.history.undo()
             model.reload_tree()
             self.assertTrue(model.is_hidden(drill))
