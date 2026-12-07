@@ -213,3 +213,34 @@ green band.  Steps #S1-#S4 (this round's numbers).
   `test_mcp_audit.py`, `test_recorded_actions.py`;
   `tests/fast/test_tabs.py`, `test_tabs_random.py`.  Tests never
   change the application's theme.
+
+## The Split (decided 2026-12-07, #j26-#j30)
+
+* scraftcam becomes two projects: the CAD/CAM one and a generic
+  overlay tree GUI, `overlay_tree_gui` (PyPI `overlay-tree-gui`;
+  PyPI treats `_` and `-` as the same, and the name is free).
+* Developed independently, in parallel; a GUI feature the CAD/CAM
+  side needs goes on the GUI's list at high priority (#j27).
+* First a subpackage inside this repository that never imports the
+  CAD/CAM code (a test enforces it), with hooks for node kinds,
+  panels, checks, filter node types and MCP calls; its own
+  repository once the hooks settle (#j26).
+* The outline editor stays with CAD/CAM (#j29).  Tasks stay unified
+  until the repositories split (#j30).  Planning the split is next.
+* #j31: the GUI gets its own example tree (not a shop) and tests.
+  #j32: when an interface changes, the CAD/CAM work pauses; in
+  between it goes on alone (machines, assemblies).  `pip install
+  overlay_tree_gui` works as is (PyPI folds `_` into `-`).
+* Split steps proposed 2026-12-07 (#S1-#S9 of the split round, not
+  yet agreed): #S1 inventory (#j33); #S2 boundary test with an
+  allowed list (#j34); #S3 the subpackage, independent modules moved;
+  #S4 app name and directories (#j35); #S5 mixed modules split
+  (`notes`, `settings`, `copying`, `item_dirs`, filters' node
+  types); #S6 the hooks, `window.py`/`tree.py` (#j37, busy nodes);
+  #S7 the example tree and its tests (#j31); #S8 the Guide split
+  (#j36); #S9 tidy, suites, tour, the allowed list empty.
+* Agreed (#j38-#j39): MCP in both, one port: the GUI's server
+  forwards the calls it does not own down to the CAD/CAM layer
+  (part of #S6's hooks).  #S0 first: finish the filters tour
+  (`T.d~8` #j16-#j25) and #j19, and close the filters work; then
+  #S1-#S9 as proposed above.
