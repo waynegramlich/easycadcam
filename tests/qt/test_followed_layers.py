@@ -49,7 +49,10 @@ class FollowedLayersTest(ScratchDirTest):
         self.assertNotIn("Note (scraftcam):", str(shown["text"]))
         settings: Path | None = self.model.settings
         assert settings is not None
-        self.assertEqual(read_settings(settings).hidden_layers, ("scraftcam",))
+        self.assertEqual(
+            read_settings(settings).hidden_layers,
+            ("Important", "Internal", "Other", "scraftcam"),
+        )
         shown = window_exposed.layer_switch("scraftcam", True)
         self.assertIn("Note (scraftcam):", str(shown["text"]))
 

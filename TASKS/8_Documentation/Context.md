@@ -227,3 +227,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   the package and sources (`is_read_only()`).  Tests
   `tests/fast/test_page_locks.py`, `test_doc_viewer.test_edit_button`,
   `test_issue_layers`.
+* #S0c done (13:47-13:51): the switch row was already gone (boxes on the top
+  nodes, #i58).  `settings.FIRST_HIDDEN` (Important, Other,
+  Internal) when the file has no `hidden_layers`; the writer always
+  writes it, `[]` too.  `App.node_issues()` drops an issue whose
+  severity's layer is off (#j48).  Tests: `test_settings
+  .test_first_hidden`; `test_issue_marks`, `test_layer_switches`,
+  `test_followed_layers` updated.

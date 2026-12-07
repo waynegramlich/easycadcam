@@ -38,6 +38,11 @@ class SettingsError(ValueError):
     """The settings file can not be read, or says something wrong."""
 
 
+# The layers switched off at first start (`T.d~8` #j49): the issues
+# and Claude's findings, until asked for.
+FIRST_HIDDEN: tuple[str, ...] = ("Important", "Other", "Internal")
+
+
 # Class `Settings`:
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -56,11 +61,12 @@ class Settings:
       The notes tree, chosen at the first note; `None` until then
       (`T.d~8` #h52).
     * `hidden_layers` (`tuple[str, ...]`):
-      The layers switched off, by name (`T.d~8` #h36a, #i16).
+      The layers switched off, by name (`T.d~8` #h36a, #i16); at
+      first, `FIRST_HIDDEN` (#j49).
 
     Constructor:
     * `Settings(last_shop=None, shops=(), editor="", notes=None,
-      hidden_layers=())`
+      hidden_layers=FIRST_HIDDEN)`
     """
 
     # Constructor arguments:
@@ -68,7 +74,7 @@ class Settings:
     shops: tuple[Path, ...] = field(init=True, default=())
     editor: str = field(init=True, default="")
     notes: Path | None = field(init=True, default=None)
-    hidden_layers: tuple[str, ...] = field(init=True, default=())
+    hidden_layers: tuple[str, ...] = field(init=True, default=FIRST_HIDDEN)
 
 
 # Function `settings_file()`:
@@ -135,8 +141,11 @@ def read_settings(path: Path) -> Settings:
         raise SettingsError(f"{path}: notes must be a directory")
 
     # `hidden_layers`: the layers switched off (#h36a, #i16); an
-    # older file's `hidden_notes` is read as it.
-    hidden: object = data.get("hidden_layers", data.get("hidden_notes", []))
+    # older file's `hidden_notes` is read as it; neither, the first
+    # start's (#j49).
+    hidden: object = data.get(
+        "hidden_layers", data.get("hidden_notes", list(FIRST_HIDDEN))
+    )
     if not isinstance(hidden, list) or not all(
         isinstance(name, str) for name in hidden
     ):
@@ -186,17 +195,16 @@ def settings_text(settings: Settings) -> str:
                 f"notes = {json.dumps(str(settings.notes))}",
             ]
         )
-    if settings.hidden_layers:
-        lines.extend(
-            [
-                "# The layers you have switched off.",
-                "hidden_layers = ["
-                + ", ".join(
-                    json.dumps(name) for name in settings.hidden_layers
-                )
-                + "]",
-            ]
-        )
+    # Always written, an empty list too: a file without it is a first
+    # start's, `FIRST_HIDDEN` (`T.d~8` #j49).
+    lines.extend(
+        [
+            "# The layers you have switched off.",
+            "hidden_layers = ["
+            + ", ".join(json.dumps(name) for name in settings.hidden_layers)
+            + "]",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 

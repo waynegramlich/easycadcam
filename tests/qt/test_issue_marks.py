@@ -111,9 +111,14 @@ class PanelLinesTest(unittest.TestCase):
         place, top, _, _ = qt_app.pat_garage(self)
         (place / "notes.md~").write_text("x", encoding="utf-8")
         (place / "bad.toml").write_text("= x", encoding="utf-8")
+
+        # Off at first, no marks; switched on, they show (#j48, #j49).
         top.model.reload_tree()
         top.redraw()
         root: str = str((place / "shop.toml").resolve())
+        self.assertEqual(top.issue_lines(root), [])
+        window_exposed.layer_switch("Important", True)
+        window_exposed.layer_switch("Other", True)
         lines: list[str] = top.issue_lines(root)
         self.assertEqual(
             [line.split(":")[0] for line in lines],

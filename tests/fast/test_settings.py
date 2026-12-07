@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from scraftcam.program.settings import (
+    FIRST_HIDDEN,
     Settings,
     SettingsError,
     make_shops_directory,
@@ -124,6 +125,19 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(
             read_settings(self.file).hidden_layers, ("mine", "Pat")
         )
+
+    def test_first_hidden(self) -> None:
+        """No file, or one without `hidden_layers`: the issues and
+        Internal off; every layer on, kept as an empty list (`T.d~8`
+        #j49)."""
+        self.assertEqual(read_settings(self.file).hidden_layers, FIRST_HIDDEN)
+        self.assertEqual(FIRST_HIDDEN, ("Important", "Other", "Internal"))
+        self.file.parent.mkdir(parents=True)
+        self.file.write_text('editor = "vi"\n', encoding="utf-8")
+        self.assertEqual(read_settings(self.file).hidden_layers, FIRST_HIDDEN)
+        write_settings(Settings(hidden_layers=()), self.file)
+        self.assertIn("hidden_layers = []", self.file.read_text())
+        self.assertEqual(read_settings(self.file).hidden_layers, ())
 
 
 class TestReadOnly(unittest.TestCase):

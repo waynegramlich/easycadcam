@@ -39,7 +39,8 @@ class LayerSwitchesTest(unittest.TestCase):
 
     def test_order_and_colours(self) -> None:
         """One's own shop and notes first, then the issues, Internal,
-        those followed, the package's; all on; fixed colours kept."""
+        those followed, the package's; all on but the issues and
+        Internal (`T.d~8` #j49); fixed colours kept."""
         self.assertEqual(
             self.names(),
             [
@@ -54,7 +55,10 @@ class LayerSwitchesTest(unittest.TestCase):
             ],
         )
         switches: list[dict[str, object]] = window_exposed.layer_switches()
-        self.assertTrue(all(each["on"] for each in switches))
+        self.assertEqual(
+            sorted(str(each["name"]) for each in switches if not each["on"]),
+            ["Important", "Internal", "Other"],
+        )
         colours: dict[str, object] = {
             str(each["name"]): each["color"] for each in switches
         }

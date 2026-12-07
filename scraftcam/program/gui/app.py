@@ -1193,6 +1193,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         place: Path
         issue: Issue
         for place, issue in self.issue_places:
+            # An issue's mark only while its layer is on (`T.d~8` #j48).
+            if not layer_shown(str(issue.severity)):
+                continue
             where: Path
             for where in (place, *place.parents):
                 if where in index:
