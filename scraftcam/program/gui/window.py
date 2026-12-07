@@ -1873,7 +1873,9 @@ class Window(QWidget):
 
     def issue_lines(self, node: Node | str) -> list[str]:
         """Return a node's issues, a line each: "Important: TEXT"
-        (`T.d~8` #i09).
+        (`T.d~8` #i09); those of the nodes the filters hide whose
+        nearest shown ancestor it is too, as its mark counts them
+        (#j14).
 
         Arguments:
         * `node` (`Node | str`): The node, or its path.
@@ -1882,7 +1884,13 @@ class Window(QWidget):
         * (`list[str]`): The lines, Important first.
         """
         path: str = node if isinstance(node, str) else str(node.path)
-        found: list[Issue] = self.model.node_issues().get(path, [])
+        every: dict[str, list[Issue]] = self.model.node_issues()
+        found: list[Issue] = list(every.get(path, []))
+        hidden: Path
+        shown: Path
+        for hidden, shown in self.marks_to.items():
+            if str(shown) == path:
+                found += every.get(str(hidden), [])
         return [
             f"{issue.severity}: {issue.text}"
             for severity in Severity

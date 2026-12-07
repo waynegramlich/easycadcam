@@ -42,7 +42,16 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   (`SearchRow.hidden`, "Also N hidden by <link>"; a click unticks,
   `untick_for_search()`); `tree.carry_fresh()` puts a hidden node's
   New/Changed on its nearest shown ancestor (`Node.fresh_hidden`).
-  Next: #S6.
+  #S6 17:25: `fast` and `qt` suites run file by file (6 min); two
+  failures were ours (a panel's issue lines now include its hidden
+  nodes', `issue_lines()`; the tree tab test knows "TREE
+  (filtered)"), fixed.  #j19: six files fail the same at `69aead8`,
+  before this round, so not ours: `test_doc_icons`
+  (`test_press_beside_selects`), `test_gui_layout` (3),
+  `test_gui_recorder` (`test_record_and_replay`), `test_note_bar`
+  (2), `test_page_find` (`test_no_trail_of_tabs`),
+  `test_play_tutorial` (`test_play`).  Left: the user's tour
+  (#j16, #j17 to judge there).
 * Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
   user's tour: "working pretty well".  The GUI is not running.
 * #i95-#i98 (templates and instances in the tree, copying between
