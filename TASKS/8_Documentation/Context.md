@@ -307,3 +307,15 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   (the Preview now shows a file's text, its issues above it); the
   targeted runs had missed it: they should include every test using
   what changed (here `preview.`), found by `grep`, not only imports.
+* Tour 15:07 (`/tmp/scraftcam_2026-12-07_15:07.rec`): #j61 the
+  "☑ Show in Tree" line (#i63's legend) is a puzzle now; #j62 a
+  layer that can not open says why (off, empty, all filtered);
+  #j63 the tree has no surprises: every state says itself.
+* #j61 agreed (the user): remove the "☑ Show in Tree" line.
+* #j61-#j63 done (15:27-15:32): the "☑ Show in Tree" line removed;
+  `tree.LayerState` (off, empty, all filtered out), `mark_layer()`,
+  `state_tip()`: `layer_node()` marks off and empty,
+  `Window.filtered_roots()` all filtered out; the rule "No surprises
+  in the tree" in `T.g~6` Details.md (Claude's draft).  Tests
+  `test_layer_label.LayerStateTest`,
+  `test_top_level.test_all_filtered_out`.

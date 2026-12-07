@@ -29,7 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Final
+from typing import Final, assert_never
 
 from .. import books
 from ..dir_order import first_names, ordered
@@ -905,6 +905,57 @@ def guide_node(roots: PageRoots | None = None) -> Node:
     return book
 
 
+class LayerState(StrEnum):
+    """Why a layer's top node shows nothing under it, said in its
+    label (`T.d~8` #j62, #j63: the tree has no surprises).
+
+    Attributes:
+    * `OFF`: Its box is unticked.
+    * `EMPTY`: It holds nothing yet.
+    * `FILTERED`: The filters ticked hide all it holds.
+    """
+
+    OFF = "off"
+    EMPTY = "empty"
+    FILTERED = "all filtered out"
+
+
+# Function `state_tip()`:
+def state_tip(state: LayerState) -> str:
+    """Return what to do about a layer's state, for its tooltip.
+
+    Arguments:
+    * `state` (`LayerState`): The state.
+
+    Returns:
+    * (`str`): The words.
+    """
+    match state:
+        case LayerState.OFF:
+            return "Switched off: tick its box to show it."
+        case LayerState.EMPTY:
+            return "Nothing here yet."
+        case LayerState.FILTERED:
+            return "The filters ticked hide all it holds: untick one."
+        case _:
+            assert_never(state)
+
+
+# Function `mark_layer()`:
+def mark_layer(node: Node, state: LayerState) -> None:
+    """Say a layer's state in its label, `NAME (layer TYPE, STATE)`,
+    and what to do in its tooltip (`T.d~8` #j62).
+
+    Arguments:
+    * `node` (`Node`): The layer's top node; changed.
+    * `state` (`LayerState`): Why nothing shows under it.
+    """
+    label: str = node.shown
+    if label.endswith(")"):
+        node.shown = f"{label[:-1]}, {state})"
+    node.about = state_tip(state)
+
+
 # Function `layer_label()`:
 def layer_label(name: str, types: list[str]) -> str:
     """Return a layer's top node's label, `NAME (layer TYPE)`
@@ -955,6 +1006,12 @@ def layer_node(
         node = bare
     node.shown = layer_label(title or name, types)
     node.switch = name
+
+    # Nothing under it: why (`T.d~8` #j62).
+    if not switched_on:
+        mark_layer(node, LayerState.OFF)
+    elif not node.children:
+        mark_layer(node, LayerState.EMPTY)
     return node
 
 

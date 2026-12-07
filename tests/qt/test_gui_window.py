@@ -446,7 +446,7 @@ class WindowTest(unittest.TestCase):
                 settle(window, ["Home (layer shop)", ["mill.toml (error)"]])
             )
             (top / "mill.toml").unlink()
-            self.assertTrue(settle(window, ["Home (layer shop)"]))
+            self.assertTrue(settle(window, ["Home (layer shop, empty)"]))
 
 
 class RunTest(unittest.TestCase):

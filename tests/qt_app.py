@@ -287,7 +287,10 @@ def unwrapped(labels: object) -> list[object]:
         if (
             isinstance(root, list)
             and root
-            and str(root[0]).endswith(("(layer notes)", "(layer pages)"))
+            and (
+                "(layer notes" in str(root[0])
+                or "(layer pages" in str(root[0])
+            )
         ):
             continue
         if (

@@ -56,3 +56,8 @@ revise.)
 * The tree shows only real things.
 * Modes only for real-world states (a machine running), always
   visible.
+* No surprises in the tree (2026-12-07, `T.d~8` #j63; drafted by
+  Claude): every node that looks or acts differently says why in
+  its label (a layer "off", "empty" or "all filtered out",
+  "Designs (none)", an orphaned note), and what to do in its
+  tooltip.  It is the first thing a user sees.

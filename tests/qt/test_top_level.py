@@ -60,16 +60,17 @@ class TopLevelTest(unittest.TestCase):
             labels[1:],
             [
                 "mine (layer notes)",
-                "Important (layer notes)",
-                "Other (layer notes)",
-                "Internal (layer notes)",
+                # Off at first, saying so (`T.d~8` #j49, #j62).
+                "Important (layer notes, off)",
+                "Other (layer notes, off)",
+                "Internal (layer notes, off)",
                 "guide (layer pages)",
                 "Home shop (layer shop)",
                 "scraftcam (layer notes)",
             ],
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
-        self.assertEqual(labels[0], "Garage (layer shop)")
+        self.assertEqual(labels[0], "Garage (layer shop, empty)")
         # The top sections: Layers, a line, Filters, a line, Designs
         # (`T.d~8` #j54-#j56); a line has no text and can not be
         # selected.
@@ -154,11 +155,35 @@ class TopLevelTest(unittest.TestCase):
         """Return the Guide's top node."""
         return self.top.tree.nodes[str(ROOT_PATH)]
 
+    def test_all_filtered_out(self) -> None:
+        """A shop whose every node a filter hides says so (`T.d~8`
+        #j62); unticked, its nodes come back."""
+        (self.place / "README.md").write_text("# G\n", encoding="utf-8")
+        self.top.model.reload_tree()
+        window_exposed.filter_switch("Hide Pages", True)
+        self.assertEqual(
+            self.top_label(), "Garage (layer shop, all filtered out)"
+        )
+        window_exposed.filter_switch("Hide Pages", False)
+        self.assertEqual(self.top_label(), "Garage (layer shop)")
+
+    def top_label(self) -> str:
+        """Return the first layer's label, as the tree shows it.
+
+        Returns:
+        * (`str`): The label.
+        """
+        layers: QTreeWidgetItem | None = self.top.tree.topLevelItem(0)
+        assert layers is not None
+        first: QTreeWidgetItem | None = layers.child(0)
+        assert first is not None
+        return first.text(0)
+
     def test_mine_off_hides_private_notes(self) -> None:
         """One's notes switched off: Private Notes stays, its label
         alone, its box unticked (`T.d~8` #i50, #i56, #j50)."""
         window_exposed.layer_switch("mine", False)
-        self.assertIn("mine (layer notes)", self.tops())
+        self.assertIn("mine (layer notes, off)", self.tops())
         node: Node = self.top.tree.nodes[str(NOTES_PATH)]
         self.assertEqual(node.children, [])
         item = window_exposed.top_boxes(self.top.tree)["mine"]

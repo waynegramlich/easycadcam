@@ -287,9 +287,8 @@ RULE_ROLE: int = Qt.ItemDataRole.UserRole + 10
 # A filter box's tooltip.
 TICK_FILTER: str = "Tick to hide what this filter names, in this window"
 
-# A layer box's tooltip, and the line above the tree (#i58, #i63).
+# A layer box's tooltip (#i58).
 SHOW_LAYER: str = "Show this layer"
-SHOW_IN_TREE: str = "☑ Show in Tree"
 
 
 # Function `item_text()`:

@@ -140,12 +140,14 @@ from .tree import (
     OUTLINE,
     ROOT_PATH,
     SHOP,
+    LayerState,
     Node,
     carry_fresh,
     designs_node,
     edit_path,
     filters_node,
     layers_node,
+    mark_layer,
     rule_node,
 )
 from .tree_preview import TreePreview
@@ -153,7 +155,6 @@ from .undo_bar import ShortLabel, UndoBar
 from .views import (
     DROP_TAKEN,
     NODE_MIME,
-    SHOW_IN_TREE,
     GripHandle,
     Panel,
     ShopAction,
@@ -1337,11 +1338,8 @@ class Window(QWidget):
         layout.addWidget(self.search.hidden)
         self.show_search()
 
-        # "☑ Show in Tree": what the top nodes' boxes do (`T.d~8`
-        # #i63).
-        boxes: QLabel = QLabel(SHOW_IN_TREE)
-        boxes.setToolTip("Tick a layer's box to show what it holds.")
-        layout.addWidget(boxes)
+        # No legend above the tree: "☑ Show in Tree" (#i63) puzzled
+        # more than it told; each box's tooltip says it (#j61).
         layout.addWidget(self.tree, 1)
         self.tree.on_switch = self.switch_layer
         self.tree.on_filter = self.switch_filter
@@ -3810,6 +3808,8 @@ class Window(QWidget):
                 self.hidden_by |= shown.hidden_by
                 self.marks_to |= shown.marks_to
                 carry_fresh(node, shown.root, shown.marks_to)
+                if node.children and not shown.root.children:
+                    mark_layer(shown.root, LayerState.FILTERED)  # (#j62)
                 layers.append(shown.root)
 
         # The sections, a line between each two.

@@ -92,7 +92,9 @@ class AppTest(unittest.TestCase):
             shop.write_text('name = "Garage"\n')
             model: app.App = app.App(shop, None)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "Garage (layer shop)")
+            self.assertEqual(
+                model.shop_root.label(), "Garage (layer shop, empty)"
+            )
             assert model.root is not None
             # The Guide's pages first, its front page the root's
             # (`T.d~8` #h65), then each shop (#h70).
@@ -105,7 +107,7 @@ class AppTest(unittest.TestCase):
             self.assertEqual(
                 labels,
                 [
-                    "Garage (layer shop)",
+                    "Garage (layer shop, empty)",
                     "guide (layer pages)",
                     "Home shop (layer shop)",
                     "scraftcam (layer notes)",
