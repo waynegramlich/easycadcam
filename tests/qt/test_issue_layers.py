@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scraftcam.program import page_locks
 from scraftcam.program.gui.app import App
 from scraftcam.program.notes import read_notes
 from scraftcam.program.page_copies import copies_home
@@ -46,6 +47,12 @@ class IssueLayersTest(unittest.TestCase):
             model.reload_tree()
             texts = [note.text for note in read_notes(page)]
             self.assertNotIn("`notes.md~`: An editor's backup file.", texts)
+
+            # The issues' pages are read only: [Edit] greyed, saying
+            # why (`T.d~8` #j46); one's own shop's are not.
+            self.addCleanup(page_locks.LOCKED_TREES.clear)
+            self.assertIn("checker", page_locks.page_lock(page))
+            self.assertEqual(page_locks.page_lock(shop / "README.md"), "")
 
     def test_no_settings_no_issues(self) -> None:
         """A test's App with no settings checks nothing."""

@@ -3296,11 +3296,6 @@ def no_doc(_path: Path, _state: PageState) -> None:
     """Open no page (a tree without a window)."""
 
 
-# Other layers' items are grey, read only (`T.d~8` #h67d, #h78): a mid
-# grey, readable on light and dark.
-OTHER_LAYER_COLOR: str = "#8a8a8a"
-
-
 # Class `TreeView`:
 # Class `Reveals`:
 class Reveals:
@@ -3809,12 +3804,6 @@ class TreeView(QTreeWidget):
         if node.kind == ERROR:
             item.setForeground(0, QBrush(QColor(colors().problem)))
             item.setToolTip(0, node.error)
-        elif node.layer:
-            # Another layer's, read only: grey (`T.d~8` #h67d, #i17).
-            item.setForeground(0, QBrush(QColor(OTHER_LAYER_COLOR)))
-            item.setToolTip(
-                0, f"From {node.layer}, read only: drag it to your shop"
-            )
         elif node.about:
             item.setToolTip(0, node.about)
 

@@ -54,6 +54,7 @@ from ..overlay.checks import Issue
 from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
 from ..overlay.switches import shown as layer_shown
 from ..page_copies import PageRoots, copies_home, package_roots
+from ..page_locks import LOCKED_TREES
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -952,6 +953,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.settings,
         )
         self.check_layers()
+        self.lock_trees()
 
         # Every layer a top node with its box, nothing mixed (`T.d~8`
         # #i49-#i55); then the design.
@@ -959,6 +961,26 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.tree_version += 1
         self.follow_tabs()
         self.changed()
+
+    def lock_trees(self) -> None:
+        """Name the notes trees whose pages the GUI does not change,
+        and why: the issues, Internal, the followed notes (`T.d~8`
+        #j46); their [Edit] is greyed."""
+        LOCKED_TREES.clear()
+        name: str
+        tree: Path
+        for name, tree in FOLLOWED:
+            LOCKED_TREES[tree] = f"Read only: {name}'s notes, followed"
+        if self.settings is None:
+            return
+        home: Path = copies_home(self.settings)
+        for name, tree in issues_trees(home):
+            LOCKED_TREES[tree] = (
+                f"Read only: the {name} issues, written by the checker"
+            )
+        LOCKED_TREES[internal_tree(home)] = (
+            "Read only: Claude's findings, written by the checker"
+        )
 
     def follow_tabs(self) -> None:
         """Keep the tabs to the tree just read (`T.g~6` #b12, #G14).

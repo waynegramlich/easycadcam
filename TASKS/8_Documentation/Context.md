@@ -220,3 +220,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   label (#j46).  "Filters (filters)" always.  Test
   `tests/fast/test_layer_label.py`; `qt_app.unwrapped()` skips
   notes and pages layers by label.  Known #j19 failures unchanged.
+* #S0b done (13:42-13:47): the tree's grey for other layers is gone
+  (`OTHER_LAYER_COLOR`); `program/page_locks.py` (`page_lock()`,
+  `LOCKED_TREES`, filled by `App.lock_trees()`: issues, Internal,
+  followed notes) greys the page viewer's [Edit] with why, beside
+  the package and sources (`is_read_only()`).  Tests
+  `tests/fast/test_page_locks.py`, `test_doc_viewer.test_edit_button`,
+  `test_issue_layers`.

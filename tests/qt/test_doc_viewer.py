@@ -10,7 +10,7 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from scraftcam.program import books, doc_check, notes
+from scraftcam.program import books, doc_check, notes, page_locks
 from scraftcam.program.gui import doc_viewer, tree
 from tests import qt_app
 
@@ -144,16 +144,36 @@ class DocViewTest(unittest.TestCase):
         )
 
     def test_edit_button(self) -> None:
-        """[Edit] shows on every page, shipped ones too (`T.d~8`
-        #d58)."""
+        """[Edit] shows on every page; one's own page is edited, a
+        shipped page's [Edit] is greyed, saying why (`T.d~8` #d58,
+        #j46)."""
         self.assertFalse(self.view.edit_button.isHidden())
         mine: doc_viewer.DocView = doc_viewer.DocView(self.top / "page.md")
         self.addCleanup(mine.deleteLater)
         self.assertFalse(mine.edit_button.isHidden())
+        self.assertTrue(mine.edit_button.isEnabled())
         pressed: list[str] = []
         mine.edit.connect(pressed.append)
         mine.edit_button.click()
         self.assertEqual(pressed, [str(self.top / "page.md")])
+
+        # A page shipped with scraftcam: greyed, saying why.
+        shipped: doc_viewer.DocView = doc_viewer.DocView(
+            books.DOCS / "README.md"
+        )
+        self.addCleanup(shipped.deleteLater)
+        self.assertFalse(shipped.edit_button.isEnabled())
+        self.assertIn("Read only", shipped.edit_button.toolTip())
+
+        # A locked tree's page: greyed, its own why.
+        self.addCleanup(page_locks.LOCKED_TREES.clear)
+        page_locks.LOCKED_TREES[self.top] = "Read only: written by the checker"
+        locked: doc_viewer.DocView = doc_viewer.DocView(self.top / "page.md")
+        self.addCleanup(locked.deleteLater)
+        self.assertFalse(locked.edit_button.isEnabled())
+        self.assertEqual(
+            locked.edit_button.toolTip(), "Read only: written by the checker"
+        )
 
     def test_history(self) -> None:
         """A link goes to the other page's heading; [Back] and

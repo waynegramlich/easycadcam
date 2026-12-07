@@ -80,6 +80,7 @@ from ..notes import (  # noqa: E402
 )
 from ..overlay.switches import MINE  # noqa: E402
 from ..overlay.switches import shown as layer_shown  # noqa: E402
+from ..page_locks import page_lock  # noqa: E402
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
 from .flow_layout import FlowLayout  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
@@ -831,7 +832,8 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     * `back` (`QPushButton`):
       Goes back a page.
     * `edit_button` (`QPushButton`):
-      [Edit], on every page, shipped ones too (`T.d~8` #L7, #d58).
+      [Edit], greyed with why on a page the GUI does not change
+      (`T.d~8` #L7, #j46).
     * `notes` (`NoteBar`):
       The page's notes: [Note], and the box a note is written in
       (`T.d~8` #S6, #e55).
@@ -943,6 +945,13 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         self.where.set_path(str(shown), str(path))
         self.book.show_book(path)
+
+        # [Edit] greyed, saying why, on a read only page (#j46).
+        why: str = page_lock(path)
+        self.edit_button.setEnabled(not why)
+        self.edit_button.setToolTip(
+            why or "Edit this page, in the editor chosen"
+        )
 
     def _page_noted(self, _source: QUrl) -> None:
         """Show the notes of the page moved to (`T.d~8` #S6)."""
