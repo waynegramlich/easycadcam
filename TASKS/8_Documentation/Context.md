@@ -17,7 +17,14 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   (`other_node()`, panel text or size); an item stays its `.toml`
   node, its directory's other files its children (#j16, Claude's
   choice, for the tour: the strict form would be a directory node
-  with the `.toml` a child).  Next: #S2.
+  with the `.toml` a child).  #S2-#S3 done 16:59:
+  `program/filters.py` (`read_filter()`, `read_filters()`, `apply()`
+  on any node with `path`, `kind`, `children`, returning `Filtered`:
+  the copy, `hidden_by` path -> filter name for #S5, `marks_to` path
+  -> nearest shown ancestor for the marks); the four in
+  `scraftcam/layers/filters/`; Hide Templates also hides
+  `*.outline.svg` and `README.html` (Claude's reading of #j05);
+  `tests/fast/test_filters.py`.  Next: #S4.
 * Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
   user's tour: "working pretty well".  The GUI is not running.
 * #i95-#i98 (templates and instances in the tree, copying between

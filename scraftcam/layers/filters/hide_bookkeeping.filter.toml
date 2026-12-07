@@ -1,0 +1,25 @@
+format = "1.0"
+name = "Hide Bookkeeping"
+description = """scraftcam's own files: declarations, `_` files, \
+generated `.html`, editors' backups."""
+ticked_at_first = true
+
+[[hide]]
+glob = "*.kind.toml"
+children = "prune"
+
+[[hide]]
+glob = "_*.toml"
+children = "prune"
+
+[[hide]]
+glob = "*.html"
+children = "prune"
+
+[[hide]]
+glob = "*~"
+children = "prune"
+
+[[hide]]
+glob = "#*#"
+children = "prune"
