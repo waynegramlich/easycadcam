@@ -252,3 +252,14 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   orphans)`).  The user's real notes tree held only `_seen.toml`:
   nothing to move.  A shop named `guide` would collide with the
   Guide's key (not handled).
+* #S0f done (14:07-14:16): the refusal (the user): `notes.reserved_shop_name()`
+  (`guide`, `shop`, case ignored) refused by `app.copy_problem()`
+  ([New Shop], [Copy Shop]) and flagged Important by
+  `shop_checks.reserved_name()`; tests `test_reserved_names.py`,
+  `test_layer_checks.test_reserved_shop_name`.  Docstrings of
+  `notes.py`, `issues.py` brought up to date.  The whole Qt and fast
+  suites running.  `T.d~8` Details.md "One Tree and the Switches"
+  still describes the mixing (#i17, #i27): the user's to revise.
+  Suites (14:08-14:15): fast 684 OK; Qt 685, failing only the known
+  #j19 files, plus `test_note_bar.test_new_note_shown`, which passes
+  alone and in its own file (order dependent: add it to #j19).

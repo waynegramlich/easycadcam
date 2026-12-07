@@ -2,9 +2,10 @@
 #i13, #i18, #S3).
 
 Every issue the checker finds is a note on a whole node (`notes.Note`
-with `node` set) in one of two notes layers, "Important" and
-"Other", under `~/scraftcam/issues/` (`important/`, `other/`), at the
-same paths as every notes tree (`guide/...`, `shop/...`).  The
+with `node` set) in one of three notes layers: "Important" and
+"Other", under `~/scraftcam/issues/` (`important/`, `other/`), and
+"Internal", `~/scraftcam/internal/` (#j51), at the same paths as
+every notes tree (`guide/...`, `LAYER/...`, #j52).  The
 program writes them: each run replaces what the last one wrote.  An
 issue on a file that is not a page goes on its item's page, naming
 the file; one in a layer other than the user's own names that layer.
@@ -38,7 +39,7 @@ def node_page(layer: Layer, relative: PurePosixPath) -> tuple[str, str]:
     * `relative` (`PurePosixPath`): The node, inside the layer.
 
     Returns:
-    * (`tuple[str, str]`): The key (`shop/tools/README.md`) and the
+    * (`tuple[str, str]`): The key (`garage/tools/README.md`) and the
       text's start.
     """
     # A notes layer's paths are page keys already.

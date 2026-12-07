@@ -212,6 +212,21 @@ class ChecksTest(unittest.TestCase):
             found,
         )
 
+    def test_reserved_shop_name(self) -> None:
+        """A shop whose directory is `guide` (any case) is Important:
+        its notes would mix with the Guide's (`T.d~8` #j52)."""
+        for name in ("Guide", "garage"):
+            layer: Layer = self.plain(name)
+            (layer.root / "shop.toml").write_text(
+                'kind = "shop"\n', encoding="utf-8"
+            )
+            found: list[tuple[str, str, str]] = self.found([layer])
+            self.assertEqual(
+                (".", "Important", "Reserved name") in found,
+                name == "Guide",
+                name,
+            )
+
     def test_stale_html(self) -> None:
         """A shop page whose `.html` is out of date; one up to date."""
         layer: Layer = self.plain()

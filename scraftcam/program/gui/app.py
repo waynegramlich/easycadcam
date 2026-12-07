@@ -47,6 +47,7 @@ from ..notes import (
     issues_trees,
     notes_file,
     page_paths,
+    reserved_shop_name,
     show_layer,
     use_followed,
     use_notes,
@@ -386,7 +387,7 @@ def copy_problem(directory: str, name: str) -> str:
         if directory.strip() and not target.exists()
         else []
     )
-    bad: str = dir_names.problem(name, taken)
+    bad: str = dir_names.problem(name, taken) or reserved_shop_name(name)
     if bad:
         return bad
     if not directory.strip():

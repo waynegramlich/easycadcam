@@ -373,6 +373,26 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     return report.issues
 
 
+# Function `reserved_name()`:
+def reserved_name(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
+    """Check that a shop's directory has no name the notes' keys keep
+    (`notes.reserved_shop_name()`, `T.d~8` #j52): its notes would mix
+    with the Guide's.
+
+    Arguments:
+    * `layer` (`Layer`): The layer.
+    * `_layers` (`Sequence[Layer]`): Every layer (unused).
+
+    Returns:
+    * (`list[Issue]`): What was found.
+    """
+    report: Report = Report(layer)
+    why: str = notes.reserved_shop_name(layer.root.name)
+    if is_shop(layer) and why:
+        report.important(PurePosixPath("."), f"Reserved name: {why}.")
+    return report.issues
+
+
 # Function `stale_html()`:
 def stale_html(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     """Check that every generated `.html` (and the package's tables of
@@ -408,6 +428,7 @@ def stale_html(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
 
 # The hooks, in the order they run.
 CHECKS: tuple[Check, ...] = (
+    reserved_name,
     refused,
     no_template,
     origins_gone,

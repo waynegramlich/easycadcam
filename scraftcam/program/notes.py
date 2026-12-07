@@ -2,9 +2,10 @@
 
 The notes are a tree of their own, `~/scraftcam/notes/`, mirroring
 the pages (`T.d~8` #h29, #h45, #h69): a page's notes are in the file
-at its path, `guide/...` for the Guide's pages and `shop/...` for a
-shop's, relative to the shop's root, so that they follow copies and
-are shared by all of the user's shops.  Each file is readable by the
+at its path, `guide/...` for the Guide's pages and `LAYER/...` for a
+shop's, LAYER the shop's directory's name, relative to its root, so
+that two shops' notes stay apart (#j52; the older `shop/...`, shared
+by every shop, is still read).  Each file is readable by the
 user only (mode 600), never uploaded or copied with a shop or page.
 Each note is a section: a heading, the words it is on linking its
 page by that key (`page_key()`); those words again, with a few
@@ -59,6 +60,31 @@ NOTES_NAME: str = "notes"
 # on pages in none go.
 GUIDE_KEY: str = "guide"
 SHOP_KEY: str = "shop"
+
+# The names a shop's directory may not have: its notes' key would be
+# the Guide's, or the older key every shop shared (`T.d~8` #j52).
+RESERVED_SHOP_NAMES: tuple[str, ...] = (GUIDE_KEY, SHOP_KEY)
+
+
+# Function `reserved_shop_name()`:
+def reserved_shop_name(name: str) -> str:
+    """Return why a shop's directory may not have a name, "" when it
+    may (`T.d~8` #j52).
+
+    Arguments:
+    * `name` (`str`): The directory's name.
+
+    Returns:
+    * (`str`): Why not, or "".
+    """
+    if name.strip().casefold() in RESERVED_SHOP_NAMES:
+        return (
+            f"`{name.strip()}` is kept for the notes' keys (the Guide's, "
+            "or the older one every shop shared): choose another name"
+        )
+    return ""
+
+
 ELSEWHERE: str = "_elsewhere.md"
 
 # How many words are kept on each side of a note's words.
