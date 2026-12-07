@@ -2,7 +2,8 @@
 
 While "Preview ☐" is ticked, the preview tab, glued right of the tree
 tab, shows the `README.md` of the node clicked in the tree, a `.md`
-node itself, or "No documentation present" (`T.d~8` #i78: a click,
+node itself, else the node's own file as text (a `.toml`, `T.d~8`
+#j58, #j59), or "No documentation present" (#i78: a click,
 not the pointer resting, which changed the view whenever the mouse
 moved).  It is read only: the wheel
 scrolls it, and nothing else works in it (#g88s, #g88w).  A click in
@@ -13,8 +14,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QWheelEvent
-from PySide6.QtWidgets import QLabel, QStackedWidget, QWidget
+from PySide6.QtGui import QFontDatabase, QWheelEvent
+from PySide6.QtWidgets import QLabel, QPlainTextEdit, QStackedWidget, QWidget
 
 from .doc_viewer import DocBrowser
 
@@ -86,13 +87,19 @@ class PreviewPage(DocBrowser):
 
 
 class TreePreview(QStackedWidget):
-    """The preview tab's view: a page, or "No documentation present".
+    """The preview tab's view: a page, a file's text, or "No
+    documentation present".
 
     Attributes:
     * `page` (`PreviewPage`):
       The page shown.
     * `empty` (`QLabel`):
       "No documentation present", and the node's issues.
+    * `file_of` (`Callable[[str], Path | None]`):
+      Returns a node's own file, shown as text with no page; `None`
+      for none (#j59).
+    * `text` (`QPlainTextEdit`):
+      A file's text, read only, the node's issues above it.
     * `lines_of` (`Callable[[str], list[str]]`):
       A node's issues, one line each (`T.d~8` #i09; the window's).
     * `node` (`str`):
@@ -114,13 +121,23 @@ class TreePreview(QStackedWidget):
         self.empty: QLabel = QLabel(NO_NODE, self)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setWordWrap(True)
+        self.text: QPlainTextEdit = QPlainTextEdit(self)
+        self.text.setReadOnly(True)
+        self.text.setTextInteractionFlags(
+            Qt.TextInteractionFlag.NoTextInteraction
+        )
+        self.text.setFont(
+            QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        )
         self.addWidget(self.page)
         self.addWidget(self.empty)
+        self.addWidget(self.text)
         self.setCurrentWidget(self.empty)
         self.node: str = ""
 
         # The window's part.
         self.page_of: Callable[[str], Path | None] = _no_page
+        self.file_of: Callable[[str], Path | None] = _no_page
         self.lines_of: Callable[[str], list[str]] = _no_lines
 
     def show_node(self, node: str) -> None:
@@ -137,10 +154,36 @@ class TreePreview(QStackedWidget):
             return
         page: Path | None = self.page_of(node)
         if page is None or not page.is_file():
-            # Its issues under the words (`T.d~8` #i09); a page shows
-            # them at its top, as notes on the whole node.
+            # No page: its own file's text, its issues above it
+            # (`T.d~8` #j59); else the words, its issues under them
+            # (#i09).
+            text: str = self.file_text(node)
+            if text:
+                self.text.setPlainText(
+                    "\n\n".join([*self.lines_of(node), text])
+                )
+                self.setCurrentWidget(self.text)
+                return
             self.empty.setText("\n\n".join([NO_PAGE, *self.lines_of(node)]))
             self.setCurrentWidget(self.empty)
             return
         self.page.show_file(page)
         self.setCurrentWidget(self.page)
+
+    def file_text(self, node: str) -> str:
+        """Return a node's own file's text, "" when it has none or it
+        is not text (`T.d~8` #j59).
+
+        Arguments:
+        * `node` (`str`): The node's path.
+
+        Returns:
+        * (`str`): The text.
+        """
+        file: Path | None = self.file_of(node)
+        if file is None or not file.is_file():
+            return ""
+        try:
+            return file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return ""

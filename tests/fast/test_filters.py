@@ -155,6 +155,28 @@ class ReadTest(unittest.TestCase):
             read["Hide Bookkeeping"].hides,
         )
 
+    def test_directories(self) -> None:
+        """Each shipped filter is in a directory of its own, the
+        Filters page beside them; a loose filter reads too (`T.d~8`
+        #j60)."""
+        each: Filter
+        for each in filters.read_filters():
+            self.assertEqual(
+                each.path.name, each.path.parent.name + filters.FILTER_SUFFIX
+            )
+        self.assertTrue((filters.PACKAGE_FILTERS / "README.md").is_file())
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            text: str = (
+                'name = "{}"\n[[hide]]\nglob = "a"\nchildren = "lift"\n'
+            )
+            (top / "b").mkdir()
+            (top / "b/b.filter.toml").write_text(text.format("B"))
+            (top / "a.filter.toml").write_text(text.format("A"))
+            self.assertEqual(
+                [each.name for each in filters.read_filters(top)], ["A", "B"]
+            )
+
     def test_refused(self) -> None:
         """A bad file is refused, naming the file and what is wrong;
         unknown keys are ignored (#f73a)."""

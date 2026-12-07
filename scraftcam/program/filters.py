@@ -282,10 +282,12 @@ def hidden_sections(filters: Sequence[Filter]) -> set[Section]:
 
 # Function `read_filters()`:
 def read_filters(directory: Path = PACKAGE_FILTERS) -> list[Filter]:
-    """Read a directory's filters, in the order of their names.
+    """Read a directory's filters, each in a directory of its own
+    (`hide_pages/hide_pages.filter.toml`, its `README.md` beside it,
+    `T.d~8` #j60), or loose; in the order of their paths.
 
     Arguments:
-    * `directory` (`Path`): Where the `*.filter.toml` files are.
+    * `directory` (`Path`): Where the filters are.
 
     Returns:
     * (`list[Filter]`): The filters; none when it is not there.
@@ -295,10 +297,11 @@ def read_filters(directory: Path = PACKAGE_FILTERS) -> list[Filter]:
     """
     if not directory.is_dir():
         return []
-    return [
-        read_filter(path)
-        for path in sorted(directory.glob(f"*{FILTER_SUFFIX}"))
+    found: list[Path] = [
+        *directory.glob(f"*{FILTER_SUFFIX}"),
+        *directory.glob(f"*/*{FILTER_SUFFIX}"),
     ]
+    return [read_filter(path) for path in sorted(found)]
 
 
 class FilterNode(Protocol):

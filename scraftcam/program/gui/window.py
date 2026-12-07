@@ -1349,6 +1349,7 @@ class Window(QWidget):
         # The preview tab's view shows the node clicked while Preview
         # is ticked (`T.d~8` #i78).
         self.preview.page_of = self.preview_page
+        self.preview.file_of = self.preview_file
         self.preview.lines_of = self.issue_lines
         return pane
 
@@ -1405,6 +1406,21 @@ class Window(QWidget):
         if shown.kind == DOCUMENT and shown.path.suffix == ".md":
             return shown.path
         return own_page(shown)
+
+    def preview_file(self, node: str) -> Path | None:
+        """Return the file the preview tab shows as text for a node
+        with no page: its own, if it is one (`T.d~8` #j58, #j59).
+
+        Arguments:
+        * `node` (`str`): The node's path.
+
+        Returns:
+        * (`Path | None`): The file; `None` for none.
+        """
+        shown: Node | None = self.tree.nodes.get(node)
+        if shown is None or not shown.path.is_file():
+            return None
+        return shown.path
 
     def make_search(self) -> None:
         """Set up the search field and the pause after typing

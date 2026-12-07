@@ -137,13 +137,21 @@ class PanelLinesTest(unittest.TestCase):
         assert bad is not None
         self.assertTrue(bad.text(0).endswith(" (Important:1)!"))
 
-        # A node with no page: its lines under "No documentation".
+        # A node with no page: its lines above its own file's text
+        # (`T.d~8` #j59), or under "No documentation" with no file.
         def no_page(_node: str) -> Path | None:
             """Return no page, as for a node with none."""
             return None
 
         top.preview.page_of = no_page
-        top.preview.show_node(str((place / "bad.toml").resolve()))
+        bad_path: str = str((place / "bad.toml").resolve())
+        top.preview.show_node(bad_path)
+        self.assertIs(top.preview.currentWidget(), top.preview.text)
+        shown: str = top.preview.text.toPlainText()
+        self.assertTrue(shown.startswith("Important: Unreadable"), shown)
+        self.assertIn("= x", shown)
+        top.preview.file_of = no_page
+        top.preview.show_node(bad_path)
         self.assertIn("Important: Unreadable", top.preview.empty.text())
         window_exposed.select(root)
         panel: Panel = top.panels[top.current]

@@ -34,7 +34,7 @@ from typing import Final
 from .. import books
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
-from ..filters import Filter
+from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
 from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
 from ..page_copies import PageRoots, package_roots
 from ..seen import Fresh
@@ -829,6 +829,9 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
     """
     node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
     node.shown = "Filters (filters)"  # Not a layer (`T.d~8` #j47).
+
+    # Its page, and each filter's, for the Preview (#j58, #j60).
+    node.page = PACKAGE_FILTERS / README
     node.about = "Tick a filter to hide what it names, in this window."
     each: Filter
     for each in filters:
@@ -837,6 +840,8 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
         child.about = each.description
         child.filter_name = each.name
         child.filter_on = each.name in ticked
+        if each.path.name == each.path.parent.name + FILTER_SUFFIX:
+            child.page = each.path.parent / README  # Its own directory.
         node.children.append(child)
     return node
 

@@ -2,6 +2,7 @@
 beside the tree tab (`T.g~6` #g88, `T.d~8` #i39-#i70)."""
 
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
@@ -9,9 +10,10 @@ from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from scraftcam.program.exposed import exposed
+from scraftcam.program.filters import PACKAGE_FILTERS
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.tree import ROOT_PATH
+from scraftcam.program.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from scraftcam.program.gui.tree_preview import NO_PAGE, PreviewPage
 from scraftcam.program.gui.views import NODE_MIME
 from tests import qt_app
@@ -82,6 +84,32 @@ class PreviewTest(unittest.TestCase):
         self.top.preview_click("/(nowhere)")
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.empty)
         self.assertEqual(self.top.preview.empty.text(), NO_PAGE)
+
+    def test_filters_and_files(self) -> None:
+        """Filters shows its `README.md`; a filter with no page of its
+        own, and any node with none, its own file's text; a node with
+        no file, the words (`T.d~8` #j58-#j60)."""
+        self.top.preview_box.click()
+        qt_app.process_events()
+        self.show(str(FILTERS_PATH))
+        self.assertEqual(
+            self.top.preview_page(str(FILTERS_PATH)),
+            PACKAGE_FILTERS / "README.md",
+        )
+        self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
+
+        # Hide Pages: its own directory, no page yet: its `.toml`.
+        pages: Path = PACKAGE_FILTERS / "hide_pages" / "hide_pages.filter.toml"
+        self.assertIsNone(self.top.preview_page(str(pages)))
+        self.show(str(pages))
+        self.assertIs(self.top.preview.currentWidget(), self.top.preview.text)
+        self.assertIn(
+            'name = "Hide Pages"', self.top.preview.text.toPlainText()
+        )
+
+        # A node with no file: the words.
+        self.top.preview_click(str(LAYERS_PATH))
+        self.assertIs(self.top.preview.currentWidget(), self.top.preview.empty)
 
     def test_click_previews(self) -> None:
         """With Preview ticked, a click shows the node in the preview

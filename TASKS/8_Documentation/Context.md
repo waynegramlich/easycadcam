@@ -132,9 +132,13 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   checkers clean, `hg` checkpoint, commit and push ("git
   msg/commit/push" without asking, this task's rule).
 * Bug tests run alone (`python3 -m unittest
-  tests.GROUP.test_FILE.CLASS.test_NAME`); full suites only when the
-  plan says (in the background); compare failures with an older
-  commit in a `git worktree` in the scratchpad.
+  tests.GROUP.test_FILE.CLASS.test_NAME`); compare failures with an
+  older commit in a `git worktree` in the scratchpad.
+* Tests run are the ones for the work at hand: the test files of
+  the modules changed and of the modules importing them.  A full
+  suite (`fast` or `qt`) only after asking, each time, even when a
+  plan names it; never `lcnc` or `solidcraft` (the user,
+  2026-12-07).
 * GUI choices are put to the user ranked by clarity; the user often
   goes off on tangents during tours.  Claude's text in the user's
   documents goes in `<!-- ... -->` or is marked as Claude's.
@@ -286,3 +290,20 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   boxes anywhere; the layers open at first fill.  Tests
   `test_top_sections.py`, `test_filters`, `test_top_level.test_order`;
   `qt_app.unwrapped()` reads the sections.
+* Tour 14:47 (`/tmp/scraftcam_2026-12-07_14:47.rec`): #j58 a
+  filter's Preview shows its README.md, else its `.filter.toml`;
+  #j59 the `.toml` fallback for every node without a page; #j60
+  where a filter's page lives (proposed in the transcript).
+* #j58-#j60 done (14:57-15:08): the shipped filters each in a directory
+  (`layers/filters/hide_pages/hide_pages.filter.toml`), read by
+  `read_filters()` one level down or loose; `layers/filters/README.md`
+  (Claude's first draft, the user's to revise); the Filters node's
+  `page` is it, a filter's its directory's `README.md`.  The Preview
+  shows a node's own file's text when it has no page
+  (`TreePreview.text`, `file_of`, `Window.preview_file()`).  Tests
+  `test_tree_preview.test_filters_and_files`,
+  `test_filters.test_directories`.
+  The full Qt run caught `test_issue_marks.test_lines_and_press`
+  (the Preview now shows a file's text, its issues above it); the
+  targeted runs had missed it: they should include every test using
+  what changed (here `preview.`), found by `grep`, not only imports.
