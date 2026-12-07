@@ -9,6 +9,7 @@ window by its place in `window.WINDOWS`, from 0.
 
 from __future__ import annotations
 
+import html
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -1290,6 +1291,39 @@ def search_hit(window_number: int = 0) -> dict[str, object]:
         "node": node,
         "text": cursor.selectedText(),
         "start": cursor.selectionStart(),
+    }
+
+
+# Function `search_untick()`:
+@exposed.changes
+def search_untick(name: str, window_number: int = 0) -> dict[str, object]:
+    """Click a filter's link in the search's "Also N hidden by ..."
+    line, unticking it; the search runs again (`T.d~8` #j13, `T.g~6`
+    #j40).  Recorded as the `filter_switch` it does.
+
+    Arguments:
+    * `name` (`str`): The filter named in the line.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `hidden`, the line's text after ("" when
+      it is gone), and `on`, the filters still ticked.
+
+    Raises:
+    * `ExposedError`: If the line is not shown, or does not name it.
+    """
+    top: window.Window = _window(window_number)
+    line: QLabel = top.search.hidden
+    if line.isHidden() or f'href="{html.escape(name)}"' not in line.text():
+        raise ExposedError(
+            f"no link `{name}` in the search's hidden hits: "
+            f"{line.text() if not line.isHidden() else '(none shown)'}"
+        )
+    line.linkActivated.emit(name)
+    QApplication.processEvents()
+    return {
+        "hidden": "" if line.isHidden() else line.text(),
+        "on": sorted(top.filters_on),
     }
 
 

@@ -1,6 +1,7 @@
 """Every control the GUI shows has an MCP call (the user's rule,
 `T.g~6` #0, #b34): a new button or slider with no MCP route fails here."""
 
+import re
 import shutil
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
+    QLabel,
     QPushButton,
     QSlider,
     QTabBar,
@@ -17,12 +19,13 @@ from PySide6.QtWidgets import (
 
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.exposed import exposed
-from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui import outline_exposed, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.narration import NarrationPanel
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from scraftcam.program.gui.tab_bar import TabBar
 from scraftcam.program.gui.views import HELP_ARROW, Panel
+from scraftcam.program.hmi import hmi_exposed
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -30,6 +33,48 @@ from tests import qt_app
 RECORDING: Path = (
     Path(__file__).resolve().parent.parent / "steps" / "move_a_corner.steps.md"
 )
+
+
+# The test suites, searched for each call's name.
+TESTS: Path = Path(__file__).resolve().parent.parent
+
+
+# Function `untested()`:
+def untested() -> list[str]:
+    """Return each exposed call that no test, recording or tutorial
+    names (`T.g~6` #j41).
+
+    A name counts when it is called (`X_exposed.NAME(`), quoted
+    (`"NAME"`), a recording's step (`do: NAME`) or a client's `call
+    NAME`; a name that only appears in passing does not.
+
+    Returns:
+    * (`list[str]`): The calls' full names.
+    """
+    # Every test file's text, this audit's route table left out: it
+    # names calls without calling them.
+    texts: list[str] = [
+        path.read_text(encoding="utf-8")
+        for path in sorted(TESTS.rglob("*"))
+        if path.is_file() and path.suffix in (".py", ".md", ".toml")
+    ]
+    text: str = "\n".join(texts)
+    table: re.Pattern[str] = re.compile(
+        r"^def route\(.*?^def missing\(", re.MULTILINE | re.DOTALL
+    )
+    text = table.sub("", text)
+
+    # Each call looked for by its short name.
+    missed: list[str] = []
+    for full in sorted(exposed.REGISTRY):
+        name: str = full.rsplit(".", 1)[1]
+        pattern: str = (
+            rf"(_exposed\.{name}\(|[\"']{name}[\"']|do: {name}\b"
+            rf"|\bcall {name}\b)"
+        )
+        if not re.search(pattern, text):
+            missed.append(full)
+    return missed
 
 
 # Function `inside()`:
@@ -87,6 +132,8 @@ def route(top: window.Window, control: QWidget) -> str:
         (control in tabs.pages, "tab_page"),
         # The preview tab's box (`T.d~8` #i70).
         (control is top.preview_box, "preview_toggle"),
+        # The search's "Also N hidden by FILTER" links (`T.g~6` #j40).
+        (control is top.search.hidden, "search_untick"),
         (control in tabs.closers, "tab_close"),
         (control.objectName().startswith(HELP_ARROW), "field_help"),
         # Qt's scroll arrows on a narrow panel's inner tabs only reach
@@ -106,7 +153,8 @@ def route(top: window.Window, control: QWidget) -> str:
 
 # Function `missing()`:
 def missing(top: window.Window) -> list[str]:
-    """Return each shown button or slider with no MCP call.
+    """Return each shown button, slider or label with links that has
+    no MCP call (links: `T.g~6` #j40).
 
     Arguments:
     * `top` (`window.Window`): The window.
@@ -117,12 +165,18 @@ def missing(top: window.Window) -> list[str]:
     controls: list[QWidget] = [
         *top.findChildren(QAbstractButton),
         *top.findChildren(QSlider),
+        *(
+            label
+            for label in top.findChildren(QLabel)
+            if "<a " in label.text() and not label.openExternalLinks()
+        ),
     ]
     return [
         f"{type(control).__name__} "
         + (
             control.text()
-            if isinstance(control, QAbstractButton) and control.text()
+            if isinstance(control, (QAbstractButton, QLabel))
+            and control.text()
             else control.toolTip()
         )
         for control in controls
@@ -178,6 +232,25 @@ class AuditTest(unittest.TestCase):
             "panel_button",
         ):
             self.assertTrue(exposed.lookup(name).name, name)
+
+    def test_every_call_is_tested(self) -> None:
+        """Every exposed call, the window's, the outline editor's and
+        the HMI's, is named by some test (`T.g~6` #j41)."""
+        for module in (window_exposed, outline_exposed, hmi_exposed):
+            self.assertTrue(module.__name__)
+        self.assertEqual(untested(), [])
+
+    def test_links_need_a_call(self) -> None:
+        """A shown label with a link and no call is missed; the
+        search's hidden hits line has `search_untick` (`T.g~6`
+        #j40)."""
+        self.assertEqual(
+            route(self.top, self.top.search.hidden), "search_untick"
+        )
+        stray: QLabel = QLabel('<a href="x">stray</a>', self.top)
+        stray.show()
+        self.assertIn('QLabel <a href="x">stray</a>', missing(self.top))
+        stray.deleteLater()
 
     def test_field_help_and_history(self) -> None:
         """`field_help` opens and closes a field's ▶; `history_button`

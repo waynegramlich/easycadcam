@@ -135,13 +135,25 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertIn('1 hidden by <a href="Hide Instances">', label)
         self.assertFalse(self.top.search.hidden.isHidden())
 
-        # The link unticks it: the hit is a shown node's now.
-        self.top.search.hidden.linkActivated.emit("Hide Instances")
+        # A filter the line does not name is refused (`T.g~6` #j40).
+        with self.assertRaisesRegex(exposed.ExposedError, "no link"):
+            exposed.call("search_untick", {"name": "Hide Pages"})
+
+        # The link, clicked over MCP, unticks it: the hit is a shown
+        # node's now, and the line is gone.
+        after: object = exposed.call(
+            "search_untick", {"name": "Hide Instances"}
+        )
+        assert isinstance(after, dict)
+        self.assertEqual(after["hidden"], "")
+        self.assertNotIn("Hide Instances", after["on"])
         self.assertNotIn("Hide Instances", self.top.filters_on)
         found = self.top.search.found
         assert found is not None
         self.assertEqual(found.order, [str(tool / "t.toml")])
         self.assertTrue(self.top.search.hidden.isHidden())
+        with self.assertRaisesRegex(exposed.ExposedError, "none shown"):
+            exposed.call("search_untick", {"name": "Hide Instances"})
 
     def test_fresh_moves_up(self) -> None:
         """A hidden page that is New is counted on its directory

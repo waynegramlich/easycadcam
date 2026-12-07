@@ -244,3 +244,10 @@ green band.  Steps #S1-#S4 (this round's numbers).
   (part of #S6's hooks).  #S0 first: finish the filters tour
   (`T.d~8` #j16-#j25) and #j19, and close the filters work; then
   #S1-#S9 as proposed above.
+* #S0 (2026-12-07 12:20-12:29): #j41 done: tests for the untested
+  calls (`tests/qt/test_window_calls.py`, `test_hmi_exposed.py`),
+  and `test_mcp_audit.test_every_call_is_tested` fails when an
+  `@exposed` call is named in no test (called, quoted, `do: NAME`).
+  #j40 done: `search_untick` (recorded as the `filter_switch` it
+  does); the audit also fails on a shown label with links and no
+  route.  Next: the filters tour (paused for the user), then #j19.
