@@ -85,8 +85,8 @@ class ChecksTest(unittest.TestCase):
         (layer.root / "tools").mkdir()
         (layer.root / "docs").mkdir()
         found: list[tuple[str, str, str]] = self.found([layer])
-        self.assertIn(("tools", "Other", "No page"), found)
-        self.assertNotIn(("docs", "Other", "No page"), found)
+        self.assertIn(("tools", "Internal", "No page"), found)
+        self.assertNotIn(("docs", "Internal", "No page"), found)
 
     def test_unreadable_toml(self) -> None:
         """A `.toml` that is not TOML, or of another N."""

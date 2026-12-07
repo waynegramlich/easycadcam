@@ -911,14 +911,52 @@ def notes_layer_node(title: str, tree: Path, about: str) -> Node:
     node.about = about
     node.layer = title
     if tree.is_dir():
-        file: Path
-        for file in sorted(tree.rglob("*.md"), key=Path.as_posix):
-            key: str = file.relative_to(tree).as_posix()
-            child: Node = Node(key, DOCUMENT, file)
-            child.shown = key
-            child.layer = title
-            node.children.append(child)
+        node.children = mirror_children(tree, title)
     return node
+
+
+# Function `mirror_children()`:
+def mirror_children(directory: Path, layer: str) -> list[Node]:
+    """Return a notes tree's nodes under a directory as the tree they
+    note (`T.d~8` #j49, #j53): a directory with notes under it is a
+    node, opening its own `README.md` notes when it has them; any
+    other notes file is a node of its name.
+
+    Arguments:
+    * `directory` (`Path`): The directory in the notes tree.
+    * `layer` (`str`): The notes layer's name.
+
+    Returns:
+    * (`list[Node]`): Its nodes, directories first, by name.
+    """
+
+    # Directories first, then files, each by name.
+    def place(each: Path) -> tuple[bool, str]:
+        return each.is_file(), each.name
+
+    found: list[Node] = []
+    listed: list[Path] = sorted(directory.iterdir(), key=place)
+    entry: Path
+    for entry in listed:
+        child: Node
+        if entry.is_dir():
+            if not any(entry.rglob("*.md")):
+                continue
+            readme: Path = entry / README
+            child = Node(
+                entry.name,
+                DIRECTORY,
+                readme if readme.is_file() else entry,
+            )
+            child.children = mirror_children(entry, layer)
+        elif entry.suffix == ".md" and entry.name != README:
+            child = Node(entry.name, DOCUMENT, entry)
+        else:
+            continue
+        child.shown = entry.name
+        child.layer = layer
+        found.append(child)
+    return found
 
 
 # Function `notes_node()`:

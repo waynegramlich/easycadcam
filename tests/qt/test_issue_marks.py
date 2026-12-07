@@ -122,7 +122,15 @@ class PanelLinesTest(unittest.TestCase):
         lines: list[str] = top.issue_lines(root)
         self.assertEqual(
             [line.split(":")[0] for line in lines],
-            ["Important", "Other", "Other"],
+            ["Important", "Other"],
+        )
+
+        # Its missing page is Internal: a line once Internal is on
+        # (`T.d~8` #j51).
+        window_exposed.layer_switch("Internal", True)
+        self.assertEqual(
+            [line.split(":")[0] for line in top.issue_lines(root)],
+            ["Important", "Other", "Internal"],
         )
         self.assertIn("Other: An editor's backup file.", lines)
         bad = top.tree.item_at_path((place / "bad.toml").resolve())

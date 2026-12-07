@@ -42,6 +42,7 @@ from ..notes import (
     FOLLOWED,
     FOLLOWED_NOTES,
     INTERNAL_NAME,
+    home_layers,
     internal_tree,
     issues_trees,
     notes_file,
@@ -1060,13 +1061,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             Layer(place.name, place, LayerKind.SHOP, writable=True)
             for place in self.own_places()
         ]
-        found += [
-            Layer(name, tree, LayerKind.NOTES, writable=True)
-            for name, tree in (
-                ("notes", notes_file(home)),
-                (INTERNAL_NAME, internal_tree(home)),
-            )
-        ]
+        # One's notes; not Internal, which the checker writes (#j51).
+        found.append(
+            Layer("notes", notes_file(home), LayerKind.NOTES, writable=True)
+        )
         found += [
             Layer(
                 self.source_names.get(root.path.parent.resolve(), "source"),
@@ -1118,7 +1116,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         )
         layers[mine + 1 : mine + 1] = [
             Layer(name, tree, LayerKind.NOTES, writable=False)
-            for name, tree in issues_trees(home)
+            for name, tree in home_layers(home)
         ]
         layer: Layer
         for layer in layers:

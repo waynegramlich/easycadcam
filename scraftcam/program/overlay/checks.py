@@ -23,10 +23,13 @@ class Severity(StrEnum):
     Attributes:
     * `IMPORTANT`: Something is unreadable, refused or lost.
     * `OTHER`: Something to tidy.
+    * `INTERNAL`: Something for the developers (a page not written
+      yet), not a mark of trouble (`T.d~8` #j51).
     """
 
     IMPORTANT = "Important"
     OTHER = "Other"
+    INTERNAL = "Internal"
 
 
 # Class `Issue`:
@@ -98,6 +101,17 @@ class Report:
         * `text` (`str`): What is wrong.
         """
         self.issues.append(Issue(self.layer.name, path, Severity.OTHER, text))
+
+    def internal(self, path: PurePosixPath, text: str) -> None:
+        """Add an Internal issue (`T.d~8` #j51).
+
+        Arguments:
+        * `path` (`PurePosixPath`): The node, inside the layer.
+        * `text` (`str`): What is wrong.
+        """
+        self.issues.append(
+            Issue(self.layer.name, path, Severity.INTERNAL, text)
+        )
 
 
 # A hook: a layer and every layer checked to its issues.

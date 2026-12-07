@@ -359,7 +359,8 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
         ):
             continue
         if not (layer.root / relative / item_dirs.README).is_file():
-            report.other(
+            # Not a mark of trouble while pages are unwritten (#j51).
+            report.internal(
                 relative,
                 "No page: `README.md` is missing.",
             )

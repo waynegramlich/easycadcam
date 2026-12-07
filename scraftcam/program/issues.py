@@ -19,13 +19,12 @@ from .item_dirs import README
 from .layers import Layer, LayerKind
 from .notes import (
     GUIDE_KEY,
-    ISSUES_DIRECTORY,
     SHOP_KEY,
     Note,
     issues_trees,
-    layer_directory,
     notes_text,
     read_notes,
+    severity_tree,
 )
 from .overlay.checks import Check, Issue, Severity, check_layers
 
@@ -121,7 +120,7 @@ def write_issues(
     touched: list[Path] = []
     severity: Severity
     for severity in Severity:
-        tree: Path = home / ISSUES_DIRECTORY / layer_directory(severity)
+        tree: Path = severity_tree(home, severity)
         wanted: dict[Path, str] = {
             tree / key: notes_text(kept)
             for key, kept in noted[severity].items()

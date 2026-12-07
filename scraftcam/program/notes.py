@@ -203,21 +203,26 @@ def internal_tree(home: Path) -> Path:
 ISSUES_DIRECTORY: str = "issues"
 
 
-# Function `layer_directory()`:
-def layer_directory(severity: Severity) -> str:
-    """Return the directory of a severity's issues layer.
+# Function `severity_tree()`:
+def severity_tree(home: Path, severity: Severity) -> Path:
+    """Return the tree a severity's issues are written to: Important's
+    and Other's under `issues/`, Internal's the "Internal" layer's
+    (`T.d~8` #j51).
 
     Arguments:
-    * `severity` (`Severity`): Important or Other.
+    * `home` (`Path`): The user's `~/scraftcam`.
+    * `severity` (`Severity`): The severity.
 
     Returns:
-    * (`str`): `important` or `other`.
+    * (`Path`): The tree.
     """
     match severity:
         case Severity.IMPORTANT:
-            return "important"
+            return home / ISSUES_DIRECTORY / "important"
         case Severity.OTHER:
-            return "other"
+            return home / ISSUES_DIRECTORY / "other"
+        case Severity.INTERNAL:
+            return internal_tree(home)
         case _:
             assert_never(severity)
 
@@ -235,8 +240,8 @@ def issues_trees(home: Path) -> list[tuple[str, Path]]:
       `("Other", .../other)`.
     """
     return [
-        (str(severity), home / ISSUES_DIRECTORY / layer_directory(severity))
-        for severity in Severity
+        (str(severity), severity_tree(home, severity))
+        for severity in (Severity.IMPORTANT, Severity.OTHER)
     ]
 
 

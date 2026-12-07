@@ -234,3 +234,12 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   severity's layer is off (#j48).  Tests: `test_settings
   .test_first_hidden`; `test_issue_marks`, `test_layer_switches`,
   `test_followed_layers` updated.
+* #S0d done (13:53-13:59): `Severity.INTERNAL` (`Report.internal()`);
+  missing `README.md` is Internal; `notes.severity_tree()` writes
+  Internal's to `~/scraftcam/internal/` (the checker now owns that
+  tree; it is no longer checked itself; `home_layers()` keeps its
+  switch).  `tree.mirror_children()`: a notes layer shows as the
+  tree it notes (a directory's `README.md` notes are its node).
+  The first level is still the notes keys (`shop`, `guide`); it
+  becomes the layer names with #S0e's per-layer keys (#j52, #j53).
+  Test `tests/fast/test_notes_mirror.py`; fast suite 680 OK.

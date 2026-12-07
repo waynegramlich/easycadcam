@@ -34,7 +34,8 @@ class IssueLayersTest(unittest.TestCase):
             page: Path = home / "issues/other/shop/tools/README.md"
             texts: list[str] = [note.text for note in read_notes(page)]
             self.assertIn("`notes.md~`: An editor's backup file.", texts)
-            hss: Path = home / "issues/other/shop/tools/materials/hss"
+            # A missing page is Internal, not Other (`T.d~8` #j51).
+            hss: Path = home / "internal/shop/tools/materials/hss"
             self.assertEqual(
                 sorted(note.text for note in read_notes(hss / "README.md")),
                 [
