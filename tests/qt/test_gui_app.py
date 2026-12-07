@@ -92,7 +92,7 @@ class AppTest(unittest.TestCase):
             shop.write_text('name = "Garage"\n')
             model: app.App = app.App(shop, None)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "Garage (shop)")
+            self.assertEqual(model.shop_root.label(), "Garage (layer shop)")
             assert model.root is not None
             # The Guide's pages first, its front page the root's
             # (`T.d~8` #h65), then each shop (#h70).
@@ -105,10 +105,10 @@ class AppTest(unittest.TestCase):
             self.assertEqual(
                 labels,
                 [
-                    "Garage (shop)",
-                    "Guide",
-                    "Home shop (library)",
-                    "scraftcam notes",
+                    "Garage (layer shop)",
+                    "guide (layer pages)",
+                    "Home shop (layer shop)",
+                    "scraftcam (layer notes)",
                 ],
             )
             guide: tree.Node = model.root.children[1]
@@ -122,12 +122,9 @@ class AppTest(unittest.TestCase):
             )
             library: tree.Node | None = model.library_root
             assert library is not None
-            locked: bool = shops.is_read_only(library.path)
-            self.assertTrue(
-                library.label().endswith(
-                    "(library, read only)" if locked else "(library)"
-                )
-            )
+            # A layer by its shop's name; read only is no longer in the
+            # label (`T.d~8` #j46, #j50).
+            self.assertEqual(library.label(), "Home shop (layer shop)")
 
             self.assertNotIn(
                 tree.BOOK, [child.kind for child in library.children]
@@ -135,7 +132,7 @@ class AppTest(unittest.TestCase):
         alone: app.App = app.App(app.LIBRARY, None)
         self.assertIsNone(alone.library_root)
         assert alone.shop_root is not None
-        self.assertIn("(library", alone.shop_root.label())
+        self.assertEqual(alone.shop_root.label(), "Home shop (layer shop)")
         self.assertNotIn(
             tree.BOOK, [child.kind for child in alone.shop_root.children]
         )
@@ -209,7 +206,7 @@ class AppTest(unittest.TestCase):
                 model.add_source(garage, "Theirs", str(origin))
                 self.assertEqual(len(model.source_roots), 1)
                 root: tree.Node = model.source_roots[0]
-                self.assertEqual(root.label(), "Theirs (source, read only)")
+                self.assertEqual(root.label(), "Theirs (layer shop)")
                 theirs: Path = root.path.parent / "tools" / "a.toml"
                 self.assertIn((garage, ""), model.copy_targets(theirs))
 

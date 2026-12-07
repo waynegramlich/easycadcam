@@ -266,6 +266,13 @@ def unwrapped(labels: object) -> list[object]:
             and str(root[0]).startswith("Filters")
         ):
             continue
+        # A notes or pages layer, by its label (`T.d~8` #j50).
+        if (
+            isinstance(root, list)
+            and root
+            and str(root[0]).endswith(("(layer notes)", "(layer pages)"))
+        ):
+            continue
         if (
             isinstance(root, list)
             and root

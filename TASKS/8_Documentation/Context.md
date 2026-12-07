@@ -177,3 +177,46 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   filters.
 * Snap Firefox can not open hidden directories; Vim and Emacs save
   by renaming; `markdown-it-py` needs `.enable("table")`.
+
+## Tour of 2026-12-07 (GUI on a scratch home, recording `/tmp/scraftcam_2026-12-07_12:31.rec`)
+
+* #j16 looked at; the user's reactions: the Important/Other top
+  nodes are grey clutter (#j42-#j44 asked); filtered out things
+  should simply not be shown; grey for read only is confusing
+  (notes attach anywhere); the tree's first level should be the
+  layers.  Claude's proposals #j45-#j49 (in the transcript): layers
+  as the top level, no mixing; no grey, refused actions greyed
+  instead; Filters off the tree; the issues layers as mirrors; one
+  place for the layer boxes.  Tour paused on these.
+* Decided (the user, 2026-12-07): #j45 the tree's first level is
+  the layers, each only its own files, no mixing (#i17, #i20.1,
+  #i27 go).  #j46 no grey for read only: the refused action
+  ([Edit]) is greyed, saying why.  #j47 Filters stays a top node,
+  labelled `(filters)`; a layer's top node `(layer)` or
+  `(overlay)` (#j50 asks).  #j48 unticking a layer hides all under
+  its top node and its marks elsewhere; the switch row goes.  #j49
+  issues layers mirror the shop; Important, Other, Internal
+  unticked at first start; `!` is to mark real issues (#j51: the
+  missing-`README.md` flood).  The recording had 5 steps (select,
+  tab_close, 3 window_resize).  GUI stopped.
+* Decided: #j50 a layer's top node reads `NAME (layer TYPE)`, TYPE
+  the kind of the layer's first node, `TYPE?` when its first-level
+  nodes differ.  #j51 missing `README.md` goes to Internal; later,
+  perhaps a filter describes what an issue is.  Asked: #j52 notes
+  keyed by layer and path; #j53 issue mirrors start with the layer.
+  Steps proposed #S0a-#S0g (in the transcript), not yet agreed.
+* Decided: #j52 notes per layer (`notes/LAYER/path`); #j53 issue
+  mirrors start with the layer.  #S0a-#S0g approved (the user,
+  2026-12-07); estimates: a 40, b 15, c 20, d 20, e 30, f 30 (suites
+  in the background), g the tour plus #j19 ~30.  Stop points after
+  #S0a, #S0c, #S0e, #S0f.
+* #S0a done (2026-12-07 13:22-13:32): layers were already the top
+  level, nothing mixed (#i49-#i55); so #S0a was the labels.
+  `tree.layer_label()`, `layer_node(..., types, title=)`,
+  `app.layer_types()`: `NAME (layer TYPE)`, a shop by its
+  `shop.toml` name ("Garage (layer shop)", the example shop "Home
+  shop (layer shop)"), the Guide "guide (layer pages)", notes and
+  issues "(layer notes)"; the read only and role words left the
+  label (#j46).  "Filters (filters)" always.  Test
+  `tests/fast/test_layer_label.py`; `qt_app.unwrapped()` skips
+  notes and pages layers by label.  Known #j19 failures unchanged.

@@ -757,8 +757,8 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
 
 # Function `filters_node()`:
 def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
-    """Return the "Filters" top node: a child per filter, with its box;
-    the ticked ones' names in its label (`T.d~8` #j07).
+    """Return the "Filters" top node, `Filters (filters)`: a child per
+    filter, with its box (`T.d~8` #j07, #j47).
 
     Arguments:
     * `filters` (`list[Filter]`): Every filter, in order.
@@ -768,8 +768,7 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
     * (`Node`): The node; a filter's opens its `.filter.toml`.
     """
     node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
-    names: list[str] = [each.name for each in filters if each.name in ticked]
-    node.shown = f"Filters ({', '.join(names)})" if names else "Filters"
+    node.shown = "Filters (filters)"  # Not a layer (`T.d~8` #j47).
     node.about = "Tick a filter to hide what it names, in this window."
     each: Filter
     for each in filters:
@@ -841,25 +840,55 @@ def guide_node(roots: PageRoots | None = None) -> Node:
     return book
 
 
+# Function `layer_label()`:
+def layer_label(name: str, types: list[str]) -> str:
+    """Return a layer's top node's label, `NAME (layer TYPE)`
+    (`T.d~8` #j50): TYPE its first node's, with a `?` when its first
+    nodes are not all of one type.
+
+    Arguments:
+    * `name` (`str`): The layer's name.
+    * `types` (`list[str]`): Its first nodes' types, in order.
+
+    Returns:
+    * (`str`): The label; `NAME (layer)` with no nodes.
+    """
+    if not types:
+        return f"{name} (layer)"
+    mixed: str = "?" if len(set(types)) > 1 else ""
+    return f"{name} (layer {types[0]}{mixed})"
+
+
 # Function `layer_node()`:
-def layer_node(node: Node, name: str, *, switched_on: bool) -> Node:
+def layer_node(
+    node: Node,
+    name: str,
+    types: list[str],
+    *,
+    switched_on: bool,
+    title: str = "",
+) -> Node:
     """Make a node a layer's top node, with its box (`T.d~8` #i50,
-    #i56): switched off, a bare node of its name, nothing under it.
+    #i56) and its label `NAME (layer TYPE)` (#j50): switched off, a
+    bare node of its name, nothing under it.
 
     Arguments:
     * `node` (`Node`): The layer's node.
     * `name` (`str`): The layer's name, its switch.
+    * `types` (`list[str]`): Its first nodes' types (`layer_label()`).
     * `switched_on` (`bool`): Whether the layer is switched on.
+    * `title` (`str`): What the label names it, when not `name` (a
+      shop's own name, from its `shop.toml`).
 
     Returns:
     * (`Node`): The node, or its bare copy.
     """
     if not switched_on:
         bare: Node = Node(node.name, node.kind, node.path, node.error)
-        bare.shown = node.shown
         bare.about = node.about
         bare.layer = node.layer
         node = bare
+    node.shown = layer_label(title or name, types)
     node.switch = name
     return node
 

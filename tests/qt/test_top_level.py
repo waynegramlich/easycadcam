@@ -59,21 +59,22 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             labels[1:],
             [
-                "Private Notes",
-                "Important",
-                "Other",
-                "Internal",
-                "Guide",
-                "Home shop (library)",
-                "scraftcam notes",
+                "mine (layer notes)",
+                "Important (layer notes)",
+                "Other (layer notes)",
+                "Internal (layer notes)",
+                "guide (layer pages)",
+                "Home shop (layer shop)",
+                "scraftcam (layer notes)",
             ],
         )
-        self.assertTrue(labels[0].endswith("(shop)"), labels)
+        # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
+        self.assertEqual(labels[0], "Garage (layer shop)")
         # Then "Filters", the window's own, no layer (`T.d~8` #j07).
         self.assertEqual(self.top.tree.topLevelItemCount(), 9)
         last: QTreeWidgetItem | None = self.top.tree.topLevelItem(8)
         assert last is not None
-        self.assertTrue(last.text(0).startswith("Filters"))
+        self.assertEqual(last.text(0), "Filters (filters)")
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )
@@ -136,10 +137,10 @@ class TopLevelTest(unittest.TestCase):
         return self.top.tree.nodes[str(ROOT_PATH)]
 
     def test_mine_off_hides_private_notes(self) -> None:
-        """One's notes switched off: Private Notes stays, its name
-        alone, its box unticked (`T.d~8` #i50, #i56)."""
+        """One's notes switched off: Private Notes stays, its label
+        alone, its box unticked (`T.d~8` #i50, #i56, #j50)."""
         window_exposed.layer_switch("mine", False)
-        self.assertIn("Private Notes", self.tops())
+        self.assertIn("mine (layer notes)", self.tops())
         node: Node = self.top.tree.nodes[str(NOTES_PATH)]
         self.assertEqual(node.children, [])
         item = window_exposed.top_boxes(self.top.tree)["mine"]

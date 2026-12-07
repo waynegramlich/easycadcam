@@ -1585,7 +1585,14 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
         )
         layers: list[Node] = [
-            layer_node(node, name, switched_on=layer_shown(name))
+            layer_node(
+                node,
+                name,
+                layer_types(name, node),
+                switched_on=layer_shown(name),
+                # A shop by its own name (`shop.toml`'s).
+                title=node.name if node.path.name == SHOP_FILE else "",
+            )
             for name, node in found
         ]
         first: Node | None = self.first_shop()
@@ -2627,3 +2634,23 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if not busy:
             return ""
         return f"Stop the {' and the '.join(busy)} first"
+
+
+# Function `layer_types()`:
+def layer_types(name: str, node: Node) -> list[str]:
+    """Return the types of a layer's first nodes, for its label
+    (`T.d~8` #j50): a shop's layer is its shop, the Guide pages, every
+    other layer notes.
+
+    Arguments:
+    * `name` (`str`): The layer's name.
+    * `node` (`Node`): Its top node.
+
+    Returns:
+    * (`list[str]`): The types, in order.
+    """
+    if node.path.name == SHOP_FILE:
+        return [SHOP.value]
+    if name == "guide":
+        return ["pages"]
+    return [LayerKind.NOTES.value]
