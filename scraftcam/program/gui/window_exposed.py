@@ -42,6 +42,7 @@ from .tree import Node
 from .tutorial_mouse import Pointer
 from .views import (
     DOC_ROLE,
+    FILTER_ROLE,
     HELP_ARROW,
     MARK_MARGIN,
     PATH_ROLE,
@@ -94,6 +95,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
+    QTreeWidgetItemIterator,
     QWidget,
 )
 
@@ -1595,6 +1597,99 @@ def layer_switch(
         },
         "text": text,
     }
+
+
+# Function `filter_switches()`:
+@exposed.reads
+def filter_switches(window_number: int = 0) -> list[dict[str, object]]:
+    """Return a window's filters, the boxes under "Filters" (`T.d~8`
+    #j07).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): Each filter's `name`, `on` and
+      `description`, in order, and the tree tab's `title`.
+    """
+    top: window.Window = _window(window_number)
+    return [
+        {
+            "name": each.name,
+            "on": each.name in top.filters_on,
+            "description": each.description,
+        }
+        for each in top.filters
+    ]
+
+
+# Function `filter_switch()`:
+@exposed.changes
+def filter_switch(
+    name: str, on: bool, window_number: int = 0
+) -> dict[str, object]:
+    """Tick a filter's box under "Filters", or untick it (`T.d~8`
+    #j07, #j15): that window's tree hides what it names.
+
+    Arguments:
+    * `name` (`str`): The filter's name (e.g. "Hide Pages").
+    * `on` (`bool`): True to tick it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `filters`, each filter's name and whether
+      it is ticked, and `top`, the tree's top nodes' labels.
+
+    Raises:
+    * `ExposedError`: If there is no such filter.
+    """
+    # The filter's box, ticked as a click does; the tree is made
+    # again after it.
+    rows: QTreeWidget = _window(window_number).tree
+    boxes: dict[str, QTreeWidgetItem] = filter_boxes(rows)
+    item: QTreeWidgetItem | None = boxes.get(name)
+    if item is None:
+        raise ExposedError(
+            f"no filter `{name}`; there are: {', '.join(boxes)}"
+        )
+    wanted: Qt.CheckState = (
+        Qt.CheckState.Checked if on else Qt.CheckState.Unchecked
+    )
+    if item.checkState(0) != wanted:
+        item.setCheckState(0, wanted)
+        QApplication.processEvents()
+    return {
+        "filters": {
+            each: box.checkState(0) == Qt.CheckState.Checked
+            for each, box in filter_boxes(rows).items()
+        },
+        "top": [
+            top.text(0)
+            for index in range(rows.topLevelItemCount())
+            if (top := rows.topLevelItem(index)) is not None
+        ],
+    }
+
+
+# Function `filter_boxes()`:
+def filter_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
+    """Return the filters' items, by filter name.
+
+    Arguments:
+    * `rows` (`QTreeWidget`): The tree.
+
+    Returns:
+    * (`dict[str, QTreeWidgetItem]`): Each filter's item.
+    """
+    found: dict[str, QTreeWidgetItem] = {}
+    items: QTreeWidgetItemIterator = QTreeWidgetItemIterator(rows)
+    while items.value() is not None:
+        item: QTreeWidgetItem = items.value()
+        name: object = item.data(0, FILTER_ROLE)
+        if isinstance(name, str) and name:
+            found[name] = item
+        items += 1
+    return found
 
 
 # Function `top_boxes()`:

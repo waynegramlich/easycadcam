@@ -276,6 +276,12 @@ DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 # A layer's top node's layer name, its box's (`T.d~8` #i58).
 SWITCH_ROLE: int = Qt.ItemDataRole.UserRole + 8
 
+# A filter's node's filter name, its box's (`T.d~8` #j07).
+FILTER_ROLE: int = Qt.ItemDataRole.UserRole + 9
+
+# A filter box's tooltip.
+TICK_FILTER: str = "Tick to hide what this filter names, in this window"
+
 # A layer box's tooltip, and the line above the tree (#i58, #i63).
 SHOW_LAYER: str = "Show this layer"
 SHOW_IN_TREE: str = "☑ Show in Tree"
@@ -3441,6 +3447,9 @@ class TreeView(QTreeWidget):
     * `on_switch` (`Callable[[str, bool], None]`): Called with a
       layer's name and its box's tick when a top node's box is
       clicked (`T.d~8` #i58).
+    * `on_filter` (`Callable[[str, bool], None]`): Called with a
+      filter's name and its box's tick when a filter's box is clicked
+      (`T.d~8` #j07).
     """
 
     def __init__(self) -> None:
@@ -3465,6 +3474,7 @@ class TreeView(QTreeWidget):
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
         self.on_switch: Callable[[str, bool], None] = no_switch
+        self.on_filter: Callable[[str, bool], None] = no_switch
         self.click_taken: bool = False
         self.circle_press: str = ""
         self.selection: Callable[[], list[str]] = no_selection
@@ -3819,6 +3829,18 @@ class TreeView(QTreeWidget):
                 else Qt.CheckState.Unchecked,
             )
             item.setToolTip(0, SHOW_LAYER)
+
+        # A filter's node: its box (`T.d~8` #j07).
+        if node.filter_name:
+            item.setData(0, FILTER_ROLE, node.filter_name)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                0,
+                Qt.CheckState.Checked
+                if node.filter_on
+                else Qt.CheckState.Unchecked,
+            )
+            item.setToolTip(0, f"{node.about}\n\n{TICK_FILTER}")
         self.nodes[key] = node
         child: Node
         for child in node.children:
@@ -3828,17 +3850,27 @@ class TreeView(QTreeWidget):
 
     def box_changed(self, item: QTreeWidgetItem, _column: int) -> None:
         """A top node's box clicked: its layer is shown or hidden
-        (`T.d~8` #i58).
+        (`T.d~8` #i58); or a filter's: it is ticked or not (#j07).
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The item changed.
         * `_column` (`int`): Its column (unused).
         """
+        on: bool = item.checkState(0) == Qt.CheckState.Checked
+
+        # A filter's box (`T.d~8` #j07): after the click, as a layer's.
+        ticked: object = item.data(0, FILTER_ROLE)
+        if isinstance(ticked, str) and ticked:
+            node: Node | None = self.nodes.get(str(item.data(0, PATH_ROLE)))
+            if node is not None and on != node.filter_on:
+                QTimer.singleShot(
+                    0, functools.partial(self.on_filter, ticked, on)
+                )
+            return
         name: object = item.data(0, SWITCH_ROLE)
         if not isinstance(name, str) or not name:
             return
         # After the click: the tree is made again, this item too.
-        on: bool = item.checkState(0) == Qt.CheckState.Checked
         if on != layer_shown(name):
             QTimer.singleShot(0, functools.partial(self.on_switch, name, on))
 

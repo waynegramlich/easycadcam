@@ -245,7 +245,8 @@ def make_hmi(machine: HMIMachine) -> machine_panel.HMI:
 def unwrapped(labels: object) -> list[object]:
     """Return a tree's labels as the roots under the one root were
     before it (`T.d~8` #a53): the shops, then the design, without
-    the "scraftcam" level and the Guide's pages (#h65, #h70), so
+    the "scraftcam" level, the Guide's pages (#h65, #h70), the notes
+    layers and "Filters" (#j07), so
     that tests of a shop's tree need not change as the root grows.
 
     Arguments:
@@ -258,7 +259,13 @@ def unwrapped(labels: object) -> list[object]:
     found: list[object] = []
     for root in labels if isinstance(labels, list) else []:
         # The Guide and the notes layers are top nodes now (`T.d~8`
-        # #i03, #i49).
+        # #i03, #i49), and "Filters" (#j07).
+        if (
+            isinstance(root, list)
+            and root
+            and str(root[0]).startswith("Filters")
+        ):
+            continue
         if (
             isinstance(root, list)
             and root

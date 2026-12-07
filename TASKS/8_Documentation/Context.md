@@ -24,7 +24,20 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   -> nearest shown ancestor for the marks); the four in
   `scraftcam/layers/filters/`; Hide Templates also hides
   `*.outline.svg` and `README.html` (Claude's reading of #j05);
-  `tests/fast/test_filters.py`.  Next: #S4.
+  `tests/fast/test_filters.py`.  #S4 done 17:09: `Window.filters`,
+  `filters_on` (from `ticked_at_first`; kept as `filters` in the
+  layout, `snapshot()`/`restore()`), `filtered_roots()` filters each
+  SHOP top node only (not the Guide, notes, design) and adds
+  `tree.filters_node()` last; `issue_counts()` moves a hidden node's
+  issues up (`marks_to`); `switch_filter()` recorded as
+  `Call.FILTER_SWITCH`; `TreeView.on_filter`, `views.FILTER_ROLE`;
+  MCP `filter_switch`, `filter_switches`; "TREE (filtered)".
+  Recordings get the ticks from the layout they start from (#j15).
+  `tree.all_entries()` adds what `ordered()` leaves out
+  (`_order.toml`, editors' backups), for #S1's one to one.  Tests
+  `tests/qt/test_filter_switches.py`; `qt_app.unwrapped()` skips
+  Filters.  #j18 open: New/Changed marks (`Node.fresh`) of a hidden
+  node are not yet moved to its shown ancestor.  Next: #S5.
 * Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
   user's tour: "working pretty well".  The GUI is not running.
 * #i95-#i98 (templates and instances in the tree, copying between

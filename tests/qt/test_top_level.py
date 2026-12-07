@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QTreeWidgetItem,
 )
 
 from scraftcam.program import notes
@@ -68,7 +69,11 @@ class TopLevelTest(unittest.TestCase):
             ],
         )
         self.assertTrue(labels[0].endswith("(shop)"), labels)
-        self.assertEqual(self.top.tree.topLevelItemCount(), 8)
+        # Then "Filters", the window's own, no layer (`T.d~8` #j07).
+        self.assertEqual(self.top.tree.topLevelItemCount(), 9)
+        last: QTreeWidgetItem | None = self.top.tree.topLevelItem(8)
+        assert last is not None
+        self.assertTrue(last.text(0).startswith("Filters"))
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )

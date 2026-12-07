@@ -112,8 +112,8 @@ class ShopTreeTest(unittest.TestCase):
             )
 
     def test_order_file(self) -> None:
-        """`_order.toml` puts its names first and is not shown; tools
-        keep their order (`T.d~8` #c70, #c83a)."""
+        """`_order.toml` puts its names first, and is shown with the
+        files (`T.d~8` #i99); tools keep their order (#c70, #c83a)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / "shop.toml").write_text('name = "Home"\n')
@@ -141,12 +141,14 @@ class ShopTreeTest(unittest.TestCase):
                     "zeta (directory)",
                     "alpha (directory)",
                     "tools (directory)",
+                    "_order.toml (other)",
                     "a (file)",
                 ],
             )
             self.assertEqual(
                 [child.label() for child in root.children[3].children],
                 [
+                    "_order.toml (other)",
                     "End mill (1/8in 2-flute HSS)",
                     "End mill (1/2in 2-flute HSS)",
                 ],

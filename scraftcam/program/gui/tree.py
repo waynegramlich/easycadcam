@@ -34,6 +34,7 @@ from typing import Final
 from .. import books
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
+from ..filters import Filter
 from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
 from ..page_copies import PageRoots, package_roots
 from ..seen import Fresh
@@ -155,6 +156,10 @@ class Node:  # pylint: disable=too-many-instance-attributes
     * `switch` (`str`): For a layer's top node, the layer's name: the
       node has a checkbox showing it (`T.d~8` #i49, #i58); `""` for
       every other node.
+    * `filter_name` (`str`): For a filter's node, the filter's name:
+      the node has a checkbox ticking it (`T.d~8` #j07); `""` for
+      every other node.
+    * `filter_on` (`bool`): For a filter's node, whether it is ticked.
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -169,6 +174,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
     # Remaining attributes (alphabetized):
     about: str = field(init=False, default="")
     children: list["Node"] = field(init=False, default_factory=list)
+    filter_name: str = field(init=False, default="")
+    filter_on: bool = field(init=False, default=False)
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
     layer: str = field(init=False, default="")
     order: tuple[str, float] = field(init=False, default=("", 0.0))
@@ -716,6 +723,7 @@ README: str = "README.md"
 ROOT_PATH: Path = Path("/(scraftcam)")
 TOP_PATH: Path = Path("/(top)")
 NOTES_PATH: Path = Path("/(private notes)")
+FILTERS_PATH: Path = Path("/(filters)")
 
 
 # Function `whole_tree()`:
@@ -736,6 +744,33 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
     if design is not None:
         top.children.append(design)
     return top
+
+
+# Function `filters_node()`:
+def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
+    """Return the "Filters" top node: a child per filter, with its box;
+    the ticked ones' names in its label (`T.d~8` #j07).
+
+    Arguments:
+    * `filters` (`list[Filter]`): Every filter, in order.
+    * `ticked` (`set[str]`): The names of those ticked.
+
+    Returns:
+    * (`Node`): The node; a filter's opens its `.filter.toml`.
+    """
+    node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
+    names: list[str] = [each.name for each in filters if each.name in ticked]
+    node.shown = f"Filters ({', '.join(names)})" if names else "Filters"
+    node.about = "Tick a filter to hide what it names, in this window."
+    each: Filter
+    for each in filters:
+        child: Node = Node(each.name, OTHER, each.path)
+        child.shown = each.name
+        child.about = each.description
+        child.filter_name = each.name
+        child.filter_on = each.name in ticked
+        node.children.append(child)
+    return node
 
 
 # Function `guide_node()`:
@@ -946,6 +981,31 @@ class ShopRole(StrEnum):
     SOURCE = "source"
 
 
+# Function `all_entries()`:
+def all_entries(directory: Path) -> list[Path]:
+    """List a shop directory's entries for the tree, one to one
+    (`T.d~8` #i99): `entries()`, then what it leaves out but hidden
+    files (`_order.toml`, editors' backups), by name.
+
+    Arguments:
+    * `directory` (`Path`): The directory.
+
+    Returns:
+    * (`list[Path]`): Its shown entries.
+    """
+    listed: list[Path] = entries(directory)
+    try:
+        named: list[tuple[str, Path]] = sorted(
+            (path.name.lower(), path)
+            for path in directory.iterdir()
+            if shown(path) and path not in set(listed)
+        )
+        rest: list[Path] = [path for _name, path in named]
+    except OSError:
+        rest = []
+    return listed + rest
+
+
 # Function `shop_children()`:
 def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     """Read the items in one of the shop's directories.
@@ -960,7 +1020,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     children: list[Node] = []
     first: list[str] = first_names(directory)[0]
     path: Path
-    for path in entries(directory):
+    for path in all_entries(directory):
         # Every entry is shown, one to one (`T.d~8` #i99, #j08): what
         # is not wanted is hidden by a filter, in the view only.
         if path == skip:

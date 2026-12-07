@@ -55,6 +55,7 @@ from ..doc_editor import (
 from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
+from ..filters import Filter, FilterError, apply, read_filters
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
 from ..notes import Note, note_hits, notes_file, page_paths, read_notes
@@ -130,8 +131,10 @@ from .tree import (
     DOCUMENT,
     OUTLINE,
     ROOT_PATH,
+    SHOP,
     Node,
     edit_path,
+    filters_node,
 )
 from .tree_preview import TreePreview
 from .undo_bar import ShortLabel, UndoBar
@@ -1032,6 +1035,16 @@ class Window(QWidget):
       tree (`T.d~8` #S4).
     * `editor_problem` (`Signal`): Carries what went wrong sending a
       page to Emacs, from its thread to Qt's (`T.d~8` #f49).
+    * `filters` (`list[Filter]`): The filters to choose from (`T.d~8`
+      #j07).
+    * `filters_on` (`set[str]`): The names of those ticked in this
+      window, kept with its layout.
+    * `tree_filters` (`frozenset[str] | None`): Those ticked when the
+      tree was last filled, `None` before.
+    * `hidden_by` (`dict[Path, str]`): Each node the filters hide, and
+      the filter hiding it (#j13).
+    * `marks_to` (`dict[Path, Path]`): Each node the filters hide, and
+      the shown node carrying its marks (#j14).
     """
 
     # The search over the pages, made with the tree's pane (#S4).
@@ -1064,6 +1077,20 @@ class Window(QWidget):
         self.controls: set[str] = set() if controls is None else controls
         self.buttons: dict[str, QPushButton] = {}
         self.resize(WIDTH, HEIGHT)
+
+        # The filters, those ticked at first ticked (`T.d~8` #j07,
+        # #j11); a bad filter file is said.
+        self.filters: list[Filter] = []
+        try:
+            self.filters = read_filters()
+        except FilterError as error:
+            model.say(str(error), problem=True)
+        self.filters_on: set[str] = {
+            each.name for each in self.filters if each.ticked_at_first
+        }
+        self.tree_filters: frozenset[str] | None = None
+        self.hidden_by: dict[Path, str] = {}
+        self.marks_to: dict[Path, Path] = {}
 
         # A failed send to Emacs, said on Qt's thread (#f49).
         self.editor_problem.connect(
@@ -1210,20 +1237,17 @@ class Window(QWidget):
 
         # The tree, when it was read again, and the panels' items;
         # then the selected item's action row.
-        if self.tree.version != model.tree_version:
-            # The one root (#a53); at first, it and Shops open.
-            # The top nodes; their holder is never shown (`T.d~8` #i03).
-            roots: list[Node] = (
-                [] if model.root is None else model.root.children
-            )
+        if (
+            self.tree.version != model.tree_version
+            or self.tree_filters != frozenset(self.filters_on)
+        ):
+            # The top nodes, filtered; their holder is never shown
+            # (`T.d~8` #i03).
+            roots: list[Node] = self.filtered_roots()
             first: bool = self.tree.version < 0
             self.tree.fill(roots, model.tree_version)
-            self.tree.show_issues(
-                {
-                    path: dict(Counter(str(each.severity) for each in found))
-                    for path, found in model.node_issues().items()
-                }
-            )
+            self.tree_filters = frozenset(self.filters_on)
+            self.tree.show_issues(self.issue_counts())
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
             if first:
@@ -1306,6 +1330,7 @@ class Window(QWidget):
         layout.addWidget(boxes)
         layout.addWidget(self.tree, 1)
         self.tree.on_switch = self.switch_layer
+        self.tree.on_filter = self.switch_filter
 
         # The preview tab's view shows the node clicked while Preview
         # is ticked (`T.d~8` #i78).
@@ -2519,16 +2544,20 @@ class Window(QWidget):
                 # preview tab, never by a method.
                 return {"window_number": number}
             case (
-                Call.HANDLE_DRAG
+                Call.FILTER_SWITCH
+                | Call.HANDLE_DRAG
                 | Call.HISTORY_BUTTON
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
                 | Call.PREVIEW_TOGGLE
             ):
-                # Ticking Preview says which way (`T.d~8` #i70).
+                # Ticking Preview, or a filter, says which way (`T.d~8`
+                # #i70, #j15).
                 ticked: dict[str, object] = (
                     {"on": args[0] is True}
                     if call is Call.PREVIEW_TOGGLE
+                    else {"name": args[0], "on": args[1] is True}
+                    if call is Call.FILTER_SWITCH
                     else {}
                 )
                 return {**ticked, "window_number": number}
@@ -2831,7 +2860,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                "TREE"
+                ("TREE (filtered)" if self.filters_on else "TREE")
                 if tab.node == TREE
                 else self.preview_title()
                 if tab.node == PREVIEW
@@ -3641,6 +3670,70 @@ class Window(QWidget):
             return
         self.open_path(str(path))
 
+    def filtered_roots(self) -> list[Node]:
+        """Return the top nodes as this window's filters leave them,
+        then "Filters" (`T.d~8` #j07); each shop is filtered, the
+        Guide, the notes and the design are not.
+
+        Returns:
+        * (`list[Node]`): The top nodes.
+        """
+        self.hidden_by = {}
+        self.marks_to = {}
+        if self.model.root is None:
+            return []
+        ticked: list[Filter] = [
+            each for each in self.filters if each.name in self.filters_on
+        ]
+        roots: list[Node] = []
+        node: Node
+        for node in self.model.root.children:
+            if node.kind != SHOP or not ticked:
+                roots.append(node)
+                continue
+            shown = apply(node, ticked)
+            self.hidden_by |= shown.hidden_by
+            self.marks_to |= shown.marks_to
+            roots.append(shown.root)
+        if self.filters:
+            roots.append(filters_node(self.filters, self.filters_on))
+        return roots
+
+    def issue_counts(self) -> dict[str, dict[str, int]]:
+        """Return each shown node's issues counted by severity, those
+        of a node the filters hide on its nearest shown ancestor
+        (`T.d~8` #j14).
+
+        Returns:
+        * (`dict[str, dict[str, int]]`): The counts, by node path.
+        """
+        counts: dict[str, Counter[str]] = {}
+        path: str
+        found: list[Issue]
+        for path, found in self.model.node_issues().items():
+            shown: Path | None = self.marks_to.get(Path(path))
+            key: str = path if shown is None else str(shown)
+            counts.setdefault(key, Counter()).update(
+                str(each.severity) for each in found
+            )
+        return {key: dict(count) for key, count in counts.items()}
+
+    @recorded(Call.FILTER_SWITCH)
+    def switch_filter(self, name: str, on: bool) -> None:
+        """A filter's box ticked or not (`T.d~8` #j07): this window's
+        tree filled again.  Not an action: no [Undo].
+
+        Arguments:
+        * `name` (`str`): The filter.
+        * `on` (`bool`): True to tick it.
+        """
+        if on:
+            self.filters_on.add(name)
+        else:
+            self.filters_on.discard(name)
+        self.redraw()
+        self.draw_bar()
+
     def switch_layer(self, name: str, on: bool) -> None:
         """A layer's switch ticked or not (`T.d~8` #i16): kept, and
         every window's pages shown again with its notes or without.
@@ -4283,7 +4376,14 @@ class Window(QWidget):
         )
         self.show_tabs()
 
-        # The tree's open branches, the widths, the size.
+        # The filters ticked (`T.d~8` #j07), then the tree's open
+        # branches, the widths, the size.
+        ticks: object = row.get("filters")
+        if isinstance(ticks, list):
+            self.filters_on = {
+                each.name for each in self.filters if each.name in ticks
+            }
+            self.redraw()
         opened: object = row.get("opened")
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])
@@ -4302,9 +4402,10 @@ class Window(QWidget):
         """Return what the layout keeps of this window (#186, #b28).
 
         Returns:
-        * (`dict[str, object]`): Its size; the tree's open paths; its
-          tabs, left to right, each its `node`, `eye` and `width`; and
-          `focus`, the focused tab's place.
+        * (`dict[str, object]`): Its size; the tree's open paths; the
+          filters ticked (`T.d~8` #j07); its tabs, left to right,
+          each its `node`, `eye` and `width`; and `focus`, the
+          focused tab's place.
         """
         widths: dict[QWidget, int] = self.splitter_widths()
         tabs: list[dict[str, object]] = []
@@ -4326,6 +4427,7 @@ class Window(QWidget):
             "width": self.width(),
             "height": self.height(),
             "opened": self.tree.opened(),
+            "filters": sorted(self.filters_on),
             "tabs": tabs,
             "focus": self.tab_holder.focus,
         }
