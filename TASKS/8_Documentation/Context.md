@@ -243,3 +243,12 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   The first level is still the notes keys (`shop`, `guide`); it
   becomes the layer names with #S0e's per-layer keys (#j52, #j53).
   Test `tests/fast/test_notes_mirror.py`; fast suite 680 OK.
+* #S0e done (14:00-14:05): notes per layer (#j52): `notes.page_key()` keys a
+  shop's page `LAYER/...` (the shop directory's name, its layer's);
+  `page_paths()` and `shop_checks.pages_for()` read it, an older
+  `shop/...` key still standing for every shop's.  Issues follow
+  (`issues.node_page()`), so the issue mirrors start with the layer
+  names (#j53).  Private Notes is a mirror too (`notes_node(tree,
+  orphans)`).  The user's real notes tree held only `_seen.toml`:
+  nothing to move.  A shop named `guide` would collide with the
+  Guide's key (not handled).

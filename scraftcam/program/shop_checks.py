@@ -244,7 +244,8 @@ def notes_in_shop(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
 # Function `pages_for()`:
 def pages_for(key: str, layers: Sequence[Layer]) -> list[Path] | None:
     """Return the pages a note's key may stand for, among the layers
-    checked: `guide/...` the Guide's, `shop/...` each shop's.
+    checked: `guide/...` the Guide's, `LAYER/...` that shop's,
+    `shop/...` (older) each shop's.
 
     Arguments:
     * `key` (`str`): The note's `page`.
@@ -269,7 +270,12 @@ def pages_for(key: str, layers: Sequence[Layer]) -> list[Path] | None:
         return [
             layer.root / rest for layer in layers if is_shop(layer)
         ] or None
-    return None
+    # A shop's own, by its layer's name (`T.d~8` #j52).
+    return [
+        layer.root / rest
+        for layer in layers
+        if is_shop(layer) and layer.root.name == parts[0]
+    ][:1] or None
 
 
 # Function `note_pages()`:

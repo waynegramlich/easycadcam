@@ -42,19 +42,19 @@ class IssuesTest(unittest.TestCase):
         `guide/`, a notes layer's paths are keys already."""
         self.assertEqual(
             node_page(self.shop, PurePosixPath("tools/drill")),
-            ("shop/tools/drill/README.md", ""),
+            ("garage/tools/drill/README.md", ""),
         )
         self.assertEqual(
             node_page(self.shop, PurePosixPath(".")),
-            ("shop/README.md", ""),
+            ("garage/README.md", ""),
         )
         self.assertEqual(
             node_page(self.shop, PurePosixPath("tools/drill/a.md")),
-            ("shop/tools/drill/a.md", ""),
+            ("garage/tools/drill/a.md", ""),
         )
         self.assertEqual(
             node_page(self.shop, PurePosixPath("tools/drill/drill.toml")),
-            ("shop/tools/drill/README.md", "`drill.toml`: "),
+            ("garage/tools/drill/README.md", "`drill.toml`: "),
         )
         guide: Layer = Layer("guide", books.DOCS, LayerKind.SHOP, False)
         self.assertEqual(
@@ -75,10 +75,10 @@ class IssuesTest(unittest.TestCase):
             [issue], [other]
         )
         self.assertEqual(
-            [note.text for note in found[Severity.OTHER]["shop/README.md"]],
+            [note.text for note in found[Severity.OTHER]["garage/README.md"]],
             ["In Pat: X."],
         )
-        self.assertTrue(found[Severity.OTHER]["shop/README.md"][0].node)
+        self.assertTrue(found[Severity.OTHER]["garage/README.md"][0].node)
 
     def test_write(self) -> None:
         """Written by severity; unchanged files left alone; gone ones
@@ -91,15 +91,15 @@ class IssuesTest(unittest.TestCase):
         )
         written: list[Path] = write_issues(self.home, [one, two], [self.shop])
         important: Path = (
-            self.home / "issues/important/shop/tools/drill/README.md"
+            self.home / "issues/important/garage/tools/drill/README.md"
         )
-        other: Path = self.home / "issues/other/shop/tools/README.md"
+        other: Path = self.home / "issues/other/garage/tools/README.md"
         self.assertEqual(sorted(written), sorted([important, other]))
         self.assertEqual(
             notes.read_notes(important),
             [
                 notes.Note(
-                    "shop/tools/drill/README.md", "", "", "", "", "A.", True
+                    "garage/tools/drill/README.md", "", "", "", "", "A.", True
                 )
             ],
         )

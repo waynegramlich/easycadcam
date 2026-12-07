@@ -960,14 +960,14 @@ def mirror_children(directory: Path, layer: str) -> list[Node]:
 
 
 # Function `notes_node()`:
-def notes_node(pages: list[tuple[str, Path, bool]]) -> Node:
-    """Return Private Notes' node: a child per page one has notes on,
-    an orphan's (its page gone) marked (`T.d~8` #i02).
+def notes_node(tree: Path, orphans: set[Path]) -> Node:
+    """Return Private Notes' node: one's notes tree as the tree it
+    notes (`T.d~8` #i02, #j49), an orphan's node (its page gone)
+    marked.
 
     Arguments:
-    * `pages` (`list[tuple[str, Path, bool]]`): Each noted page's key
-      (`guide/basics.md`), its notes file, and whether it is an
-      orphan.
+    * `tree` (`Path`): One's notes tree.
+    * `orphans` (`set[Path]`): The notes files whose page is gone.
 
     Returns:
     * (`Node`): The node.
@@ -975,13 +975,12 @@ def notes_node(pages: list[tuple[str, Path, bool]]) -> Node:
     node: Node = Node("Private Notes", DIRECTORY, NOTES_PATH)
     node.shown = "Private Notes"
     node.about = "Your own notes, by the page they are on."
-    key: str
-    file: Path
-    orphan: bool
-    for key, file, orphan in pages:
-        child: Node = Node(key, DOCUMENT, file)
-        child.shown = f"{key} (orphaned)" if orphan else key
-        node.children.append(child)
+    if tree.is_dir():
+        node.children = mirror_children(tree, "")
+    each: Node
+    for each in node.walk():
+        if each.path in orphans:
+            each.shown = f"{each.shown} (orphaned)"
     return node
 
 

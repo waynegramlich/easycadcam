@@ -181,6 +181,37 @@ class ChecksTest(unittest.TestCase):
             ],
         )
 
+    def test_layer_keyed_notes(self) -> None:
+        """A note keyed by its shop's layer name (`T.d~8` #j52) is
+        found on that shop's page; on a page gone from it, it is
+        orphaned."""
+        shop: Layer = self.plain("garage")
+        (shop.root / "shop.toml").write_text(
+            'kind = "shop"\n', encoding="utf-8"
+        )
+        root: Path = self.top / "notes"
+        root.mkdir()
+        written: list[Note] = [
+            Note("garage/README.md", "Plain", "", "Plain", "", "A."),
+            Note("garage/gone.md", "", "", "lost", "", "B."),
+        ]
+        for key in ("garage/README.md", "garage/gone.md"):
+            (root / key).parent.mkdir(parents=True, exist_ok=True)
+            (root / key).write_text(
+                notes_text([note for note in written if note.page == key]),
+                encoding="utf-8",
+            )
+        notes: Layer = Layer("notes", root, LayerKind.NOTES, writable=True)
+        found: list[tuple[str, str, str]] = self.found([shop, notes])
+        self.assertNotIn(
+            ("garage/README.md", "Important", "Orphaned note on “Plain”"),
+            found,
+        )
+        self.assertIn(
+            ("garage/gone.md", "Important", "Orphaned note on “lost”"),
+            found,
+        )
+
     def test_stale_html(self) -> None:
         """A shop page whose `.html` is out of date; one up to date."""
         layer: Layer = self.plain()

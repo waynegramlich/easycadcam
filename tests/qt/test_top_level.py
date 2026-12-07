@@ -82,11 +82,13 @@ class TopLevelTest(unittest.TestCase):
         self.assertIn("Add Source", self.top.buttons)
 
     def test_private_notes(self) -> None:
-        """A child per noted page; an orphan marked."""
+        """The noted pages as the tree they are in (`T.d~8` #j49); an
+        orphan marked."""
         node: Node = self.top.tree.nodes[str(NOTES_PATH)]
+        self.assertEqual([child.label() for child in node.children], ["guide"])
         self.assertEqual(
-            [child.label() for child in node.children],
-            ["guide/basics.md", "guide/gone.md (orphaned)"],
+            [child.label() for child in node.children[0].children],
+            ["basics.md", "gone.md (orphaned)"],
         )
 
     def test_guide_switched(self) -> None:

@@ -19,7 +19,6 @@ from .item_dirs import README
 from .layers import Layer, LayerKind
 from .notes import (
     GUIDE_KEY,
-    SHOP_KEY,
     Note,
     issues_trees,
     notes_text,
@@ -61,7 +60,7 @@ def node_page(layer: Layer, relative: PurePosixPath) -> tuple[str, str]:
     # The Guide's pages, or a shop's.
     if layer.root.resolve() == books.DOCS.resolve():
         return f"{GUIDE_KEY}/{page.as_posix()}", before
-    return f"{SHOP_KEY}/{page.as_posix()}", before
+    return f"{layer.root.name}/{page.as_posix()}", before  # (#j52)
 
 
 # Function `issue_notes()`:

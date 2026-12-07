@@ -31,17 +31,28 @@ class IssueLayersTest(unittest.TestCase):
             home: Path = copies_home(model.settings)
             (shop / "tools" / "notes.md~").write_text("x", encoding="utf-8")
             model.reload_tree()
-            page: Path = home / "issues/other/shop/tools/README.md"
+            # Each shop's under its layer's name (`T.d~8` #j52, #j53).
+            page: Path = home / "issues/other/garage/tools/README.md"
             texts: list[str] = [note.text for note in read_notes(page)]
             self.assertIn("`notes.md~`: An editor's backup file.", texts)
-            # A missing page is Internal, not Other (`T.d~8` #j51).
-            hss: Path = home / "internal/shop/tools/materials/hss"
+            # A missing page is Internal, not Other (`T.d~8` #j51); the
+            # example shop's apart from the garage's (#j52).
+            hss: str = "tools/materials/hss/README.md"
             self.assertEqual(
-                sorted(note.text for note in read_notes(hss / "README.md")),
                 [
-                    "In example_shop: No page: `README.md` is missing.",
-                    "No page: `README.md` is missing.",
+                    note.text
+                    for note in read_notes(home / "internal/garage" / hss)
                 ],
+                ["No page: `README.md` is missing."],
+            )
+            self.assertEqual(
+                [
+                    note.text
+                    for note in read_notes(
+                        home / "internal/example_shop" / hss
+                    )
+                ],
+                ["In example_shop: No page: `README.md` is missing."],
             )
 
             (shop / "tools" / "notes.md~").unlink()

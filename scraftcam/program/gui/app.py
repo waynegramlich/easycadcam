@@ -1633,16 +1633,14 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             return None
         home: Path = copies_home(self.settings)
         tree: Path = notes_file(home)
-        pages: list[tuple[str, Path, bool]] = []
+        orphans: set[Path] = set()
         if tree.is_dir():
             file: Path
-            for file in sorted(tree.rglob("*.md"), key=Path.as_posix):
+            for file in tree.rglob("*.md"):
                 key: str = file.relative_to(tree).as_posix()
-                orphan: bool = not any(
-                    page.is_file() for page in page_paths(key, home)
-                )
-                pages.append((key, file, orphan))
-        return notes_node(pages)
+                if not any(page.is_file() for page in page_paths(key, home)):
+                    orphans.add(file)
+        return notes_node(tree, orphans)
 
     def look_at(self, node: Node) -> bool:
         """Mark an item seen, now that it is shown (#G6).

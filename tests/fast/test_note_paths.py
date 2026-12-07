@@ -47,14 +47,17 @@ class NotePathsTest(ScratchDirTest):
         return notes.page_key(page, self.home, self.guide)
 
     def test_keys(self) -> None:
-        """The Guide's pages are `guide/...`; a page in any shop is
-        `shop/...`, so both shops share it; outside, a path stays
-        whole."""
+        """The Guide's pages are `guide/...`; a page in a shop is under
+        its layer's name, so two shops' notes are apart (`T.d~8`
+        #j52); an older `shop/...` key still stands for every shop's;
+        outside, a path stays whole."""
         self.assertEqual(self.key(self.guide / "basics.md"), "guide/basics.md")
         for shop in ("garage", "work"):
+            key: str = self.key(self.top / shop / "tools/README.md")
+            self.assertEqual(key, f"{shop}/tools/README.md")
             self.assertEqual(
-                self.key(self.top / shop / "tools/README.md"),
-                "shop/tools/README.md",
+                notes.page_paths(key, self.home, self.guide),
+                [self.top / shop / "tools/README.md"],
             )
         outside: Path = self.write("elsewhere.md", "# E\n")
         self.assertEqual(self.key(outside), outside.resolve().as_posix())

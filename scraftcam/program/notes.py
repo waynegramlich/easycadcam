@@ -53,8 +53,10 @@ from .shops import SHOP_FILE
 # The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
 NOTES_NAME: str = "notes"
 
-# The two halves of the notes tree (`T.d~8` #h69), and where the
-# notes on pages in neither go.
+# The Guide's half of the notes tree (`T.d~8` #h69); each shop's
+# notes are under its layer's name, its directory's (#j52); `shop/`
+# is the older key every shop shared, still read; and where the notes
+# on pages in none go.
 GUIDE_KEY: str = "guide"
 SHOP_KEY: str = "shop"
 ELSEWHERE: str = "_elsewhere.md"
@@ -404,8 +406,10 @@ def shop_of(page: Path) -> Path | None:
 # Function `page_key()`:
 def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
     """Return how a note names its page: its path in the notes tree,
-    `guide/...` for the Guide's pages, `shop/...` for a shop's,
-    relative to the shop's root (`T.d~8` #h45, #h69).
+    `guide/...` for the Guide's pages, `LAYER/...` for a shop's, LAYER
+    the shop's directory's name, relative to the shop's root (`T.d~8`
+    #h45, #h69, #j52): a note is on one layer's page, not every
+    shop's at that path.
 
     Arguments:
     * `page` (`Path`): The page.
@@ -414,8 +418,8 @@ def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
     * `package` (`Path`): The Guide's directory.
 
     Returns:
-    * (`str`): `guide/basics.md`, `shop/tools/drill/README.md`; else
-      relative to `home`, or absolute outside it.
+    * (`str`): `guide/basics.md`, `garage/tools/drill/README.md`;
+      else relative to `home`, or absolute outside it.
     """
     resolved: Path = page.resolve()
     guide: Path = package.resolve()
@@ -423,7 +427,7 @@ def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
         return f"{GUIDE_KEY}/{resolved.relative_to(guide).as_posix()}"
     shop: Path | None = shop_of(resolved)
     if shop is not None:
-        return f"{SHOP_KEY}/{resolved.relative_to(shop).as_posix()}"
+        return f"{shop.name}/{resolved.relative_to(shop).as_posix()}"
     base: Path = home.resolve()
     if resolved.is_relative_to(base):
         return resolved.relative_to(base).as_posix()
@@ -432,8 +436,10 @@ def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
 
 # Function `page_paths()`:
 def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
-    """Return the pages a note's key may stand for: the Guide's, or
-    the page in each of the user's shops, then the example shop's.
+    """Return the pages a note's key may stand for: the Guide's, the
+    page in the shop its layer names (#j52), or, for an older
+    `shop/...` key, the page in each of the user's shops, then the
+    example shop's.
 
     Arguments:
     * `key` (`str`): The note's `page`.
@@ -449,14 +455,17 @@ def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
     parts: tuple[str, ...] = path.parts
     if parts and parts[0] == GUIDE_KEY:
         return [package / Path(*parts[1:])]
+    shops: list[Path] = [*NOTES_SHOPS, places.EXAMPLE_SHOP]
+    rest: Path = Path(*parts[1:])
     if parts and parts[0] == SHOP_KEY:
-        rest: Path = Path(*parts[1:])
-        shops: list[Path] = [*NOTES_SHOPS, places.EXAMPLE_SHOP]
         unique: dict[Path, Path] = {
             shop.resolve(): shop / rest for shop in shops
         }
         return list(unique.values())
-    return [home / path]
+    named: list[Path] = [
+        shop / rest for shop in shops if parts and shop.name == parts[0]
+    ]
+    return named[:1] or [home / path]
 
 
 # Function `page_of()`:
