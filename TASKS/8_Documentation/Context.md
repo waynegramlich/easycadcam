@@ -263,3 +263,26 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   Suites (14:08-14:15): fast 684 OK; Qt 685, failing only the known
   #j19 files, plus `test_note_bar.test_new_note_shown`, which passes
   alone and in its own file (order dependent: add it to #j19).
+* #S0g tour (14:18, recording `/tmp/scraftcam_2026-12-07_14:18.rec`):
+  #j54 a "Layers" node holding every layer, collapsible; #j55 a
+  horizontal line between it and Filters; #j56 where the design goes
+  (proposed in the transcript).
+* Agreed #j54-#j56: `Layers (layers)`, a line, `Filters (filters)`,
+  a line, `Designs (designs)` holding each open design ("plate
+  (design)"); whether Designs shows with none open is asked (#j56).
+* #j56.1 (the user): Designs always shown; `Designs (none)` with
+  none open.  #j57: a filter for the Designs section (Claude
+  proposes "Hide Designs", ticked hides the section and its line;
+  unticked at first start); filters then reach a top section, not
+  only shops (#j20).
+* #j57 agreed: "Hide Designs" (ticked hides the section and its
+  line; unticked at first start).  GUI stopped for the fix chunk.
+* #S0g fixes done (14:35-14:47): #j54-#j57 built.  `tree.layers_node()`,
+  `designs_node()`, `rule_node()` (`Kind.RULE`, no label, no flags,
+  drawn as a line by `DragCircles.paint()`, `RULE_ROLE`);
+  `Window.filtered_roots()` makes the sections; `filters.Section`,
+  `Hide.section`, `hidden_sections()`; the package's
+  `hide_designs.filter.toml`.  `window_exposed.top_boxes()` finds the
+  boxes anywhere; the layers open at first fill.  Tests
+  `test_top_sections.py`, `test_filters`, `test_top_level.test_order`;
+  `qt_app.unwrapped()` reads the sections.

@@ -256,8 +256,25 @@ def unwrapped(labels: object) -> list[object]:
     Returns:
     * (`list[object]`): The shops' and the design's labels.
     """
+    # The sections' children as roots, the lines left out (`T.d~8`
+    # #j54-#j56).
+    roots: list[object] = []
+    for section in labels if isinstance(labels, list) else []:
+        if section in ("", [""]):
+            continue
+        if (
+            isinstance(section, list)
+            and section
+            and (
+                section[0] == "Layers (layers)"
+                or str(section[0]).startswith("Designs (")
+            )
+        ):
+            roots.extend(section[1:])
+        else:
+            roots.append(section)
     found: list[object] = []
-    for root in labels if isinstance(labels, list) else []:
+    for root in roots:
         # The Guide and the notes layers are top nodes now (`T.d~8`
         # #i03, #i49), and "Filters" (#j07).
         if (

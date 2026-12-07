@@ -56,7 +56,14 @@ from ..doc_editor import (
 from ..doc_pages import PageState, make_item_page
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
-from ..filters import Filter, FilterError, apply, read_filters
+from ..filters import (
+    Filter,
+    FilterError,
+    Section,
+    apply,
+    hidden_sections,
+    read_filters,
+)
 from ..history import Entry, Focus
 from ..item_dirs import item_file, item_place
 from ..notes import Note, note_hits, notes_file, page_paths, read_notes
@@ -135,8 +142,11 @@ from .tree import (
     SHOP,
     Node,
     carry_fresh,
+    designs_node,
     edit_path,
     filters_node,
+    layers_node,
+    rule_node,
 )
 from .tree_preview import TreePreview
 from .undo_bar import ShortLabel, UndoBar
@@ -3756,9 +3766,10 @@ class Window(QWidget):
         self.open_path(str(path))
 
     def filtered_roots(self) -> list[Node]:
-        """Return the top nodes as this window's filters leave them,
-        then "Filters" (`T.d~8` #j07); each shop is filtered, the
-        Guide, the notes and the design are not.
+        """Return the top sections (`T.d~8` #j54-#j57): "Layers", every
+        layer as this window's filters leave it (each shop filtered,
+        the Guide and the notes not), a line, "Filters" (#j07), and,
+        unless a filter hides it, a line and "Designs".
 
         Returns:
         * (`list[Node]`): The top nodes.
@@ -3770,19 +3781,30 @@ class Window(QWidget):
         ticked: list[Filter] = [
             each for each in self.filters if each.name in self.filters_on
         ]
-        roots: list[Node] = []
+        layers: list[Node] = []
+        designs: list[Node] = []
         node: Node
         for node in self.model.root.children:
-            if node.kind != SHOP or not ticked:
-                roots.append(node)
-                continue
-            shown = apply(node, ticked)
-            self.hidden_by |= shown.hidden_by
-            self.marks_to |= shown.marks_to
-            carry_fresh(node, shown.root, shown.marks_to)
-            roots.append(shown.root)
+            if node is self.model.design_root:
+                designs.append(node)
+            elif node.kind != SHOP or not ticked:
+                layers.append(node)
+            else:
+                shown = apply(node, ticked)
+                self.hidden_by |= shown.hidden_by
+                self.marks_to |= shown.marks_to
+                carry_fresh(node, shown.root, shown.marks_to)
+                layers.append(shown.root)
+
+        # The sections, a line between each two.
+        roots: list[Node] = [layers_node(layers)]
         if self.filters:
-            roots.append(filters_node(self.filters, self.filters_on))
+            roots += [
+                rule_node(1),
+                filters_node(self.filters, self.filters_on),
+            ]
+        if Section.DESIGNS not in hidden_sections(ticked):
+            roots += [rule_node(2), designs_node(designs)]
         return roots
 
     def issue_counts(self) -> dict[str, dict[str, int]]:

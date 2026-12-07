@@ -88,6 +88,8 @@ class Kind(StrEnum):
     * `OTHER`: Any other file in a shop (an `.svg`, an `.html`, a
       `.kind.toml`, an `_order.toml`), shown as it is: the tree is
       the files one to one (`T.d~8` #i99).
+    * `RULE`: A line between the top sections (Layers, Filters,
+      Designs), not an item: nothing to select (`T.d~8` #j55).
     """
 
     SHOP = "shop"
@@ -104,6 +106,7 @@ class Kind(StrEnum):
     HIDDEN = "hidden"
     ROOT = "root"
     OTHER = "other"
+    RULE = "rule"
 
 
 # The kinds by their old names, as most code tests them.
@@ -201,6 +204,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
           Windows (#147), "(empty directory)" when nothing under it
           is shown (#a58).
         """
+        if self.kind == Kind.RULE:
+            return ""  # A line between sections, no words (#j55).
         kind: str = self.kind.value
         if self.kind in (SHOP, DIRECTORY):
             kind = "folder" if sys.platform == "win32" else "directory"
@@ -733,6 +738,61 @@ ROOT_PATH: Path = Path("/(scraftcam)")
 TOP_PATH: Path = Path("/(top)")
 NOTES_PATH: Path = Path("/(private notes)")
 FILTERS_PATH: Path = Path("/(filters)")
+
+# The top sections (`T.d~8` #j54-#j57): Layers, holding every layer;
+# Designs, holding each open design; the lines between them.
+LAYERS_PATH: Path = Path("/(layers)")
+DESIGNS_PATH: Path = Path("/(designs)")
+RULE_PATH: Path = Path("/(rule)")
+
+
+# Function `layers_node()`:
+def layers_node(layers: list[Node]) -> Node:
+    """Return the "Layers" top node, `Layers (layers)`, holding every
+    layer's top node (`T.d~8` #j54).
+
+    Arguments:
+    * `layers` (`list[Node]`): The layers' top nodes, in order.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node("Layers", DIRECTORY, LAYERS_PATH)
+    node.shown = "Layers (layers)"
+    node.about = "Every layer: your shops and notes, and those followed."
+    node.children = layers
+    return node
+
+
+# Function `designs_node()`:
+def designs_node(designs: list[Node]) -> Node:
+    """Return the "Designs" top node, holding each open design;
+    `Designs (none)` with none (`T.d~8` #j56).
+
+    Arguments:
+    * `designs` (`list[Node]`): The open designs' roots.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node("Designs", DIRECTORY, DESIGNS_PATH)
+    node.shown = "Designs (designs)" if designs else "Designs (none)"
+    node.about = "The designs open: Python files that make parts."
+    node.children = designs
+    return node
+
+
+# Function `rule_node()`:
+def rule_node(number: int) -> Node:
+    """Return a line between two top sections (`T.d~8` #j55).
+
+    Arguments:
+    * `number` (`int`): Which line, from 1 (each has its own path).
+
+    Returns:
+    * (`Node`): The node, of kind `RULE`.
+    """
+    return Node("", Kind.RULE, RULE_PATH / str(number))
 
 
 # Function `whole_tree()`:

@@ -15,9 +15,11 @@ node_type = "template"
 children = "lift"
 ```
 
-Each `[[hide]]` table names what it hides, by `node_type` or by
-`glob` (one of them), and what becomes of the children of a node it
-hides: `"lift"` puts them in its place, `"prune"` hides them too.
+Each `[[hide]]` table names what it hides, by `node_type`, by
+`glob`, or a whole top `section` of the tree (`"designs"`, #j57; one
+of them), and what becomes of the children of a node it hides:
+`"lift"` puts them in its place, `"prune"` hides them too (a
+section's are pruned, `children` not needed).
 Keys this program does not know are ignored (a newer minor format).
 
 `apply()` hides; a directory that a filter leaves with nothing
@@ -69,6 +71,17 @@ class NodeType(StrEnum):
     INSTANCE = "instance"
 
 
+class Section(StrEnum):
+    """A top section of the tree a `[[hide]]` table may hide whole
+    (`T.d~8` #j57).
+
+    Attributes:
+    * `DESIGNS`: The Designs section, and the line above it.
+    """
+
+    DESIGNS = "designs"
+
+
 class Children(StrEnum):
     """What becomes of the children of a node a filter hides.
 
@@ -97,24 +110,35 @@ class Hide:
       ignoring case, or `""` when it hides by `node_type`.
     * `children` (`Children`): What becomes of a hidden node's
       children.
+    * `section` (`Section | None`): The top section it hides whole,
+      or `None` (#j57).
 
     Constructor:
-    * `Hide(node_type, glob, children)`
+    * `Hide(node_type, glob, children, section=None)`
     """
 
     # Constructor arguments:
     node_type: NodeType | None = field(init=True)
     glob: str = field(init=True)
     children: Children = field(init=True)
+    section: Section | None = field(init=True, default=None)
 
     def __post_init__(self) -> None:
-        """Check that exactly one of `node_type` and `glob` is given.
+        """Check that exactly one of `node_type`, `glob` and `section`
+        is given.
 
         Raises:
-        * `ValueError`: When both or neither is.
+        * `ValueError`: When more or fewer are.
         """
-        if (self.node_type is None) == (not self.glob):
-            raise ValueError("give one of node_type and glob")
+        given: int = sum(
+            (
+                self.node_type is not None,
+                bool(self.glob),
+                self.section is not None,
+            )
+        )
+        if given != 1:
+            raise ValueError("give one of node_type, glob and section")
 
 
 # Class `Filter`:
@@ -210,7 +234,16 @@ def read_hide(table: object) -> Hide:
         raise TypeError("not a table")
     node_type: object = table.get("node_type")
     glob: object = table.get("glob", "")
-    children: object = table.get("children")
+    section: object = table.get("section")
+    if section is not None and section not in set(Section):
+        raise ValueError(
+            f"section {section!r} is not one of {', '.join(Section)}"
+        )
+
+    # A whole section's children go with it.
+    children: object = table.get(
+        "children", Children.PRUNE if section is not None else None
+    )
     if node_type is not None and node_type not in set(NodeType):
         raise ValueError(
             f"node_type {node_type!r} is not one of {', '.join(NodeType)}"
@@ -225,7 +258,26 @@ def read_hide(table: object) -> Hide:
         None if node_type is None else NodeType(str(node_type)),
         glob,
         Children(str(children)),
+        None if section is None else Section(str(section)),
     )
+
+
+# Function `hidden_sections()`:
+def hidden_sections(filters: Sequence[Filter]) -> set[Section]:
+    """Return the top sections the filters hide whole (#j57).
+
+    Arguments:
+    * `filters` (`Sequence[Filter]`): The filters ticked.
+
+    Returns:
+    * (`set[Section]`): The sections.
+    """
+    return {
+        hide.section
+        for each in filters
+        for hide in each.hides
+        if hide.section is not None
+    }
 
 
 # Function `read_filters()`:
@@ -457,6 +509,8 @@ def matches(hide: Hide, node: FilterNode, *, in_template: bool) -> bool:
     * (`bool`): Whether it is hidden.
     """
     name: str = node.path.name
+    if hide.section is not None:
+        return False  # A section, not a node (#j57).
     if hide.node_type is None:
         return fnmatch.fnmatchcase(name.lower(), hide.glob.lower())
     match hide.node_type:

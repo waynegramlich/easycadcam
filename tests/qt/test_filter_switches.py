@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 from unittest import mock
 
 from scraftcam.program.exposed import exposed
+from scraftcam.program.filters import read_filters
 from scraftcam.program.gui import gui_recorder, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.page_find import descendants
@@ -51,16 +52,12 @@ class FilterSwitchesTest(unittest.TestCase):
         return str(path) in self.top.tree.nodes
 
     def test_at_first(self) -> None:
-        """Four filters; two ticked at first, their names on "Filters",
-        "TREE (filtered)" on the tree tab; what they hide not shown."""
+        """The package's filters, in order (`test_filters` names
+        them); two ticked at first, "TREE (filtered)" on the tree tab;
+        what they hide not shown."""
         self.assertEqual(
             [str(each["name"]) for each in window_exposed.filter_switches()],
-            [
-                "Hide Bookkeeping",
-                "Hide Instances",
-                "Hide Pages",
-                "Hide Templates",
-            ],
+            [each.name for each in read_filters()],
         )
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
@@ -83,6 +80,7 @@ class FilterSwitchesTest(unittest.TestCase):
             shown["filters"],
             {
                 "Hide Bookkeeping": True,
+                "Hide Designs": False,
                 "Hide Instances": False,
                 "Hide Pages": False,
                 "Hide Templates": False,

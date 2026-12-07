@@ -6,7 +6,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from scraftcam.program import filters
-from scraftcam.program.filters import Children, Filter, Hide, NodeType
+from scraftcam.program.filters import (
+    Children,
+    Filter,
+    Hide,
+    NodeType,
+    Section,
+)
 from scraftcam.program.gui import tree
 from scraftcam.program.shops import EXAMPLE_SHOP
 
@@ -111,7 +117,8 @@ class ReadTest(unittest.TestCase):
     """Reading filter files."""
 
     def test_package_filters(self) -> None:
-        """The four shipped filters read, two ticked at first (#j11)."""
+        """The five shipped filters read, two ticked at first (#j11);
+        Hide Designs hides a section (#j57)."""
         read: dict[str, Filter] = {
             each.name: each for each in filters.read_filters()
         }
@@ -119,11 +126,20 @@ class ReadTest(unittest.TestCase):
             sorted(read),
             [
                 "Hide Bookkeeping",
+                "Hide Designs",
                 "Hide Instances",
                 "Hide Pages",
                 "Hide Templates",
             ],
         )
+        self.assertEqual(
+            read["Hide Designs"].hides,
+            (Hide(None, "", Children.PRUNE, Section.DESIGNS),),
+        )
+        self.assertEqual(
+            filters.hidden_sections([read["Hide Designs"]]), {Section.DESIGNS}
+        )
+        self.assertEqual(filters.hidden_sections([read["Hide Pages"]]), set())
         self.assertEqual(
             sorted(
                 name for name, each in read.items() if each.ticked_at_first
@@ -157,6 +173,10 @@ class ReadTest(unittest.TestCase):
                 "glob is not"
             ),
             'name = "x"\nticked_at_first = 1\n': "ticked_at_first",
+            'name = "x"\n[[hide]]\nsection = "tools"\n': "section 'tools'",
+            'name = "x"\n[[hide]]\nsection = "designs"\nglob = "a"\n': (
+                "one of"
+            ),
             "name = \n": "x.filter.toml",
         }
         with tempfile.TemporaryDirectory() as temporary:

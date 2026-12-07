@@ -1728,7 +1728,8 @@ def filter_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
 
 # Function `top_boxes()`:
 def top_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
-    """Return the tree's top nodes that have a layer's box, by layer.
+    """Return the layers' top nodes, each with its box, by layer: under
+    "Layers" (`T.d~8` #j54).
 
     Arguments:
     * `rows` (`QTreeWidget`): The tree.
@@ -1737,12 +1738,13 @@ def top_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
     * (`dict[str, QTreeWidgetItem]`): Each layer's top item.
     """
     found: dict[str, QTreeWidgetItem] = {}
-    index: int
-    for index in range(rows.topLevelItemCount()):
-        item: QTreeWidgetItem | None = rows.topLevelItem(index)
-        name: object = None if item is None else item.data(0, SWITCH_ROLE)
-        if item is not None and isinstance(name, str) and name:
+    items: QTreeWidgetItemIterator = QTreeWidgetItemIterator(rows)
+    while items.value() is not None:
+        item: QTreeWidgetItem = items.value()
+        name: object = item.data(0, SWITCH_ROLE)
+        if isinstance(name, str) and name:
             found[name] = item
+        items += 1
     return found
 
 

@@ -1,0 +1,7 @@
+format = "1.0"
+name = "Hide Designs"
+description = "The Designs section at the tree's foot, and its line."
+ticked_at_first = false
+
+[[hide]]
+section = "designs"

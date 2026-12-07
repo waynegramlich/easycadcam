@@ -70,11 +70,27 @@ class TopLevelTest(unittest.TestCase):
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
         self.assertEqual(labels[0], "Garage (layer shop)")
-        # Then "Filters", the window's own, no layer (`T.d~8` #j07).
-        self.assertEqual(self.top.tree.topLevelItemCount(), 9)
-        last: QTreeWidgetItem | None = self.top.tree.topLevelItem(8)
-        assert last is not None
-        self.assertEqual(last.text(0), "Filters (filters)")
+        # The top sections: Layers, a line, Filters, a line, Designs
+        # (`T.d~8` #j54-#j56); a line has no text and can not be
+        # selected.
+        tops: list[str] = [
+            item.text(0)
+            for index in range(self.top.tree.topLevelItemCount())
+            if (item := self.top.tree.topLevelItem(index)) is not None
+        ]
+        self.assertEqual(
+            tops,
+            ["Layers (layers)", "", "Filters (filters)", "", "Designs (none)"],
+        )
+        line: QTreeWidgetItem | None = self.top.tree.topLevelItem(1)
+        assert line is not None
+        self.assertEqual(line.flags(), Qt.ItemFlag.NoItemFlags)
+
+        # Hide Designs: the Designs section and its line go (#j57).
+        window_exposed.filter_switch("Hide Designs", True)
+        self.assertEqual(self.top.tree.topLevelItemCount(), 3)
+        window_exposed.filter_switch("Hide Designs", False)
+        self.assertEqual(self.top.tree.topLevelItemCount(), 5)
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )

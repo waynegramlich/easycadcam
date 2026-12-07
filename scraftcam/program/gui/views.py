@@ -101,6 +101,7 @@ from .tree import (
     EXPLANATIONS,
     FILE,
     HIDDEN,
+    LAYERS_PATH,
     OUTLINE,
     ROOT,
     SHOP,
@@ -147,6 +148,7 @@ from PySide6.QtGui import (  # noqa: E402
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QPalette,
     QPen,
 )
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
@@ -279,6 +281,9 @@ SWITCH_ROLE: int = Qt.ItemDataRole.UserRole + 8
 # A filter's node's filter name, its box's (`T.d~8` #j07).
 FILTER_ROLE: int = Qt.ItemDataRole.UserRole + 9
 
+# A line between the top sections, drawn across its row (#j55).
+RULE_ROLE: int = Qt.ItemDataRole.UserRole + 10
+
 # A filter box's tooltip.
 TICK_FILTER: str = "Tick to hide what this filter names, in this window"
 
@@ -332,7 +337,9 @@ def own_page(node: Node) -> Path | None:
     return state.page
 
 
-def item_text(node: Node) -> str:
+# One `case` per kind, as the rule for a `StrEnum` asks; splitting it
+# would hide a missed kind from `mypy`.
+def item_text(node: Node) -> str:  # pylint: disable=too-many-branches
     """Return what a panel shows for an item.
 
     Arguments:
@@ -373,6 +380,8 @@ def item_text(node: Node) -> str:
                 "follow and the library ([Add Shop] in this panel).\n\n"
                 "Choose an item: its view opens in the current panel."
             )
+        case Kind.RULE:
+            text = ""  # A line, not an item (`T.d~8` #j55).
         case Kind.HIDDEN:
             text = (
                 f"{len(node.children)} items hidden here.  Choose one, "
@@ -3149,8 +3158,18 @@ class DragCircles(QStyledItemDelegate):
         * `option` (`QStyleOptionViewItem`): The row's place and state.
         * `index` (`QModelIndex | QPersistentModelIndex`): The row.
         """
-        # The row itself, moved right by the space.
+        # A line between the top sections: a rule across the row,
+        # nothing else (`T.d~8` #j55).
         rect: QRect = option.rect
+        if index.data(RULE_ROLE):
+            painter.save()
+            painter.setPen(option.palette.color(QPalette.ColorRole.Mid))
+            middle: int = rect.center().y()
+            painter.drawLine(rect.left(), middle, rect.right(), middle)
+            painter.restore()
+            return
+
+        # The row itself, moved right by the space.
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
         shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
         super().paint(painter, shifted, index)
@@ -3754,6 +3773,14 @@ class TreeView(QTreeWidget):
             item: QTreeWidgetItem = self.add(root, None, opened)
             if first:
                 item.setExpanded(True)
+
+                # The layers open too, as when they were the roots
+                # (`T.d~8` #j54).
+                if root.path == LAYERS_PATH:
+                    for place in range(item.childCount()):
+                        layer: QTreeWidgetItem | None = item.child(place)
+                        if layer is not None:
+                            layer.setExpanded(True)
         self.restore_selection(selected, current)
         self.blockSignals(False)
         self.version = version
@@ -3797,6 +3824,14 @@ class TreeView(QTreeWidget):
             item = QTreeWidgetItem(parent)
         key: str = str(node.path)
         item.setData(0, PATH_ROLE, key)
+
+        # A line between sections: nothing to select, press or drop on;
+        # the arrow keys pass it (`T.d~8` #j55).
+        if node.kind == Kind.RULE:
+            item.setData(0, RULE_ROLE, True)
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.nodes[key] = node
+            return item
         item.setText(0, node.label())
         state: PageState | None = node_state(node)
         if state is not None:
