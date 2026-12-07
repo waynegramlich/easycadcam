@@ -10,8 +10,10 @@ from unittest import mock
 from scraftcam.program.exposed import exposed
 from scraftcam.program.gui import gui_recorder, window, window_exposed
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.page_find import descendants
 from scraftcam.program.gui.tree import FILTERS_PATH
 from scraftcam.program.overlay.checks import Issue, Severity
+from scraftcam.program.seen import Fresh
 from tests import qt_app
 
 # The two filters ticked at the first start (#j11).
@@ -114,6 +116,48 @@ class FilterSwitchesTest(unittest.TestCase):
             other.filters_on, {"Hide Bookkeeping", "Hide Instances"}
         )
         self.assertTrue(str(self.page) in other.tree.nodes)
+
+    def test_search_hidden(self) -> None:
+        """A hit in a hidden node is not stepped to; the search says
+        which filter hides it, a link unticking it (#j13)."""
+        tool: Path = self.place / "tools/drill/instances/t"
+        tool.mkdir(parents=True)
+        (tool / "t.toml").write_text('name = "T"\n', encoding="utf-8")
+        (tool / "README.md").write_text("# T\n\nZebra.\n", encoding="utf-8")
+        self.top.model.reload_tree()
+        window_exposed.filter_switch("Hide Instances", True)
+        self.top.search.field.setText("zebra")
+        self.top.run_search()
+        found = self.top.search.found
+        assert found is not None
+        self.assertEqual(found.order, [])
+        label: str = self.top.search.hidden.text()
+        self.assertIn('1 hidden by <a href="Hide Instances">', label)
+        self.assertFalse(self.top.search.hidden.isHidden())
+
+        # The link unticks it: the hit is a shown node's now.
+        self.top.search.hidden.linkActivated.emit("Hide Instances")
+        self.assertNotIn("Hide Instances", self.top.filters_on)
+        found = self.top.search.found
+        assert found is not None
+        self.assertEqual(found.order, [str(tool / "t.toml")])
+        self.assertTrue(self.top.search.hidden.isHidden())
+
+    def test_fresh_moves_up(self) -> None:
+        """A hidden page that is New is counted on its directory
+        (#j18)."""
+        root = self.top.model.root
+        assert root is not None
+        node = next(
+            each for each in descendants(root) if each.path == self.page
+        )
+        node.fresh = Fresh.NEW
+        self.top.tree_filters = None  # Filled again.
+        self.top.redraw()
+        self.assertIn(
+            "(1 new)",
+            self.top.tree.nodes[str(self.page.parent)].label(),
+        )
 
     def test_recorded(self) -> None:
         """A box clicked is recorded as `filter_switch` (#j15)."""

@@ -22,6 +22,7 @@ functions (`window_exposed.py`, #577, #585).
 import contextlib
 import functools
 import getpass
+import html
 import importlib
 import os
 import shutil
@@ -133,6 +134,7 @@ from .tree import (
     ROOT_PATH,
     SHOP,
     Node,
+    carry_fresh,
     edit_path,
     filters_node,
 )
@@ -1321,6 +1323,8 @@ class Window(QWidget):
         self.add_button(found, NEXT_HIT, self.next_hit)
         found.addWidget(self.search.count)
         layout.addLayout(found)
+        self.search.hidden.linkActivated.connect(self.untick_for_search)
+        layout.addWidget(self.search.hidden)
         self.show_search()
 
         # "☑ Show in Tree": what the top nodes' boxes do (`T.d~8`
@@ -1417,9 +1421,16 @@ class Window(QWidget):
         self.search.timer.stop()
         text: str = self.search.field.text()
         self.search.found = None
+        hidden: dict[str, int] = {}
         if text.strip("*"):
+            # The hidden nodes too, after the shown, so that a page
+            # both show is counted on the shown (`T.d~8` #j13).
             self.search.found = Found(Glob(text))
-            self.search.found.scan(self.tree_nodes(), self.noted_hits())
+            self.search.found.scan(
+                self.tree_nodes() + self.hidden_nodes(), self.noted_hits()
+            )
+            hidden = self.hidden_hits(self.search.found)
+        self.show_hidden_hits(hidden)
         self.show_counts()
         self.mark_hits()
         self.show_search()
@@ -1447,6 +1458,72 @@ class Window(QWidget):
             for path in page_paths(page, home):
                 found[path.resolve()] = found.get(path.resolve(), 0) + hits
         return found
+
+    def hidden_nodes(self) -> list[Node]:
+        """Return the nodes this window's filters hide, in tree order
+        (`T.d~8` #j13).
+
+        Returns:
+        * (`list[Node]`): The nodes.
+        """
+        if self.model.root is None or not self.hidden_by:
+            return []
+        return [
+            node
+            for node in descendants(self.model.root)
+            if node.path in self.hidden_by
+        ]
+
+    def hidden_hits(self, found: Found) -> dict[str, int]:
+        """Take the hits in hidden nodes out of what a search found,
+        so that [Next Hit] steps through shown nodes only.
+
+        Arguments:
+        * `found` (`Found`): What the search found; changed.
+
+        Returns:
+        * (`dict[str, int]`): The hits taken out, by the name of the
+          filter hiding each node.
+        """
+        by_filter: dict[str, int] = {}
+        path: str
+        for path in list(found.order):
+            name: str | None = self.hidden_by.get(Path(path))
+            if name is None:
+                continue
+            by_filter[name] = by_filter.get(name, 0) + found.counts.pop(path)
+            found.order.remove(path)
+        return by_filter
+
+    def show_hidden_hits(self, hidden: dict[str, int]) -> None:
+        """Say how many hits are in hidden nodes, each filter a link
+        that unticks it (`T.d~8` #j13).
+
+        Arguments:
+        * `hidden` (`dict[str, int]`): The hits, by filter.
+        """
+        if not hidden:
+            self.search.hidden.clear()
+            self.search.hidden.hide()
+            return
+        links: list[str] = [
+            f'{count} hidden by <a href="{html.escape(name)}">'
+            f"{html.escape(name)}</a>"
+            for name, count in sorted(hidden.items())
+        ]
+        self.search.hidden.setText(
+            f"Also {'; '.join(links)} (click to untick)"
+        )
+        self.search.hidden.show()
+
+    def untick_for_search(self, name: str) -> None:
+        """A filter named in the search's hidden hits clicked: unticked;
+        `redraw()` runs the search again (`T.d~8` #j13).
+
+        Arguments:
+        * `name` (`str`): The filter.
+        """
+        self.switch_filter(name, False)
 
     def tree_nodes(self) -> list[Node]:
         """Return every node of the tree, in tree order.
@@ -3694,6 +3771,7 @@ class Window(QWidget):
             shown = apply(node, ticked)
             self.hidden_by |= shown.hidden_by
             self.marks_to |= shown.marks_to
+            carry_fresh(node, shown.root, shown.marks_to)
             roots.append(shown.root)
         if self.filters:
             roots.append(filters_node(self.filters, self.filters_on))

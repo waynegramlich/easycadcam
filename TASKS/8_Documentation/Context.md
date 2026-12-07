@@ -36,8 +36,13 @@ every task; the next is in `TASKS/Issue_Counter.md`.
   `tree.all_entries()` adds what `ordered()` leaves out
   (`_order.toml`, editors' backups), for #S1's one to one.  Tests
   `tests/qt/test_filter_switches.py`; `qt_app.unwrapped()` skips
-  Filters.  #j18 open: New/Changed marks (`Node.fresh`) of a hidden
-  node are not yet moved to its shown ancestor.  Next: #S5.
+  Filters.  #S5 and #j18 done 17:15: the search scans hidden nodes
+  after the shown (`Window.hidden_nodes()`), takes their hits out of
+  stepping (`hidden_hits()`) and says them under the count
+  (`SearchRow.hidden`, "Also N hidden by <link>"; a click unticks,
+  `untick_for_search()`); `tree.carry_fresh()` puts a hidden node's
+  New/Changed on its nearest shown ancestor (`Node.fresh_hidden`).
+  Next: #S6.
 * Last round's #S9-#S12 built, committed, pushed (`15daa44`); the
   user's tour: "working pretty well".  The GUI is not running.
 * #i95-#i98 (templates and instances in the tree, copying between

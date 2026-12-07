@@ -21,7 +21,7 @@ from .views import own_page
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QObject, QTimer  # noqa: E402
+from PySide6.QtCore import QObject, Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QLabel, QLineEdit  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
@@ -212,6 +212,9 @@ class SearchRow:  # pylint: disable=too-few-public-methods
       The pause after typing, before the pages are searched.
     * `found` (`Found | None`):
       What the last search found; `None` with no search.
+    * `hidden` (`QLabel`):
+      The hits in nodes a filter hides, each filter a link that
+      unticks it (`T.d~8` #j13); empty without any.
     """
 
     def __init__(self, parent: QObject) -> None:
@@ -225,6 +228,10 @@ class SearchRow:  # pylint: disable=too-few-public-methods
         self.count: QLabel = QLabel()
         self.timer: QTimer = QTimer(parent)
         self.found: Found | None = None
+        self.hidden: QLabel = QLabel()
+        self.hidden.setTextFormat(Qt.TextFormat.RichText)
+        self.hidden.setWordWrap(True)
+        self.hidden.hide()
 
 
 # Function `prev_span()`:

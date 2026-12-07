@@ -160,6 +160,9 @@ class Node:  # pylint: disable=too-many-instance-attributes
       the node has a checkbox ticking it (`T.d~8` #j07); `""` for
       every other node.
     * `filter_on` (`bool`): For a filter's node, whether it is ticked.
+    * `fresh_hidden` (`list[Fresh]`): The New or Changed marks of the
+      nodes a filter hides whose nearest shown ancestor this is,
+      counted on it (`T.d~8` #j14, #j18).
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -177,6 +180,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     filter_name: str = field(init=False, default="")
     filter_on: bool = field(init=False, default=False)
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
+    fresh_hidden: list[Fresh] = field(init=False, default_factory=list)
     layer: str = field(init=False, default="")
     order: tuple[str, float] = field(init=False, default=("", 0.0))
     page: Path | None = field(init=False, default=None)
@@ -210,7 +214,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
         # says how many under it are (#G6).
         if self.fresh != Fresh.SEEN:
             text = f"● {text}"
-        if self.children:
+        if self.children or self.fresh_hidden:
             new: int = self.fresh_count(Fresh.NEW)
             changed: int = self.fresh_count(Fresh.CHANGED)
             counts: list[str] = [
@@ -243,6 +247,11 @@ class Node:  # pylint: disable=too-many-instance-attributes
             )
             + child.fresh_count(fresh)
             for child in self.children
+        ) + sum(
+            # Those of hidden nodes, counted here (`T.d~8` #j18).
+            1
+            for each in self.fresh_hidden
+            if (each == fresh if fresh is not None else each != Fresh.SEEN)
         )
 
     def walk(self) -> list["Node"]:
@@ -771,6 +780,40 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
         child.filter_on = each.name in ticked
         node.children.append(child)
     return node
+
+
+# Function `carry_fresh()`:
+def carry_fresh(
+    whole: Node, filtered: Node, marks_to: dict[Path, Path]
+) -> None:
+    """Count the New or Changed marks of the nodes a filter hides on
+    their nearest shown ancestors (`T.d~8` #j14, #j18).
+
+    Arguments:
+    * `whole` (`Node`): The tree before filtering.
+    * `filtered` (`Node`): Its filtered copy; changed.
+    * `marks_to` (`dict[Path, Path]`): Each hidden node's nearest
+      shown ancestor (`filters.Filtered.marks_to`).
+    """
+    # The shown nodes by path; each list made anew, never the one a
+    # copied node shares with the tree before filtering.
+    by_path: dict[Path, Node] = {}
+    waiting: list[Node] = [filtered]
+    while waiting:
+        node: Node = waiting.pop()
+        node.fresh_hidden = []
+        by_path[node.path] = node
+        waiting.extend(node.children)
+    waiting = [whole]
+    while waiting:
+        hidden: Node = waiting.pop()
+        waiting.extend(hidden.children)
+        target: Path | None = marks_to.get(hidden.path)
+        if target is None or hidden.fresh == Fresh.SEEN:
+            continue
+        holder: Node | None = by_path.get(target)
+        if holder is not None:
+            holder.fresh_hidden.append(hidden.fresh)
 
 
 # Function `guide_node()`:

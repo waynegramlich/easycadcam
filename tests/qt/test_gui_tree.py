@@ -4,8 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scraftcam.program import filters
 from scraftcam.program.gui import tree
 from scraftcam.program.gui.views import item_text
+from scraftcam.program.seen import Fresh
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -208,6 +210,45 @@ class OtherFileTest(unittest.TestCase):
             )
             self.assertEqual(item_text(nodes[0]), "<svg/>\n")
             self.assertEqual(item_text(nodes[1]), f"{binary}\n6 bytes.")
+
+
+class CarryFreshTest(unittest.TestCase):
+    """New and Changed marks of hidden nodes (`T.d~8` #j18)."""
+
+    def test_carry_fresh(self) -> None:
+        """Counted on the nearest shown ancestor, in its label and its
+        ancestors'; the tree before filtering unchanged."""
+        top: tree.Node = tree.Node("top", tree.DIRECTORY, Path("/s"))
+        item: tree.Node = tree.Node("a", tree.DIRECTORY, Path("/s/a"))
+        new: tree.Node = tree.Node("n", tree.OTHER, Path("/s/a/n"))
+        new.fresh = Fresh.NEW
+        changed: tree.Node = tree.Node("c", tree.OTHER, Path("/s/a/c"))
+        changed.fresh = Fresh.CHANGED
+        seen: tree.Node = tree.Node("s", tree.OTHER, Path("/s/a/s"))
+        kept: tree.Node = tree.Node("k", tree.OTHER, Path("/s/a/k"))
+        item.children = [new, changed, seen, kept]
+
+        # A node left with no children shows them too.
+        lone: tree.Node = tree.Node("f", tree.FILE, Path("/s/f"))
+        under: tree.Node = tree.Node("n", tree.OTHER, Path("/s/f/n"))
+        under.fresh = Fresh.NEW
+        lone.children = [under]
+        top.children = [item, lone]
+        hide: filters.Filter = filters.Filter(
+            "H",
+            "",
+            False,
+            (filters.Hide(None, "[ncs]", filters.Children.PRUNE),),
+            Path("h.filter.toml"),
+        )
+        shown: filters.Filtered[tree.Node] = filters.apply(top, [hide])
+        tree.carry_fresh(top, shown.root, shown.marks_to)
+        holder: tree.Node = shown.root.children[0]
+        self.assertEqual([each.name for each in holder.children], ["k"])
+        self.assertEqual(holder.label(), "a (directory) (1 new, 1 changed)")
+        self.assertEqual(shown.root.children[1].label(), "f (file) (1 new)")
+        self.assertEqual(shown.root.fresh_count(Fresh.NEW), 2)
+        self.assertEqual(item.fresh_hidden, [])
 
 
 class OutlineItemTest(unittest.TestCase):
