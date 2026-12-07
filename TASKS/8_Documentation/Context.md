@@ -319,3 +319,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   in the tree" in `T.g~6` Details.md (Claude's draft).  Tests
   `test_layer_label.LayerStateTest`,
   `test_top_level.test_all_filtered_out`.
+* Tour 15:32 (`/tmp/scraftcam_2026-12-07_15:32.rec`): #j64 order
+  Filters, Layers, Designs (the user); #j65 Filters closed at first;
+  #j66 its label (the user: "(filters are controlled here)"; Claude:
+  a count, "(2 of 5 on)").
+* #j64-#j66 done (15:46-15:49): Filters first (`filtered_roots()`),
+  closed at first (`TreeView.fill()`), labelled `Filters (N of M
+  on)` (`filters_node()`).  Next: the rest of the tour, then #j19.

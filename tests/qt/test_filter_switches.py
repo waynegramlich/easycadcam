@@ -62,7 +62,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
             self.top.tree.nodes[str(FILTERS_PATH)].label(),
-            "Filters (filters)",
+            "Filters (2 of 5 on)",
         )
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (filtered)")
         self.assertFalse(self.shown(self.page))
@@ -71,8 +71,8 @@ class FilterSwitchesTest(unittest.TestCase):
 
     def test_untick_and_tick(self) -> None:
         """Unticked, what a filter hides shows again; none ticked, the
-        tree tab is "TREE"; the node is "Filters (filters)" always
-        (`T.d~8` #j47)."""
+        tree tab is "TREE"; the node says how many are on (`T.d~8`
+        #j66)."""
         shown: dict[str, object] = window_exposed.filter_switch(
             "Hide Pages", False
         )
@@ -93,7 +93,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE")
         self.assertEqual(
             self.top.tree.nodes[str(FILTERS_PATH)].label(),
-            "Filters (filters)",
+            "Filters (0 of 5 on)",
         )
         window_exposed.filter_switch("Hide Pages", True)
         self.assertFalse(self.shown(self.page))

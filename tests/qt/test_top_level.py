@@ -71,9 +71,10 @@ class TopLevelTest(unittest.TestCase):
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
         self.assertEqual(labels[0], "Garage (layer shop, empty)")
-        # The top sections: Layers, a line, Filters, a line, Designs
-        # (`T.d~8` #j54-#j56); a line has no text and can not be
-        # selected.
+        # The top sections: Filters, a line, Layers, a line, Designs
+        # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
+        # be selected; Filters closed at first, saying how many are
+        # on (#j65, #j66).
         tops: list[str] = [
             item.text(0)
             for index in range(self.top.tree.topLevelItemCount())
@@ -81,11 +82,24 @@ class TopLevelTest(unittest.TestCase):
         ]
         self.assertEqual(
             tops,
-            ["Layers (layers)", "", "Filters (filters)", "", "Designs (none)"],
+            [
+                "Filters (2 of 5 on)",
+                "",
+                "Layers (layers)",
+                "",
+                "Designs (none)",
+            ],
         )
         line: QTreeWidgetItem | None = self.top.tree.topLevelItem(1)
         assert line is not None
         self.assertEqual(line.flags(), Qt.ItemFlag.NoItemFlags)
+        sections: list[QTreeWidgetItem | None] = [
+            self.top.tree.topLevelItem(index) for index in (0, 2)
+        ]
+        self.assertEqual(
+            [each is not None and each.isExpanded() for each in sections],
+            [False, True],
+        )
 
         # Hide Designs: the Designs section and its line go (#j57).
         window_exposed.filter_switch("Hide Designs", True)
@@ -173,7 +187,7 @@ class TopLevelTest(unittest.TestCase):
         Returns:
         * (`str`): The label.
         """
-        layers: QTreeWidgetItem | None = self.top.tree.topLevelItem(0)
+        layers: QTreeWidgetItem | None = self.top.tree.topLevelItem(2)
         assert layers is not None
         first: QTreeWidgetItem | None = layers.child(0)
         assert first is not None

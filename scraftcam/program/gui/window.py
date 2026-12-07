@@ -3780,10 +3780,10 @@ class Window(QWidget):
         self.open_path(str(path))
 
     def filtered_roots(self) -> list[Node]:
-        """Return the top sections (`T.d~8` #j54-#j57): "Layers", every
-        layer as this window's filters leave it (each shop filtered,
-        the Guide and the notes not), a line, "Filters" (#j07), and,
-        unless a filter hides it, a line and "Designs".
+        """Return the top sections (`T.d~8` #j54-#j57, #j64): "Filters"
+        (#j07), a line, "Layers", every layer as this window's filters
+        leave it (each shop filtered, the Guide and the notes not),
+        and, unless a filter hides it, a line and "Designs".
 
         Returns:
         * (`list[Node]`): The top nodes.
@@ -3812,13 +3812,15 @@ class Window(QWidget):
                     mark_layer(shown.root, LayerState.FILTERED)  # (#j62)
                 layers.append(shown.root)
 
-        # The sections, a line between each two.
-        roots: list[Node] = [layers_node(layers)]
+        # The sections, Filters first: they decide what the rest shows
+        # (`T.d~8` #j64); a line between each two.
+        roots: list[Node] = []
         if self.filters:
             roots += [
-                rule_node(1),
                 filters_node(self.filters, self.filters_on),
+                rule_node(1),
             ]
+        roots.append(layers_node(layers))
         if Section.DESIGNS not in hidden_sections(ticked):
             roots += [rule_node(2), designs_node(designs)]
         return roots

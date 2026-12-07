@@ -100,6 +100,7 @@ from .tree import (
     ERROR,
     EXPLANATIONS,
     FILE,
+    FILTERS_PATH,
     HIDDEN,
     LAYERS_PATH,
     OUTLINE,
@@ -3770,7 +3771,9 @@ class TreeView(QTreeWidget):
         root: Node
         for root in roots:
             item: QTreeWidgetItem = self.add(root, None, opened)
-            if first:
+
+            # Open at first, but Filters, kept closed (`T.d~8` #j65).
+            if first and root.path != FILTERS_PATH:
                 item.setExpanded(True)
 
                 # The layers open too, as when they were the roots

@@ -817,8 +817,8 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
 
 # Function `filters_node()`:
 def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
-    """Return the "Filters" top node, `Filters (filters)`: a child per
-    filter, with its box (`T.d~8` #j07, #j47).
+    """Return the "Filters" top node, `Filters (N of M on)`: a child
+    per filter, with its box (`T.d~8` #j07, #j47, #j66).
 
     Arguments:
     * `filters` (`list[Filter]`): Every filter, in order.
@@ -828,7 +828,11 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
     * (`Node`): The node; a filter's opens its `.filter.toml`.
     """
     node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
-    node.shown = "Filters (filters)"  # Not a layer (`T.d~8` #j47).
+
+    # Not a layer (`T.d~8` #j47); how many are on, so that what they
+    # hide is never a mystery (#j66).
+    on: int = sum(each.name in ticked for each in filters)
+    node.shown = f"Filters ({on} of {len(filters)} on)"
 
     # Its page, and each filter's, for the Preview (#j58, #j60).
     node.page = PACKAGE_FILTERS / README
