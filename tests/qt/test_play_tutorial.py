@@ -15,7 +15,12 @@ from overlay_tree_gui.gui.tutorial_mouse import (
     Part,
 )
 from overlay_tree_gui.packages import require
-from scraftcam.program.gui import outline_exposed, window, window_exposed
+from scraftcam.program.gui import (
+    outline_exposed,
+    shop_exposed,
+    window,
+    window_exposed,
+)
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from scraftcam.program.gui.views import Panel
 from tests import qt_app
@@ -138,7 +143,7 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(player.mouse.held, set())
 
         # As MCP reads it (#d04): two steps run, the pointer shown.
-        found: dict[str, object] = window_exposed.tutorial_state()
+        found: dict[str, object] = shop_exposed.tutorial_state()
         self.assertEqual(found["done"], 2)
         self.assertEqual(found["held"], [])
         self.assertIsNotNone(found["pointer"])
@@ -160,7 +165,7 @@ class PlayTest(unittest.TestCase):
             zoom: float = editor.view.zoom()
             outline_exposed.wheel(handle, "(0, 0)", notches=notches)
             player.running = False
-            self.assertEqual(window_exposed.tutorial_state()["lit"], expected)
+            self.assertEqual(shop_exposed.tutorial_state()["lit"], expected)
             self.assertNotAlmostEqual(editor.view.zoom(), zoom)
 
     def test_flash_not_cut_short(self) -> None:

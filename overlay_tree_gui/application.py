@@ -198,6 +198,15 @@ class Application:
         """
         return markdown
 
+    def exposed_modules(self) -> tuple[str, ...]:
+        """Return the application's modules of MCP calls (#j79k).
+
+        Returns:
+        * (`tuple[str, ...]`): Their dotted names, imported (so their
+          calls registered) with the GUI's own; none by default.
+        """
+        return ()
+
     def default_settings(self) -> dict[str, object]:
         """Return the application's keys in the settings file (#j79j).
 

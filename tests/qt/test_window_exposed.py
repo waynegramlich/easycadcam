@@ -32,7 +32,6 @@ from tests import qt_app
 NAMES: tuple[str, ...] = (
     "status",
     "top_button",
-    "open_shop",
     "copy_shop",
     "tree",
     "select",
@@ -395,6 +394,13 @@ class ExposedTest(unittest.TestCase):
                 exposed.lookup(name).name.startswith(window_exposed.__name__),
                 name,
             )
+
+        # The application's own, imported with them (#j79k).
+        self.assertTrue(
+            exposed.lookup("open_shop").name.startswith(
+                "scraftcam.program.gui.shop_exposed."
+            )
+        )
 
     def test_status_press_quit(self) -> None:
         """`status`, `top_button` (hidden refused), `quit_all`."""

@@ -81,14 +81,6 @@ ALLOWED: dict[str, frozenset[str]] = {
             "shops",
         )
     ),
-    "gui.window_exposed": frozenset(
-        (
-            "gui.machines",
-            "gui.outline_editor",
-            "gui.outline_exposed",
-            "item_dirs",
-        )
-    ),
     "page_copies": frozenset(("doc_pages",)),
 }
 

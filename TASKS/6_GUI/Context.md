@@ -191,6 +191,19 @@ Issue numbers are sticky (code comments cite them); the next is in
   `apply(step)`: they follow the code's real seams.  New tests
   `test_steps.TestView.test_start_scales_view` and the placeholder
   check in `TestRecorder` (both mutations had survived).
+* #S6e (19:24-, the user preapproved 1 hour): hook
+  `exposed_modules()` (#j79k); scraftcam's
+  `scraftcam/program/gui/shop_exposed.py` holds `open_shop` (it
+  starts the machine waiting for a shop), `shop_layout`,
+  `tutorial_state`; `window_exposed` imports the hook's modules at
+  its end (they use its `_model`, `_panel`, `_window`).
+  `overlay_tree_gui.home.SCREENSHOTS` (was `outline_exposed.SHOTS`'s
+  value).  `window_exposed` has no CAD/CAM crossing left: it waits
+  only for `window`, `app`, `views`, `measure` to move (#S6g).
+* #j87: one run of the 54 Qt files using MCP calls (2026-12-07
+  19:32) ended in a segmentation fault near its end; the same run
+  again with `-X faulthandler -v` passed (only the known
+  `test_no_trail_of_tabs`).  Not reproduced; watch for it.
 
 ### Where It Is (after #S4)
 

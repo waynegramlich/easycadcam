@@ -135,6 +135,10 @@ class ScraftcamApplication(Application):
             )
         }
 
+    def exposed_modules(self) -> tuple[str, ...]:
+        """Return scraftcam's own MCP calls' module (`shop_exposed`)."""
+        return ("scraftcam.program.gui.shop_exposed",)
+
     def node_types(self) -> tuple[str, ...]:
         """Return the node types filters may name."""
         return tuple(NodeType)

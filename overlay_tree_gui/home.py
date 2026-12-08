@@ -22,6 +22,10 @@ APP: identity.Identity = identity.current()
 # The directory that holds everything the application caches.
 HOME_DIRECTORY: Path = APP.cache_directory()
 
+# Where pictures of the screen are saved, to look at while debugging
+# (#567, `T.g~6` #c35).
+SCREENSHOTS: Path = HOME_DIRECTORY / "screenshots"
+
 # The same directory under the application's old name ("": none).
 OLD_HOME_DIRECTORY: Path = (
     Path.home() / f".{APP.old_name}" if APP.old_name else Path()
