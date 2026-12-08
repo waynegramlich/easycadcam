@@ -16,12 +16,14 @@ No Qt here.
 import shutil
 from pathlib import Path
 
+from overlay_tree_gui import identity
+
 from .shops import SHOP_FILE
 
 # Where pages from hidden directories are copied, for the browser:
-# under `~/scraftcam/`, one of the two directories scraftcam may use
-# (with `~/.scraftcam/`, #c95).
-VISIBLE: Path = Path.home() / "scraftcam" / "pages"
+# under `~/NAME/`, one of the two directories the application may use
+# (with `~/.NAME/`, #c95).
+VISIBLE: Path = identity.current().user_directory() / "pages"
 
 # The files a page needs in a browser.
 SUFFIXES: tuple[str, ...] = (".html", ".svg")

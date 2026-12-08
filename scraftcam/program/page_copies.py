@@ -10,7 +10,7 @@ notes (`copies_home()`).
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui import books
+from overlay_tree_gui import books, identity
 
 from .doc_pages import SHIPPED_SHOP
 
@@ -60,4 +60,4 @@ def copies_home(settings: Path) -> Path:
     Returns:
     * (`Path`): `HOME/scraftcam`.
     """
-    return settings.parent.parent / "scraftcam"
+    return settings.parent.parent / identity.current().name

@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import identity, layers
+from scraftcam.program import page_copies, settings
 
 
 class IdentityTest(unittest.TestCase):
@@ -43,6 +44,23 @@ class IdentityTest(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "identity.use"),
         ):
             identity.current()
+
+    def test_other_name(self) -> None:
+        """Another application's name gives its own user directories."""
+        other: identity.Identity = identity.Identity(
+            "recipes", Path("g"), Path("p"), Path("pins.toml")
+        )
+        home: Path = Path("/home/pat")
+        with mock.patch.object(identity, "_IDENTITY", [other]):
+            self.assertEqual(
+                settings.shops_directory(home / ".recipes" / "x.toml"),
+                home / "recipes" / "shops",
+            )
+            self.assertEqual(
+                page_copies.copies_home(home / ".recipes" / "x.toml"),
+                home / "recipes",
+            )
+            self.assertEqual(other.user_directory(), Path.home() / "recipes")
 
     def test_bad_name(self) -> None:
         """A name that can not name a directory is refused."""

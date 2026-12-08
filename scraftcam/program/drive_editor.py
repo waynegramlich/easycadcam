@@ -29,6 +29,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from overlay_tree_gui import identity
+
 from . import places
 from .shops import EXAMPLE_SHOP
 
@@ -36,7 +38,7 @@ from .shops import EXAMPLE_SHOP
 TOP: Path = places.PROJECT
 
 # Where the copies, the session's `CLAUDE.md` and its MCP config go.
-DRIVE: Path = Path.home() / ".scraftcam" / "drive"
+DRIVE: Path = identity.current().cache_directory() / "drive"
 
 # The outline driven when none is named.
 DEFAULT: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
@@ -172,7 +174,7 @@ def main(arguments: list[str]) -> None:
             [
                 sys.executable,
                 "-m",
-                "scraftcam",
+                identity.current().main_module,
                 f"--outline={copy}",
                 "--mcp",
                 str(port),
@@ -196,7 +198,7 @@ def main(arguments: list[str]) -> None:
     config: Path = DRIVE / "mcp.json"
     servers: dict[str, object] = {
         "mcpServers": {
-            "scraftcam": {
+            identity.current().name: {
                 "type": "http",
                 "url": f"http://127.0.0.1:{port}/mcp",
             }

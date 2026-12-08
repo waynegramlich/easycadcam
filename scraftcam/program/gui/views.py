@@ -27,6 +27,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
+from overlay_tree_gui import identity
 from overlay_tree_gui.gui.theme import colors, sketch_text
 from overlay_tree_gui.history import History
 from overlay_tree_gui.names import problem as name_rule
@@ -2047,7 +2048,7 @@ class Panel(QFrame):
         Arguments:
         * `text` (`str`): The guide, as plain text.
         """
-        self.title.setText("scraftcam")
+        self.title.setText(identity.current().name)
         self.title.setStyleSheet("font-weight: bold; font-size: 16pt")
         self.guide.setText(text)
         self.show_own(self.guide, "Guide")

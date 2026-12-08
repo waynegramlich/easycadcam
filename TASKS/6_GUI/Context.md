@@ -299,3 +299,11 @@ green band.  Steps #S1-#S4 (this round's numbers).
   * Checkers clean but four older findings: `exposed/steps.py:487`
     too-many-locals, `gui/page_edit.py` too-many-statements, two
     duplicate-code pairs (#b80).
+* #S3 committed `0cd85ad` (the user).  #S4 done (17:19-17:25):
+  the rest of #j35, the name written out no more: `settings`
+  (`SETTINGS`, `shops_directory()`), `page_copies.copies_home()`,
+  `doc_browser.VISIBLE`, `drive_editor` (`DRIVE`, its `-m`, its MCP
+  server's name), the guide's title in `gui.views` all read
+  `identity.current()`.  `notes.PACKAGE_NOTES` keeps "scraftcam" (the
+  shipped notes' author, scraftcam's own data).  Test
+  `test_identity.test_other_name`.  Next: #S5, the mixed modules.

@@ -27,11 +27,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from overlay_tree_gui import home as home_module
+from overlay_tree_gui import identity
 
 from .shops import EXAMPLE_SHOP, SHOP_FILE
 
 # The settings file, under the user's home.
-SETTINGS: Path = Path(".scraftcam") / "settings.toml"
+SETTINGS: Path = Path(f".{identity.current().name}") / "settings.toml"
 
 
 # Class `SettingsError`:
@@ -246,13 +247,14 @@ def shops_directory(settings: Path) -> Path:
     """Return the directory of the user's own shops (`T.d~8` #L5).
 
     Arguments:
-    * `settings` (`Path`): The settings file, `HOME/.scraftcam/
-      settings.toml` (a test's home is a scratch directory).
+    * `settings` (`Path`): The settings file, `HOME/.NAME/
+      settings.toml` (a test's home is a scratch directory; `NAME`
+      the application's, `scraftcam`).
 
     Returns:
-    * (`Path`): `HOME/scraftcam/shops`.
+    * (`Path`): `HOME/NAME/shops`.
     """
-    return settings.parent.parent / "scraftcam" / "shops"
+    return settings.parent.parent / identity.current().name / "shops"
 
 
 # The first text of the shops' page, the user's to change (#d24).
