@@ -287,13 +287,13 @@ def home_layers(home: Path) -> list[tuple[str, Path]]:
 
 
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
-# notes show it (#h75), and its tree; the package's own first, then
-# those added ([Add Source], #h79, `use_followed()`).
-PACKAGE_NOTES: tuple[str, Path] = (
-    identity.current().name,
-    application.shipped_notes()[0],
+# notes show it (#h75), and its tree; the application's own first
+# (none for one that ships none, `T.g~6` #S7), then those added ([Add
+# Source], #h79, `use_followed()`).
+PACKAGE_NOTES: tuple[tuple[str, Path], ...] = tuple(
+    (identity.current().name, tree) for tree in application.shipped_notes()
 )
-FOLLOWED: list[tuple[str, Path]] = [PACKAGE_NOTES]
+FOLLOWED: list[tuple[str, Path]] = [*PACKAGE_NOTES]
 
 # The list of notes layers followed, at the notes tree's root (#h80).
 FOLLOWED_NOTES: str = "_followed_notes.toml"
@@ -307,7 +307,7 @@ def use_followed(layers: list[tuple[str, Path]]) -> None:
     * `layers` (`list[tuple[str, Path]]`): Each fetched notes layer's
       name and tree.
     """
-    FOLLOWED[:] = [PACKAGE_NOTES, *layers]
+    FOLLOWED[:] = [*PACKAGE_NOTES, *layers]
 
 
 # Function `shown_followed()`:

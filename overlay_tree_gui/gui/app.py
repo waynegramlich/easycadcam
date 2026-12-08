@@ -55,6 +55,7 @@ from ..notes import (
     FOLLOWED,
     FOLLOWED_NOTES,
     INTERNAL_NAME,
+    PACKAGE_NOTES,
     home_layers,
     internal_tree,
     issues_trees,
@@ -1478,17 +1479,17 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             found.append((LIBRARY_LAYER, library))
         package_name: str
         package_tree: Path
-        package_name, package_tree = FOLLOWED[0]
-        found.append(
-            (
-                package_name,
-                notes_layer_node(
-                    f"{package_name} notes",
-                    package_tree,
-                    "The notes shipped with scraftcam.",
-                ),
+        for package_name, package_tree in PACKAGE_NOTES:
+            found.append(
+                (
+                    package_name,
+                    notes_layer_node(
+                        f"{package_name} notes",
+                        package_tree,
+                        f"The notes shipped with {identity.current().name}.",
+                    ),
+                )
             )
-        )
         layers: list[Node] = [
             layer_node(
                 node,

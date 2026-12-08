@@ -256,6 +256,18 @@ Issue numbers are sticky (code comments cite them); the next is in
   more on abstract methods; Claude: `abc.abstractmethod` for what an
   application must give, `@override` for what it replaces, the #j89
   redesign for the shop stubs, after #S9).
+* #S7 (20:54-21:00; the user preapproved 60 min): the GUI's own
+  example, `overlay_tree_gui/example/` (`__init__` names the
+  application `tree_example`; `application.py`
+  `ExampleApplication`, root file `tree.toml`; `tree/` and `guide/`;
+  `python3 -m overlay_tree_gui.example [--headless | --check]`).
+  `overlay_tree_gui/data/pins.toml`, the same tables as scraftcam's.
+  Running it found: `notes.PACKAGE_NOTES` assumed a shipped notes
+  layer (now a tuple, maybe empty), `top_layers()` likewise,
+  `tree.ROOT_PATH` named scraftcam (now the application's name).
+  Test `tests/qt/test_example_tree.py` runs `--check` in a
+  subprocess with a scratch home linking scraftcam's packages.  Shop
+  words still shown: "(layer shop)", "Example Shop" (#j90).
 * Left in #S6 (#S6g, 1.5-2 h): the panel hook (#j79f) splitting
   `views`; then `gui.app`, `views`, `window`, `window_exposed`,
   `fetching`, `recorded_actions` move.  `window` still imports

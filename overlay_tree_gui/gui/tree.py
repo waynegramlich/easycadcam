@@ -522,7 +522,7 @@ README: str = "README.md"
 # The Guide's top node (it was the one root's, `T.d~8` #a53, #i23),
 # the holder of the top nodes (never shown, #i03) and Private Notes'
 # node (#i02), by paths that are no file's.
-ROOT_PATH: Path = Path("/(scraftcam)")
+ROOT_PATH: Path = Path(f"/({identity.current().name})")
 TOP_PATH: Path = Path("/(top)")
 NOTES_PATH: Path = Path("/(private notes)")
 FILTERS_PATH: Path = Path("/(filters)")
