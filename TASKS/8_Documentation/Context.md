@@ -110,7 +110,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `item_file()`); copying `program/copying.py` (`copy_targets()`,
   `with_templates()`).
 * Checks: `program/overlay/checks.py`, `program/shop_checks.py`,
-  `python3 -m scraftcam.program.check_layers [DIR...]`; issues
+  `OVERLAY_TREE_GUI_APP=scraftcam python3 -m overlay_tree_gui.check_layers [DIR...]`; issues
   `program/issues.py`; node notes `notes.node_notes()`.
 * Preview tab and selection (#S9-#S12): `tabs.PREVIEW`,
   `gui/tree_preview.py`, `Window.preview_click()`,

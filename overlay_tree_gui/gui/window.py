@@ -515,7 +515,7 @@ def open_mcp(mcp_port: int) -> bool:
     # imports this module (no cycle at load time).
     importlib.import_module(f"{__package__}.window_exposed")
 
-    # Opened first by `scraftcam.program.run` (#a48): its calls now go to
+    # Opened first by the application's main module (#a48): its calls go to
     # Qt; else (a test calling `run()`) opened here.
     from .. import early  # pylint: disable=import-outside-toplevel
 

@@ -163,7 +163,7 @@ boxes.</p>
 </li>
 </ol>
 <h2 id="the-files">The Files</h2>
-<p>The code is the package <code>scraftcam/</code>:</p>
+<p>The CAD/CAM code is <code>scraftcam/program/</code>:</p>
 <ul>
 <li><code>gcode.py</code>: <code>CNC</code>, which writes the G-code (profiles, pockets,
 drilling, edge finishing).</li>
@@ -178,11 +178,6 @@ placed by position and quaternion, nested in SolidCraft's tree).
 <li><code>shops.py</code> (with <code>Shops.md</code> and <code>scraftcam/layers/example_shop/</code>): the shop
 description files, their reader (every problem reported at its file
 and line), and the example shop that the demonstration uses.</li>
-<li><code>home.py</code>: <code>~/.scraftcam/</code>, where <code>scraftcam</code> keeps everything it
-writes for itself (the package is treated as read only); created on
-first use, with a message, and hidden on Windows.</li>
-<li><code>packages.py</code>: fetches optional packages from PyPI into
-<code>~/.scraftcam/packages/</code> the first time they are needed.</li>
 <li><code>model_cache.py</code>: keeps models of tools and tooling as STEP files in
 <code>~/.scraftcam/tool_cache/</code>, so the second start is much faster.  One
 not used for a week is deleted, and deleting them all is always safe.</li>
@@ -229,32 +224,47 @@ SolidCraft.  Needed only for <code>--linuxcnc</code>, <code>show_demo.py</code> 
 <li><code>run.py</code> and <code>gui/</code>: the one GUI for the shop, the designs and the
 machines, being built (<code>python3 -m scraftcam</code>); see
 <code>scraftcam/program/gui/README.md</code>.</li>
-<li><code>hmi/</code>: the operator's HMI (<code>lcnc_hmi.py</code>, in Qt), and its link
-to LinuxCNC with everything else it does but draw
+<li><code>hmi/</code>: the operator's machine panel (<code>machine_panel.py</code>, in Qt),
+and its link to LinuxCNC with everything else it does but draw
 (<code>hmi_machine.py</code>).</li>
 <li><code>catalog/</code>: <code>catxtract.py</code>, which pulls titles, text, images and
 tables out of a vendor's PDF catalog into a Markdown file per page
-(in a [Pages] tab of <code>scraftcam.program.run</code>: [Open Pages], or <code>--pages CATALOG</code>), and <code>pdf.py</code>,
-the only module that touches the PDF packages.</li>
+(in a [Pages] tab of the GUI: [Open Pages], or <code>--pages CATALOG</code>),
+and <code>pdf.py</code>, the only module that touches the PDF packages.</li>
 </ul>
-<p>Beside it, <code>tests/</code> holds the tests.  <code>scraftcam/program/show_demo.py</code>
-(<code>scraftcam.program.run --show-demo</code>) is the demonstration that connects
-everything, and <code>overlay_tree_gui/drive_editor.py</code> (<code>--drive-editor</code>) opens
-an outline for Claude to drive.</p>
+<p><code>scraftcam/program/show_demo.py</code> (<code>python3 -m scraftcam --show-demo</code>)
+is the demonstration that connects everything.</p>
+<p>Beside <code>scraftcam/</code>, <code>overlay_tree_gui/</code> is the generic GUI that
+<code>scraftcam</code> is built on (to become its own project): the tree of
+layers, tabs, pages, notes, issues, filters, tutorials and the MCP
+interface, with CAD/CAM added through the hooks of its
+<code>application.py</code>.  Its own example runs with no <code>scraftcam</code>
+(<code>python3 -m overlay_tree_gui.example</code>).  Among its modules:</p>
 <ul>
-<li><code>TASKS/</code> and <code>RULES/</code>: the plans and work log kept with
-<a href="https://github.com/waynegramlich/aicontexts"><code>ai_contexts</code></a> while
-the code was written with Claude Code.</li>
+<li><code>home.py</code>: <code>~/.scraftcam/</code>, where <code>scraftcam</code> keeps everything it
+writes for itself (the package is treated as read only); created on
+first use, with a message, and hidden on Windows.</li>
+<li><code>packages.py</code>: fetches optional packages from PyPI into
+<code>~/.scraftcam/packages/</code> the first time they are needed.</li>
+<li><code>drive_editor.py</code> (<code>--drive-editor</code>): opens an outline for Claude to
+drive.</li>
 </ul>
+<p><code>tests/</code> holds the tests of both; <code>TASKS/</code> and <code>RULES/</code> the plans
+and work log kept with
+<a href="https://github.com/waynegramlich/aicontexts"><code>ai_contexts</code></a> while the
+code was written with Claude Code.</p>
 <h2 id="testing">Testing</h2>
-<pre><code>python3 -m unittest discover -s tests -t .
+<pre><code>python3 -m unittest discover -s tests/fast -t .
+python3 -m unittest discover -s tests/qt -t .
 </code></pre>
-<p>The tests need no SolidCraft, and no display.  One more suite follows
-the whole path, from the demonstration's G-code, through the
-headless HMI (<code>scraftcam/program/hmi/</code>) and <code>serve_linuxcnc</code>, to a real
-LinuxCNC simulator, in about two minutes, when asked (it needs LinuxCNC, from
-<code>python3 -m scraftcam.program.lcnc.install_linuxcnc</code>):</p>
-<pre><code>SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.test_lcnc_end_to_end
+<p>The tests are grouped by what they need: <code>tests/fast</code> nothing,
+<code>tests/qt</code> Qt (no display: they run off screen), <code>tests/solidcraft</code>
+SolidCraft, <code>tests/lcnc</code> LinuxCNC.  One of those follows the whole
+path, from the demonstration's G-code, through the headless machine
+panel (<code>scraftcam/program/hmi/</code>) and <code>serve_linuxcnc</code>, to a real
+LinuxCNC simulator, in about two minutes, when asked (it needs
+LinuxCNC, from <code>python3 -m scraftcam.program.lcnc.install_linuxcnc</code>):</p>
+<pre><code>SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.lcnc.test_lcnc_end_to_end
 </code></pre>
 <h2 id="license">License</h2>
 <p>MIT No Attribution (<code>LICENSE</code>).  SolidCraft itself is MIT licensed.</p>

@@ -1,8 +1,9 @@
 """MCP before anything else (`T.g~6` #a48): testing drives start-up.
 
-`scraftcam.program.run` calls `open_early()` in its first lines, before Qt and
-the GUI are imported (they take most of a start).  With `--mcp PORT`
-the port is open at once, answering:
+The application's main module (`Identity.main_module`) calls
+`open_early()` in its first lines, before Qt and the GUI are
+imported (they take most of a start).  With `--mcp PORT` the port
+is open at once, answering:
 
 * `startup()`: where start-up is ("waiting for start", "importing
   the GUI", "ready", or what failed);

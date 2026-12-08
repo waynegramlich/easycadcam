@@ -167,7 +167,7 @@ Each step below needs a little more than the one before it.
 
 ## The Files
 
-The code is the package `scraftcam/`:
+The CAD/CAM code is `scraftcam/program/`:
 
 * `gcode.py`: `CNC`, which writes the G-code (profiles, pockets,
   drilling, edge finishing).
@@ -182,11 +182,6 @@ The code is the package `scraftcam/`:
 * `shops.py` (with `Shops.md` and `scraftcam/layers/example_shop/`): the shop
   description files, their reader (every problem reported at its file
   and line), and the example shop that the demonstration uses.
-* `home.py`: `~/.scraftcam/`, where `scraftcam` keeps everything it
-  writes for itself (the package is treated as read only); created on
-  first use, with a message, and hidden on Windows.
-* `packages.py`: fetches optional packages from PyPI into
-  `~/.scraftcam/packages/` the first time they are needed.
 * `model_cache.py`: keeps models of tools and tooling as STEP files in
   `~/.scraftcam/tool_cache/`, so the second start is much faster.  One
   not used for a week is deleted, and deleting them all is always safe.
@@ -230,38 +225,54 @@ The code is the package `scraftcam/`:
 * `run.py` and `gui/`: the one GUI for the shop, the designs and the
   machines, being built (`python3 -m scraftcam`); see
   `scraftcam/program/gui/README.md`.
-* `hmi/`: the operator's HMI (`lcnc_hmi.py`, in Qt), and its link
-  to LinuxCNC with everything else it does but draw
+* `hmi/`: the operator's machine panel (`machine_panel.py`, in Qt),
+  and its link to LinuxCNC with everything else it does but draw
   (`hmi_machine.py`).
 * `catalog/`: `catxtract.py`, which pulls titles, text, images and
   tables out of a vendor's PDF catalog into a Markdown file per page
-  (in a [Pages] tab of `scraftcam.program.run`: [Open Pages], or `--pages
-  CATALOG`), and `pdf.py`,
-  the only module that touches the PDF packages.
+  (in a [Pages] tab of the GUI: [Open Pages], or `--pages CATALOG`),
+  and `pdf.py`, the only module that touches the PDF packages.
 
-Beside it, `tests/` holds the tests.  `scraftcam/program/show_demo.py`
-(`scraftcam.program.run --show-demo`) is the demonstration that connects
-everything, and `overlay_tree_gui/drive_editor.py` (`--drive-editor`) opens
-an outline for Claude to drive.
+`scraftcam/program/show_demo.py` (`python3 -m scraftcam --show-demo`)
+is the demonstration that connects everything.
 
-* `TASKS/` and `RULES/`: the plans and work log kept with
-  [`ai_contexts`](https://github.com/waynegramlich/aicontexts) while
-  the code was written with Claude Code.
+Beside `scraftcam/`, `overlay_tree_gui/` is the generic GUI that
+`scraftcam` is built on (to become its own project): the tree of
+layers, tabs, pages, notes, issues, filters, tutorials and the MCP
+interface, with CAD/CAM added through the hooks of its
+`application.py`.  Its own example runs with no `scraftcam`
+(`python3 -m overlay_tree_gui.example`).  Among its modules:
+
+* `home.py`: `~/.scraftcam/`, where `scraftcam` keeps everything it
+  writes for itself (the package is treated as read only); created on
+  first use, with a message, and hidden on Windows.
+* `packages.py`: fetches optional packages from PyPI into
+  `~/.scraftcam/packages/` the first time they are needed.
+* `drive_editor.py` (`--drive-editor`): opens an outline for Claude to
+  drive.
+
+`tests/` holds the tests of both; `TASKS/` and `RULES/` the plans
+and work log kept with
+[`ai_contexts`](https://github.com/waynegramlich/aicontexts) while the
+code was written with Claude Code.
 
 ## Testing
 
 ```
-python3 -m unittest discover -s tests -t .
+python3 -m unittest discover -s tests/fast -t .
+python3 -m unittest discover -s tests/qt -t .
 ```
 
-The tests need no SolidCraft, and no display.  One more suite follows
-the whole path, from the demonstration's G-code, through the
-headless HMI (`scraftcam/program/hmi/`) and `serve_linuxcnc`, to a real
-LinuxCNC simulator, in about two minutes, when asked (it needs LinuxCNC, from
-`python3 -m scraftcam.program.lcnc.install_linuxcnc`):
+The tests are grouped by what they need: `tests/fast` nothing,
+`tests/qt` Qt (no display: they run off screen), `tests/solidcraft`
+SolidCraft, `tests/lcnc` LinuxCNC.  One of those follows the whole
+path, from the demonstration's G-code, through the headless machine
+panel (`scraftcam/program/hmi/`) and `serve_linuxcnc`, to a real
+LinuxCNC simulator, in about two minutes, when asked (it needs
+LinuxCNC, from `python3 -m scraftcam.program.lcnc.install_linuxcnc`):
 
 ```
-SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.test_lcnc_end_to_end
+SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.lcnc.test_lcnc_end_to_end
 ```
 
 ## License

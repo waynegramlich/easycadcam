@@ -10,6 +10,12 @@ Numbers are lines.
 
 ## Status
 
+Done (#S9, 2026-12-07): every GUI module is in `overlay_tree_gui/`,
+mixed ones split by the `Application` hooks (#S5, #S6), and
+`tests/fast/test_split_boundary.py`'s `GUI_MODULES` and `ALLOWED`
+are empty.  The rest of this file is history.  #j73 was settled
+(tutorial base classes, #S6d); #j74 (`gui.fields`) is still open.
+
 #S3 (2026-12-07) moved 35 of the clean modules into
 `overlay_tree_gui/` (`T.g~6` Context.md); the other clean ones import
 mixed modules and move with them.  `exposed.server` and `packages`

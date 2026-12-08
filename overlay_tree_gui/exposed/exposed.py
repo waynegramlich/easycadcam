@@ -45,7 +45,7 @@ class Exposed:
     Attributes:
     * `name` (`str`):
         Its full name, `MODULE.QUALNAME` (e.g.
-        `scraftcam.program.gui.outline_editor.drag`).
+        `overlay_tree_gui.gui.window_exposed.select`).
     * `function` (`Callable[..., object]`):
         The function itself.
     * `kind` (`Kind`):

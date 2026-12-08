@@ -1,7 +1,7 @@
 """The GUI's functions reached over MCP (`T.og~6.9` #577, #585).
 
 Importing this module registers them; `window.run()` does so when
-`scraftcam.program.run` is given `--mcp PORT`.  They replace the old JSON
+the application's main module is given `--mcp PORT`.  They replace the old JSON
 line command port (`CommandServer`, `port.py`).  Every one runs on
 Qt's main thread (the server's `QtRunner` sees to that), and names a
 window by its place in `window.WINDOWS`, from 0.

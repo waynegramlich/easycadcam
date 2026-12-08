@@ -206,7 +206,8 @@ def start(
         `gui`, the shop (opened over MCP, not remembered), or `None`
         for the shop shown last.
     * `gui` (`bool`):
-        True to start `scraftcam.program.run` rather than the editor.
+        True to start the application's main module
+        (`Identity.main_module`) rather than the editor.
     * `shown` (`bool`):
         True to show its window on the screen, rather than headless.
 
@@ -338,7 +339,7 @@ def main() -> None:
     )
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument(
-        "--gui", action="store_true", help="start scraftcam.program.run"
+        "--gui", action="store_true", help="start the application's GUI"
     )
     parser.add_argument(
         "--shown", action="store_true", help="on the screen, not headless"
