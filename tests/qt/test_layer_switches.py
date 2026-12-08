@@ -9,11 +9,11 @@ from pathlib import Path
 
 from overlay_tree_gui import books, notes
 from overlay_tree_gui.gui.prompt import FloatingBox
+from overlay_tree_gui.gui.tree import Node
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.switches import FIXED_COLORS, MINE
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.tree import Node
 from scraftcam.program.make_pat import NAME
 from tests import qt_app
 from tests.qt.test_mcp_audit import missing

@@ -6,7 +6,7 @@ Run alone with `python3 -m unittest tests.fast.test_layer_label`.
 import unittest
 from pathlib import Path
 
-from scraftcam.program.gui.tree import (
+from overlay_tree_gui.gui.tree import (
     DIRECTORY,
     LayerState,
     Node,

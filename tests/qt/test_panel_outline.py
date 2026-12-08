@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui.exposed import steps
+from overlay_tree_gui.gui.tree import FILE, Node
+from overlay_tree_gui.gui.tree import OUTLINE as OUTLINE_KIND
 from scraftcam.program.gui import outline_exposed, tutorial
 from scraftcam.program.gui.outline_editor import (
     Drawing,
@@ -21,8 +23,6 @@ from scraftcam.program.gui.outline_editor import (
 )
 from scraftcam.program.gui.outline_file import outline_text
 from scraftcam.program.gui.outline_values import ToolValues
-from scraftcam.program.gui.tree import FILE, Node
-from scraftcam.program.gui.tree import OUTLINE as OUTLINE_KIND
 from scraftcam.program.gui.views import Panel, item_text, outline_of
 from scraftcam.program.item_dirs import item_at
 from scraftcam.program.shops import EXAMPLE_SHOP

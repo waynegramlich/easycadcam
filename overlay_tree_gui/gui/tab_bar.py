@@ -12,12 +12,11 @@ import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from overlay_tree_gui.gui.theme import Colors, colors
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_states import PageState, icon_svg
-from overlay_tree_gui.tabs import TabWindow, bar_places
-
-from .views import DROP_TAKEN, NODE_MIME
+from ..gui.drags import DROP_TAKEN, NODE_MIME
+from ..gui.theme import Colors, colors
+from ..packages import require
+from ..page_states import PageState, icon_svg
+from ..tabs import TabWindow, bar_places
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

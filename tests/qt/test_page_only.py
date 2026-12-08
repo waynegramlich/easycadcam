@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui.tree import ROOT_PATH
 from scraftcam.program.gui import window
-from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import Panel
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

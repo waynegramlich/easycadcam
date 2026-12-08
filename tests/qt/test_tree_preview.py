@@ -11,11 +11,11 @@ from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.filters import PACKAGE_FILTERS
+from overlay_tree_gui.gui.drags import NODE_MIME
+from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
-from scraftcam.program.gui.views import NODE_MIME
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
@@ -186,7 +186,7 @@ class PreviewTest(unittest.TestCase):
             return Qt.DropAction.CopyAction
 
         with mock.patch(
-            "scraftcam.program.gui.tab_bar.run_drag", side_effect=dropped
+            "overlay_tree_gui.gui.tab_bar.run_drag", side_effect=dropped
         ):
             self.top.tab_bar.drag_tab(self.nodes().index("a"))
         self.assertEqual(carried, [self.bare, "a"])
@@ -230,7 +230,7 @@ class PreviewTest(unittest.TestCase):
         #i40a)."""
         self.top.preview_toggle(True)
         self.show(str(ROOT_PATH))
-        with mock.patch("scraftcam.program.gui.tab_bar.run_drag"):
+        with mock.patch("overlay_tree_gui.gui.tab_bar.run_drag"):
             self.top.drag_nodes(QMimeData())
         self.assertEqual(self.top.preview.node, str(ROOT_PATH))
         self.assertFalse(self.top.preview.isHidden())

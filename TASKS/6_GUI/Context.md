@@ -152,6 +152,35 @@ Issue numbers are sticky (code comments cite them); the next is in
   `OVERLAY_TREE_GUI_APP` for a moved command is temporary: it has to
   go away eventually (with #j76).
 
+### #S6 (started 2026-12-07 18:45, a 1 hour chunk)
+
+* #S6a: the tree's hooks (#j79d widened, #j86): `item_of(directory)`
+  (an item directory's own `.toml`), `file_node(path)` (the
+  application's `Node` for a file: outlines, assemblies, tools by
+  their labels; `None` for the GUI's own), `about_directory(path)`.
+  scraftcam's in `scraftcam/program/gui/tree_looks.py`
+  (`shop_file_node()`, `about_item()`, `about_directory()`,
+  `outline_node()`, `assembly_node()`, `EXPLANATIONS`).
+  `guide_node(root_page, documents)` (no `PageRoots`).  `gui.tree`
+  moved to `overlay_tree_gui/gui/tree.py`; `Kind` still holds
+  `OUTLINE`, `ASSEMBLY`, `DESIGN`, `PYTHON`, `PACKAGE` (names only;
+  the panel hook #j79f is to settle them).
+* #S6b: hook `page_state(path)` (scraftcam: `doc_pages
+  .shop_page_state`); `overlay_tree_gui/gui/node_pages.py`
+  (`node_state`, `own_page`), `overlay_tree_gui/gui/drags.py`
+  (`ITEM_MIME`, `NODE_MIME` named by the application, `DROP_TAKEN`,
+  `narrow`), from `views`.  `gui.tab_bar`, `undo_bar`, `page_find`
+  moved.  Scratchpad `order_imports.py` puts late `overlay_tree_gui`
+  imports before the relative ones (pylint C0411).
+* Left in #S6: `gui.app`, `views`, `window`, `window_exposed`
+  (#j79f panel, #j79g busy, #j79k exposed modules), `fetching`
+  (imports `app`), `measure` (`window`, for its type),
+  `recorded_actions` (`views.Panel`); the tutorial bases (#j80).
+* Next: #S6c `narration`, `tutorial_mouse` moved as they are (~10
+  min); #S6d `tutorial`, `recorder` split into GUI bases and outline
+  subclasses (40-60 min).  The user gives #S6c-d 75 minutes, when
+  they are started (2026-12-07 19:05).
+
 ### Where It Is (after #S4)
 
 * `overlay_tree_gui/` beside `scraftcam/` (`pyproject.toml` ships

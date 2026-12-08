@@ -13,11 +13,10 @@ a note's hits count for its page's node (#S5, #e14.1).
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_search import Glob, page_hits
-
-from .tree import DOCUMENT, Node
-from .views import own_page
+from ..gui.node_pages import own_page
+from ..gui.tree import DOCUMENT, Node
+from ..packages import require
+from ..page_search import Glob, page_hits
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

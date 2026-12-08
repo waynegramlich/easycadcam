@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program.gui.tree import (
+from overlay_tree_gui.gui.tree import (
     DIRECTORY,
     DOCUMENT,
     Node,

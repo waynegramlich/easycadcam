@@ -33,6 +33,20 @@ from typing import assert_never
 from overlay_tree_gui import application, copies, sources
 from overlay_tree_gui import names as dir_names
 from overlay_tree_gui.docs_html import refresh_shop
+from overlay_tree_gui.gui.tree import (
+    DESIGN_LIMIT,
+    SHOP,
+    Node,
+    ShopRole,
+    design_tree,
+    gather_hidden,
+    guide_node,
+    layer_node,
+    notes_layer_node,
+    notes_node,
+    shop_tree,
+    whole_tree,
+)
 from overlay_tree_gui.history import History, load_history, save_history
 from overlay_tree_gui.issues import Checker
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
@@ -88,20 +102,6 @@ from ..shops import (
     SOURCES_DIRECTORY,
     is_read_only,
     shop_of,
-)
-from .tree import (
-    DESIGN_LIMIT,
-    SHOP,
-    Node,
-    ShopRole,
-    design_tree,
-    gather_hidden,
-    guide_node,
-    layer_node,
-    notes_layer_node,
-    notes_node,
-    shop_tree,
-    whole_tree,
 )
 
 # Why a shop in the package is not changed (#683, #717).
@@ -1594,7 +1594,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
 
         # The package's: the Guide, the example shop, its notes.
-        found.append(("guide", guide_node(roots)))
+        found.append(("guide", guide_node(roots.root_page, roots.documents)))
         library: Node | None = (
             self.shop_root if library_shown else self.library_root
         )

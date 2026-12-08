@@ -31,7 +31,6 @@ ABOVE: str = "<scraftcam>"
 GUI_MODULES: frozenset[str] = frozenset(
     (
         # Mixed.
-        "gui.tree",
         "gui.app",
         "gui.views",
         "gui.window",
@@ -39,10 +38,7 @@ GUI_MODULES: frozenset[str] = frozenset(
         # Held by the mixed ones, moving with them in #S6.
         "gui.fetching",
         "gui.measure",
-        "gui.page_find",
         "gui.recorded_actions",
-        "gui.tab_bar",
-        "gui.undo_bar",
         # To delete.
         "page_copies",
     )
@@ -61,9 +57,9 @@ ALLOWED: dict[str, frozenset[str]] = {
             "shops",
         )
     ),
-    "gui.tree": frozenset(("item_dirs", "shops")),
     "gui.views": frozenset(
         (
+            "gui.tree_looks",
             "copying",
             "gui.fields",
             "gui.machines",
@@ -282,7 +278,7 @@ class SplitBoundaryTest(unittest.TestCase):
             "shops", imported("gui.views", names["gui.views"], known)
         )
         self.assertIn(
-            "item_dirs", imported("gui.tree", names["gui.tree"], known)
+            "item_dirs", imported("gui.window", names["gui.window"], known)
         )
         self.assertIn(
             ABOVE,

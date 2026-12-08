@@ -7,8 +7,8 @@ from pathlib import Path
 
 from overlay_tree_gui import filters
 from overlay_tree_gui.filters import Children, Filter, Hide, Section
+from overlay_tree_gui.gui import tree
 from scraftcam.program.application import NodeType
-from scraftcam.program.gui import tree
 from scraftcam.program.shops import EXAMPLE_SHOP
 
 # A shop's top, for the made up trees.

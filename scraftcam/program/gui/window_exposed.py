@@ -23,7 +23,10 @@ from overlay_tree_gui.gui.note_bar import NoteBar
 from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.gui.notes_manager import NoteRow, NotesManager
 from overlay_tree_gui.gui.page_edit import PageEdit
+from overlay_tree_gui.gui.page_find import Found
 from overlay_tree_gui.gui.prompt import FloatingBox
+from overlay_tree_gui.gui.tab_bar import TabBar
+from overlay_tree_gui.gui.tree import Node
 from overlay_tree_gui.history import Source
 from overlay_tree_gui.notes import (
     NOTES_HOME,
@@ -44,9 +47,6 @@ from .machines import MachineControl
 from .narration import NarrationPanel
 from .outline_editor import OutlineEditor, OutlineView
 from .outline_exposed import SHOTS
-from .page_find import Found
-from .tab_bar import TabBar
-from .tree import Node
 from .tutorial_mouse import Pointer
 from .views import (
     DOC_ROLE,

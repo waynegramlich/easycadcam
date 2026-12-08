@@ -29,10 +29,31 @@ from typing import TYPE_CHECKING, assert_never
 
 from overlay_tree_gui import identity
 from overlay_tree_gui.gui.doc_viewer import DocView, PathLabel
+from overlay_tree_gui.gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
+from overlay_tree_gui.gui.node_pages import node_state, own_page
 from overlay_tree_gui.gui.note_bar import NoteBar
 from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.gui.page_edit import PageEdit
 from overlay_tree_gui.gui.theme import colors, sketch_text
+from overlay_tree_gui.gui.tree import (
+    ASSEMBLY,
+    BOOK,
+    DIRECTORY,
+    DOCUMENT,
+    ERROR,
+    FILE,
+    FILTERS_PATH,
+    HIDDEN,
+    LAYERS_PATH,
+    OUTLINE,
+    ROOT,
+    SHOP,
+    Kind,
+    Node,
+    docstring,
+    edit_path,
+    shop_relative,
+)
 from overlay_tree_gui.history import History
 from overlay_tree_gui.names import problem as name_rule
 from overlay_tree_gui.notes import Note
@@ -41,7 +62,6 @@ from overlay_tree_gui.packages import require
 from overlay_tree_gui.page_states import (
     PageState,
     icon_svg,
-    plain_page_state,
 )
 
 from ..copying import COPYABLE
@@ -70,6 +90,7 @@ from .app import App, controller_templates
 if TYPE_CHECKING:
     from .outline_editor import OutlineEditor
 
+
 from .fields import (
     Row,
     check,
@@ -97,27 +118,7 @@ from .templates import (
     follow_ups,
     is_template,
 )
-from .tree import (
-    ASSEMBLY,
-    BOOK,
-    DIRECTORY,
-    DOCUMENT,
-    ERROR,
-    EXPLANATIONS,
-    FILE,
-    FILTERS_PATH,
-    HIDDEN,
-    LAYERS_PATH,
-    OUTLINE,
-    ROOT,
-    SHOP,
-    Kind,
-    Node,
-    assembly_node,
-    docstring,
-    edit_path,
-    shop_relative,
-)
+from .tree_looks import EXPLANATIONS, assembly_node
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -187,18 +188,6 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 # pylint: enable=wrong-import-position,wrong-import-order
-
-# What a dragged tree item carries: its path (#G3).
-ITEM_MIME: str = "application/x-scraftcam-item"
-
-# Every dragged node's path, one a line, for a tab bar (`T.g~6` #a98).
-NODE_MIME: str = "application/x-scraftcam-node"
-
-# Whether one of our windows took the drag under way: a drop on our
-# own tab bar, tree or window, accepted or refused.  Only a drag no
-# window took, let go outside them, makes a new window (#b43: on
-# Wayland a drop on our own bar can still be reported as not taken).
-DROP_TAKEN: list[bool] = [False]
 
 
 # Class `ShopAction`:
@@ -295,51 +284,6 @@ TICK_FILTER: str = "Tick to hide what this filter names, in this window"
 
 # A layer box's tooltip (#i58).
 SHOW_LAYER: str = "Show this layer"
-
-
-# Function `item_text()`:
-def node_state(node: Node) -> PageState | None:
-    """Return what a node's document icon shows (`T.d~8` #c61, #L6):
-    a shop node's page; else the page it is given (the root, Shops),
-    a directory's `README.md`, or a document itself.
-
-    Arguments:
-    * `node` (`Node`): The item.
-
-    Returns:
-    * (`PageState | None`): its state; `None` when it has no page
-      (a design, a book).
-    """
-    state: PageState | None = shop_page_state(node.path)
-    if state is not None:
-        return state
-    page: Path | None = node.page
-    if page is None and node.kind == DIRECTORY:
-        page = node.path / "README.md"
-    if page is None and node.kind == DOCUMENT:
-        page = node.path
-    return None if page is None else plain_page_state(page)
-
-
-def own_page(node: Node) -> Path | None:
-    """Return a node's page for its [Page] tab, when it is written
-    (`T.d~8` #L3, #L6): a shop node's own `README.md`, else the
-    shop's copy or the page we ship (`doc_pages.node_page()`); the
-    root's and Shops'; a directory of pages' `README.md`.
-
-    Arguments:
-    * `node` (`Node`): The item.
-
-    Returns:
-    * (`Path | None`): The page; `None` for a document (it shows
-      itself), or when the page is not there.
-    """
-    if node.kind in (DOCUMENT, BOOK):
-        return None
-    state: PageState | None = node_state(node)
-    if state is None or not state.page.is_file():
-        return None
-    return state.page
 
 
 # One `case` per kind, as the rule for a `StrEnum` asks; splitting it
@@ -738,24 +682,6 @@ def is_copyable(path: Path) -> bool:
     if not relative.parts or relative.parts[0] not in COPYABLE:
         return False
     return path.is_dir() or path.suffix == ".toml"
-
-
-# Function `narrow()`:
-def narrow(button: QPushButton, longest: str = "") -> None:
-    """Make a button only as wide as its text (#181).
-
-    Qt's buttons are at least 80 pixels wide, however short their
-    text.
-
-    Arguments:
-    * `button` (`QPushButton`): The button.
-    * `longest` (`str`): The longest text it will show, if not its
-      text now.
-    """
-    text: str = longest or button.text()
-    button.setMaximumWidth(
-        button.fontMetrics().horizontalAdvance(f"  {text}  ")
-    )
 
 
 # Function `field_area()`:

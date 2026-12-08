@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import notes
+from overlay_tree_gui.gui.page_find import count_text, next_span, prev_span
 from overlay_tree_gui.notes import Note
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.page_find import count_text, next_span, prev_span
 from scraftcam.program.page_copies import copies_home
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

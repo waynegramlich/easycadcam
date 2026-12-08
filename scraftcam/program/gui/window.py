@@ -63,13 +63,42 @@ from overlay_tree_gui.filters import (
     hidden_sections,
     read_filters,
 )
-from overlay_tree_gui.gui import gui_recorder, prompt, theme
+from overlay_tree_gui.gui import gui_recorder, prompt, tab_bar, theme
 from overlay_tree_gui.gui.doc_viewer import DocView
+from overlay_tree_gui.gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from overlay_tree_gui.gui.gui_recorder import Call
 from overlay_tree_gui.gui.layout import layout_path, read_layout, save_layout
+from overlay_tree_gui.gui.node_pages import node_state, own_page
 from overlay_tree_gui.gui.note_bar import ELSEWHERE
+from overlay_tree_gui.gui.page_find import (
+    HIT_COLOR,
+    Found,
+    SearchRow,
+    count_text,
+    descendants,
+    next_span,
+    prev_span,
+)
+from overlay_tree_gui.gui.tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
 from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.gui.tree import (
+    BOOK,
+    DOCUMENT,
+    OUTLINE,
+    ROOT_PATH,
+    SHOP,
+    LayerState,
+    Node,
+    carry_fresh,
+    designs_node,
+    edit_path,
+    filters_node,
+    layers_node,
+    mark_layer,
+    rule_node,
+)
 from overlay_tree_gui.gui.tree_preview import TreePreview
+from overlay_tree_gui.gui.undo_bar import ShortLabel, UndoBar
 from overlay_tree_gui.history import Entry, Focus
 from overlay_tree_gui.notes import (
     Note,
@@ -117,7 +146,8 @@ from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
 if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
 
-from . import measure, recorded_actions, tab_bar
+
+from . import measure, recorded_actions
 from .app import (
     FIRST_SHOP,
     NEW_MACHINE_KINDS,
@@ -139,44 +169,12 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
-from .page_find import (
-    HIT_COLOR,
-    Found,
-    SearchRow,
-    count_text,
-    descendants,
-    next_span,
-    prev_span,
-)
-from .tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
-from .tree import (
-    BOOK,
-    DOCUMENT,
-    OUTLINE,
-    ROOT_PATH,
-    SHOP,
-    LayerState,
-    Node,
-    carry_fresh,
-    designs_node,
-    edit_path,
-    filters_node,
-    layers_node,
-    mark_layer,
-    rule_node,
-)
-from .undo_bar import ShortLabel, UndoBar
 from .views import (
-    DROP_TAKEN,
-    NODE_MIME,
     GripHandle,
     Panel,
     ShopAction,
     TreeView,
     TreeWatcher,
-    narrow,
-    node_state,
-    own_page,
     splitter,
 )
 

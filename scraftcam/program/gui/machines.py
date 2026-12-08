@@ -16,11 +16,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.gui.tree import ERROR, Node
 from overlay_tree_gui.packages import require
 
 from ..shops import not_initialized
 from .fields import read_item
-from .tree import ERROR, Node
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.

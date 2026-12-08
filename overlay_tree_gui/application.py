@@ -14,10 +14,16 @@ The hooks are listed in `TASKS/6_GUI/Split_Hooks.md`.
 
 import importlib
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import identity
 from .home import HOME_DIRECTORY
 from .overlay.checks import Check
+from .page_states import PageState
+
+# Only for its type: the tree imports this module.
+if TYPE_CHECKING:
+    from .gui.tree import Node
 
 # Where the sources followed from a URL are fetched: caches, never
 # changed (`T.g~6` #G8).
@@ -84,6 +90,55 @@ class Application:
 
         Returns:
         * (`str`): One of `node_types()`, or "" for none.
+        """
+        return ""
+
+    def item_of(self, _directory: Path) -> Path | None:
+        """Return the file an item directory is shown as (#j79d).
+
+        Arguments:
+        * `_directory` (`Path`): A directory in a layer.
+
+        Returns:
+        * (`Path | None`): Its own file (`NAME/NAME.toml`), whose node
+          stands for the directory, its other files its children;
+          `None` for a plain directory (the default).
+        """
+        return None
+
+    def file_node(self, _path: Path) -> "Node | None":
+        """Return the tree's node for a file (#j79d).
+
+        Arguments:
+        * `_path` (`Path`): A file in a layer.
+
+        Returns:
+        * (`Node | None`): The application's node (its label, order,
+          tooltip, kind); `None` for the GUI's own (the default).
+        """
+        return None
+
+    def page_state(self, _path: Path) -> PageState | None:
+        """Return what a node's document icon shows, when the
+        application decides it (a shop node's page, #j79i).
+
+        Arguments:
+        * `_path` (`Path`): The node's file or directory.
+
+        Returns:
+        * (`PageState | None`): Its state; `None` for the GUI's own
+          (the default).
+        """
+        return None
+
+    def about_directory(self, _path: Path) -> str:
+        """Return what a directory holds, for its tooltip (#j79d).
+
+        Arguments:
+        * `_path` (`Path`): The directory.
+
+        Returns:
+        * (`str`): The text; "" for none (the default).
         """
         return ""
 

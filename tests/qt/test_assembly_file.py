@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
+from overlay_tree_gui.gui.tree import ASSEMBLY, Node, shop_children
 from scraftcam.program.geometry import RoundedPolygon
 from scraftcam.program.gui import solid_viewer
 from scraftcam.program.gui.assembly_file import (
@@ -29,12 +30,7 @@ from scraftcam.program.gui.outline_editor import (
     drawing_from,
 )
 from scraftcam.program.gui.outline_file import OutlineError
-from scraftcam.program.gui.tree import (
-    ASSEMBLY,
-    Node,
-    outline_node,
-    shop_children,
-)
+from scraftcam.program.gui.tree_looks import outline_node
 from scraftcam.program.gui.views import Panel
 from scraftcam.program.model import Placement
 from scraftcam.program.model_cache import Cacheable

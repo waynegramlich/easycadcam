@@ -11,8 +11,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
 from overlay_tree_gui import application, books, doc_check, notes, page_locks
-from overlay_tree_gui.gui import doc_viewer
-from scraftcam.program.gui import tree
+from overlay_tree_gui.gui import doc_viewer, tree
 from tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.

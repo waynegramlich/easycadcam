@@ -10,10 +10,13 @@ from pathlib import Path
 from typing import assert_never
 
 from overlay_tree_gui.application import Application
+from overlay_tree_gui.gui.tree import Node
 from overlay_tree_gui.overlay.checks import Check
+from overlay_tree_gui.page_states import PageState
 
 from . import doc_pages, shop_checks, shops
-from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file
+from .gui import tree_looks
+from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file, item_file
 
 # What a template directory holds of its own, besides `instances/`
 # (`T.d~8` #j05): its outlines and their drawings, assembly,
@@ -98,6 +101,22 @@ class ScraftcamApplication(Application):
                 "Read only: a page shipped with scraftcam or a followed source"
             )
         return ""
+
+    def item_of(self, directory: Path) -> Path | None:
+        """Return an item directory's own `.toml` (`T.d~8` #L1)."""
+        return item_file(directory)
+
+    def file_node(self, path: Path) -> Node | None:
+        """Return a shop file's node (`tree_looks.shop_file_node()`)."""
+        return tree_looks.shop_file_node(path)
+
+    def page_state(self, path: Path) -> PageState | None:
+        """Return a shop node's page state (`doc_pages`)."""
+        return doc_pages.shop_page_state(path)
+
+    def about_directory(self, path: Path) -> str:
+        """Return what a shop directory holds (#80)."""
+        return tree_looks.about_directory(path)
 
     def checks(self) -> tuple[Check, ...]:
         """Return the shops' checks (`shop_checks.CHECKS`)."""

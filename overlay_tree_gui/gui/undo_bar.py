@@ -24,9 +24,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay_tree_gui.history import Entry, Focus, History
-
-from .views import narrow
+from ..gui.drags import narrow
+from ..history import Entry, Focus, History
 
 
 # Class `ShortLabel`:

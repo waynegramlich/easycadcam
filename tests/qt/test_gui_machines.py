@@ -8,7 +8,8 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QLabel, QWidget
 
-from scraftcam.program.gui import machines, tree
+from overlay_tree_gui.gui import tree
+from scraftcam.program.gui import machines
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.machines import (
     Due,

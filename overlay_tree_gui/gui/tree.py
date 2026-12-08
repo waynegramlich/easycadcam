@@ -23,7 +23,6 @@ and `__pycache__` are skipped.
 
 import ast
 import sys
-import textwrap
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -31,25 +30,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final, assert_never
 
-from overlay_tree_gui import books
-from overlay_tree_gui.dir_order import first_names, ordered
-from overlay_tree_gui.doc_check import CONTENTS
-from overlay_tree_gui.filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
-from overlay_tree_gui.seen import Fresh
-
-from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
-from ..page_copies import PageRoots, package_roots
-from ..shops import (
-    ASSEMBLY_SUFFIX,
-    KIND_SUFFIX,
-    KINDS,
-    OUTLINE_SUFFIX,
-    SHOP_DIRECTORIES,
-    SHOP_FILE,
-    is_read_only,
-    tool_label,
-    tool_order,
-)
+from .. import application, books, identity
+from ..dir_order import first_names, ordered
+from ..doc_check import CONTENTS
+from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
+from ..seen import Fresh
 
 # How wide a tooltip's lines are (characters).
 ABOUT_WIDTH: int = 60
@@ -391,24 +376,6 @@ def entries(directory: Path) -> list[Path]:
         return []
 
 
-# Function `assembly_node()`:
-def assembly_node(path: Path) -> Node:
-    """Make an assembly file's item: "Z setter assembly" (`T.sa~6.11`
-    #S6), first in its directory.
-
-    Arguments:
-    * `path` (`Path`): The `KIND.assembly.toml`.
-
-    Returns:
-    * (`Node`): Its item.
-    """
-    kind: str = path.name.removesuffix(ASSEMBLY_SUFFIX)
-    node: Node = Node(kind, ASSEMBLY, path)
-    node.shown = f"{kind.replace('_', ' ').capitalize()} assembly"
-    node.order = ("", -1.0)
-    return node
-
-
 # Function `document_node()`:
 def document_node(path: Path) -> Node:
     """Make a Markdown document's item (`T.d~8` #S8, #934).
@@ -479,25 +446,6 @@ def chapter_node(chapter: books.Chapter) -> Node:
     return node
 
 
-# Function `outline_node()`:
-def outline_node(path: Path) -> Node:
-    """Make a kind's outline file's item: "Drill outline" (#731).
-
-    It sorts first in its directory, before the kind's tools.
-
-    Arguments:
-    * `path` (`Path`): The `KIND.outline.toml`.
-
-    Returns:
-    * (`Node`): Its item.
-    """
-    kind: str = path.name.removesuffix(OUTLINE_SUFFIX)
-    node: Node = Node(kind, OUTLINE, path)
-    node.shown = f"{kind.replace('_', ' ').capitalize()} outline"
-    node.order = ("", 0.0)
-    return node
-
-
 # Function `shop_relative()`:
 def shop_relative(path: Path) -> str:
     """Return a shop file's path from its shop's top, for tooltips.
@@ -509,11 +457,8 @@ def shop_relative(path: Path) -> str:
     * (`str`): Such as `tools/drill/drill.outline.toml`; the whole
       path when no `shop.toml` is above it.
     """
-    parent: Path
-    for parent in path.parents:
-        if (parent / SHOP_FILE).is_file():
-            return path.relative_to(parent).as_posix()
-    return str(path)
+    top: Path | None = application.root_above(path)
+    return str(path) if top is None else path.relative_to(top).as_posix()
 
 
 # Function `toml_node()`:
@@ -544,165 +489,7 @@ def toml_node(path: Path) -> Node:
         FILE,
         path,
     )
-    label: str = tool_label(item)
-    if label:
-        node.shown = label
-        node.order = tool_order(item)
-        node.tool = True
-    node.about = about_item(item)
     return node
-
-
-# Function `about_item()`:
-def about_item(item: dict[str, object]) -> str:
-    """Return what a shop item is, for its tooltip (#80).
-
-    Arguments:
-    * `item` (`dict[str, object]`): Its file, as read.
-
-    Returns:
-    * (`str`): Its kind's first sentence, then its own `description`
-      (if any), wrapped; "" for an item of no known kind.
-    """
-    kind: object = item.get("kind")
-    if not isinstance(kind, str) or kind not in KINDS:
-        return ""
-    lines: list[str] = [_first_sentence(KINDS[kind].summary)]
-    description: object = item.get("description")
-    if isinstance(description, str) and description.strip():
-        lines.append(description.strip())
-    return _wrapped(lines)
-
-
-# What a shop directory's panel says it holds (`T.g~6`
-# #150); the tree's ▶ lists what is in it.  `controllers` is the
-# user's; the rest are Claude's drafts, for the user to revise.
-EXPLANATIONS: dict[str, str] = {
-    "catalogs": (
-        "Vendors' catalogs, one directory per vendor and edition (for "
-        "example shars/2026/), so that each tool or material bought can "
-        "name the catalog page it came from.  A catalog's PDF and its "
-        "marked pages are in its pages/, never under version control; "
-        "[New Catalog] adds one."
-    ),
-    "controllers": (
-        "A controller is the software that runs a CNC machine: it "
-        "reads G-code and moves the axes (for example LinuxCNC, GRBL "
-        "or Mach4).  Several machines often run the same controller, "
-        "such as a mill and a router that both run LinuxCNC.\n\n"
-        "Each file here describes one controller once: the G-code it "
-        "reads and how it changes tools.  [New Machine] copies one of "
-        "these into each new machine, so every machine has everything "
-        "it needs and can be adjusted on its own.  If you change a "
-        "controller here, its panel lists the machines that use it "
-        "and offers to update them.\n\n"
-        "Describing a controller once, rather than in every machine, "
-        "saves typing and keeps the machines consistent as the shop "
-        "grows."
-    ),
-    "tools": (
-        "The cutting tools on hand: end mills, drills, chamfer mills "
-        "and the like, one file per tool.  Each says what kind of "
-        "tool it is, its sizes (the letters match its sketch), what "
-        "it is made of, and where it is kept.\n\n"
-        "scraftcam chooses tools for a job from this list, so a tool "
-        "that is not here is never used.  Speeds and feeds come from "
-        "`stock/materials/` and `tools/materials/`, unless a tool gives "
-        "its own."
-    ),
-    "tooling": (
-        "What holds the work on a machine: tooling (grid) plates "
-        "today, vises, parallels and clamps to come.  One file per "
-        "piece.  scraftcam uses their sizes to set the part up and to "
-        "keep the tool out of them."
-    ),
-    "stock": (
-        "The stock parts are cut from: its materials today, its "
-        "shapes and sizes to come."
-    ),
-    "stock/materials": (
-        "The materials parts are made from (for example 6061 "
-        "aluminum), with the cutting data for each: how fast a tool "
-        "may cut it.  scraftcam works out each tool's spindle speed "
-        "and feed from these."
-    ),
-    "tools/materials": (
-        "What the tools are made of (for example HSS or carbide), "
-        "and how much faster than HSS each may cut.  A tool names "
-        "its material; the speed it cuts at is scaled by it."
-    ),
-}
-
-
-# Function `about_directory()`:
-def about_directory(path: Path) -> str:
-    """Return what a shop directory holds, for its tooltip (#80).
-
-    The first of: the shop's own key that names it (`tools`: "The
-    tools on hand, ..."); the first kind `SHOP_DIRECTORIES` gives it;
-    the kind of an outline file in it, as `tools/drill/`; the kind
-    of the directory above, as `tooling/grid_plate/`; its
-    `EXPLANATIONS` (`stock/`) (#749).
-
-    Arguments:
-    * `path` (`Path`): The directory.
-
-    Returns:
-    * (`str`): What it holds, wrapped; "" for one none of these
-      names.
-    """
-    name: str = shop_relative(path)
-    for schema in KINDS["shop"].fields:
-        if f"files in `{name}/`" in schema.meaning:
-            return _wrapped([schema.meaning])
-    held: dict[str, tuple[str, ...]] = dict(SHOP_DIRECTORIES)
-    kinds: tuple[str, ...] = held.get(name, ())
-    if kinds:
-        return _wrapped([_first_sentence(KINDS[kinds[0]].summary)])
-
-    # A template, named for its kind (`T.d~8` #L2): its outline, and
-    # its tools in `instances/`.
-    if path.parent.name in TEMPLATED and path.name in KINDS:
-        outline: Path = path / f"{path.name}{OUTLINE_SUFFIX}"
-        made: str = f", made from {outline.name}" if outline.is_file() else ""
-        return _wrapped(
-            [
-                _first_sentence(KINDS[path.name].summary),
-                f"One directory per tool, in {INSTANCES}/{made}.",
-            ]
-        )
-    explained: str = EXPLANATIONS.get(name, "")
-    return _wrapped([_first_sentence(explained)]) if explained else ""
-
-
-# Function `_first_sentence()`:
-def _first_sentence(text: str) -> str:
-    """Return a text's first sentence.
-
-    Arguments:
-    * `text` (`str`): The text.
-
-    Returns:
-    * (`str`): Up to and including its first `.` that ends a
-      sentence (or all of it).
-    """
-    end: int = text.find(".  ")
-    return text if end < 0 else text[: end + 1]
-
-
-# Function `_wrapped()`:
-def _wrapped(lines: list[str]) -> str:
-    """Return lines for a tooltip: no Markdown back quotes, wrapped.
-
-    Arguments:
-    * `lines` (`list[str]`): The paragraphs.
-
-    Returns:
-    * (`str`): Each one wrapped at `ABOUT_WIDTH`, a line apart.
-    """
-    return "\n".join(
-        textwrap.fill(line.replace("`", ""), ABOUT_WIDTH) for line in lines
-    )
 
 
 # Function `edit_path()`:
@@ -886,27 +673,30 @@ def carry_fresh(
 
 
 # Function `guide_node()`:
-def guide_node(roots: PageRoots | None = None) -> Node:
+def guide_node(
+    root_page: Path | None = None, documents: Path | None = None
+) -> Node:
     """Return the Guide's node: its page the Guide's front page, its
     pages under it (`T.d~8` #i23).
 
     Arguments:
-    * `roots` (`PageRoots | None`): Where the root page and the
-      Guide are read from: the user's copies, or `None` for the
-      package's (`T.d~8` #S1).
+    * `root_page` (`Path | None`): The Guide's front page; `None`
+      for the package's (`books.ROOT_PAGE`, read when called: tests
+      move it).
+    * `documents` (`Path | None`): The Guide's directory; `None` for
+      the package's (`books.DOCS`).
 
     Returns:
     * (`Node`): The node.
     """
-    if roots is None:
-        roots = package_roots()
+    page: Path = books.ROOT_PAGE if root_page is None else root_page
+    where: Path = books.DOCS if documents is None else documents
     book: Node = Node("Guide", ROOT, ROOT_PATH)
     book.shown = "Guide"
-    book.about = "How scraftcam works, and its examples."
-    book.page = roots.root_page if roots.root_page.is_file() else None
-    documents: Path = roots.documents
-    if (documents / README).is_file():
-        book.children.extend(pages_node(documents).children)
+    book.about = f"How {identity.current().name} works, and its examples."
+    book.page = page if page.is_file() else None
+    if (where / README).is_file():
+        book.children.extend(pages_node(where).children)
     return book
 
 
@@ -1191,7 +981,7 @@ def shop_tree(
         locked: str = (
             ", read only"
             if shop_role in (ShopRole.LIBRARY, ShopRole.SOURCE)
-            and is_read_only(shop)
+            and application.current().read_only(shop)
             else ""
         )
         root.shown = f"{root.name} ({shop_role.value}{locked})"
@@ -1254,6 +1044,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     * (`list[Node]`): Its entries, every one (`T.d~8` #i99).
     """
     children: list[Node] = []
+    homes: dict[int, Path] = {}  # An item's node: its directory.
     first: list[str] = first_names(directory)[0]
     path: Path
     for path in all_entries(directory):
@@ -1261,29 +1052,29 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         # is not wanted is hidden by a filter, in the view only.
         if path == skip:
             continue
-        own: Path | None = item_file(path) if path.is_dir() else None
+        own: Path | None = (
+            application.current().item_of(path) if path.is_dir() else None
+        )
+        made: Node | None = (
+            None if path.is_dir() else application.current().file_node(path)
+        )
         if path.is_dir() and (path / CONTENTS).is_file():
             children.append(book_node(path / CONTENTS))
         elif own is not None:
             # An item is a directory, shown as its `.toml` (`T.d~8`
             # #L1); its other files are its children (#i99).
-            item: Node = toml_node(own)
+            item: Node = application.current().file_node(own) or toml_node(own)
             item.children = shop_children(path, skip=own)
+            homes[id(item)] = path
             children.append(item)
         elif path.is_dir():
             branch: Node = Node(path.name, DIRECTORY, path)
-            branch.about = about_directory(path)
+            branch.about = application.current().about_directory(path)
             branch.children = shop_children(path)
             children.append(branch)
-        elif path.name.endswith(OUTLINE_SUFFIX):
-            children.append(outline_node(path))
-        elif path.name.endswith(ASSEMBLY_SUFFIX):
-            children.append(assembly_node(path))
-        elif (
-            path.suffix == ".toml"
-            and not path.name.endswith(KIND_SUFFIX)
-            and not path.name.startswith("_")
-        ):
+        elif made is not None:
+            children.append(made)
+        elif path.suffix == ".toml" and not path.name.startswith("_"):
             children.append(toml_node(path))
         elif path.suffix == ".md":
             children.append(document_node(path))
@@ -1298,7 +1089,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         child
         for name in first
         for child in children
-        if item_home(child.path).name == name and not child.tool
+        if homes.get(id(child), child.path).name == name and not child.tool
     ]
     taken: set[int] = {id(child) for child in named}
     rest: list[Node] = [child for child in children if id(child) not in taken]
