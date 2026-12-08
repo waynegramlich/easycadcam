@@ -15,16 +15,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from overlay_tree_gui import books
-from overlay_tree_gui.layers import Layer, LayerKind
-from overlay_tree_gui.overlay.checks import (
-    Check,
-    Issue,
-    Severity,
-    check_layers,
-)
-
-from .item_dirs import README
+from . import books
+from .doc_contents import README
+from .layers import Layer, LayerKind
 from .notes import (
     GUIDE_KEY,
     Note,
@@ -32,6 +25,12 @@ from .notes import (
     notes_text,
     read_notes,
     severity_tree,
+)
+from .overlay.checks import (
+    Check,
+    Issue,
+    Severity,
+    check_layers,
 )
 
 

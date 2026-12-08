@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import identity, layers
-from scraftcam.program import page_copies, settings
+from overlay_tree_gui import identity, layers, settings
+from scraftcam.program import page_copies
 
 
 class IdentityTest(unittest.TestCase):

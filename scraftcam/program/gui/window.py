@@ -55,17 +55,48 @@ from overlay_tree_gui.doc_editor import (
 )
 from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.filters import (
+    Filter,
+    FilterError,
+    Section,
+    apply,
+    hidden_sections,
+    read_filters,
+)
 from overlay_tree_gui.gui import gui_recorder, prompt, theme
+from overlay_tree_gui.gui.doc_viewer import DocView
 from overlay_tree_gui.gui.gui_recorder import Call
 from overlay_tree_gui.gui.layout import layout_path, read_layout, save_layout
+from overlay_tree_gui.gui.note_bar import ELSEWHERE
 from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.gui.tree_preview import TreePreview
 from overlay_tree_gui.history import Entry, Focus
+from overlay_tree_gui.notes import (
+    Note,
+    note_hits,
+    notes_file,
+    page_paths,
+    read_notes,
+)
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.overlay.switches import REMOVE, UPDATE, Switch
 from overlay_tree_gui.overlay.switches import shown as layer_shown
 from overlay_tree_gui.packages import require
 from overlay_tree_gui.page_search import Glob
+from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.seen import Fresh
+from overlay_tree_gui.settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
+from overlay_tree_gui.sources import (
+    FetchKind,
+    SourcesError,
+    guess_kind,
+    missing_tool,
+)
 from overlay_tree_gui.tabs import (
     PREVIEW,
     TREE,
@@ -76,26 +107,10 @@ from overlay_tree_gui.tabs import (
     overhangs,
 )
 
-from ..doc_pages import PageState, make_item_page
-from ..filters import (
-    Filter,
-    FilterError,
-    Section,
-    apply,
-    hidden_sections,
-    read_filters,
-)
+from ..doc_pages import make_item_page
 from ..item_dirs import item_file, item_place
-from ..notes import Note, note_hits, notes_file, page_paths, read_notes
 from ..page_copies import copies_home
-from ..settings import (
-    Settings,
-    SettingsError,
-    read_settings,
-    write_settings,
-)
 from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
-from ..sources import FetchKind, SourcesError, guess_kind, missing_tool
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -116,7 +131,6 @@ from .app import (
     pdf_pages,
     shop_name,
 )
-from .doc_viewer import DocView
 from .fetching import Fetcher
 from .fields import shop_units
 from .machines import (
@@ -125,7 +139,6 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
-from .note_bar import ELSEWHERE
 from .page_find import (
     HIT_COLOR,
     Found,
@@ -152,7 +165,6 @@ from .tree import (
     mark_layer,
     rule_node,
 )
-from .tree_preview import TreePreview
 from .undo_bar import ShortLabel, UndoBar
 from .views import (
     DROP_TAKEN,

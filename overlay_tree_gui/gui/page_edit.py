@@ -22,9 +22,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay_tree_gui import lock_step
-from overlay_tree_gui.gui.emacs_keys import emacs_keys
-
+from .. import lock_step
+from ..gui.emacs_keys import emacs_keys
 from .doc_viewer import DocBrowser
 from .note_bar import NoteBar
 

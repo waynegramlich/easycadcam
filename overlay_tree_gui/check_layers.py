@@ -2,7 +2,7 @@
 """Check layers for consistency (`T.d~8` #i04, #S1).
 
 ```
-python3 -m scraftcam.program.check_layers [DIR...]
+python3 -m overlay_tree_gui.check_layers [DIR...]
 ```
 
 checks each `DIR` as a layer (a notes tree when its `_layer.toml`
@@ -15,10 +15,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from overlay_tree_gui.layers import Layer, LayerKind, package_layers
-from overlay_tree_gui.overlay.checks import Issue, Severity, check_layers
-
-from .shop_checks import CHECKS
+from . import application
+from .layers import Layer, LayerKind, package_layers
+from .overlay.checks import Issue, Severity, check_layers
 from .sources import layer_in
 
 
@@ -56,7 +55,7 @@ def main(arguments: Sequence[str]) -> int:
         if arguments
         else package_layers()
     )
-    issues: list[Issue] = check_layers(layers, CHECKS)
+    issues: list[Issue] = check_layers(layers, application.current().checks())
     issue: Issue
     for issue in issues:
         print(issue)

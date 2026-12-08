@@ -28,23 +28,29 @@ from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
 from overlay_tree_gui import identity
+from overlay_tree_gui.gui.doc_viewer import DocView, PathLabel
+from overlay_tree_gui.gui.note_bar import NoteBar
+from overlay_tree_gui.gui.note_edit import NoteEdit
+from overlay_tree_gui.gui.page_edit import PageEdit
 from overlay_tree_gui.gui.theme import colors, sketch_text
 from overlay_tree_gui.history import History
 from overlay_tree_gui.names import problem as name_rule
+from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.switches import shown as layer_shown
 from overlay_tree_gui.packages import require
+from overlay_tree_gui.page_states import (
+    PageState,
+    icon_svg,
+    plain_page_state,
+)
 
 from ..copying import COPYABLE
 from ..doc_pages import (
     SHIPPED_SHOP,
-    PageState,
-    icon_svg,
-    plain_page_state,
     shipped_page,
     shop_page_state,
 )
 from ..item_dirs import item_place, template_of
-from ..notes import Note
 from ..shops import (
     EXAMPLE_SHOP,
     KIND_SUFFIX,
@@ -64,7 +70,6 @@ from .app import App, controller_templates
 if TYPE_CHECKING:
     from .outline_editor import OutlineEditor
 
-from .doc_viewer import DocView, PathLabel
 from .fields import (
     Row,
     check,
@@ -84,10 +89,7 @@ from .machines import (
     is_machines_directory,
     machine_item,
 )
-from .note_bar import NoteBar
-from .note_edit import NoteEdit
 from .outline_values import ToolValues
-from .page_edit import PageEdit
 from .templates import (
     FollowUp,
     FollowUpView,
@@ -276,7 +278,7 @@ SETTLE_MS: int = 300
 # Where an item keeps its path (the key into `TreeView.nodes`).
 PATH_ROLE: int = Qt.ItemDataRole.UserRole
 
-# A tree item's page state (`doc_pages.PageState`, `T.d~8` #c61).
+# A tree item's page state (`page_states.PageState`, `T.d~8` #c61).
 DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 
 # A layer's top node's layer name, its box's (`T.d~8` #i58).

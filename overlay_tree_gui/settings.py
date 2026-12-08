@@ -26,10 +26,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui import home as home_module
-from overlay_tree_gui import identity
-
-from .shops import EXAMPLE_SHOP, SHOP_FILE
+from . import application, identity
+from . import home as home_module
 
 # The settings file, under the user's home.
 SETTINGS: Path = Path(f".{identity.current().name}") / "settings.toml"
@@ -236,10 +234,11 @@ def start_shop(settings: Settings) -> Path:
     * (`Path`): The last shop's, while it is still there; else the
       example shop's.
     """
+    root_file: str = application.current().root_file()
     last: Path | None = settings.last_shop
-    if last is not None and (last / SHOP_FILE).is_file():
-        return last / SHOP_FILE
-    return EXAMPLE_SHOP / SHOP_FILE
+    if last is not None and application.is_root(last):
+        return last / root_file
+    return application.shipped_roots()[0] / root_file
 
 
 # Function `shops_directory()`:

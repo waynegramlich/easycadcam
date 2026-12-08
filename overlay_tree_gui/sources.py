@@ -33,9 +33,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
-from overlay_tree_gui import formats
-
-from .shops import SHOP_FILE, SOURCES_DIRECTORY
+from . import application, formats
+from .application import SOURCES_DIRECTORY
 
 # A layer's own file, at its root: what it is and what it is called
 # (`T.d~8` #h61, #h79).
@@ -273,11 +272,11 @@ def shop_in(directory: Path) -> Path | None:
     Returns:
     * (`Path | None`): The shop's directory, `None` when there is none.
     """
-    if (directory / SHOP_FILE).is_file():
+    if application.is_root(directory):
         return directory
     if directory.is_dir():
         for child in sorted(directory.iterdir(), key=Path.as_posix):
-            if (child / SHOP_FILE).is_file():
+            if application.is_root(child):
                 return child
     return None
 
@@ -455,7 +454,8 @@ def fetch(
     found: tuple[Path, str, str] | None = layer_in(cache)
     if found is None:
         raise SourcesError(
-            f"{url}: no {SHOP_FILE} or {LAYER_FILE} (kind shop or notes) in it"
+            f"{url}: no {application.current().root_file()} or "
+            f"{LAYER_FILE} (kind shop or notes) in it"
         )
     return found[0]
 

@@ -6,8 +6,7 @@ Run alone with `python3 -m unittest tests.qt.test_follow_pat`.
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books
-from scraftcam.program import notes, sources
+from overlay_tree_gui import books, notes, sources
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.make_pat import NAME, ONLY_PAT

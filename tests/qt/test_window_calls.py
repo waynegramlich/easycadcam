@@ -9,10 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books
+from overlay_tree_gui import books, notes
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder
-from scraftcam.program import notes
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.shops import EXAMPLE_SHOP

@@ -21,7 +21,7 @@ import functools
 from collections.abc import Callable
 from pathlib import Path
 
-from overlay_tree_gui.packages import require
+from ..packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -66,28 +66,27 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from overlay_tree_gui.books import DOCS, Place, place  # noqa: E402
-from overlay_tree_gui.doc_check import SCHEME, anchors, broken  # noqa: E402
-from overlay_tree_gui.doc_tutorials import is_tutorial  # noqa: E402
-from overlay_tree_gui.gui.flow_layout import FlowLayout  # noqa: E402
-from overlay_tree_gui.gui.theme import colors  # noqa: E402
-from overlay_tree_gui.overlay.switches import MINE  # noqa: E402
-from overlay_tree_gui.overlay.switches import shown as layer_shown  # noqa: E402
-
+from .. import application  # noqa: E402
+from ..books import DOCS, Place, place  # noqa: E402
 from ..doc_browser import (  # noqa: E402
     browser_file,
     browser_problem,
     tree_of,
 )
+from ..doc_check import SCHEME, anchors, broken  # noqa: E402
+from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
+from ..gui.flow_layout import FlowLayout  # noqa: E402
+from ..gui.theme import colors  # noqa: E402
 from ..notes import (  # noqa: E402
     Note,
     notes_on,
     shown_followed,
     with_notes,
 )
+from ..overlay.switches import MINE  # noqa: E402
+from ..overlay.switches import shown as layer_shown  # noqa: E402
 from ..page_locks import page_lock  # noqa: E402
-from ..shops import SHOP_FILE, is_read_only  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
 
 # Put after a broken link (#957).
@@ -774,7 +773,9 @@ class BrowseButton(QPushButton):
         page: Path = self.page()
         top: Path = tree_of(page, DOCS)
         try:
-            if (top / SHOP_FILE).is_file() and not is_read_only(top):
+            if application.is_root(top) and not (
+                application.current().read_only(top)
+            ):
                 refresh_shop(top)
             opened: Path = browser_file(page, DOCS)
         except OSError as error:

@@ -40,8 +40,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeAlias, cast
 
-from overlay_tree_gui import formats
-from overlay_tree_gui.home import HOME_DIRECTORY
+from overlay_tree_gui import application, formats
 
 from . import places
 from .appearance import color_problem, hatch_problem
@@ -541,7 +540,7 @@ def outline_keys(kind: str) -> dict[str, str]:
 PACKAGE: Path = places.PACKAGE
 
 # Where shops fetched from URLs are kept, read only (`T.g~6` #G8).
-SOURCES_DIRECTORY: Path = HOME_DIRECTORY / "sources"
+SOURCES_DIRECTORY: Path = application.SOURCES_DIRECTORY
 ALLOW_EDITS: str = ".allow_edits"
 
 

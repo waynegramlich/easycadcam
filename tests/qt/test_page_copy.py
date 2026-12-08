@@ -9,6 +9,7 @@ from unittest import mock
 
 from PySide6.QtCore import Qt
 
+from overlay_tree_gui import copies
 from scraftcam.program import copying
 from scraftcam.program.doc_pages import SHIPPED_SHOP, node_page
 from scraftcam.program.gui import window, window_exposed
@@ -56,7 +57,7 @@ class PageCopyTest(unittest.TestCase):
         self.assertIn("Copied to tools/drill/README.md", said)
         self.assertEqual(self.copy.read_bytes(), self.page.read_bytes())
         record: dict[str, object] = tomllib.loads(
-            (self.place / copying.COPIES).read_text()
+            (self.place / copies.COPIES).read_text()
         )
         self.assertEqual(
             record["copies"],

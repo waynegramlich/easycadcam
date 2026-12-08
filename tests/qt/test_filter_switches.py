@@ -8,10 +8,10 @@ from pathlib import Path, PurePosixPath
 from unittest import mock
 
 from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.filters import read_filters
 from overlay_tree_gui.gui import gui_recorder
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.seen import Fresh
-from scraftcam.program.filters import read_filters
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.page_find import descendants

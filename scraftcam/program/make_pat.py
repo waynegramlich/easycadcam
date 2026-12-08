@@ -21,10 +21,10 @@ import sys
 from pathlib import Path
 
 from overlay_tree_gui import formats
+from overlay_tree_gui.notes import Note, notes_text
+from overlay_tree_gui.sources import LAYER_FILE
 
 from . import places
-from .notes import Note, notes_text
-from .sources import LAYER_FILE
 
 # Pat's name, as Pat's notes and items show it.
 NAME: str = "Pat"

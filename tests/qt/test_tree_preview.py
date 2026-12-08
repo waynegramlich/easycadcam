@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.gui.tree_preview`: the preview tab
+"""Tests for `overlay_tree_gui.gui.tree_preview`: the preview tab
 beside the tree tab (`T.g~6` #g88, `T.d~8` #i39-#i70)."""
 
 import unittest
@@ -10,11 +10,11 @@ from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from overlay_tree_gui.exposed import exposed
-from scraftcam.program.filters import PACKAGE_FILTERS
+from overlay_tree_gui.filters import PACKAGE_FILTERS
+from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
-from scraftcam.program.gui.tree_preview import NO_PAGE, PreviewPage
 from scraftcam.program.gui.views import NODE_MIME
 from tests import qt_app
 

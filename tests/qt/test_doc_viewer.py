@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.doc_viewer`: documents (`T.d~8`)."""
+"""Tests of `overlay_tree_gui.gui.doc_viewer`: documents (`T.d~8`)."""
 
 import os
 import tempfile
@@ -10,9 +10,9 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from overlay_tree_gui import books, doc_check
-from scraftcam.program import notes, page_locks
-from scraftcam.program.gui import doc_viewer, tree
+from overlay_tree_gui import application, books, doc_check, notes, page_locks
+from overlay_tree_gui.gui import doc_viewer
+from scraftcam.program.gui import tree
 from tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.
@@ -97,7 +97,9 @@ class DocViewTest(unittest.TestCase):
         )
         # A page we ship (read only), its buttons fitting the width
         # the drawings are measured in.
-        with mock.patch.object(doc_viewer, "is_read_only", return_value=True):
+        with mock.patch.object(
+            application.current(), "read_only", return_value="Read only"
+        ):
             self.view: doc_viewer.DocView = doc_viewer.DocView(
                 self.top / "page.md"
             )

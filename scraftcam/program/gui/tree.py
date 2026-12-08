@@ -34,9 +34,9 @@ from typing import Final, assert_never
 from overlay_tree_gui import books
 from overlay_tree_gui.dir_order import first_names, ordered
 from overlay_tree_gui.doc_check import CONTENTS
+from overlay_tree_gui.filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
 from overlay_tree_gui.seen import Fresh
 
-from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
 from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
 from ..page_copies import PageRoots, package_roots
 from ..shops import (

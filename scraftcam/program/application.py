@@ -1,0 +1,137 @@
+"""scraftcam's hooks into the overlay tree GUI (`T.g~6` #j78, #j79).
+
+`scraftcam/__init__.py` names `ScraftcamApplication` in its
+`Identity`; the GUI loads it on first use (`application.current()`),
+so this module may import the shop code.
+"""
+
+from enum import StrEnum
+from pathlib import Path
+from typing import assert_never
+
+from overlay_tree_gui.application import Application
+from overlay_tree_gui.overlay.checks import Check
+
+from . import doc_pages, shop_checks, shops
+from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file
+
+# What a template directory holds of its own, besides `instances/`
+# (`T.d~8` #j05): its outlines and their drawings, assembly,
+# declaration and page.
+TEMPLATE_SUFFIXES: tuple[str, ...] = (*NOT_ITEMS, ".outline.svg")
+TEMPLATE_PAGES: tuple[str, ...] = ("README.md", "README.html")
+
+
+class NodeType(StrEnum):
+    """The node types filters may name by `node_type` (`T.d~8` #j05).
+
+    Attributes:
+    * `TEMPLATE`: A template directory's own files (outlines, their
+      drawings, assembly, `.kind.toml`, `README`) and its
+      `instances/`.
+    * `INSTANCE`: A tool: an item in a template's `instances/`.
+    """
+
+    TEMPLATE = "template"
+    INSTANCE = "instance"
+
+
+# Function `is_node_type()`:
+def is_node_type(
+    node_type: NodeType, path: Path, siblings: frozenset[str]
+) -> bool:
+    """Tell whether a node is of a type.
+
+    Arguments:
+    * `node_type` (`NodeType`): The type.
+    * `path` (`Path`): The node's file or directory.
+    * `siblings` (`frozenset[str]`): The names in its directory.
+
+    Returns:
+    * (`bool`): Whether it is.
+    """
+    name: str = path.name
+    match node_type:
+        case NodeType.TEMPLATE:
+            # In a template directory: one holding `instances/`, an
+            # outline, an assembly or a `.kind.toml` (#L2).
+            in_template: bool = any(
+                each == INSTANCES or each.endswith(NOT_ITEMS)
+                for each in siblings
+            )
+            return in_template and (
+                name == INSTANCES
+                or name.endswith(TEMPLATE_SUFFIXES)
+                or name in TEMPLATE_PAGES
+            )
+        case NodeType.INSTANCE:
+            return is_item_file(path) and path.parent.parent.name == (
+                INSTANCES
+            )
+        case _:
+            assert_never(node_type)
+
+
+# Class `ScraftcamApplication`:
+class ScraftcamApplication(Application):
+    """The hooks for shops: `shop.toml`, templates and instances.
+
+    Attributes:
+    * (none)
+    """
+
+    def root_file(self) -> str:
+        """Return `shop.toml`, which marks a shop's root."""
+        return shops.SHOP_FILE
+
+    def read_only(self, path: Path) -> str:
+        """Return why a shop's file may not be changed ("" if it may).
+
+        Arguments:
+        * `path` (`Path`): The file or directory.
+
+        Returns:
+        * (`str`): The reason, from `shops.is_read_only()`.
+        """
+        if shops.is_read_only(path):
+            return (
+                "Read only: a page shipped with scraftcam or a followed source"
+            )
+        return ""
+
+    def checks(self) -> tuple[Check, ...]:
+        """Return the shops' checks (`shop_checks.CHECKS`)."""
+        return shop_checks.CHECKS
+
+    def regenerated(self, page: Path, top: Path, markdown: str) -> str:
+        """Return a shop page's text with its kinds' part made again
+        (`doc_pages.with_kinds()`)."""
+        return doc_pages.with_kinds(page, top, markdown)
+
+    def default_settings(self) -> dict[str, object]:
+        """Return the outline `--drive-editor` drives by default."""
+        return {
+            "drive_file": str(
+                shops.EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+            )
+        }
+
+    def node_types(self) -> tuple[str, ...]:
+        """Return the node types filters may name."""
+        return tuple(NodeType)
+
+    def node_type(self, path: Path, siblings: frozenset[str]) -> str:
+        """Return a node's type, or "" for none.
+
+        Arguments:
+        * `path` (`Path`): The node's file or directory.
+        * `siblings` (`frozenset[str]`): The names in its directory.
+
+        Returns:
+        * (`str`): A `NodeType`, or "".
+        """
+        each: NodeType
+        for each in NodeType:
+            if is_node_type(each, path, siblings):
+                return str(each)
+        return ""

@@ -35,7 +35,7 @@
 "faster-whisper>=1.1" = []
 
 # The documents' HTML copies (`T.d~8` #c58), `python3 -m
-# scraftcam.program.docs_html`.
+# overlay_tree_gui.docs_html`.
 [markdown_it]
 "markdown-it-py==4.3.0" = [
     "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",

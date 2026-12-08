@@ -10,12 +10,13 @@ from overlay_tree_gui.books import ROOT_PAGE
 from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
 from overlay_tree_gui.exposed.exposed import ExposedError
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui.page_edit import PageEdit
 from overlay_tree_gui.packages import require
+from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.tabs import TREE
-from scraftcam.program.doc_pages import SHIPPED_SHOP, PageState
+from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.page_edit import PageEdit
 from scraftcam.program.gui.tab_bar import (
     PAGE_WRITTEN,
     DragCircle,

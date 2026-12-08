@@ -38,20 +38,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
-from overlay_tree_gui import books
-from overlay_tree_gui.history import History
-from overlay_tree_gui.overlay.checks import Severity
-from overlay_tree_gui.overlay.switches import HIDDEN_LAYERS
-from overlay_tree_gui.page_search import Glob, shown_text
-
-from . import places
+from . import application, books, identity
+from .history import History
+from .overlay.checks import Severity
+from .overlay.switches import HIDDEN_LAYERS
+from .page_search import Glob, shown_text
 from .settings import (
     Settings,
     SettingsError,
     read_settings,
     write_settings,
 )
-from .shops import SHOP_FILE
 
 # The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
 NOTES_NAME: str = "notes"
@@ -292,7 +289,10 @@ def home_layers(home: Path) -> list[tuple[str, Path]]:
 # The notes layers followed (`T.d~8` #h33c): each one's name, as its
 # notes show it (#h75), and its tree; the package's own first, then
 # those added ([Add Source], #h79, `use_followed()`).
-PACKAGE_NOTES: tuple[str, Path] = ("scraftcam", places.EXAMPLE_NOTES)
+PACKAGE_NOTES: tuple[str, Path] = (
+    identity.current().name,
+    application.shipped_notes()[0],
+)
 FOLLOWED: list[tuple[str, Path]] = [PACKAGE_NOTES]
 
 # The list of notes layers followed, at the notes tree's root (#h80).
@@ -424,11 +424,7 @@ def shop_of(page: Path) -> Path | None:
     Returns:
     * (`Path | None`): The shop's directory, if it is in one.
     """
-    directory: Path
-    for directory in page.parents:
-        if (directory / SHOP_FILE).is_file():
-            return directory
-    return None
+    return application.root_above(page)
 
 
 # Function `page_key()`:
@@ -483,7 +479,7 @@ def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
     parts: tuple[str, ...] = path.parts
     if parts and parts[0] == GUIDE_KEY:
         return [package / Path(*parts[1:])]
-    shops: list[Path] = [*NOTES_SHOPS, places.EXAMPLE_SHOP]
+    shops: list[Path] = [*NOTES_SHOPS, *application.shipped_roots()]
     rest: Path = Path(*parts[1:])
     if parts and parts[0] == SHOP_KEY:
         unique: dict[Path, Path] = {

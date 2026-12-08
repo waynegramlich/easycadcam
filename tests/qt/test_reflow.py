@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import books
-from scraftcam.program.gui.doc_viewer import DocView
+from overlay_tree_gui.gui.doc_viewer import DocView
 from tests import qt_app
 
 # The widths tried, widest first, and how narrow a view may go.

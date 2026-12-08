@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program import page_locks
+from overlay_tree_gui import page_locks
+from overlay_tree_gui.notes import read_notes
 from scraftcam.program.gui.app import App
-from scraftcam.program.notes import read_notes
 from scraftcam.program.page_copies import copies_home
 from scraftcam.program.shops import EXAMPLE_SHOP
 

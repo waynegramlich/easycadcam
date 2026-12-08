@@ -16,6 +16,7 @@ from overlay_tree_gui.doc_editor import BUILT_IN, OTHER_NAME
 from overlay_tree_gui.gui import prompt
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.seen import Seen
+from overlay_tree_gui.settings import Settings, settings_file, write_settings
 from scraftcam.program import run
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.machines import Due, MachineControl
@@ -35,7 +36,6 @@ from scraftcam.program.gui.window import (
     redraw_windows,
 )
 from scraftcam.program.item_dirs import item_home, tool_at
-from scraftcam.program.settings import Settings, settings_file, write_settings
 from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
 

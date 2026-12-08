@@ -36,7 +36,7 @@ KIND: str = ".kind.toml"
 NOT_ITEMS: tuple[str, ...] = (OUTLINE, ASSEMBLY, KIND)
 SHOP_FILE: str = "shop.toml"
 
-# The record of copies (`copying.COPIES`).
+# The record of copies (`copies.COPIES`).
 COPIES: str = "_copies.toml"
 
 # A template's directory of tools (#L2); an object's page (#L3).
@@ -381,7 +381,7 @@ def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
 
 def _repath_copies(shop: Path, moved: list[tuple[Path, Path]]) -> None:
     """Follow the moves in the shop's record of copies, whose paths
-    are quoted strings (`copying.COPIES`; not imported, as `copying`
+    are quoted strings (`copies.COPIES`; not imported, as `copying`
     uses this module)."""
     record: Path = shop / COPIES
     if not record.is_file():

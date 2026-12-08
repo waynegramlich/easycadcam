@@ -18,9 +18,9 @@ from PySide6.QtTest import QTest
 from overlay_tree_gui import lock_step
 from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui.doc_viewer import SETTLE_MS
+from overlay_tree_gui.gui.page_edit import PageEdit
 from scraftcam.program.gui import window
-from scraftcam.program.gui.doc_viewer import SETTLE_MS
-from scraftcam.program.gui.page_edit import PageEdit
 from tests import qt_app
 
 

@@ -6,7 +6,7 @@ Run alone with `python3 -m unittest tests.fast.test_inline_notes`.
 
 import unittest
 
-from scraftcam.program.notes import DETACHED, Note, with_notes
+from overlay_tree_gui.notes import DETACHED, Note, with_notes
 
 
 # Function `note()`:

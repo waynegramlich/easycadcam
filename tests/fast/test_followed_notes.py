@@ -3,10 +3,9 @@
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books
+from overlay_tree_gui import books, notes
+from overlay_tree_gui.notes import Note
 from overlay_tree_gui.page_search import shown_text
-from scraftcam.program import notes
-from scraftcam.program.notes import Note
 
 
 class FollowedNotesTest(unittest.TestCase):

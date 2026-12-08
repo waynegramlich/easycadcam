@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui import copies
 from scraftcam.program import copying, template_id
 from scraftcam.program.template_id import DEFINING
 
@@ -75,8 +76,8 @@ class CopyingTest(unittest.TestCase):
         )
 
         # Each file's origin is recorded, with its hash and date.
-        found: dict[str, copying.Origin] = copying.origins(self.target)
-        origin: copying.Origin = found[DRILL.as_posix()]
+        found: dict[str, copies.Origin] = copies.origins(self.target)
+        origin: copies.Origin = found[DRILL.as_posix()]
         self.assertEqual(origin.from_shop, "Library")
         self.assertEqual(origin.date, "2026-11-30")
         self.assertEqual(origin.sha256, copying.digest(self.target / DRILL))
@@ -120,7 +121,7 @@ class CopyingTest(unittest.TestCase):
         copying.copy_item(DRILL, self.source, self.target)
         here: Path = self.target / DRILL
         there: Path = self.source / DRILL
-        state = copying.CopyState
+        state = copies.CopyState
 
         # Same, then changed there: [Update] takes it.
         self.assertEqual(copying.item_state(here, self.target)[0], state.SAME)
@@ -152,9 +153,9 @@ class CopyingTest(unittest.TestCase):
         there: Path = self.source / DRILL
         here.write_text('kind = "drill"\nmaterial = "HSS"\n# mine\n')
         there.write_text('kind = "drill"\nmaterial = "HSS"\n# theirs\n')
-        state = copying.CopyState
+        state = copies.CopyState
         self.assertEqual(copying.item_state(here, self.target)[0], state.BOTH)
-        rows = copying.side_by_side(here.read_text(), there.read_text())
+        rows = copies.side_by_side(here.read_text(), there.read_text())
         self.assertEqual(rows[-1], ("# mine", "# theirs", True))
         self.assertFalse(rows[0][2])
 
@@ -250,7 +251,7 @@ class CopyingTest(unittest.TestCase):
         own.write_text("x = 1\n")
         self.assertEqual(
             copying.item_state(own, self.target),
-            (copying.CopyState.NOT_COPIED, None),
+            (copies.CopyState.NOT_COPIED, None),
         )
 
     def test_directory_and_shop(self) -> None:

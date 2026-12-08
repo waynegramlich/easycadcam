@@ -29,23 +29,22 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from overlay_tree_gui import identity
-
-from . import places
-from .shops import EXAMPLE_SHOP
+from . import application, identity
 
 # The repository's top, where `python3 -m` runs the editor.
-TOP: Path = places.PROJECT
+TOP: Path = identity.current().project
 
 # Where the copies, the session's `CLAUDE.md` and its MCP config go.
 DRIVE: Path = identity.current().cache_directory() / "drive"
 
-# The outline driven when none is named.
-DEFAULT: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+# The setting naming the file driven when none is named (the
+# application's `default_settings()`, #j79j).
+DRIVE_FILE: str = "drive_file"
 
 # The MCP tools the session may use without asking.
-TOOLS: str = (
-    "mcp__scraftcam__find,mcp__scraftcam__describe,mcp__scraftcam__call"
+TOOLS: str = ",".join(
+    f"mcp__{identity.current().name}__{tool}"
+    for tool in ("find", "describe", "call")
 )
 
 # The session's first prompt, unless `--prompt` gives another.
@@ -144,7 +143,12 @@ def main(arguments: list[str]) -> None:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Open the outline editor for Claude to drive."
     )
-    parser.add_argument("path", nargs="?", type=Path, default=DEFAULT)
+    default: object = (
+        application.current().default_settings().get(DRIVE_FILE, "")
+    )
+    parser.add_argument(
+        "path", nargs="?", type=Path, default=Path(str(default))
+    )
     parser.add_argument(
         "--fresh",
         action="store_true",

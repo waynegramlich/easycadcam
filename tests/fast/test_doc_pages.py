@@ -4,7 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_contents
+from overlay_tree_gui import doc_contents, page_states
 from scraftcam.program import doc_pages, template_id
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -89,12 +89,12 @@ class PageStateTest(ScratchDirTest):
             tool_at("tools", "drill", "c"), 'kind = "drill"\n'
         )
         self.write("tools/drill/instances/c/README.md", "# C\n")
-        state: doc_pages.PageState = doc_pages.page_state(drill, shop)
+        state: page_states.PageState = doc_pages.page_state(drill, shop)
         self.assertEqual(state.page, SHIPPED_SHOP / "tools/drill/README.md")
         self.assertTrue(state.ours)
         self.assertEqual(
             doc_pages.page_state(own, shop),
-            doc_pages.PageState(
+            page_states.PageState(
                 shop / "tools/drill/instances/b/README.md", True, False
             ),
         )
@@ -107,8 +107,8 @@ class PageStateTest(ScratchDirTest):
         ours: bool
         for written in (True, False):
             for ours in (True, False):
-                svg: str = doc_pages.icon_svg(
-                    doc_pages.PageState(Path("x"), written, ours)
+                svg: str = page_states.icon_svg(
+                    page_states.PageState(Path("x"), written, ours)
                 )
                 self.assertTrue(svg.startswith("<svg "))
                 self.assertEqual("#d00" in svg, not written)
@@ -287,11 +287,11 @@ class GeneratedTest(unittest.TestCase):
         listed: str = doc_contents.with_contents(
             SHIPPED_SHOP / "tools/README.md", "# Tools\n"
         )[0]
-        self.assertFalse(doc_pages.is_written(stub))
-        self.assertFalse(doc_pages.is_written(listed))
-        self.assertFalse(doc_pages.is_written("# T\n\n<!-- a note -->\n"))
-        self.assertTrue(doc_pages.is_written(stub + "\nMine.\n"))
-        self.assertTrue(doc_pages.is_written("Mine.\n# T\n"))
+        self.assertFalse(page_states.is_written(stub))
+        self.assertFalse(page_states.is_written(listed))
+        self.assertFalse(page_states.is_written("# T\n\n<!-- a note -->\n"))
+        self.assertTrue(page_states.is_written(stub + "\nMine.\n"))
+        self.assertTrue(page_states.is_written("Mine.\n# T\n"))
 
 
 if __name__ == "__main__":

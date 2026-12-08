@@ -1,0 +1,259 @@
+"""The application's hooks into the GUI (`T.g~6` #j78, #j79).
+
+The overlay tree GUI never imports the application built on it
+(`scraftcam`).  What is special to the application is asked of one
+object, an `Application`, whose methods are the hooks.  Each has a
+generic default, so that the GUI runs alone on a plain directory
+tree.  The application subclasses it and names the subclass in its
+`Identity` (`application = "MODULE:CLASS"`); `current()` loads it on
+first use, since it imports the application's own code, which the
+GUI's early start must not wait for.
+
+The hooks are listed in `TASKS/6_GUI/Split_Hooks.md`.
+"""
+
+import importlib
+from pathlib import Path
+
+from . import identity
+from .home import HOME_DIRECTORY
+from .overlay.checks import Check
+
+# Where the sources followed from a URL are fetched: caches, never
+# changed (`T.g~6` #G8).
+SOURCES_DIRECTORY: Path = HOME_DIRECTORY / "sources"
+
+
+# Class `Application`:
+class Application:
+    """The hooks, each with its generic default.
+
+    Attributes:
+    * (none): A subclass may keep what it likes.
+    """
+
+    def root_file(self) -> str:
+        """Return the file marking a layer's root (#j79a).
+
+        Returns:
+        * (`str`): Its name (`shop.toml`); "" when any directory is
+          a root.
+        """
+        return ""
+
+    def read_only(self, path: Path) -> str:
+        """Return why a file (or directory) may not be changed (#j79b).
+
+        The default: a fetched source, or a layer the application
+        ships, is read only.
+
+        Arguments:
+        * `path` (`Path`): The file or directory.
+
+        Returns:
+        * (`str`): The reason; "" when it may be changed.
+        """
+        where: Path = path.resolve()
+
+        # A fetched source, then the shipped layers.
+        if where.is_relative_to(SOURCES_DIRECTORY.resolve()):
+            return "Read only: a followed source"
+        shipped: identity.Shipped
+        for shipped in identity.current().shipped:
+            if where.is_relative_to(shipped.path.resolve()):
+                return f"Read only: shipped with {identity.current().name}"
+        return ""
+
+    def node_types(self) -> tuple[str, ...]:
+        """Return the node types the application knows (#j79c).
+
+        Returns:
+        * (`tuple[str, ...]`): The names filters may give in
+          `node_type =`; none by default.
+        """
+        return ()
+
+    def node_type(self, _path: Path, _siblings: frozenset[str]) -> str:
+        """Return a node's type (#j79c).
+
+        Arguments:
+        * `_path` (`Path`): The node's file or directory.
+        * `_siblings` (`frozenset[str]`): The names in its directory,
+          itself included (a type may depend on its neighbours: a
+          template's files are those beside its `instances/`).
+
+        Returns:
+        * (`str`): One of `node_types()`, or "" for none.
+        """
+        return ""
+
+    def checks(self) -> tuple[Check, ...]:
+        """Return the application's checks, beside the generic (#j79e).
+
+        Returns:
+        * (`tuple[Check, ...]`): None by default.
+        """
+        return ()
+
+    def copy_brings(self, _source: Path) -> list[Path]:
+        """Return what a copy of `_source` brings along (#j79h).
+
+        Arguments:
+        * `_source` (`Path`): The file or directory copied.
+
+        Returns:
+        * (`list[Path]`): The other files it needs (a template, its
+          `.kind.toml`); none by default.
+        """
+        return []
+
+    def copy_problem(self, _source: Path, _target: Path) -> str:
+        """Return why `_source` can not be copied to `_target` (#j79h).
+
+        Arguments:
+        * `_source` (`Path`): The file or directory copied.
+        * `_target` (`Path`): Where it would go.
+
+        Returns:
+        * (`str`): The reason; "" when it may.
+        """
+        return ""
+
+    def page_text(self, _path: Path) -> str:
+        """Return a generated page for a node without one (#j79i).
+
+        Arguments:
+        * `_path` (`Path`): The node's file or directory.
+
+        Returns:
+        * (`str`): Markdown; "" for none.
+        """
+        return ""
+
+    def regenerated(self, _page: Path, _top: Path, markdown: str) -> str:
+        """Return a page's text with its generated part made again.
+
+        Arguments:
+        * `_page` (`Path`): The page (a `README.md`).
+        * `_top` (`Path`): Its tree's top.
+        * `markdown` (`str`): Its text.
+
+        Returns:
+        * (`str`): The new text; by default `markdown` unchanged.
+        """
+        return markdown
+
+    def default_settings(self) -> dict[str, object]:
+        """Return the application's keys in the settings file (#j79j).
+
+        Returns:
+        * (`dict[str, object]`): Their first values; none by default.
+        """
+        return {}
+
+
+# The one application (a list, so that it is set without `global`).
+_APPLICATION: list[Application] = []
+
+
+# Function `current()`:
+def current() -> Application:
+    """Return the application's hooks, loading them on first use.
+
+    Returns:
+    * (`Application`): The class `Identity.application` names, or
+      the generic one when it names none.
+
+    Raises:
+    * `TypeError`: When the class named is not an `Application`.
+    """
+    # Loaded once.
+    if _APPLICATION:
+        return _APPLICATION[0]
+    named: str = identity.current().application
+    made: Application = Application()
+    if named:
+        module_name: str
+        class_name: str
+        module_name, _, class_name = named.partition(":")
+        made_class: object = getattr(
+            importlib.import_module(module_name), class_name
+        )
+        if not (
+            isinstance(made_class, type)
+            and issubclass(made_class, Application)
+        ):
+            raise TypeError(f"{named} is not an `Application`.")
+        made = made_class()
+    _APPLICATION[:] = [made]
+    return made
+
+
+# Function `use()`:
+def use(application: Application | None) -> None:
+    """Set the hooks directly (tests), or forget them (`None`).
+
+    Arguments:
+    * `application` (`Application | None`):
+      The hooks, or `None` to load them again on next use.
+    """
+    _APPLICATION[:] = [] if application is None else [application]
+
+
+# Function `is_root()`:
+def is_root(directory: Path) -> bool:
+    """Tell whether a directory is a layer's root: it holds the
+    application's `root_file()` (#j79a).
+
+    Arguments:
+    * `directory` (`Path`): The directory.
+
+    Returns:
+    * (`bool`): True when it holds the root file; always False when
+      the application names none.
+    """
+    name: str = current().root_file()
+    return bool(name) and (directory / name).is_file()
+
+
+# Function `root_above()`:
+def root_above(path: Path) -> Path | None:
+    """Return the nearest root at or above `path`'s directory.
+
+    Arguments:
+    * `path` (`Path`): A file or directory in a layer.
+
+    Returns:
+    * (`Path | None`): The root's directory, or `None`.
+    """
+    directory: Path
+    for directory in path.parents:
+        if is_root(directory):
+            return directory
+    return None
+
+
+# Function `shipped_roots()`:
+def shipped_roots() -> list[Path]:
+    """Return the shipped trees that are roots (the example shop).
+
+    Returns:
+    * (`list[Path]`): Their directories, in the identity's order.
+    """
+    return [
+        shipped.path
+        for shipped in identity.current().shipped
+        if not shipped.notes and is_root(shipped.path)
+    ]
+
+
+# Function `shipped_notes()`:
+def shipped_notes() -> list[Path]:
+    """Return the shipped notes layers' directories.
+
+    Returns:
+    * (`list[Path]`): Them, in the identity's order.
+    """
+    return [
+        shipped.path for shipped in identity.current().shipped if shipped.notes
+    ]

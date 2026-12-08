@@ -6,17 +6,16 @@ import time
 import unittest
 from pathlib import Path, PurePosixPath
 
-from overlay_tree_gui import books
-from overlay_tree_gui.layers import Layer, LayerKind, package_layers
-from overlay_tree_gui.overlay.checks import Issue, Severity
-from scraftcam.program import notes
-from scraftcam.program.issues import (
+from overlay_tree_gui import books, notes
+from overlay_tree_gui.issues import (
     Checker,
     broken,
     issue_notes,
     node_page,
     write_issues,
 )
+from overlay_tree_gui.layers import Layer, LayerKind, package_layers
+from overlay_tree_gui.overlay.checks import Issue, Severity
 from scraftcam.program.shop_checks import CHECKS
 
 

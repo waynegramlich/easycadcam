@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program.settings import (
+from overlay_tree_gui.settings import (
     FIRST_HIDDEN,
     Settings,
     SettingsError,

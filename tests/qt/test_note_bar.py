@@ -13,20 +13,13 @@ from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from overlay_tree_gui import books
-from overlay_tree_gui.gui import gui_recorder
-from scraftcam.program import notes
-from scraftcam.program.gui import (
-    note_edit,
-    notes_manager,
-    recorded_actions,
-    window,
-    window_exposed,
-)
+from overlay_tree_gui import books, notes
+from overlay_tree_gui.gui import gui_recorder, note_edit, notes_manager
+from overlay_tree_gui.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
+from overlay_tree_gui.gui.note_edit import NoteEdit
+from overlay_tree_gui.notes import Note
+from scraftcam.program.gui import recorded_actions, window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
-from scraftcam.program.gui.note_edit import NoteEdit
-from scraftcam.program.notes import Note
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest

@@ -21,8 +21,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from overlay_tree_gui.gui.gui_recorder import observe
-
+from ..gui.gui_recorder import observe
 from ..notes import Note, editor_text, notes_on, placeholder
 from .note_bar import WRITE_PAUSE_MS, same_place
 from .notes_manager import claims_escape

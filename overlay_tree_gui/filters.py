@@ -36,40 +36,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Generic, Protocol, Self, TypeVar, assert_never
 
-from overlay_tree_gui import formats
-
-from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file
+from . import application, formats, identity
 
 # A filter file's name ends with this.
 FILTER_SUFFIX: str = ".filter.toml"
 
 # The package's filters (read only).
-PACKAGE_FILTERS: Path = Path(__file__).resolve().parents[1] / (
-    "layers/filters"
-)
-
-# What a template directory holds of its own, besides `instances/`
-# (#j05): its outlines and their drawings, assembly, declaration and
-# page.
-TEMPLATE_SUFFIXES: tuple[str, ...] = (*NOT_ITEMS, ".outline.svg")
-TEMPLATE_PAGES: tuple[str, ...] = ("README.md", "README.html")
+PACKAGE_FILTERS: Path = identity.current().filters
 
 # A directory's kind, as `gui.tree.Kind` spells it.
 DIRECTORY: str = "directory"
-
-
-class NodeType(StrEnum):
-    """What a `[[hide]]` table may name by `node_type` (#j05).
-
-    Attributes:
-    * `TEMPLATE`: A template directory's own files (outlines, their
-      drawings, assembly, `.kind.toml`, `README`) and its
-      `instances/`.
-    * `INSTANCE`: A tool: an item in a template's `instances/`.
-    """
-
-    TEMPLATE = "template"
-    INSTANCE = "instance"
 
 
 class Section(StrEnum):
@@ -105,8 +81,9 @@ class Hide:
     """One `[[hide]]` table: what it hides, and its children's fate.
 
     Attributes:
-    * `node_type` (`NodeType | None`): The type of node it hides, or
-      `None` when it hides by `glob`.
+    * `node_type` (`str | None`): The type of node it hides, one of
+      the application's `node_types()` (#j79c), or `None` when it
+      hides by `glob`.
     * `glob` (`str`): The file names it hides (`*.kind.toml`),
       ignoring case, or `""` when it hides by `node_type`.
     * `children` (`Children`): What becomes of a hidden node's
@@ -119,7 +96,7 @@ class Hide:
     """
 
     # Constructor arguments:
-    node_type: NodeType | None = field(init=True)
+    node_type: str | None = field(init=True)
     glob: str = field(init=True)
     children: Children = field(init=True)
     section: Section | None = field(init=True, default=None)
@@ -245,9 +222,11 @@ def read_hide(table: object) -> Hide:
     children: object = table.get(
         "children", Children.PRUNE if section is not None else None
     )
-    if node_type is not None and node_type not in set(NodeType):
+    known: tuple[str, ...] = application.current().node_types()
+    if node_type is not None and node_type not in known:
         raise ValueError(
-            f"node_type {node_type!r} is not one of {', '.join(NodeType)}"
+            f"node_type {node_type!r} is not one of "
+            f"{', '.join(known) or '(none)'}"
         )
     if not isinstance(glob, str):
         raise TypeError("glob is not a string")
@@ -256,7 +235,7 @@ def read_hide(table: object) -> Hide:
             f"children {children!r} is not one of {', '.join(Children)}"
         )
     return Hide(
-        None if node_type is None else NodeType(str(node_type)),
+        None if node_type is None else str(node_type),
         glob,
         Children(str(children)),
         None if section is None else Section(str(section)),
@@ -296,8 +275,8 @@ def read_filters(directory: Path = PACKAGE_FILTERS) -> list[Filter]:
     Raises:
     * `FilterError`: When one can not be read.
     """
-    if not directory.is_dir():
-        return []
+    if directory == Path() or not directory.is_dir():
+        return []  # `Path()`: the application ships none.
     found: list[Path] = [
         *directory.glob(f"*{FILTER_SUFFIX}"),
         *directory.glob(f"*/*{FILTER_SUFFIX}"),
@@ -387,13 +366,15 @@ def _children(
     * (`list[N]`): The copies of the children kept, lifted ones in
       their hidden parent's place.
     """
-    template: bool = is_template(node)
+    siblings: frozenset[str] = frozenset(
+        child.path.name for child in node.children
+    )
     kept: list[N] = []
     child: N
     for child in node.children:
         hide: Hide | None
         name: str
-        hide, name = _hidden(child, filters, in_template=template)
+        hide, name = _hidden(child, filters, siblings)
         if hide is None:
             # Shown: its own children filtered, unless a directory it
             # leaves with nothing shown (#j06).
@@ -476,15 +457,15 @@ def _prune(node: N, shown: Path, name: str, filtered: Filtered[N]) -> None:
 
 # Function `_hidden()`:
 def _hidden(
-    node: FilterNode, filters: Sequence[Filter], *, in_template: bool
+    node: FilterNode, filters: Sequence[Filter], siblings: frozenset[str]
 ) -> tuple[Hide | None, str]:
     """Return the first `[[hide]]` hiding a node, and its filter's name.
 
     Arguments:
     * `node` (`FilterNode`): The node.
     * `filters` (`Sequence[Filter]`): The filters ticked.
-    * `in_template` (`bool`): Whether its parent is a template
-      directory.
+    * `siblings` (`frozenset[str]`): The names in its directory,
+      itself included.
 
     Returns:
     * (`tuple[Hide | None, str]`): The table and the filter's name,
@@ -494,57 +475,28 @@ def _hidden(
     hide: Hide
     for each in filters:
         for hide in each.hides:
-            if matches(hide, node, in_template=in_template):
+            if matches(hide, node, siblings):
                 return hide, each.name
     return None, ""
 
 
 # Function `matches()`:
-def matches(hide: Hide, node: FilterNode, *, in_template: bool) -> bool:
+def matches(hide: Hide, node: FilterNode, siblings: frozenset[str]) -> bool:
     """Tell whether a `[[hide]]` table hides a node.
 
     Arguments:
     * `hide` (`Hide`): The table.
     * `node` (`FilterNode`): The node.
-    * `in_template` (`bool`): Whether its parent is a template
-      directory.
+    * `siblings` (`frozenset[str]`): The names in its directory,
+      itself included.
 
     Returns:
     * (`bool`): Whether it is hidden.
     """
-    name: str = node.path.name
     if hide.section is not None:
         return False  # A section, not a node (#j57).
     if hide.node_type is None:
-        return fnmatch.fnmatchcase(name.lower(), hide.glob.lower())
-    match hide.node_type:
-        case NodeType.TEMPLATE:
-            return in_template and (
-                name == INSTANCES
-                or name.endswith(TEMPLATE_SUFFIXES)
-                or name in TEMPLATE_PAGES
-            )
-        case NodeType.INSTANCE:
-            return (
-                is_item_file(node.path)
-                and node.path.parent.parent.name == INSTANCES
-            )
-        case _:
-            assert_never(hide.node_type)
-
-
-# Function `is_template()`:
-def is_template(node: FilterNode) -> bool:
-    """Tell whether a node is a template directory: one holding
-    `instances/`, an outline, an assembly or a `.kind.toml` (#L2).
-
-    Arguments:
-    * `node` (`FilterNode`): The node.
-
-    Returns:
-    * (`bool`): Whether it is.
-    """
-    return node.kind == DIRECTORY and any(
-        child.path.name == INSTANCES or child.path.name.endswith(NOT_ITEMS)
-        for child in node.children
+        return fnmatch.fnmatchcase(node.path.name.lower(), hide.glob.lower())
+    return (
+        application.current().node_type(node.path, siblings) == hide.node_type
     )

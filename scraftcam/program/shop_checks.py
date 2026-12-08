@@ -12,12 +12,12 @@ import tomllib
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from overlay_tree_gui import books, formats
+from overlay_tree_gui import books, copies, docs_html, formats, notes
 from overlay_tree_gui.layers import Layer, LayerKind
 from overlay_tree_gui.overlay.checks import Check, Issue, Report, walk
 from overlay_tree_gui.page_search import shown_text
 
-from . import copying, docs_html, item_dirs, notes, places
+from . import item_dirs, places
 from .gui.assembly_file import ASSEMBLY_FORMAT
 from .gui.outline_file import FORMAT as OUTLINE_FORMAT
 from .shops import KINDS, SHOP_FILE, ShopError, read
@@ -200,8 +200,8 @@ def origins_gone(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     report: Report = Report(layer)
     if not is_shop(layer):
         return report.issues
-    origin: copying.Origin
-    for origin in copying.origins(layer.root).values():
+    origin: copies.Origin
+    for origin in copies.origins(layer.root).values():
         there: Path = Path(origin.from_place) / origin.from_path
         if not there.is_file():
             report.important(

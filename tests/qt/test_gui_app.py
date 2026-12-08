@@ -7,16 +7,16 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import books
-from scraftcam.program import shops
-from scraftcam.program.gui import app, tree
-from scraftcam.program.gui.fetching import Fetcher
-from scraftcam.program.settings import (
+from overlay_tree_gui.settings import (
     Settings,
     read_settings,
     settings_file,
     start_shop,
     write_settings,
 )
+from scraftcam.program import shops
+from scraftcam.program.gui import app, tree
+from scraftcam.program.gui.fetching import Fetcher
 from tests import qt_app
 
 

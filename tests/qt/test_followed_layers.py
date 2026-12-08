@@ -5,13 +5,12 @@ Run alone with `python3 -m unittest tests.qt.test_followed_layers`.
 
 from pathlib import Path
 
-from overlay_tree_gui import books
-from scraftcam.program import notes
+from overlay_tree_gui import books, notes
+from overlay_tree_gui.gui.note_bar import NoteBar, layer_color
+from overlay_tree_gui.notes import Note
+from overlay_tree_gui.settings import read_settings
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.note_bar import NoteBar, layer_color
-from scraftcam.program.notes import Note
-from scraftcam.program.settings import read_settings
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest

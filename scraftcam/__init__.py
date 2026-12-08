@@ -31,5 +31,7 @@ identity.use(
             "scraftcam/layers/example_shop",
         ),
         old_name="scraftcnc",
+        application="scraftcam.program.application:ScraftcamApplication",
+        filters=places.LAYERS / "filters",
     )
 )

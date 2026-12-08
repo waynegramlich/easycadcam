@@ -18,27 +18,32 @@ from typing import cast
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
 from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui.doc_viewer import DocView
+from overlay_tree_gui.gui.note_bar import NoteBar
+from overlay_tree_gui.gui.note_edit import NoteEdit
+from overlay_tree_gui.gui.notes_manager import NoteRow, NotesManager
+from overlay_tree_gui.gui.page_edit import PageEdit
 from overlay_tree_gui.gui.prompt import FloatingBox
 from overlay_tree_gui.history import Source
+from overlay_tree_gui.notes import (
+    NOTES_HOME,
+    find_note,
+    notes_file,
+    read_notes,
+)
 from overlay_tree_gui.overlay.switches import REMOVE, UPDATE
 from overlay_tree_gui.overlay.switches import shown as layer_shown
 from overlay_tree_gui.packages import require
+from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.tabs import Tab
 
-from ..doc_pages import PageState
 from ..item_dirs import SHOP_FILE, loose_items
-from ..notes import NOTES_HOME, find_note, notes_file, read_notes
 from . import measure, window
 from .app import App, Message
-from .doc_viewer import DocView
 from .machines import MachineControl
 from .narration import NarrationPanel
-from .note_bar import NoteBar
-from .note_edit import NoteEdit
-from .notes_manager import NoteRow, NotesManager
 from .outline_editor import OutlineEditor, OutlineView
 from .outline_exposed import SHOTS
-from .page_edit import PageEdit
 from .page_find import Found
 from .tab_bar import TabBar
 from .tree import Node

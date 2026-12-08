@@ -30,26 +30,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
+from overlay_tree_gui import application, copies, sources
 from overlay_tree_gui import names as dir_names
+from overlay_tree_gui.docs_html import refresh_shop
 from overlay_tree_gui.history import History, load_history, save_history
+from overlay_tree_gui.issues import Checker
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
-from overlay_tree_gui.overlay.checks import Issue
-from overlay_tree_gui.overlay.switches import (
-    FIXED_COLORS,
-    MINE,
-    Switch,
-    color_of,
-)
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.seen import Fresh, Seen, seen_path
-from overlay_tree_gui.tabs import Closed, Tabs
-
-from .. import copying, doc_pages, sources
-from ..doc_pages import use_library
-from ..docs_html import refresh_shop
-from ..issues import Checker
-from ..item_dirs import INSTANCES, is_item_file, new_item_file
-from ..notes import (
+from overlay_tree_gui.notes import (
     FOLLOWED,
     FOLLOWED_NOTES,
     INTERNAL_NAME,
@@ -63,9 +50,17 @@ from ..notes import (
     use_followed,
     use_notes,
 )
-from ..page_copies import PageRoots, copies_home, package_roots
-from ..page_locks import LOCKED_TREES
-from ..settings import (
+from overlay_tree_gui.overlay.checks import Issue
+from overlay_tree_gui.overlay.switches import (
+    FIXED_COLORS,
+    MINE,
+    Switch,
+    color_of,
+)
+from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.page_locks import LOCKED_TREES
+from overlay_tree_gui.seen import Fresh, Seen, seen_path
+from overlay_tree_gui.settings import (
     Settings,
     SettingsError,
     make_shops_directory,
@@ -73,7 +68,12 @@ from ..settings import (
     shops_directory,
     write_settings,
 )
-from ..shop_checks import CHECKS
+from overlay_tree_gui.tabs import Closed, Tabs
+
+from .. import copying, doc_pages
+from ..doc_pages import use_library
+from ..item_dirs import INSTANCES, is_item_file, new_item_file
+from ..page_copies import PageRoots, copies_home, package_roots
 from ..shop_writer import item_file_text, item_text
 from ..shops import (
     ALLOW_EDITS,
@@ -1160,7 +1160,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             return
         home: Path = copies_home(self.settings)
         if self.checker is None or self.checker.home != home:
-            self.checker = Checker(home, CHECKS)
+            self.checker = Checker(home, application.current().checks())
         layers: list[Layer] = self.checked_layers(home)
         problem: str = self.checker.run(layers)
         roots: dict[str, Path] = {layer.name: layer.root for layer in layers}
@@ -1820,8 +1820,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """
         # A copy of our pages (`T.d~8` #S2); a page outside every shop
         # (`docs/`) otherwise was never copied.
-        state: copying.CopyState
-        origin: copying.Origin | None
+        state: copies.CopyState
+        origin: copies.Origin | None
         place: Path = shop_of(path)
         if not path.resolve().is_relative_to(place.resolve()):
             return "", False
@@ -1831,24 +1831,24 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         source: str = origin.from_shop
         line: str
         match state:
-            case copying.CopyState.NOT_COPIED:
+            case copies.CopyState.NOT_COPIED:
                 line = ""
-            case copying.CopyState.SAME:
+            case copies.CopyState.SAME:
                 line = f"Same as in {source} (copied {origin.date})."
-            case copying.CopyState.UPDATE:
+            case copies.CopyState.UPDATE:
                 line = f"{source} has a newer one: [Update] takes it."
-            case copying.CopyState.EDITED:
+            case copies.CopyState.EDITED:
                 line = f"Edited here since copied from {source}; kept."
-            case copying.CopyState.BOTH:
+            case copies.CopyState.BOTH:
                 line = f"Changed here and in {source}: never written over."
-            case copying.CopyState.LOST:
+            case copies.CopyState.LOST:
                 line = (
                     f"Its original in {source} ({origin.from_place}) is "
                     "not there any more."
                 )
             case _:
                 assert_never(state)
-        return line, state == copying.CopyState.UPDATE
+        return line, state == copies.CopyState.UPDATE
 
     def copy_comparison(
         self, path: Path
@@ -1865,26 +1865,26 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
           here too ([Take Theirs], [Keep Mine]).
         """
         place: Path = shop_of(path)
-        state: copying.CopyState = copying.item_state(path, place)[0]
-        if state not in (copying.CopyState.UPDATE, copying.CopyState.BOTH):
+        state: copies.CopyState = copying.item_state(path, place)[0]
+        if state not in (copies.CopyState.UPDATE, copies.CopyState.BOTH):
             return [], False
-        pairs: list[tuple[Path, copying.Origin]] = copying.differing(
+        pairs: list[tuple[Path, copies.Origin]] = copying.differing(
             path, place
         )
         if not pairs:
             return [], False
         file: Path
-        origin: copying.Origin
+        origin: copies.Origin
         file, origin = pairs[0]
         there: Path = Path(origin.from_place) / origin.from_path
         try:
-            rows: list[tuple[str, str, bool]] = copying.side_by_side(
+            rows: list[tuple[str, str, bool]] = copies.side_by_side(
                 file.read_text(encoding="utf-8") if file.is_file() else "",
                 there.read_text(encoding="utf-8"),
             )
         except (OSError, UnicodeDecodeError):
             rows = []
-        return rows, state == copying.CopyState.BOTH
+        return rows, state == copies.CopyState.BOTH
 
     def settle_copy(self, path: Path, *, theirs: bool) -> None:
         """Settle a copy changed both here and there ([Take Theirs] or
@@ -1902,7 +1902,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(
             f"{word} {path.name.split('.')[0]}"
         ) as action:
-            action.touch(*files, place / copying.COPIES)
+            action.touch(*files, place / copies.COPIES)
             if theirs:
                 copying.take_theirs(path, place)
             else:
@@ -1975,7 +1975,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 action.touch(
                     *targets,
                     *([top] if name else []),
-                    shop / copying.COPIES,
+                    shop / copies.COPIES,
                 )
                 doc_pages.copy_page(page, shop, name=name)
         except (OSError, ValueError) as error:
@@ -2010,7 +2010,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             f"updated {path.name.split('.')[0]}"
         ) as action:
             action.touch(
-                *copying.update_files(path, place), place / copying.COPIES
+                *copying.update_files(path, place), place / copies.COPIES
             )
             written: list[Path] = copying.update_item(path, place)
         self.reload_tree()
@@ -2095,7 +2095,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 source, item = dropped(path)
                 action.touch(
                     *copying.copy_targets(item, source, target),
-                    target / copying.COPIES,
+                    target / copies.COPIES,
                 )
             for path in paths:
                 source, item = dropped(path)
@@ -2134,7 +2134,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(f"copied {what} into {title}") as action:
             action.touch(
                 *copying.copy_targets(item, source, target),
-                target / copying.COPIES,
+                target / copies.COPIES,
             )
             copied: list[Path] = copying.copy_item(item, source, target)
         self.reload_tree()

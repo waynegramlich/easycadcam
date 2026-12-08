@@ -8,7 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program import copying, item_dirs, shops
+from overlay_tree_gui import copies
+from scraftcam.program import item_dirs, shops
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 
@@ -122,17 +123,17 @@ class ItemDirsTest(unittest.TestCase):
         """The record of copies follows the files moved."""
         flatten(self.shop)
         old: str = "tools/drills/15_64_in_hss_jobber_drill.toml"
-        origin: copying.Origin = copying.Origin(
+        origin: copies.Origin = copies.Origin(
             old, "Library", "", old, "0" * 64, "2026-12-02"
         )
-        (self.shop / copying.COPIES).write_text(
-            copying.copies_text({old: origin}),
+        (self.shop / copies.COPIES).write_text(
+            copies.copies_text({old: origin}),
             encoding="utf-8",
             newline="\n",
         )
         item_dirs.convert(self.shop)
         new: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")
-        found: dict[str, copying.Origin] = copying.origins(self.shop)
+        found: dict[str, copies.Origin] = copies.origins(self.shop)
         self.assertEqual(list(found), [new])
         self.assertEqual(found[new].from_path, new)
         self.assertEqual(found[new].from_shop, "Library")

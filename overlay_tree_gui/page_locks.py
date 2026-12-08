@@ -5,10 +5,10 @@ tree.  No Qt here.
 
 from pathlib import Path
 
-from .shops import is_read_only
+from . import application
 
 # Trees whose pages the GUI does not change, beside the package's and
-# the followed sources' (`is_read_only()`): the issues layers,
+# the followed sources' (the application's `read_only()`): the issues layers,
 # Internal, the followed notes, each with why; the app fills it as it
 # reads the tree.
 LOCKED_TREES: dict[Path, str] = {}
@@ -30,6 +30,4 @@ def page_lock(path: Path) -> str:
     for tree, why in LOCKED_TREES.items():
         if where.is_relative_to(tree.resolve()):
             return why
-    if is_read_only(where):
-        return "Read only: a page shipped with scraftcam or a followed source"
-    return ""
+    return application.current().read_only(where)

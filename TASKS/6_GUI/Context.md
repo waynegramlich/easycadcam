@@ -8,13 +8,13 @@ Context.md` (#c02-#c36), `a36a795`, `72b4ab2`, `c6ed5a6` (#g55).
 Issue numbers are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's: the split).
 
-## Where It Stands (2026-12-07 17:35; resume here after `/clear`)
+## Where It Stands (2026-12-07 18:00; resume here after `/clear`)
 
 * The split (below): #S1-#S4 done and pushed (`1044fca`, `c424c85`,
   `0cd85ad`, `4f9de5c`); the hooks agreed (`Split_Hooks.md`, #j78,
-  #j79, #j80).  Next: #S5, then #S6-#S9.  Estimates (the user asked,
-  2026-12-07): #S5 1.5-2 h, #S6 2.5-3.5 h, #S7 0.75-1 h, #S8 30-45
-  min, #S9 30 min plus the tour.
+  #j79, #j80).  #S5 done 17:37-18:05 (see "#S5" below).  Next: #S6,
+  then #S7-#S9.  Estimates (the user asked, 2026-12-07): #S6 2.5-3.5
+  h, #S7 0.75-1 h, #S8 30-45 min, #S9 30 min plus the tour.
 * Open for the user: #j74 `gui.fields` (Claude: CAD/CAM for now,
   generic later); #j76 `OVERLAY_TREE_GUI_APP=scraftcam` for a moved
   module run alone (or a `scraftcam` subcommand).
@@ -113,6 +113,44 @@ Issue numbers are sticky (code comments cite them); the next is in
   (#j79d, f, g, k) and the tutorial base classes (#j80); #S7 the
   example tree; #S8 the Guide (#j36); #S9 tidy, `ALLOWED` empty,
   suites, tour.
+
+### #S5 (2026-12-07 17:37-18:05)
+
+* `overlay_tree_gui/application.py`: `Application`, the hooks with
+  generic defaults (`root_file`, `read_only`, `node_types`,
+  `node_type(path, siblings)` (siblings added: a template's files are
+  those beside its `instances/`), `checks`, `copy_brings`,
+  `copy_problem`, `page_text`, `regenerated(page, top, markdown)`
+  (new: `docs_html`'s kinds part), `default_settings` (`drive_file`));
+  `current()` loads `Identity.application` ("MODULE:CLASS") on first
+  use, `use()` for tests; helpers `is_root()`, `root_above()`,
+  `shipped_roots()`, `shipped_notes()`, `SOURCES_DIRECTORY`.
+* `scraftcam/program/application.py`: `ScraftcamApplication`, and
+  `NodeType` (template, instance), moved from `filters`.
+* `Identity.application`, `Identity.filters` (the shipped filters'
+  directory, `Path()` for none) added.
+* Split, not moved: `doc_pages` (generic part ->
+  `overlay_tree_gui/page_states.py`: `PageState`, `is_written`,
+  `icon_svg`, `plain_page_state`, `START`/`END`) and `copying`
+  (generic part -> `overlay_tree_gui/copies.py`: `Origin`, `origins`,
+  `copies_text`, `CopyState`, `side_by_side`, `COPIES`).  Both rests
+  are CAD/CAM now, out of `GUI_MODULES`; `gui.app`, `gui.views`,
+  `gui.window` import them, allowed until #S6.
+* Moved (scratchpad `move_modules.py`, an `ast` rewrite as in #S3):
+  `page_locks`, `issues`, `notes`, `settings`, `sources`,
+  `doc_browser`, `docs_html`, `drive_editor`, `check_layers`,
+  `filters`, `gui.doc_viewer`, `gui.note_bar`, `gui.note_edit`,
+  `gui.notes_manager`, `gui.page_edit`, `gui.tree_preview`.  The
+  `pre-commit` hook runs `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
+  overlay_tree_gui.docs_html` (#j76).
+* Held for #S6 (they import `gui.app`, `views`, `window`, `tree`):
+  `gui.fetching`, `measure`, `page_find`, `recorded_actions`,
+  `tab_bar`, `undo_bar`.  `page_copies` (#h51) still to delete.
+* Agreed (the user, 2026-12-07 evening): #j81 the six wait for #S6;
+  #j82 `node_type(path, siblings)` and `regenerated()`; #j83
+  `Identity.filters`; #j84 `page_copies` kept for now; #j85
+  `OVERLAY_TREE_GUI_APP` for a moved command is temporary: it has to
+  go away eventually (with #j76).
 
 ### Where It Is (after #S4)
 

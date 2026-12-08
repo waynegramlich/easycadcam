@@ -15,16 +15,16 @@ from overlay_tree_gui.exposed import client, exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.history import Source
-from overlay_tree_gui.tabs import LAST_EYE
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
-from scraftcam.program.gui.views import Panel
-from scraftcam.program.settings import (
+from overlay_tree_gui.settings import (
     Settings,
     read_settings,
     settings_file,
     start_shop,
 )
+from overlay_tree_gui.tabs import LAST_EYE
+from scraftcam.program.gui import window, window_exposed
+from scraftcam.program.gui.app import App
+from scraftcam.program.gui.views import Panel
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 

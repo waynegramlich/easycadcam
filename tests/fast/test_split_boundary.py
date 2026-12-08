@@ -31,35 +31,17 @@ ABOVE: str = "<scraftcam>"
 GUI_MODULES: frozenset[str] = frozenset(
     (
         # Mixed.
-        "page_locks",
-        "issues",
-        "notes",
-        "settings",
-        "sources",
-        "doc_browser",
-        "docs_html",
-        "drive_editor",
-        "check_layers",
-        "filters",
-        "copying",
-        "doc_pages",
-        "gui.doc_viewer",
         "gui.tree",
         "gui.app",
         "gui.views",
         "gui.window",
         "gui.window_exposed",
-        # Held by the mixed ones.
+        # Held by the mixed ones, moving with them in #S6.
         "gui.fetching",
         "gui.measure",
-        "gui.note_bar",
-        "gui.note_edit",
-        "gui.notes_manager",
-        "gui.page_edit",
         "gui.page_find",
         "gui.recorded_actions",
         "gui.tab_bar",
-        "gui.tree_preview",
         "gui.undo_bar",
         # To delete.
         "page_copies",
@@ -69,25 +51,26 @@ GUI_MODULES: frozenset[str] = frozenset(
 # The crossings still allowed: a GUI module and the CAD/CAM modules
 # it imports today.  Each goes when its module is split (#S5, #S6).
 ALLOWED: dict[str, frozenset[str]] = {
-    "check_layers": frozenset(("shop_checks",)),
-    "copying": frozenset(("item_dirs", "shops", "template_id")),
-    "doc_browser": frozenset(("shops",)),
-    "doc_pages": frozenset(("item_dirs", "shops", "template_id")),
-    "docs_html": frozenset(("places", "shops")),
-    "drive_editor": frozenset(("places", "shops")),
-    "filters": frozenset(("item_dirs",)),
     "gui.app": frozenset(
-        ("catalog.pdf", "item_dirs", "shop_checks", "shop_writer", "shops")
+        (
+            "catalog.pdf",
+            "copying",
+            "doc_pages",
+            "item_dirs",
+            "shop_writer",
+            "shops",
+        )
     ),
-    "gui.doc_viewer": frozenset(("shops",)),
     "gui.tree": frozenset(("item_dirs", "shops")),
     "gui.views": frozenset(
         (
+            "copying",
             "gui.fields",
             "gui.machines",
             "gui.outline_editor",
             "gui.outline_values",
             "gui.templates",
+            "doc_pages",
             "item_dirs",
             "shops",
         )
@@ -97,6 +80,7 @@ ALLOWED: dict[str, frozenset[str]] = {
             "catalog.catxtract",
             "gui.fields",
             "gui.machines",
+            "doc_pages",
             "item_dirs",
             "shops",
         )
@@ -111,11 +95,7 @@ ALLOWED: dict[str, frozenset[str]] = {
             "item_dirs",
         )
     ),
-    "issues": frozenset(("item_dirs",)),
-    "notes": frozenset(("places", "shops")),
-    "page_locks": frozenset(("shops",)),
-    "settings": frozenset(("shops",)),
-    "sources": frozenset(("shops",)),
+    "page_copies": frozenset(("doc_pages",)),
 }
 
 
@@ -299,7 +279,7 @@ class SplitBoundaryTest(unittest.TestCase):
         names: dict[str, Path] = module_names()
         known: set[str] = set(names)
         self.assertIn(
-            "shops", imported("page_locks", names["page_locks"], known)
+            "shops", imported("gui.views", names["gui.views"], known)
         )
         self.assertIn(
             "item_dirs", imported("gui.tree", names["gui.tree"], known)

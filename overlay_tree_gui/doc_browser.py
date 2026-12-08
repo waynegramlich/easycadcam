@@ -16,9 +16,7 @@ No Qt here.
 import shutil
 from pathlib import Path
 
-from overlay_tree_gui import identity
-
-from .shops import SHOP_FILE
+from . import application, identity
 
 # Where pages from hidden directories are copied, for the browser:
 # under `~/NAME/`, one of the two directories the application may use
@@ -74,11 +72,7 @@ def tree_of(page: Path, docs: Path) -> Path:
     where: Path = page.resolve()
     if where.is_relative_to(docs.resolve()):
         return docs.resolve()
-    parent: Path
-    for parent in where.parents:
-        if (parent / SHOP_FILE).is_file():
-            return parent
-    return where.parent
+    return application.root_above(where) or where.parent
 
 
 def browser_problem(page: Path) -> str:

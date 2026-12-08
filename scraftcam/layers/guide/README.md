@@ -245,7 +245,7 @@ The code is the package `scraftcam/`:
 
 Beside it, `tests/` holds the tests.  `scraftcam/program/show_demo.py`
 (`scraftcam.program.run --show-demo`) is the demonstration that connects
-everything, and `scraftcam/program/drive_editor.py` (`--drive-editor`) opens
+everything, and `overlay_tree_gui/drive_editor.py` (`--drive-editor`) opens
 an outline for Claude to drive.
 
 * `TASKS/` and `RULES/`: the plans and work log kept with

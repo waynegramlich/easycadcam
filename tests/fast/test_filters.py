@@ -1,18 +1,13 @@
-"""Tests of `scraftcam.program.filters` (`T.d~8` #i99-#j15)."""
+"""Tests of `overlay_tree_gui.filters` (`T.d~8` #i99-#j15)."""
 
 import tempfile
 import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scraftcam.program import filters
-from scraftcam.program.filters import (
-    Children,
-    Filter,
-    Hide,
-    NodeType,
-    Section,
-)
+from overlay_tree_gui import filters
+from overlay_tree_gui.filters import Children, Filter, Hide, Section
+from scraftcam.program.application import NodeType
 from scraftcam.program.gui import tree
 from scraftcam.program.shops import EXAMPLE_SHOP
 

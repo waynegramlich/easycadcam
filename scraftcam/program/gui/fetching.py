@@ -9,8 +9,8 @@ shop appears in the tree when it arrives, or a problem is said.
 import threading
 
 from overlay_tree_gui.packages import require
+from overlay_tree_gui.sources import Source, SourcesError, fetch, missing
 
-from ..sources import Source, SourcesError, fetch, missing
 from .app import App
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on

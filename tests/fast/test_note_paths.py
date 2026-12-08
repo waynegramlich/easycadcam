@@ -9,8 +9,8 @@ shop's root, so that every shop holding the page shares its notes.
 import unittest
 from pathlib import Path
 
-from scraftcam.program import notes
-from scraftcam.program.notes import Note
+from overlay_tree_gui import notes
+from overlay_tree_gui.notes import Note
 from tests.scratch_dir import ScratchDirTest
 
 

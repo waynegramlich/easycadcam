@@ -78,6 +78,14 @@ from collections.abc import Callable  # noqa: E402
 
 from overlay_tree_gui.gui import prompt  # noqa: E402
 from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
+from overlay_tree_gui.notes import notes_file, refind_notes  # noqa: E402
+from overlay_tree_gui.settings import (  # noqa: E402
+    SettingsError,
+    make_shops_directory,
+    read_settings,
+    settings_file,
+    start_shop,
+)
 
 from .controller import ControllerKind  # noqa: E402
 from .gui import window  # noqa: E402
@@ -89,15 +97,7 @@ from .gui.outline_panel import (  # noqa: E402
     OutlinePanel,
 )
 from .lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
-from .notes import notes_file, refind_notes  # noqa: E402
 from .page_copies import copies_home  # noqa: E402
-from .settings import (  # noqa: E402
-    SettingsError,
-    make_shops_directory,
-    read_settings,
-    settings_file,
-    start_shop,
-)
 from .shops import EXAMPLE_SHOP_FILE  # noqa: E402
 from .sim_controller import SimulatedController  # noqa: E402
 from .sim_controller import serve as sim_serve  # noqa: E402
@@ -155,7 +155,7 @@ def main(arguments: list[str]) -> int:
     if arguments[:1] == ["--drive-editor"]:
         # Imported only for its flag, so the GUI starts without it.
         # pylint: disable-next=import-outside-toplevel
-        from . import drive_editor
+        from overlay_tree_gui import drive_editor
 
         drive_editor.main(arguments[1:])
         return 0

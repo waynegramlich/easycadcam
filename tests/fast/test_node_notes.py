@@ -6,11 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books
+from overlay_tree_gui import books, notes
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
+from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.checks import check_layers
-from scraftcam.program import notes
-from scraftcam.program.notes import Note
 from scraftcam.program.shop_checks import CHECKS
 
 # A page key, and a node note on it.
