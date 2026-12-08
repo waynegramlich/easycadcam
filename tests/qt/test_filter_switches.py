@@ -8,7 +8,6 @@ from pathlib import Path, PurePosixPath
 from unittest import mock
 
 from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.filters import read_filters
 from overlay_tree_gui.gui import gui_recorder, window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
@@ -16,6 +15,7 @@ from overlay_tree_gui.gui.tree import FILTERS_PATH
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.overrides import override
 from overlay_tree_gui.seen import Fresh
+from overlay_tree_gui.views import read_views
 from tests import qt_app
 
 # The two filters ticked at the first start (#j11).
@@ -59,7 +59,7 @@ class FilterSwitchesTest(unittest.TestCase):
         what they hide not shown."""
         self.assertEqual(
             [str(each["name"]) for each in window_exposed.filter_switches()],
-            [each.name for each in read_filters()],
+            [each.name for each in read_views()],
         )
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
@@ -107,9 +107,7 @@ class FilterSwitchesTest(unittest.TestCase):
         window_exposed.filter_switch("Hide Pages", False)
         window_exposed.filter_switch("Hide Instances", True)
         kept: dict[str, object] = self.top.snapshot()
-        self.assertEqual(
-            kept["filters"], ["Hide Bookkeeping", "Hide Instances"]
-        )
+        self.assertEqual(kept["views"], ["Hide Bookkeeping", "Hide Instances"])
         other: window.Window = window.Window(self.top.model)
         self.addCleanup(other.close)
         self.assertEqual(other.filters_on, set(AT_FIRST))
@@ -118,6 +116,13 @@ class FilterSwitchesTest(unittest.TestCase):
             other.filters_on, {"Hide Bookkeeping", "Hide Instances"}
         )
         self.assertTrue(str(self.page) in other.tree.nodes)
+
+        # A layout saved before views (`T.g~6` #S5): its `filters`.
+        old: dict[str, object] = dict(kept)
+        del old["views"]
+        old["filters"] = ["Hide Pages"]
+        other.restore(old)
+        self.assertEqual(other.filters_on, {"Hide Pages"})
 
     def test_search_hidden(self) -> None:
         """A hit in a hidden node is not stepped to; the search says

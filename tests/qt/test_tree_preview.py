@@ -11,12 +11,12 @@ from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.filters import PACKAGE_FILTERS
 from overlay_tree_gui.gui import measure, window, window_exposed
 from overlay_tree_gui.gui.drags import NODE_MIME
 from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from overlay_tree_gui.overrides import override
+from overlay_tree_gui.views import PACKAGE_VIEWS
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -98,13 +98,13 @@ class PreviewTest(unittest.TestCase):
         self.show(str(FILTERS_PATH))
         self.assertEqual(
             self.top.preview_page(str(FILTERS_PATH)),
-            PACKAGE_FILTERS / "README.md",
+            PACKAGE_VIEWS / "README.md",
         )
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 
         # Hide Pages: its own directory's page; its `.toml` the file
         # shown were there none (`test_issue_marks` shows that).
-        pages: Path = PACKAGE_FILTERS / "hide_pages" / "hide_pages.filter.toml"
+        pages: Path = PACKAGE_VIEWS / "hide_pages" / "hide_pages.view.toml"
         self.assertEqual(
             self.top.preview_page(str(pages)), pages.parent / "README.md"
         )

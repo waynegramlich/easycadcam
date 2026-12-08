@@ -55,14 +55,6 @@ from ..doc_editor import (
 )
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
-from ..filters import (
-    Filter,
-    FilterError,
-    Section,
-    apply,
-    hidden_sections,
-    read_filters,
-)
 from ..gui import gui_recorder, measure, prompt, tab_bar, theme
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocView
@@ -137,6 +129,14 @@ from ..tabs import (
     TabsError,
     TabWindow,
     overhangs,
+)
+from ..views import (
+    Section,
+    View,
+    ViewError,
+    apply,
+    hidden_sections,
+    read_views,
 )
 
 # Only for its type: imported when a catalog is opened (#68), since it
@@ -975,7 +975,7 @@ class Window(QWidget):
       tree (`T.d~8` #S4).
     * `editor_problem` (`Signal`): Carries what went wrong sending a
       page to Emacs, from its thread to Qt's (`T.d~8` #f49).
-    * `filters` (`list[Filter]`): The filters to choose from (`T.d~8`
+    * `filters` (`list[View]`): The views to choose from (`T.d~8`
       #j07).
     * `filters_on` (`set[str]`): The names of those ticked in this
       window, kept with its layout.
@@ -1020,13 +1020,13 @@ class Window(QWidget):
 
         # The filters, those ticked at first ticked (`T.d~8` #j07,
         # #j11); a bad filter file is said.
-        self.filters: list[Filter] = []
+        self.filters: list[View] = []
         try:
-            self.filters = read_filters()
-        except FilterError as error:
+            self.filters = read_views()
+        except ViewError as error:
             model.say(str(error), problem=True)
         self.filters_on: set[str] = {
-            each.name for each in self.filters if each.ticked_at_first
+            each.name for each in self.filters if each.on_at_first
         }
         self.tree_filters: frozenset[str] | None = None
         self.hidden_by: dict[Path, str] = {}
@@ -3747,7 +3747,7 @@ class Window(QWidget):
         self.marks_to = {}
         if self.model.root is None:
             return []
-        ticked: list[Filter] = [
+        ticked: list[View] = [
             each for each in self.filters if each.name in self.filters_on
         ]
         layers: list[Node] = []
@@ -4421,9 +4421,10 @@ class Window(QWidget):
         )
         self.show_tabs()
 
-        # The filters ticked (`T.d~8` #j07), then the tree's open
-        # branches, the widths, the size.
-        ticks: object = row.get("filters")
+        # The views on (`T.d~8` #j07; `filters` in a layout saved
+        # before views, `T.g~6` #S5), then the tree's open branches,
+        # the widths, the size.
+        ticks: object = row.get("views", row.get("filters"))
         if isinstance(ticks, list):
             self.filters_on = {
                 each.name for each in self.filters if each.name in ticks
@@ -4472,7 +4473,7 @@ class Window(QWidget):
             "width": self.width(),
             "height": self.height(),
             "opened": self.tree.opened(),
-            "filters": sorted(self.filters_on),
+            "views": sorted(self.filters_on),
             "tabs": tabs,
             "focus": self.tab_holder.focus,
         }

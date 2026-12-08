@@ -76,6 +76,22 @@ Schemas and Views).
     (food)", #k44).  Shops without schemas (the user's `test`) look as
     before.  Tests `test_gui_tree.test_schema_words`,
     `test_example_tree`.
+  * #S5 (12:23-12:31): `overlay_tree_gui/views.py` replaces
+    `filters.py` (deleted): `NAME.view.toml` (`on_at_first`,
+    `[[rule]]` of selectors `type`, `role`, `glob`, `section`, ANDed,
+    and an `effect`: hide, lift, reveal, highlight with `colour`/
+    `mark`, expand, collapse); `Channel`s; views in rank order, the
+    highest speaking wins per channel, reveal beats hide/lift, a
+    view's first matching rule per channel speaks; marks add up;
+    colour then underline; `Viewed.looks[path]` (`Look`: colour,
+    underline, marks, expanded, reasons).  Shipped in
+    `scraftcam/layers/views/` (was `filters/`; `Identity.views`).  The
+    layout saves `views`, reads `filters` too.  The GUI's words and
+    MCP names ("Filters", `filter_switch`, `filters_on`) wait for #S6;
+    so do the views' pages (still about filters).  Tests
+    `tests/fast/test_views.py` (was `test_filters`; `ConflictTest`
+    mutation-checked), `test_filter_switches`.  Pre-existing:
+    `window.py:546` `run()` too-many-branches (at `HEAD` too).
   * #k43 asked: Hide Instances was on again after a restart, the GUI
     had exited unseen (#j67?).  #k44: the example tree's schema in
     #S4.

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import filters
+from overlay_tree_gui import views
 from overlay_tree_gui.gui import tree
 from overlay_tree_gui.gui.views import item_text
 from overlay_tree_gui.overrides import override
@@ -279,14 +279,14 @@ class CarryFreshTest(unittest.TestCase):
         under.fresh = Fresh.NEW
         lone.children = [under]
         top.children = [item, lone]
-        hide: filters.Filter = filters.Filter(
+        hide: views.View = views.View(
             "H",
             "",
             False,
-            (filters.Hide(None, "[ncs]", filters.Children.PRUNE),),
-            Path("h.filter.toml"),
+            (views.Rule(views.Effect.HIDE, glob="[ncs]"),),
+            Path("h.view.toml"),
         )
-        shown: filters.Filtered[tree.Node] = filters.apply(top, [hide])
+        shown: views.Viewed[tree.Node] = views.apply(top, [hide])
         tree.carry_fresh(top, shown.root, shown.marks_to)
         holder: tree.Node = shown.root.children[0]
         self.assertEqual([each.name for each in holder.children], ["k"])

@@ -2,8 +2,8 @@ format = "1.0"
 name = "Hide Pages"
 description = """Each directory's `README.md`: its directory and the \
 Preview show it."""
-ticked_at_first = true
+on_at_first = true
 
-[[hide]]
+[[rule]]
 glob = "README.md"
-children = "prune"
+effect = "hide"

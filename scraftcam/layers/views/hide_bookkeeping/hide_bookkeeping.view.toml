@@ -2,28 +2,28 @@ format = "1.0"
 name = "Hide Bookkeeping"
 description = """scraftcam's own files: declarations, `_` files, \
 `SCHEMA.toml`, generated `.html`, editors' backups."""
-ticked_at_first = true
+on_at_first = true
 
-[[hide]]
+[[rule]]
 glob = "*.kind.toml"
-children = "prune"
+effect = "hide"
 
-[[hide]]
+[[rule]]
 glob = "_*.toml"
-children = "prune"
+effect = "hide"
 
-[[hide]]
+[[rule]]
 glob = "SCHEMA.toml"
-children = "prune"
+effect = "hide"
 
-[[hide]]
+[[rule]]
 glob = "*.html"
-children = "prune"
+effect = "hide"
 
-[[hide]]
+[[rule]]
 glob = "*~"
-children = "prune"
+effect = "hide"
 
-[[hide]]
+[[rule]]
 glob = "#*#"
-children = "prune"
+effect = "hide"

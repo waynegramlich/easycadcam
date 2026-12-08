@@ -3,8 +3,8 @@ name = "Hide Templates"
 description = """A template's own files (its outlines, their drawings, \
 its assembly, its `.kind.toml`, its page) and its `instances/`; its \
 tools are lifted into the template's directory."""
-ticked_at_first = false
+on_at_first = false
 
-[[hide]]
-node_type = "template"
-children = "lift"
+[[rule]]
+type = "template"
+effect = "lift"

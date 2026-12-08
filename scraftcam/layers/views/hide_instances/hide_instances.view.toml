@@ -1,8 +1,8 @@
 format = "1.0"
 name = "Hide Instances"
 description = "The tools, each with its own files."
-ticked_at_first = false
+on_at_first = false
 
-[[hide]]
-node_type = "instance"
-children = "prune"
+[[rule]]
+type = "instance"
+effect = "hide"

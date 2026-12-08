@@ -35,6 +35,6 @@ identity.use(
         old_name="scraftcnc",
         application="scraftcam.program.application:ScraftcamApplication",
         library=places.EXAMPLE_SHOP / "shop.toml",
-        filters=places.LAYERS / "filters",
+        views=places.LAYERS / "views",
     )
 )

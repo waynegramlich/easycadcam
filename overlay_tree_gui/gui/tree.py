@@ -33,9 +33,9 @@ from typing import Final, assert_never
 from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
-from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
 from ..schema import SCHEMA_FILE, Facts, facts
 from ..seen import Fresh
+from ..views import PACKAGE_VIEWS, VIEW_SUFFIX, View
 
 # How wide a tooltip's lines are (characters).
 ABOUT_WIDTH: int = 60
@@ -609,16 +609,16 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
 
 
 # Function `filters_node()`:
-def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
+def filters_node(filters: list[View], ticked: set[str]) -> Node:
     """Return the "Filters" top node, `Filters (N of M on)`: a child
     per filter, with its box (`T.d~8` #j07, #j47, #j66).
 
     Arguments:
-    * `filters` (`list[Filter]`): Every filter, in order.
+    * `filters` (`list[View]`): Every view, in order.
     * `ticked` (`set[str]`): The names of those ticked.
 
     Returns:
-    * (`Node`): The node; a filter's opens its `.filter.toml`.
+    * (`Node`): The node; a view's opens its `.view.toml`.
     """
     node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
 
@@ -628,16 +628,16 @@ def filters_node(filters: list[Filter], ticked: set[str]) -> Node:
     node.shown = f"Filters ({on} of {len(filters)} on)"
 
     # Its page, and each filter's, for the Preview (#j58, #j60).
-    node.page = PACKAGE_FILTERS / README
+    node.page = PACKAGE_VIEWS / README
     node.about = "Tick a filter to hide what it names, in this window."
-    each: Filter
+    each: View
     for each in filters:
         child: Node = Node(each.name, OTHER, each.path)
         child.shown = each.name
         child.about = each.description
         child.filter_name = each.name
         child.filter_on = each.name in ticked
-        if each.path.name == each.path.parent.name + FILTER_SUFFIX:
+        if each.path.name == each.path.parent.name + VIEW_SUFFIX:
             child.page = each.path.parent / README  # Its own directory.
         node.children.append(child)
     return node
@@ -654,7 +654,7 @@ def carry_fresh(
     * `whole` (`Node`): The tree before filtering.
     * `filtered` (`Node`): Its filtered copy; changed.
     * `marks_to` (`dict[Path, Path]`): Each hidden node's nearest
-      shown ancestor (`filters.Filtered.marks_to`).
+      shown ancestor (`views.Viewed.marks_to`).
     """
     # The shown nodes by path; each list made anew, never the one a
     # copied node shares with the tree before filtering.
