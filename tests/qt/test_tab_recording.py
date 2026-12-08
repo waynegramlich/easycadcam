@@ -8,7 +8,7 @@ import unittest
 from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.exposed.steps import Player, Recording, Step
 from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # A recording made of tab steps alone.
@@ -63,7 +63,7 @@ class TabRecordingTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        window.Window(App(None, None)).show()
+        window.Window(ShopApp(None, None)).show()
         return Player(recording, {}, functools.partial(int, 0), nothing)
 
     def test_replays(self) -> None:

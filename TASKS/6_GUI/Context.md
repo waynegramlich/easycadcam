@@ -228,6 +228,19 @@ Issue numbers are sticky (code comments cite them); the next is in
   `bad_style`, `CHOICE_LABELS`, `role_kind`, `outline_of` to
   `shop_panel`.  `views` imports no CAD/CAM (its `ALLOWED` entry
   gone).  Tests narrow with `qt_app.shop_panel_of(panel)`.
+* #S6g2 (20:09-20:35; the user preapproved 75 min): `window` and
+  `gui.app` free of CAD/CAM; `ALLOWED` is empty; `page_copies`
+  deleted (#h51).  `catalog_windows.py` (`CatalogPanel`,
+  `open_pages`, `close_catalogs`); `shop_dialogs.py` ([New Machine],
+  [New Catalog], `open_dialog()`); `shop_app.py` `ShopApp(App)` (#j89:
+  copying, page copies, new shops, tools, machines, catalogs; `App`
+  keeps stubs; `run.py` and the tests make `ShopApp`).  Hooks
+  `panel_made`, `closing`, `open_dialog`, `make_page`, `units`,
+  `copy_ignores`, `use_library`; helper `root_of()` (`shop_of()` with
+  its library fallback); `Identity.library`; `PageRoots`,
+  `package_roots` in `books`, `copies_home` in `settings`;
+  `window.cancel_row()`, `say_problem()`.  #j89: a cleaner split of
+  `App` later (copying generic through `copy_brings`/`copy_problem`).
 * Left in #S6 (#S6g, 1.5-2 h): the panel hook (#j79f) splitting
   `views`; then `gui.app`, `views`, `window`, `window_exposed`,
   `fetching`, `recorded_actions` move.  `window` still imports

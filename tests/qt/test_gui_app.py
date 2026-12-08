@@ -16,7 +16,7 @@ from overlay_tree_gui.settings import (
     write_settings,
 )
 from scraftcam.program import shops
-from scraftcam.program.gui import app
+from scraftcam.program.gui import app, shop_app
 from scraftcam.program.gui.fetching import Fetcher
 from tests import qt_app
 
@@ -61,7 +61,7 @@ class AppTest(unittest.TestCase):
 
     def test_no_shop(self) -> None:
         """With no shop, the names are `(none)`, and it says so."""
-        model: app.App = app.App(None, None)
+        model: app.App = shop_app.ShopApp(None, None)
         self.assertEqual(model.title(), "scraftcam: (none) ((none))")
         self.assertTrue(model.latest().problem)
         self.assertIn("No shop.toml", model.latest().text)
@@ -74,13 +74,13 @@ class AppTest(unittest.TestCase):
             shop: Path = top / "shop.toml"
             shop.write_text('name = "Home"\n')
             (top / "plate.py").write_text("def main() -> int:\n    return 0\n")
-            model: app.App = app.App(shop, top / "plate.py")
+            model: app.App = shop_app.ShopApp(shop, top / "plate.py")
             self.assertEqual(model.title(), "scraftcam: Home (plate)")
             self.assertEqual(model.messages, [])
 
             # Not TOML: reported, never raised.
             shop.write_text("name = \n")
-            model = app.App(shop, None)
+            model = shop_app.ShopApp(shop, None)
             self.assertEqual(model.shop_title, app.NONE_NAME)
             self.assertTrue(model.latest().problem)
 
@@ -92,7 +92,7 @@ class AppTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Garage"\n')
-            model: app.App = app.App(shop, None)
+            model: app.App = shop_app.ShopApp(shop, None)
             assert model.shop_root is not None
             self.assertEqual(
                 model.shop_root.label(), "Garage (layer shop, empty)"
@@ -133,7 +133,7 @@ class AppTest(unittest.TestCase):
             self.assertNotIn(
                 tree.BOOK, [child.kind for child in library.children]
             )
-        alone: app.App = app.App(app.LIBRARY, None)
+        alone: app.App = shop_app.ShopApp(app.LIBRARY, None)
         self.assertIsNone(alone.library_root)
         assert alone.shop_root is not None
         self.assertEqual(alone.shop_root.label(), "Home shop (layer shop)")
@@ -154,7 +154,9 @@ class AppTest(unittest.TestCase):
             original: Path = places["source"] / "tools" / "a.toml"
             original.parent.mkdir()
             original.write_text("x = 1\n")
-            model: app.App = app.App(places["garage"] / "shop.toml", None)
+            model: app.App = shop_app.ShopApp(
+                places["garage"] / "shop.toml", None
+            )
             model.copy_item(original, places["garage"])
             copy: Path = places["garage"] / "tools" / "a.toml"
             self.assertEqual(model.copy_status(copy)[1], False)
@@ -205,7 +207,7 @@ class AppTest(unittest.TestCase):
                     "scraftcam.program.gui.shop_panel.SOURCES_DIRECTORY", cache
                 ),
             ):
-                model: app.App = app.App(garage / "shop.toml", None)
+                model: app.App = shop_app.ShopApp(garage / "shop.toml", None)
                 model.sources_directory = cache
                 model.add_source(garage, "Theirs", str(origin))
                 self.assertEqual(len(model.source_roots), 1)
@@ -258,7 +260,7 @@ class AppTest(unittest.TestCase):
             garage: Path = top / "garage"
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
-            model: app.App = app.App(garage / "shop.toml", None)
+            model: app.App = shop_app.ShopApp(garage / "shop.toml", None)
             self.assertIn("already in the tree", model.name_problem("GARAGE"))
             self.assertEqual(model.name_problem("Garage", garage), "")
             model.settings = settings_file(top)
@@ -294,7 +296,7 @@ class AppTest(unittest.TestCase):
                 places.append(place.resolve())
             settings: Path = settings_file(top)
             write_settings(Settings(shops=tuple(places)), settings)
-            model: app.App = app.App(None, None)
+            model: app.App = shop_app.ShopApp(None, None)
             model.settings = settings
             model.open_shop(places[0])
             self.assertEqual(
@@ -345,7 +347,7 @@ class AppTest(unittest.TestCase):
 
     def test_listeners_and_messages(self) -> None:
         """Every listener hears every change, until it is forgotten."""
-        model: app.App = app.App(None, None)
+        model: app.App = shop_app.ShopApp(None, None)
         heard: list[int] = []
 
         def redraw() -> None:
@@ -360,7 +362,7 @@ class AppTest(unittest.TestCase):
 
     def test_machines(self) -> None:
         """[Stop All] with any machine; closing refused while one runs."""
-        model: app.App = app.App(None, None)
+        model: app.App = shop_app.ShopApp(None, None)
         self.assertFalse(model.any_running())
         model.start_machine("shop mill")
         self.assertTrue(model.any_running())
@@ -403,7 +405,7 @@ class CopyShopTest(unittest.TestCase):
         """The example shop copied: named, unlocked, found, shown."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
-            model: app.App = app.App(shops.EXAMPLE_SHOP_FILE, None)
+            model: app.App = shop_app.ShopApp(shops.EXAMPLE_SHOP_FILE, None)
             model.settings = settings_file(top)
             with mock.patch.object(
                 shutil, "copytree", wraps=shutil.copytree

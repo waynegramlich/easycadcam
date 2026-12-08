@@ -10,6 +10,7 @@ from overlay_tree_gui.gui.tree import FILE, Node
 from scraftcam.program.gui import templates
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.fields import read_item
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.item_dirs import item_at
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -86,7 +87,7 @@ class FollowUpTest(unittest.TestCase):
 
     def test_panel(self) -> None:
         """A change in the template's panel lists them, to update."""
-        model: App = App(self.top / "shop.toml", None)
+        model: App = ShopApp(self.top / "shop.toml", None)
         model.new_machine("Big mill", "mill", "LinuxCNC")
         big: Path = self.top / "machines" / "big_mill" / "big_mill.toml"
         panel: ShopPanel = ShopPanel(1)

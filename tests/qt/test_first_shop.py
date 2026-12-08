@@ -13,6 +13,7 @@ from PySide6.QtGui import QDragMoveEvent, QDropEvent
 
 from scraftcam.program.gui import window
 from scraftcam.program.gui.app import FIRST_SHOP, LIBRARY, App
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.views import TreeView
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -29,7 +30,7 @@ class FirstShopTest(unittest.TestCase):
         self.addCleanup(qt_app.close_every_window)
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            model: App = App(LIBRARY, None)
+            model: App = ShopApp(LIBRARY, None)
             model.settings = top / ".scraftcam" / "settings.toml"
             model.reload_tree()
             shown: window.Window = window.Window(model)
@@ -62,7 +63,7 @@ class FirstShopTest(unittest.TestCase):
         self.addCleanup(qt_app.close_every_window)
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            model: App = App(LIBRARY, None)
+            model: App = ShopApp(LIBRARY, None)
             model.settings = top / ".scraftcam" / "settings.toml"
             model.reload_tree()
             shown: window.Window = window.Window(model)

@@ -17,9 +17,11 @@ from overlay_tree_gui.gui.controls import (
 )
 from scraftcam.program.gui import machines
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
+from scraftcam.program.gui.shop_dialogs import NewMachineDialog
 from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.gui.views import Panel, ShopAction
-from scraftcam.program.gui.window import NewMachineDialog, Window
+from scraftcam.program.gui.window import Window
 from scraftcam.program.item_dirs import item_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -187,7 +189,7 @@ class SummaryTest(unittest.TestCase):
 
     def test_summary(self) -> None:
         """The guide first; a machine shown only once it is clicked."""
-        model: App = App(SHOP.resolve() / "shop.toml", None)
+        model: App = ShopApp(SHOP.resolve() / "shop.toml", None)
         model.program = "/somewhere/demo.nc"
         top: Window = Window(model)
         panel: Panel = top.panels[0]
@@ -257,7 +259,7 @@ class NewMachineTest(unittest.TestCase):
             shutil.copytree(
                 SHOP, top, ignore=shutil.ignore_patterns("catalogs")
             )
-            model: App = App((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve(), None)
             window: Window = Window(model)
             machines_dir: tree.Node = window.tree.nodes[
                 str((top / "machines").resolve())

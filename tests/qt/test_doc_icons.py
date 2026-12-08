@@ -24,6 +24,7 @@ from overlay_tree_gui.tabs import TREE
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.views import DOC_ROLE, ROW_ROOM, Panel
 from tests import qt_app
 
@@ -70,7 +71,7 @@ class DocIconTest(unittest.TestCase):
         self.odd: Path = tool(
             self.place / "tools" / "widget" / "instances", "odd"
         )
-        model: App = App(self.place / "shop.toml", None)
+        model: App = ShopApp(self.place / "shop.toml", None)
         self.top: window.Window = window.Window(model)
         self.top.show()
 

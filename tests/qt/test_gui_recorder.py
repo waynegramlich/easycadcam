@@ -8,7 +8,7 @@ from pathlib import Path
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder
 from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The module's functions are registered when it is imported.
@@ -40,7 +40,7 @@ class RecorderTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        top: window.Window = window.Window(App(None, None), {"shop mill"})
+        top: window.Window = window.Window(ShopApp(None, None), {"shop mill"})
         top.show()
         top.resize(900, 400)
         top.click_node("tools/a.toml")

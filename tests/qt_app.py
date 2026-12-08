@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication
 from overlay_tree_gui import books, notes
 from overlay_tree_gui.gui import prompt
 from scraftcam.program import doc_pages
-from scraftcam.program.gui import app, window
+from scraftcam.program.gui import app, shop_app, window
 from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.hmi import machine_panel
 from scraftcam.program.hmi.hmi_machine import HMIMachine
@@ -82,7 +82,7 @@ def example_window(test: unittest.TestCase) -> window.Window:
     test.addCleanup(window.WINDOWS.clear)
     test.addCleanup(close_every_window)
     top: window.Window = window.Window(
-        app.App(EXAMPLE_SHOP / "shop.toml", None)
+        shop_app.ShopApp(EXAMPLE_SHOP / "shop.toml", None)
     )
     top.show()
     return top
@@ -118,7 +118,7 @@ def garage(temporary: str) -> tuple[Path, app.App]:
     place: Path = Path(temporary).resolve() / "garage"
     place.mkdir()
     (place / "shop.toml").write_text('name = "Garage"\n')
-    return place, app.App(place / "shop.toml", None)
+    return place, shop_app.ShopApp(place / "shop.toml", None)
 
 
 # Function `garage_window()`:
@@ -140,7 +140,9 @@ def garage_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     # pylint: disable-next=consider-using-with
     temporary: str = test.enterContext(tempfile.TemporaryDirectory())
     place: Path = garage(temporary)[0]
-    top: window.Window = window.Window(app.App(place / "shop.toml", None))
+    top: window.Window = window.Window(
+        shop_app.ShopApp(place / "shop.toml", None)
+    )
     top.show()
     return place, top
 

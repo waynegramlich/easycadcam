@@ -6,6 +6,7 @@ so this module may import the shop code.
 """
 
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import assert_never
 
@@ -16,6 +17,7 @@ from overlay_tree_gui.page_states import PageState
 
 from . import copying, doc_pages, shop_checks, shops
 from .gui import tree_looks
+from .gui.fields import shop_units
 from .gui.machines import machine_item
 from .item_dirs import (
     INSTANCES,
@@ -83,6 +85,8 @@ def is_node_type(
 
 
 # Class `ScraftcamApplication`:
+# One method per hook, by design (`Split_Hooks.md`).
+# pylint: disable-next=too-many-public-methods
 class ScraftcamApplication(Application):
     """The hooks for shops: `shop.toml`, templates and instances.
 
@@ -166,6 +170,54 @@ class ScraftcamApplication(Application):
         """Tell whether an item may be copied into another shop
         (`copying.is_copyable()`)."""
         return copying.is_copyable(path)
+
+    def make_page(self, path: Path) -> Path | None:
+        """Write an item's own page (`doc_pages.make_item_page()`)."""
+        return doc_pages.make_item_page(path)
+
+    def units(self, root: Path | None) -> str:
+        """Return the units a shop prefers (`fields.shop_units()`)."""
+        return shop_units(root)
+
+    def panel_made(self, window: object, panel: object) -> None:
+        """Give a shop panel its [Open Pages] (`catalog_windows`)."""
+        # Imported when a panel is made: they need Qt.
+        # pylint: disable=import-outside-toplevel
+        from .gui.catalog_windows import open_pages
+        from .gui.views import Panel
+        from .gui.window import Window
+
+        # pylint: enable=import-outside-toplevel
+        if isinstance(window, Window) and isinstance(panel, Panel):
+            panel.open_pages = partial(open_pages, window, panel)
+
+    def closing(self) -> None:
+        """Close every catalog's `catxtract` window, saving its page."""
+        # pylint: disable-next=import-outside-toplevel
+        from .gui.catalog_windows import close_catalogs
+
+        close_catalogs()
+
+    def open_dialog(self, name: str, window: object) -> bool:
+        """Open [New Machine] or [New Catalog] (`shop_dialogs`)."""
+        # Imported when asked for: they need Qt.
+        # pylint: disable=import-outside-toplevel
+        from .gui import shop_dialogs
+        from .gui.window import Window
+
+        # pylint: enable=import-outside-toplevel
+        return isinstance(window, Window) and shop_dialogs.open_dialog(
+            name, window
+        )
+
+    def copy_ignores(self) -> tuple[str, ...]:
+        """Leave `.allow_edits` behind: a copy is the user's (#717)."""
+        return (shops.ALLOW_EDITS,)
+
+    def use_library(self, directory: Path) -> None:
+        """Show the library's pages from `directory`
+        (`doc_pages.use_library()`)."""
+        doc_pages.use_library(directory)
 
     def make_panel(self, number: int) -> object:
         """Return a shop panel (`ShopPanel`, #j88)."""

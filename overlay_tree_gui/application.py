@@ -31,6 +31,8 @@ SOURCES_DIRECTORY: Path = HOME_DIRECTORY / "sources"
 
 
 # Class `Application`:
+# One method per hook, by design (`Split_Hooks.md`).
+# pylint: disable-next=too-many-public-methods
 class Application:
     """The hooks, each with its generic default.
 
@@ -246,6 +248,76 @@ class Application:
         """
         return False
 
+    def make_page(self, _path: Path) -> Path | None:
+        """Write a node's own page, made from what it holds, unless it
+        has one (#j79i).
+
+        Arguments:
+        * `_path` (`Path`): The node's file.
+
+        Returns:
+        * (`Path | None`): The page; `None` when the application makes
+          none (the default).
+
+        Raises:
+        * `OSError`: If it can not be written.
+        """
+        return None
+
+    def units(self, _root: Path | None) -> str:
+        """Return the units a layer prefers, for its panels.
+
+        Arguments:
+        * `_root` (`Path | None`): Its root file, if any.
+
+        Returns:
+        * (`str`): `"in"` (the default) or `"mm"`.
+        """
+        return "in"
+
+    def panel_made(self, _window: object, _panel: object) -> None:
+        """Wire the application's own callbacks into a window's new
+        panel (#j79f); nothing by default.
+
+        Arguments:
+        * `_window` (`object`): The window (`Window`).
+        * `_panel` (`object`): Its new panel (`Panel`).
+        """
+
+    def closing(self) -> None:
+        """Close what the application keeps open beside the windows,
+        as the program ends (#j79g); nothing by default."""
+
+    def open_dialog(self, _name: str, _window: object) -> bool:
+        """Open one of the application's dialogs in a window
+        ([New Machine]: `new_machine`).
+
+        Arguments:
+        * `_name` (`str`): Which.
+        * `_window` (`object`): The window (`Window`).
+
+        Returns:
+        * (`bool`): True when it was opened; none by default.
+        """
+        return False
+
+    def copy_ignores(self) -> tuple[str, ...]:
+        """Return the file names a copied layer leaves behind (shell
+        patterns); none by default.
+
+        Returns:
+        * (`tuple[str, ...]`): The patterns.
+        """
+        return ()
+
+    def use_library(self, _directory: Path) -> None:
+        """Show the library's pages from a directory (`T.d~8` #S1);
+        nothing by default.
+
+        Arguments:
+        * `_directory` (`Path`): The directory.
+        """
+
     def make_panel(self, _number: int) -> object:
         """Return a new panel of the application's own kind (#j79f).
 
@@ -384,3 +456,21 @@ def shipped_notes() -> list[Path]:
     return [
         shipped.path for shipped in identity.current().shipped if shipped.notes
     ]
+
+
+# Function `root_of()`:
+def root_of(path: Path) -> Path:
+    """Return the root a path is in, at or above it, resolved; else
+    the first shipped root (the library).
+
+    Arguments:
+    * `path` (`Path`): A file or directory.
+
+    Returns:
+    * (`Path`): The root's directory.
+    """
+    found: Path | None = root_above(path.resolve())
+    if found is not None:
+        return found
+    roots: list[Path] = shipped_roots()
+    return roots[0] if roots else path.resolve().parent

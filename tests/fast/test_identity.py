@@ -5,7 +5,6 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import identity, layers, settings
-from scraftcam.program import page_copies
 
 
 class IdentityTest(unittest.TestCase):
@@ -57,7 +56,7 @@ class IdentityTest(unittest.TestCase):
                 home / "recipes" / "shops",
             )
             self.assertEqual(
-                page_copies.copies_home(home / ".recipes" / "x.toml"),
+                settings.copies_home(home / ".recipes" / "x.toml"),
                 home / "recipes",
             )
             self.assertEqual(other.user_directory(), Path.home() / "recipes")

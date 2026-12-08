@@ -17,7 +17,7 @@ from overlay_tree_gui.gui import theme
 from overlay_tree_gui.gui.tab_bar import DragCircle, TabFrame
 from overlay_tree_gui.gui.theme import colors
 from scraftcam.program.gui import window
-from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.views import ROW_ROOM, DragCircles
 from tests import qt_app
 
@@ -109,7 +109,7 @@ class LooksTest(unittest.TestCase):
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(ShopApp(None, None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         qt_app.process_events()

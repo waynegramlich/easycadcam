@@ -135,11 +135,13 @@ round's #S1-#S7; the user's to revise.  Browsing, #h49a, went.)
 (Added by Claude, 2026-12-06, from #i01-#i14, #i18-#i22; the user's
 to revise.)
 
-* A checker reports, never fixes (#i06): a command (`python3 -m
-  scraftcam.program.check_layers [DIR...]`), a test over the
-  package, at the GUI's start and after each change, and on a
-  source followed (#i04).  The generic checks are in
-  `program/overlay/`, the shops' through a hook (#i25).
+* A checker reports, never fixes (#i06): a command
+  (`OVERLAY_TREE_GUI_APP=scraftcam python3 -m
+  overlay_tree_gui.check_layers [DIR...]`, `T.g~6` #j85), a test
+  over the package, at the GUI's start and after each change, and on
+  a source followed (#i04).  The generic checks are in
+  `overlay_tree_gui/overlay/`, the shops' through a hook (#i25,
+  `checks()`, `T.g~6` #j79e).
 * Important: unreadable or refused, no template, a name differing
   only in case, a bad name, an origin gone, notes in a shop, an
   orphaned note.  Other: a missing `README.md`, an editor's backup,

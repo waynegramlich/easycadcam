@@ -16,7 +16,7 @@ from overlay_tree_gui.gui.drags import NODE_MIME
 from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
@@ -31,7 +31,7 @@ class PreviewTest(unittest.TestCase):
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(ShopApp(None, None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         window.SELECTION.clear()

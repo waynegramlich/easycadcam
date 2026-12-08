@@ -20,6 +20,7 @@ from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.notes import Note
 from scraftcam.program.gui import recorded_actions, window, window_exposed
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
@@ -49,7 +50,7 @@ class NoteBarTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         model.settings = self.top / ".scraftcam" / "settings.toml"
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)

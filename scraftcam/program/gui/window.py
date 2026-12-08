@@ -35,7 +35,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import FrameType, ModuleType
 from typing import (
-    TYPE_CHECKING,
     Concatenate,
     ParamSpec,
     Protocol,
@@ -119,6 +118,7 @@ from overlay_tree_gui.seen import Fresh
 from overlay_tree_gui.settings import (
     Settings,
     SettingsError,
+    copies_home,
     read_settings,
     write_settings,
 )
@@ -138,33 +138,20 @@ from overlay_tree_gui.tabs import (
     overhangs,
 )
 
-from ..doc_pages import make_item_page
-from ..item_dirs import item_file
-from ..page_copies import copies_home
-from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
-
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
-if TYPE_CHECKING:
-    from ..catalog.catxtract import App as Pages
-
-
 from . import recorded_actions
 from .app import (
     FIRST_SHOP,
-    NEW_MACHINE_KINDS,
     UNITS,
     App,
     Message,
     add_ignores,
-    controller_templates,
     copy_problem,
     ignores_needed,
-    pdf_pages,
     shop_name,
 )
 from .fetching import Fetcher
-from .fields import shop_units
 from .views import (
     GripHandle,
     Panel,
@@ -286,10 +273,6 @@ CONNECT: list[Callable[[str], MachineControl | None]] = []
 # `open_shop` over MCP to say which shop it is in (`T.toasl~6.8` #718).
 WAITING: list[Callable[[str], MachineControl | None]] = []
 
-# The `catxtract` windows open, by their `catalog.toml`: one each, in
-# a window of its own, as a page needs all the screen it can get
-# (`T.c~6.3` #68).
-CATALOG_WINDOWS: dict[str, "Pages"] = {}
 
 # The button that makes an empty shop (`T.d~8` #S11c).
 ADD_SHOP: str = "Add Shop"
@@ -635,46 +618,6 @@ def run(
     return status
 
 
-# Class `CatalogPanel`:
-class CatalogPanel:
-    """`--pages CATALOG`: the first panel opens a catalog's pages (#600).
-
-    Attributes:
-    * `catalog` (`Path`): The catalog's `catalog.toml`.
-    """
-
-    def __init__(self, catalog: Path) -> None:
-        """Remember the catalog.
-
-        Arguments:
-        * `catalog` (`Path`): Its `catalog.toml`.
-        """
-        self.catalog: Path = catalog
-
-    def open(self, top: "Window") -> int | None:
-        """Select the catalog in the tree, and press [Open Pages].
-
-        Arguments:
-        * `top` (`Window`): The window.
-
-        Returns:
-        * (`int | None`): 1 when the shop has no such catalog, else
-          `None`.
-        """
-        item: QTreeWidgetItem | None = top.tree.item_at_path(
-            self.catalog.resolve()
-        )
-        if item is None:
-            print(f"No catalog {self.catalog} in the shop", file=sys.stderr)
-            return 1
-        top.select_item(item)
-        top.open_pages(top.panels[top.current])
-        return None
-
-    def finish(self) -> None:
-        """Nothing to finish: the pages are saved as they close."""
-
-
 # Class `MachineMakers`:
 @dataclass(frozen=True, slots=True)
 class MachineMakers:
@@ -741,37 +684,6 @@ def close_rows() -> None:
     top: Window
     for top in reversed(list(WINDOWS)):
         top.close()
-
-
-# Function `index_start()`:
-def index_start(item: dict[str, object]) -> int:
-    """Return the PDF page a catalog's index starts on (#63, #66).
-
-    Arguments:
-    * `item` (`dict[str, object]`): The catalog, as read.
-
-    Returns:
-    * (`int`): Its first index page plus `page_offset`, counting
-      from 1; 0 when it has no index pages.
-    """
-    ranges: object = item.get("index_pages")
-    if not isinstance(ranges, list) or not ranges:
-        return 0
-    first: object = ranges[0]
-    page: object = first[0] if isinstance(first, list) else first
-    offset: object = item.get("page_offset", 0)
-    if not isinstance(page, int) or not isinstance(offset, int):
-        return 0
-    return page + offset
-
-
-# Function `close_catalogs()`:
-def close_catalogs() -> None:
-    """Close every `catxtract` window, each saving its page (#68)."""
-    pages: Pages
-    for pages in list(CATALOG_WINDOWS.values()):
-        pages.close()
-    CATALOG_WINDOWS.clear()
 
 
 # Function `restore_layout()`:
@@ -1300,7 +1212,9 @@ class Window(QWidget):
                         str(panel.node.path)
                     )
                     if node is not None:
-                        panel.show_node(node, shop_units(model.shop))
+                        panel.show_node(
+                            node, application.current().units(model.shop)
+                        )
 
             # The tabs follow their items: gone, back, renamed (#b12,
             # #b27).
@@ -1959,8 +1873,8 @@ class Window(QWidget):
         panel.say = functools.partial(self.model.say, problem=True)
         panel.tell = functools.partial(self.model.say, problem=False)
         panel.edit_file = functools.partial(self.edit, panel)
-        panel.open_pages = functools.partial(self.open_pages, panel)
         panel.remove_shop = functools.partial(self.remove_shop, panel)
+        application.current().panel_made(self, panel)
         panel.copy_targets = self.model.copy_targets
         panel.copy_to = self.copy_item
         panel.page_copy_offer = self.model.page_copy_name
@@ -2016,17 +1930,18 @@ class Window(QWidget):
             not state.written
             and path.suffix == ".toml"
             and path.is_file()
-            and not is_read_only(path)
+            and not application.current().read_only(path)
         ):
             try:
-                page: Path = make_item_page(path)
+                made: Path | None = application.current().make_page(path)
             except OSError as error:
                 self.model.say(
                     f"Its page can not be made: {error}", problem=True
                 )
                 return
-            self.edit_page(page)
-            return
+            if made is not None:
+                self.edit_page(made)
+                return
 
         # The node itself, its page in [Page] (`T.d~8` #d33a).
         if not state.page.is_file():
@@ -2146,7 +2061,9 @@ class Window(QWidget):
             if page in (panel.page_shown, panel.shown_page()):
                 panel.open_page_edit(page)
                 return
-            owner: Path = item_file(page.parent) or page.parent
+            owner: Path = (
+                application.current().item_of(page.parent) or page.parent
+            )
             self.show_page_of(owner, editing=True)
             return
         try:
@@ -2196,7 +2113,7 @@ class Window(QWidget):
         * `place` (`Path`): The To shop's directory.
         """
         # The empty first shop: made first, where the user says (#S7).
-        if place.name == FIRST_SHOP and not (place / SHOP_FILE).exists():
+        if place.name == FIRST_SHOP and not application.is_root(place):
             made: Path | None = self.make_first_shop(place)
             if made is None:
                 return
@@ -3187,7 +3104,9 @@ class Window(QWidget):
         self.tab_panels[node] = panel
         shown: Node | None = self.tree.nodes.get(node)
         if shown is not None:
-            panel.show_node(shown, shop_units(self.model.shop))
+            panel.show_node(
+                shown, application.current().units(self.model.shop)
+            )
         return panel
 
     def drop_panel(self, panel: Panel) -> None:
@@ -3654,7 +3573,7 @@ class Window(QWidget):
                 self.click_node(str(node.path))
                 if shown:
                     self.free_panel().show_node(
-                        node, shop_units(self.model.shop)
+                        node, application.current().units(self.model.shop)
                     )
 
             # This window's tree is the History's focus now (#a59).
@@ -4104,7 +4023,10 @@ class Window(QWidget):
                 where
                 for path in changed
                 for place in path.parents
-                for where in (place, place / SHOP_FILE)
+                for where in (
+                    place,
+                    place / application.current().root_file(),
+                )
             ),
         ]
         # A note changed: the page stays shown, not its notes file
@@ -4364,46 +4286,6 @@ class Window(QWidget):
             case _:
                 assert_never(action)
 
-    def open_pages(self, panel: Panel) -> None:
-        """Open a panel's catalog in `catxtract` ([Open Pages], #68).
-
-        In the panel's [Pages] tab (#600), at its first index page
-        (else where `catxtract` starts); one already open is shown.
-
-        Arguments:
-        * `panel` (`Panel`): The panel whose button was pressed.
-        """
-        # The catalog, and its PDF in `pages/`.
-        if panel.node is None or panel.item.get("kind") != "catalog":
-            return
-        path: Path = panel.node.path
-        found: Pages | None = CATALOG_WINDOWS.get(str(path))
-        if found is not None and not found.closed:
-            panel.show_pages(found)
-            return
-        item: dict[str, object] = panel.item
-        pages: Path = path.parent / CATALOG_PAGES
-        pdf: Path = pages / str(item.get("pdf", ""))
-        if not pdf.is_file():
-            self.model.say(
-                f"{pdf} is missing: put the PDF, or a link to it, there",
-                problem=True,
-            )
-            return
-
-        # Imported here: it fetches the PDF packages on first use.
-        # pylint: disable-next=import-outside-toplevel
-        from ..catalog.catxtract import App as Opened
-
-        opened: Pages = Opened(pdf, pages)
-        opened.setWindowTitle(f"catxtract: {item.get('name', path.parent)}")
-        start: int = index_start(item)
-        if 1 <= start <= len(opened.doc):
-            opened.page_no = start - 1
-            opened.show_page()
-        CATALOG_WINDOWS[str(path)] = opened
-        panel.show_pages(opened)
-
     def edit(self, panel: Panel) -> None:
         """Open a panel's file in an editor ([Edit TOML File], #124).
 
@@ -4628,7 +4510,10 @@ class Window(QWidget):
         )
         if node is None:
             return None
-        return shop_of(node.path) / SHOP_FILE
+        shop: Path | None = application.root_above(node.path)
+        return (
+            None if shop is None else shop / application.current().root_file()
+        )
 
     def copy_shop(self) -> None:
         """Ask where the copy goes, and copy the shop ([Copy Shop])."""
@@ -4639,17 +4524,11 @@ class Window(QWidget):
 
     def new_machine(self) -> None:
         """Ask about the new machine, and make it ([New Machine], #141)."""
-        dialog: NewMachineDialog = NewMachineDialog(
-            self, self.model, shop=self.selected_shop()
-        )
-        prompt.float_in(self.here(), dialog)
+        application.current().open_dialog("new_machine", self)
 
     def new_catalog(self) -> None:
         """Ask about the new catalog, and make it ([New Catalog])."""
-        dialog: NewCatalogDialog = NewCatalogDialog(
-            self, self.model, shop=self.selected_shop()
-        )
-        prompt.float_in(self.here(), dialog)
+        application.current().open_dialog("new_catalog", self)
 
     def offer_ignores(self) -> None:
         """Offer to keep catalogs' `pages/` out of version control (#51)."""
@@ -4681,7 +4560,9 @@ class Window(QWidget):
         self.redraw()
         node: Node | None = self.tree.nodes.get(str(path))
         if node is not None:
-            self.free_panel().show_node(node, shop_units(self.model.shop))
+            self.free_panel().show_node(
+                node, application.current().units(self.model.shop)
+            )
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Close, unless this window controls a running machine (#67).
@@ -4730,7 +4611,7 @@ class Window(QWidget):
             self.machines = []
             self.controls = set()
         else:
-            close_catalogs()
+            application.current().closing()
         event.accept()
 
     def exit_program(self) -> None:
@@ -4885,11 +4766,7 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         form.addRow(self.problem)
 
         # [Cancel].
-        self.buttons: QDialogButtonBox = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.rejected.connect(self.reject)
-        form.addRow(self.buttons)
+        self.buttons: QDialogButtonBox = cancel_row(self, form)
         self.check()
 
     def check(self) -> None:
@@ -4920,10 +4797,41 @@ class CopyShopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         try:
             self.model.copy_shop(self.name.text(), shop=self.shop)
         except (ValueError, OSError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
+            say_problem(self, self.model, error)
             return
         self.accept()
+
+
+# Function `cancel_row()`:
+def cancel_row(dialog: QDialog, form: QFormLayout) -> QDialogButtonBox:
+    """Add a form's [Cancel] row, which closes it.
+
+    Arguments:
+    * `dialog` (`QDialog`): The form.
+    * `form` (`QFormLayout`): Its layout.
+
+    Returns:
+    * (`QDialogButtonBox`): The buttons, for the form's own to join.
+    """
+    buttons: QDialogButtonBox = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Cancel
+    )
+    buttons.rejected.connect(dialog.reject)
+    form.addRow(buttons)
+    return buttons
+
+
+# Function `say_problem()`:
+def say_problem(dialog: QDialog, model: App, error: Exception) -> None:
+    """Say why a form's action failed: on the top line and in the form.
+
+    Arguments:
+    * `dialog` (`QDialog`): The form, which stays open.
+    * `model` (`App`): The model, which says it on the top line.
+    * `error` (`Exception`): What went wrong.
+    """
+    model.say(str(error), problem=True)
+    show_problem(dialog, str(error))
 
 
 # Function `show_problem()`:
@@ -5000,9 +4908,8 @@ class AddShopDialog(CopyShopDialog):
         Returns:
         * (`bool`): True when it has a `shop.toml`.
         """
-        return (
-            bool(self.name.text().strip())
-            and (self.place() / SHOP_FILE).is_file()
+        return bool(self.name.text().strip()) and application.is_root(
+            self.place()
         )
 
     def check(self) -> None:
@@ -5020,7 +4927,10 @@ class AddShopDialog(CopyShopDialog):
                 ""
                 if self.place().resolve() in self.model.shop_places()
                 else self.model.name_problem(
-                    shop_name(self.place() / SHOP_FILE), self.place()
+                    shop_name(
+                        self.place() / application.current().root_file()
+                    ),
+                    self.place(),
                 )
             )
             self.problem.setText(clash)
@@ -5040,8 +4950,7 @@ class AddShopDialog(CopyShopDialog):
             else:
                 self.model.new_shop(self.name.text(), self.units.currentText())
         except (ValueError, OSError, SettingsError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
+            say_problem(self, self.model, error)
             return
         self.accept()
 
@@ -5098,8 +5007,7 @@ class RemoveShopDialog(QDialog):
         try:
             self.model.remove_shop(self.place)
         except (OSError, SettingsError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
+            say_problem(self, self.model, error)
         self.accept()
 
 
@@ -5206,8 +5114,7 @@ class AddSourceDialog(QDialog):
                 self.kind.currentText(),
             )
         except (SourcesError, OSError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
+            say_problem(self, self.model, error)
             return
         self.accept()
 
@@ -5228,232 +5135,3 @@ def shops_place_text(model: App) -> str:
     except (ValueError, OSError) as error:
         model.say(str(error), problem=True)
         return ""
-
-
-# Class `NewCatalogDialog`:
-# A form: its widgets, its model and its shop.
-class NewCatalogDialog(QDialog):  # pylint: disable=too-many-instance-attributes
-    """The questions for a new catalog (`T.c~6.3` #61).
-
-    Its vendor, its edition, its PDF, and whether the PDF is copied
-    into the catalog's `pages/` or linked to.  [Create] stays grey
-    until all three are given.
-
-    Attributes:
-    * `model` (`App`): What every window shows.
-    * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
-    * `vendor` (`QLineEdit`): Who publishes it.
-    * `edition` (`QLineEdit`): Which edition.
-    * `pdf` (`QLineEdit`): The PDF's file.
-    * `how` (`QComboBox`): Link or copy (its data: True to link).
-    * `make_button` (`QPushButton`): [Create].
-    * `buttons` (`QDialogButtonBox`): [Cancel].
-    """
-
-    def __init__(
-        self, parent: "Window", model: App, *, shop: Path | None = None
-    ) -> None:
-        """Make the dialog; `open()` shows it.
-
-        Arguments:
-        * `parent` (`Window`): The window it belongs to.
-        * `model` (`App`): What every window shows.
-        * `shop` (`Path | None`): The shop's `shop.toml` it acts on,
-          `None` for the one shown first (#G2).
-        """
-        super().__init__(parent)
-        self.model: App = model
-        self.shop: Path | None = model.shop if shop is None else shop
-        self.setWindowTitle("New Catalog")
-        form: QFormLayout = QFormLayout(self)
-
-        # The vendor, with [Create] beside it, and the edition.
-        self.vendor: QLineEdit = QLineEdit()
-        self.vendor.setPlaceholderText("e.g. Shars")
-        self.vendor.textChanged.connect(self.check)
-        self.make_button: QPushButton = QPushButton("Create")
-        self.make_button.setDefault(True)
-        self.make_button.clicked.connect(self.make_catalog)
-        named: QHBoxLayout = QHBoxLayout()
-        named.addWidget(self.vendor, 1)
-        named.addWidget(self.make_button)
-        form.addRow("Vendor:", named)
-        self.edition: QLineEdit = QLineEdit()
-        self.edition.setPlaceholderText("e.g. 2026")
-        self.edition.textChanged.connect(self.check)
-        form.addRow("Edition:", self.edition)
-
-        # The PDF, with [Choose...], and how it gets into `pages/`.
-        self.pdf: QLineEdit = QLineEdit()
-        self.pdf.setPlaceholderText("The catalog's PDF")
-        self.pdf.textChanged.connect(self.check)
-        choose: QPushButton = QPushButton("Choose...")
-        choose.clicked.connect(self.choose_pdf)
-        chosen: QHBoxLayout = QHBoxLayout()
-        chosen.addWidget(self.pdf, 1)
-        chosen.addWidget(choose)
-        form.addRow("PDF:", chosen)
-        self.how: QComboBox = QComboBox()
-        self.how.addItem("Link to it", True)
-        self.how.addItem("Copy it", False)
-        form.addRow("Into pages/:", self.how)
-
-        # [Cancel].
-        self.buttons: QDialogButtonBox = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.rejected.connect(self.reject)
-        form.addRow(self.buttons)
-        self.check()
-
-    def pdf_path(self) -> Path:
-        """Return the PDF as typed or chosen.
-
-        Returns:
-        * (`Path`): Its file, `~` expanded.
-        """
-        return Path(self.pdf.text().strip()).expanduser()
-
-    def check(self) -> None:
-        """Grey [Create], saying why, until all three are given."""
-        pdf: bool = bool(self.pdf.text().strip()) and self.pdf_path().is_file()
-        missing: list[str] = [
-            what
-            for what, given in (
-                ("a vendor", bool(self.vendor.text().strip())),
-                ("an edition", bool(self.edition.text().strip())),
-                ("a PDF", pdf),
-            )
-            if not given
-        ]
-        self.make_button.setEnabled(not missing)
-        self.make_button.setToolTip(
-            "Give it " + ", ".join(missing) + "." if missing else ""
-        )
-
-    def choose_pdf(self) -> None:
-        """Choose the PDF ([Choose...]), with Qt's own dialog (#117)."""
-        chosen: str = prompt.ask_open_file(
-            self,
-            "The catalog's PDF",
-            "PDF files (*.pdf *.PDF)",
-            str(Path.home()),
-        )
-        if chosen:
-            self.pdf.setText(chosen)
-
-    def make_catalog(self) -> None:
-        """Make the catalog ([Create]); on a problem, say so and stay."""
-        try:
-            pdf: Path = self.pdf_path()
-            path: Path = self.model.new_catalog(
-                self.vendor.text(),
-                self.edition.text(),
-                pdf,
-                link=bool(self.how.currentData()),
-                pages=pdf_pages(pdf),
-                shop=self.shop,
-            )
-        except (ValueError, OSError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
-            return
-        self.accept()
-        parent: QObject | None = self.parent()
-        if isinstance(parent, Window):
-            parent.offer_ignores()
-            parent.show_created(path)
-
-
-# Class `NewMachineDialog`:
-class NewMachineDialog(QDialog):
-    """The questions for a new machine (#141).
-
-    Its name, its kind, and the controller template it gets its own
-    copy of.  [Create] stays grey until there is a name.
-
-    Attributes:
-    * `model` (`App`): What every window shows.
-    * `shop` (`Path | None`): The shop's `shop.toml` it acts on.
-    * `name` (`QLineEdit`): The machine's name.
-    * `kind` (`QComboBox`): Its kind (`NEW_MACHINE_KINDS`).
-    * `template` (`QComboBox`): The controller template.
-    * `make_button` (`QPushButton`): [Create].
-    * `buttons` (`QDialogButtonBox`): [Cancel].
-    """
-
-    def __init__(
-        self, parent: "Window", model: App, *, shop: Path | None = None
-    ) -> None:
-        """Make the dialog; `open()` shows it.
-
-        Arguments:
-        * `parent` (`Window`): The window it belongs to.
-        * `model` (`App`): What every window shows.
-        * `shop` (`Path | None`): The shop's `shop.toml` it acts on,
-          `None` for the one shown first (#G2).
-        """
-        super().__init__(parent)
-        self.model: App = model
-        self.shop: Path | None = model.shop if shop is None else shop
-        self.setWindowTitle("New Machine")
-        form: QFormLayout = QFormLayout(self)
-
-        # The name, with [Create] beside it, grey until there is one.
-        self.name: QLineEdit = QLineEdit()
-        self.name.setPlaceholderText("e.g. Shop lathe")
-        self.name.textChanged.connect(self.check)
-        self.make_button: QPushButton = QPushButton("Create")
-        self.make_button.setDefault(True)
-        self.make_button.clicked.connect(self.make_machine)
-        named: QHBoxLayout = QHBoxLayout()
-        named.addWidget(self.name, 1)
-        named.addWidget(self.make_button)
-        form.addRow("Name:", named)
-
-        # The kind, and the template.
-        self.kind: QComboBox = QComboBox()
-        kind: str
-        for kind in NEW_MACHINE_KINDS:
-            self.kind.addItem(kind, kind)
-        form.addRow("Kind:", self.kind)
-        self.template: QComboBox = QComboBox()
-        if self.shop is not None:
-            name: str
-            for name in controller_templates(self.shop):
-                self.template.addItem(name, name)
-        form.addRow("Controller template:", self.template)
-
-        # [Cancel].
-        self.buttons: QDialogButtonBox = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Cancel
-        )
-        self.buttons.rejected.connect(self.reject)
-        form.addRow(self.buttons)
-        self.check()
-
-    def check(self) -> None:
-        """Grey [Create], saying why, until there is a name."""
-        named: bool = bool(self.name.text().strip())
-        self.make_button.setEnabled(named)
-        self.make_button.setToolTip(
-            "" if named else "Give the machine a name."
-        )
-
-    def make_machine(self) -> None:
-        """Make the machine ([Create]); on a problem, say so and stay."""
-        try:
-            path: Path = self.model.new_machine(
-                self.name.text(),
-                str(self.kind.currentData()),
-                str(self.template.currentData()),
-                shop=self.shop,
-            )
-        except (ValueError, OSError) as error:
-            self.model.say(str(error), problem=True)
-            show_problem(self, str(error))
-            return
-        self.accept()
-        parent: QObject | None = self.parent()
-        if isinstance(parent, Window):
-            parent.show_created(path)

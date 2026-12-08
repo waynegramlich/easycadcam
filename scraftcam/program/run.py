@@ -82,6 +82,7 @@ from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
 from overlay_tree_gui.notes import notes_file, refind_notes  # noqa: E402
 from overlay_tree_gui.settings import (  # noqa: E402
     SettingsError,
+    copies_home,
     make_shops_directory,
     read_settings,
     settings_file,
@@ -89,15 +90,15 @@ from overlay_tree_gui.settings import (  # noqa: E402
 )
 
 from .controller import ControllerKind  # noqa: E402
-from .gui import window  # noqa: E402
+from .gui import catalog_windows, window  # noqa: E402
 from .gui.app import App  # noqa: E402
 from .gui.outline_panel import (  # noqa: E402
     NEW_OUTLINE,
     RECORDINGS,
     OutlinePanel,
 )
+from .gui.shop_app import ShopApp  # noqa: E402
 from .lcnc.lcnc_client import PORT as LINUXCNC_PORT  # noqa: E402
-from .page_copies import copies_home  # noqa: E402
 from .shops import EXAMPLE_SHOP_FILE  # noqa: E402
 from .sim_controller import SimulatedController  # noqa: E402
 from .sim_controller import serve as sim_serve  # noqa: E402
@@ -268,7 +269,7 @@ def main(arguments: list[str]) -> int:
 
     # The shop shown last, else the example shop (#704); another is
     # chosen in the GUI, or over MCP (`open_shop`, #705).
-    model: App = App(early_shop() or start_file(), None)
+    model: App = ShopApp(early_shop() or start_file(), None)
     model.program = options.program or ""
     model.keep_layout = not options.headless
     # What was seen, at the notes tree's root (`T.d~8` #g06b).
@@ -306,7 +307,7 @@ def main(arguments: list[str]) -> int:
         headless=options.headless,
         mcp_port=options.mcp,
         first_panel=(
-            window.CatalogPanel(options.pages)
+            catalog_windows.CatalogPanel(options.pages)
             if options.pages is not None
             else outline
             if outline.wanted()

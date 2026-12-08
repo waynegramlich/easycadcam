@@ -9,11 +9,14 @@ from unittest import mock
 from overlay_tree_gui.gui import prompt
 from scraftcam.program import shops
 from scraftcam.program.catalog.catxtract import App as Pages
-from scraftcam.program.gui import app
-from scraftcam.program.gui import window as window_module
+from scraftcam.program.gui import app, shop_app
+from scraftcam.program.gui import catalog_windows as window_module
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.catalog_windows import index_start
+from scraftcam.program.gui.shop_app import ShopApp
+from scraftcam.program.gui.shop_dialogs import NewCatalogDialog
 from scraftcam.program.gui.views import Panel, ShopAction
-from scraftcam.program.gui.window import NewCatalogDialog, Window, index_start
+from scraftcam.program.gui.window import Window
 from tests import qt_app
 from tests.qt.test_catalog_pdf import READY, write_pdf
 
@@ -53,10 +56,10 @@ class IgnoreTest(unittest.TestCase):
     def test_catalog_text(self) -> None:
         """A vendor and an edition are needed; spaces are tidied."""
         with self.assertRaises(ValueError):
-            app.new_catalog_text("Shars", " ", "a.pdf", 3)
+            shop_app.new_catalog_text("Shars", " ", "a.pdf", 3)
         self.assertIn(
             'name = "Shars 2026"',
-            app.new_catalog_text(" Shars ", "2026", "a.pdf", 3),
+            shop_app.new_catalog_text(" Shars ", "2026", "a.pdf", 3),
         )
 
 
@@ -73,7 +76,7 @@ class NewCatalogTest(unittest.TestCase):
             (top / ".git").mkdir()
             pdf: Path = Path(temporary) / "catalog.pdf"
             pdf.write_bytes(b"%PDF-1.4\n")
-            model: App = App((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve(), None)
             window: Window = Window(model)
             assert model.shop_root is not None
             window.panels[0].show_node(model.shop_root)
@@ -97,7 +100,7 @@ class NewCatalogTest(unittest.TestCase):
             # the panel, #606), shown, read.
             prompt.ANSWERS.append("yes")
             with mock.patch(
-                "scraftcam.program.gui.window.pdf_pages", return_value=456
+                "scraftcam.program.gui.shop_dialogs.pdf_pages", return_value=456
             ):
                 dialog.make_catalog()
             self.assertEqual(prompt.ANSWERS, [])
@@ -119,7 +122,7 @@ class NewCatalogTest(unittest.TestCase):
             again.edition.setText("2026")
             again.pdf.setText(str(pdf))
             with mock.patch(
-                "scraftcam.program.gui.window.pdf_pages", return_value=456
+                "scraftcam.program.gui.shop_dialogs.pdf_pages", return_value=456
             ):
                 again.make_catalog()
             self.assertIn("already exists", model.latest().text)
@@ -147,7 +150,7 @@ class OpenPagesTest(unittest.TestCase):
             )
             pdf: Path = Path(temporary) / "catalog.pdf"
             write_pdf(pdf)
-            model: App = App((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve(), None)
             path: Path = model.new_catalog(
                 "Shars", "2026", pdf, link=False, pages=1
             )

@@ -17,6 +17,7 @@ from overlay_tree_gui.gui.layout import (
 from overlay_tree_gui.gui.tree import ROOT_PATH
 from scraftcam.program.gui import window
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The two real nodes every tree has.
@@ -36,7 +37,7 @@ class LayoutTest(unittest.TestCase):
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(ShopApp(None, None))
         self.top.show()
         self.top.click_node(SHOPS)
         self.top.tab_eye(1)
@@ -50,7 +51,7 @@ class LayoutTest(unittest.TestCase):
         * (`window.Window`): The window, showing the root's tab.
         """
         window.WINDOWS.clear()
-        fresh: window.Window = window.Window(App(None, None))
+        fresh: window.Window = window.Window(ShopApp(None, None))
         fresh.show()
         qt_app.process_events()
         return fresh
@@ -131,7 +132,7 @@ class StartUpTest(unittest.TestCase):
 
             # One run: two windows, the second's tree tab moved last.
             window.WINDOWS.clear()
-            first: window.Window = window.Window(App(shop, None))
+            first: window.Window = window.Window(ShopApp(shop, None))
             first.click_node(str(notes))
             first.click_node("(machine Mill)")
             second: window.Window = first.tab_to_desktop(
@@ -146,7 +147,7 @@ class StartUpTest(unittest.TestCase):
             # The next start.
             qt_app.close_every_window()
             window.WINDOWS.clear()
-            model: App = App(shop, None)
+            model: App = ShopApp(shop, None)
             model.keep_layout = True
             again: window.Window = window.Window(model)
             window.restore_layout(again)

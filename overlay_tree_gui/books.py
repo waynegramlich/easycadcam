@@ -242,3 +242,36 @@ def place(page: Path) -> Place | None:
         paths[index + 1] if index + 1 < len(paths) else None,
         order[index][1],
     )
+
+
+# Class `PageRoots`:
+@dataclass(frozen=True, slots=True)
+class PageRoots:
+    """Where the root page, the Guide and the library's pages are.
+
+    Constructor:
+    * `PageRoots(root_page, documents, library)`
+
+    Attributes:
+    * `root_page` (`Path`): The root node's page.
+    * `documents` (`Path`): The Guide's directory.
+    * `library` (`Path`): The directory holding the library's pages,
+      the example shop.
+    """
+
+    # Constructor arguments:
+    root_page: Path = field(init=True)
+    documents: Path = field(init=True)
+    library: Path = field(init=True)
+
+
+# Function `package_roots()`:
+def package_roots() -> PageRoots:
+    """Return where the package's pages are, read when asked (tests
+    move `books.DOCS`).
+
+    Returns:
+    * (`PageRoots`): The Guide's front page, the Guide, and the
+      example shop.
+    """
+    return PageRoots(ROOT_PAGE, DOCS, identity.current().library.parent)

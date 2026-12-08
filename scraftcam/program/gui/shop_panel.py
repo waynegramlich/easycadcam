@@ -53,7 +53,7 @@ from ..shops import (
     shop_of,
     vendor_triple,
 )
-from .app import controller_templates
+from .shop_app import controller_templates
 from .views import (
     HELP_ARROW,
     ROLE_BADGE,

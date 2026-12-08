@@ -24,6 +24,7 @@ from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui import outline_exposed, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.outline_editor import OutlineEditor
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.views import HELP_ARROW, Panel
 from scraftcam.program.hmi import hmi_exposed
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -194,7 +195,7 @@ class AuditTest(unittest.TestCase):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.assertTrue(window_exposed.__name__)
-        self.model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         nodes: list[str] = list(self.top.tree.nodes)

@@ -10,8 +10,9 @@ from pathlib import Path
 
 from overlay_tree_gui import page_locks
 from overlay_tree_gui.notes import read_notes
+from overlay_tree_gui.settings import copies_home
 from scraftcam.program.gui.app import App
-from scraftcam.program.page_copies import copies_home
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 
 
@@ -26,7 +27,7 @@ class IssueLayersTest(unittest.TestCase):
             top: Path = Path(temporary).resolve()
             shop: Path = top / "scraftcam" / "shops" / "garage"
             shutil.copytree(EXAMPLE_SHOP, shop)
-            model: App = App(shop / "shop.toml", None)
+            model: App = ShopApp(shop / "shop.toml", None)
             model.settings = top / ".scraftcam" / "settings.toml"
             home: Path = copies_home(model.settings)
             (shop / "tools" / "notes.md~").write_text("x", encoding="utf-8")
@@ -63,7 +64,7 @@ class IssueLayersTest(unittest.TestCase):
 
     def test_no_settings_no_issues(self) -> None:
         """A test's App with no settings checks nothing."""
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         model.reload_tree()
         self.assertIsNone(model.checker)
 

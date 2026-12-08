@@ -6,9 +6,10 @@ from pathlib import Path
 from overlay_tree_gui import notes
 from overlay_tree_gui.gui.page_find import count_text, next_span, prev_span
 from overlay_tree_gui.notes import Note
+from overlay_tree_gui.settings import copies_home
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.page_copies import copies_home
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
@@ -130,7 +131,7 @@ class NotedSearchTest(ScratchDirTest):
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         model.settings = self.top / ".scraftcam" / "settings.toml"
         top: window.Window = window.Window(model)
         home: Path = copies_home(model.settings)

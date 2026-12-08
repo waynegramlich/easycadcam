@@ -288,3 +288,18 @@ def make_shops_directory(settings: Path) -> Path:
     if not page.exists():
         page.write_text(SHOPS_PAGE, encoding="utf-8", newline="\n")
     return directory
+
+
+# Function `copies_home()`:
+def copies_home(settings: Path) -> Path:
+    """Return the user's `~/scraftcam/`, where their shops and notes
+    are.
+
+    Arguments:
+    * `settings` (`Path`): The settings file, `HOME/.scraftcam/
+      settings.toml` (a test's home is a scratch directory).
+
+    Returns:
+    * (`Path`): `HOME/scraftcam`.
+    """
+    return settings.parent.parent / identity.current().name

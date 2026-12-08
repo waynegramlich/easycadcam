@@ -60,6 +60,7 @@ from overlay_tree_gui.gui.tree import ROOT_PATH, Node
 from overlay_tree_gui.tabs import LAST_EYE, TREE
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.views import GripHandle, Panel
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -210,7 +211,7 @@ class TabsCase(unittest.TestCase):
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.model: App = App(None, None)
+        self.model: App = ShopApp(None, None)
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
@@ -564,7 +565,7 @@ class TabWindowTest(TabsCase):
                 "[controller]\n"
                 'name = "Klipper"\nkeep_shown_while_running = false\n'
             )
-            model: App = App(shop, None)
+            model: App = ShopApp(shop, None)
             top: window.Window = window.Window(model)
             top.connect_machine(control("Printer", None, ["printing"]))
             top.open_machine("Printer")
@@ -593,7 +594,9 @@ class TabWindowTest(TabsCase):
             (docs / "one.md").write_text("# One\n")
             (docs / "two.md").write_text("# Two\n")
             window.WINDOWS.clear()
-            top: window.Window = window.Window(App(shop / "shop.toml", None))
+            top: window.Window = window.Window(
+                ShopApp(shop / "shop.toml", None)
+            )
             book: str = str(docs / "SUMMARY.md")
             name: str
             for name in ("one.md", "two.md"):
@@ -922,7 +925,7 @@ class TabWindowTest(TabsCase):
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Home"\n')
-            model: App = App(shop, None)
+            model: App = ShopApp(shop, None)
             top: window.Window = window.Window(model)
             top.click_node(str(shop))
             place: int = 1
@@ -941,7 +944,7 @@ class TabWindowTest(TabsCase):
             shop.write_text('name = "Home"\n')
             notes: Path = Path(temporary) / "notes.md"
             notes.write_text("# Notes\n")
-            model: App = App(shop, None)
+            model: App = ShopApp(shop, None)
             top: window.Window = window.Window(model)
             top.click_node(str(notes))
             top.click_node(str(shop))
@@ -984,7 +987,7 @@ class PanelTest(TabsCase):
         same place (#b44)."""
         window.WINDOWS.clear()
         top: window.Window = window.Window(
-            App(EXAMPLE_SHOP / "shop.toml", None)
+            ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         )
         top.show()
         top.activateWindow()
@@ -1017,7 +1020,7 @@ class PanelTest(TabsCase):
         kind's outline says "Template", its tab name too (#b45)."""
         window.WINDOWS.clear()
         top: window.Window = window.Window(
-            App(EXAMPLE_SHOP / "shop.toml", None)
+            ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         )
         drill: str = next(
             path for path in top.tree.nodes if path.endswith("_drill.toml")
@@ -1047,7 +1050,7 @@ class PanelTest(TabsCase):
         """Ctrl+Tab and Ctrl+W work with the cursor in a field, in the
         outline editor's table, or in a document (#b06, #b32)."""
         window.WINDOWS.clear()
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         top: window.Window = window.Window(model)
         top.show()
         top.activateWindow()
@@ -1093,7 +1096,7 @@ class PanelTest(TabsCase):
         is opened, in that tab's place, or when it is asked for (#b22).
         """
         window.WINDOWS.clear()
-        model: App = App(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
         top: window.Window = window.Window(model)
         drill: str = next(
             path

@@ -10,6 +10,7 @@ from overlay_tree_gui.gui import measure
 from overlay_tree_gui.tabs import TabWindow
 from scraftcam.program.gui import window
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The runs: how many, and how many steps each (windows are slow).
@@ -153,7 +154,7 @@ class RandomGuiTest(unittest.TestCase):
             qt_app.close_every_window()
             window.WINDOWS.clear()
             chance: random.Random = random.Random(seed)
-            model: App = App(None, None)
+            model: App = ShopApp(None, None)
             window.Window(model).show()
             done: list[str] = []
             for _ in range(STEPS):

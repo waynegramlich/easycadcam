@@ -38,35 +38,12 @@ GUI_MODULES: frozenset[str] = frozenset(
         # Held by the mixed ones, moving with them in #S6.
         "gui.fetching",
         "gui.recorded_actions",
-        # To delete.
-        "page_copies",
     )
 )
 
 # The crossings still allowed: a GUI module and the CAD/CAM modules
 # it imports today.  Each goes when its module is split (#S5, #S6).
-ALLOWED: dict[str, frozenset[str]] = {
-    "gui.app": frozenset(
-        (
-            "catalog.pdf",
-            "copying",
-            "doc_pages",
-            "item_dirs",
-            "shop_writer",
-            "shops",
-        )
-    ),
-    "gui.window": frozenset(
-        (
-            "catalog.catxtract",
-            "gui.fields",
-            "doc_pages",
-            "item_dirs",
-            "shops",
-        )
-    ),
-    "page_copies": frozenset(("doc_pages",)),
-}
+ALLOWED: dict[str, frozenset[str]] = {}
 
 
 def module_names() -> dict[str, Path]:
@@ -248,9 +225,13 @@ class SplitBoundaryTest(unittest.TestCase):
         # A module known to import CAD/CAM in each way.
         names: dict[str, Path] = module_names()
         known: set[str] = set(names)
-        self.assertIn("shops", imported("gui.app", names["gui.app"], known))
         self.assertIn(
-            "item_dirs", imported("gui.window", names["gui.window"], known)
+            "shops",
+            imported("gui.shop_panel", names["gui.shop_panel"], known),
+        )
+        self.assertIn(
+            "item_dirs",
+            imported("application", names["application"], known),
         )
         self.assertIn(
             ABOVE,
