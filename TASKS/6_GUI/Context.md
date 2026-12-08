@@ -10,49 +10,51 @@ are sticky (code comments cite them; after #j99 comes #k01); the
 next is in `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's:
 Schemas and Views).
 
-## Where It Stands (2026-12-08 11:55; resume here after `/clear`)
+## Where It Stands (2026-12-08 13:10; resume here after `/clear`)
 
-* The split is done (#S1-#S9, `0bb6e78`); #j90 (the GUI says the
-  application's word, "tree" or "shop"), #j91 (`@override`), #j94
-  (`example --check` guarded) committed `de26b2e`.
-* The tour of 2026-12-08 (GUI on the user's real home, shop `test`,
-  recordings `/tmp/scraftcam_2026-12-08_06:12.rec`, `_06:30.rec`):
-  #j97 the tree's top level fine.  Hide Instances was on from the
-  saved layout (ticks are per window, kept with it; the package
-  ships it off); unticked over MCP.  Hide Instances works as
-  designed; the user's `test` shop (copied 2026-12-02) lacks the
-  pages and four families' outlines, so with Pages and Instances
-  hidden those directories vanish (#k13, to be "all filtered out").
+* Schemas and Views, #S1-#S8, built 2026-12-08 11:54-13:06 while the
+  user napped, each committed and pushed (`8cd1bd6` #S1-#S3,
+  `1f74847` #S4, `a9d827c` #S5, `d477ddd` #S6, `d26ce8f` #S7,
+  `26e7123` #S8); #S9: suites (fast 724: one stale label, fixed), the
+  Qt suite, these notes, then the user's tour.  Step by step below.
+* For the user's tour (the GUI on port 8766, `--shown`):
+  * "Home shop": "tools (tool families)", "end_mill (tool family)",
+    "instances (tools)", "*.outline.svg (drawing)", "README (page)";
+    the user's `test` shop has no `SCHEMA.toml`, so it reads as before
+    (copy `tools/SCHEMA.toml` in to see it).
+  * "Views (N of 8 on)": drag a view onto another to rank it; tick
+    "Small End Mills" with Hide Instances off: the 1/8 in end mill
+    yellow with ◆; tooltips give the reasons.
+  * Preview ticked: an outline shows its text, a drawing is drawn.
+  * The ● now comes from "New and Changed" (switch it off: no ●).
+* #S9 (13:05-13:23): suites with stand-ins (nothing launched): fast
+  724 (one stale label, fixed); Qt 696, three regressions from #S7
+  (a tree refill at every focus change deleted items held by
+  `issue_mark`, moved a page, reached #h19's `item_state()` error):
+  now refilled only when the focus matters (`Viewed.focus_kept`, or
+  the new focus hidden); again: only the known
+  `test_no_trail_of_tabs` and `test_new_note_shown` fail.
+* Asked, not answered: #k48 the issue summary `(Important:3,
+  Other:1)!` stays special code (it rolls counts up into closed
+  branches, which a highlight can not say); #k49 search hits in
+  hidden nodes: revealed (#k35) or, as now, counted apart with an
+  untick link (#j13); #k50 where `idle_rules()` is reported (the
+  checker, the Views node's tooltip, or only tests); #k43 Hide
+  Instances back on after a restart (the user's tick?); #k10-#k13,
+  #k08 (now partly answered by the role words), #j96.
+* `Details.md` "Schemas and Views" is Claude's draft; what was built
+  differs in small ways the user may fold in: a key given as "" in
+  a schema clears it; a rule may also pick by `state` (new, changed,
+  important, issues) and `where` (lengths in quotes: `D < '1/4 in'`);
+  "TREE (views on)" only while a view hides or lifts; the focused
+  tab's node is revealed; a layout's views it never knew are on as
+  at first.
 * The user (#0, 2026-12-08): every bug found gets one or more tests
   that reproduce it first (run alone, seen failing), then the fix.
-* The tour led to the design "Schemas and Views" (#k14-#k40), in
-  `Details.md`, read by the user: `SCHEMA.toml` facts (types,
-  labels, roles, `_order.toml` folded in), views (today's filters
-  renamed: rules of selector and effect, highlight, channels, rank,
-  reveal, reasons in tooltips, a safe expression language).  Settled
-  by Claude: flat path globs (`glob = "*/instances/*"`, #k38),
-  `on_at_first` (#k39), `layers/views/NAME/NAME.view.toml` with its
-  `README.md`, the user's in `~/scraftcam/views/` (#k40).
-* This round's steps (the user, 2026-12-08: #S1-#S3 now, 1.5 hours):
-  * #S1 the tour's bugs: #k05 a click with Preview ticked shows the
-    node wrongly (`test_click_previews` checks only
-    `preview.node`; test what is visible for a page, a `.toml`, an
-    `.svg`); #k04 the client's `PORT` 8766 back to 8765
-    (`.mcp.json`).
-  * #S2 `overlay_tree_gui/schema.py`, pure: read, check, override,
-    `facts(path)` (type, label, role); reads `_order.toml` too.
-  * #S3 ship `SCHEMA.toml`s (example shop, the Guide, the example
-    tree); `node_type()` reads them, guessing only without one.
-  * #S4 labels from the schema (role words replace "(other)", #k08,
-    #k09); stop point.  #S5 `views.py` engine replacing `filters.py`
-    (settings key converted).  #S6 the views in the GUI, ranked by
-    drag, `view_switch`, `view_rank`; stop point.  #S7 New/Changed
-    and issue marks as views, reveal.  #S8 the expression language,
-    the checker's rules.  #S9 tidy, suites (asked), tour.
-  * After: #k18 an instance's node is its directory, its `.toml`
-    hidden; #k19 generated `README.md`s for families and instances;
-    #j70 drawings in pages.
-* Done 2026-12-08 11:54-12:14 (#S1-#S3):
+* After this round: #k18 an instance's node is its directory, its
+  `.toml` hidden; #k19 generated `README.md`s for families and
+  instances; #j70 drawings in pages.
+* Step by step (#S1-#S8, 2026-12-08):
   * #S1: #k05 a shop's outline or drawing showed its kind's page
     (`doc_pages.shop_page_state()` is `None` for a non-item file;
     `TreePreview.drawing` draws an `.svg`).  #k42 import circle
@@ -139,14 +141,11 @@ Schemas and Views).
     (not yet reported in the GUI or the checker: #k50).  Tests
     `tests/fast/test_expressions.py`, `test_views.WhereTest`,
     mutation-checked.
-  * #k43 asked: Hide Instances was on again after a restart, the GUI
-    had exited unseen (#j67?).  #k44: the example tree's schema in
-    #S4.
-* Open questions: #k10 Hide Templates gives the old flat list (the
-  user to confirm); #k11 a directory with no page previews its
+  * #k44 (the example tree's schema) done in #S4.
+* Older open questions: #k10 Hide Templates gives the old flat list
+  (the user to confirm); #k11 a directory with no page previews its
   children; #k12 where Hide Instances failed for the user, if
-  anywhere; #k02 the example tree's words not yet tried; #j96 the
-  mypy line in the Python Coding Rules.
+  anywhere; #k02 the example tree's words not yet tried.
 * Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
   (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP` goes).
 * Driving the GUI: `OVERLAY_TREE_GUI_APP=scraftcam python3 -m

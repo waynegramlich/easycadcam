@@ -999,6 +999,8 @@ class Window(QWidget):
       the shown node carrying its marks (#j14).
     * `looks` (`dict[Path, Look]`): How the views show each node they
       speak of, and why (#k36).
+    * `focus_kept` (`bool`): Whether a node is shown only because it
+      is, or holds, the focused tab's node (`Viewed.focus_kept`).
     """
 
     # The search over the pages, made with the tree's pane (#S4).
@@ -1046,6 +1048,7 @@ class Window(QWidget):
         self.hidden_by: dict[Path, str] = {}
         self.marks_to: dict[Path, Path] = {}
         self.looks: dict[Path, Look] = {}
+        self.focus_kept: bool = False
 
         # A failed send to Emacs, said on Qt's thread (#f49).
         self.editor_problem.connect(
@@ -2737,7 +2740,10 @@ class Window(QWidget):
         # (`T.g~6` #S7, #k35); after the click that focused it, which
         # may still hold the tree's items.
         if self.tree_views is not None and self.tree_views != self.view_key():
-            QTimer.singleShot(0, self.refill_for_focus)
+            if self.focus_kept or self.focused_node() & set(self.hidden_by):
+                QTimer.singleShot(0, self.refill_for_focus)
+            else:
+                self.tree_views = self.view_key()  # Nothing shows otherwise.
 
     def tab_widget(self, tab: Tab) -> QWidget:
         """Return a tab's view: the tree's pane, the preview, or the
@@ -3773,6 +3779,7 @@ class Window(QWidget):
         self.hidden_by = {}
         self.marks_to = {}
         self.looks = {}
+        self.focus_kept = False
         if self.model.root is None:
             return []
         ticked: list[View] = [
@@ -3792,6 +3799,7 @@ class Window(QWidget):
                 self.hidden_by |= shown.hidden_by
                 self.marks_to |= shown.marks_to
                 self.looks |= shown.looks
+                self.focus_kept |= shown.focus_kept
                 carry_fresh(node, shown.root, shown.marks_to)
                 if node.children and not shown.root.children:
                     mark_layer(shown.root, LayerState.FILTERED)  # (#j62)

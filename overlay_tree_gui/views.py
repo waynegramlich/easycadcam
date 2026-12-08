@@ -58,6 +58,9 @@ PACKAGE_VIEWS: Path = identity.current().views
 # A directory's kind, as `gui.tree.Kind` spells it.
 DIRECTORY: str = "directory"
 
+# Why a node revealed from outside is shown (`apply()`'s `revealed`).
+FOCUSED: str = "its tab is focused"
+
 
 class Section(StrEnum):
     """A top section of the tree a rule may hide whole (`T.d~8` #j57).
@@ -482,6 +485,9 @@ class Viewed(Generic[N]):
       speaks of it.
     * `used` (`set[tuple[str, int]]`): Each rule that picked a node,
       as its view's name and its place, from 0 (#k36).
+    * `focus_kept` (`bool`): Whether a node is shown only because it
+      is, or holds, the node revealed from outside: a view would
+      hide it otherwise.
 
     Constructor:
     * `Viewed(root)`
@@ -495,6 +501,7 @@ class Viewed(Generic[N]):
     looks: dict[Path, Look] = field(init=False, default_factory=dict)
     marks_to: dict[Path, Path] = field(init=False, default_factory=dict)
     used: set[tuple[str, int]] = field(init=False, default_factory=set)
+    focus_kept: bool = field(init=False, default=False)
 
 
 # Function `apply()`:
@@ -616,7 +623,7 @@ def _survey(node: ViewNode, seen: _Seen) -> str:
             if rule.effect == Effect.REVEAL
         ]
         own: str = (
-            "its tab is focused"
+            FOCUSED
             if child.path in seen.revealed
             else f"{revealing[0]} reveals it"
             if revealing
@@ -652,9 +659,10 @@ def _children(node: N, shown: Path, seen: _Seen, viewed: Viewed[N]) -> list[N]:
         look: Look = _look(said, holding)
         if look.reasons:
             viewed.looks[child.path] = look
-        winner: tuple[str, Rule] | None = (
-            None if holding else _visibility(said)
-        )
+        winner: tuple[str, Rule] | None = _visibility(said)
+        if holding:
+            viewed.focus_kept |= winner is not None and FOCUSED in holding
+            winner = None
         if winner is None:
             # Shown: its own children viewed, unless a directory they
             # leave with nothing shown (#j06).
