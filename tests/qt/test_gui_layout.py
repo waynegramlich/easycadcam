@@ -28,7 +28,9 @@ class LayoutTest(unittest.TestCase):
     """A window's tabs kept and brought back."""
 
     def setUp(self) -> None:
-        """A window with the root's tab and Shops' tab, Shops hidden."""
+        """A window with the root's tab and Shops' tab, Shops hidden: a
+        tree click opens its tab right of the tree tab (`T.g~6`
+        #g88q), so Shops' is first."""
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
@@ -36,8 +38,8 @@ class LayoutTest(unittest.TestCase):
         self.top: window.Window = window.Window(App(None, None))
         self.top.show()
         self.top.click_node(SHOPS)
-        self.top.tab_eye(2)
-        self.top.tab_name(1)
+        self.top.tab_eye(1)
+        self.top.tab_name(2)
         qt_app.process_events()
 
     def fresh(self) -> window.Window:
@@ -59,11 +61,11 @@ class LayoutTest(unittest.TestCase):
         assert isinstance(tabs, list)
         self.assertEqual(
             [(tab["node"], tab["eye"]) for tab in tabs],
-            [("(tree)", True), (ROOT, True), (SHOPS, False)],
+            [("(tree)", True), (SHOPS, False), (ROOT, True)],
         )
-        self.assertGreater(tabs[1]["width"], 0)
-        self.assertEqual(tabs[2]["width"], 0)
-        self.assertEqual(kept["focus"], 1)
+        self.assertGreater(tabs[2]["width"], 0)
+        self.assertEqual(tabs[1]["width"], 0)
+        self.assertEqual(kept["focus"], 2)
 
     def test_round_trip(self) -> None:
         """Restored at the next start: the same tabs, eyes and focus."""
@@ -72,7 +74,7 @@ class LayoutTest(unittest.TestCase):
         fresh.restore(kept)
         self.assertEqual(
             fresh.model.tabs.state(),
-            [{"tabs": ["(tree)", ROOT, f"{SHOPS} (hidden)"], "focus": ROOT}],
+            [{"tabs": ["(tree)", f"{SHOPS} (hidden)", ROOT], "focus": ROOT}],
         )
         self.assertEqual(sorted(fresh.tab_panels), sorted([ROOT, SHOPS]))
 
@@ -95,7 +97,7 @@ class LayoutTest(unittest.TestCase):
             shop: Path = Path(temporary) / "shop.toml"
             self.assertTrue(save_layout(shop, [self.top.snapshot()], file))
             rows: list[dict[str, object]] = read_layout(shop, file)
-            self.assertEqual(rows[0]["focus"], 1)
+            self.assertEqual(rows[0]["focus"], 2)
 
             # Version 2 (panels and pins, before tabs): skipped.
             old: dict[str, object] = json.loads(file.read_text())
@@ -148,9 +150,11 @@ class StartUpTest(unittest.TestCase):
             again: window.Window = window.Window(model)
             window.restore_layout(again)
             self.assertEqual(len(window.WINDOWS), 2)
+            # The tree tab is glued far left, a restored layout too
+            # (`T.g~6` #g88n, #g88t): the move did not stick.
             self.assertEqual(
                 [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
-                [str(notes), "(tree)"],
+                ["(tree)", str(notes)],
             )
             self.assertNotIn(
                 "(machine Mill)",

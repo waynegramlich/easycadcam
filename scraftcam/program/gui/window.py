@@ -2719,6 +2719,22 @@ class Window(QWidget):
             holder.to_front(self)
             self.model.say(f"Shown in window {WINDOWS.index(holder) + 1}.")
 
+    def open_after_focus(self, node: str) -> None:
+        """Give a node opened from a tab (not the tree) its tab right
+        of the focused one, or focus the one it has: a tutorial played
+        from its page lands beside it (`T.d~8` #D12, #c94a; a tree
+        click's goes right of the tree tab, `T.g~6` #g88q).
+
+        Arguments:
+        * `node` (`str`): The node's path.
+        """
+        if self.model.tabs.find(node) is not None:
+            self.click_node(node)
+            return
+        holder: TabWindow = self.tab_window()
+        self.model.tabs.open_at(self.tab_number(), node, at=holder.focus + 1)
+        self.show_tabs()
+
     def show_tabs(self) -> None:
         """Make the panels follow the tabs, and draw the tab bar.
 
@@ -4484,9 +4500,14 @@ class Window(QWidget):
             for entry in kept:
                 if not isinstance(entry, dict):
                     continue
+                # Kept while its node or its file is there: a page
+                # opened from a link has no node (#187, as
+                # `App.follow_tabs()`).
                 node: object = entry.get("node")
                 if not isinstance(node, str) or not (
-                    node in (TREE, PREVIEW) or node in self.tree.nodes
+                    node in (TREE, PREVIEW)
+                    or node in self.tree.nodes
+                    or Path(node).is_file()
                 ):
                     continue
                 if any(tab.node == node for tab in tabs):

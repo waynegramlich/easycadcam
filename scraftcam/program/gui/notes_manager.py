@@ -102,6 +102,29 @@ class NoteRow(QWidget):
         )
 
 
+# Function `claims_escape()`:
+def claims_escape(event: QEvent) -> bool:
+    """Claim Esc for the widget that has the focus, so that the
+    window's Esc shortcut (clearing the selection, `T.d~8` #i87) lets
+    the key through to it (`T.d~8` #j19).
+
+    Arguments:
+    * `event` (`QEvent`): What happened.
+
+    Returns:
+    * (`bool`): True when it was Esc's shortcut override, now
+      accepted.
+    """
+    if (
+        event.type() == QEvent.Type.ShortcutOverride
+        and isinstance(event, QKeyEvent)
+        and event.key() == Qt.Key.Key_Escape
+    ):
+        event.accept()
+        return True
+    return False
+
+
 # Class `NotesManager`:
 class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
     """This page's notes, over the page (`T.d~8` #S3).
@@ -265,6 +288,8 @@ class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`bool`): True when it was Esc.
         """
+        if claims_escape(event):
+            return True
         if (
             event.type() == QEvent.Type.KeyPress
             and isinstance(event, QKeyEvent)

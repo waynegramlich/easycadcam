@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from ..notes import Note, editor_text, notes_on, placeholder
 from .gui_recorder import observe
 from .note_bar import WRITE_PAUSE_MS, same_place
+from .notes_manager import claims_escape
 from .page_edit import PageEdit
 
 # The page's text and the other notes, greyed (#f20).
@@ -394,6 +395,8 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`bool`): True when it was Esc.
         """
+        if watched is self.text and claims_escape(event):
+            return True
         if (
             watched is self.text
             and event.type() == QEvent.Type.KeyPress

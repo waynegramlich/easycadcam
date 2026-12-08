@@ -341,3 +341,25 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   (`instances/` shows its page), `test_tree_preview`,
   `test_issue_layers` (a new directory for the missing page).
   #j16, #j17, #j24 parked until the pages are judged.
+* Tour 16:25 (`/tmp/scraftcam_2026-12-07_16:25.rec`): the drafted
+  pages "good enough" (the user).  #j70 their `.svg` drawings do not
+  show; #j71 (#j16 answered) a node's `README.md` takes precedence
+  over its `.toml` everywhere; #j22 fine; #j72 (#j23) [Next]/[Prev]
+  tick Preview and step in it, no tabs (with #j68).
+* #S0 closed (the user, 2026-12-07 16:35: "working reasonably
+  well"; the fine-tooth comb later).  Deferred, numbers kept: #j70
+  page `.svg`s not shown; #j71 README.md before `.toml` everywhere;
+  #j72 + #j68 search steps in the Preview, no tabs; #j19 the known
+  failing Qt tests; #j67 the GUI exiting unseen; #j24, #j25 covered
+  by tests only; #j17 fine.  Next: the split, #S1 the inventory
+  (`T.g~6` Context.md, The Split).
+* #j19 done (16:42-16:49), but `test_page_find.test_no_trail_of_tabs`,
+  which tests the old rule (#e46) that #j72 replaces: left failing
+  until #j72 is built.  Stale tests: `test_doc_icons` (press past
+  the row's circle, #i87), `test_gui_layout` (tabs open right of the
+  tree tab, #g88q; the tree tab glued first, #g88t),
+  `test_gui_recorder` (the tree tab can not be dragged).  Real bugs
+  fixed: `restore()` dropped a tab whose file exists without a node;
+  [▶ Play] opened far left, now `Window.open_after_focus()`; Esc in
+  the note editor, the notes manager and the guide row was taken by
+  the window's Esc shortcut (#i87): `notes_manager.claims_escape()`.

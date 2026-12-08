@@ -54,10 +54,13 @@ class RecorderTest(unittest.TestCase):
             "", window.problems_now, shop=None, directory=self.directory
         )
 
-        # A handle dragged, the tree's tab clicked, a tab moved, [Undo].
+        # A handle dragged, the tree's tab clicked, a tab moved (not the
+        # tree's, glued far left, `T.g~6` #g88n), [Undo].
         exposed.call("handle_drag", {"handle": 1, "by": 30})
         exposed.call("tab_name", {"node": "(tree)"})
-        exposed.call("tab_drag", {"node": "(tree)", "to_window": 0, "at": 2})
+        exposed.call(
+            "tab_drag", {"node": "tools/a.toml", "to_window": 0, "at": 3}
+        )
         exposed.call("history_button", {"label": "Undo"})
         qt_app.process_events()
         ended: object = exposed.call("tabs", {})

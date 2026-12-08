@@ -72,7 +72,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 from . import prompt  # noqa: E402
 from .gui_recorder import observe  # noqa: E402
-from .notes_manager import NotesManager  # noqa: E402
+from .notes_manager import NotesManager, claims_escape  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -723,6 +723,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`bool`): Always False: the click is the page's too.
         """
+        if self.guide_row.waiting and claims_escape(event):
+            return True
         if (
             self.guide_row.waiting
             and isinstance(event, QKeyEvent)

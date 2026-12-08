@@ -20,7 +20,7 @@ from scraftcam.program.gui.tab_bar import (
     TabBar,
 )
 from scraftcam.program.gui.tree import ROOT_PATH
-from scraftcam.program.gui.views import DOC_ROLE, Panel
+from scraftcam.program.gui.views import DOC_ROLE, ROW_ROOM, Panel
 from scraftcam.program.packages import require
 from scraftcam.program.tabs import TREE
 from tests import qt_app
@@ -228,12 +228,13 @@ class DocIconTest(unittest.TestCase):
         self.top.tree.scrollToItem(self.item(self.plain))
         qt_app.process_events()
         place: QRect = self.top.tree.visualItemRect(self.item(self.plain))
-        # On the name's start: the row is narrow, its page icon at
-        # its right end.
+        # On the name's start, past the selection circle the row
+        # starts with (`T.d~8` #i87): the row is narrow, its page
+        # icon at its right end.
         QTest.mouseClick(
             self.top.tree.viewport(),
             Qt.MouseButton.LeftButton,
-            pos=QPoint(place.left() + 4, place.center().y()),
+            pos=QPoint(place.left() + ROW_ROOM + 4, place.center().y()),
         )
         qt_app.process_events()
         self.assertEqual(self.shown(), plain)

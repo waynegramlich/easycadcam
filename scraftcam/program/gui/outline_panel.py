@@ -162,9 +162,10 @@ class OutlinePanel:
         elif path is not None:
             title = f"Outline: {path.name}"
 
-        # A tab of its own, named by its title (`T.g~6` #G12).
+        # A tab of its own, named by its title (`T.g~6` #G12), beside
+        # the one it was opened from.
         tab: str = f"({title})"
-        top.click_node(tab)
+        top.open_after_focus(tab)
         panel: Panel = top.tab_panels[tab]
 
         # One in the package (the example shop's) is read only, but
