@@ -172,6 +172,35 @@ class ShopTreeTest(unittest.TestCase):
                 ["SCHEMA.toml (other)"],
             )
 
+    def test_schema_words(self) -> None:
+        """A schema's label, else a file's role, is the word in
+        "NAME (WORD)"; without one, the kind's (`T.g~6` #S4)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            (top / "shop.toml").write_text('name = "Home"\n')
+            family: Path = top / "tools" / "mill"
+            (family / "instances").mkdir(parents=True)
+            (family / "mill.svg").write_text("<svg/>\n")
+            (family / "notes.txt").write_text("x\n")
+            (top / "tools" / "SCHEMA.toml").write_text(
+                'format = "1.0"\nlabel = "tool families"\n'
+                '[[child]]\nglob = "*/"\nlabel = "tool family"\n'
+                '[[child]]\nglob = "*/*.svg"\nrole = "drawing"\n'
+            )
+            root: tree.Node = tree.shop_tree(top / "shop.toml")
+            tools: tree.Node = root.children[0]
+            mill: tree.Node = tools.children[0]
+            self.assertEqual(tools.label(), "tools (tool families)")
+            self.assertEqual(mill.label(), "mill (tool family)")
+            self.assertEqual(
+                [child.label() for child in mill.children],
+                [
+                    "instances (empty directory)",
+                    "mill.svg (drawing)",
+                    "notes.txt (other)",
+                ],
+            )
+
     def test_about(self) -> None:
         """Directories and items say what they are, for tooltips (#80)."""
         shop: Path = EXAMPLE_SHOP
@@ -280,12 +309,12 @@ class OutlineItemTest(unittest.TestCase):
         self.assertEqual(
             [node.label() for node in drills],
             [
-                "instances (directory)",
+                "instances (tools)",
                 "Drill outline",
-                "drill.kind.toml (other)",
-                "drill.outline.svg (other)",
+                "drill.kind.toml (declaration)",
+                "drill.outline.svg (drawing)",
                 "README.html (other)",
-                "README (document)",
+                "README (page)",
             ],
         )
         tools: list[tree.Node] = drills[0].children

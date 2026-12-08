@@ -68,6 +68,14 @@ Schemas and Views).
     `SCHEMA.toml`) in the shop reader, `object_of()`, the tree.
     Tests `test_schema`, `test_shop_schemas`, `test_dir_order`,
     `test_gui_tree.test_schema_file`.
+  * #S4 (12:20-12:25): `Node.word` from the schema (its label, else a
+    file's role), filled by `tree.give_words()` in `shop_children()`;
+    "tools (tool families)", "end_mill (tool family)", "instances
+    (tools)", "end_mill.outline.svg (drawing)", "README (page)".  The
+    example tree's `SCHEMA.toml` ("fruit (food group)", "apple
+    (food)", #k44).  Shops without schemas (the user's `test`) look as
+    before.  Tests `test_gui_tree.test_schema_words`,
+    `test_example_tree`.
   * #k43 asked: Hide Instances was on again after a restart, the GUI
     had exited unseen (#j67?).  #k44: the example tree's schema in
     #S4.

@@ -34,7 +34,7 @@ from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
 from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
-from ..schema import SCHEMA_FILE
+from ..schema import SCHEMA_FILE, Facts, facts
 from ..seen import Fresh
 
 # How wide a tooltip's lines are (characters).
@@ -153,6 +153,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
     * `fresh_hidden` (`list[Fresh]`): The New or Changed marks of the
       nodes a filter hides whose nearest shown ancestor this is,
       counted on it (`T.d~8` #j14, #j18).
+    * `word` (`str`): The word in "NAME (WORD)" its schema gives (its
+      label, else a file's role, `T.g~6` #S4); "" for the kind's.
 
     Constructor:
     * `Node(name, kind, path, error)`
@@ -177,6 +179,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     shown: str = field(init=False, default="")
     switch: str = field(init=False, default="")
     tool: bool = field(init=False, default=False)
+    word: str = field(init=False, default="")
 
     def __post_init__(self) -> None:
         """Sort by name, until told otherwise."""
@@ -186,15 +189,16 @@ class Node:  # pylint: disable=too-many-instance-attributes
         """Return what the tree shows (#73).
 
         Returns:
-        * (`str`): "NAME (KIND)", or `shown`; a directory, the
+        * (`str`): "NAME (WORD)", or `shown`: WORD its schema's
+          (`word`, `T.g~6` #S4), else its kind; a directory, the
           shop's root included, is "(directory)", or "(folder)" on
           Windows (#147), "(empty directory)" when nothing under it
           is shown (#a58).
         """
         if self.kind == Kind.RULE:
             return ""  # A line between sections, no words (#j55).
-        kind: str = self.kind.value
-        if self.kind in (SHOP, DIRECTORY):
+        kind: str = self.word or self.kind.value
+        if self.kind in (SHOP, DIRECTORY) and not self.word:
             kind = "folder" if sys.platform == "win32" else "directory"
 
         # A directory with nothing the tree shows says so (#a58).
@@ -1086,6 +1090,9 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         else:
             children.append(other_node(path))
 
+    # The words the schemas give (`T.g~6` #S4).
+    give_words(directory, children, homes)
+
     # Those `_order.toml` names first (an item by its directory's
     # name, `T.d~8` #L1), but tools (#c83a); then
     # directories (as `entries()` gives them); then the files by what
@@ -1103,6 +1110,28 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     ]
     files: list[Node] = [child for child in rest if child.kind != DIRECTORY]
     return named + directories + sorted(files, key=node_order)
+
+
+# Function `give_words()`:
+def give_words(
+    directory: Path, children: list[Node], homes: dict[int, Path]
+) -> None:
+    """Give a directory's nodes the words their schemas give: a
+    label, else a file's role (`Node.word`, `T.g~6` #S4).
+
+    Arguments:
+    * `directory` (`Path`): The directory.
+    * `children` (`list[Node]`): Its nodes.
+    * `homes` (`dict[int, Path]`): An item's node's directory, by the
+      node's `id()`: the item's facts are its directory's.
+    """
+    top: Path | None = application.current().root_of(directory)
+    if top is None:
+        return
+    child: Node
+    for child in children:
+        found: Facts = facts(homes.get(id(child), child.path), top)
+        child.word = found.label or found.role
 
 
 # Function `node_order()`:

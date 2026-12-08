@@ -44,7 +44,7 @@ type = "template"
 [[child]]
 glob = "*/instances/"
 type = "template"
-label = "instances"
+label = "tools"
 
 # Each tool, its own values in `NAME/NAME.toml`.
 [[child]]

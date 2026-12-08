@@ -71,9 +71,9 @@ class ExampleTreeTest(unittest.TestCase):
         label: str
         for label in (
             "Example tree (layer tree)",
-            "fruit (directory)",
-            "apple (document)",
-            "carrot (document)",
+            "fruit (food group)",  # Its `SCHEMA.toml` (`T.g~6` #S4).
+            "apple (food)",
+            "carrot (food)",
             "guide (layer pages)",
             "Using the Tree",
             "gui_guide (layer pages)",
