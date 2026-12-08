@@ -9,7 +9,7 @@ the tab work), and `git show 9b863cc:TASKS/6_GUI/Context.md`
 are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's: the split).
 
-## Where It Stands (2026-12-07 22:35; resume here after `/clear`)
+## Where It Stands (2026-12-07 22:40; resume here after `/clear`)
 
 * The split (below) is done: #S1-#S9 (`0bb6e78`).  Then, agreed with
   the user before the tour:
@@ -35,8 +35,14 @@ are sticky (code comments cite them); the next is in
     `~/.config/konsole.notifyrc` (backup `.2026-12-07.bak`); added
     with no action, read after a Konsole restart; tested over D-Bus
     (`setMonitorActivity`, the tab unfocused 8 s): no pop-up.
-* Next: the user's tour (`python3 -m overlay_tree_gui.example`, and
-  scraftcam as usual).
+* Committed and pushed: `de26b2e` (#j90, #j91, #j94).
+* Next (2026-12-08, the user with a fresh head): the tour.  First
+  `python3 -m overlay_tree_gui.example`: it should say "tree"
+  everywhere ("Example tree (layer tree)", [Add Tree]), no "shop";
+  then `python3 -m scraftcam` as usual, still "shop".
+* Asked, not answered: #j96, the Python Coding Rules' `Details.md`
+  lists mypy's `enable_error_code` without `explicit-override`;
+  update the rule's source (Claude drafts the line) or leave it.
 * Open for the user: #j89 (the `App`/`Panel` redesign: actions as
   data, a body-widget hook, generic copying; `abc.abstractmethod`
   for what an application must give, the shop stubs redesigned);
