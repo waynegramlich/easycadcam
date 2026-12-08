@@ -15,6 +15,7 @@ from overlay_tree_gui.gui.tutorial_mouse import (
     Part,
 )
 from overlay_tree_gui.gui.views import Panel
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 from scraftcam.program.gui import outline_exposed, shop_exposed
 from scraftcam.program.gui.outline_editor import OutlineEditor
@@ -37,6 +38,7 @@ RECORDING: Path = (
 class PlayTest(unittest.TestCase):
     """A tutorial's page in a garage shop, played."""
 
+    @override
     def setUp(self) -> None:
         """The garage shop holding the tutorial, in a window."""
         self.place: Path
@@ -117,6 +119,7 @@ class PlayTest(unittest.TestCase):
         class Moves(QObject):
             """Note whether the pointer is lit at each move."""
 
+            @override
             def eventFilter(self, _watched: QObject, event: QEvent) -> bool:
                 """Note it after the watcher has seen the move."""
                 if event.type() == QEvent.Type.MouseMove:

@@ -14,6 +14,7 @@ import typing
 
 from overlay_tree_gui.exposed.steps import Player, Recording, View
 from overlay_tree_gui.gui.tutorial import SIZE, Tutorial, scale
+from overlay_tree_gui.overrides import override
 
 from . import outline_exposed
 
@@ -52,33 +53,40 @@ class OutlineTutorial(Tutorial):
         super().__init__(editor, recording)
         self.editor: OutlineEditor = editor
 
+    @override
     def view(self) -> QGraphicsView:
         """Return the editor's view."""
         return self.editor.view
 
+    @override
     def handles(self) -> dict[str, object]:
         """Register the editor for the steps, as over MCP."""
         outline_exposed.EDITORS.add(self.editor)
         return {"editor": outline_exposed.HANDLES.handle(self.editor)}
 
+    @override
     def depth(self) -> int:
         """Return the editor's undo depth."""
         return len(self.editor.view.history.done)
 
+    @override
     def undo(self) -> None:
         """Undo the editor's last change."""
         self.editor.view.undo()
 
+    @override
     def place(self, shown: View) -> None:
         """Show the editor at a step's recorded view (#566)."""
         outline_exposed.place_view(self.editor.view, shown)
 
+    @override
     def fit(self, pixel_scale: float | None) -> None:
         """Scale the editor's view (when given), then fit it (#c97)."""
         if pixel_scale is not None:
             self.editor.view.pixel_scale = pixel_scale
         self.editor.view.fit()
 
+    @override
     def glide(self, milliseconds: int) -> None:
         """Set how long the editor's replayed drags take (#c98)."""
         self.editor.view.glide_ms = milliseconds

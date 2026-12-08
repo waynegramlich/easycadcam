@@ -18,6 +18,7 @@ from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.gui.views import Panel
 from overlay_tree_gui.history import Source
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.settings import (
     Settings,
     read_settings,
@@ -82,6 +83,7 @@ def free_port() -> int:
 class ExposedTest(unittest.TestCase):
     """Tests of the functions, called as the MCP server calls them."""
 
+    @override
     def setUp(self) -> None:
         """One window, with no shop, and no Guide or library in the tree."""
         qt_app.shop_alone(self)

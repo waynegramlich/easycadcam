@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import doc_contents
+from overlay_tree_gui.overrides import override
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -18,6 +19,7 @@ def mark(items: list[str]) -> str:
 class ContentsTest(ScratchDirTest):
     """A scratch tree's `README.md` lists."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch tree, removed after each test."""
         super().setUp()

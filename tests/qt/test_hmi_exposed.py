@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.overrides import override
 from scraftcam.program.hmi import hmi_exposed, hmi_machine, machine_panel
 from tests.qt_app import make_hmi
 
@@ -17,6 +18,7 @@ from tests.qt_app import make_hmi
 class HmiExposedTest(unittest.TestCase):
     """Every HMI call reaches the HMI and answers as its line did."""
 
+    @override
     def setUp(self) -> None:
         """A headless HMI on a dry run, its handle, and a program."""
         self.machine: hmi_machine.HMIMachine = hmi_machine.HMIMachine(True)

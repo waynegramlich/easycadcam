@@ -8,11 +8,13 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import doc_editor, emacs_link, launches
+from overlay_tree_gui.overrides import override
 
 
 class LaunchesTest(unittest.TestCase):
     """Starts are blocked in tests, recorded with the test's name."""
 
+    @override
     def setUp(self) -> None:
         """Forget the starts recorded so far, and give them back after."""
         kept: list[launches.Launch] = list(launches.LAUNCHES)

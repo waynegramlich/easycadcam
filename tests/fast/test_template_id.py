@@ -5,6 +5,7 @@ import shutil
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shops, template_id
 from scraftcam.program.shop_writer import item_file_text
 from scraftcam.program.shops import EXAMPLE_SHOP, ShopError
@@ -37,6 +38,7 @@ def kinds_found(value: object) -> list[str]:
 class TemplateIdTest(ScratchDirTest):
     """A shop whose drill template is a renamed copy of ours."""
 
+    @override
     def setUp(self) -> None:
         """Copy the example shop, its drill template renamed
         `drill_2`, its drills naming it."""

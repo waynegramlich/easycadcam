@@ -41,6 +41,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 
 from .pdf import Document, Page, Rect, Word
@@ -700,6 +701,7 @@ class PageView(QWidget):
         self.update()
 
     # Method `PageView.paintEvent()`:
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Draw the page, its regions and the rectangle being dragged.
 
@@ -740,6 +742,7 @@ class PageView(QWidget):
         painter.end()
 
     # Method `PageView.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Start a drag (left button), or ignore a region (right).
 
@@ -758,6 +761,7 @@ class PageView(QWidget):
             self.app.on_delete(x, y)
 
     # Method `PageView.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         """Stretch the rectangle being dragged.
 
@@ -770,6 +774,7 @@ class PageView(QWidget):
             self.update()
 
     # Method `PageView.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """Finish the rectangle being dragged.
 
@@ -1177,6 +1182,7 @@ class App(QWidget):  # pylint: disable=too-many-instance-attributes
         self.command("x")
 
     # Method `App.closeEvent()`:
+    @override
     def closeEvent(self, event: QCloseEvent) -> None:
         """Save the page and close the PDF as the window closes.
 

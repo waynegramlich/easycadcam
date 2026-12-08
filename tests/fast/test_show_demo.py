@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import show_demo
 from scraftcam.program.pybind import headless_server
 
@@ -18,6 +19,7 @@ from scraftcam.program.pybind import headless_server
 class TestLeftovers(unittest.TestCase):
     """What may be removed of a SolidCraft that has gone."""
 
+    @override
     def setUp(self) -> None:
         # `enterContext()` closes it at cleanup, which `pylint` misses.
         # pylint: disable-next=consider-using-with
@@ -163,6 +165,7 @@ class TestReport(unittest.TestCase):
 class TestHeadlessServer(unittest.TestCase):
     """The headless server's token and request handling."""
 
+    @override
     def setUp(self) -> None:
         self.server = headless_server.HeadlessServer(0, ())
         self.calls: list[tuple[str, object]] = []

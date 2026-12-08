@@ -29,6 +29,7 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .. import identity
+from ..overrides import override
 from . import exposed
 
 # A runner runs one call and returns its result (#510).
@@ -327,6 +328,7 @@ def make_handler(server: Server) -> type[BaseHTTPRequestHandler]:
             """Refuse the event stream: none is offered (#500)."""
             self.send_error(405)
 
+        @override
         def log_message(self, format: str, *args: object) -> None:
             """Keep quiet: the GUI's terminal is the user's."""
             del format, args

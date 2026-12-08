@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import home as home_module
 from .exposed import exposed, server
+from .overrides import override
 
 # How long a GUI call waits for start-up to finish, in seconds.
 WAIT: float = 120.0
@@ -55,6 +56,7 @@ class EarlyServer(server.Server):
         self.home: str = ""
         self.shop: str = ""
 
+    @override
     def tool(self, name: str, arguments: dict[str, object]) -> str:
         """Run a tool, refusing GUI calls until the GUI is up.
 

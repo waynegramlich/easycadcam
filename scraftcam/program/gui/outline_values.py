@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -241,6 +242,7 @@ class LiveDelegate(QStyledItemDelegate):
         self.letters: ValuesTable = letters
 
     # Method `LiveDelegate.createEditor()`:
+    @override
     def createEditor(
         self,
         parent: QWidget,
@@ -269,6 +271,7 @@ class LiveDelegate(QStyledItemDelegate):
         return entry
 
     # Method `LiveDelegate.setEditorData()`:
+    @override
     def setEditorData(
         self,
         editor: QWidget,
@@ -892,6 +895,7 @@ class ValuesTable(QWidget):
         self.table.viewport().installEventFilter(self)
 
     # Method `ValuesTable.eventFilter()`:
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Put the lit letter out when the pointer leaves the table.
 

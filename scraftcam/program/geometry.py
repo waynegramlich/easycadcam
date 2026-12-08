@@ -24,6 +24,8 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, TypeAlias, cast
 
+from overlay_tree_gui.overrides import override
+
 if TYPE_CHECKING:
     from .pybind.scraftpybind import JSON, PyBind
 
@@ -1183,6 +1185,7 @@ class Hole(RoundedPolygon):
         )
 
     # Method `Hole._draw_outline()`:
+    @override
     def _draw_outline(
         self, solidcraft: "PyBind", mm_per_unit: float
     ) -> list[str]:

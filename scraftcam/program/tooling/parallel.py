@@ -22,6 +22,8 @@ import sys
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
+from overlay_tree_gui.overrides import override
+
 from ..geometry import Corner
 from ..model import Length, SolidModel, meta
 from ..pybind.scraftpybind import PyBind, connect
@@ -122,6 +124,7 @@ class Parallel(SolidModel):  # pylint: disable=too-many-instance-attributes
     volume: float = field(init=False, default=0.0)
 
     # Method `Parallel.update()`:
+    @override
     def update(self) -> None:
         """Check that the holes fit, and compute the side and volume.
 
@@ -205,6 +208,7 @@ class Parallel(SolidModel):  # pylint: disable=too-many-instance-attributes
         )
 
     # Method `Parallel.build()`:
+    @override
     def build(self, solidcraft: PyBind, name: str) -> str:
         """Build the parallel as one body named `name`.
 

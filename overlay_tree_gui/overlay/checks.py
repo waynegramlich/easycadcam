@@ -14,6 +14,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
 from ..layers import PATH_LIMIT, Layer, name_problem
+from ..overrides import override
 
 
 # Class `Severity`:
@@ -54,6 +55,7 @@ class Issue:
     severity: Severity = field(init=True)
     text: str = field(init=True)
 
+    @override
     def __str__(self) -> str:
         """Return it as one line: `LAYER:PATH: Severity: text`.
 

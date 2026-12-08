@@ -5,11 +5,13 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import dir_order
+from overlay_tree_gui.overrides import override
 
 
 class OrderTest(unittest.TestCase):
     """Named first, then directories, then files, alphabetical."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch directory, removed after each test."""
         # `enterContext()` is the `with`; pylint does not know it.

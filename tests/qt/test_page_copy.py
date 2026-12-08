@@ -13,6 +13,7 @@ from overlay_tree_gui import copies, launches
 from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.views import COPY_PAGE, Panel
+from overlay_tree_gui.overrides import override
 from scraftcam.program import copying
 from scraftcam.program.doc_pages import SHIPPED_SHOP, node_page
 from tests import qt_app
@@ -21,6 +22,7 @@ from tests import qt_app
 class PageCopyTest(unittest.TestCase):
     """A garage shop, and the drills' page we ship."""
 
+    @override
     def setUp(self) -> None:
         """The garage shop with a drill, in a window."""
         self.place: Path
@@ -124,6 +126,7 @@ class WholeCopyTest(unittest.TestCase):
     """The Home shop's vise copied whole into the garage, under a name
     checked as typed, then shown in the tree (`T.d~8` #D15-#D17)."""
 
+    @override
     def setUp(self) -> None:
         """The garage shop in a window, the Home shop's vise shown."""
         self.place: Path

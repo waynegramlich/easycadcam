@@ -15,6 +15,7 @@ from overlay_tree_gui.gui import measure, window, window_exposed
 from overlay_tree_gui.gui.drags import NODE_MIME
 from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
@@ -25,6 +26,7 @@ EXPOSED: object = window_exposed
 class PreviewTest(unittest.TestCase):
     """A window with two open tabs right of its tree."""
 
+    @override
     def setUp(self) -> None:
         """One window, 1000 wide: the tree, the root's tab, `a`."""
         qt_app.shop_alone(self)

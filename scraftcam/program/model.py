@@ -31,6 +31,8 @@ from dataclasses import Field, dataclass, field, fields
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from overlay_tree_gui.overrides import override
+
 if TYPE_CHECKING:  # Only for hints: the values need no SolidCraft.
     from .pybind.scraftpybind import PyBind
 
@@ -254,6 +256,7 @@ class Length:
         sign: str = "-" if value < 0 else ""
         return f"{sign}({abs(whole)} + {part}) {self.unit}"
 
+    @override
     def __str__(self) -> str:
         """Return the length as people write it (`3-7/8 in`)."""
         fractions: bool = self.unit in ("in", "ft")
@@ -285,12 +288,14 @@ class Length:
         """Return the length in millimeters, exactly."""
         return self.value * MM_PER[self.unit]
 
+    @override
     def __eq__(self, other: object) -> bool:
         """Return whether both are the same size, whatever the units."""
         if not isinstance(other, Length):
             return NotImplemented
         return self._exact_mm() == other._exact_mm()
 
+    @override
     def __hash__(self) -> int:
         """Return a hash that equal lengths share."""
         return hash(self._exact_mm())
@@ -381,6 +386,7 @@ class Angle:
         """
         return math.radians(float(self.degrees))
 
+    @override
     def __str__(self) -> str:
         """Return the angle as people write it (`22.5 deg`)."""
         return f"{number_text(self.degrees, fractions=False)} deg"

@@ -111,6 +111,7 @@ from ..notes import (
 from ..overlay.checks import Issue, Severity
 from ..overlay.switches import REMOVE, UPDATE, Switch
 from ..overlay.switches import shown as layer_shown
+from ..overrides import override
 from ..packages import require
 from ..page_search import Glob
 from ..page_states import PageState
@@ -274,9 +275,6 @@ CONNECT: list[Callable[[str], MachineControl | None]] = []
 WAITING: list[Callable[[str], MachineControl | None]] = []
 
 
-# The button that makes an empty shop (`T.d~8` #S11c).
-ADD_SHOP: str = "Add Shop"
-
 # The top line's button that follows another shop or notes layer
 # (`T.d~8` #i57).
 ADD_SOURCE: str = "Add Source"
@@ -341,6 +339,17 @@ def redraw_windows() -> None:
             panel.restyle()
 
 
+# Function `add_root_label()`:
+def add_root_label() -> str:
+    """Return the label of the button that makes an empty tree of the
+    user's own (`T.d~8` #S11c), in the application's word (#j90).
+
+    Returns:
+    * (`str`): E.g. "Add Shop".
+    """
+    return f"Add {application.current().root_word().title()}"
+
+
 # Class `PaneFocus`:
 class PaneFocus(QObject):
     """Watch every press and focus change: the pane (tree or panel)
@@ -350,6 +359,7 @@ class PaneFocus(QObject):
     it, so fields, buttons and the outline editor count too.
     """
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Focus the tab of the pane a press or the focus lands in.
 
@@ -391,6 +401,7 @@ class PaneWatcher(QObject):
         super().__init__(parent)
         self.timer: QTimer = timer
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Start the timer on a move, resize, show or hide.
 
@@ -657,27 +668,6 @@ class FirstPanel(Protocol):
 
     def finish(self) -> None:
         """Finish, once Qt has stopped."""
-
-
-# The guide in the first panel at start, after the shop and the NC
-# program (#139).
-GUIDE: tuple[str, ...] = (
-    "",
-    (
-        "1. The eye on the Tree tab shows or hides the tree; every other"
-        " tab has its own eye, so several views show side by side."
-    ),
-    "",
-    (
-        "2. A shop may have several machines from the same vendor that"
-        " are running the same controller software.  To simplify things,"
-        " the vendor CNC controller software can be configured once here."
-    ),
-    "",
-    "3. [Stop All] is always shown, and stops every CNC machine at once.",
-    "",
-    "4. Click a tree item: it opens in a tab of its own.",
-)
 
 
 # Function `close_rows()`:
@@ -1054,7 +1044,8 @@ class Window(QWidget):
         # with twice the Undo line's room (#b42).
         self.message_label: ShortLabel = ShortLabel()
         top.addWidget(self.message_label, 2)
-        self.add_button(top, ADD_SHOP, self.add_shop)  # `T.d~8` #i03.
+        # [Add Shop], in the application's word (`T.d~8` #i03, #j90).
+        self.add_button(top, add_root_label(), self.add_shop)
         # [Add Source] beside it (`T.d~8` #i57).
         self.add_button(top, ADD_SOURCE, self.add_source_here)
         # "N selected ✕", while anything is (`T.d~8` #i93).
@@ -2205,6 +2196,7 @@ class Window(QWidget):
         """
         self.splitter.setSizes(sizes)
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Give the panels the widths `fit_width()` wanted (#177-#180).
 
@@ -3292,6 +3284,7 @@ class Window(QWidget):
         """
         self.tab_to_desktop(place)
 
+    @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         """Take a tab or node dragged over the window, so that a drop
         off the tab bar springs back (#b08g) (Qt's override).
@@ -3303,6 +3296,7 @@ class Window(QWidget):
         if data.hasFormat(TAB_MIME) or data.hasFormat(NODE_MIME):
             event.acceptProposedAction()
 
+    @override
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         """Show the bar's marker for a drag anywhere over the window,
         at the place nearest the pointer along the bar (#c29) (Qt's
@@ -3320,6 +3314,7 @@ class Window(QWidget):
         else:
             self.tab_bar.show_mark(self.tab_bar.place_at(x))
 
+    @override
     def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
         """Take the bar's marker away (Qt's override).
 
@@ -3329,6 +3324,7 @@ class Window(QWidget):
         super().dragLeaveEvent(event)
         self.tab_bar.mark.hide()
 
+    @override
     def dropEvent(self, event: QDropEvent) -> None:
         """A drop anywhere over the window lands on its bar, at the
         place nearest the pointer (#c29); a tree item over the tree is
@@ -4092,10 +4088,13 @@ class Window(QWidget):
         Returns:
         * (`str`): The shop, the NC program, and what to do first.
         """
-        lines: list[str] = [f"Shop: {self.model.shop_title}"]
+        word: str = application.current().root_word().title()
+        lines: list[str] = [f"{word}: {self.model.shop_title}"]
         if self.model.program:
             lines.append(f"NC program: {Path(self.model.program).name}")
-        lines.extend(GUIDE)
+        point: str
+        for point in application.current().start_guide():
+            lines.extend(("", point))
         return "\n".join(lines)
 
     def connect_machine(self, machine: MachineControl) -> None:
@@ -4567,6 +4566,7 @@ class Window(QWidget):
                 node, application.current().units(self.model.shop)
             )
 
+    @override
     def closeEvent(self, event: QCloseEvent) -> None:
         """Close, unless this window controls a running machine (#67).
 
@@ -4885,7 +4885,7 @@ class AddShopDialog(CopyShopDialog):
         self.units: QComboBox = QComboBox()
         self.units.addItems(list(UNITS))
         super().__init__(parent, model)
-        self.setWindowTitle(ADD_SHOP)
+        self.setWindowTitle(add_root_label())
         self.intro.setText(
             "Add a shop to the tree: name one that is there, or a new "
             "name for an empty shop."
@@ -4915,6 +4915,7 @@ class AddShopDialog(CopyShopDialog):
             self.place()
         )
 
+    @override
     def check(self) -> None:
         """[Add] for a shop that is there; else [Make], with what is
         wrong with the place."""
@@ -4945,6 +4946,7 @@ class AddShopDialog(CopyShopDialog):
             self.problem.text().replace("the copy", "the shop")
         )
 
+    @override
     def copy_shop(self) -> None:
         """Add or make the shop; on a problem, say so and stay."""
         try:
@@ -4986,7 +4988,7 @@ class RemoveShopDialog(QDialog):
         layout: QVBoxLayout = QVBoxLayout(self)
         question: QLabel = QLabel(
             f"Remove {label} from the tree?\n\nIts files stay where they "
-            f"are:\n{place}\n\n[Add Shop] brings it back."
+            f"are:\n{place}\n\n[{add_root_label()}] brings it back."
         )
         question.setWordWrap(True)
         layout.addWidget(question)

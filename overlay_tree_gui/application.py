@@ -264,6 +264,30 @@ class Application:
         """
         return None
 
+    def root_word(self) -> str:
+        """Return the word for one of the user's own trees, as the
+        GUI's text names it (#j90): "[Add Tree]", "(layer tree)".
+
+        Returns:
+        * (`str`): Lower case, singular; `"tree"` by default.
+        """
+        return "tree"
+
+    def start_guide(self) -> tuple[str, ...]:
+        """Return the points shown under the top line's tree name at a
+        first start (#139, #j90), each a paragraph.
+
+        Returns:
+        * (`tuple[str, ...]`): The points, numbered.
+        """
+        return (
+            "1. Click a tree item: it opens in a tab of its own.",
+            (
+                "2. A click on a tab opens and focuses it; on the focused "
+                "tab, closes it."
+            ),
+        )
+
     def units(self, _root: Path | None) -> str:
         """Return the units a layer prefers, for its panels.
 
@@ -408,6 +432,21 @@ def use(application: Application | None) -> None:
       The hooks, or `None` to load them again on next use.
     """
     _APPLICATION[:] = [] if application is None else [application]
+
+
+# Function `worded()`:
+def worded(text: str) -> str:
+    """Return a label of the GUI's in the application's word for its
+    trees (#j90): "Copy Shop" becomes "Copy Tree" by default.
+
+    Arguments:
+    * `text` (`str`): The label, saying "shop" or "Shop".
+
+    Returns:
+    * (`str`): The label.
+    """
+    word: str = current().root_word()
+    return text.replace("Shop", word.title()).replace("shop", word)
 
 
 # Function `is_root()`:

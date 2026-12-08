@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest.mock import patch
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.assembly import (
     Assembly,
     AssemblyItem,
@@ -316,6 +317,7 @@ class _Part:  # pylint: disable=too-few-public-methods
 class TestSetupView(unittest.TestCase):
     """Tests for `SetupView`."""
 
+    @override
     def setUp(self) -> None:
         """A view on a fake session, with three tooling items."""
         self.session: _Session = _Session()

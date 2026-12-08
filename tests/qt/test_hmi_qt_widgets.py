@@ -20,6 +20,7 @@ from PySide6.QtCore import QMessageLogContext, QtMsgType
 from PySide6.QtWidgets import QApplication
 
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.overrides import override
 from scraftcam.program.hmi import hmi_machine, machine_panel
 
 # Offscreen, before the one `QApplication` is made.
@@ -32,6 +33,7 @@ class TestQtHMI(unittest.TestCase):
     """The whole HMI, offscreen, pressed through its port's words."""
 
     # Method `TestQtHMI.setUp()`:
+    @override
     def setUp(self) -> None:
         """Make an HMI and a small program."""
         # No questions waiting, and a dry-run machine.

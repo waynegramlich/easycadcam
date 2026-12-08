@@ -20,6 +20,8 @@ import sys
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+from overlay_tree_gui.overrides import override
+
 from ..model import Length, SolidModel, meta
 from ..pybind.scraftpybind import JSON, PyBind, connect
 
@@ -127,6 +129,7 @@ class JawPlate(  # pylint: disable=too-many-instance-attributes
     volume: float = field(init=False, default=0.0)
 
     # Method `JawPlate.update()`:
+    @override
     def update(self) -> None:
         """Check that the holes fit, and compute the results.
 
@@ -174,6 +177,7 @@ class JawPlate(  # pylint: disable=too-many-instance-attributes
         self.volume = block - 2.0 * each
 
     # Method `JawPlate.build()`:
+    @override
     def build(self, solidcraft: PyBind, name: str) -> str:
         """Build the plate, driven by SolidCraft parameters.
 

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from ..gui.drags import narrow
 from ..history import Entry, Focus, History
+from ..overrides import override
 
 
 # Class `ShortLabel`:
@@ -64,6 +65,7 @@ class ShortLabel(QLabel):
             )
         )
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Shorten the text again (Qt's override).
 

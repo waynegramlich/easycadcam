@@ -3,6 +3,8 @@ file that marks a tree's root, `tree.toml`."""
 
 from overlay_tree_gui.application import Application
 
+from ..overrides import override
+
 # The file at a tree's root.
 ROOT_FILE: str = "tree.toml"
 
@@ -15,6 +17,7 @@ class ExampleApplication(Application):
     * (none)
     """
 
+    @override
     def root_file(self) -> str:
         """Return `tree.toml`, which marks a tree's root."""
         return ROOT_FILE

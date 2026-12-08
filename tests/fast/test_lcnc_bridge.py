@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.lcnc import lcnc_bridge, lcnc_client, serve_linuxcnc
 from scraftcam.program.lcnc.install_linuxcnc import InstallTarget
 
@@ -69,6 +70,7 @@ def fake_module() -> types.ModuleType:
 class TestBridge(unittest.TestCase):
     """The answers to request lines."""
 
+    @override
     def setUp(self) -> None:
         self.stops: list[bool] = []
         self.bridge = lcnc_bridge.Bridge(
@@ -230,6 +232,7 @@ class TestWaitUntilReady(unittest.TestCase):
 class TestClient(unittest.TestCase):
     """The client against the real server code, over a real socket."""
 
+    @override
     def setUp(self) -> None:
         self.server = lcnc_bridge.BridgeServer(
             ("127.0.0.1", 0), lcnc_bridge.BridgeHandler

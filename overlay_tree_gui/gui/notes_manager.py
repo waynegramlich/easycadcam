@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..notes import Note
+from ..overrides import override
 from ..page_search import Glob
 
 # How much of a note's first line a row shows.
@@ -276,6 +277,7 @@ class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
         for row in self.rows:
             row.setVisible(row.matches(glob))
 
+    @override
     def eventFilter(  # pylint: disable=invalid-name
         self, watched: QObject, event: QEvent
     ) -> bool:

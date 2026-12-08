@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.hmi import hmi_machine
 from tests.qt_app import make_hmi
 
@@ -11,6 +12,7 @@ from tests.qt_app import make_hmi
 class TestOriginAxes(unittest.TestCase):
     """Set X, Set Y and Set Z, through the command port's words."""
 
+    @override
     def setUp(self) -> None:
         self.machine = hmi_machine.HMIMachine(True)
         self.hmi = make_hmi(self.machine)

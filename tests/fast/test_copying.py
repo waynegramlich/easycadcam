@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import copies
+from overlay_tree_gui.overrides import override
 from scraftcam.program import copying, template_id
 from scraftcam.program.template_id import DEFINING
 
@@ -31,6 +32,7 @@ DRILL: Path = Path("tools/drill/instances/a_drill/a_drill.toml")
 class CopyingTest(unittest.TestCase):
     """Copying, refusing, and the origin record."""
 
+    @override
     def setUp(self) -> None:
         """Write the From shop and an empty To shop."""
         # `enterContext()` is the `with`; pylint does not know it.

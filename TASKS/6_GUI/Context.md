@@ -1,6 +1,6 @@
 # LLM Agent Context Log
 
-Squeezed 2026-12-07 21:35 (ninth time): decisions in force and
+Squeezed 2026-12-07 22:35 (tenth time): decisions in force and
 where things are.  The file before this squeeze, with the split's
 #S5-#S8 step by step, is `hg cat -r 800c17e444c5
 TASKS/6_GUI/Context.md`; before that `d4c1b3d5ce11` (#S1-#S4 and
@@ -9,22 +9,43 @@ the tab work), and `git show 9b863cc:TASKS/6_GUI/Context.md`
 are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's: the split).
 
-## Where It Stands (2026-12-07 21:35; resume here after `/clear`)
+## Where It Stands (2026-12-07 22:35; resume here after `/clear`)
 
-* The split (below) is done: #S1-#S9.  #S9 tidied the stale names
-  (the generic GUI's docstrings name no scraftcam module; the
-  Guide's "The Files" describes `overlay_tree_gui/` and the test
-  groups) and marked `Split_Inventory.md` done.  Next: the user's
-  tour (`python3 -m overlay_tree_gui.example`, and scraftcam as
-  usual).
+* The split (below) is done: #S1-#S9 (`0bb6e78`).  Then, agreed with
+  the user before the tour:
+  * #j90 done: the GUI's own text says the application's word for
+    its trees (hook `root_word()`: "tree" by default, scraftcam
+    "shop"; `application.worded()` for labels such as [Copy Shop],
+    `window.add_root_label()` for [Add Shop]); the first-start
+    points are the hook `start_guide()` (the stale tab-eye point
+    went).  `test_example_tree` fails on any "shop" in the example's
+    window.  Identifiers and file keys (`shops`, `last_shop`, the
+    layer kind `shop`) stay: renaming them is a format change.
+  * #j91 done: `overlay_tree_gui/overrides.py` (`override`: mypy
+    reads `typing_extensions`'; 3.12 on `typing`'s; 3.11 a no-op);
+    `explicit-override` in `mypy.ini`, `@override` on 350 methods in
+    121 files (by a scratchpad script from mypy's list); the
+    generated `scraftpybind.py` quieted per module.  `mypy` now
+    checks `overlay_tree_gui/` too (`files`; it had been left out).
+  * #j74 settled: `gui.fields` stays CAD/CAM for now, generic later.
+  * #j94 done: `example --check` calls `launches.block()` and reports
+    `launched`; the test expects none.
+  * #j93/#j95 (not code): the user's Konsole "Activity" pop-ups were
+    Konsole's `ActivityHidden` event, missing from the user's 2016
+    `~/.config/konsole.notifyrc` (backup `.2026-12-07.bak`); added
+    with no action, read after a Konsole restart; tested over D-Bus
+    (`setMonitorActivity`, the tab unfocused 8 s): no pop-up.
+* Next: the user's tour (`python3 -m overlay_tree_gui.example`, and
+  scraftcam as usual).
 * Open for the user: #j89 (the `App`/`Panel` redesign: actions as
   data, a body-widget hook, generic copying; `abc.abstractmethod`
-  for what an application must give, `@override` for what it
-  replaces, the shop stubs redesigned); #j91 (mypy's
-  `explicit-override`, `@typing.override`); #j85/#j76 (`scraftcam`
-  subcommands so `OVERLAY_TREE_GUI_APP` goes); #j90 (shop words in
-  the GUI's own text: "(layer shop)", "Example Shop"); #j74
-  (`gui.fields`: Claude, CAD/CAM for now, generic later).
+  for what an application must give, the shop stubs redesigned);
+  #j85/#j76 (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP`
+  goes).
+* Full suites are run with logging stand-ins for `konsole`,
+  `emacsclient`, `vim`, `xdg-open` and the like first on `PATH`
+  (scratchpad `fakebin/`): a test that starts a program is logged,
+  never shown.
 * Known Qt failures: `test_page_find.test_no_trail_of_tabs` (until
   #j72); `test_note_bar.test_new_note_shown` (long runs only, order
   dependent).  Tell the user whenever the suites are started.

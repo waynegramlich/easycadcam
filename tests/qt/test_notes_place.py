@@ -10,6 +10,7 @@ from overlay_tree_gui import books, notes
 from overlay_tree_gui.gui import prompt, window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.note_bar import ELSEWHERE, NoteBar
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.settings import read_settings
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -20,6 +21,7 @@ from tests.scratch_dir import ScratchDirTest
 class NotesPlaceTest(ScratchDirTest):
     """The first note asks where the notes go; the answer is kept."""
 
+    @override
     def setUp(self) -> None:
         """A window on the Guide's basics page, its settings scratch."""
         super().setUp()

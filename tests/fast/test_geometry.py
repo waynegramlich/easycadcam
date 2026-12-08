@@ -7,6 +7,7 @@ import unittest
 from collections.abc import Sequence
 from typing import cast
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.geometry import (
     SLOP,
     ArcSegment,
@@ -2204,6 +2205,7 @@ class TestChildren(unittest.TestCase):
 class TestHits(unittest.TestCase):
     """Whether a tool hits a root or its descendants."""
 
+    @override
     def setUp(self) -> None:
         """Make the plate, with its pocket, island and holes."""
         self.plate: RoundedPolygon = plate_with_island()

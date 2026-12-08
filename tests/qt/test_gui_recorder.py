@@ -7,6 +7,7 @@ from pathlib import Path
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder, window, window_exposed
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
@@ -17,6 +18,7 @@ EXPOSED: object = window_exposed
 class RecorderTest(unittest.TestCase):
     """Actions recorded once each, then replayed to the same tabs."""
 
+    @override
     def setUp(self) -> None:
         """A scratch directory for the recording; no shop."""
         qt_app.shop_alone(self)

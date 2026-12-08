@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
 from overlay_tree_gui import application, books, doc_check, notes, page_locks
 from overlay_tree_gui.gui import doc_viewer, tree
+from overlay_tree_gui.overrides import override
 from tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.
@@ -70,6 +71,7 @@ class LinksOutTest(unittest.TestCase):
 class DocViewTest(unittest.TestCase):
     """A page, its anchors, drawings and history."""
 
+    @override
     def setUp(self) -> None:
         """Write two pages and two drawings in a scratch directory; no
         notes kept (an earlier test's App may have turned them on, and
@@ -106,6 +108,7 @@ class DocViewTest(unittest.TestCase):
         self.view.show()
         qt_app.process_events()
 
+    @override
     def tearDown(self) -> None:
         """Close the view."""
         self.view.close()

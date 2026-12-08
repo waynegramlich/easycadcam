@@ -17,6 +17,7 @@ from typing import Any
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import PACKAGES_DIRECTORY
 
 # Look where `overlay_tree_gui.packages` puts the PDF packages.
@@ -141,6 +142,7 @@ def write_pdf(path: Path) -> None:
 class PdfTest(unittest.TestCase):
     """Tests of `Document`, `Page` and `catxtract`'s use of them."""
 
+    @override
     def setUp(self) -> None:
         """Write the PDF and open it."""
         # Imported here: without the PDF packages these tests are
@@ -239,6 +241,7 @@ class PdfTest(unittest.TestCase):
 class AppTest(unittest.TestCase):
     """Tests of `catxtract`'s window, drawn offscreen by Qt."""
 
+    @override
     def setUp(self) -> None:
         """Write the PDF, and open it in a window."""
         # Imported here: without the PDF packages these tests are

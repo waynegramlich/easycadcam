@@ -39,6 +39,7 @@ from overlay_tree_gui.gui.views import (
     item_text,
 )
 from overlay_tree_gui.names import problem as name_rule
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 
 from ..copying import is_copyable
@@ -306,10 +307,12 @@ class ShopPanel(Panel):
         self.role_line.setText(text)
         self.role_line.setVisible(bool(text))
 
+    @override
     def clear_rows(self) -> None:
         """Forget the item's field rows."""
         self.rows = []
 
+    @override
     def show_outline(self, path: Path | None) -> None:
         """Show `path` in the [Outline] tab, or take the tab away.
 
@@ -383,6 +386,7 @@ class ShopPanel(Panel):
         self.summary = panels.AssemblyView(node.path)
         self.show_own(self.summary, "Assembly")
 
+    @override
     def show_machine(self, machine: MachineControl, label: str = "") -> None:
         """Show a machine's controls, in place of any item.
 
@@ -414,6 +418,7 @@ class ShopPanel(Panel):
         machine.widget.show()
         self.show_own(page, "Machine")
 
+    @override
     def show_dues(self, blink: bool) -> None:
         """Bring the machine's bar, or the summary, up to date (#102).
 
@@ -535,6 +540,7 @@ class ShopPanel(Panel):
         )
         self.unfollow_button.setVisible(followed)
 
+    @override
     def _show_edit_row(self) -> None:
         """Show [Edit TOML File] if it fits (#153), and the row's other
         buttons for what is shown; fields may be changed unless the
@@ -588,6 +594,7 @@ class ShopPanel(Panel):
         # `machines/` directory: no file to edit, #a40, #a54).
         self.show_edit_row_if_any()
 
+    @override
     def show_page_copy_button(self) -> None:
         """Show [Copy to my shop] on a page we ship, greyed with why
         when it may not be copied (`T.d~8` #c89a)."""
@@ -634,6 +641,7 @@ class ShopPanel(Panel):
         )
         self.page_copy_name.setToolTip(problem if bad else "The copy's name")
 
+    @override
     def _press_copy_page(self) -> None:
         """Copy the page shown into the user's shop ([Copy to my
         shop])."""
@@ -649,6 +657,7 @@ class ShopPanel(Panel):
             self.page_copy_for = ""
             self.show_page_copy_button()
 
+    @override
     def build_outline(self) -> None:
         """Build the editor for `outline_path`, in the [Outline] tab's
         place (where its stand in waited, if it did)."""
@@ -834,6 +843,7 @@ class ShopPanel(Panel):
             return True
         return False
 
+    @override
     def drop_outline(self) -> None:
         """Take the [Outline] tab and its editor away, if shown."""
         waiting: QWidget | None = self.outline_waiting
@@ -849,6 +859,7 @@ class ShopPanel(Panel):
         self.outline_path = None
         self.outline_item = None
 
+    @override
     def show_fields_tab(self, node: Node) -> None:
         """Show [Fields] unless a node is only a page (the root, Shops,
         a directory of the Guide's pages): then [Page] alone, in front
@@ -866,6 +877,7 @@ class ShopPanel(Panel):
         if page_only and self.page_view is not None:
             self.tabs.setCurrentWidget(self.page_view)
 
+    @override
     def _show_node(self, node: Node, units: str) -> None:
         """Show an item (`show_node()` without its page)."""
         # The file holds what this panel just wrote: keep the rows,
@@ -1048,6 +1060,7 @@ class ShopPanel(Panel):
         )
         return box
 
+    @override
     def typed(self, key: str, text: str) -> None:
         """Check a field as it is typed (#15).
 
@@ -1059,6 +1072,7 @@ class ShopPanel(Panel):
         check(row, text, self.units)
         self.look(row)
 
+    @override
     def write(self, key: str) -> None:
         """Write the file if a field's value is good and has changed.
 

@@ -1489,7 +1489,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             self.shop_root if library_shown else self.library_root
         )
         if library is not None:
-            library.shown = library.shown or "Example Shop"
+            library.shown = library.shown or (
+                f"Example {application.current().root_word().title()}"
+            )
             found.append((LIBRARY_LAYER, library))
         package_name: str
         package_tree: Path
@@ -2061,7 +2063,7 @@ def layer_types(name: str, node: Node) -> list[str]:
     * (`list[str]`): The types, in order.
     """
     if node.path.name == application.current().root_file():
-        return [SHOP.value]
+        return [application.current().root_word()]  # #j90.
     if name == "guide" or any(
         shipped.name == name and not shipped.notes
         for shipped in identity.current().shipped

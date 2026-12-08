@@ -19,6 +19,8 @@ import re
 from dataclasses import dataclass, field
 from typing import TypeAlias
 
+from overlay_tree_gui.overrides import override
+
 # The origin, as a point of a dimension (corners are 0 and up).
 ORIGIN: int = -1
 
@@ -303,6 +305,7 @@ class Formula:
         return Formula((*self.terms, (sign, letter)), self.text)
 
     # Method `Formula.__str__()`:
+    @override
     def __str__(self) -> str:
         """Write it as people would: `W - T`, `-W`, `0`."""
         if not self.terms:

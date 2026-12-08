@@ -22,6 +22,7 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.lcnc import time_compare
 from scraftcam.program.lcnc.time_compare import Comparison
 
@@ -50,6 +51,7 @@ class TestTimeCompare(unittest.TestCase):
     rows: ClassVar[dict[float, dict[str, Comparison]]]
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Run the square at both speeds on both, once for all tests."""
         text: str = time_compare.square_program()

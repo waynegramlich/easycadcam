@@ -24,6 +24,7 @@ from collections.abc import Callable
 from enum import StrEnum
 
 from ..gui.theme import colors
+from ..overrides import override
 from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -170,6 +171,7 @@ class MouseFigure(QWidget):
             Part.DOWN: QRectF(27, 32, 12, 10),
         }
 
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Draw the body and each part, lit or not (Qt's override).
 
@@ -242,6 +244,7 @@ class Pointer(QWidget):
             self.lit = lit
             self.update()
 
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Draw the triangle (Qt's override).
 
@@ -294,6 +297,7 @@ class MouseWatcher(QObject):
         self.pointer: Pointer = Pointer(view.viewport())
         view.viewport().installEventFilter(self)
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Follow a replayed gesture; let every event through (Qt's
         override).

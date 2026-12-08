@@ -7,6 +7,7 @@ panel shows them on two or three lines instead of insisting on the
 width of one.
 """
 
+from ..overrides import override
 from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -44,6 +45,7 @@ class FlowLayout(QLayout):
         self.items: list[QLayoutItem] = []
         self.setSpacing(FLOW_SPACING)
 
+    @override
     def addItem(self, item: QLayoutItem) -> None:
         """Add an item at the end (Qt's override).
 
@@ -52,6 +54,7 @@ class FlowLayout(QLayout):
         """
         self.items.append(item)
 
+    @override
     def count(self) -> int:
         """Return the number of items (Qt's override).
 
@@ -60,6 +63,7 @@ class FlowLayout(QLayout):
         """
         return len(self.items)
 
+    @override
     def itemAt(self, index: int) -> QLayoutItem | None:
         """Return an item, or `None` past the end (Qt's override).
 
@@ -71,6 +75,7 @@ class FlowLayout(QLayout):
         """
         return self.items[index] if 0 <= index < len(self.items) else None
 
+    @override
     def takeAt(self, index: int) -> QLayoutItem | None:
         """Take an item out, or `None` past the end (Qt's override).
 
@@ -84,6 +89,7 @@ class FlowLayout(QLayout):
             return self.items.pop(index)
         return None
 
+    @override
     def expandingDirections(self) -> Qt.Orientation:
         """Grow in no direction (Qt's override).
 
@@ -92,6 +98,7 @@ class FlowLayout(QLayout):
         """
         return Qt.Orientation(0)
 
+    @override
     def hasHeightForWidth(self) -> bool:
         """Its height depends on its width (Qt's override).
 
@@ -100,6 +107,7 @@ class FlowLayout(QLayout):
         """
         return True
 
+    @override
     def heightForWidth(self, width: int) -> int:
         """Return the height the items need at a width (Qt's override).
 
@@ -111,6 +119,7 @@ class FlowLayout(QLayout):
         """
         return self.place_items(QRect(0, 0, width, 0), move=False)
 
+    @override
     def setGeometry(self, rect: QRect) -> None:
         """Place the items within a rectangle (Qt's override).
 
@@ -120,6 +129,7 @@ class FlowLayout(QLayout):
         super().setGeometry(rect)
         self.place_items(rect, move=True)
 
+    @override
     def sizeHint(self) -> QSize:
         """Return the size it likes: its least (Qt's override).
 
@@ -128,6 +138,7 @@ class FlowLayout(QLayout):
         """
         return self.minimumSize()
 
+    @override
     def minimumSize(self) -> QSize:
         """Return its least size: the widest item's (Qt's override).
 
@@ -197,6 +208,7 @@ class ShownPageTabs(QTabWidget):
         """
         self.updateGeometry()
 
+    @override
     def hasHeightForWidth(self) -> bool:
         """Its height depends on its width (Qt's override).
 
@@ -205,6 +217,7 @@ class ShownPageTabs(QTabWidget):
         """
         return True
 
+    @override
     def heightForWidth(self, width: int) -> int:
         """Return the tab bar's height plus the shown page's at a
         width (Qt's override).
@@ -228,6 +241,7 @@ class ShownPageTabs(QTabWidget):
             )
         return self.tabBar().sizeHint().height() + tall + frame
 
+    @override
     def sizeHint(self) -> QSize:
         """Return its size at its width now (Qt's override).
 
@@ -237,6 +251,7 @@ class ShownPageTabs(QTabWidget):
         wide: QSize = super().sizeHint()
         return QSize(wide.width(), self.heightForWidth(self.width()))
 
+    @override
     def minimumSizeHint(self) -> QSize:
         """Return its least size: as tall as `sizeHint()` (Qt's
         override).

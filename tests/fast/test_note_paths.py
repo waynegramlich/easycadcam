@@ -11,12 +11,14 @@ from pathlib import Path
 
 from overlay_tree_gui import notes
 from overlay_tree_gui.notes import Note
+from overlay_tree_gui.overrides import override
 from tests.scratch_dir import ScratchDirTest
 
 
 class NotePathsTest(ScratchDirTest):
     """A scratch Guide, two shops with the same page, and a home."""
 
+    @override
     def setUp(self) -> None:
         """Write the Guide's `basics.md` and each shop's tools page."""
         super().setUp()
@@ -30,6 +32,7 @@ class NotePathsTest(ScratchDirTest):
             self.home, shops=[self.top / "garage", self.top / "work"]
         )
 
+    @override
     def tearDown(self) -> None:
         """Keep no notes after the test."""
         notes.use_notes(None)

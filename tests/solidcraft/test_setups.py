@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import setups
 from scraftcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
@@ -40,6 +41,7 @@ def example() -> Any:
 class TestExample(unittest.TestCase):
     """The example: a grid plate from a chunk, in a vise."""
 
+    @override
     def setUp(self) -> None:
         self.setup = setups.Setup(example())
 
@@ -275,6 +277,7 @@ class TestOtherSetups(unittest.TestCase):
 class TestDemoStack(unittest.TestCase):
     """The stack that `show_demo.py` stands the demonstration plate on."""
 
+    @override
     def setUp(self) -> None:
         path = HERE / "examples/setup/demo_stack.json"
         self.setup = setups.Setup(json.loads(path.read_text(encoding="utf-8")))

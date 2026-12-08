@@ -16,6 +16,8 @@ from enum import StrEnum
 from types import TracebackType
 from typing import Any, Self
 
+from overlay_tree_gui.overrides import override
+
 from .lcnc.lcnc_client import PORT, BridgeClient
 
 
@@ -111,6 +113,7 @@ class LinuxCNCController(Controller):
         self.client: BridgeClient = BridgeClient(host, port)
 
     # Method `LinuxCNCController.call()`:
+    @override
     def call(self, name: str, *args: Any) -> Any:
         """Run one call on LinuxCNC (see `Controller.call()`).
 
@@ -124,6 +127,7 @@ class LinuxCNCController(Controller):
         return self.client.call(name, *args)
 
     # Method `LinuxCNCController.stat()`:
+    @override
     def stat(self, *names: str) -> dict[str, Any]:
         """Read LinuxCNC's `linuxcnc.stat` (see `Controller.stat()`).
 
@@ -136,6 +140,7 @@ class LinuxCNCController(Controller):
         return self.client.stat(*names)
 
     # Method `LinuxCNCController.close()`:
+    @override
     def close(self) -> None:
         """Close the connection to the bridge."""
         self.client.close()

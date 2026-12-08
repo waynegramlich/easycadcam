@@ -13,6 +13,7 @@ from typing import assert_never
 from overlay_tree_gui.application import Application
 from overlay_tree_gui.gui.tree import Node, shop_relative
 from overlay_tree_gui.overlay.checks import Check
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.page_states import PageState
 
 from . import copying, doc_pages, shop_checks, shops
@@ -94,10 +95,38 @@ class ScraftcamApplication(Application):
     * (none)
     """
 
+    @override
     def root_file(self) -> str:
         """Return `shop.toml`, which marks a shop's root."""
         return shops.SHOP_FILE
 
+    @override
+    def root_word(self) -> str:
+        """Return `"shop"`: the user's own trees are shops (#j90)."""
+        return "shop"
+
+    @override
+    def start_guide(self) -> tuple[str, ...]:
+        """Return the points shown at a first start (#139, #j90)."""
+        return (
+            "1. Click a tree item: it opens in a tab of its own.",
+            (
+                "2. A click on a tab opens and focuses it; on the focused "
+                "tab, closes it."
+            ),
+            (
+                "3. A shop may have several machines from the same vendor "
+                "that are running the same controller software.  To simplify "
+                "things, the vendor CNC controller software can be "
+                "configured once here."
+            ),
+            (
+                "4. [Stop All] is always shown, and stops every CNC machine "
+                "at once."
+            ),
+        )
+
+    @override
     def read_only(self, path: Path) -> str:
         """Return why a shop's file may not be changed ("" if it may).
 
@@ -113,31 +142,38 @@ class ScraftcamApplication(Application):
             )
         return ""
 
+    @override
     def item_of(self, directory: Path) -> Path | None:
         """Return an item directory's own `.toml` (`T.d~8` #L1)."""
         return item_file(directory)
 
+    @override
     def file_node(self, path: Path) -> Node | None:
         """Return a shop file's node (`tree_looks.shop_file_node()`)."""
         return tree_looks.shop_file_node(path)
 
+    @override
     def page_state(self, path: Path) -> PageState | None:
         """Return a shop node's page state (`doc_pages`)."""
         return doc_pages.shop_page_state(path)
 
+    @override
     def about_directory(self, path: Path) -> str:
         """Return what a shop directory holds (#80)."""
         return tree_looks.about_directory(path)
 
+    @override
     def checks(self) -> tuple[Check, ...]:
         """Return the shops' checks (`shop_checks.CHECKS`)."""
         return shop_checks.CHECKS
 
+    @override
     def regenerated(self, page: Path, top: Path, markdown: str) -> str:
         """Return a shop page's text with its kinds' part made again
         (`doc_pages.with_kinds()`)."""
         return doc_pages.with_kinds(page, top, markdown)
 
+    @override
     def default_settings(self) -> dict[str, object]:
         """Return the outline `--drive-editor` drives by default."""
         return {
@@ -146,6 +182,7 @@ class ScraftcamApplication(Application):
             )
         }
 
+    @override
     def machine_name(self, node: Node) -> str:
         """Return a machine file's machine name, when it is in a
         shop's `machines/`; else ""."""
@@ -157,28 +194,34 @@ class ScraftcamApplication(Application):
             return ""
         return machine_item(node).name
 
+    @override
     def keep_shown(self, node: Node) -> bool:
         """Tell whether its controller keeps a running machine's tab
         in view (`keep_shown_while_running`)."""
         return machine_item(node).keep_shown
 
+    @override
     def directory_text(self, path: Path) -> str:
         """Return a shop directory's explanation (`EXPLANATIONS`)."""
         return tree_looks.EXPLANATIONS.get(shop_relative(path), "")
 
+    @override
     def can_copy(self, path: Path) -> bool:
         """Tell whether an item may be copied into another shop
         (`copying.is_copyable()`)."""
         return copying.is_copyable(path)
 
+    @override
     def make_page(self, path: Path) -> Path | None:
         """Write an item's own page (`doc_pages.make_item_page()`)."""
         return doc_pages.make_item_page(path)
 
+    @override
     def units(self, root: Path | None) -> str:
         """Return the units a shop prefers (`fields.shop_units()`)."""
         return shop_units(root)
 
+    @override
     def panel_made(self, window: object, panel: object) -> None:
         """Give a shop panel its [Open Pages] (`catalog_windows`)."""
         # Imported when a panel is made: they need Qt.
@@ -192,6 +235,7 @@ class ScraftcamApplication(Application):
         if isinstance(window, Window) and isinstance(panel, Panel):
             panel.open_pages = partial(open_pages, window, panel)
 
+    @override
     def closing(self) -> None:
         """Close every catalog's `catxtract` window, saving its page."""
         # pylint: disable-next=import-outside-toplevel
@@ -199,6 +243,7 @@ class ScraftcamApplication(Application):
 
         close_catalogs()
 
+    @override
     def open_dialog(self, name: str, window: object) -> bool:
         """Open [New Machine] or [New Catalog] (`shop_dialogs`)."""
         # Imported when asked for: they need Qt.
@@ -212,15 +257,18 @@ class ScraftcamApplication(Application):
             name, window
         )
 
+    @override
     def copy_ignores(self) -> tuple[str, ...]:
         """Leave `.allow_edits` behind: a copy is the user's (#717)."""
         return (shops.ALLOW_EDITS,)
 
+    @override
     def use_library(self, directory: Path) -> None:
         """Show the library's pages from `directory`
         (`doc_pages.use_library()`)."""
         doc_pages.use_library(directory)
 
+    @override
     def play_tutorial(self, window: object, page: Path) -> bool:
         """Play a tutorial in the outline editor (`OutlinePanel`)."""
         # Imported when asked for: the outline editor is heavy, and
@@ -236,6 +284,7 @@ class ScraftcamApplication(Application):
         OutlinePanel(None, page, None, False, False).open(window)
         return True
 
+    @override
     def make_panel(self, number: int) -> object:
         """Return a shop panel (`ShopPanel`, #j88)."""
         # Imported when the first panel is made: it needs Qt.
@@ -244,14 +293,17 @@ class ScraftcamApplication(Application):
 
         return ShopPanel(number)
 
+    @override
     def exposed_modules(self) -> tuple[str, ...]:
         """Return scraftcam's own MCP calls' module (`shop_exposed`)."""
         return ("scraftcam.program.gui.shop_exposed",)
 
+    @override
     def node_types(self) -> tuple[str, ...]:
         """Return the node types filters may name."""
         return tuple(NodeType)
 
+    @override
     def node_type(self, path: Path, siblings: frozenset[str]) -> str:
         """Return a node's type, or "" for none.
 

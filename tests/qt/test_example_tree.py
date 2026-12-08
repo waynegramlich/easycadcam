@@ -65,11 +65,12 @@ class ExampleTreeTest(unittest.TestCase):
             report: dict[str, object] = check_example(home)
         self.assertEqual(report["scraftcam"], [])
         self.assertEqual(report["message"], "")
+        self.assertEqual(report["launched"], [])  # #j94.
         labels: object = report["labels"]
         assert isinstance(labels, list)
         label: str
         for label in (
-            "Example tree (layer shop)",
+            "Example tree (layer tree)",
             "fruit (directory)",
             "apple (document)",
             "carrot (document)",
@@ -79,6 +80,14 @@ class ExampleTreeTest(unittest.TestCase):
             "The Tree",
         ):
             self.assertIn(label, labels)
+
+        # No shop words in the GUI's own text (#j90).
+        text: object = report["text"]
+        assert isinstance(text, list)
+        self.assertIn("Add Tree", text)
+        shown: str
+        for shown in [*labels, *text]:
+            self.assertNotIn("shop", str(shown).lower(), shown)
 
 
 if __name__ == "__main__":

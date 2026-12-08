@@ -5,6 +5,7 @@ import unittest
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.overrides import override
 
 
 def corner_count(outline: str) -> int:
@@ -25,6 +26,7 @@ def place(points: list[tuple[float, float]], name: str | None = None) -> int:
 class TestExposed(unittest.TestCase):
     """The registry, `find()`, `describe()`, `call()`, `narration()`."""
 
+    @override
     def setUp(self) -> None:
         """Register the samples in a registry of their own (#529)."""
         self.enterContext(exposed.isolated())

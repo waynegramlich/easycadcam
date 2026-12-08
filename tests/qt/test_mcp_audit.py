@@ -23,6 +23,7 @@ from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.narration import NarrationPanel
 from overlay_tree_gui.gui.tab_bar import TabBar
 from overlay_tree_gui.gui.views import HELP_ARROW, Panel
+from overlay_tree_gui.overrides import override
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui import outline_exposed
 from scraftcam.program.gui.outline_editor import OutlineEditor
@@ -189,6 +190,7 @@ def missing(top: window.Window) -> list[str]:
 class AuditTest(unittest.TestCase):
     """Every shown button reached by an MCP call."""
 
+    @override
     def setUp(self) -> None:
         """A window on the example shop showing a tool, `machines/` and
         the shop's root, each in its tab."""

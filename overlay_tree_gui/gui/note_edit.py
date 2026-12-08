@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..gui.gui_recorder import observe
 from ..notes import Note, editor_text, notes_on, placeholder
+from ..overrides import override
 from .note_bar import WRITE_PAUSE_MS, same_place
 from .notes_manager import claims_escape
 from .page_edit import PageEdit
@@ -114,6 +115,7 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         layout.insertLayout(0, row)
         self.load(note)
 
+    @override
     def save(self) -> None:
         """Never write the page: only its notes are edited here."""
         self.soon()
@@ -192,6 +194,7 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
         self.snapshot = self.text.toPlainText()
         self.holding = text
 
+    @override
     def make_knots(self) -> None:
         """Line the sides up; then, once shown, the note being edited
         is scrolled into view on the left and the right follows it
@@ -383,6 +386,7 @@ class NoteEdit(PageEdit):  # pylint: disable=too-many-instance-attributes
             last = None
         self.finished.emit(last)
 
+    @override
     def eventFilter(  # pylint: disable=invalid-name
         self, watched: QObject, event: QEvent
     ) -> bool:

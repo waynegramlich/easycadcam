@@ -11,6 +11,8 @@ from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QKeyEvent, QTextCursor
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit
 
+from ..overrides import override
+
 # Each key with Ctrl, and where it moves the cursor.
 MOVES: dict[Qt.Key, QTextCursor.MoveOperation] = {
     Qt.Key.Key_A: QTextCursor.MoveOperation.StartOfBlock,
@@ -44,6 +46,7 @@ class EmacsKeys(QObject):
         self.box: TextBox = box
         box.installEventFilter(self)
 
+    @override
     def eventFilter(  # pylint: disable=invalid-name
         self, watched: QObject, event: QEvent
     ) -> bool:

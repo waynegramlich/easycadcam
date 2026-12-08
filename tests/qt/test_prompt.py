@@ -3,6 +3,7 @@
 import unittest
 
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 from tests import qt_app
 
@@ -24,6 +25,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 class PromptTest(unittest.TestCase):
     """A prompt waits inside its host; the rest stays usable."""
 
+    @override
     def setUp(self) -> None:
         """A window of two halves: the host, and something else."""
         # Someone is there to press the dialogs' buttons.

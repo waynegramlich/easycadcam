@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.model import (
     ORIGIN,
     Angle,
@@ -241,6 +242,7 @@ class Halver(SolidModel):
     # Results (alphabetized):
     reach: Length = field(init=False, default=Length(0, "in"))
 
+    @override
     def update(self) -> None:
         """Move `reach` half way to `target`."""
         self.reach = Length.from_mm(
@@ -274,6 +276,7 @@ class Pair(SolidModel):
     # Results (alphabetized):
     total: Length = field(init=False, default=Length(0, "in"))
 
+    @override
     def update(self) -> None:
         """Set the child, update it, and read its result."""
         self.child.target = self.gap * 3
@@ -298,9 +301,11 @@ class Runaway(SolidModel):
     # Results (alphabetized):
     size: float = field(init=False, default=1.0)
 
+    @override
     def __post_init__(self) -> None:
         """Do not settle when made, so the test can."""
 
+    @override
     def update(self) -> None:
         """Double `size`."""
         self.size *= 2.0

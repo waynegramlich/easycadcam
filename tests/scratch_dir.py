@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.overrides import override
+
 
 class ScratchDirTest(unittest.TestCase):
     """A test case with a scratch directory, removed after each test.
@@ -14,6 +16,7 @@ class ScratchDirTest(unittest.TestCase):
       The scratch directory.
     """
 
+    @override
     def setUp(self) -> None:
         """Make the scratch directory."""
         # `enterContext()` is the `with`; pylint does not know it.

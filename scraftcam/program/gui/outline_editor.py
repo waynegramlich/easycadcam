@@ -44,6 +44,7 @@ from functools import partial
 from pathlib import Path
 from typing import assert_never
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
@@ -610,6 +611,7 @@ class Drawing(Outline):
     scale: float = field(init=False, default=0.0)
 
     # Method `Drawing.__post_init__()`:
+    @override
     def __post_init__(self) -> None:
         """Start from the first triangle when no corners are given."""
         if not self.points:
@@ -1139,18 +1141,21 @@ class CornerCircle(QGraphicsEllipseItem):
         return mirror_code(self.index) if self.mirrored else self.index
 
     # Method `CornerCircle.hoverEnterEvent()`:
+    @override
     def hoverEnterEvent(self, event: QGraphicsSceneHoverEvent) -> None:
         """Light its corner (and its [Fillets] row, #199)."""
         self.editor.light(self.index)
         super().hoverEnterEvent(event)
 
     # Method `CornerCircle.hoverLeaveEvent()`:
+    @override
     def hoverLeaveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
         """Put its corner out."""
         self.editor.light(-1)
         super().hoverLeaveEvent(event)
 
     # Method `CornerCircle.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Select its corner (a mirrored one only its mirror image,
         #478), then start a drag."""
@@ -1160,6 +1165,7 @@ class CornerCircle(QGraphicsEllipseItem):
         super().mousePressEvent(event)
 
     # Method `CornerCircle.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """End a drag: remember it, if it moved the corner; a plain
         click while a letter is armed fillets the corner by it (#214,
@@ -1190,6 +1196,7 @@ class CornerCircle(QGraphicsEllipseItem):
             self.editor.set_fillets([self.index], self.editor.armed)
 
     # Method `CornerCircle.itemChange()`:
+    @override
     def itemChange(
         self, change: QGraphicsItem.GraphicsItemChange, value: object
     ) -> object:
@@ -1305,6 +1312,7 @@ class OutlineItem(QGraphicsItem):
         self.update()
 
     # Method `OutlineItem.boundingRect()`:
+    @override
     def boundingRect(self) -> QRectF:
         """Return a box around the corners, with room for the arrows."""
         xs: list[float] = [x for x, _ in self.drawing.points]
@@ -1387,6 +1395,7 @@ class OutlineItem(QGraphicsItem):
                 painter.drawPath(stroke_path(stroke))
 
     # Method `OutlineItem.paint()`:
+    @override
     def paint(
         self,
         painter: QPainter,
@@ -1973,6 +1982,7 @@ class EdgeHandle(QGraphicsEllipseItem):
         self.setVisible(shown)
 
     # Method `EdgeHandle.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Get ready to pull out a corner."""
         self.before = self.editor.drawing.snapshot()
@@ -1980,6 +1990,7 @@ class EdgeHandle(QGraphicsEllipseItem):
         event.accept()
 
     # Method `EdgeHandle.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Pull out the new corner (made at the first move)."""
         where: QPointF = event.scenePos()
@@ -2007,6 +2018,7 @@ class EdgeHandle(QGraphicsEllipseItem):
             measure.update()
 
     # Method `EdgeHandle.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End the pull: remember it, and give the corner its square;
         or, if it never moved, select the edge."""
@@ -2083,6 +2095,7 @@ class StripHandle(QGraphicsEllipseItem):
         self.setVisible(self.editor.overview)
 
     # Method `StripHandle.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Get ready to resize or move the strip."""
         self.before = self.editor.drawing.snapshot()
@@ -2094,6 +2107,7 @@ class StripHandle(QGraphicsEllipseItem):
         event.accept()
 
     # Method `StripHandle.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Resize the strip from a side, or move it, if it may go
         there: never over a corner or a fillet (#165), and past the
@@ -2173,6 +2187,7 @@ class StripHandle(QGraphicsEllipseItem):
         return low, high, under, over
 
     # Method `StripHandle.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End the drag: remember it, if it changed the strip."""
         if self.before is not None and self.before.hides != tuple(
@@ -2284,6 +2299,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
         self.setPos(ends[2] if self.part == LINE_START else ends[3])
 
     # Method `DimensionHandle.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Select the dimension; get ready to move it."""
         self.editor.select_dimension(self.index)
@@ -2294,6 +2310,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
         event.accept()
 
     # Method `DimensionHandle.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Move the line across (an angle's arc in and out), or an end
         circle with the pointer."""
@@ -2361,6 +2378,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
             dimension.offset, dimension.along = placed
 
     # Method `DimensionHandle.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End a drag: remember it, if it moved the dimension.  An end
         dropped on another corner moves there (#470), after this event,
@@ -2539,6 +2557,7 @@ class DimensionItem(QGraphicsItem):
         )
 
     # Method `DimensionItem.shape()`:
+    @override
     def shape(self) -> QPainterPath:
         """Return a band along its line, `SQUARE_PIXELS` wide, so only
         a click near the line grabs it."""
@@ -2578,6 +2597,7 @@ class DimensionItem(QGraphicsItem):
         return band
 
     # Method `DimensionItem.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Select the dimension; a press on its letter starts moving
         the letter (#471; its circles move the rest, #64)."""
@@ -2595,6 +2615,7 @@ class DimensionItem(QGraphicsItem):
         event.accept()
 
     # Method `DimensionItem.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Move a grabbed letter along its line (an angle's arc)."""
         if self.before is None:
@@ -2623,6 +2644,7 @@ class DimensionItem(QGraphicsItem):
             self.editor.circles[self.index].place()
 
     # Method `DimensionItem.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End a letter's drag: remember it, if it moved the letter."""
         if self.before is not None and self.before.dimensions != tuple(
@@ -2662,6 +2684,7 @@ class DimensionItem(QGraphicsItem):
         return start + (end - start) * dimension.along
 
     # Method `DimensionItem.boundingRect()`:
+    @override
     def boundingRect(self) -> QRectF:
         """Return a box around its lines, with room for the letter."""
         # Qt may ask while the item is being removed, its dimension
@@ -2705,6 +2728,7 @@ class DimensionItem(QGraphicsItem):
         return pen
 
     # Method `DimensionItem.paint()`:
+    @override
     def paint(
         self,
         painter: QPainter,
@@ -3306,6 +3330,7 @@ class OutlineView(QGraphicsView):
         self.restyle()
 
     # Method `OutlineView.mousePressEvent()`:
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Select the origin or clear the selection, then pan, when
         no corner or dimension takes the press; after [Hide], start
@@ -3357,6 +3382,7 @@ class OutlineView(QGraphicsView):
         return ORIGIN
 
     # Method `OutlineView.mouseMoveEvent()`:
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         """While panning, move the view with the pointer; while
         hiding, stretch the rectangle."""
@@ -3384,6 +3410,7 @@ class OutlineView(QGraphicsView):
         vertical.setValue(vertical.value() - moved.y())
 
     # Method `OutlineView.mouseReleaseEvent()`:
+    @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """End a pan (the pointer an arrow again), or pass it on; then
         tell the window (a drag may have ended)."""
@@ -3402,6 +3429,7 @@ class OutlineView(QGraphicsView):
         self.released()
 
     # Method `OutlineView.mouseDoubleClickEvent()`:
+    @override
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         """Take a quick second click as a click, so none is lost."""
         self.mousePressEvent(event)
@@ -4461,6 +4489,7 @@ class OutlineView(QGraphicsView):
         self.place_handles()
 
     # Method `OutlineView.wheelEvent()`:
+    @override
     def wheelEvent(self, event: QWheelEvent) -> None:
         """Zoom about the pointer, within `ZOOM_LIMITS`: the point
         under it stays under it.
@@ -4666,6 +4695,7 @@ class OutlineView(QGraphicsView):
         self.viewport().update()
 
     # Method `OutlineView.drawForeground()`:
+    @override
     def drawForeground(
         self, painter: QPainter, exposed: QRectF | QRect
     ) -> None:
@@ -5039,6 +5069,7 @@ class OutlineView(QGraphicsView):
         painter.restore()
 
     # Method `OutlineView.drawBackground()`:
+    @override
     def drawBackground(
         self, painter: QPainter, exposed: QRectF | QRect
     ) -> None:

@@ -6,6 +6,7 @@ from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
 from overlay_tree_gui.gui.flow_layout import FlowLayout, ShownPageTabs
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app
 
@@ -50,6 +51,7 @@ def flow_of(count: int) -> tuple[QWidget, FlowLayout]:
 class FlowLayoutTest(unittest.TestCase):
     """The flow layout wraps its widgets onto more lines."""
 
+    @override
     def setUp(self) -> None:
         """Make sure there is an application."""
         qt_app.process_events()

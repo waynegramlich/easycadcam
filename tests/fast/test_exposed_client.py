@@ -4,6 +4,7 @@ import unittest
 from http.server import ThreadingHTTPServer
 
 from overlay_tree_gui.exposed import client, samples, server
+from overlay_tree_gui.overrides import override
 
 # `samples` is imported for what it exposes.
 del samples
@@ -16,12 +17,14 @@ class TestClient(unittest.TestCase):
     port: int
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Serve the samples on a free port."""
         cls.http, _ = server.serve(0)
         cls.port = cls.http.server_address[1]
 
     @classmethod
+    @override
     def tearDownClass(cls) -> None:
         """Stop serving."""
         cls.http.shutdown()

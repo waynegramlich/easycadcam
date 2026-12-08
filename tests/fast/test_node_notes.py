@@ -10,6 +10,7 @@ from overlay_tree_gui import books, notes
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.checks import check_layers
+from overlay_tree_gui.overrides import override
 from scraftcam.program.shop_checks import CHECKS
 
 # A page key, and a node note on it.
@@ -87,10 +88,12 @@ class NodeNotesTest(unittest.TestCase):
 class InternalLayerTest(unittest.TestCase):
     """The "Internal" layer's notes are shown with the followed."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch home."""
         self.home: Path = Path(tempfile.mkdtemp())
 
+    @override
     def tearDown(self) -> None:
         """Remove the scratch home."""
         shutil.rmtree(self.home)

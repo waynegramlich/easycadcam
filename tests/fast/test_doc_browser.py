@@ -6,11 +6,13 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import doc_browser
+from overlay_tree_gui.overrides import override
 
 
 class BrowserFileTest(unittest.TestCase):
     """Pages opened where they are, or copied out of hiding."""
 
+    @override
     def setUp(self) -> None:
         """A shop under a hidden directory, a docs tree, and a place
         to copy to."""

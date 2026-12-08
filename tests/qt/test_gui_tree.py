@@ -7,6 +7,7 @@ from pathlib import Path
 from overlay_tree_gui import filters
 from overlay_tree_gui.gui import tree
 from overlay_tree_gui.gui.views import item_text
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.seen import Fresh
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -28,6 +29,7 @@ def labels(node: tree.Node) -> list[object]:
 class ShopTreeTest(unittest.TestCase):
     """Tests of `shop_tree()`."""
 
+    @override
     def setUp(self) -> None:
         """Leave the Guide and the library out of the trees compared."""
         qt_app.shop_alone(self)

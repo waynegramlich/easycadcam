@@ -59,6 +59,8 @@ from pathlib import Path
 from types import FrameType, ModuleType
 from typing import Any
 
+from overlay_tree_gui.overrides import override
+
 # The protocol's number, changed when a change would break a client.
 PROTOCOL: int = 2
 
@@ -434,6 +436,7 @@ class BridgeHandler(socketserver.StreamRequestHandler):
     """Answers the request lines of one connection."""
 
     # Method `BridgeHandler.handle()`:
+    @override
     def handle(self) -> None:
         """Answer each line until the client closes the connection."""
         assert isinstance(self.server, BridgeServer)

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from overlay_tree_gui import notes
 from overlay_tree_gui.notes import Note
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.page_search import Glob, shown_text
 from tests.scratch_dir import ScratchDirTest
 
@@ -29,6 +30,7 @@ A spot drill is short too.
 class NotesTest(ScratchDirTest):
     """The notes file, notes held by their words, renames."""
 
+    @override
     def setUp(self) -> None:
         """A page and a notes file's place in a scratch home."""
         super().setUp()

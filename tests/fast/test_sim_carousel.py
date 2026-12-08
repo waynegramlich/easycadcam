@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.carousel import Plan, Swap, spoke_ends
 from scraftcam.program.lcnc import sim_solidcraft
 from scraftcam.program.tooling import cutter_models
@@ -43,6 +44,7 @@ def tool_model() -> Any:
 class TestCarouselView(unittest.TestCase):
     """The spokes turn, and the tools follow, with no animation."""
 
+    @override
     def setUp(self) -> None:
         self.solidcraft: Any = mock.MagicMock()
         # A stand-in for a `ToolRack`: its tool in use and its tools.

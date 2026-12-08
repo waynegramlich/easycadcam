@@ -15,6 +15,7 @@ from typing import Any
 from unittest import mock
 
 from overlay_tree_gui import packages
+from overlay_tree_gui.overrides import override
 
 # A `pins.toml` with a checked and an unchecked module.
 PINS: str = """\
@@ -36,6 +37,7 @@ class TestPackages(unittest.TestCase):
     """Installing into a module's own directory, swapped in whole."""
 
     # Method `TestPackages.setUp()`:
+    @override
     def setUp(self) -> None:
         """Point `packages` at temporary files, with a fake `pip`."""
         # Temporary pins and packages directory (`enterContext()` cleans

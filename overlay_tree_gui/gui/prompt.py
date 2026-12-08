@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 import sys
 
+from ..overrides import override
 from ..packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -170,6 +171,7 @@ class Shade(QWidget):
         self.show()
         self.raise_()
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Follow the host's size.
 
@@ -184,6 +186,7 @@ class Shade(QWidget):
             self.setGeometry(self.host.rect())
         return super().eventFilter(watched, event)
 
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Grey the host under it.
 
@@ -259,6 +262,7 @@ class TitleBar(QLabel):
         self.setCursor(Qt.CursorShape.SizeAllCursor)
         self.setToolTip("Drag to move")
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Take hold of the box (Qt's override).
 
@@ -267,6 +271,7 @@ class TitleBar(QLabel):
         """
         self.hold = self.box.mapFromGlobal(event.globalPosition().toPoint())
 
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         """Move the box with the mouse, inside the window (Qt's
         override).
@@ -281,6 +286,7 @@ class TitleBar(QLabel):
         self.box.move(spot - self.hold)
         self.box.keep_inside()
 
+    @override
     def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
         """Let go of the box (Qt's override).
 
@@ -382,6 +388,7 @@ class FloatingBox(QFrame):
         """Keep where this kind of form was left (#971)."""
         PLACES[self.key] = self.geometry()
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Keep the new size for next time (Qt's override).
 
@@ -392,6 +399,7 @@ class FloatingBox(QFrame):
         if self.isVisible():
             self.remember()
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Stay inside the window when it is resized.
 

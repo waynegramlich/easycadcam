@@ -28,6 +28,7 @@ from overlay_tree_gui.gui.app import (
     next_unique_id,
     outline_defaults,
 )
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.settings import (
     Settings,
     read_settings,
@@ -192,6 +193,7 @@ class ShopApp(App):
     * (those of `App`)
     """
 
+    @override
     def copy_targets(self, path: Path) -> list[tuple[Path, str]]:
         """Return each other shop an item could be copied into, with
         why it may not be ("" when it may), for [Copy to] (#G3).
@@ -212,6 +214,7 @@ class ShopApp(App):
             if place.resolve() != source.resolve()
         ]
 
+    @override
     def copy_status(self, path: Path) -> tuple[str, bool]:
         """Return how a copied item stands, in plain words, and whether
         [Update] may be pressed (#G5, #983).
@@ -255,6 +258,7 @@ class ShopApp(App):
                 assert_never(state)
         return line, state == copies.CopyState.UPDATE
 
+    @override
     def copy_comparison(
         self, path: Path
     ) -> tuple[list[tuple[str, str, bool]], bool]:
@@ -291,6 +295,7 @@ class ShopApp(App):
             rows = []
         return rows, state == copies.CopyState.BOTH
 
+    @override
     def settle_copy(self, path: Path, *, theirs: bool) -> None:
         """Settle a copy changed both here and there ([Take Theirs] or
         [Keep Mine], #a33); [Undo] reverses either.
@@ -314,6 +319,7 @@ class ShopApp(App):
                 copying.keep_mine(path, place)
         self.reload_tree()
 
+    @override
     def page_copy_problem(self, page: Path, name: str = "") -> str:
         """Return why [Copy to my shop] may not copy a page ("" when
         it may, `T.d~8` #c89a, #D16).
@@ -327,6 +333,7 @@ class ShopApp(App):
         """
         return doc_pages.copy_problem(page, self.own_shop(), name)
 
+    @override
     def page_copy_name(self, page: Path, node: Path | None) -> str:
         """Return the name offered for a copy of a page's object: its
         own, or the next free one (#D16, #D17).
@@ -346,6 +353,7 @@ class ShopApp(App):
             return ""
         return doc_pages.copy_name(page, shop)
 
+    @override
     def copy_page(self, page: Path, name: str = "") -> None:
         """Copy a page we ship, with the object it belongs to, into the
         user's shop ([Copy to my shop], #c89a, #D17); [Undo] takes it
@@ -385,6 +393,7 @@ class ShopApp(App):
         )
         self.reveal(top if name else top.parent)
 
+    @override
     def update_copy(self, path: Path) -> None:
         """Take the newer files of a copied item ([Update], #G5); only
         those not changed here, and [Undo] puts them back.
@@ -407,6 +416,7 @@ class ShopApp(App):
             else f"{path.name} has nothing to update."
         )
 
+    @override
     def drop_problem(self, path: Path, target: Path) -> str:
         """Return why an item may not be dropped into a shop ("" when
         it may, #a11).
@@ -423,6 +433,7 @@ class ShopApp(App):
         source, item = dropped(path)
         return copying.drop_problem(item, source, target)
 
+    @override
     def copy_items(self, paths: list[Path], target: Path) -> None:
         """Copy several items into a shop as one change (#a69): items
         already there, the same, are left.
@@ -465,6 +476,7 @@ class ShopApp(App):
         )
         self.say(f"Copied {names} into {title}.")
 
+    @override
     def copy_item(self, path: Path, target: Path) -> None:
         """Copy an item, with what it needs, into another shop (a drop,
         or [Copy to], #G3); [Undo] takes the copy away.
@@ -500,6 +512,7 @@ class ShopApp(App):
         )
         self.say(f"Copied {names} into {title}.")
 
+    @override
     def name_problem(self, name: str, place: Path | None = None) -> str:
         """Return why a shop may not have a name: another shop in the
         tree has it, case ignored (#a64); "" when it may.
@@ -520,6 +533,7 @@ class ShopApp(App):
                 return f"a shop named {name.strip()} is already in the tree"
         return ""
 
+    @override
     def add_shop(self, place: Path) -> None:
         """Add a shop that is there to the tree ([Add Shop], #G2),
         after the others; the first shop is shown first.
@@ -557,6 +571,7 @@ class ShopApp(App):
         self.reload_tree()
         self.say(f"Added {place.name} to the tree.")
 
+    @override
     def new_shop(
         self, name: str, units: str, holder: Path | None = None
     ) -> Path:
@@ -619,6 +634,7 @@ class ShopApp(App):
         )
         return file
 
+    @override
     def new_tool_problem(self, outline: Path) -> str:
         """Return why [New] may not make a tool from a kind's outline
         ("" when it may, #G9, `T.d~8` #961).
@@ -639,6 +655,7 @@ class ShopApp(App):
             return f"There is no {kind}{KIND_SUFFIX} declaring the {kind} kind"
         return ""
 
+    @override
     def new_tool(self, outline: Path) -> Path:
         """Make a tool of a kind from its outline's defaults ([New],
         #G9): named "New KIND", its letters' defaults, the next free
@@ -691,6 +708,7 @@ class ShopApp(App):
         self.say(f"Made {path.name}: fill in its fields.")
         return path
 
+    @override
     def new_machine(
         self,
         name: str,
@@ -742,6 +760,7 @@ class ShopApp(App):
         return path.resolve()
 
     # Three of its six arguments are keyword-only already.
+    @override
     def new_catalog(  # pylint: disable=too-many-arguments
         self,
         vendor: str,

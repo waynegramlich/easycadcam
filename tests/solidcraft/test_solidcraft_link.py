@@ -9,6 +9,7 @@ import unittest
 from dataclasses import dataclass, field
 from typing import cast
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.model import (
     Angle,
     Length,
@@ -57,11 +58,13 @@ class Block(SolidModel):
         metadata=meta("count", "Pieces", "A shape field.", shape=True),
     )
 
+    @override
     def update(self) -> None:
         """Refuse a block with no size."""
         if self.width <= Length(0, "mm"):
             raise ValueError(f"{self.width}: no size")
 
+    @override
     def build(self, solidcraft: PyBind, name: str) -> str:
         """Build a 10 mm high block, its width a parameter."""
         solidcraft.parameters.add(

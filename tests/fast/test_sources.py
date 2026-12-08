@@ -6,12 +6,14 @@ import zipfile
 from pathlib import Path
 
 from overlay_tree_gui import sources
+from overlay_tree_gui.overrides import override
 from scraftcam.program.shops import is_read_only
 
 
 class SourcesTest(unittest.TestCase):
     """`sources.toml`, a `git` source, an archive source."""
 
+    @override
     def setUp(self) -> None:
         """A scratch directory, with a cache inside it."""
         # `enterContext()` is the `with`; pylint does not know it.

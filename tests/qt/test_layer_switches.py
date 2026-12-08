@@ -14,6 +14,7 @@ from overlay_tree_gui.gui.prompt import FloatingBox
 from overlay_tree_gui.gui.tree import Node
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.switches import FIXED_COLORS, MINE
+from overlay_tree_gui.overrides import override
 from scraftcam.program.make_pat import NAME
 from tests import qt_app
 from tests.qt.test_mcp_audit import missing
@@ -22,6 +23,7 @@ from tests.qt.test_mcp_audit import missing
 class LayerSwitchesTest(unittest.TestCase):
     """Garage, with settings: a box per layer's top node."""
 
+    @override
     def setUp(self) -> None:
         """Garage, its settings and sources scratch, and Pat."""
         self.place: Path

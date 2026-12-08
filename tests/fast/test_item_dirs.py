@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import copies
+from overlay_tree_gui.overrides import override
 from scraftcam.program import item_dirs, shops
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -72,6 +73,7 @@ def files(shop: Path) -> set[str]:
 class ItemDirsTest(unittest.TestCase):
     """A shop's items are directories; an older shop is converted."""
 
+    @override
     def setUp(self) -> None:
         """A copy of the example shop."""
         # `enterContext()` closes it: pylint does not know that.

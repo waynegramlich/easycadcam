@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shops
 from scraftcam.program.hmi import hmi_machine
 from scraftcam.program.sim_controller import SimulatedController, sim_machine
@@ -103,11 +104,13 @@ class TestCrossCheck(unittest.TestCase):
     server: ClassVar[subprocess.Popen[bytes]]
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Start LinuxCNC's server."""
         cls.server = start_server()
 
     @classmethod
+    @override
     def tearDownClass(cls) -> None:
         """Shut LinuxCNC down."""
         stop_server(cls.server)

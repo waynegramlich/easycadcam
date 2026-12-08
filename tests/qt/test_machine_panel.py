@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QWidget
 
 from overlay_tree_gui.exposed import client as mcp_client
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shops, sim_controller
 from scraftcam.program.assembly import Assembly
 from scraftcam.program.controller import ControllerKind
@@ -42,6 +43,7 @@ STATE_ON = 4
 class TestToolSpeeds(unittest.TestCase):
     """The tools' speeds and feeds, as the Tools window lists them."""
 
+    @override
     def setUp(self) -> None:
         self.shop = shops.read(hmi_machine.SHOP_FILE)
 
@@ -436,6 +438,7 @@ class TestMessages(unittest.TestCase):
 class TestHeadless(unittest.TestCase):
     """The whole panel, with no display, pressed through its port's words."""
 
+    @override
     def setUp(self) -> None:
         self.machine = hmi_machine.HMIMachine(True)
         self.panel = make_hmi(self.machine)
@@ -685,6 +688,7 @@ class FakeView:  # pylint: disable=too-few-public-methods
 class TestSetupDrawing(unittest.TestCase):
     """Opening a program hands its `SCC:` setup to the drawer."""
 
+    @override
     def setUp(self) -> None:
         use_shop(shops.read(EXAMPLE_SHOP))
         self.machine = hmi_machine.HMIMachine(True)
@@ -968,6 +972,7 @@ class TestSetupDrawing(unittest.TestCase):
 class TestSetOrigin(unittest.TestCase):
     """Set Origin with a setup: pick an origin, confirm, set G54."""
 
+    @override
     def setUp(self) -> None:
         use_shop(shops.read(EXAMPLE_SHOP))
         self.machine = hmi_machine.HMIMachine(True)

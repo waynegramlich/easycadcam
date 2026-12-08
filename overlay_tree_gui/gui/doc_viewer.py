@@ -21,6 +21,7 @@ import functools
 from collections.abc import Callable
 from pathlib import Path
 
+from ..overrides import override
 from ..packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
@@ -171,6 +172,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         self.setSource(QUrl.fromLocalFile(str(path.resolve())))
         self.clearHistory()
 
+    @override
     def doSetSource(  # pylint: disable=invalid-name
         self,
         name: QUrl | str,
@@ -332,6 +334,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
             block = block.next()
         document.setModified(False)
 
+    @override
     def loadResource(  # pylint: disable=invalid-name
         self,
         kind: int,
@@ -433,6 +436,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
             )
         document.markContentsDirty(0, document.characterCount())
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Redraw the drawings once a resize settles (Qt's override).
 
@@ -444,6 +448,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         if self.drawings:
             self.settle.start()
 
+    @override
     def wheelEvent(self, event: QWheelEvent) -> None:
         """Zoom the drawings with the text on Ctrl+wheel (Qt's
         override); scroll otherwise.
@@ -715,6 +720,7 @@ class PathLabel(QLabel):
             )
         )
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Shorten the path again (Qt's override).
 

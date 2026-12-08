@@ -51,6 +51,7 @@ from ..gui.tree import (
 from ..history import History
 from ..notes import Note
 from ..overlay.switches import shown as layer_shown
+from ..overrides import override
 from ..packages import require
 from ..page_states import (
     PageState,
@@ -255,10 +256,12 @@ def item_text(node: Node) -> str:  # pylint: disable=too-many-branches
             except OSError as error:
                 text = f"{node.path}: can not be read: {error}"
         case Kind.ROOT:
+            word: str = application.current().root_word()  # #j90.
             text = (
-                "scraftcam: everything is under this root.\n\n"
-                "* The Guide's pages, then your shops, the shops you "
-                "follow and the library ([Add Shop] in this panel).\n\n"
+                f"{identity.current().name}: everything is under this "
+                f"root.\n\n* The Guide's pages, then your {word}s, the "
+                f"{word}s you follow and the library ([Add "
+                f"{word.title()}] in this panel).\n\n"
                 "Choose an item: its view opens in the current panel."
             )
         case Kind.RULE:
@@ -920,11 +923,14 @@ class Panel(QFrame):
         self.source_button: QPushButton = QPushButton("Add Source")
         self.unfollow_button: QPushButton = self._unfollow_button()
         self.shop_buttons: dict[ShopAction, QPushButton] = {
-            action: QPushButton(action.value) for action in ShopAction
+            action: QPushButton(application.worded(action.value))
+            for action in ShopAction
         }
         self.copy_button: QPushButton = QPushButton("Copy to ▸")
         self.copy_menu: QMenu = QMenu(self.copy_button)
-        self.page_copy_button: QPushButton = QPushButton(COPY_PAGE)
+        self.page_copy_button: QPushButton = QPushButton(
+            application.worded(COPY_PAGE)
+        )
         self.page_copy_name: QLineEdit = QLineEdit()
         self.page_copy_for: str = ""
         self.edit_row: QWidget = self._make_edit_row()
@@ -987,6 +993,7 @@ class Panel(QFrame):
         self.text.viewport().installEventFilter(self)
         self.set_current(False)
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Notice a click on the text, and `notes` losing the focus.
 
@@ -1048,6 +1055,7 @@ class Panel(QFrame):
             )
         return True
 
+    @override
     def mousePressEvent(self, event: object) -> None:
         """Make this the current panel when it is clicked.
 
@@ -1890,6 +1898,7 @@ class GripHandle(QSplitterHandle):
         self.movable: bool = True
         self.pressed_at: int = -1
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Remember where it was when pressed (Qt's override, #b94).
 
@@ -1899,6 +1908,7 @@ class GripHandle(QSplitterHandle):
         self.pressed_at = self.pos().x()
         super().mousePressEvent(event)
 
+    @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """Forget the press (Qt's override, #b94).
 
@@ -1923,6 +1933,7 @@ class GripHandle(QSplitterHandle):
         )
         self.updateGeometry()
 
+    @override
     def sizeHint(self) -> QSize:
         """Return its size: a thin divider when it can not move (Qt's
         override, #b91).
@@ -1932,6 +1943,7 @@ class GripHandle(QSplitterHandle):
         """
         return super().sizeHint() if self.movable else QSize(DIVIDER, 0)
 
+    @override
     def paintEvent(self, event: QPaintEvent) -> None:
         """Draw the handle as the style says, then the grip's dots;
         nothing when it can not move.
@@ -1984,6 +1996,7 @@ class GripSplitter(QSplitter):
     Attributes: none of its own.
     """
 
+    @override
     def createHandle(
         self,
     ) -> QSplitterHandle:
@@ -2031,6 +2044,7 @@ class DragCircles(QStyledItemDelegate):
     dragged (`T.g~6` #a68, #b51).  The space is always kept, so the
     name never moves."""
 
+    @override
     def paint(
         self,
         painter: QPainter,
@@ -2085,6 +2099,7 @@ class DragCircles(QStyledItemDelegate):
         )
         painter.restore()
 
+    @override
     def editorEvent(
         self,
         event: QEvent,
@@ -2117,6 +2132,7 @@ class DragCircles(QStyledItemDelegate):
             tree.click_taken = True
         return taken
 
+    @override
     def sizeHint(
         self,
         option: QStyleOptionViewItem,
@@ -2391,6 +2407,7 @@ class TreeView(QTreeWidget):
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.setDefaultDropAction(Qt.DropAction.CopyAction)
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """A press on a row's issue mark opens down to the nodes with
         issues (`T.d~8` #i12); elsewhere, as Qt does (Qt's override).
@@ -2409,6 +2426,7 @@ class TreeView(QTreeWidget):
             return
         super().mousePressEvent(event)
 
+    @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """A press and release on a row's circle selects its node, or
         no longer, and opens no tab (`T.d~8` #i87); else as Qt does
@@ -2856,6 +2874,7 @@ class TreeView(QTreeWidget):
                 current.setText(0, self.labelled(current, node))
             current = current.parent()
 
+    @override
     def mimeTypes(self) -> list[str]:
         """Return what a drag carries: an item's path (Qt's override).
 
@@ -2864,6 +2883,7 @@ class TreeView(QTreeWidget):
         """
         return [ITEM_MIME]
 
+    @override
     def startDrag(self, supportedActions: Qt.DropAction) -> None:
         """Drag the selected nodes: through `drag_out` when the window
         set it (a drop on the desktop opens a window, `T.g~6` #a98),
@@ -2893,6 +2913,7 @@ class TreeView(QTreeWidget):
             # Narrowed above; pylint infers only the `None` it starts as.
             out(data)  # pylint: disable=not-callable
 
+    @override
     def mimeData(self, items: Sequence[QTreeWidgetItem]) -> QMimeData:
         """Return a drag's data: the paths of the dragged items that may
         be copied, one a line (Qt's override; several, #a69).
@@ -2962,6 +2983,7 @@ class TreeView(QTreeWidget):
         shop: Path | None = application.root_above(node.path)
         return None if shop is None else (paths, shop)
 
+    @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         """Take a drag of an item (Qt's override).
 
@@ -2974,6 +2996,7 @@ class TreeView(QTreeWidget):
         else:
             event.ignore()
 
+    @override
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         """Show whether the shop under the mouse takes the item, why
         not in a tooltip (#a11; Qt's override).
@@ -3010,6 +3033,7 @@ class TreeView(QTreeWidget):
         else:
             event.acceptProposedAction()
 
+    @override
     def dropEvent(self, event: QDropEvent) -> None:
         """Copy the item into the shop it is dropped on (Qt's override:
         the tree's items never move).

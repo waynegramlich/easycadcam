@@ -14,6 +14,7 @@ from contextlib import contextmanager
 
 from ..gui.drags import DROP_TAKEN, NODE_MIME
 from ..gui.theme import Colors, colors
+from ..overrides import override
 from ..packages import require
 from ..page_states import PageState, icon_svg
 from ..tabs import TabWindow, bar_places
@@ -179,6 +180,7 @@ class DragCircle(QWidget):
         self.setFixedSize(CIRCLE + 2, CIRCLE + 2)
         self.setToolTip(RUNNING_SELECT if running else SELECT)
 
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Draw the circle: in the outline editor's handle colour,
         filled when selected, hollow when not; red when running.
@@ -196,6 +198,7 @@ class DragCircle(QWidget):
         painter.setBrush(QBrush(colour) if filled else Qt.BrushStyle.NoBrush)
         painter.drawEllipse(QRectF(1.0, 1.0, CIRCLE, CIRCLE))
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Note where the left button went down (Qt's override).
 
@@ -205,6 +208,7 @@ class DragCircle(QWidget):
         if event.button() == Qt.MouseButton.LeftButton:
             self.pressed = event.position().toPoint()
 
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         """Drag the tab once the pointer has moved far enough (Qt's
         override).
@@ -219,6 +223,7 @@ class DragCircle(QWidget):
             self.pressed = None
             self.owner.drag_tab(self.place)
 
+    @override
     def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
         """A press and release with no drag toggles the selection (Qt's
         override).
@@ -254,6 +259,7 @@ class DragWatcher(QObject):
         if not DRAG_INSIDE[0]:
             show_strips(True)
 
+    @override
     def eventFilter(self, _watched: QObject, event: QEvent) -> bool:
         """Note a drag entering or leaving any of our widgets (Qt's
         override).
@@ -405,6 +411,7 @@ class ShortenedName(QLabel):
         super().__init__(text)
         self.keep: int = keep
 
+    @override
     def minimumSizeHint(self) -> QSize:
         """Return its least size: the kept characters and "..." (Qt's
         override).
@@ -437,6 +444,7 @@ class ShortenedName(QLabel):
         least: str = text[: self.keep] + ELLIPSIS
         return fitted if len(fitted) > len(least) else least
 
+    @override
     def paintEvent(self, _event: QPaintEvent) -> None:
         """Draw the name as it fits (Qt's override).
 
@@ -476,6 +484,7 @@ class TabFrame(QFrame):
         self.place: int = place
         self.pressed: QPoint | None = None
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Note where the left button went down (Qt's override).
 
@@ -485,6 +494,7 @@ class TabFrame(QFrame):
         if event.button() == Qt.MouseButton.LeftButton:
             self.pressed = event.position().toPoint()
 
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         """Start dragging once the pointer has moved far enough (Qt's
         override).
@@ -499,6 +509,7 @@ class TabFrame(QFrame):
             self.pressed = None
             self.owner.drag_tab(self.place)
 
+    @override
     def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
         """A press and release with no drag clicks its name (Qt's
         override).
@@ -581,6 +592,7 @@ class PageButton(QToolButton):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setToolTip(PAGE_WRITTEN if state.written else PAGE_MISSING)
 
+    @override
     def sizeHint(self) -> QSize:
         """Return the icon's fixed size.
 
@@ -589,6 +601,7 @@ class PageButton(QToolButton):
         """
         return QSize(PAGE_ICON + 2, PAGE_ICON + 2)
 
+    @override
     def paintEvent(self, event: QPaintEvent) -> None:
         """Draw the icon over the button's own frame.
 
@@ -1049,6 +1062,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         for place, frame in enumerate(self.frames):
             frame.setGeometry(places[place][0], 0, places[place][1], height)
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Place the tabs again for the new width (Qt's override).
 
@@ -1058,6 +1072,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         super().resizeEvent(event)
         self.line_up()
 
+    @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         """Take a dragged tab or tree node (Qt's override).
 
@@ -1070,6 +1085,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             event.acceptProposedAction()
             self.show_mark(self.place_at(event.position().x()))
 
+    @override
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         """Keep taking it while it moves, the marker following (Qt's
         override).
@@ -1080,6 +1096,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         event.acceptProposedAction()
         self.show_mark(self.place_at(event.position().x()))
 
+    @override
     def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
         """Take the marker away (Qt's override).
 
@@ -1121,6 +1138,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.mark.show()
         self.mark.raise_()
 
+    @override
     def dropEvent(self, event: QDropEvent) -> None:
         """Move a dropped tab here, or open dropped nodes here (Qt's
         override).

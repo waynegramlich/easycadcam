@@ -16,6 +16,7 @@ from overlay_tree_gui.gui.layout import (
     save_layout,
 )
 from overlay_tree_gui.gui.tree import ROOT_PATH
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
@@ -28,6 +29,7 @@ SHOPS: str = str(books.DOCS / "basics.md")
 class LayoutTest(unittest.TestCase):
     """A window's tabs kept and brought back."""
 
+    @override
     def setUp(self) -> None:
         """A window with the root's tab and Shops' tab, Shops hidden: a
         tree click opens its tab right of the tree tab (`T.g~6`

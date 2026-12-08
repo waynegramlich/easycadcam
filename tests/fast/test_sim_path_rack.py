@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.lcnc import sim_solidcraft
 
 PROGRAM: str = """G20 G90
@@ -22,6 +23,7 @@ M2
 class TestPathRack(unittest.TestCase):
     """Only the path of the tool in use shows, from before the start."""
 
+    @override
     def setUp(self) -> None:
         self.solidcraft = mock.MagicMock()
         with (

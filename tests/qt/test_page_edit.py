@@ -20,12 +20,14 @@ from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
 from overlay_tree_gui.gui import prompt, window
 from overlay_tree_gui.gui.doc_viewer import SETTLE_MS
 from overlay_tree_gui.gui.page_edit import PageEdit
+from overlay_tree_gui.overrides import override
 from tests import qt_app
 
 
 class PageEditTest(unittest.TestCase):
     """A page edited beside the page as shown."""
 
+    @override
     def setUp(self) -> None:
         """A page of our own, in its tab."""
         # `enterContext()` closes it; pylint does not know that.

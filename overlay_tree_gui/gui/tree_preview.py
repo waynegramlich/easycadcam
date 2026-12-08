@@ -17,6 +17,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase, QWheelEvent
 from PySide6.QtWidgets import QLabel, QPlainTextEdit, QStackedWidget, QWidget
 
+from ..overrides import override
 from .doc_viewer import DocBrowser
 
 # Shown for a node with no page (#g88r).
@@ -72,6 +73,7 @@ class PreviewPage(DocBrowser):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
 
+    @override
     def wheelEvent(self, event: QWheelEvent) -> None:
         """Scroll, never zoom (Qt's override).
 

@@ -16,12 +16,14 @@ from overlay_tree_gui.issues import (
 )
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
 from overlay_tree_gui.overlay.checks import Issue, Severity
+from overlay_tree_gui.overrides import override
 from scraftcam.program.shop_checks import CHECKS
 
 
 class IssuesTest(unittest.TestCase):
     """Issues as node notes, written, cached and read."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch home and a scratch shop layer."""
         self.top: Path = Path(tempfile.mkdtemp())
@@ -32,6 +34,7 @@ class IssuesTest(unittest.TestCase):
         (root / "shop.toml").write_text("x", encoding="utf-8")
         self.shop: Layer = Layer("garage", root, LayerKind.SHOP, True)
 
+    @override
     def tearDown(self) -> None:
         """Remove the scratch directories."""
         shutil.rmtree(self.top)

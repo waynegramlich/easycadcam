@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from overlay_tree_gui.exposed import client
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shops
 from scraftcam.program.lcnc import lcnc_client
 from scraftcam.program.plot import PathMove, command_moves, read_gcode
@@ -187,6 +188,7 @@ class TestEndToEnd(unittest.TestCase):
     server: ClassVar[subprocess.Popen[bytes]]
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Start LinuxCNC's server, then the HMI."""
         cls.directory = tempfile.TemporaryDirectory()
@@ -261,6 +263,7 @@ class TestEndToEnd(unittest.TestCase):
         raise TimeoutError("The GUI's HMI never answered over MCP.")
 
     @classmethod
+    @override
     def tearDownClass(cls) -> None:
         """Stop the HMI and LinuxCNC, and check that they stop."""
         cls.hmi.terminate()
@@ -268,6 +271,7 @@ class TestEndToEnd(unittest.TestCase):
         stop_server(cls.server)
         cls.directory.cleanup()
 
+    @override
     def setUp(self) -> None:
         """Start each test stopped, at the work origin, at full speed.
 

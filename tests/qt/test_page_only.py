@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 from overlay_tree_gui.gui import prompt, window
 from overlay_tree_gui.gui.tree import ROOT_PATH
 from overlay_tree_gui.gui.views import Panel
+from overlay_tree_gui.overrides import override
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
@@ -23,6 +24,7 @@ from tests import qt_app
 class PageOnlyTest(unittest.TestCase):
     """The root shows [Page] alone; a tool shows [Fields] again."""
 
+    @override
     def setUp(self) -> None:
         """A window on the example shop."""
         self.top: window.Window = qt_app.example_window(self)

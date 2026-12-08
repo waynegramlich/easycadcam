@@ -59,6 +59,7 @@ from overlay_tree_gui.gui.tab_bar import (
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.gui.tree import ROOT_PATH, Node
 from overlay_tree_gui.gui.views import GripHandle, Panel
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.tabs import LAST_EYE, TREE
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.item_dirs import tool_at
@@ -205,6 +206,7 @@ def open_last(top: window.Window, node: str) -> None:
 class TabsCase(unittest.TestCase):
     """A window with tabs, for the tests below."""
 
+    @override
     def setUp(self) -> None:
         """One window, its root tab closed, tabs `a` and `b` open."""
         qt_app.shop_alone(self)

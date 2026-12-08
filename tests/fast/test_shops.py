@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shop_writer, shops
 from scraftcam.program.item_dirs import item_at, tool_at
 
@@ -138,6 +139,7 @@ class TestMeasure(unittest.TestCase):
 class CopiedShop(unittest.TestCase):
     """A copy of the example shop, to change and read."""
 
+    @override
     def setUp(self) -> None:
         """Copy the example shop to a scratch directory."""
         scratch = tempfile.mkdtemp()
@@ -693,6 +695,7 @@ class TestCNCMachine(CopiedShop):
 class TestToolCutting(unittest.TestCase):
     """Speeds and feeds worked out from the shop's `materials`."""
 
+    @override
     def setUp(self) -> None:
         # The shop is TOML data, so `Any` lets the tests index into it.
         self.shop = cast(dict[str, Any], shops.read(EXAMPLES))
@@ -839,6 +842,7 @@ class TestCatalogs(CopiedShop):
 
     CATALOG: str = "catalogs/shars/2026/catalog.toml"
 
+    @override
     def setUp(self) -> None:
         """Add a Shars catalog, with `pages/` beside it."""
         super().setUp()

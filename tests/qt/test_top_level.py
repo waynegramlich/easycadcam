@@ -22,12 +22,14 @@ from overlay_tree_gui.gui.tree import NOTES_PATH, ROOT_PATH, Node
 from overlay_tree_gui.gui.views import ROW_ROOM
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.overrides import override
 from tests import qt_app
 
 
 class TopLevelTest(unittest.TestCase):
     """Garage, with settings and a notes tree."""
 
+    @override
     def setUp(self) -> None:
         """Garage, its settings, a note on a page and an orphan."""
         self.place: Path

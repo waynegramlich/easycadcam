@@ -10,6 +10,7 @@ from typing import cast
 from PySide6.QtWidgets import QLineEdit
 
 from overlay_tree_gui.gui.tree import FILE, Node
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui import fields
 from scraftcam.program.gui.shop_panel import ShopPanel, bad_style
 from scraftcam.program.item_dirs import tool_at
@@ -27,6 +28,7 @@ TOOL: Path = EXAMPLE_SHOP / tool_at(
 class FieldsTest(unittest.TestCase):
     """Tests of the Qt free part."""
 
+    @override
     def setUp(self) -> None:
         """Read the example tool."""
         self.item: dict[str, object] = fields.read_item(TOOL)[0]

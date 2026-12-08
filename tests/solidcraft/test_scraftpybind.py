@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program.pybind import scraftpybind, scraftpybind_generate
 from scraftcam.program.pybind.scraftpybind import (
     JSON,
@@ -161,6 +162,7 @@ class RecordingTransport(Transport):
         self.requests: list[tuple[str, Mapping[str, JSON]]] = []
 
     # Method `RecordingTransport.request()`:
+    @override
     def request(self, method: str, params: Mapping[str, JSON]) -> JSON:
         """Record one request.
 
@@ -194,6 +196,7 @@ class LoggingHeadlessTransport(HeadlessTransport):
     )
 
     # Method `LoggingHeadlessTransport.request()`:
+    @override
     def request(self, method: str, params: Mapping[str, JSON]) -> JSON:
         """Note the command, then send it.
 
@@ -732,6 +735,7 @@ class TestHeadlessTransport(unittest.TestCase):
     cli: str
 
     # Method `TestHeadlessTransport.setUp()`:
+    @override
     def setUp(self) -> None:
         """Write the fake `solidcraft-cli`, ready to run."""
         # The folder outlives this method; `tearDown()` removes it.
@@ -743,6 +747,7 @@ class TestHeadlessTransport(unittest.TestCase):
         self.cli = str(program)
 
     # Method `TestHeadlessTransport.tearDown()`:
+    @override
     def tearDown(self) -> None:
         """Remove the fake."""
         self.folder.cleanup()

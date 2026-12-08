@@ -20,6 +20,7 @@ from overlay_tree_gui.gui.tab_bar import (
 )
 from overlay_tree_gui.gui.tree import ROOT_PATH
 from overlay_tree_gui.gui.views import DOC_ROLE, ROW_ROOM, Panel
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.tabs import TREE
@@ -40,6 +41,7 @@ from PySide6.QtWidgets import QTreeWidgetItem  # noqa: E402
 class DocIconTest(unittest.TestCase):
     """A shop's items, their icons, and pressing them over MCP."""
 
+    @override
     def setUp(self) -> None:
         """A garage shop with two drills, one with its own page."""
         qt_app.shop_alone(self)

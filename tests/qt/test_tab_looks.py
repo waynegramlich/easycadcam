@@ -17,6 +17,7 @@ from overlay_tree_gui.gui import theme, window
 from overlay_tree_gui.gui.tab_bar import DragCircle, TabFrame
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.gui.views import ROW_ROOM, DragCircles
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
@@ -102,6 +103,7 @@ def inner_bar(sheet: str) -> tuple[QTabBar, QImage]:
 class LooksTest(unittest.TestCase):
     """What the pictures show."""
 
+    @override
     def setUp(self) -> None:
         """A window with a tab open.  The application's theme is left
         alone: applying it here slowed every later test by half."""
@@ -271,6 +273,7 @@ class DarkLooksTest(unittest.TestCase):
     from its background (#b35).  The dark colours and palette are set
     on the widgets drawn alone; the application is left as it was."""
 
+    @override
     def setUp(self) -> None:
         """The dark scheme, as the desktop would ask for it."""
         self.enterContext(mock.patch.object(theme, "dark", return_value=True))

@@ -26,6 +26,7 @@ from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
 from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.notes import Note
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -48,6 +49,7 @@ class ShownLineTest(unittest.TestCase):
 class NoteBarTest(ScratchDirTest):
     """[Note], the box, the note in the page, [Close], [Undo]."""
 
+    @override
     def setUp(self) -> None:
         """A window on the example shop, notes kept in a scratch home,
         the Guide's basics page shown."""

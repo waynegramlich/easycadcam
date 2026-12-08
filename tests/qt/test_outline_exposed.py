@@ -7,6 +7,7 @@ from pathlib import Path
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui import outline_exposed
 from scraftcam.program.gui.outline_editor import (
     Drawing,
@@ -19,6 +20,7 @@ from tests import qt_app
 class TestOutlineExposed(unittest.TestCase):
     """The editors are listed by handle and described as text."""
 
+    @override
     def setUp(self) -> None:
         """Start each test with fresh handles and one new editor."""
         outline_exposed.HANDLES.reset()
@@ -27,6 +29,7 @@ class TestOutlineExposed(unittest.TestCase):
         outline_exposed.EDITORS.add(self.editor)
         qt_app.process_events()
 
+    @override
     def tearDown(self) -> None:
         """Delete the editor."""
         self.editor.deleteLater()

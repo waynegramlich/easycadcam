@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui.gui import theme
+from overlay_tree_gui.overrides import override
 from scraftcam.program.appearance import STANDARD_HATCHES
 from scraftcam.program.diagram import TEXT, Stroke, Weight
 from scraftcam.program.geometry import ArcSegment, LineSegment
@@ -156,12 +157,14 @@ def radii_of(drawing: Drawing) -> dict[int, float]:
 class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     """The window: squares, dragging, zoom, keys, drawing."""
 
+    @override
     def setUp(self) -> None:
         """Make an editor on the first triangle."""
         self.editor: OutlineEditor = OutlineEditor()
         self.editor.show()
         qt_app.process_events()
 
+    @override
     def tearDown(self) -> None:
         """Close the editor."""
         self.editor.close()

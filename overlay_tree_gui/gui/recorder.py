@@ -24,6 +24,7 @@ from ..exposed.steps import (
     View,
     recording_markdown,
 )
+from ..overrides import override
 from ..packages import require
 from ..speech import Microphone, Word, split, transcribe
 
@@ -206,6 +207,7 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
         """Connect the widget's buttons to steps: `self.later("button",
         {"word": WORD})`; none by default."""
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """File the waiting step as a new gesture starts; turn the
         drawing's left button press and release into a step.

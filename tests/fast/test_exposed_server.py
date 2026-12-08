@@ -9,6 +9,7 @@ from collections.abc import Callable
 from http.server import ThreadingHTTPServer
 
 from overlay_tree_gui.exposed import samples, server
+from overlay_tree_gui.overrides import override
 
 # `samples` is imported for what it exposes.
 del samples
@@ -22,6 +23,7 @@ class TestServer(unittest.TestCase):
     ran_in: list[str]
 
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         """Serve on a free port, noting which thread runs calls."""
         cls.ran_in = []
@@ -37,6 +39,7 @@ class TestServer(unittest.TestCase):
         cls.url = f"http://127.0.0.1:{cls.http.server_address[1]}/mcp"
 
     @classmethod
+    @override
     def tearDownClass(cls) -> None:
         """Stop serving."""
         cls.http.shutdown()

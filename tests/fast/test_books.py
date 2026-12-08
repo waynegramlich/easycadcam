@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import books, doc_check
+from overlay_tree_gui.overrides import override
 
 
 def write_book(top: Path) -> Path:
@@ -35,6 +36,7 @@ def write_book(top: Path) -> Path:
 class BooksTest(unittest.TestCase):
     """A book's title, chapters, order and neighbours."""
 
+    @override
     def setUp(self) -> None:
         """Write a book in a scratch directory."""
         # `enterContext()` is the `with`; pylint does not know it.

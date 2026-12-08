@@ -13,6 +13,7 @@ from overlay_tree_gui import books, notes
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder, window, window_exposed
 from overlay_tree_gui.gui.app import App
+from overlay_tree_gui.overrides import override
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
@@ -21,6 +22,7 @@ from tests.scratch_dir import ScratchDirTest
 class WindowsTest(unittest.TestCase):
     """Two windows on the example shop."""
 
+    @override
     def setUp(self) -> None:
         """Two windows, shown."""
         first: window.Window = qt_app.example_window(self)
@@ -98,6 +100,7 @@ class PanelMenuTest(unittest.TestCase):
 class PageCallsTest(ScratchDirTest):
     """`notes_manager` and `page_mouse` on the Guide's basics page."""
 
+    @override
     def setUp(self) -> None:
         """A window on the basics page, its settings scratch."""
         super().setUp()

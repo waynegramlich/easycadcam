@@ -8,6 +8,7 @@ from pathlib import Path
 
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.tree import FILE, Node
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui import templates
 from scraftcam.program.gui.fields import read_item
 from scraftcam.program.gui.shop_app import ShopApp
@@ -42,6 +43,7 @@ def tool_change(path: Path) -> object:
 class FollowUpTest(unittest.TestCase):
     """Tests of `follow_ups()`, `update_machine()` and the panel's list."""
 
+    @override
     def setUp(self) -> None:
         """Copy the example shop; the router given its own value."""
         # `enterContext()` removes it after the test (pylint does not know).

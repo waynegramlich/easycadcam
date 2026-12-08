@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.settings import (
     FIRST_HIDDEN,
     Settings,
@@ -25,6 +26,7 @@ from scraftcam.program.shops import (
 class TestSettings(unittest.TestCase):
     """Reading, writing and searching, in a scratch home."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch home, never the user's (removed after)."""
         # `enterContext()` is the `with`: it cleans up after the test.

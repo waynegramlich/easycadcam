@@ -14,6 +14,7 @@ from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
 from overlay_tree_gui.gui.tree import FILTERS_PATH
 from overlay_tree_gui.overlay.checks import Issue, Severity
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.seen import Fresh
 from tests import qt_app
 
@@ -24,6 +25,7 @@ AT_FIRST: list[str] = ["Hide Bookkeeping", "Hide Pages"]
 class FilterSwitchesTest(unittest.TestCase):
     """Garage in a window, with the four shipped filters."""
 
+    @override
     def setUp(self) -> None:
         """Garage, a page and a `_` file in it."""
         self.place: Path

@@ -18,6 +18,7 @@ from functools import partial
 
 from overlay_tree_gui.exposed.steps import View
 from overlay_tree_gui.gui.recorder import PLACES, Recorder
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 
 from . import outline_exposed
@@ -51,33 +52,40 @@ class OutlineRecorder(Recorder):
         """Return the editor watched."""
         return typing.cast("OutlineEditor", self.widget)
 
+    @override
     def register(self) -> str:
         """Register the editor for MCP; return its handle."""
         outline_exposed.EDITORS.add(self.editor)
         return outline_exposed.HANDLES.handle(self.editor)
 
+    @override
     def start_text(self) -> str:
         """Return the outline file as it is now."""
         return outline_text(self.editor.view.drawing)
 
+    @override
     def view(self) -> QGraphicsView:
         """Return the editor's view."""
         return self.editor.view
 
+    @override
     def view_now(self) -> View:
         """Return the editor's view's place now (#566)."""
         return outline_exposed.view_of(self.editor.view)
 
+    @override
     def target_at(
         self, x: float, y: float, skip: int | None = None
     ) -> tuple[str, int | None]:
         """Name the corner, edge or background at a point (#550)."""
         return outline_exposed.target_at(self.editor.view, x, y, skip=skip)
 
+    @override
     def state(self) -> str:
         """Return the editor's state, as its replay checks it."""
         return outline_exposed.state(self.handle)
 
+    @override
     def watch_buttons(self) -> None:
         """Make each of the editor's buttons a `button` step."""
         words: dict[QAction, str] = {
@@ -91,6 +99,7 @@ class OutlineRecorder(Recorder):
                     partial(self.later, "button", {"word": word})
                 )
 
+    @override
     def snapped(
         self, call: str, arguments: dict[str, object]
     ) -> dict[str, object]:

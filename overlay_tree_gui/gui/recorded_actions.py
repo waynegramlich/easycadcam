@@ -25,6 +25,7 @@ from typing import TypeVar
 
 from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
+from ..overrides import override
 from ..packages import require
 from .views import Panel
 
@@ -135,6 +136,7 @@ class ActionWatcher(QObject):
         return 0
 
     # Qt names it so.
+    @override
     def eventFilter(  # pylint: disable=invalid-name
         self, watched: QObject, event: QEvent
     ) -> bool:

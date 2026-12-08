@@ -35,6 +35,7 @@ from pathlib import Path
 
 from . import identity, names
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
+from .overrides import override
 
 # The shipped documents, relative to the repository's top directory.
 TOP: Path = identity.current().project
@@ -102,6 +103,7 @@ class Problem:
     line: int = field(init=True)
     message: str = field(init=True)
 
+    @override
     def __str__(self) -> str:
         """Return the problem as `PATH:LINE: MESSAGE`."""
         return f"{self.path}:{self.line}: {self.message}"

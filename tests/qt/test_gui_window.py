@@ -27,6 +27,7 @@ from overlay_tree_gui.gui.window import (
     Window,
     redraw_windows,
 )
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.seen import Seen
 from overlay_tree_gui.settings import Settings, settings_file, write_settings
 from scraftcam.program import run
@@ -61,6 +62,7 @@ def settle(window: Window, expected: list[object]) -> bool:
 class WindowTest(unittest.TestCase):
     """Tests of `Window`."""
 
+    @override
     def setUp(self) -> None:
         """Leave the Guide and the library out of the trees compared."""
         qt_app.shop_alone(self)

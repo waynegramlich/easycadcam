@@ -38,6 +38,7 @@ from ..notes import (
     write_notes,
 )
 from ..overlay.switches import MINE, color_of, shown
+from ..overrides import override
 from ..packages import require
 from ..settings import (
     Settings,
@@ -713,6 +714,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
                 return row
         return -1
 
+    @override
     def eventFilter(  # pylint: disable=invalid-name
         self, watched: QObject, event: QEvent
     ) -> bool:

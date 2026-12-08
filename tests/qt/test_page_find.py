@@ -8,6 +8,7 @@ from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import count_text, next_span, prev_span
 from overlay_tree_gui.notes import Note
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.settings import copies_home
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -38,6 +39,7 @@ class CountTest(unittest.TestCase):
 class SearchTest(unittest.TestCase):
     """The search field, the counts on the tree and [Next Hit]."""
 
+    @override
     def setUp(self) -> None:
         """A window on the example shop."""
         self.top: window.Window = qt_app.example_window(self)

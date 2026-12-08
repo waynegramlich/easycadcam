@@ -19,6 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from . import packages
+from .overrides import override
 
 # `markdown_it` is put on `sys.path` before it is imported.
 packages.require("markdown_it")
@@ -159,6 +160,7 @@ class _TextMaker(HTMLParser):
         self.pieces: list[str] = []
         self.in_code: int = 0
 
+    @override
     def handle_starttag(
         self, tag: str, attrs: list[tuple[str, str | None]]
     ) -> None:
@@ -175,6 +177,7 @@ class _TextMaker(HTMLParser):
         if tag == "pre":
             self.in_code += 1
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         """End a line after a block.
 
@@ -186,6 +189,7 @@ class _TextMaker(HTMLParser):
         if tag == "pre":
             self.in_code = max(0, self.in_code - 1)
 
+    @override
     def handle_data(self, data: str) -> None:
         """Keep shown text; the line breaks between elements are not
         shown, but code keeps its lines.

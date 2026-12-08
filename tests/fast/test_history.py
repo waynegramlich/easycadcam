@@ -7,11 +7,13 @@ from unittest import mock
 
 from overlay_tree_gui import history
 from overlay_tree_gui.history import History, Source
+from overlay_tree_gui.overrides import override
 
 
 class HistoryTest(unittest.TestCase):
     """Undo and redo of recorded actions."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch shop with one file and a fresh History."""
         # `enterContext()` is the `with`; pylint does not know it.

@@ -9,6 +9,7 @@ from pathlib import Path
 from overlay_tree_gui import books, notes, sources
 from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.app import App
+from overlay_tree_gui.overrides import override
 from scraftcam.program.make_pat import NAME, ONLY_PAT
 from tests import qt_app
 
@@ -35,6 +36,7 @@ def flat(labels: object) -> list[str]:
 class FollowPatTest(unittest.TestCase):
     """Garage follows Pat's shop and Pat's notes, then stops."""
 
+    @override
     def setUp(self) -> None:
         """Garage, its settings and sources scratch, and Pat."""
         self.place: Path

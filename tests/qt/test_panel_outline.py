@@ -16,6 +16,7 @@ from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.gui.tree import FILE, Node
 from overlay_tree_gui.gui.tree import OUTLINE as OUTLINE_KIND
 from overlay_tree_gui.gui.views import item_text
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui import outline_exposed, tutorial
 from scraftcam.program.gui.outline_editor import (
     Drawing,
@@ -49,6 +50,7 @@ def copy_item(item: str, directory: Path) -> None:
 class OutlineTabTest(unittest.TestCase):
     """A tool's panel shows its kind's outline in an editor."""
 
+    @override
     def setUp(self) -> None:
         """A copy of the tool and its outline (the editor saves)."""
         # `enterContext()` closes it: pylint does not know that.

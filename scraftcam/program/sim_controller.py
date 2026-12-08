@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from overlay_tree_gui.overrides import override
+
 from . import shops
 from .controller import Controller
 from .plot import arc_points
@@ -517,6 +519,7 @@ class SimulatedController(  # pylint: disable=too-many-instance-attributes
         self.tool_table: str = ""
 
     # Method `SimulatedController.close()`:
+    @override
     def close(self) -> None:
         """Nothing to let go: the machine keeps its state."""
 
@@ -1113,6 +1116,7 @@ class SimulatedController(  # pylint: disable=too-many-instance-attributes
         )
 
     # Method `SimulatedController.call()`:
+    @override
     def call(  # pylint: disable=too-many-return-statements,too-many-branches
         self, name: str, *args: Any
     ) -> Any:
@@ -1353,6 +1357,7 @@ class SimulatedController(  # pylint: disable=too-many-instance-attributes
                 )
 
     # Method `SimulatedController.stat()`:
+    @override
     def stat(self, *names: str) -> dict[str, Any]:
         """Read the state, as `linuxcnc.stat` has it.
 
@@ -1463,6 +1468,7 @@ class SimHandler(socketserver.StreamRequestHandler):
     """Answers the request lines of one connection."""
 
     # Method `SimHandler.handle()`:
+    @override
     def handle(self) -> None:
         """Answer each line until the client closes the connection."""
         assert isinstance(self.server, SimServer)

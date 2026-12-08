@@ -13,6 +13,7 @@ from overlay_tree_gui.check_layers import main
 from overlay_tree_gui.layers import Layer, LayerKind, package_layers
 from overlay_tree_gui.notes import Note, notes_text
 from overlay_tree_gui.overlay.checks import Issue, Severity, check_layers
+from overlay_tree_gui.overrides import override
 from scraftcam.program import places
 from scraftcam.program.shop_checks import CHECKS
 
@@ -20,10 +21,12 @@ from scraftcam.program.shop_checks import CHECKS
 class ChecksTest(unittest.TestCase):
     """Each check on a small scratch tree, and the package clean."""
 
+    @override
     def setUp(self) -> None:
         """Make a scratch directory."""
         self.top: Path = Path(tempfile.mkdtemp())
 
+    @override
     def tearDown(self) -> None:
         """Remove the scratch directory."""
         shutil.rmtree(self.top)

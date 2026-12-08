@@ -14,6 +14,7 @@ from overlay_tree_gui.gui import (
     window_exposed,
 )
 from overlay_tree_gui.gui.views import Panel
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.packages import require
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.item_dirs import tool_at
@@ -42,6 +43,7 @@ EXPOSED: object = window_exposed
 class RecordedActionsTest(unittest.TestCase):
     """A garage shop with a drill that has its own page."""
 
+    @override
     def setUp(self) -> None:
         """The garage in a window; the drill and its page."""
         qt_app.shop_alone(self)
@@ -184,6 +186,7 @@ class RecordedActionsTest(unittest.TestCase):
 class CopyNameRecordedTest(unittest.TestCase):
     """The garage shop beside the Home shop, whose vise is copied."""
 
+    @override
     def setUp(self) -> None:
         """The garage in a window."""
         self.place: Path

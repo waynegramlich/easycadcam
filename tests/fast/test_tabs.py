@@ -2,6 +2,7 @@
 
 import unittest
 
+from overlay_tree_gui.overrides import override
 from overlay_tree_gui.tabs import (
     LAST_EYE,
     PREVIEW,
@@ -20,6 +21,7 @@ from overlay_tree_gui.tabs import (
 class TabsTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     """The rules of `T.g~6` #b08-#b12, without widgets."""
 
+    @override
     def setUp(self) -> None:
         """Make one window, its tree showing, with tabs `a` and `b`."""
         self.tabs: Tabs = Tabs()
@@ -235,6 +237,7 @@ class TabsTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 class ManyTest(unittest.TestCase):
     """Several tabs dragged together (#c20, #c21)."""
 
+    @override
     def setUp(self) -> None:
         """One window: the tree, then a, b, c, d."""
         self.tabs: Tabs = Tabs()
@@ -313,6 +316,7 @@ class HangingTest(unittest.TestCase):
 class PreviewTabTest(unittest.TestCase):
     """The preview tab, glued right of the tree tab (`T.d~8` #i42)."""
 
+    @override
     def setUp(self) -> None:
         """One window: the tree tab and `a`, Preview ticked."""
         self.tabs: Tabs = Tabs()

@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import assert_never
 
+from .overrides import override
+
 # The key, and the format this program writes.
 KEY: str = "format"
 
@@ -45,6 +47,7 @@ class Format:
         if self.major < 0 or self.minor < 0:
             raise ValueError(f"format {self.major}.{self.minor}: negative")
 
+    @override
     def __str__(self) -> str:
         """Return it as it is written, `N.M`.
 

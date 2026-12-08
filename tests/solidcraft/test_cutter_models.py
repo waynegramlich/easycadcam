@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from overlay_tree_gui.overrides import override
 from scraftcam.program import shops
 from scraftcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
@@ -241,6 +242,7 @@ class TestModel(unittest.TestCase):
 class TestFlutes(unittest.TestCase):
     """The lines that stand for a tool's flutes."""
 
+    @override
     def setUp(self) -> None:
         """Index the example shop's tools by their `unique_id`."""
         self.tools = {
@@ -352,6 +354,7 @@ class TestFlutes(unittest.TestCase):
 class TestHolders(unittest.TestCase):
     """The holders: truncated cones with resistor color code bands."""
 
+    @override
     def setUp(self) -> None:
         self.shop = shops.read(SHOP)
         self.tools = cutter_models.shop_tools(self.shop)

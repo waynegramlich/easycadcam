@@ -35,6 +35,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from overlay_tree_gui.overrides import override
+
 from . import geometry
 from .geometry import Corner, Point, XYSegment
 from .model import MM_PER, Angle, Length, Placement
@@ -259,6 +261,7 @@ class SolidStep(Solid):
     path: Path = field(init=True)
 
     # Method `SolidStep.__post_init__()`:
+    @override
     def __post_init__(self) -> None:
         """Check the name and the file's suffix.
 
@@ -299,6 +302,7 @@ class SolidStep(Solid):
         return solidcraft.file.insert_step(path=str(self.path), name=self.name)
 
     # Method `SolidStep.build()`:
+    @override
     def build(self, solidcraft: "PyBind") -> list[str]:
         """Insert the file into the design, around the origin.
 
@@ -838,6 +842,7 @@ class SolidRoundedPolygon(Solid):
     )
 
     # Method `SolidRoundedPolygon.__post_init__()`:
+    @override
     def __post_init__(self) -> None:
         """Check the tree, and make its shape in the root's unit.
 
@@ -912,6 +917,7 @@ class SolidRoundedPolygon(Solid):
         return self.root.regions[0]
 
     # Method `SolidRoundedPolygon.build()`:
+    @override
     def build(self, solidcraft: "PyBind") -> list[str]:
         """Build it as one body: the root's extrude, then joins and cuts.
 
@@ -999,6 +1005,7 @@ class SolidRevolved(Solid):
     flat: RoundedPolygon = field(init=False, repr=False, compare=False)
 
     # Method `SolidRevolved.__post_init__()`:
+    @override
     def __post_init__(self) -> None:
         """Check the profile, and cut its tips flat.
 
@@ -1029,6 +1036,7 @@ class SolidRevolved(Solid):
         )
 
     # Method `SolidRevolved.build()`:
+    @override
     def build(self, solidcraft: "PyBind") -> list[str]:
         """Draw the profile on the XZ plane and revolve it about Z.
 
@@ -1138,6 +1146,7 @@ class SolidAssembly(Solid):
     parts: Sequence[Placed] = field(init=True)
 
     # Method `SolidAssembly.__post_init__()`:
+    @override
     def __post_init__(self) -> None:
         """Check the name, that it holds something, and its names.
 
@@ -1152,6 +1161,7 @@ class SolidAssembly(Solid):
         self.solids()
 
     # Method `SolidAssembly.solids()`:
+    @override
     def solids(self) -> dict[str, Solid]:
         """Return every solid in it, at any depth, by name (itself too).
 
@@ -1191,6 +1201,7 @@ class SolidAssembly(Solid):
         return found
 
     # Method `SolidAssembly.leaves()`:
+    @override
     def leaves(self) -> list[Leaf]:
         """Return every part, flattened, placed in this assembly.
 
@@ -1269,6 +1280,7 @@ class SolidAssembly(Solid):
         return found
 
     # Method `SolidAssembly.build()`:
+    @override
     def build(self, solidcraft: "PyBind") -> list[str]:
         """Build it as nested SolidCraft components, one per solid.
 

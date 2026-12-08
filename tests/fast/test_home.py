@@ -11,11 +11,13 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import home
+from overlay_tree_gui.overrides import override
 
 
 class MakeDirectoryTest(unittest.TestCase):
     """Tests of `make_directory()`."""
 
+    @override
     def setUp(self) -> None:
         """Keep every test away from the real `~/.scraftcnc/`."""
         patcher = mock.patch.object(

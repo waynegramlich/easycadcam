@@ -8,6 +8,7 @@ import unittest
 from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.exposed.steps import Player, Recording, Step
 from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
@@ -44,6 +45,7 @@ def nothing() -> None:
 class TabRecordingTest(unittest.TestCase):
     """A recording of tab steps replays as a test."""
 
+    @override
     def setUp(self) -> None:
         """A window with no shop, its root tab open."""
         qt_app.shop_alone(self)
