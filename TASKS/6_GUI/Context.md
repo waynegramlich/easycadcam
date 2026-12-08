@@ -251,3 +251,9 @@ green band.  Steps #S1-#S4 (this round's numbers).
   #j40 done: `search_untick` (recorded as the `filter_switch` it
   does); the audit also fails on a shown label with links and no
   route.  Next: the filters tour (paused for the user), then #j19.
+* #S1 done (2026-12-07 16:50-16:53): `TASKS/6_GUI/Split_Inventory.md`
+  (65 GUI modules, 45 clean, 20 mixed; 94 CAD/CAM; nine hooks seen);
+  #j73 (the tutorial player's side) and #j74 (`gui.fields`) asked
+  there.  #j19 fixed first (`8baffd6`), but `test_no_trail_of_tabs`
+  (#j72).  Next: the user reviews the inventory, then #S2 the
+  boundary test.
