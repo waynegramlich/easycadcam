@@ -12,6 +12,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton, QToolButton
 
+from overlay_tree_gui import launches
 from overlay_tree_gui.doc_editor import BUILT_IN, OTHER_NAME
 from overlay_tree_gui.gui import prompt
 from overlay_tree_gui.gui.app import App
@@ -265,7 +266,9 @@ class WindowTest(unittest.TestCase):
                 mock.patch("subprocess.Popen") as popen,
             ):
                 button.click()
-            self.assertEqual(popen.call_args.args[0], ["kate", str(design)])
+            # Blocked in tests (#j92): a stand-in ran, the editor recorded.
+            self.assertEqual(popen.call_args.args[0][1:], ["-c", "pass"])
+            self.assertEqual(launches.LAUNCHES[-1].what, ("kate", str(design)))
             self.assertEqual(
                 model.latest().text,
                 "Opened plate.py in kate; if its window is behind this one,"
@@ -282,7 +285,7 @@ class WindowTest(unittest.TestCase):
             ):
                 button.click()
             self.assertEqual(
-                popen.call_args.args[0], ["ed", "-s", str(design)]
+                launches.LAUNCHES[-1].what, ("ed", "-s", str(design))
             )
 
             # The built-in tab is for pages: the desktop's default.
@@ -296,7 +299,9 @@ class WindowTest(unittest.TestCase):
                 ) as opened,
             ):
                 button.click()
-            self.assertEqual(opened.call_count, 1)
+            # Blocked in tests (#j92): recorded, not opened.
+            opened.assert_not_called()
+            self.assertEqual(launches.LAUNCHES[-1].what, ("open", str(design)))
             self.assertIn("desktop's editor", model.latest().text)
 
     def test_read_only_shop(self) -> None:

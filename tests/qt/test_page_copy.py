@@ -9,7 +9,7 @@ from unittest import mock
 
 from PySide6.QtCore import Qt
 
-from overlay_tree_gui import copies
+from overlay_tree_gui import copies, launches
 from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.views import COPY_PAGE, Panel
@@ -97,9 +97,11 @@ class PageCopyTest(unittest.TestCase):
             said: str = window_exposed.panel_button("Open in Browser")
         html: Path = self.page.with_suffix(".html").resolve()
         self.assertIn(f"Opened {html} in your browser.", said)
+        # Blocked in tests (#j92): recorded, the browser not reached.
+        opened.assert_not_called()
         self.assertEqual(
-            opened.call_args.args[0].toLocalFile(),
-            str(self.page.with_suffix(".html").resolve()),
+            launches.LAUNCHES[-1].what,
+            ("open", str(self.page.with_suffix(".html").resolve())),
         )
 
     def test_greyed_without_a_shop(self) -> None:

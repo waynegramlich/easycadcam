@@ -34,6 +34,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
+from . import launches
+
 # How long a started Emacs's server is waited for, and how often it is
 # asked (#f49).
 START_WAIT: float = 10.0
@@ -114,6 +116,9 @@ def run(words: list[str]) -> tuple[int, str]:
     * (`tuple[int, str]`): its exit status (-1 when it could not be
       run or took too long) and what it printed.
     """
+    # Not when no one watches (#j92): as though it could not be run.
+    if launches.blocked(words):
+        return -1, ""
     try:
         done: subprocess.CompletedProcess[str] = subprocess.run(
             words,
@@ -198,6 +203,9 @@ def detached(command: list[str]) -> None:
     * `command` (`list[str]`):
       The program and its arguments.
     """
+    # Not when no one watches (#j92).
+    if launches.blocked(command):
+        return
     try:
         # Not a `with`: it runs on; the thread below waits for it.
         process: subprocess.Popen[bytes] = subprocess.Popen(  # pylint: disable=consider-using-with

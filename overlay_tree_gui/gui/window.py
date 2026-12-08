@@ -43,7 +43,7 @@ from typing import (
     cast,
 )
 
-from .. import application
+from .. import application, launches
 from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -559,6 +559,8 @@ def run(
       not be opened.
     """
     qt_application: QApplication = make_application(headless=headless)
+    if headless:
+        launches.block()  # No one watches: no editors, no browser (#j92).
     CONNECT.clear()
     WAITING.clear()
     if makers is not None:
@@ -4311,7 +4313,9 @@ class Window(QWidget):
             return
 
         # None, or the built-in tab (pages only): the desktop's own.
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+        if not launches.blocked(
+            ("open", str(path))
+        ) and not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
             self.model.say(f"No editor opened {path}.", problem=True)
             return
         self.model.say(f"Opened {path.name} in the desktop's editor.")

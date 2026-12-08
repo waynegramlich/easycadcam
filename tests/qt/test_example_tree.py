@@ -75,6 +75,8 @@ class ExampleTreeTest(unittest.TestCase):
             "carrot (document)",
             "guide (layer pages)",
             "Using the Tree",
+            "gui_guide (layer pages)",
+            "The Tree",
         ):
             self.assertIn(label, labels)
 

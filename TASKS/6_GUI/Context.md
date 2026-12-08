@@ -8,13 +8,32 @@ Context.md` (#c02-#c36), `a36a795`, `72b4ab2`, `c6ed5a6` (#g55).
 Issue numbers are sticky (code comments cite them); the next is in
 `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's: the split).
 
-## Where It Stands (2026-12-07 18:00; resume here after `/clear`)
+## Where It Stands (2026-12-07 21:31; resume here after `/clear`)
 
-* The split (below): #S1-#S4 done and pushed (`1044fca`, `c424c85`,
-  `0cd85ad`, `4f9de5c`); the hooks agreed (`Split_Hooks.md`, #j78,
-  #j79, #j80).  #S5 done 17:37-18:05 (see "#S5" below).  Next: #S6,
-  then #S7-#S9.  Estimates (the user asked, 2026-12-07): #S6 2.5-3.5
-  h, #S7 0.75-1 h, #S8 30-45 min, #S9 30 min plus the tour.
+* The split (below): #S1-#S8 done and pushed; #S8 with #j92 (the
+  launch guard) committed 21:31.  Next: #S9 (the user preapproved
+  30 min, and the full fast and Qt suites, 15 min): tidy stale
+  `scraftcam.program...` names (docstrings, the Guide's "The Files"),
+  squeeze these notes, mark `Split_Inventory.md` done, the suites,
+  commit and push; then the user's tour (`python3 -m
+  overlay_tree_gui.example`, and scraftcam as usual).
+* Last suites (21:30): fast 703 OK; Qt only the known
+  `test_no_trail_of_tabs` (#j72) and `test_new_note_shown` (long
+  runs only).  Tell the user whenever the suites are started.
+* After #S9, open for the user: #j89 (the `App`/`Panel` redesign:
+  actions as data, a body-widget hook, generic copying; Claude:
+  abstract methods do not fit optional features), #j91 (mypy's
+  `explicit-override`, `@typing.override`), #j85/#j76 (`scraftcam`
+  subcommands so `OVERLAY_TREE_GUI_APP` goes), #j90 (shop words in
+  the GUI's own text), #j74 (`gui.fields`).
+* #S8 (20:59-21:30): the GUI's own pages, `overlay_tree_gui/guide/`
+  (`overlay_tree_gui.GUIDE`, from `scraftcam/layers/guide/guide/` and
+  `tree.md`), shipped by scraftcam and the example as the
+  `gui_guide` pages layer; `top_layers()` shows any other shipped
+  pages layer, `layer_types()` calls it pages;
+  `FOLLOWED[len(PACKAGE_NOTES):]`.  The Guide's `_order.toml` lost
+  `guide`; `test_doc_icons`' window is 1200x800 (one more layer
+  made its narrow tree scroll).
 * Open for the user: #j74 `gui.fields` (Claude: CAD/CAM for now,
   generic later); #j76 `OVERLAY_TREE_GUI_APP=scraftcam` for a moved
   module run alone (or a `scraftcam` subcommand).
@@ -75,6 +94,17 @@ Issue numbers are sticky (code comments cite them); the next is in
   route.
 * Timed chunks (`date`), `hg` checkpoints often, test suites, and
   new tests mutation-checked (break a scratch copy, see it fail).
+* #Sn steps and fixing failing tests always come first (the user,
+  2026-12-07); discussion waits for a pause while suites run, and
+  the user is told whenever the suites are started.
+* No test puts a window on the user's screen (#j92, 2026-12-07):
+  `overlay_tree_gui/launches.py` blocks the page editor, Emacs,
+  `emacsclient` and the browser in tests (`tests/__init__.py`) and
+  `--headless` runs; a test of a launch mocks `subprocess.Popen` or
+  `run` itself.  A mutation check that breaks code guarding a side
+  effect runs only with the side effect mocked, its restore in a
+  shell `trap` (an interrupted check left the guard broken, and a
+  test started `konsole -e vim`).
 
 ## Decisions in Force
 

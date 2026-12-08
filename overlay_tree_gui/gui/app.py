@@ -36,6 +36,7 @@ from ..books import PageRoots, package_roots
 from ..docs_html import refresh_shop
 from ..gui.tree import (
     DESIGN_LIMIT,
+    README,
     SHOP,
     Node,
     ShopRole,
@@ -45,6 +46,7 @@ from ..gui.tree import (
     layer_node,
     notes_layer_node,
     notes_node,
+    pages_node,
     shop_tree,
     whole_tree,
 )
@@ -1453,7 +1455,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         for source in self.source_roots:
             place: Path = source.path.parent.resolve()
             found.append((self.source_names.get(place, place.name), source))
-        for name, tree in FOLLOWED[1:]:
+        for name, tree in FOLLOWED[len(PACKAGE_NOTES) :]:
             found.append(
                 (name, notes_layer_node(name, tree, f"{name}'s notes."))
             )
@@ -1471,6 +1473,18 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         # The package's: the Guide, the example shop, its notes.
         found.append(("guide", guide_node(roots.root_page, roots.documents)))
+
+        # Other shipped pages: the GUI's own (`T.g~6` #S8).
+        shipped: identity.Shipped
+        for shipped in identity.current().shipped:
+            if (
+                not shipped.notes
+                and shipped.path != identity.current().guide
+                and shipped.path != identity.current().library.parent
+            ):
+                pages: Node = pages_node(shipped.path)
+                pages.page = shipped.path / README
+                found.append((shipped.name, pages))
         library: Node | None = (
             self.shop_root if library_shown else self.library_root
         )
@@ -2036,8 +2050,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 # Function `layer_types()`:
 def layer_types(name: str, node: Node) -> list[str]:
     """Return the types of a layer's first nodes, for its label
-    (`T.d~8` #j50): a shop's layer is its shop, the Guide pages, every
-    other layer notes.
+    (`T.d~8` #j50): a shop's layer is its shop, the Guide and the
+    other shipped pages pages, every other layer notes.
 
     Arguments:
     * `name` (`str`): The layer's name.
@@ -2048,6 +2062,9 @@ def layer_types(name: str, node: Node) -> list[str]:
     """
     if node.path.name == application.current().root_file():
         return [SHOP.value]
-    if name == "guide":
-        return ["pages"]
+    if name == "guide" or any(
+        shipped.name == name and not shipped.notes
+        for shipped in identity.current().shipped
+    ):
+        return ["pages"]  # The Guide, the GUI's own pages (#S8).
     return [LayerKind.NOTES.value]

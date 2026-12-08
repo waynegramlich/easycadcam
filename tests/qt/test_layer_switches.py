@@ -51,6 +51,7 @@ class LayerSwitchesTest(unittest.TestCase):
                 "Internal",
                 "scraftcam",
                 "guide",
+                "gui_guide",
                 "example_shop",
             ],
         )

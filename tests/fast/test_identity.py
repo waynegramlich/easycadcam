@@ -18,11 +18,11 @@ class IdentityTest(unittest.TestCase):
         self.assertEqual(app.user_directory(), Path.home() / "scraftcam")
         self.assertEqual(
             [layer.name for layer in layers.package_layers()],
-            ["guide", "example_shop", "example_notes"],
+            ["guide", "gui_guide", "example_shop", "example_notes"],
         )
         self.assertEqual(
             [layer.kind.name for layer in layers.package_layers()],
-            ["SHOP", "SHOP", "NOTES"],
+            ["SHOP", "SHOP", "SHOP", "NOTES"],
         )
 
     def test_once(self) -> None:

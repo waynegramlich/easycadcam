@@ -16,12 +16,13 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import emacs_link
+from . import emacs_link, launches
 
 # Where `{file}` goes in a command.
 FILE: str = "{file}"
@@ -232,8 +233,12 @@ def launch(command: str, page: Path) -> subprocess.Popen[bytes]:
     """
     # Its own session, so that closing the GUI leaves it open; not a
     # `with`: it outlives this call, waited for by the thread below.
+    # A stand-in that ends at once, when no one watches (#j92).
+    words: list[str] = arguments(command, page)
+    if launches.blocked(words):
+        words = [sys.executable, "-c", "pass"]
     process: subprocess.Popen[bytes] = subprocess.Popen(  # pylint: disable=consider-using-with
-        arguments(command, page),
+        words,
         stdin=subprocess.DEVNULL,
         start_new_session=os.name != "nt",
     )

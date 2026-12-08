@@ -10,6 +10,7 @@ python3 -m overlay_tree_gui.example [--headless]
 
 from pathlib import Path
 
+import overlay_tree_gui
 from overlay_tree_gui import identity
 
 # The example's files, in the package.
@@ -27,6 +28,7 @@ identity.use(
         main_module="overlay_tree_gui.example",
         shipped=(
             identity.Shipped("guide", GUIDE),
+            identity.Shipped("gui_guide", overlay_tree_gui.GUIDE),
             identity.Shipped("example_tree", TREE),
         ),
         application="overlay_tree_gui.example.application:ExampleApplication",

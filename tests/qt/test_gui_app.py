@@ -111,6 +111,7 @@ class AppTest(unittest.TestCase):
                 [
                     "Garage (layer shop, empty)",
                     "guide (layer pages)",
+                    "gui_guide (layer pages)",
                     "Home shop (layer shop)",
                     "scraftcam (layer notes)",
                 ],

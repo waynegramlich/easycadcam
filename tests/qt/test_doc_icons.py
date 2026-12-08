@@ -72,6 +72,9 @@ class DocIconTest(unittest.TestCase):
         )
         model: App = ShopApp(self.place / "shop.toml", None)
         self.top: window.Window = window.Window(model)
+        # Room enough that the tree's rows are not under its scroll bar
+        # (one more layer made the tree scroll, #S8).
+        self.top.resize(1200, 800)
         self.top.show()
 
     def state(self, path: Path) -> object:

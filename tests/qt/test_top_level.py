@@ -65,6 +65,7 @@ class TopLevelTest(unittest.TestCase):
                 "Other (layer notes, off)",
                 "Internal (layer notes, off)",
                 "guide (layer pages)",
+                "gui_guide (layer pages)",
                 "Home shop (layer shop)",
                 "scraftcam (layer notes)",
             ],

@@ -5,8 +5,9 @@
 * [The Tree](the_tree.md)
 * [Documents](documents/README.md) (1 page)
   * [Books](documents/books.md)
+* [The Tree](tree.md)
 
-<!-- Fingerprint: cedbabeb -->
+<!-- Fingerprint: aa0215a9 -->
 <!-- Auto generated table of contents ends here. -->
 
 The ideas behind *scraftcam*'s GUI, one page each.

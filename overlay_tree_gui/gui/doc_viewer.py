@@ -66,7 +66,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from .. import application  # noqa: E402
+from .. import application, launches  # noqa: E402
 from ..books import DOCS, Place, place  # noqa: E402
 from ..doc_browser import (  # noqa: E402
     browser_file,
@@ -781,7 +781,9 @@ class BrowseButton(QPushButton):
         except OSError as error:
             self.view.problem.emit(f"Not opened: {error}")
             return
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(opened))):
+        if not launches.blocked(
+            ("open", str(opened))
+        ) and not QDesktopServices.openUrl(QUrl.fromLocalFile(str(opened))):
             self.view.problem.emit(f"No browser opened {opened}.")
             return
         self.view.told.emit(f"Opened {opened} in your browser.")

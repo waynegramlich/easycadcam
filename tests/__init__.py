@@ -7,6 +7,10 @@ names itself as the GUI's application (`overlay_tree_gui.identity`).
 """
 
 import scraftcam  # noqa: F401  (names the application)
+from overlay_tree_gui import launches
 from overlay_tree_gui.packages import require
+
+# No test puts an editor, Emacs or a browser on the screen (#j92).
+launches.block()
 
 require("PySide6")

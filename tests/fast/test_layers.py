@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
+import overlay_tree_gui
 from overlay_tree_gui.layers import (
     Layer,
     LayerKind,
@@ -93,11 +94,17 @@ class UnionTest(unittest.TestCase):
             )
 
     def test_package(self) -> None:
-        """The package ships three read only layers."""
+        """The package ships four read only layers: its Guide, the
+        GUI's (`T.g~6` #S8), the example shop, its notes."""
         layers: list[Layer] = package_layers()
         self.assertEqual(
             [layer.root for layer in layers],
-            [places.GUIDE, places.EXAMPLE_SHOP, places.EXAMPLE_NOTES],
+            [
+                places.GUIDE,
+                overlay_tree_gui.GUIDE,
+                places.EXAMPLE_SHOP,
+                places.EXAMPLE_NOTES,
+            ],
         )
         self.assertFalse(any(layer.writable for layer in layers))
         self.assertTrue(all(layer.root.is_dir() for layer in layers))
