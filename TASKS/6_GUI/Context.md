@@ -1,173 +1,107 @@
 # LLM Agent Context Log
 
-Squeezed 2026-12-08 11:55 (eleventh time): decisions in force and
-where things are.  The file before this squeeze, with #j90-#j95 in
-detail, is `hg cat -r 72f227486a29 TASKS/6_GUI/Context.md`; before
-that `800c17e444c5` (the split's #S5-#S8), `d4c1b3d5ce11` (#S1-#S4
-and the tab work), and `git show 9b863cc:TASKS/6_GUI/Context.md`
-(#c02-#c36), `a36a795`, `72b4ab2`, `c6ed5a6` (#g55).  Issue numbers
-are sticky (code comments cite them; after #j99 comes #k01); the
-next is in `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's:
-Schemas and Views).
+Squeezed 2026-12-08 14:45 (twelfth time): decisions in force and
+where things are.  The file before this squeeze, with the Schemas and
+Views round #S1-#S9 step by step, is `hg cat -r 40a3fde13bd7
+TASKS/6_GUI/Context.md`; before that `72f227486a29` (#j90-#j95),
+`800c17e444c5` (the split's #S5-#S8), `d4c1b3d5ce11`, and `git show
+9b863cc:TASKS/6_GUI/Context.md` (#c02-#c36), `a36a795`, `72b4ab2`,
+`c6ed5a6` (#g55).  Issue numbers are sticky (code comments cite them;
+after #j99 comes #k01); the next is in `TASKS/Issue_Counter.md`.
+Steps are #Sn (next round's: Schemas, Filters and Views).
 
-## Where It Stands (2026-12-08 13:10; resume here after `/clear`)
+## Where It Stands (2026-12-08 14:45; resume here after `/clear`)
 
-* Schemas and Views, #S1-#S8, built 2026-12-08 11:54-13:06 while the
-  user napped, each committed and pushed (`8cd1bd6` #S1-#S3,
-  `1f74847` #S4, `a9d827c` #S5, `d477ddd` #S6, `d26ce8f` #S7,
-  `26e7123` #S8); #S9: suites (fast 724: one stale label, fixed), the
-  Qt suite, these notes, then the user's tour.  Step by step below.
-* For the user's tour (the GUI on port 8766, `--shown`):
-  * "Home shop": "tools (tool families)", "end_mill (tool family)",
-    "instances (tools)", "*.outline.svg (drawing)", "README (page)";
-    the user's `test` shop has no `SCHEMA.toml`, so it reads as before
-    (copy `tools/SCHEMA.toml` in to see it).
-  * "Views (N of 8 on)": drag a view onto another to rank it; tick
-    "Small End Mills" with Hide Instances off: the 1/8 in end mill
-    yellow with ◆; tooltips give the reasons.
-  * Preview ticked: an outline shows its text, a drawing is drawn.
-  * The ● now comes from "New and Changed" (switch it off: no ●).
-* #S9 (13:05-13:23): suites with stand-ins (nothing launched): fast
-  724 (one stale label, fixed); Qt 696, three regressions from #S7
-  (a tree refill at every focus change deleted items held by
-  `issue_mark`, moved a page, reached #h19's `item_state()` error):
-  now refilled only when the focus matters (`Viewed.focus_kept`, or
-  the new focus hidden); again: only the known
-  `test_no_trail_of_tabs` and `test_new_note_shown` fail.
-* Asked, not answered: #k48 the issue summary `(Important:3,
-  Other:1)!` stays special code (it rolls counts up into closed
-  branches, which a highlight can not say); #k49 search hits in
-  hidden nodes: revealed (#k35) or, as now, counted apart with an
-  untick link (#j13); #k50 where `idle_rules()` is reported (the
-  checker, the Views node's tooltip, or only tests); #k43 Hide
-  Instances back on after a restart (the user's tick?); #k10-#k13,
-  #k08 (now partly answered by the role words), #j96.
-* `Details.md` "Schemas and Views" is Claude's draft; what was built
-  differs in small ways the user may fold in: a key given as "" in
-  a schema clears it; a rule may also pick by `state` (new, changed,
-  important, issues) and `where` (lengths in quotes: `D < '1/4 in'`);
-  "TREE (views on)" only while a view hides or lifts; the focused
-  tab's node is revealed; a layout's views it never knew are on as
-  at first.
-* The user (#0, 2026-12-08): every bug found gets one or more tests
-  that reproduce it first (run alone, seen failing), then the fix.
-* After this round: #k18 an instance's node is its directory, its
-  `.toml` hidden; #k19 generated `README.md`s for families and
-  instances; #j70 drawings in pages.
-* Step by step (#S1-#S8, 2026-12-08):
-  * #S1: #k05 a shop's outline or drawing showed its kind's page
-    (`doc_pages.shop_page_state()` is `None` for a non-item file;
-    `TreePreview.drawing` draws an `.svg`).  #k42 import circle
-    `page_states`/`application` fixed; `test_import_alone` imports
-    each top-level module alone.  #k04: 8766 deliberate, comment only.
-  * #S2: `overlay_tree_gui/schema.py` (`read_schema()`, `schema_of()`,
-    `facts(path, top)`, `Role`; a key given as "" clears it).
-  * #S3: `SCHEMA.toml` in the example shop's `tools/`, `tooling/`
-    (today's filter types plus "families", "family", "materials";
-    labels for #S4) and both Guides (`order`, was `_order.toml`).
-    `Application.node_type()`/`root_of()` read it; scraftcam's falls
-    back to `guessed_type()`.  `item_dirs.is_own_file()` (`_` files,
-    `SCHEMA.toml`) in the shop reader, `object_of()`, the tree.
-    Tests `test_schema`, `test_shop_schemas`, `test_dir_order`,
-    `test_gui_tree.test_schema_file`.
-  * #S4 (12:20-12:25): `Node.word` from the schema (its label, else a
-    file's role), filled by `tree.give_words()` in `shop_children()`;
-    "tools (tool families)", "end_mill (tool family)", "instances
-    (tools)", "end_mill.outline.svg (drawing)", "README (page)".  The
-    example tree's `SCHEMA.toml` ("fruit (food group)", "apple
-    (food)", #k44).  Shops without schemas (the user's `test`) look as
-    before.  Tests `test_gui_tree.test_schema_words`,
-    `test_example_tree`.
-  * #S5 (12:23-12:31): `overlay_tree_gui/views.py` replaces
-    `filters.py` (deleted): `NAME.view.toml` (`on_at_first`,
-    `[[rule]]` of selectors `type`, `role`, `glob`, `section`, ANDed,
-    and an `effect`: hide, lift, reveal, highlight with `colour`/
-    `mark`, expand, collapse); `Channel`s; views in rank order, the
-    highest speaking wins per channel, reveal beats hide/lift, a
-    view's first matching rule per channel speaks; marks add up;
-    colour then underline; `Viewed.looks[path]` (`Look`: colour,
-    underline, marks, expanded, reasons).  Shipped in
-    `scraftcam/layers/views/` (was `filters/`; `Identity.views`).  The
-    layout saves `views`, reads `filters` too.  The GUI's words and
-    MCP names ("Filters", `filter_switch`, `filters_on`) wait for #S6;
-    so do the views' pages (still about filters).  Tests
-    `tests/fast/test_views.py` (was `test_filters`; `ConflictTest`
-    mutation-checked), `test_filter_switches`.  Pre-existing:
-    `window.py:546` `run()` too-many-branches (at `HEAD` too).
-  * #S6 (12:31-12:45): the GUI says views: "Views (N of M on)",
-    "TREE (views on)", a layer "(..., all hidden by views)"; names
-    renamed throughout (`views_on`, `switch_view`, `views_node`,
-    `VIEWS_PATH` = "/(views)", `Node.view_name`/`view_on`,
-    `VIEW_ROLE`, MCP `view_switch`, `view_switches`, `view_boxes`,
-    `Call.VIEW_SWITCH`; `tests/qt/test_view_switches.py`).  Rank: a
-    lone view dragged onto another goes before it
-    (`TreeView.dragged_view()`, `view_drop()`, `on_rank`;
-    `Window.rank_view()`, recorded, MCP `view_rank(name, before)`);
-    the layout keeps `view_order` (`Window.order_views()`).  Looks:
-    `TreeView.looks` (set by the window before each fill),
-    `show_look()`: marks in `labelled()`, the colour as background,
-    `UNDERLINE_ROLE` drawn by `DragCircles.paint()`, reasons in the
-    tooltip, expand/collapse.  The views' pages rewritten (Claude's
-    drafts).  Test `RankAndLookTest`, mutation-checked.
-  * #S7 (12:44-13:00): `views.State` (new, changed, important,
-    issues) and a `state` selector; `apply(root, views, states,
-    revealed)` surveys first (`_Seen`, `_survey()`): a revealed node
-    shows its ancestors ("shown: it holds a node: R reveals it"); the
-    focused tab's node is revealed (`Window.focused_node()`,
-    `view_key()`; `show_tabs()` refills on a zero timer,
-    `refill_for_focus()`: refilling inside it deleted items
-    `select_item()` held).  Shipped views "New and Changed" (● for
-    new or changed, on at first; `Node.label()` no longer adds it;
-    the branch counts stay) and "Show Important Issues" (reveal, on
-    at first).  "TREE (views on)" only while a view hides or lifts
-    (`hiding()`).  A layout's views it never knew are on as at first
-    (`switch_views()`, `FIRST_VIEWS` for layouts before
-    `view_order`).  Not done, asked: the issue summary
-    `(Important:3, Other:1)!` stays special (#k48); search hits are
-    still counted apart (#j13), not revealed (#k49).  Tests
-    `test_views.RevealTest`, `test_view_switches` (`test_new_marked`,
-    `test_focused_tab_revealed`), mutation-checked.
-  * #S8 (13:00-13:06): `overlay_tree_gui/expressions.py`, a rule's
-    `where`: Python's parser, only comparisons (chained too), `in`,
-    `and`/`or`/`not`, names (the item's keys and `file`), literals
-    and lists; a missing name makes every comparison false; two
-    texts compared as quantities when `Application.quantity()`
-    reads both (scraftcam: `Length.parse()` in mm).  Hooks
-    `item_data()` (scraftcam: the item's `.toml`) and `quantity()`.
-    `Rule.where`, refused at read (`views.parsed()`, cached).
-    Shipped sample "Small End Mills" (off).  `Viewed.used`,
-    `views.idle_rules()`: rules picking nothing; in the example shop
-    three Hide Bookkeeping rules are idle by nature, so it is a hint
-    (not yet reported in the GUI or the checker: #k50).  Tests
-    `tests/fast/test_expressions.py`, `test_views.WhereTest`,
-    mutation-checked.
-  * #k44 (the example tree's schema) done in #S4.
-* Older open questions: #k10 Hide Templates gives the old flat list
-  (the user to confirm); #k11 a directory with no page previews its
-  children; #k12 where Hide Instances failed for the user, if
-  anywhere; #k02 the example tree's words not yet tried.
+* The design is `Details.md` "Schemas, Filters and Views" (approved by
+  the user 2026-12-08; #k51-#k64): schemas give type, role, label
+  and additive `attributes` (an item's `.toml` may add its own,
+  format 1.1); filters say Show, Hide or Keep of what they pick (by
+  attribute, type, role, glob, state, where, section), with `lift`
+  for framework directories; a view is a named ordered list of
+  filters, the last to speak deciding, framework directories shown;
+  one view active per window; marks (●, highlights) are switches
+  apart; shipped and followed views, filters, schemas read only,
+  [Copy to Mine]; no type or attribute name in code (`guessed_type()`
+  goes).  The user's names: **Show tools** = the templates, **Show
+  instances** = the tools.
+* Next round's steps (approved, ~5 h; the user's stop points after
+  #S4, #S5, #S8, or straight through when told):
+  * #S1 (25) attributes in schemas (additive), `Facts.attributes`,
+    item `.toml` attributes (format 1.1).
+  * #S2 (30) shipped schemas' attributes; `NodeType`,
+    `guessed_type()` go; the checker reports a shop with no schemas
+    and offers the shipped ones; the user's `test` shop gets them
+    (ask then).
+  * #S3 (50) the filter engine replacing today's `views.py` rules,
+    channels and rank: Show/Hide/Keep in order, selectors, `lift`,
+    framework, reasons; pure, tables of tests.
+  * #S4 (35) shipped filters (Show all, Show tools, Show instances,
+    Show/Keep New and Changed, Hide Bookkeeping/Pages/Designs) and
+    views (Everything, Tidy default, Tools and Instances, Tools,
+    Instances, Shopping); marks as switches; layouts converted
+    (today's ticks -> Tidy).
+  * #S5 (60) the GUI: a Views section, one click to choose, kept with
+    the layout, tab "TREE (NAME)"; a view opened lists its filters
+    with boxes, dragged to reorder; reasons in tooltips; mark
+    switches; MCP calls, recordings.
+  * #S6 (40) read only and [Copy to Mine] (`~/scraftcam/views/`,
+    `filters/`), override asks first.
+  * #S7 (30) focused tab's node and Important issues always shown
+    with framework; search names the hiding filter (#k49); the
+    checker's hint for a filter picking nothing (#k50).
+  * #S8 (30) pages, notes, full suites (with `fakebin/` stand-ins),
+    tour.
+  * After: #k18 an instance's node is its directory, its `.toml`
+    hidden; #k19 generated `README.md`s; #j70 drawings in pages.
+* What exists now (2026-12-08, `8cd1bd6`..`adde9da`):
+  * `overlay_tree_gui/schema.py` (`read_schema()`, `schema_of()`
+    cached by mtime and size, `facts(path, top)`, `Role`, flat path
+    globs, a key given "" clears it); `SCHEMA.toml` in the example
+    shop's `tools/`, `tooling/`, both Guides (`order`, was
+    `_order.toml`), the example tree.  `Application.node_type()`,
+    `root_of()`, `item_data()`, `quantity()` hooks;
+    `item_dirs.is_own_file()`.  Tree words from the schema
+    (`Node.word`, `tree.give_words()`).
+  * `overlay_tree_gui/views.py` (to be reworked in #S3): views of
+    `[[rule]]`s with effects (hide, lift, reveal, highlight, expand,
+    collapse), channels, rank, `State`, reveal through ancestors,
+    `Viewed.looks`/`used`/`focus_kept`, `idle_rules()`.
+    `overlay_tree_gui/expressions.py` (`where`, kept).  Shipped in
+    `scraftcam/layers/views/` (8 views, Small End Mills to become an
+    example, #k51).  GUI: "Views (N of M on)", `rank_view()`,
+    `view_rank`, `view_switch`, looks shown (`show_look()`,
+    `UNDERLINE_ROLE`), `focused_node()`, refill only when the focus
+    matters (`refill_for_focus()`); layout keys `views`,
+    `view_order` (old `filters` read).
+  * Bugs fixed today with tests first: #k05 a shop's outline or
+    drawing previewed its kind's page; #k42 an import circle
+    (`test_import_alone`); three #S7 regressions from refilling at
+    every focus change.  #k04: port 8766 deliberate.
+* Suites (2026-12-08 13:23): fast 724, Qt 696; only the known
+  `test_no_trail_of_tabs` (#j72) and `test_new_note_shown` (order
+  dependent) fail.  Run with stand-ins first on `PATH` (scratchpad
+  `fakebin/`); tell the user whenever suites start.
+* Open, asked: #k48 the issue summary mark stays special; #k43 Hide
+  Instances back on after a restart; #k10-#k13; #k08 (role words
+  answer part); #j96 the mypy line in the Python Coding Rules.
 * Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
   (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP` goes).
+* The user (#0, 2026-12-08): every bug found gets one or more tests
+  that reproduce it first (run alone, seen failing), then the fix.
 * Driving the GUI: `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
   overlay_tree_gui.exposed.client [--port 8766] start --gui
   --shown`; `call tab_picture node="(tree)"` saves a PNG to
-  `~/.scraftcam/screenshots/`; `call tree` dumps the labels.
-* Full suites are run with logging stand-ins for `konsole`,
-  `emacsclient`, `vim`, `xdg-open` and the like first on `PATH`
-  (scratchpad `fakebin/`): a test that starts a program is logged,
-  never shown.
-* Known Qt failures: `test_page_find.test_no_trail_of_tabs` (until
-  #j72); `test_note_bar.test_new_note_shown` (long runs only, order
-  dependent).  Tell the user whenever the suites are started.
+  `~/.scraftcam/screenshots/`; `call tree` dumps the rows' text.
 * Older, still open: #h19 a stray `ValueError` (`relative_to`) from
-  `copying.item_state()` in Qt tests; #h20/#j72 search steps leave
-  tabs; #h22 the GUI records itself (`/tmp/scraftcam_*.rec`); #715
-  machine panel timer tracebacks in Qt runs; #j87 one Qt run's
-  segmentation fault, not reproduced; #b80, #b48, #b47; tour items
-  never tried (#b56, #b59, #c19-#c28, #b94, #972).
+  `copying.item_state()`; #h20/#j72 search steps leave tabs; #h22 the
+  GUI records itself (`/tmp/scraftcam_*.rec`); #715 machine panel
+  timer tracebacks; #j87 one Qt segmentation fault, not reproduced;
+  #b80, #b48, #b47; tour items never tried (#b56, #b59, #c19-#c28,
+  #b94, #972).
 * Pre-existing checker findings, left: `overlay_tree_gui/exposed/
   steps.py:487` too-many-locals, `gui/page_edit.py` too-many-
-  statements, two duplicate-code pairs (#b80).
+  statements, `gui/window.py` `run()` too-many-branches, two
+  duplicate-code pairs (#b80).
 
 ## The Tree and the Preview (#i78, 2026-12-06; replaces #g88)
 

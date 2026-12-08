@@ -62,30 +62,42 @@ revise.)
   "Designs (none)", an orphaned note), and what to do in its
   tooltip.  It is the first thing a user sees.
 
-## Schemas and Views
+## Schemas, Filters and Views
 
-(Drafted by Claude, 2026-12-08, from the user's answers #k21-#k37;
-the user's to revise.  Nothing is built yet.)
+(Drafted by Claude, 2026-12-08, from the user's answers #k21-#k40,
+#k51-#k64; the user's to revise.  Schemas are built (#S2-#S4);
+filters and views replace the views built in #S5-#S8, which hid only,
+and were the wrong base: "show only these" can not be said by
+hiding.)
 
 A framework of the overlay tree GUI (`overlay_tree_gui`), not of
-scraftcam: an application only ships the files.  It replaces today's
-guessing of node types in code (`node_type()`) and the filters that
-can only hide.  The framework's own files have capitalized names
-(`SCHEMA.toml`, as `README.md` and `SUMMARY.md`).
+scraftcam: an application only ships the files, and no type or
+attribute name is written in the code (#k62).  The goal: a user
+finds what they want with very few clicks; filters are the bricks,
+views the ready-made ways of seeing the tree.  The framework's own
+files have capitalized names (`SCHEMA.toml`, as `README.md` and
+`SUMMARY.md`).
 
 ### Facts: `SCHEMA.toml`
 
 Says what things are, never what to show (#k26).
 
-* A directory's `SCHEMA.toml` gives its own type and label, and its
-  children's by pattern, so one file high up describes a whole
-  sub-tree; a deeper one overrides it.  `README.md` handling,
-  `instances/` and `materials/` are described here too.
-* Each file has a role: page, outline, drawing, data, declaration.
+* A directory's `SCHEMA.toml` gives its own type, label and
+  attributes, and its children's by pattern (a path glob, one segment
+  each; ending `/` for directories only), so one file high up
+  describes a whole sub-tree; a deeper one overrides it.
+* A node has one `type` (what it is) and any number of `attributes`
+  (what it is like, #k63): deeper schemas and later rules add to the
+  attributes, while a type or label is replaced.
+* An item's own `.toml` may add attributes of its own (`attributes =
+  ["favourite"]`, #k64): its format goes to "1.1".
+* Each file has a role: page, outline, drawing, data, declaration,
+  assembly.
 * It takes in `_order.toml` (the children's order).
 * Labels come from the schema, so they do not change when a view is
-  switched.  With no schema, a directory reads "(directory)" as
-  today, and the checker reports it (Internal).
+  chosen.  With no schema, a directory reads "(directory)", and the
+  checker offers the shipped schemas; nothing is guessed in code
+  (#k62: scraftcam's `guessed_type()` goes).
 
 ```toml
 # tools/SCHEMA.toml (a sketch)
@@ -93,91 +105,121 @@ format = "1.0"
 label = "tool families"
 
 [[child]]                    # each family directory
-glob = "*"
+glob = "*/"
 type = "family"
 label = "tool family"
 
-[[child.file]]
-glob = "*.outline.toml"
+[[child]]
+glob = "*/*.outline.toml"
+type = "template"
 role = "outline"
-
-[[child.file]]
-glob = "*.svg"
-role = "drawing"
-
-[[child.child]]              # instances/
-glob = "instances"
-type = "instances"
-
-[[child.child.child]]        # each tool
-glob = "*"
-type = "instance"
-label = "{kind}"             # e.g. "(end mill)"
+attributes = ["tool"]
 
 [[child]]
-glob = "materials"
+glob = "*/*.svg"
+role = "drawing"
+
+[[child]]                    # each tool
+glob = "*/instances/*/*.toml"
+type = "instance"
+role = "data"
+attributes = ["instance", "cutter"]
+
+[[child]]
+glob = "materials/"
 type = "materials"
+label = "tool materials"
 ```
 
-### Views: the Heavy Lifting
+### Filters: Show, Hide, Keep
 
-A view (today's filter, renamed) is a list of rules, each a selector
-and an effect (#k27).  The schema never names a view.
+A filter picks nodes and says one verb about them (#k55):
 
-* Selectors: type, role, name pattern, state (new, changed, has
-  issues), and an expression over an item's data.
-* Effects: hide (prune), lift, highlight (colour, mark, badge),
-  expand or collapse, later sort; and reveal (below).
-* New/Changed (●) and the issue marks (`!`) become shipped views
-  that highlight, no longer special code (#k28).
-* Expressions are a small read only language, returning only a
-  limited set of results; no Python from a view file (#k29).
+* **Show**: what it picks is shown.
+* **Hide**: what it picks is hidden.
+* **Keep**: of what is shown so far, only what it picks stays.
+
+It picks by `attribute` (a node carrying it), `type`, `role`, `glob`
+(file names, case ignored), `state` (new, changed, important,
+issues), `where` (a read only expression over an item's values, `D <
+'1/4 in'`), or `section` (a top section, `designs`); every selector
+given must match.  The names it matches are the schemas' data, never
+the code's.
 
 ```toml
-# Hide Instances (a sketch)
+# show_instances.filter.toml (a sketch)
 format = "1.0"
-name = "Hide Instances"
-on_at_first = false
-
-[[rule]]
-type = "instance"
-effect = "hide"
-
-# Small End Mills (a sketch)
-[[rule]]
-type = "instance"
-where = "kind == 'end_mill' and D < 0.25 in"
-effect = "highlight"
-colour = "yellow"
+name = "Show instances"
+description = "Every tool, each with the directories leading to it."
+verb = "show"
+attribute = "instance"
+lift = ["instances"]      # framework directories lifted away
 ```
 
-### Order and Conflicts
+* Shipped filters: **Show all**; **Show tools** (the tool templates:
+  each family's outline, or assembly for tooling, by the attribute
+  `tool`); **Show instances** (the tools themselves, by `instance`);
+  **Show New and Changed**; **Keep New and Changed**; then the
+  **Hide ...** filters (Bookkeeping, Pages, Designs).
+* Marks are not filters (#k59): the ● of New and Changed, and
+  highlights (a colour, a mark, from a `where`), are switches of
+  their own, beside the views, whatever the view shows.
 
-* For every node: the schema gives its facts, each view switched on
-  adds its effects in rank order, the tree draws the result (#k30).
-  A pure function, tested as tables of cases with no Qt (#k37).
-* Effects fall in channels; only effects in one channel conflict
-  (#k32):
+### Views
 
-| Channel | Effects | When views disagree |
-|---|---|---|
-| Visibility | show, hide, lift | the higher ranked view wins |
-| Colour | highlight colour | the higher's colour, the next one's underline |
-| Marks | ●, `!`, badges | they add up, each in its own slot |
-| Expansion | expand, collapse | the higher ranked view wins |
-| Order | sort | the higher ranked view wins |
+A view is a named, ordered list of filters (#k57, #k61),
+`NAME.view.toml`:
 
-* Rank is the views' order under "Views (N of M on)", set by
-  dragging; the package ships an order (#k33).
-* The tree's shape (#k34): a pruned node takes its sub-tree, and
-  anything said below it is moot; a lifted node is replaced by its
-  visible children in its place; nodes lifted into one parent with
-  the same name are both kept, told apart by origin (as `NAME
-  (Pat)`); a mark on a hidden node goes to its nearest shown
-  ancestor.
-* Reveal beats hide and lift from any view, for a short named list:
-  a search hit, the node of the tab just focused, a node with an
-  Important issue (#k35).  The rules will change as they are used.
-* Every resolution says itself in the node's tooltip ("lifted by
-  Hide Templates; Hide Instances would hide it, but ranks lower");
-  the checker reports a rule that never takes effect (#k36).
+```toml
+format = "1.0"
+name = "Shopping"
+description = "Every tool and template not yet looked at."
+filters = ["Show tools", "Show instances", "Keep New and Changed"]
+```
+
+* The filters run top to bottom; the last one that speaks of a node
+  decides (#k55).  A node no filter shows is hidden; a view with no
+  Show starts from Show all (so Hide filters alone work as before).
+* Framework (#k56): the directories leading to a shown node are
+  shown, nothing else of them; a directory that is only framework
+  and named in a filter's `lift` (`instances/`) is lifted away, so
+  "Show instances" reads `tools › end_mill › 1/4 in 2 flute carbide
+  end mill`, with no `materials/`.
+* The GUI: a **Views** section in the tree; one view is active per
+  window, made so by one click, kept with the layout; the tree tab
+  names it ("TREE (Shopping)").  Opening a view shows its filters in
+  order, each with a box, dragged up or down to reorder.  Every
+  node's tooltip says which filter decided it.
+* Shipped views, also the examples users copy (#k57): Everything
+  (Show all); Tidy, the default (Show all, Hide Bookkeeping, Hide
+  Pages); Tools and Instances (Show tools, Show instances); Tools;
+  Instances; Shopping (Show tools, Show instances, Keep New and
+  Changed: what is new in the shops followed, ready to drag over).
+
+### Who Can Change What
+
+(#k58, as for layers: imported content is read only, one's own
+shops are read and write.)
+
+* Shipped and followed views, filters and schemas are read only,
+  their edits greyed, saying why; [Copy to Mine] makes an editable
+  copy in `~/scraftcam/views/` or `~/scraftcam/filters/`, under the
+  user's own name for it.
+* The user may override a read only one in place, but is
+  discouraged: the GUI asks first and says the change is lost at
+  the next update.
+
+### Order of Evaluation
+
+* For every node: the schema gives its facts (type, role,
+  attributes); the active view's filters, in order, decide whether
+  it shows; the framework is added; the marks are drawn.  A pure
+  function, tested as tables of cases with no Qt (#k37).
+* A hidden node's marks go to its nearest shown ancestor (#k34);
+  the node of the focused tab is always shown, and a node with an
+  Important issue (a switch, on at first), with their framework
+  (#k35).  Rules for these will change as they are used.
+* A search covers everything; a hit in a hidden node says which
+  filter hides it (#j13; whether hits are shown instead, #k49).
+* The checker reports a filter that picks nothing anywhere, as a
+  hint: some pick only what a user's shop holds (#k36, #k50).
