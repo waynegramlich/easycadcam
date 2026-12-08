@@ -1,5 +1,13 @@
 # Machines
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Shop mill](shop_mill/README.md)
+* [Shop router](shop_router/README.md)
+
+<!-- Fingerprint: 6166cd01 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `machine` Kind

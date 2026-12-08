@@ -273,13 +273,23 @@ class OutlineItemTest(unittest.TestCase):
             ],
         )
         tools: list[tree.Node] = drills[0].children
+        # Each with its page, `instances/` too (`T.d~8` #j69).
         self.assertEqual(
             [node.label() for node in tools],
-            ["Drill (1/8in cobalt)", "Drill (15/64in HSS)"],
+            [
+                "Drill (1/8in cobalt)",
+                "Drill (15/64in HSS)",
+                "README.html (other)",
+                "README (document)",
+            ],
         )
         self.assertEqual(
             [node.label() for node in tools[0].children],
-            ["1_8_in_cobalt_jobber_drill.svg (other)"],
+            [
+                "1_8_in_cobalt_jobber_drill.svg (other)",
+                "README.html (other)",
+                "README (document)",
+            ],
         )
         outline: tree.Node = drills[1]
         self.assertEqual(outline.kind, tree.OUTLINE)

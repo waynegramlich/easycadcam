@@ -1,5 +1,13 @@
 # Chamfer mills
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Chamfer mills: Instances](instances/README.md) (1 section)
+  * [1/8 in 90 deg carbide chamfer mill](instances/1_8_in_90_deg_carbide_chamfer_mill/README.md)
+
+<!-- Fingerprint: 9c4262a3 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `chamfer_mill` Kind

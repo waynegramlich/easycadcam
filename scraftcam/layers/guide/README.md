@@ -18,9 +18,10 @@ solids using CNC mills, laser cutters, CNC routers, 3D printers, etc.
 * [Guide](guide/README.md) (1 section, 2 pages)
   * [The Tree](guide/the_tree.md)
   * [Documents](guide/documents/README.md) (1 page)
+* [Tool Models](tool_models/README.md)
 * [The Tree](tree.md)
 
-<!-- Fingerprint: 8abac28a -->
+<!-- Fingerprint: dedbc5da -->
 <!-- Auto generated table of contents ends here. -->
 
 The pages that introduce *scraftcam*: what it is, how to get it,

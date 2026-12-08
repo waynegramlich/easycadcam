@@ -1,5 +1,13 @@
 # Single countersinks
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Single countersinks: Instances](instances/README.md) (1 section)
+  * [3/8 in drill, 3/4 in 60 deg single end countersink](instances/3_8_in_drill_3_4_in_60_deg_single_end_countersink/README.md)
+
+<!-- Fingerprint: b30df5d4 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `single_countersink` Kind

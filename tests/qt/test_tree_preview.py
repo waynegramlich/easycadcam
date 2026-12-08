@@ -98,14 +98,15 @@ class PreviewTest(unittest.TestCase):
         )
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 
-        # Hide Pages: its own directory, no page yet: its `.toml`.
+        # Hide Pages: its own directory's page; its `.toml` the file
+        # shown were there none (`test_issue_marks` shows that).
         pages: Path = PACKAGE_FILTERS / "hide_pages" / "hide_pages.filter.toml"
-        self.assertIsNone(self.top.preview_page(str(pages)))
-        self.show(str(pages))
-        self.assertIs(self.top.preview.currentWidget(), self.top.preview.text)
-        self.assertIn(
-            'name = "Hide Pages"', self.top.preview.text.toPlainText()
+        self.assertEqual(
+            self.top.preview_page(str(pages)), pages.parent / "README.md"
         )
+        self.assertEqual(self.top.preview_file(str(pages)), pages)
+        self.show(str(pages))
+        self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 
         # A node with no file: the words.
         self.top.preview_click(str(LAYERS_PATH))

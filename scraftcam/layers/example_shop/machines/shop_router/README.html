@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop router</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../shop_mill/README.html">Prev</a> <a href="../../stock/README.html">Next</a> <span class="path"><a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Machines</a> &rsaquo; Shop router</span></nav>
+<main>
+<!-- Created by Claude 2026-12-07_16:20 -->
+<h1 id="shop-router">Shop router</h1>
+<p>An example of a 5 by 10 foot CNC router, sharing the mill's controller file. Its spindle takes ER20 collets itself.</p>
+<p>A <code>machine</code> of the example shop, as <code>shop_router.toml</code> describes it.</p>
+<h2 id="its-data">Its Data</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>machine</code></td>
+<td>What sort of machine it is.</td>
+<td>router</td>
+</tr>
+</tbody>
+</table>
+<h2 id="axes"><code>axes</code></h2>
+<table>
+<thead>
+<tr>
+<th><code>letter</code></th>
+<th><code>travel</code></th>
+<th><code>max_feed</code></th>
+<th><code>max_acceleration</code></th>
+<th><code>limit_switches</code></th>
+<th><code>brake</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X</td>
+<td>10 ft</td>
+<td>600 in/min</td>
+<td>20 in/s^2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Y</td>
+<td>5 ft</td>
+<td>600 in/min</td>
+<td>20 in/s^2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Z</td>
+<td>6 in</td>
+<td>300 in/min</td>
+<td>20 in/s^2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<h2 id="table"><code>table</code></h2>
+<ul>
+<li><code>length</code>: 10 ft</li>
+<li><code>width</code>: 5 ft</li>
+</ul>
+<h2 id="spindle"><code>spindle</code></h2>
+<ul>
+<li><code>interface</code>: ER20</li>
+<li><code>min_rpm</code>: 8000 rpm</li>
+<li><code>max_rpm</code>: 24000 rpm</li>
+<li><code>reversible</code>: no</li>
+<li><code>flood</code>: no</li>
+<li><code>mist</code>: no</li>
+<li><code>air</code>: yes</li>
+</ul>
+<h2 id="tool_table"><code>tool_table</code></h2>
+<ul>
+<li><code>notes</code>: The tools loaded in the shop router.</li>
+</ul>
+<h3 id="tools">tools</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td></td>
+<td>1/2 in 2 flute carbide end mill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="preferences"><code>preferences</code></h2>
+<ul>
+<li><code>z_safe</code>: 1 in</li>
+<li><code>clearance</code>: 0.05 in</li>
+<li><code>tool_change_z</code>: 3 in</li>
+<li><code>rapid_speed</code>: 600 in/min</li>
+<li><code>drill_cycle</code>: G83</li>
+<li><code>through_overcut</code>: 2 %</li>
+<li><code>stepover</code>: 40 %</li>
+<li><code>ramp_angle</code>: 3 deg</li>
+<li><code>finish_allowance</code>: 0.05 in</li>
+<li><code>notes</code>: How the router is run (guesses: it cuts through into a spoil board).</li>
+</ul>
+<h2 id="controller"><code>controller</code></h2>
+<ul>
+<li><code>name</code>: LinuxCNC</li>
+<li><code>template</code>: LinuxCNC</li>
+<li><code>post_processor</code>: linuxcnc</li>
+<li><code>max_velocity</code>: 20 in/s</li>
+<li><code>max_acceleration</code>: 200 in/s^2</li>
+<li><code>tool_change</code>: (MSG, Insert T{number:02d}: {description}) M0 T{number:02d} M6 G43 H{number:02d}</li>
+</ul>
+</main>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../shop_mill/README.html">Prev</a> <a href="../../stock/README.html">Next</a> <span class="path"><a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Machines</a> &rsaquo; Shop router</span></nav>
+</body>
+</html>

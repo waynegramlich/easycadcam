@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutting data</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../copper/README.html">Prev</a> <a href="../hdpe/README.html">Next</a> <span class="path"><a href="../../../README.html">The Shop</a> &rsaquo; <a href="../../README.html">Stock</a> &rsaquo; <a href="../README.html">Materials</a> &rsaquo; Cutting data</span></nav>
+<main>
+<!-- Created by Claude 2026-12-07_16:20 -->
+<h1 id="cutting-data">Cutting data</h1>
+<p>The materials the shop cuts, and how to drill them; the drilling data is from the user's <code>drill_rules.txt</code>, the feed factors Claude's guesses. How fast each tool material cuts, as a share of HSS's, is in <code>tools/materials/</code>.</p>
+<p>A <code>materials</code> of the example shop, as <code>cutting_data.toml</code> describes it.</p>
+<h2 id="end_milling"><code>end_milling</code></h2>
+<ul>
+<li><code>plunge_factor</code>: 50 %</li>
+<li><code>notes</code>: End mill feed per tooth (chip load) by diameter, times the group's <code>feed_factor</code>: Claude's starting points, from the usual .001-.002 in/tooth at 1/4-1/2 in.  Plunging at half the feed.</li>
+<li><code>chip_loads</code>: {'below': '1/8 in', 'chip_load': '0.0005 in/tooth'}, {'below': '1/4 in', 'chip_load': '0.001 in/tooth'}, {'below': '1/2 in', 'chip_load': '0.0015 in/tooth'}, {'below': '1 in', 'chip_load': '0.002 in/tooth'}</li>
+</ul>
+<h2 id="drilling"><code>drilling</code></h2>
+<ul>
+<li><code>notes</code>: Drill feed per revolution: the middle of the catalog range for the drill's diameter, times the group's <code>feed_factor</code>.</li>
+<li><code>feed_ranges</code>: {'below': '1/8 in', 'feed': '0.002 in/rev', 'notes': 'feed: 0.001 to 0.003'}, {'below': '1/4 in', 'feed': '0.004 in/rev', 'notes': 'feed: 0.002 to 0.006'}, {'below': '1/2 in', 'feed': '0.007 in/rev', 'notes': 'feed: 0.004 to 0.010'}, {'below': '1 in', 'feed': '0.011 in/rev', 'notes': 'feed: 0.007 to 0.015'}</li>
+</ul>
+<h2 id="groups"><code>groups</code></h2>
+<table>
+<thead>
+<tr>
+<th><code>description</code></th>
+<th><code>hss_surface_speed</code></th>
+<th><code>feed_factor</code></th>
+<th><code>name</code></th>
+<th><code>notes</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aluminum, brass, acetal</td>
+<td>250 sfm</td>
+<td>150 %</td>
+<td>soft</td>
+<td>Groups of materials being cut (HSS surface speed).</td>
+</tr>
+<tr>
+<td>Mild steel, soft cast iron</td>
+<td>100 sfm</td>
+<td>100 %</td>
+<td>mild</td>
+<td></td>
+</tr>
+<tr>
+<td>Medium and hard cast iron</td>
+<td>80 sfm</td>
+<td>80 %</td>
+<td>cast</td>
+<td></td>
+</tr>
+<tr>
+<td>Tool and alloy steel</td>
+<td>40 sfm</td>
+<td>70 %</td>
+<td>alloy</td>
+<td></td>
+</tr>
+<tr>
+<td>Stainless, titanium, hardened steel</td>
+<td>20 sfm</td>
+<td>50 %</td>
+<td>hard</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</main>
+<nav class="bar"><a href="../../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../copper/README.html">Prev</a> <a href="../hdpe/README.html">Next</a> <span class="path"><a href="../../../README.html">The Shop</a> &rsaquo; <a href="../../README.html">Stock</a> &rsaquo; <a href="../README.html">Materials</a> &rsaquo; Cutting data</span></nav>
+</body>
+</html>

@@ -1,5 +1,13 @@
 # Corner rounding mills
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Corner rounding mills: Instances](instances/README.md) (1 section)
+  * [1/16 in radius carbide corner rounding mill](instances/1_16_in_radius_carbide_corner_rounding_mill/README.md)
+
+<!-- Fingerprint: e2923557 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `corner_rounding_mill` Kind

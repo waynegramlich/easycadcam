@@ -1,5 +1,12 @@
 # Controllers
 
+<!-- Auto generated table of contents starts here. -->
+
+* [LinuxCNC](linuxcnc/README.md)
+
+<!-- Fingerprint: 8d78987a -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `controller` Kind

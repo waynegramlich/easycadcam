@@ -1,5 +1,19 @@
 # End mills
 
+<!-- Auto generated table of contents starts here. -->
+
+* [End mills: Instances](instances/README.md) (7 sections)
+  * [1/2 in 2 flute carbide end mill](instances/1_2_in_2_flute_carbide_end_mill/README.md)
+  * [1/2 in 2 flute HSS ball end mill](instances/1_2_in_2_flute_hss_ball_end_mill/README.md)
+  * [1/4 in 2 flute carbide end mill](instances/1_4_in_2_flute_carbide_end_mill/README.md)
+  * [1/4 in 2 flute HSS ball end mill](instances/1_4_in_2_flute_hss_ball_end_mill/README.md)
+  * [1/4 in 4 flute cobalt roughing end mill](instances/1_4_in_4_flute_cobalt_roughing_end_mill/README.md)
+  * [1/8 in 2 flute HSS ball end mill](instances/1_8_in_2_flute_hss_ball_end_mill/README.md)
+  * [3/8 in 2 flute HSS ball end mill](instances/3_8_in_2_flute_hss_ball_end_mill/README.md)
+
+<!-- Fingerprint: 718e33bc -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `end_mill` Kind

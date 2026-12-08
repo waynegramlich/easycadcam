@@ -2,26 +2,29 @@
 
 <!-- Auto generated table of contents starts here. -->
 
-* [Controllers](controllers/README.md)
-* [Machines](machines/README.md)
-* [Stock](stock/README.md) (1 section)
-  * [Materials](stock/materials/README.md)
-* [Tooling](tooling/README.md) (3 sections)
-  * [Grid plates](tooling/grid_plate/README.md)
+* [Controllers](controllers/README.md) (1 section)
+  * [LinuxCNC](controllers/linuxcnc/README.md)
+* [Machines](machines/README.md) (2 sections)
+  * [Shop mill](machines/shop_mill/README.md)
+  * [Shop router](machines/shop_router/README.md)
+* [Stock](stock/README.md) (21 sections)
+  * [Materials](stock/materials/README.md) (20 sections)
+* [Tooling](tooling/README.md) (5 sections)
+  * [Grid plates](tooling/grid_plate/README.md) (2 sections)
   * [Vises](tooling/vise/README.md)
   * [Z setters](tooling/z_setter/README.md)
-* [Tools](tools/README.md) (9 sections)
-  * [Chamfer mills](tools/chamfer_mill/README.md)
-  * [Corner rounding mills](tools/corner_rounding_mill/README.md)
-  * [Double angle cutters](tools/double_angle_cutter/README.md)
-  * [Double countersinks](tools/double_countersink/README.md)
-  * [Drills](tools/drill/README.md)
-  * [End mills](tools/end_mill/README.md)
-  * [Materials](tools/materials/README.md)
+* [Tools](tools/README.md) (33 sections)
+  * [Chamfer mills](tools/chamfer_mill/README.md) (2 sections)
+  * [Corner rounding mills](tools/corner_rounding_mill/README.md) (2 sections)
+  * [Double angle cutters](tools/double_angle_cutter/README.md) (2 sections)
+  * [Double countersinks](tools/double_countersink/README.md) (2 sections)
+  * [Drills](tools/drill/README.md) (3 sections)
+  * [End mills](tools/end_mill/README.md) (8 sections)
+  * [Materials](tools/materials/README.md) (3 sections)
   * [Shank drill](tools/shank_drill/README.md)
-  * [Single countersinks](tools/single_countersink/README.md)
+  * [Single countersinks](tools/single_countersink/README.md) (2 sections)
 
-<!-- Fingerprint: 682edfda -->
+<!-- Fingerprint: 76efab56 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

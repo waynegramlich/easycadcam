@@ -1,5 +1,13 @@
 # Double countersinks
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Double countersinks: Instances](instances/README.md) (1 section)
+  * [3/8 in drill, 3/4 in 60 deg double end countersink](instances/3_8_in_drill_3_4_in_60_deg_double_end_countersink/README.md)
+
+<!-- Fingerprint: dfd7badd -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `double_countersink` Kind

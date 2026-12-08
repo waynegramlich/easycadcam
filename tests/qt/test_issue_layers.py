@@ -35,24 +35,19 @@ class IssueLayersTest(unittest.TestCase):
             page: Path = home / "issues/other/garage/tools/README.md"
             texts: list[str] = [note.text for note in read_notes(page)]
             self.assertIn("`notes.md~`: An editor's backup file.", texts)
-            # A missing page is Internal, not Other (`T.d~8` #j51); the
-            # example shop's apart from the garage's (#j52).
-            hss: str = "tools/materials/hss/README.md"
-            self.assertEqual(
-                [
-                    note.text
-                    for note in read_notes(home / "internal/garage" / hss)
-                ],
-                ["No page: `README.md` is missing."],
-            )
+            # A missing page is Internal, not Other (`T.d~8` #j51),
+            # under the shop's layer name (#j52).
+            extra: Path = shop / "tools" / "extra"
+            extra.mkdir()
+            model.reload_tree()
             self.assertEqual(
                 [
                     note.text
                     for note in read_notes(
-                        home / "internal/example_shop" / hss
+                        home / "internal/garage/tools/extra/README.md"
                     )
                 ],
-                ["In example_shop: No page: `README.md` is missing."],
+                ["No page: `README.md` is missing."],
             )
 
             (shop / "tools" / "notes.md~").unlink()

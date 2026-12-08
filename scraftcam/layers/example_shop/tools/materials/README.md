@@ -1,5 +1,14 @@
 # Materials
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Carbide](carbide/README.md)
+* [Cobalt](cobalt/README.md)
+* [HSS](hss/README.md)
+
+<!-- Fingerprint: 5474ac50 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Generated from the software starts here. -->
 
 ## The `materials` Kind

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinuxCNC</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../README.html">Prev</a> <a href="../../machines/README.html">Next</a> <span class="path"><a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Controllers</a> &rsaquo; LinuxCNC</span></nav>
+<main>
+<!-- Created by Claude 2026-12-07_16:20 -->
+<h1 id="linuxcnc">LinuxCNC</h1>
+<p>The baseline controller. The operator is told which tool to put in, and the program pauses (<code>M0</code>) until Start is pressed again.</p>
+<p>A <code>controller</code> of the example shop, as <code>linuxcnc.toml</code> describes it.</p>
+<h2 id="its-data">Its Data</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>post_processor</code></td>
+<td>A program that rewrites scraftcam's G-code for this controller.</td>
+<td>linuxcnc</td>
+</tr>
+<tr>
+<td><code>max_velocity</code></td>
+<td>The fastest any move goes, rapids too, as in LinuxCNC's settings; the simulator rapids at it.</td>
+<td>20 in/s</td>
+</tr>
+<tr>
+<td><code>max_acceleration</code></td>
+<td>How fast any move speeds up and slows down, as in LinuxCNC's settings; the simulator uses it.</td>
+<td>200 in/s^2</td>
+</tr>
+<tr>
+<td><code>vendor</code></td>
+<td>Who makes it (#144).</td>
+<td>LinuxCNC</td>
+</tr>
+<tr>
+<td><code>product</code></td>
+<td>The vendor's name for it.</td>
+<td>LinuxCNC</td>
+</tr>
+<tr>
+<td><code>tool_change</code></td>
+<td>The lines that change the tool.</td>
+<td>(MSG, Insert T{number:02d}: {description}) M0 T{number:02d} M6 G43 H{number:02d}</td>
+</tr>
+</tbody>
+</table>
+</main>
+<nav class="bar"><a href="../../README.html">Home</a> <a href="../README.html">Up</a> <a href="../README.html">Prev</a> <a href="../../machines/README.html">Next</a> <span class="path"><a href="../../README.html">The Shop</a> &rsaquo; <a href="../README.html">Controllers</a> &rsaquo; LinuxCNC</span></nav>
+</body>
+</html>

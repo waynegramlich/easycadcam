@@ -13,4 +13,5 @@
   * [The Tree](guide/the_tree.md)
   * [Documents](guide/documents/README.md)
     * [Books](guide/documents/books.md)
+* [Tool Models](tool_models/README.md)
 * [The Tree](tree.md)

@@ -326,3 +326,18 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * #j64-#j66 done (15:46-15:49): Filters first (`filtered_roots()`),
   closed at first (`TreeView.fill()`), labelled `Filters (N of M
   on)` (`filters_node()`).  Next: the rest of the tour, then #j19.
+* Tour 15:55 (`/tmp/scraftcam_2026-12-07_15:55.rec`): #j67 the GUI
+  exited unseen after a start (cause unknown); #j68 search in
+  Preview leaves a trail of tabs (#h20, `test_no_trail_of_tabs`,
+  with #j19).  The user: #j16, #j17, #j24 wait for pages: with a
+  `README.md` a node's `.toml` would not be shown first.  #j69 a
+  `README.md` per filter (proposed).
+* #j69 done (16:20-16:24): 55 drafted pages, each starting `<!--
+  Created by Claude 2026-12-07_HH:MM -->`: 49 in the example shop
+  (items from their own `.toml`, meanings from the kinds' letters
+  tables, by a one-off generator not kept; `instances/` pages
+  listing their tools), the 5 filters and `guide/tool_models/` by
+  hand; their `.html` generated.  Tests updated: `test_gui_tree`
+  (`instances/` shows its page), `test_tree_preview`,
+  `test_issue_layers` (a new directory for the missing page).
+  #j16, #j17, #j24 parked until the pages are judged.
