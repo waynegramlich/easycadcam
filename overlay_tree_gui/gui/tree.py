@@ -146,10 +146,10 @@ class Node:  # pylint: disable=too-many-instance-attributes
     * `switch` (`str`): For a layer's top node, the layer's name: the
       node has a checkbox showing it (`T.d~8` #i49, #i58); `""` for
       every other node.
-    * `filter_name` (`str`): For a filter's node, the filter's name:
+    * `view_name` (`str`): For a filter's node, the filter's name:
       the node has a checkbox ticking it (`T.d~8` #j07); `""` for
       every other node.
-    * `filter_on` (`bool`): For a filter's node, whether it is ticked.
+    * `view_on` (`bool`): For a filter's node, whether it is ticked.
     * `fresh_hidden` (`list[Fresh]`): The New or Changed marks of the
       nodes a filter hides whose nearest shown ancestor this is,
       counted on it (`T.d~8` #j14, #j18).
@@ -169,8 +169,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
     # Remaining attributes (alphabetized):
     about: str = field(init=False, default="")
     children: list["Node"] = field(init=False, default_factory=list)
-    filter_name: str = field(init=False, default="")
-    filter_on: bool = field(init=False, default=False)
+    view_name: str = field(init=False, default="")
+    view_on: bool = field(init=False, default=False)
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
     fresh_hidden: list[Fresh] = field(init=False, default_factory=list)
     layer: str = field(init=False, default="")
@@ -530,7 +530,7 @@ README: str = "README.md"
 ROOT_PATH: Path = Path(f"/({identity.current().name})")
 TOP_PATH: Path = Path("/(top)")
 NOTES_PATH: Path = Path("/(private notes)")
-FILTERS_PATH: Path = Path("/(filters)")
+VIEWS_PATH: Path = Path("/(views)")
 
 # The top sections (`T.d~8` #j54-#j57): Layers, holding every layer;
 # Designs, holding each open design; the lines between them.
@@ -608,9 +608,9 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
     return top
 
 
-# Function `filters_node()`:
-def filters_node(filters: list[View], ticked: set[str]) -> Node:
-    """Return the "Filters" top node, `Filters (N of M on)`: a child
+# Function `views_node()`:
+def views_node(filters: list[View], ticked: set[str]) -> Node:
+    """Return the "Views" top node, `Views (N of M on)`: a child
     per filter, with its box (`T.d~8` #j07, #j47, #j66).
 
     Arguments:
@@ -620,23 +620,26 @@ def filters_node(filters: list[View], ticked: set[str]) -> Node:
     Returns:
     * (`Node`): The node; a view's opens its `.view.toml`.
     """
-    node: Node = Node("Filters", DIRECTORY, FILTERS_PATH)
+    node: Node = Node("Views", DIRECTORY, VIEWS_PATH)
 
     # Not a layer (`T.d~8` #j47); how many are on, so that what they
     # hide is never a mystery (#j66).
     on: int = sum(each.name in ticked for each in filters)
-    node.shown = f"Filters ({on} of {len(filters)} on)"
+    node.shown = f"Views ({on} of {len(filters)} on)"
 
     # Its page, and each filter's, for the Preview (#j58, #j60).
     node.page = PACKAGE_VIEWS / README
-    node.about = "Tick a filter to hide what it names, in this window."
+    node.about = (
+        "Tick a view to show the tree its way, in this window; drag a "
+        "view onto another to put it before: a higher view wins."
+    )
     each: View
     for each in filters:
         child: Node = Node(each.name, OTHER, each.path)
         child.shown = each.name
         child.about = each.description
-        child.filter_name = each.name
-        child.filter_on = each.name in ticked
+        child.view_name = each.name
+        child.view_on = each.name in ticked
         if each.path.name == each.path.parent.name + VIEW_SUFFIX:
             child.page = each.path.parent / README  # Its own directory.
         node.children.append(child)
@@ -717,7 +720,7 @@ class LayerState(StrEnum):
 
     OFF = "off"
     EMPTY = "empty"
-    FILTERED = "all filtered out"
+    FILTERED = "all hidden by views"
 
 
 # Function `state_tip()`:
@@ -736,7 +739,7 @@ def state_tip(state: LayerState) -> str:
         case LayerState.EMPTY:
             return "Nothing here yet."
         case LayerState.FILTERED:
-            return "The filters ticked hide all it holds: untick one."
+            return "The views on hide all it holds: untick one."
         case _:
             assert_never(state)
 

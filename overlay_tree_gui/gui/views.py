@@ -39,10 +39,10 @@ from ..gui.tree import (
     DOCUMENT,
     ERROR,
     FILE,
-    FILTERS_PATH,
     HIDDEN,
     LAYERS_PATH,
     SHOP,
+    VIEWS_PATH,
     Kind,
     Node,
     docstring,
@@ -57,6 +57,7 @@ from ..page_states import (
     PageState,
     icon_svg,
 )
+from ..views import Look
 from .app import App
 
 # Only for its type: loaded by name when an outline is shown.
@@ -207,13 +208,20 @@ DOC_ROLE: int = Qt.ItemDataRole.UserRole + 7
 SWITCH_ROLE: int = Qt.ItemDataRole.UserRole + 8
 
 # A filter's node's filter name, its box's (`T.d~8` #j07).
-FILTER_ROLE: int = Qt.ItemDataRole.UserRole + 9
+VIEW_ROLE: int = Qt.ItemDataRole.UserRole + 9
 
 # A line between the top sections, drawn across its row (#j55).
 RULE_ROLE: int = Qt.ItemDataRole.UserRole + 10
 
+# A node's underline colour, the second view's highlight (`T.g~6`
+# #k32): drawn under its row.
+UNDERLINE_ROLE: int = Qt.ItemDataRole.UserRole + 11
+
 # A filter box's tooltip.
-TICK_FILTER: str = "Tick to hide what this filter names, in this window"
+SWITCH_VIEW: str = (
+    "Tick to show the tree this view's way, in this window; drag it "
+    "onto another view to put it before (a higher view wins)"
+)
 
 # A layer box's tooltip (#i58).
 SHOW_LAYER: str = "Show this layer"
@@ -2070,10 +2078,18 @@ class DragCircles(QStyledItemDelegate):
             painter.restore()
             return
 
-        # The row itself, moved right by the space.
+        # The row itself, moved right by the space; under it, the
+        # second view's colour (`T.g~6` #k32).
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
         shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
         super().paint(painter, shifted, index)
+        underline: object = index.data(UNDERLINE_ROLE)
+        if isinstance(underline, str) and underline:
+            painter.save()
+            painter.setPen(QPen(QColor(underline), 2.0))
+            bottom: int = rect.bottom() - 1
+            painter.drawLine(shifted.rect.left(), bottom, rect.right(), bottom)
+            painter.restore()
 
         # The circle: filled while its node is selected, always shown;
         # hollow under the pointer, as a tab's (`T.d~8` #i87, #c19).
@@ -2211,6 +2227,15 @@ def no_switch(_name: str, _on: bool) -> None:
     Arguments:
     * `_name` (`str`): The layer (unused).
     * `_on` (`bool`): Its tick (unused).
+    """
+
+
+def no_rank(_name: str, _before: str) -> None:
+    """Do nothing (the default `on_rank`).
+
+    Arguments:
+    * `_name` (`str`): The view moved (unused).
+    * `_before` (`str`): The view it goes before (unused).
     """
 
 
@@ -2364,7 +2389,7 @@ class TreeView(QTreeWidget):
     * `on_switch` (`Callable[[str, bool], None]`): Called with a
       layer's name and its box's tick when a top node's box is
       clicked (`T.d~8` #i58).
-    * `on_filter` (`Callable[[str, bool], None]`): Called with a
+    * `on_view` (`Callable[[str, bool], None]`): Called with a
       filter's name and its box's tick when a filter's box is clicked
       (`T.d~8` #j07).
     """
@@ -2391,7 +2416,9 @@ class TreeView(QTreeWidget):
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
         self.on_switch: Callable[[str, bool], None] = no_switch
-        self.on_filter: Callable[[str, bool], None] = no_switch
+        self.on_view: Callable[[str, bool], None] = no_switch
+        self.looks: dict[Path, Look] = {}
+        self.on_rank: Callable[[str, str], None] = no_rank
         self.click_taken: bool = False
         self.circle_press: str = ""
         self.selection: Callable[[], list[str]] = no_selection
@@ -2495,7 +2522,8 @@ class TreeView(QTreeWidget):
         return f" ({', '.join(parts)})!"
 
     def labelled(self, item: QTreeWidgetItem, node: Node) -> str:
-        """Return an item's text: its node's label and its issue mark.
+        """Return an item's text: the views' marks (`T.g~6` #k32), its
+        node's label and its issue mark.
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The item.
@@ -2504,7 +2532,11 @@ class TreeView(QTreeWidget):
         Returns:
         * (`str`): The text.
         """
-        return node.label() + self.mark(item)
+        look: Look | None = self.looks.get(node.path)
+        marks: str = (
+            "" if look is None else "".join(f"{m} " for m in look.marks)
+        )
+        return marks + node.label() + self.mark(item)
 
     def remark(self, item: QTreeWidgetItem) -> None:
         """Show an item's text again, its mark as it is open or closed.
@@ -2682,7 +2714,7 @@ class TreeView(QTreeWidget):
             item: QTreeWidgetItem = self.add(root, None, opened)
 
             # Open at first, but Filters, kept closed (`T.d~8` #j65).
-            if first and root.path != FILTERS_PATH:
+            if first and root.path != VIEWS_PATH:
                 item.setExpanded(True)
 
                 # The layers open too, as when they were the roots
@@ -2744,6 +2776,7 @@ class TreeView(QTreeWidget):
             self.nodes[key] = node
             return item
         item.setText(0, node.label())
+        look: Look | None = self.looks.get(node.path)
         state: PageState | None = node_state(node)
         if state is not None:
             item.setData(0, DOC_ROLE, state)
@@ -2766,22 +2799,49 @@ class TreeView(QTreeWidget):
             item.setToolTip(0, SHOW_LAYER)
 
         # A filter's node: its box (`T.d~8` #j07).
-        if node.filter_name:
-            item.setData(0, FILTER_ROLE, node.filter_name)
+        if node.view_name:
+            item.setData(0, VIEW_ROLE, node.view_name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(
                 0,
                 Qt.CheckState.Checked
-                if node.filter_on
+                if node.view_on
                 else Qt.CheckState.Unchecked,
             )
-            item.setToolTip(0, f"{node.about}\n\n{TICK_FILTER}")
+            item.setToolTip(0, f"{node.about}\n\n{SWITCH_VIEW}")
         self.nodes[key] = node
         child: Node
         for child in node.children:
             self.add(child, item, opened)
         item.setExpanded(key in opened)
+        if look is not None:
+            self.show_look(item, look)
         return item
+
+    def show_look(self, item: QTreeWidgetItem, look: Look) -> None:
+        """Show how the views show a node, and why (`T.g~6` #k32,
+        #k36): its marks before its label (`labelled()`), its colour
+        behind it, the
+        next view's colour as its underline, the reasons in its
+        tooltip, open or closed as a view says.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): Its item.
+        * `look` (`Look`): Its look.
+        """
+        item.setText(
+            0, self.labelled(item, self.nodes[str(item.data(0, PATH_ROLE))])
+        )
+        if look.colour:
+            item.setBackground(0, QBrush(QColor(look.colour)))
+        if look.underline:
+            item.setData(0, UNDERLINE_ROLE, look.underline)
+        if look.expanded is not None:
+            item.setExpanded(look.expanded)
+        tip: str = item.toolTip(0)
+        item.setToolTip(
+            0, "\n".join([*([tip, ""] if tip else []), *look.reasons])
+        )
 
     def box_changed(self, item: QTreeWidgetItem, _column: int) -> None:
         """A top node's box clicked: its layer is shown or hidden
@@ -2794,12 +2854,12 @@ class TreeView(QTreeWidget):
         on: bool = item.checkState(0) == Qt.CheckState.Checked
 
         # A filter's box (`T.d~8` #j07): after the click, as a layer's.
-        ticked: object = item.data(0, FILTER_ROLE)
+        ticked: object = item.data(0, VIEW_ROLE)
         if isinstance(ticked, str) and ticked:
             node: Node | None = self.nodes.get(str(item.data(0, PATH_ROLE)))
-            if node is not None and on != node.filter_on:
+            if node is not None and on != node.view_on:
                 QTimer.singleShot(
-                    0, functools.partial(self.on_filter, ticked, on)
+                    0, functools.partial(self.on_view, ticked, on)
                 )
             return
         name: object = item.data(0, SWITCH_ROLE)
@@ -2990,20 +3050,70 @@ class TreeView(QTreeWidget):
         Arguments:
         * `event` (`QDragEnterEvent`): The drag.
         """
-        if event.mimeData().hasFormat(ITEM_MIME):
+        # A view's drag carries only `NODE_MIME` (`T.g~6` #k33).
+        if event.mimeData().hasFormat(ITEM_MIME) or self.dragged_view(event):
             self.drop_checked = {}
             event.acceptProposedAction()
         else:
             event.ignore()
 
+    def dragged_view(self, event: QDropEvent) -> str:
+        """Return the view a drag carries, when it carries one alone.
+
+        Arguments:
+        * `event` (`QDropEvent`): The drag.
+
+        Returns:
+        * (`str`): The view's name; "" for none.
+        """
+        raw: bytes = bytes(event.mimeData().data(NODE_MIME).data())
+        lines: list[str] = [line for line in raw.decode().splitlines() if line]
+        dragged: Node | None = (
+            self.nodes.get(lines[0]) if len(lines) == 1 else None
+        )
+        return "" if dragged is None else dragged.view_name
+
+    def view_drop(self, event: QDropEvent) -> tuple[str, str] | None:
+        """Return the view dragged and the view under the mouse, when a
+        lone view is dragged onto another (`T.g~6` #k33).
+
+        Arguments:
+        * `event` (`QDropEvent`): The drag moving or dropped.
+
+        Returns:
+        * (`tuple[str, str] | None`): The two views' names, or `None`.
+        """
+        dragged: str = self.dragged_view(event)
+        item: QTreeWidgetItem | None = self.itemAt(event.position().toPoint())
+        target: Node | None = None if item is None else self.node_of(item)
+        if (
+            not dragged
+            or target is None
+            or not target.view_name
+            or target.view_name == dragged
+        ):
+            return None
+        return dragged, target.view_name
+
     @override
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         """Show whether the shop under the mouse takes the item, why
-        not in a tooltip (#a11; Qt's override).
+        not in a tooltip (#a11; Qt's override); a view dragged onto
+        another goes before it (`T.g~6` #k33).
 
         Arguments:
         * `event` (`QDragMoveEvent`): The drag.
         """
+        ranked: tuple[str, str] | None = self.view_drop(event)
+        if ranked is not None:
+            QToolTip.showText(
+                self.viewport().mapToGlobal(event.position().toPoint()),
+                f"Put {ranked[0]} before {ranked[1]}: it wins where they "
+                "disagree",
+                self,
+            )
+            event.acceptProposedAction()
+            return
         found: tuple[list[Path], Path] | None = self.drop_place(event)
         if found is None:
             event.ignore()
@@ -3041,9 +3151,14 @@ class TreeView(QTreeWidget):
         Arguments:
         * `event` (`QDropEvent`): The drop.
         """
+        ranked: tuple[str, str] | None = self.view_drop(event)
         found: tuple[list[Path], Path] | None = self.drop_place(event)
         QToolTip.hideText()
         DROP_TAKEN[0] = True
+        if ranked is not None:
+            event.acceptProposedAction()
+            self.on_rank(*ranked)
+            return
         self.drop_checked = {}
         if found is None or self.drop_problem(*found):
             event.ignore()
@@ -3086,6 +3201,12 @@ def open_paths(item: QTreeWidgetItem | None) -> set[str]:
     """Return the paths of the open items at and under an item.
 
     Arguments:
+    * `looks` (`dict[Path, Look]`): How the views show each node
+      they speak of, set by the window before each fill (`T.g~6`
+      #k36).
+    * `on_rank` (`Callable[[str, str], None]`): Called with a view's
+      name and the name of the view it was dropped on, to put it
+      before that one (`T.g~6` #k33).
     * `item` (`QTreeWidgetItem | None`): The item (None: none).
 
     Returns:

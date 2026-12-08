@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import measure, window, window_exposed
 from overlay_tree_gui.gui.drags import NODE_MIME
-from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
+from overlay_tree_gui.gui.tree import VIEWS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from overlay_tree_gui.overrides import override
 from overlay_tree_gui.views import PACKAGE_VIEWS
@@ -95,9 +95,9 @@ class PreviewTest(unittest.TestCase):
         no file, the words (`T.d~8` #j58-#j60)."""
         self.top.preview_box.click()
         qt_app.process_events()
-        self.show(str(FILTERS_PATH))
+        self.show(str(VIEWS_PATH))
         self.assertEqual(
-            self.top.preview_page(str(FILTERS_PATH)),
+            self.top.preview_page(str(VIEWS_PATH)),
             PACKAGE_VIEWS / "README.md",
         )
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)

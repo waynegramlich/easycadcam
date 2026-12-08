@@ -265,7 +265,7 @@ def unwrapped(labels: object) -> list[object]:
     """Return a tree's labels as the roots under the one root were
     before it (`T.d~8` #a53): the shops, then the design, without
     the "scraftcam" level, the Guide's pages (#h65, #h70), the notes
-    layers and "Filters" (#j07), so
+    layers and "Views" (#j07), so
     that tests of a shop's tree need not change as the root grows.
 
     Arguments:
@@ -295,11 +295,11 @@ def unwrapped(labels: object) -> list[object]:
     found: list[object] = []
     for root in roots:
         # The Guide and the notes layers are top nodes now (`T.d~8`
-        # #i03, #i49), and "Filters" (#j07).
+        # #i03, #i49), and "Views" (#j07, `T.g~6` #S6).
         if (
             isinstance(root, list)
             and root
-            and str(root[0]).startswith("Filters")
+            and str(root[0]).startswith("Views")
         ):
             continue
         # A notes or pages layer, by its label (`T.d~8` #j50).

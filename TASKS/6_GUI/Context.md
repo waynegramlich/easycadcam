@@ -92,6 +92,21 @@ Schemas and Views).
     `tests/fast/test_views.py` (was `test_filters`; `ConflictTest`
     mutation-checked), `test_filter_switches`.  Pre-existing:
     `window.py:546` `run()` too-many-branches (at `HEAD` too).
+  * #S6 (12:31-12:45): the GUI says views: "Views (N of M on)",
+    "TREE (views on)", a layer "(..., all hidden by views)"; names
+    renamed throughout (`views_on`, `switch_view`, `views_node`,
+    `VIEWS_PATH` = "/(views)", `Node.view_name`/`view_on`,
+    `VIEW_ROLE`, MCP `view_switch`, `view_switches`, `view_boxes`,
+    `Call.VIEW_SWITCH`; `tests/qt/test_view_switches.py`).  Rank: a
+    lone view dragged onto another goes before it
+    (`TreeView.dragged_view()`, `view_drop()`, `on_rank`;
+    `Window.rank_view()`, recorded, MCP `view_rank(name, before)`);
+    the layout keeps `view_order` (`Window.order_views()`).  Looks:
+    `TreeView.looks` (set by the window before each fill),
+    `show_look()`: marks in `labelled()`, the colour as background,
+    `UNDERLINE_ROLE` drawn by `DragCircles.paint()`, reasons in the
+    tooltip, expand/collapse.  The views' pages rewritten (Claude's
+    drafts).  Test `RankAndLookTest`, mutation-checked.
   * #k43 asked: Hide Instances was on again after a restart, the GUI
     had exited unseen (#j67?).  #k44: the example tree's schema in
     #S4.

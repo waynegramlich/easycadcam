@@ -86,7 +86,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             tops,
             [
-                "Filters (2 of 5 on)",
+                "Views (2 of 5 on)",
                 "",
                 "Layers (layers)",
                 "",
@@ -105,9 +105,9 @@ class TopLevelTest(unittest.TestCase):
         )
 
         # Hide Designs: the Designs section and its line go (#j57).
-        window_exposed.filter_switch("Hide Designs", True)
+        window_exposed.view_switch("Hide Designs", True)
         self.assertEqual(self.top.tree.topLevelItemCount(), 3)
-        window_exposed.filter_switch("Hide Designs", False)
+        window_exposed.view_switch("Hide Designs", False)
         self.assertEqual(self.top.tree.topLevelItemCount(), 5)
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
@@ -177,11 +177,11 @@ class TopLevelTest(unittest.TestCase):
         #j62); unticked, its nodes come back."""
         (self.place / "README.md").write_text("# G\n", encoding="utf-8")
         self.top.model.reload_tree()
-        window_exposed.filter_switch("Hide Pages", True)
+        window_exposed.view_switch("Hide Pages", True)
         self.assertEqual(
-            self.top_label(), "Garage (layer shop, all filtered out)"
+            self.top_label(), "Garage (layer shop, all hidden by views)"
         )
-        window_exposed.filter_switch("Hide Pages", False)
+        window_exposed.view_switch("Hide Pages", False)
         self.assertEqual(self.top_label(), "Garage (layer shop)")
 
     def top_label(self) -> str:

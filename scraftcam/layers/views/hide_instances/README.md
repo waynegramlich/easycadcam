@@ -7,6 +7,6 @@ directory, with its own files (its `.svg`, its page), and so the
 `instances/` directories too.
 
 What is left are the templates: what kinds of tools the shop has, and
-how each kind is drawn.  Untick it to see the tools again.
+how each kind is drawn.  Switch it off to see the tools again.
 
-Unticked at first.
+Off at first.

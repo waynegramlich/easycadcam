@@ -1602,12 +1602,12 @@ class RegionsTest(TabsCase):
     def test_tree_tab_special(self) -> None:
         """The tree tab says "TREE" in bold, outlined in dark blue; the
         tree's background is light blue; it has no X (#g52, #g54a);
-        "TREE (filtered)" while a filter is ticked (`T.d~8` #j07)."""
+        "TREE (views on)" while a filter is ticked (`T.d~8` #j07)."""
         tab_bar: TabBar = self.top.tab_bar
-        self.assertEqual(tab_bar.names[0].text(), "TREE (filtered)")
+        self.assertEqual(tab_bar.names[0].text(), "TREE (views on)")
         ticked: str
-        for ticked in sorted(self.top.filters_on):
-            self.top.switch_filter(ticked, False)
+        for ticked in sorted(self.top.views_on):
+            self.top.switch_view(ticked, False)
         self.assertEqual(tab_bar.names[0].text(), "TREE")
         self.assertTrue(tab_bar.names[0].font().bold())
         self.assertIn(colors().tree_edge, tab_bar.frames[0].styleSheet())

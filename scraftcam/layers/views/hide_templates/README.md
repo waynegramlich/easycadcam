@@ -9,4 +9,4 @@ and its tools move up into the template's directory, so that
 `tools/drill/` lists the drills directly.
 
 Use it when you care about your tools, not how their kinds are
-defined.  Unticked at first.
+defined.  Off at first.

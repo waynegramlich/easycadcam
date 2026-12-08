@@ -52,7 +52,8 @@ class Call(StrEnum):
     """The MCP calls a recording holds (`window_exposed.py`)."""
 
     DOC_PAGE = "doc_page"
-    FILTER_SWITCH = "filter_switch"
+    VIEW_SWITCH = "view_switch"
+    VIEW_RANK = "view_rank"
     FORM_FILL = "form_fill"
     FORM_PRESS = "form_press"
     HANDLE_DRAG = "handle_drag"

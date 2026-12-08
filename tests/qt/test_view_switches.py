@@ -1,4 +1,5 @@
-"""The filters' boxes under "Filters" (`T.d~8` #S4, #j07-#j15).
+"""The views' boxes under "Views" (`T.d~8` #S4, #j07-#j15; `T.g~6`
+#S6).
 
 Run alone with `python3 -m unittest tests.qt.test_filter_switches`.
 """
@@ -7,11 +8,16 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QTreeWidgetItem
+
+from overlay_tree_gui import views
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder, window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
-from overlay_tree_gui.gui.tree import FILTERS_PATH
+from overlay_tree_gui.gui.tree import VIEWS_PATH
+from overlay_tree_gui.gui.views import UNDERLINE_ROLE
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.overrides import override
 from overlay_tree_gui.seen import Fresh
@@ -45,7 +51,7 @@ class FilterSwitchesTest(unittest.TestCase):
         """Return the names of the filters ticked in window 0."""
         return [
             str(each["name"])
-            for each in window_exposed.filter_switches()
+            for each in window_exposed.view_switches()
             if each["on"]
         ]
 
@@ -55,18 +61,18 @@ class FilterSwitchesTest(unittest.TestCase):
 
     def test_at_first(self) -> None:
         """The package's filters, in order (`test_filters` names
-        them); two ticked at first, "TREE (filtered)" on the tree tab;
+        them); two ticked at first, "TREE (views on)" on the tree tab;
         what they hide not shown."""
         self.assertEqual(
-            [str(each["name"]) for each in window_exposed.filter_switches()],
+            [str(each["name"]) for each in window_exposed.view_switches()],
             [each.name for each in read_views()],
         )
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
-            self.top.tree.nodes[str(FILTERS_PATH)].label(),
-            "Filters (2 of 5 on)",
+            self.top.tree.nodes[str(VIEWS_PATH)].label(),
+            "Views (2 of 5 on)",
         )
-        self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (filtered)")
+        self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (views on)")
         self.assertFalse(self.shown(self.page))
         self.assertFalse(self.shown(self.order))
         self.assertEqual(self.top.hidden_by[self.page], "Hide Pages")
@@ -75,11 +81,11 @@ class FilterSwitchesTest(unittest.TestCase):
         """Unticked, what a filter hides shows again; none ticked, the
         tree tab is "TREE"; the node says how many are on (`T.d~8`
         #j66)."""
-        shown: dict[str, object] = window_exposed.filter_switch(
+        shown: dict[str, object] = window_exposed.view_switch(
             "Hide Pages", False
         )
         self.assertEqual(
-            shown["filters"],
+            shown["views"],
             {
                 "Hide Bookkeeping": True,
                 "Hide Designs": False,
@@ -90,30 +96,30 @@ class FilterSwitchesTest(unittest.TestCase):
         )
         self.assertTrue(self.shown(self.page))
         self.assertFalse(self.shown(self.order))
-        window_exposed.filter_switch("Hide Bookkeeping", False)
+        window_exposed.view_switch("Hide Bookkeeping", False)
         self.assertTrue(self.shown(self.order))
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE")
         self.assertEqual(
-            self.top.tree.nodes[str(FILTERS_PATH)].label(),
-            "Filters (0 of 5 on)",
+            self.top.tree.nodes[str(VIEWS_PATH)].label(),
+            "Views (0 of 5 on)",
         )
-        window_exposed.filter_switch("Hide Pages", True)
+        window_exposed.view_switch("Hide Pages", True)
         self.assertFalse(self.shown(self.page))
         with self.assertRaises(exposed.ExposedError):
-            window_exposed.filter_switch("Hide Nothing", True)
+            window_exposed.view_switch("Hide Nothing", True)
 
     def test_kept_with_the_layout(self) -> None:
         """A window's ticks are kept with its layout, and restored."""
-        window_exposed.filter_switch("Hide Pages", False)
-        window_exposed.filter_switch("Hide Instances", True)
+        window_exposed.view_switch("Hide Pages", False)
+        window_exposed.view_switch("Hide Instances", True)
         kept: dict[str, object] = self.top.snapshot()
         self.assertEqual(kept["views"], ["Hide Bookkeeping", "Hide Instances"])
         other: window.Window = window.Window(self.top.model)
         self.addCleanup(other.close)
-        self.assertEqual(other.filters_on, set(AT_FIRST))
+        self.assertEqual(other.views_on, set(AT_FIRST))
         other.restore(kept)
         self.assertEqual(
-            other.filters_on, {"Hide Bookkeeping", "Hide Instances"}
+            other.views_on, {"Hide Bookkeeping", "Hide Instances"}
         )
         self.assertTrue(str(self.page) in other.tree.nodes)
 
@@ -122,7 +128,7 @@ class FilterSwitchesTest(unittest.TestCase):
         del old["views"]
         old["filters"] = ["Hide Pages"]
         other.restore(old)
-        self.assertEqual(other.filters_on, {"Hide Pages"})
+        self.assertEqual(other.views_on, {"Hide Pages"})
 
     def test_search_hidden(self) -> None:
         """A hit in a hidden node is not stepped to; the search says
@@ -132,7 +138,7 @@ class FilterSwitchesTest(unittest.TestCase):
         (tool / "t.toml").write_text('name = "T"\n', encoding="utf-8")
         (tool / "README.md").write_text("# T\n\nZebra.\n", encoding="utf-8")
         self.top.model.reload_tree()
-        window_exposed.filter_switch("Hide Instances", True)
+        window_exposed.view_switch("Hide Instances", True)
         self.top.search.field.setText("zebra")
         self.top.run_search()
         found = self.top.search.found
@@ -154,7 +160,7 @@ class FilterSwitchesTest(unittest.TestCase):
         assert isinstance(after, dict)
         self.assertEqual(after["hidden"], "")
         self.assertNotIn("Hide Instances", after["on"])
-        self.assertNotIn("Hide Instances", self.top.filters_on)
+        self.assertNotIn("Hide Instances", self.top.views_on)
         found = self.top.search.found
         assert found is not None
         self.assertEqual(found.order, [str(tool / "t.toml")])
@@ -171,7 +177,7 @@ class FilterSwitchesTest(unittest.TestCase):
             each for each in descendants(root) if each.path == self.page
         )
         node.fresh = Fresh.NEW
-        self.top.tree_filters = None  # Filled again.
+        self.top.tree_views = None  # Filled again.
         self.top.redraw()
         self.assertIn(
             "(1 new)",
@@ -179,19 +185,17 @@ class FilterSwitchesTest(unittest.TestCase):
         )
 
     def test_recorded(self) -> None:
-        """A box clicked is recorded as `filter_switch` (#j15)."""
+        """A box clicked is recorded as `view_switch` (#j15)."""
         path: Path = gui_recorder.begin(
             "",
             window.problems_now,
             shop=None,
             directory=self.place.parent,
         )
-        window_exposed.filter_switch("Hide Pages", False)
+        window_exposed.view_switch("Hide Pages", False)
         gui_recorder.end()
         recorded: list[dict[str, object]] = gui_recorder.steps(path)
-        self.assertEqual(
-            [step["call"] for step in recorded], ["filter_switch"]
-        )
+        self.assertEqual([step["call"] for step in recorded], ["view_switch"])
         self.assertEqual(
             recorded[0]["arguments"],
             {"name": "Hide Pages", "on": False, "window_number": 0},
@@ -215,7 +219,7 @@ class FilterSwitchesTest(unittest.TestCase):
                 self.top.issue_counts(),
                 {str(self.page.parent): {"Important": 2, "Other": 1}},
             )
-            window_exposed.filter_switch("Hide Pages", False)
+            window_exposed.view_switch("Hide Pages", False)
             self.assertEqual(
                 self.top.issue_counts(),
                 {
@@ -223,6 +227,109 @@ class FilterSwitchesTest(unittest.TestCase):
                     str(self.page.parent): {"Important": 1},
                 },
             )
+
+
+class RankAndLookTest(unittest.TestCase):
+    """Garage in a window with made-up views that disagree (`T.g~6`
+    #S6, #k32-#k36)."""
+
+    @override
+    def setUp(self) -> None:
+        """Garage with `machines/notes.txt` and `more.txt`; views
+        "Mark" (red, "!", `machines` open), "Blue" (`notes.txt`
+        blue) and "Hide" (`notes.txt` hidden), in that order."""
+        self.place: Path
+        self.top: window.Window
+        self.place, self.top = qt_app.garage_window(self)
+        self.notes: Path = self.place / "machines" / "notes.txt"
+        self.notes.parent.mkdir()
+        self.notes.write_text("x\n", encoding="utf-8")
+        (self.place / "machines" / "more.txt").write_text("y\n")
+        Effect: type[views.Effect] = views.Effect
+        self.top.views = [
+            made(
+                "Mark",
+                views.Rule(
+                    Effect.HIGHLIGHT, glob="*.txt", colour="red", mark="!"
+                ),
+                views.Rule(Effect.EXPAND, glob="machines"),
+            ),
+            made(
+                "Blue",
+                views.Rule(Effect.HIGHLIGHT, glob="notes.txt", colour="blue"),
+            ),
+            made("Hide", views.Rule(Effect.HIDE, glob="notes.txt")),
+        ]
+        self.top.views_on = {"Mark", "Blue", "Hide"}
+        self.top.model.reload_tree()
+        self.top.redraw()
+
+    def item(self, path: Path) -> QTreeWidgetItem:
+        """Return a path's item in the tree.
+
+        Arguments:
+        * `path` (`Path`): The path.
+
+        Returns:
+        * (`QTreeWidgetItem`): Its item.
+        """
+        found: QTreeWidgetItem | None = self.top.tree.nodes_item(str(path))
+        assert found is not None
+        return found
+
+    def test_look(self) -> None:
+        """A mark before the label, the colour behind it, the reasons
+        in its tooltip; an expand shows the node open (closed by
+        default); a hidden
+        node is not there."""
+        more: QTreeWidgetItem = self.item(self.place / "machines/more.txt")
+        self.assertEqual(more.text(0), "! more.txt (other)")
+        self.assertEqual(more.background(0).color(), QColor("red"))
+        self.assertIn("coloured by Mark", more.toolTip(0))
+        self.assertNotIn(str(self.notes), self.top.tree.nodes)
+        self.assertTrue(self.item(self.place / "machines").isExpanded())
+
+    def test_rank(self) -> None:
+        """The higher view's colour, the next one's as the underline;
+        put "Blue" first and the colours swap; the order is kept with
+        the layout (#k33)."""
+        window_exposed.view_switch("Hide", False)
+        notes: QTreeWidgetItem = self.item(self.notes)
+        self.assertEqual(notes.background(0).color(), QColor("red"))
+        self.assertEqual(notes.data(0, UNDERLINE_ROLE), "blue")
+        path: Path = gui_recorder.begin(
+            "", window.problems_now, shop=None, directory=self.place.parent
+        )
+        window_exposed.view_rank("Blue", "Mark")
+        gui_recorder.end()
+        self.assertEqual(
+            [step["arguments"] for step in gui_recorder.steps(path)],
+            [{"name": "Blue", "before": "Mark", "window_number": 0}],
+        )
+        self.assertEqual(
+            [each.name for each in self.top.views], ["Blue", "Mark", "Hide"]
+        )
+        notes = self.item(self.notes)
+        self.assertEqual(notes.background(0).color(), QColor("blue"))
+        self.assertEqual(notes.data(0, UNDERLINE_ROLE), "red")
+        self.assertEqual(
+            self.top.snapshot()["view_order"], ["Blue", "Mark", "Hide"]
+        )
+        with self.assertRaises(exposed.ExposedError):
+            window_exposed.view_rank("Nothing", "Mark")
+
+
+def made(name: str, *rules: views.Rule) -> views.View:
+    """Return a made-up view, on at first.
+
+    Arguments:
+    * `name` (`str`): Its name.
+    * `rules` (`views.Rule`): Its rules.
+
+    Returns:
+    * (`views.View`): The view.
+    """
+    return views.View(name, "", True, rules, Path(f"{name}.view.toml"))
 
 
 if __name__ == "__main__":

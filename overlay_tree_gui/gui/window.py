@@ -85,10 +85,10 @@ from ..gui.tree import (
     carry_fresh,
     designs_node,
     edit_path,
-    filters_node,
     layers_node,
     mark_layer,
     rule_node,
+    views_node,
 )
 from ..gui.tree_preview import TreePreview
 from ..gui.undo_bar import ShortLabel, UndoBar
@@ -131,6 +131,7 @@ from ..tabs import (
     overhangs,
 )
 from ..views import (
+    Look,
     Section,
     View,
     ViewError,
@@ -975,16 +976,19 @@ class Window(QWidget):
       tree (`T.d~8` #S4).
     * `editor_problem` (`Signal`): Carries what went wrong sending a
       page to Emacs, from its thread to Qt's (`T.d~8` #f49).
-    * `filters` (`list[View]`): The views to choose from (`T.d~8`
-      #j07).
-    * `filters_on` (`set[str]`): The names of those ticked in this
+    * `views` (`list[View]`): The views to choose from, highest rank
+      first: this window's order, kept with its layout (`T.d~8`
+      #j07, `T.g~6` #k33).
+    * `views_on` (`set[str]`): The names of those ticked in this
       window, kept with its layout.
-    * `tree_filters` (`frozenset[str] | None`): Those ticked when the
-      tree was last filled, `None` before.
-    * `hidden_by` (`dict[Path, str]`): Each node the filters hide, and
-      the filter hiding it (#j13).
-    * `marks_to` (`dict[Path, Path]`): Each node the filters hide, and
+    * `tree_views` (`tuple[str, ...] | None`): Those on, in rank
+      order, when the tree was last filled; `None` before.
+    * `hidden_by` (`dict[Path, str]`): Each node the views hide, and
+      the view hiding it (#j13).
+    * `marks_to` (`dict[Path, Path]`): Each node the views hide, and
       the shown node carrying its marks (#j14).
+    * `looks` (`dict[Path, Look]`): How the views show each node they
+      speak of, and why (#k36).
     """
 
     # The search over the pages, made with the tree's pane (#S4).
@@ -1018,19 +1022,20 @@ class Window(QWidget):
         self.buttons: dict[str, QPushButton] = {}
         self.resize(WIDTH, HEIGHT)
 
-        # The filters, those ticked at first ticked (`T.d~8` #j07,
-        # #j11); a bad filter file is said.
-        self.filters: list[View] = []
+        # The views, those on at first on (`T.d~8` #j07, #j11); a bad
+        # view file is said.
+        self.views: list[View] = []
         try:
-            self.filters = read_views()
+            self.views = read_views()
         except ViewError as error:
             model.say(str(error), problem=True)
-        self.filters_on: set[str] = {
-            each.name for each in self.filters if each.on_at_first
+        self.views_on: set[str] = {
+            each.name for each in self.views if each.on_at_first
         }
-        self.tree_filters: frozenset[str] | None = None
+        self.tree_views: tuple[str, ...] | None = None
         self.hidden_by: dict[Path, str] = {}
         self.marks_to: dict[Path, Path] = {}
+        self.looks: dict[Path, Look] = {}
 
         # A failed send to Emacs, said on Qt's thread (#f49).
         self.editor_problem.connect(
@@ -1180,14 +1185,15 @@ class Window(QWidget):
         # then the selected item's action row.
         if (
             self.tree.version != model.tree_version
-            or self.tree_filters != frozenset(self.filters_on)
+            or self.tree_views != self.ranked_on()
         ):
             # The top nodes, filtered; their holder is never shown
             # (`T.d~8` #i03).
-            roots: list[Node] = self.filtered_roots()
+            roots: list[Node] = self.viewed_roots()
             first: bool = self.tree.version < 0
+            self.tree.looks = self.looks
             self.tree.fill(roots, model.tree_version)
-            self.tree_filters = frozenset(self.filters_on)
+            self.tree_views = self.ranked_on()
             self.tree.show_issues(self.issue_counts())
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
@@ -1272,7 +1278,8 @@ class Window(QWidget):
         # more than it told; each box's tooltip says it (#j61).
         layout.addWidget(self.tree, 1)
         self.tree.on_switch = self.switch_layer
-        self.tree.on_filter = self.switch_filter
+        self.tree.on_view = self.switch_view
+        self.tree.on_rank = self.rank_view
 
         # The preview tab's view shows the node clicked while Preview
         # is ticked (`T.d~8` #i78).
@@ -1477,7 +1484,7 @@ class Window(QWidget):
         Arguments:
         * `name` (`str`): The filter.
         """
-        self.switch_filter(name, False)
+        self.switch_view(name, False)
 
     def tree_nodes(self) -> list[Node]:
         """Return every node of the tree, in tree order.
@@ -2586,20 +2593,24 @@ class Window(QWidget):
                 # preview tab, never by a method.
                 return {"window_number": number}
             case (
-                Call.FILTER_SWITCH
+                Call.VIEW_SWITCH
+                | Call.VIEW_RANK
                 | Call.HANDLE_DRAG
                 | Call.HISTORY_BUTTON
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
                 | Call.PREVIEW_TOGGLE
             ):
-                # Ticking Preview, or a filter, says which way (`T.d~8`
+                # Ticking Preview, or a view, says which way (`T.d~8`
                 # #i70, #j15).
                 ticked: dict[str, object] = (
                     {"on": args[0] is True}
                     if call is Call.PREVIEW_TOGGLE
                     else {"name": args[0], "on": args[1] is True}
-                    if call is Call.FILTER_SWITCH
+                    if call is Call.VIEW_SWITCH
+                    # Which view, before which (`T.g~6` #k33).
+                    else {"name": args[0], "before": args[1]}
+                    if call is Call.VIEW_RANK
                     else {}
                 )
                 return {**ticked, "window_number": number}
@@ -2918,7 +2929,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                ("TREE (filtered)" if self.filters_on else "TREE")
+                ("TREE (views on)" if self.views_on else "TREE")
                 if tab.node == TREE
                 else self.preview_title()
                 if tab.node == PREVIEW
@@ -3734,7 +3745,7 @@ class Window(QWidget):
             return
         self.open_path(str(path))
 
-    def filtered_roots(self) -> list[Node]:
+    def viewed_roots(self) -> list[Node]:
         """Return the top sections (`T.d~8` #j54-#j57, #j64): "Filters"
         (#j07), a line, "Layers", every layer as this window's filters
         leave it (each shop filtered, the Guide and the notes not),
@@ -3745,10 +3756,11 @@ class Window(QWidget):
         """
         self.hidden_by = {}
         self.marks_to = {}
+        self.looks = {}
         if self.model.root is None:
             return []
         ticked: list[View] = [
-            each for each in self.filters if each.name in self.filters_on
+            each for each in self.views if each.name in self.views_on
         ]
         layers: list[Node] = []
         designs: list[Node] = []
@@ -3762,6 +3774,7 @@ class Window(QWidget):
                 shown = apply(node, ticked)
                 self.hidden_by |= shown.hidden_by
                 self.marks_to |= shown.marks_to
+                self.looks |= shown.looks
                 carry_fresh(node, shown.root, shown.marks_to)
                 if node.children and not shown.root.children:
                     mark_layer(shown.root, LayerState.FILTERED)  # (#j62)
@@ -3770,9 +3783,9 @@ class Window(QWidget):
         # The sections, Filters first: they decide what the rest shows
         # (`T.d~8` #j64); a line between each two.
         roots: list[Node] = []
-        if self.filters:
+        if self.views:
             roots += [
-                filters_node(self.filters, self.filters_on),
+                views_node(self.views, self.views_on),
                 rule_node(1),
             ]
         roots.append(layers_node(layers))
@@ -3799,8 +3812,8 @@ class Window(QWidget):
             )
         return {key: dict(count) for key, count in counts.items()}
 
-    @recorded(Call.FILTER_SWITCH)
-    def switch_filter(self, name: str, on: bool) -> None:
+    @recorded(Call.VIEW_SWITCH)
+    def switch_view(self, name: str, on: bool) -> None:
         """A filter's box ticked or not (`T.d~8` #j07): this window's
         tree filled again.  Not an action: no [Undo].
 
@@ -3809,9 +3822,64 @@ class Window(QWidget):
         * `on` (`bool`): True to tick it.
         """
         if on:
-            self.filters_on.add(name)
+            self.views_on.add(name)
         else:
-            self.filters_on.discard(name)
+            self.views_on.discard(name)
+        self.redraw()
+        self.draw_bar()
+
+    def order_views(self, order: object) -> None:
+        """Put the views in a layout's order (`T.g~6` #k33): those it
+        names first, in that order; any new one after, as read.
+
+        Arguments:
+        * `order` (`object`): The layout's `view_order`, as read; not
+          a list (an older layout): left as it is.
+        """
+        if not isinstance(order, list):
+            return
+        known: dict[str, View] = {each.name: each for each in self.views}
+        self.views = [known.pop(name) for name in order if name in known] + [
+            each for each in self.views if each.name in known
+        ]
+
+    def ranked_on(self) -> tuple[str, ...]:
+        """Return the names of the views on, highest rank first.
+
+        Returns:
+        * (`tuple[str, ...]`): The names.
+        """
+        return tuple(
+            each.name for each in self.views if each.name in self.views_on
+        )
+
+    @recorded(Call.VIEW_RANK)
+    def rank_view(self, name: str, before: str) -> None:
+        """A view dragged onto another: put just before it, so it
+        ranks higher (`T.g~6` #k33); "" puts it last.  This window's
+        tree filled again.  Not an action: no [Undo], as ticking.
+
+        Arguments:
+        * `name` (`str`): The view moved.
+        * `before` (`str`): The view it goes before; "" for the end.
+
+        Raises:
+        * `ValueError`: When either is not one of this window's views.
+        """
+        names: list[str] = [each.name for each in self.views]
+        if name not in names or (before and before not in names):
+            raise ValueError(
+                f"no view `{name if name not in names else before}`"
+            )
+        if name == before:
+            return
+        moved: View = self.views.pop(names.index(name))
+        place: int = (
+            len(self.views)
+            if not before
+            else [each.name for each in self.views].index(before)
+        )
+        self.views.insert(place, moved)
         self.redraw()
         self.draw_bar()
 
@@ -4424,10 +4492,11 @@ class Window(QWidget):
         # The views on (`T.d~8` #j07; `filters` in a layout saved
         # before views, `T.g~6` #S5), then the tree's open branches,
         # the widths, the size.
+        self.order_views(row.get("view_order"))
         ticks: object = row.get("views", row.get("filters"))
         if isinstance(ticks, list):
-            self.filters_on = {
-                each.name for each in self.filters if each.name in ticks
+            self.views_on = {
+                each.name for each in self.views if each.name in ticks
             }
             self.redraw()
         opened: object = row.get("opened")
@@ -4473,7 +4542,8 @@ class Window(QWidget):
             "width": self.width(),
             "height": self.height(),
             "opened": self.tree.opened(),
-            "views": sorted(self.filters_on),
+            "views": sorted(self.views_on),
+            "view_order": [each.name for each in self.views],
             "tabs": tabs,
             "focus": self.tab_holder.focus,
         }
