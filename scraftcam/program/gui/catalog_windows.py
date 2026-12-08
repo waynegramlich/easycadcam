@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from overlay_tree_gui.gui.views import Panel
+from overlay_tree_gui.gui.window import Window
 from overlay_tree_gui.packages import require
 
 from ..shops import CATALOG_PAGES
-from .views import Panel
-from .window import Window
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.

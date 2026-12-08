@@ -9,7 +9,8 @@ from unittest import mock
 from overlay_tree_gui.books import ROOT_PAGE
 from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
 from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui import prompt, window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_edit import PageEdit
 from overlay_tree_gui.gui.tab_bar import (
     PAGE_WRITTEN,
@@ -18,14 +19,12 @@ from overlay_tree_gui.gui.tab_bar import (
     TabBar,
 )
 from overlay_tree_gui.gui.tree import ROOT_PATH
+from overlay_tree_gui.gui.views import DOC_ROLE, ROW_ROOM, Panel
 from overlay_tree_gui.packages import require
 from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.tabs import TREE
 from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.gui.views import DOC_ROLE, ROW_ROOM, Panel
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

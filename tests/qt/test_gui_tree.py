@@ -6,8 +6,8 @@ from pathlib import Path
 
 from overlay_tree_gui import filters
 from overlay_tree_gui.gui import tree
+from overlay_tree_gui.gui.views import item_text
 from overlay_tree_gui.seen import Fresh
-from scraftcam.program.gui.views import item_text
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 

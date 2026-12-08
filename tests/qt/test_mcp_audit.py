@@ -18,14 +18,15 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.narration import NarrationPanel
 from overlay_tree_gui.gui.tab_bar import TabBar
+from overlay_tree_gui.gui.views import HELP_ARROW, Panel
 from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.gui import outline_exposed, window, window_exposed
-from scraftcam.program.gui.app import App
+from scraftcam.program.gui import outline_exposed
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.gui.views import HELP_ARROW, Panel
 from scraftcam.program.hmi import hmi_exposed
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

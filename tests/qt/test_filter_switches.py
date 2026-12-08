@@ -9,13 +9,12 @@ from unittest import mock
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.filters import read_filters
-from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui import gui_recorder, window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
 from overlay_tree_gui.gui.tree import FILTERS_PATH
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.seen import Fresh
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
 from tests import qt_app
 
 # The two filters ticked at the first start (#j11).

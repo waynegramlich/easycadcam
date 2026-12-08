@@ -7,11 +7,10 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import books, notes
-from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui import prompt, window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.note_bar import ELSEWHERE, NoteBar
 from overlay_tree_gui.settings import read_settings
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

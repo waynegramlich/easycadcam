@@ -10,11 +10,11 @@ from unittest import mock
 from PySide6.QtCore import Qt
 
 from overlay_tree_gui import copies
+from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.gui.app import App
+from overlay_tree_gui.gui.views import COPY_PAGE, Panel
 from scraftcam.program import copying
 from scraftcam.program.doc_pages import SHIPPED_SHOP, node_page
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
-from scraftcam.program.gui.views import COPY_PAGE, Panel
 from tests import qt_app
 
 

@@ -40,8 +40,9 @@ from .outline_file import OutlineError
 from .recorder import OutlineRecorder
 
 if typing.TYPE_CHECKING:
+    from overlay_tree_gui.gui.window import Window
+
     from .shop_panel import ShopPanel
-    from .window import Window
 
 # What a bare `--outline` gives: a new outline, kept in no file.
 NEW_OUTLINE: Path = Path()

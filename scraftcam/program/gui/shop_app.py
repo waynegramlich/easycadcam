@@ -12,6 +12,22 @@ from pathlib import Path
 from typing import assert_never
 
 from overlay_tree_gui import application, copies
+from overlay_tree_gui.gui.app import (
+    CATALOGS,
+    CONTROLLERS,
+    COPIES_NAMED,
+    MACHINES,
+    NEW_AXES,
+    NEW_MACHINE_KINDS,
+    READ_ONLY,
+    UNITS,
+    App,
+    copy_problem,
+    dropped,
+    file_name,
+    next_unique_id,
+    outline_defaults,
+)
 from overlay_tree_gui.settings import (
     Settings,
     read_settings,
@@ -31,22 +47,6 @@ from ..shops import (
 )
 
 # Why a shop in the package is not changed (#683, #717).
-from .app import (
-    CATALOGS,
-    CONTROLLERS,
-    COPIES_NAMED,
-    MACHINES,
-    NEW_AXES,
-    NEW_MACHINE_KINDS,
-    READ_ONLY,
-    UNITS,
-    App,
-    copy_problem,
-    dropped,
-    file_name,
-    next_unique_id,
-    outline_defaults,
-)
 
 
 # Function `pdf_pages()`:

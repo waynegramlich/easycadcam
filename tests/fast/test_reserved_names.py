@@ -7,8 +7,8 @@ Run alone with `python3 -m unittest tests.fast.test_reserved_names`.
 import tempfile
 import unittest
 
+from overlay_tree_gui.gui.app import copy_problem
 from overlay_tree_gui.notes import reserved_shop_name
-from scraftcam.program.gui.app import copy_problem
 
 
 class ReservedNamesTest(unittest.TestCase):

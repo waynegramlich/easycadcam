@@ -318,6 +318,18 @@ class Application:
         * `_directory` (`Path`): The directory.
         """
 
+    def play_tutorial(self, _window: object, _page: Path) -> bool:
+        """Play a tutorial in a new tab of a window (`T.d~8` #D12).
+
+        Arguments:
+        * `_window` (`object`): The window (`Window`).
+        * `_page` (`Path`): The tutorial (`NAME.steps.md`), loaded.
+
+        Returns:
+        * (`bool`): True when it plays; nothing plays by default.
+        """
+        return False
+
     def make_panel(self, _number: int) -> object:
         """Return a new panel of the application's own kind (#j79f).
 

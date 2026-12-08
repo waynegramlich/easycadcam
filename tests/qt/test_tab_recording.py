@@ -7,7 +7,7 @@ import unittest
 
 from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.exposed.steps import Player, Recording, Step
-from scraftcam.program.gui import window, window_exposed
+from overlay_tree_gui.gui import window, window_exposed
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

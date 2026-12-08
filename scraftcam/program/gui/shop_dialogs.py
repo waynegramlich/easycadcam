@@ -5,16 +5,14 @@ Catalog], opened by the application's `open_dialog()`.
 from pathlib import Path
 
 from overlay_tree_gui.gui import prompt
-from overlay_tree_gui.packages import require
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
-from .app import (
-    NEW_MACHINE_KINDS,
-    App,
-)
+from overlay_tree_gui.gui.app import NEW_MACHINE_KINDS, App
+from overlay_tree_gui.gui.window import Window, cancel_row, say_problem
+from overlay_tree_gui.packages import require
+
 from .shop_app import controller_templates, pdf_pages
-from .window import Window, cancel_row, say_problem
 
 # The answers to which pages a source checkout shows (`T.d~8` #e17).
 

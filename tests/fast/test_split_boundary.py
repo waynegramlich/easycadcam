@@ -28,18 +28,7 @@ ABOVE: str = "<scraftcam>"
 # The GUI's modules still in `scraftcam/program/`: those that import
 # CAD/CAM (#S5, #S6), then those held only by them, then one to
 # delete (#h51).
-GUI_MODULES: frozenset[str] = frozenset(
-    (
-        # Mixed.
-        "gui.app",
-        "gui.views",
-        "gui.window",
-        "gui.window_exposed",
-        # Held by the mixed ones, moving with them in #S6.
-        "gui.fetching",
-        "gui.recorded_actions",
-    )
-)
+GUI_MODULES: frozenset[str] = frozenset()
 
 # The crossings still allowed: a GUI module and the CAD/CAM modules
 # it imports today.  Each goes when its module is split (#S5, #S6).

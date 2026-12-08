@@ -183,9 +183,10 @@ class ScraftcamApplication(Application):
         """Give a shop panel its [Open Pages] (`catalog_windows`)."""
         # Imported when a panel is made: they need Qt.
         # pylint: disable=import-outside-toplevel
+        from overlay_tree_gui.gui.views import Panel
+        from overlay_tree_gui.gui.window import Window
+
         from .gui.catalog_windows import open_pages
-        from .gui.views import Panel
-        from .gui.window import Window
 
         # pylint: enable=import-outside-toplevel
         if isinstance(window, Window) and isinstance(panel, Panel):
@@ -202,8 +203,9 @@ class ScraftcamApplication(Application):
         """Open [New Machine] or [New Catalog] (`shop_dialogs`)."""
         # Imported when asked for: they need Qt.
         # pylint: disable=import-outside-toplevel
+        from overlay_tree_gui.gui.window import Window
+
         from .gui import shop_dialogs
-        from .gui.window import Window
 
         # pylint: enable=import-outside-toplevel
         return isinstance(window, Window) and shop_dialogs.open_dialog(
@@ -218,6 +220,21 @@ class ScraftcamApplication(Application):
         """Show the library's pages from `directory`
         (`doc_pages.use_library()`)."""
         doc_pages.use_library(directory)
+
+    def play_tutorial(self, window: object, page: Path) -> bool:
+        """Play a tutorial in the outline editor (`OutlinePanel`)."""
+        # Imported when asked for: the outline editor is heavy, and
+        # brings the gestures a recording's steps name.
+        # pylint: disable=import-outside-toplevel
+        from overlay_tree_gui.gui.window import Window
+
+        from .gui.outline_panel import OutlinePanel
+
+        # pylint: enable=import-outside-toplevel
+        if not isinstance(window, Window):
+            return False
+        OutlinePanel(None, page, None, False, False).open(window)
+        return True
 
     def make_panel(self, number: int) -> object:
         """Return a shop panel (`ShopPanel`, #j88)."""

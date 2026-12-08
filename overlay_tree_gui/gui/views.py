@@ -25,16 +25,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
-from overlay_tree_gui import application, identity
-from overlay_tree_gui.gui.controls import MachineControl, is_active
-from overlay_tree_gui.gui.doc_viewer import DocView, PathLabel
-from overlay_tree_gui.gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
-from overlay_tree_gui.gui.node_pages import node_state, own_page
-from overlay_tree_gui.gui.note_bar import NoteBar
-from overlay_tree_gui.gui.note_edit import NoteEdit
-from overlay_tree_gui.gui.page_edit import PageEdit
-from overlay_tree_gui.gui.theme import colors, sketch_text
-from overlay_tree_gui.gui.tree import (
+from .. import application, identity
+from ..gui.controls import MachineControl, is_active
+from ..gui.doc_viewer import DocView, PathLabel
+from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
+from ..gui.node_pages import node_state, own_page
+from ..gui.note_bar import NoteBar
+from ..gui.note_edit import NoteEdit
+from ..gui.page_edit import PageEdit
+from ..gui.theme import colors, sketch_text
+from ..gui.tree import (
     BOOK,
     DOCUMENT,
     ERROR,
@@ -48,15 +48,14 @@ from overlay_tree_gui.gui.tree import (
     docstring,
     shop_relative,
 )
-from overlay_tree_gui.history import History
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_states import (
+from ..history import History
+from ..notes import Note
+from ..overlay.switches import shown as layer_shown
+from ..packages import require
+from ..page_states import (
     PageState,
     icon_svg,
 )
-
 from .app import App
 
 # Only for its type: loaded by name when an outline is shown.

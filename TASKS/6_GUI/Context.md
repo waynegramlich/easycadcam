@@ -241,6 +241,21 @@ Issue numbers are sticky (code comments cite them); the next is in
   `package_roots` in `books`, `copies_home` in `settings`;
   `window.cancel_row()`, `say_problem()`.  #j89: a cleaner split of
   `App` later (copying generic through `copy_brings`/`copy_problem`).
+* #S6g3 (20:42-20:55; the user preapproved 50 min): `gui.app`,
+  `views`, `window`, `window_exposed`, `fetching`, `recorded_actions`
+  moved to `overlay_tree_gui/gui/`; `GUI_MODULES` and `ALLOWED` empty.
+  Hook `play_tutorial(window, page)` (the outline editor's
+  `OutlinePanel`, was loaded by name).  `test_pyproject` expects
+  `overlay_tree_gui`'s packages too (failing since #S3).  Full suites
+  (the user's 15 min): fast 700 OK; Qt only the known
+  `test_no_trail_of_tabs` and `test_new_note_shown`.  #S6 done.
+* Asked at the pause (2026-12-07 20:51): #j85/#j76 `scraftcam`
+  subcommands in place of `OVERLAY_TREE_GUI_APP`; #j74 `gui.fields`;
+  #j90 shop words in the GUI's own text; #j91 mypy's
+  `explicit-override` and `@typing.override`.  #j89 (the user wants
+  more on abstract methods; Claude: `abc.abstractmethod` for what an
+  application must give, `@override` for what it replaces, the #j89
+  redesign for the shop stubs, after #S9).
 * Left in #S6 (#S6g, 1.5-2 h): the panel hook (#j79f) splitting
   `views`; then `gui.app`, `views`, `window`, `window_exposed`,
   `fetching`, `recorded_actions` move.  `window` still imports

@@ -30,6 +30,14 @@ from overlay_tree_gui.gui.tree import (
     edit_path,
     shop_relative,
 )
+from overlay_tree_gui.gui.views import (
+    HELP_ARROW,
+    ROLE_BADGE,
+    Entry,
+    Panel,
+    ShopAction,
+    item_text,
+)
 from overlay_tree_gui.names import problem as name_rule
 from overlay_tree_gui.packages import require
 
@@ -54,14 +62,6 @@ from ..shops import (
     vendor_triple,
 )
 from .shop_app import controller_templates
-from .views import (
-    HELP_ARROW,
-    ROLE_BADGE,
-    Entry,
-    Panel,
-    ShopAction,
-    item_text,
-)
 
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:

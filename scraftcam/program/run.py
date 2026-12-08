@@ -76,7 +76,11 @@ if __name__ == "__main__":
 import argparse  # noqa: E402
 from collections.abc import Callable  # noqa: E402
 
-from overlay_tree_gui.gui import prompt  # noqa: E402
+from overlay_tree_gui.gui import (  # noqa: E402
+    prompt,
+    window,
+)
+from overlay_tree_gui.gui.app import App  # noqa: E402
 from overlay_tree_gui.gui.controls import Due, MachineControl, Report  # noqa: E402
 from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
 from overlay_tree_gui.notes import notes_file, refind_notes  # noqa: E402
@@ -90,8 +94,7 @@ from overlay_tree_gui.settings import (  # noqa: E402
 )
 
 from .controller import ControllerKind  # noqa: E402
-from .gui import catalog_windows, window  # noqa: E402
-from .gui.app import App  # noqa: E402
+from .gui import catalog_windows  # noqa: E402
 from .gui.outline_panel import (  # noqa: E402
     NEW_OUTLINE,
     RECORDINGS,

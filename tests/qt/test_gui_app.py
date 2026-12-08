@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.app`."""
+"""Tests of `overlay_tree_gui.gui.app`."""
 
 import shutil
 import tempfile
@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import books
-from overlay_tree_gui.gui import tree
+from overlay_tree_gui.gui import app, tree
+from overlay_tree_gui.gui.fetching import Fetcher
 from overlay_tree_gui.settings import (
     Settings,
     read_settings,
@@ -16,8 +17,7 @@ from overlay_tree_gui.settings import (
     write_settings,
 )
 from scraftcam.program import shops
-from scraftcam.program.gui import app, shop_app
-from scraftcam.program.gui.fetching import Fetcher
+from scraftcam.program.gui import shop_app
 from tests import qt_app
 
 

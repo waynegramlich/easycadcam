@@ -6,8 +6,7 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.gui import gui_recorder
-from scraftcam.program.gui import window, window_exposed
+from overlay_tree_gui.gui import gui_recorder, window, window_exposed
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

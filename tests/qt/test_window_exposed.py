@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.window_exposed` and `--mcp`."""
+"""Tests of `overlay_tree_gui.gui.window_exposed` and `--mcp`."""
 
 import json
 import shutil
@@ -13,7 +13,10 @@ from unittest import mock
 
 from overlay_tree_gui.exposed import client, exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.gui.views import Panel
 from overlay_tree_gui.history import Source
 from overlay_tree_gui.settings import (
     Settings,
@@ -22,10 +25,7 @@ from overlay_tree_gui.settings import (
     start_shop,
 )
 from overlay_tree_gui.tabs import LAST_EYE
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.gui.views import Panel
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 

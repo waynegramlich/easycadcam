@@ -8,15 +8,14 @@ from pathlib import Path
 from unittest import mock
 
 from overlay_tree_gui import books
-from overlay_tree_gui.gui import layout
+from overlay_tree_gui.gui import layout, window
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.layout import (
     LAYOUT_VERSION,
     read_layout,
     save_layout,
 )
 from overlay_tree_gui.gui.tree import ROOT_PATH
-from scraftcam.program.gui import window
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

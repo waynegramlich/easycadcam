@@ -16,34 +16,33 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
-from overlay_tree_gui import application
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.gui import gui_recorder, measure
-from overlay_tree_gui.gui.doc_viewer import DocView
-from overlay_tree_gui.gui.narration import NarrationPanel
-from overlay_tree_gui.gui.note_bar import NoteBar
-from overlay_tree_gui.gui.note_edit import NoteEdit
-from overlay_tree_gui.gui.notes_manager import NoteRow, NotesManager
-from overlay_tree_gui.gui.page_edit import PageEdit
-from overlay_tree_gui.gui.page_find import Found
-from overlay_tree_gui.gui.prompt import FloatingBox
-from overlay_tree_gui.gui.tab_bar import TabBar
-from overlay_tree_gui.gui.tree import Node
-from overlay_tree_gui.history import Source
-from overlay_tree_gui.home import SCREENSHOTS as SHOTS
-from overlay_tree_gui.notes import (
+from .. import application
+from ..exposed import exposed
+from ..exposed.exposed import ExposedError
+from ..gui import gui_recorder, measure
+from ..gui.doc_viewer import DocView
+from ..gui.narration import NarrationPanel
+from ..gui.note_bar import NoteBar
+from ..gui.note_edit import NoteEdit
+from ..gui.notes_manager import NoteRow, NotesManager
+from ..gui.page_edit import PageEdit
+from ..gui.page_find import Found
+from ..gui.prompt import FloatingBox
+from ..gui.tab_bar import TabBar
+from ..gui.tree import Node
+from ..history import Source
+from ..home import SCREENSHOTS as SHOTS
+from ..notes import (
     NOTES_HOME,
     find_note,
     notes_file,
     read_notes,
 )
-from overlay_tree_gui.overlay.switches import REMOVE, UPDATE
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_states import PageState
-from overlay_tree_gui.tabs import Tab
-
+from ..overlay.switches import REMOVE, UPDATE
+from ..overlay.switches import shown as layer_shown
+from ..packages import require
+from ..page_states import PageState
+from ..tabs import Tab
 from . import window
 from .app import App, Message
 from .views import (

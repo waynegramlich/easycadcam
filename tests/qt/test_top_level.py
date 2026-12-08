@@ -17,11 +17,11 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui import notes
+from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.tree import NOTES_PATH, ROOT_PATH, Node
+from overlay_tree_gui.gui.views import ROW_ROOM
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.overlay.switches import shown as layer_shown
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.views import ROW_ROOM
 from tests import qt_app
 
 

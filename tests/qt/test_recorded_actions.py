@@ -7,11 +7,15 @@ from unittest import mock
 
 from overlay_tree_gui.doc_editor import BUILT_IN
 from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui import (
+    gui_recorder,
+    recorded_actions,
+    window,
+    window_exposed,
+)
+from overlay_tree_gui.gui.views import Panel
 from overlay_tree_gui.packages import require
 from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.gui import recorded_actions, window, window_exposed
-from scraftcam.program.gui.views import Panel
 from scraftcam.program.item_dirs import tool_at
 from tests import qt_app
 

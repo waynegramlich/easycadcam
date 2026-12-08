@@ -6,11 +6,11 @@ Run alone with `python3 -m unittest tests.qt.test_followed_layers`.
 from pathlib import Path
 
 from overlay_tree_gui import books, notes
+from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.note_bar import NoteBar, layer_color
 from overlay_tree_gui.notes import Note
 from overlay_tree_gui.settings import read_settings
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

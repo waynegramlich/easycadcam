@@ -33,7 +33,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from types import FrameType, ModuleType
+from types import FrameType
 from typing import (
     Concatenate,
     ParamSpec,
@@ -43,8 +43,8 @@ from typing import (
     cast,
 )
 
-from overlay_tree_gui import application
-from overlay_tree_gui.doc_editor import (
+from .. import application
+from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
     FILE,
@@ -53,9 +53,9 @@ from overlay_tree_gui.doc_editor import (
     choices,
     edit,
 )
-from overlay_tree_gui.exposed import steps
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.filters import (
+from ..exposed import steps
+from ..exposed.exposed import ExposedError
+from ..filters import (
     Filter,
     FilterError,
     Section,
@@ -63,15 +63,15 @@ from overlay_tree_gui.filters import (
     hidden_sections,
     read_filters,
 )
-from overlay_tree_gui.gui import gui_recorder, measure, prompt, tab_bar, theme
-from overlay_tree_gui.gui.controls import MachineControl, is_active
-from overlay_tree_gui.gui.doc_viewer import DocView
-from overlay_tree_gui.gui.drags import DROP_TAKEN, NODE_MIME, narrow
-from overlay_tree_gui.gui.gui_recorder import Call
-from overlay_tree_gui.gui.layout import layout_path, read_layout, save_layout
-from overlay_tree_gui.gui.node_pages import node_state, own_page
-from overlay_tree_gui.gui.note_bar import ELSEWHERE
-from overlay_tree_gui.gui.page_find import (
+from ..gui import gui_recorder, measure, prompt, tab_bar, theme
+from ..gui.controls import MachineControl, is_active
+from ..gui.doc_viewer import DocView
+from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
+from ..gui.gui_recorder import Call
+from ..gui.layout import layout_path, read_layout, save_layout
+from ..gui.node_pages import node_state, own_page
+from ..gui.note_bar import ELSEWHERE
+from ..gui.page_find import (
     HIT_COLOR,
     Found,
     SearchRow,
@@ -80,9 +80,9 @@ from overlay_tree_gui.gui.page_find import (
     next_span,
     prev_span,
 )
-from overlay_tree_gui.gui.tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.tree import (
+from ..gui.tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
+from ..gui.theme import colors
+from ..gui.tree import (
     BOOK,
     DOCUMENT,
     OUTLINE,
@@ -98,37 +98,37 @@ from overlay_tree_gui.gui.tree import (
     mark_layer,
     rule_node,
 )
-from overlay_tree_gui.gui.tree_preview import TreePreview
-from overlay_tree_gui.gui.undo_bar import ShortLabel, UndoBar
-from overlay_tree_gui.history import Entry, Focus
-from overlay_tree_gui.notes import (
+from ..gui.tree_preview import TreePreview
+from ..gui.undo_bar import ShortLabel, UndoBar
+from ..history import Entry, Focus
+from ..notes import (
     Note,
     note_hits,
     notes_file,
     page_paths,
     read_notes,
 )
-from overlay_tree_gui.overlay.checks import Issue, Severity
-from overlay_tree_gui.overlay.switches import REMOVE, UPDATE, Switch
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_search import Glob
-from overlay_tree_gui.page_states import PageState
-from overlay_tree_gui.seen import Fresh
-from overlay_tree_gui.settings import (
+from ..overlay.checks import Issue, Severity
+from ..overlay.switches import REMOVE, UPDATE, Switch
+from ..overlay.switches import shown as layer_shown
+from ..packages import require
+from ..page_search import Glob
+from ..page_states import PageState
+from ..seen import Fresh
+from ..settings import (
     Settings,
     SettingsError,
     copies_home,
     read_settings,
     write_settings,
 )
-from overlay_tree_gui.sources import (
+from ..sources import (
     FetchKind,
     SourcesError,
     guess_kind,
     missing_tool,
 )
-from overlay_tree_gui.tabs import (
+from ..tabs import (
     PREVIEW,
     TREE,
     Snapshot,
@@ -508,7 +508,7 @@ def open_mcp(mcp_port: int) -> bool:
     """
     # The MCP server is imported only when it is asked for.
     # pylint: disable=import-outside-toplevel
-    from overlay_tree_gui.exposed import qt_runner, server
+    from ..exposed import qt_runner, server
 
     # pylint: enable=import-outside-toplevel
     # Importing it registers its functions; by name, since it
@@ -517,7 +517,7 @@ def open_mcp(mcp_port: int) -> bool:
 
     # Opened first by `scraftcam.program.run` (#a48): its calls now go to
     # Qt; else (a test calling `run()`) opened here.
-    from overlay_tree_gui import early  # pylint: disable=import-outside-toplevel
+    from .. import early  # pylint: disable=import-outside-toplevel
 
     if early.EARLY is not None:
         early.EARLY.ready(qt_runner.QtRunner())
@@ -2090,19 +2090,18 @@ class Window(QWidget):
         Arguments:
         * `page` (`Path`): The tutorial (`NAME.steps.md`).
         """
-        # By name, as `views` does: the outline editor is heavy.  It
-        # brings the gestures a recording's steps name.
-        panels: ModuleType = importlib.import_module(
-            f"{__package__}.outline_panel"
-        )
-
         # Loaded first, so that a bad one is said on the top line.
         try:
             steps.load(page)
         except (OSError, ExposedError) as error:
             self.model.say(f"Not played: {error}", problem=True)
             return
-        panels.OutlinePanel(None, page, None, False, False).open(self)
+
+        # The application's player (the outline editor's, #j80).
+        if not application.current().play_tutorial(self, page):
+            self.model.say(
+                f"Not played: nothing here plays {page.name}", problem=True
+            )
 
     def copy_items(self, paths: list[Path], place: Path) -> None:
         """Copy dropped items into a shop (#a69); a refusal or failure

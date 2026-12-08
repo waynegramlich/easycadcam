@@ -29,12 +29,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui import application, identity, sources
-from overlay_tree_gui import names as dir_names
-from overlay_tree_gui.application import SOURCES_DIRECTORY
-from overlay_tree_gui.books import PageRoots, package_roots
-from overlay_tree_gui.docs_html import refresh_shop
-from overlay_tree_gui.gui.tree import (
+from .. import application, identity, sources
+from .. import names as dir_names
+from ..application import SOURCES_DIRECTORY
+from ..books import PageRoots, package_roots
+from ..docs_html import refresh_shop
+from ..gui.tree import (
     DESIGN_LIMIT,
     SHOP,
     Node,
@@ -48,10 +48,10 @@ from overlay_tree_gui.gui.tree import (
     shop_tree,
     whole_tree,
 )
-from overlay_tree_gui.history import History, load_history, save_history
-from overlay_tree_gui.issues import Checker
-from overlay_tree_gui.layers import Layer, LayerKind, package_layers
-from overlay_tree_gui.notes import (
+from ..history import History, load_history, save_history
+from ..issues import Checker
+from ..layers import Layer, LayerKind, package_layers
+from ..notes import (
     FOLLOWED,
     FOLLOWED_NOTES,
     INTERNAL_NAME,
@@ -65,17 +65,17 @@ from overlay_tree_gui.notes import (
     use_followed,
     use_notes,
 )
-from overlay_tree_gui.overlay.checks import Issue
-from overlay_tree_gui.overlay.switches import (
+from ..overlay.checks import Issue
+from ..overlay.switches import (
     FIXED_COLORS,
     MINE,
     Switch,
     color_of,
 )
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.page_locks import LOCKED_TREES
-from overlay_tree_gui.seen import Fresh, Seen, seen_path
-from overlay_tree_gui.settings import (
+from ..overlay.switches import shown as layer_shown
+from ..page_locks import LOCKED_TREES
+from ..seen import Fresh, Seen, seen_path
+from ..settings import (
     Settings,
     SettingsError,
     copies_home,
@@ -84,7 +84,7 @@ from overlay_tree_gui.settings import (
     shops_directory,
     write_settings,
 )
-from overlay_tree_gui.tabs import Closed, Tabs
+from ..tabs import Closed, Tabs
 
 # Why a shop in the package is not changed (#683, #717).
 READ_ONLY: str = (

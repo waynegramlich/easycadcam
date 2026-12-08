@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 from overlay_tree_gui import books, notes, sources
-from scraftcam.program.gui import window, window_exposed
-from scraftcam.program.gui.app import App
+from overlay_tree_gui.gui import window, window_exposed
+from overlay_tree_gui.gui.app import App
 from scraftcam.program.make_pat import NAME, ONLY_PAT
 from tests import qt_app
 

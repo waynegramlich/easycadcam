@@ -14,12 +14,18 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from overlay_tree_gui import books, notes
-from overlay_tree_gui.gui import gui_recorder, note_edit, notes_manager
+from overlay_tree_gui.gui import (
+    gui_recorder,
+    note_edit,
+    notes_manager,
+    recorded_actions,
+    window,
+    window_exposed,
+)
+from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
 from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.notes import Note
-from scraftcam.program.gui import recorded_actions, window, window_exposed
-from scraftcam.program.gui.app import App
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

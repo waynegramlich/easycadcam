@@ -42,7 +42,8 @@ class PackagesTest(unittest.TestCase):
 
     def test_every_package_found(self) -> None:
         """setuptools finds every directory of `scraftcam/` (the
-        documents are in it, `T.d~8` #L4) and nothing else, from
+        documents are in it, `T.d~8` #L4) and of `overlay_tree_gui/`
+        (the generic GUI, `T.g~6` The Split) and nothing else, from
         `[tool.setuptools.packages.find]`, with no hand-written list to
         fall out of date (#g21)."""
         project: dict[str, object] = tomllib.loads(
@@ -73,9 +74,11 @@ class PackagesTest(unittest.TestCase):
             include=finding["include"],
             exclude=finding["exclude"],
         )
-        self.assertEqual(
-            sorted(found), sorted(places(TOP / "scraftcam", ("scraftcam",)))
-        )
+        expected: list[str] = [
+            *places(TOP / "scraftcam", ("scraftcam",)),
+            *places(TOP / "overlay_tree_gui", ("overlay_tree_gui",)),
+        ]
+        self.assertEqual(sorted(found), sorted(expected))
 
     def test_version_and_command(self) -> None:
         """The version comes from the package; `scraftcam` runs the

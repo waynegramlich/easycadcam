@@ -11,11 +11,10 @@ from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.filters import PACKAGE_FILTERS
-from overlay_tree_gui.gui import measure
+from overlay_tree_gui.gui import measure, window, window_exposed
 from overlay_tree_gui.gui.drags import NODE_MIME
 from overlay_tree_gui.gui.tree import FILTERS_PATH, LAYERS_PATH, ROOT_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
-from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
