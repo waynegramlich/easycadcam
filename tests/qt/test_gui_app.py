@@ -202,7 +202,7 @@ class AppTest(unittest.TestCase):
             with (
                 mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
                 mock.patch(
-                    "scraftcam.program.gui.views.SOURCES_DIRECTORY", cache
+                    "scraftcam.program.gui.shop_panel.SOURCES_DIRECTORY", cache
                 ),
             ):
                 model: app.App = app.App(garage / "shop.toml", None)

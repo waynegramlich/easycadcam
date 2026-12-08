@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QLineEdit
 
 from overlay_tree_gui.gui.tree import FILE, Node
 from scraftcam.program.gui import fields
-from scraftcam.program.gui.views import Panel, bad_style
+from scraftcam.program.gui.shop_panel import ShopPanel, bad_style
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -118,7 +118,7 @@ class PanelFieldsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path: Path = Path(directory) / TOOL.name
             shutil.copy(TOOL, path)
-            panel: Panel = Panel(1)
+            panel: ShopPanel = ShopPanel(1)
             panel.show_node(Node(path.name, FILE, path, ""), "mm")
             self.assertEqual(panel.shown["radius"].text(), "1.5875 mm")
 
@@ -153,7 +153,7 @@ class PanelFieldsTest(unittest.TestCase):
     def test_sketch_shown(self) -> None:
         """A tool shows its sketch; the shop, with none, does not."""
         qt_app.process_events()
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         panel.show_node(Node(TOOL.name, FILE, TOOL, ""), "in")
         self.assertFalse(panel.sketch.isHidden())
         self.assertEqual(len(panel.views), 1)
@@ -166,7 +166,7 @@ class PanelFieldsTest(unittest.TestCase):
     def test_fit(self) -> None:
         """The rows' line moves in to the rows; the sketch gets the rest."""
         qt_app.process_events()
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         panel.resize(1200, 600)
         panel.show()
         panel.show_node(Node(TOOL.name, FILE, TOOL, ""), "in")

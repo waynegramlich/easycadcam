@@ -214,6 +214,20 @@ Issue numbers are sticky (code comments cite them); the next is in
   Locals named `application` in `window` renamed `qt_application`.
   Scratchpad `repoint.py OLD NEW NAMES FILES` repoints imports of
   moved names.
+* #S6g1 (19:53-20:05; the user preapproved 75 min; #j88): `Panel`
+  split by subclassing, not by a widget hook: the shop's parts (24
+  methods: field rows, `_show_node`, machines, outlines, templates'
+  follow-ups, the action buttons, `show_role_line`,
+  `hold_editor`, ...) are `ShopPanel` in
+  `scraftcam/program/gui/shop_panel.py`; `Panel` keeps no-op stubs
+  (`_show_node` shows the title), `show_plain()`, `hold_titled()`,
+  `clear_rows()`.  Hooks `make_panel(number)` (window's
+  `new_panel()`), `directory_text(path)`, `can_copy(path)`;
+  `root_above()` now includes the path itself.  `is_copyable` moved
+  to `copying`; `field_label`, `read_only`, `toggle_help`,
+  `bad_style`, `CHOICE_LABELS`, `role_kind`, `outline_of` to
+  `shop_panel`.  `views` imports no CAD/CAM (its `ALLOWED` entry
+  gone).  Tests narrow with `qt_app.shop_panel_of(panel)`.
 * Left in #S6 (#S6g, 1.5-2 h): the panel hook (#j79f) splitting
   `views`; then `gui.app`, `views`, `window`, `window_exposed`,
   `fetching`, `recorded_actions` move.  `window` still imports

@@ -10,7 +10,7 @@ from overlay_tree_gui.gui.tree import FILE, Node
 from scraftcam.program.gui import templates
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.fields import read_item
-from scraftcam.program.gui.views import Panel
+from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.item_dirs import item_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -89,13 +89,13 @@ class FollowUpTest(unittest.TestCase):
         model: App = App(self.top / "shop.toml", None)
         model.new_machine("Big mill", "mill", "LinuxCNC")
         big: Path = self.top / "machines" / "big_mill" / "big_mill.toml"
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         panel.show_node(Node("linuxcnc.toml", FILE, self.template, ""))
         panel.set_editing(True)
         panel.typed("tool_change", NEW)
         panel.write("tool_change")
-        view: templates.FollowUpView | None = panel.follow_up
-        assert view is not None
+        view: object = panel.follow_up
+        assert isinstance(view, templates.FollowUpView)
         self.assertEqual(
             [f.machine for f in view.follow_ups],
             ["Big mill", "Shop mill", "Shop router"],
@@ -138,7 +138,7 @@ class VersionTest(unittest.TestCase):
             SHOP, top / "shop", ignore=shutil.ignore_patterns("catalogs")
         )
         template: Path = top / "shop" / item_at("controllers", "linuxcnc")
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         panel.show_node(Node("linuxcnc.toml", FILE, template, ""))
         panel.set_editing(True)
         panel.typed("vendor_version", "v2.9.4 (Debian)")

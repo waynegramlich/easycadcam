@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import assert_never
 
 from overlay_tree_gui.application import Application
-from overlay_tree_gui.gui.tree import Node
+from overlay_tree_gui.gui.tree import Node, shop_relative
 from overlay_tree_gui.overlay.checks import Check
 from overlay_tree_gui.page_states import PageState
 
-from . import doc_pages, shop_checks, shops
+from . import copying, doc_pages, shop_checks, shops
 from .gui import tree_looks
 from .gui.machines import machine_item
 from .item_dirs import (
@@ -157,6 +157,23 @@ class ScraftcamApplication(Application):
         """Tell whether its controller keeps a running machine's tab
         in view (`keep_shown_while_running`)."""
         return machine_item(node).keep_shown
+
+    def directory_text(self, path: Path) -> str:
+        """Return a shop directory's explanation (`EXPLANATIONS`)."""
+        return tree_looks.EXPLANATIONS.get(shop_relative(path), "")
+
+    def can_copy(self, path: Path) -> bool:
+        """Tell whether an item may be copied into another shop
+        (`copying.is_copyable()`)."""
+        return copying.is_copyable(path)
+
+    def make_panel(self, number: int) -> object:
+        """Return a shop panel (`ShopPanel`, #j88)."""
+        # Imported when the first panel is made: it needs Qt.
+        # pylint: disable-next=import-outside-toplevel
+        from .gui.shop_panel import ShopPanel
+
+        return ShopPanel(number)
 
     def exposed_modules(self) -> tuple[str, ...]:
         """Return scraftcam's own MCP calls' module (`shop_exposed`)."""

@@ -17,6 +17,7 @@ from overlay_tree_gui.gui.controls import (
 )
 from scraftcam.program.gui import machines
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.gui.views import Panel, ShopAction
 from scraftcam.program.gui.window import NewMachineDialog, Window
 from scraftcam.program.item_dirs import item_at
@@ -63,7 +64,7 @@ def control(
     """
     return MachineControl(
         name,
-        Panel(9),
+        ShopPanel(9),
         functools.partial(reason, busy or []),
         nothing,
         functools.partial(answer, due),
@@ -303,7 +304,9 @@ class NewMachineTest(unittest.TestCase):
 
             # No template: grey, saying why.
             shutil.rmtree(top / "controllers")
-            window.panels[0].show_action_buttons()
+            shop: Panel = window.panels[0]
+            assert isinstance(shop, ShopPanel)
+            shop.show_action_buttons()
             self.assertFalse(button.isEnabled())
             self.assertIn("controller template", button.toolTip())
             window.close()

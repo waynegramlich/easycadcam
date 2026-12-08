@@ -30,8 +30,8 @@ from scraftcam.program.gui.outline_editor import (
     drawing_from,
 )
 from scraftcam.program.gui.outline_file import OutlineError
+from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.gui.tree_looks import outline_node
-from scraftcam.program.gui.views import Panel
 from scraftcam.program.model import Placement
 from scraftcam.program.model_cache import Cacheable
 from scraftcam.program.shops import EXAMPLE_SHOP
@@ -270,7 +270,7 @@ class PanelTest(unittest.TestCase):
         nodes: list[Node] = shop_children(Z_SETTERS)
         self.assertEqual(nodes[0].kind, ASSEMBLY)
         self.assertEqual(nodes[0].label(), "Z setter assembly")
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         panel.show_node(nodes[0], "in")
         view: object = panel.summary
         assert isinstance(view, AssemblyView)
@@ -295,7 +295,7 @@ class PanelTest(unittest.TestCase):
     def test_used_by_link(self) -> None:
         """The plunger's outline says it is used by the Z setter, and
         the link opens the assembly."""
-        panel: Panel = Panel(1)
+        panel: ShopPanel = ShopPanel(1)
         opened: list[str] = []
         panel.open_path = opened.append
         plunger: Path = Z_SETTERS / "z_setter_plunger.outline.toml"

@@ -40,7 +40,7 @@ from .outline_file import OutlineError
 from .recorder import OutlineRecorder
 
 if typing.TYPE_CHECKING:
-    from .views import Panel
+    from .shop_panel import ShopPanel
     from .window import Window
 
 # What a bare `--outline` gives: a new outline, kept in no file.
@@ -167,7 +167,8 @@ class OutlinePanel:
         # the one it was opened from.
         tab: str = f"({title})"
         top.open_after_focus(tab)
-        panel: Panel = top.tab_panels[tab]
+        # A shop panel, as `make_panel()` makes them (#j88).
+        panel: ShopPanel = typing.cast("ShopPanel", top.tab_panels[tab])
 
         # One in the package (the example shop's) is read only, but
         # for `.allow_edits` (`T.toasl~6.8` #683, #717).

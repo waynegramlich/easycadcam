@@ -498,6 +498,21 @@ def delete_windows() -> None:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+# Function `new_panel()`:
+def new_panel(number: int) -> Panel:
+    """Return a new panel: the application's kind (`make_panel()`,
+    #j79f, #j88), else a plain one.
+
+    Arguments:
+    * `number` (`int`): Its number (from 1), until it shows an item.
+
+    Returns:
+    * (`Panel`): The panel.
+    """
+    made: object = application.current().make_panel(number)
+    return made if isinstance(made, Panel) else Panel(number)
+
+
 # Function `open_mcp()`:
 def open_mcp(mcp_port: int) -> bool:
     """Serve MCP, its calls run on Qt's main thread (#577).
@@ -1897,7 +1912,7 @@ class Window(QWidget):
             sizes.append(sum(widths) // len(widths))
 
         # The panel.
-        panel: Panel = Panel(len(self.panels) + 1)
+        panel: Panel = new_panel(len(self.panels) + 1)
         self.adopt(panel)
         if widths:
             self.fit_width(sizes)
@@ -3167,7 +3182,7 @@ class Window(QWidget):
         """
         if node in self.tab_panels:
             return self.tab_panels[node]
-        panel: Panel = Panel(len(self.tab_panels) + 1)
+        panel: Panel = new_panel(len(self.tab_panels) + 1)
         self.adopt(panel)
         self.tab_panels[node] = panel
         shown: Node | None = self.tree.nodes.get(node)

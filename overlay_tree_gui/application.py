@@ -223,6 +223,43 @@ class Application:
         """
         return True
 
+    def directory_text(self, _path: Path) -> str:
+        """Return what a directory's panel says it holds (#j79d).
+
+        Arguments:
+        * `_path` (`Path`): The directory.
+
+        Returns:
+        * (`str`): The text; "" for the GUI's own (the default).
+        """
+        return ""
+
+    def can_copy(self, _path: Path) -> bool:
+        """Tell whether a node dragged may be copied into a layer
+        (#j79h).
+
+        Arguments:
+        * `_path` (`Path`): The node's file or directory.
+
+        Returns:
+        * (`bool`): True when it may; never by default.
+        """
+        return False
+
+    def make_panel(self, _number: int) -> object:
+        """Return a new panel of the application's own kind (#j79f).
+
+        Arguments:
+        * `_number` (`int`): Its number (from 1), until it shows an
+          item.
+
+        Returns:
+        * (`object`): The panel, a subclass of the GUI's `Panel`
+          showing the application's nodes; `None` for the GUI's own
+          (the default).
+        """
+        return None
+
     def exposed_modules(self) -> tuple[str, ...]:
         """Return the application's modules of MCP calls (#j79k).
 
@@ -307,7 +344,8 @@ def is_root(directory: Path) -> bool:
 
 # Function `root_above()`:
 def root_above(path: Path) -> Path | None:
-    """Return the nearest root at or above `path`'s directory.
+    """Return the nearest root at or above `path` (a file is never a
+    root, so a file's is at or above its directory).
 
     Arguments:
     * `path` (`Path`): A file or directory in a layer.
@@ -316,7 +354,7 @@ def root_above(path: Path) -> Path | None:
     * (`Path | None`): The root's directory, or `None`.
     """
     directory: Path
-    for directory in path.parents:
+    for directory in (path, *path.parents):
         if is_root(directory):
             return directory
     return None

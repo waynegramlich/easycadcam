@@ -23,7 +23,8 @@ from scraftcam.program.gui.outline_editor import (
 )
 from scraftcam.program.gui.outline_file import outline_text
 from scraftcam.program.gui.outline_values import ToolValues
-from scraftcam.program.gui.views import Panel, item_text, outline_of
+from scraftcam.program.gui.shop_panel import ShopPanel, outline_of
+from scraftcam.program.gui.views import item_text
 from scraftcam.program.item_dirs import item_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -57,7 +58,7 @@ class OutlineTabTest(unittest.TestCase):
         copy_item(TOOL, self.directory)
         shutil.copy(TOOLS / OUTLINE, self.directory)
         self.tool: Path = self.directory / TOOL
-        self.panel: Panel = Panel(1)
+        self.panel: ShopPanel = ShopPanel(1)
         self.addCleanup(self.panel.deleteLater)
 
     def test_outline_of(self) -> None:
@@ -106,7 +107,7 @@ class OutlineTabTest(unittest.TestCase):
         self.assertTrue(tool.editing)
         outline_exposed.drag(handle, "Vertex V2", to="(1, 1)")
         self.assertEqual(editor.drawing.points, before)
-        own: Panel = Panel(2)
+        own: ShopPanel = ShopPanel(2)
         self.addCleanup(own.deleteLater)
         outline: Path = self.directory / OUTLINE
         own.show_node(Node("end_mill", OUTLINE_KIND, outline, ""), "in")
@@ -289,7 +290,7 @@ class ReplayInPanelTest(unittest.TestCase):
                 # Fresh handles, as a replay starts; changes allowed.
                 outline_exposed.HANDLES.reset()
                 outline_exposed.EDITORS.clear()
-                panel: Panel = Panel(1)
+                panel: ShopPanel = ShopPanel(1)
                 # The outline's own panel (#730): a tool's never
                 # changes its outline (#736).
                 panel.show_node(

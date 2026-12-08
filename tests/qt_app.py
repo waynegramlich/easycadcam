@@ -16,6 +16,7 @@ from overlay_tree_gui import books, notes
 from overlay_tree_gui.gui import prompt
 from scraftcam.program import doc_pages
 from scraftcam.program.gui import app, window
+from scraftcam.program.gui.shop_panel import ShopPanel
 from scraftcam.program.hmi import machine_panel
 from scraftcam.program.hmi.hmi_machine import HMIMachine
 from scraftcam.program.make_pat import make_pat
@@ -29,6 +30,20 @@ APPLICATION: QApplication = window.make_application(headless=True)
 # Every window and HMI deleted before Python's exit, ahead of PySide's
 # own clean up, which crashed with many of them left.
 atexit.register(window.delete_windows)
+
+
+# Function `process_events()`:
+def shop_panel_of(panel: object) -> ShopPanel:
+    """Return a window's panel as the shop panel it is (#j88).
+
+    Arguments:
+    * `panel` (`object`): The panel.
+
+    Returns:
+    * (`ShopPanel`): It.
+    """
+    assert isinstance(panel, ShopPanel)
+    return panel
 
 
 # Function `process_events()`:

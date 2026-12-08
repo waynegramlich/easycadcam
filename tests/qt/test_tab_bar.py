@@ -1060,7 +1060,7 @@ class PanelTest(TabsCase):
         top.click_node(drill)
         panel: Panel = top.tab_panels[drill]
         field: QLineEdit | None = panel.findChild(QLineEdit)
-        editor: object = panel.outline
+        editor: object = qt_app.shop_panel_of(panel).outline
         assert field is not None and editor is not None
         table: QWidget = editor.values.table  # type: ignore[attr-defined]
         targets: list[tuple[str, QWidget]] = [
@@ -1111,7 +1111,7 @@ class PanelTest(TabsCase):
         panel.tabs.setCurrentIndex(place)
         self.assertIsNone(panel.outline_waiting)
         built: object = panel.tabs.widget(place)
-        self.assertIs(built, panel.outline)
+        self.assertIs(built, qt_app.shop_panel_of(panel).outline)
         self.assertIs(panel.tabs.currentWidget(), built)
 
         # Another tool: asked for, built at once.
@@ -1126,7 +1126,7 @@ class PanelTest(TabsCase):
         top.click_node(mill)
         other: Panel = top.tab_panels[mill]
         self.assertIsNotNone(other.outline_waiting)
-        self.assertIsNotNone(other.outline)
+        self.assertIsNotNone(qt_app.shop_panel_of(other).outline)
         self.assertIsNone(other.outline_waiting)
 
     def test_long_message_shortened(self) -> None:

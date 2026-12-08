@@ -39,6 +39,7 @@ from .shops import (
     OUTLINE_SUFFIX,
     SHOP_FILE,
     is_read_only,
+    shop_of,
 )
 from .template_id import DEFINING, template_hash, with_kind
 
@@ -815,3 +816,28 @@ def keep_mine(path: Path, target: Path) -> list[Path]:
             copies_text(found), encoding="utf-8", newline="\n"
         )
     return kept
+
+
+# Function `is_copyable()`:
+def is_copyable(path: Path) -> bool:
+    """Return whether an item may be copied into another shop: an item
+    or a directory in its shop's tools or tooling (#G3), or a whole
+    shop, by its root (#a65).
+
+    Arguments:
+    * `path` (`Path`): The item's file.
+
+    Returns:
+    * (`bool`): True for a `.toml` or directory under `tools/` or
+      `tooling/`, or a shop's `shop.toml`.
+    """
+    try:
+        shop: Path = shop_of(path).resolve()
+        relative: Path = path.resolve().relative_to(shop)
+    except ValueError:
+        return False
+    if path.name == "shop.toml" and relative == Path("shop.toml"):
+        return True
+    if not relative.parts or relative.parts[0] not in COPYABLE:
+        return False
+    return path.is_dir() or path.suffix == ".toml"

@@ -56,20 +56,6 @@ ALLOWED: dict[str, frozenset[str]] = {
             "shops",
         )
     ),
-    "gui.views": frozenset(
-        (
-            "gui.tree_looks",
-            "copying",
-            "gui.fields",
-            "gui.machines",
-            "gui.outline_editor",
-            "gui.outline_values",
-            "gui.templates",
-            "doc_pages",
-            "item_dirs",
-            "shops",
-        )
-    ),
     "gui.window": frozenset(
         (
             "catalog.catxtract",
@@ -262,9 +248,7 @@ class SplitBoundaryTest(unittest.TestCase):
         # A module known to import CAD/CAM in each way.
         names: dict[str, Path] = module_names()
         known: set[str] = set(names)
-        self.assertIn(
-            "shops", imported("gui.views", names["gui.views"], known)
-        )
+        self.assertIn("shops", imported("gui.app", names["gui.app"], known))
         self.assertIn(
             "item_dirs", imported("gui.window", names["gui.window"], known)
         )

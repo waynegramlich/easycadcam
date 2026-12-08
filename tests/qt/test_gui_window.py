@@ -20,6 +20,7 @@ from overlay_tree_gui.seen import Seen
 from overlay_tree_gui.settings import Settings, settings_file, write_settings
 from scraftcam.program import run
 from scraftcam.program.gui.app import App
+from scraftcam.program.gui.machines import MachineTab
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.program.gui.views import (
     Panel,
@@ -165,7 +166,7 @@ class WindowTest(unittest.TestCase):
         machine_panel: Panel = top.tab_panels["(machine Mill)"]
         self.assertIs(top.free_panel(), machine_panel)
         machine_panel.show_dues(True)
-        assert machine_panel.header is not None
+        assert isinstance(machine_panel.header, MachineTab)
         meter = machine_panel.header.meter
         self.assertEqual(meter.format(), "▲ 0:30")
         self.assertEqual(meter.value(), 750)
@@ -315,7 +316,8 @@ class WindowTest(unittest.TestCase):
         # Read only, whatever `.allow_edits` says in this checkout.
         with (
             mock.patch(
-                "scraftcam.program.gui.views.is_read_only", return_value=True
+                "scraftcam.program.gui.shop_panel.is_read_only",
+                return_value=True,
             ),
             mock.patch(
                 "scraftcam.program.gui.app.is_read_only", return_value=True
@@ -331,7 +333,7 @@ class WindowTest(unittest.TestCase):
 
         # A shop that may be changed: changed at once (#a27).
         with mock.patch(
-            "scraftcam.program.gui.views.is_read_only", return_value=False
+            "scraftcam.program.gui.shop_panel.is_read_only", return_value=False
         ):
             window.select_item(item)
             self.assertTrue(panel.editing)
@@ -393,7 +395,9 @@ class WindowTest(unittest.TestCase):
                 window.tab_panels["(Outline: drill.outline.toml)"],
                 window.panels[window.current],
             )
-            editor = window.panels[window.current].outline
+            editor = qt_app.shop_panel_of(
+                window.panels[window.current]
+            ).outline
             assert editor is not None
             self.assertEqual(editor.read_only, locked)
             self.assertEqual(
@@ -411,7 +415,7 @@ class WindowTest(unittest.TestCase):
         item = window.item_at(outline)
         assert item is not None
         with mock.patch(
-            "scraftcam.program.gui.views.is_read_only", return_value=True
+            "scraftcam.program.gui.shop_panel.is_read_only", return_value=True
         ):
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -419,7 +423,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(
                 panel.title.toolTip(), "tools/drill/drill.outline.toml"
             )
-            editor = panel.outline
+            editor = qt_app.shop_panel_of(panel).outline
             assert editor is not None
             self.assertIs(panel.tabs.currentWidget(), editor)
             self.assertTrue(editor.read_only)
@@ -686,7 +690,7 @@ class SourceButtonTest(unittest.TestCase):
             with (
                 mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
                 mock.patch(
-                    "scraftcam.program.gui.views.SOURCES_DIRECTORY", cache
+                    "scraftcam.program.gui.shop_panel.SOURCES_DIRECTORY", cache
                 ),
             ):
                 model: App = App(garage / "shop.toml", None)
