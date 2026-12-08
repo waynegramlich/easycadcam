@@ -39,7 +39,7 @@ it looks as it does (`Look.reasons`, #k36).  No Qt here.
 import copy
 import fnmatch
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -65,6 +65,35 @@ class Section(StrEnum):
     """
 
     DESIGNS = "designs"
+
+
+class State(StrEnum):
+    """A node's state a rule may pick by (`T.g~6` #k28), as the
+    window knows it.
+
+    Attributes:
+    * `NEW`: Not yet seen by the person looking.
+    * `CHANGED`: Changed since it was seen.
+    * `IMPORTANT`: It has an Important issue.
+    * `ISSUES`: It has any issue.
+    """
+
+    NEW = "new"
+    CHANGED = "changed"
+    IMPORTANT = "important"
+    ISSUES = "issues"
+
+
+def no_states(_path: Path) -> frozenset[State]:
+    """Return no states (the default for `apply()`).
+
+    Arguments:
+    * `_path` (`Path`): The node's path (unused).
+
+    Returns:
+    * (`frozenset[State]`): None.
+    """
+    return frozenset()
 
 
 class Effect(StrEnum):
@@ -127,8 +156,10 @@ class ViewError(ValueError):
 
 
 # Class `Rule`:
+# Each attribute is one key of its table; grouping them would not read
+# better.
 @dataclass(frozen=True, slots=True)
-class Rule:
+class Rule:  # pylint: disable=too-many-instance-attributes
     """One `[[rule]]` table: what it picks, and what it does.
 
     Attributes:
@@ -141,6 +172,8 @@ class Rule:
       any.
     * `section` (`Section | None`): The top section it hides whole,
       or `None` (#j57).
+    * `state` (`str`): The node state it picks (a `State`); "" for
+      any.
     * `colour` (`str`): A highlight's colour (a Qt colour name or
       `#rrggbb`); "" for none.
     * `mark` (`str`): A highlight's mark, a few characters; "" for
@@ -148,7 +181,7 @@ class Rule:
 
     Constructor:
     * `Rule(effect, type="", role="", glob="", section=None,
-      colour="", mark="")`
+      colour="", mark="", state="")`
     """
 
     # Constructor arguments:
@@ -159,6 +192,7 @@ class Rule:
     section: Section | None = field(init=True, default=None)
     colour: str = field(init=True, default="")
     mark: str = field(init=True, default="")
+    state: str = field(init=True, default="")
 
     def __post_init__(self) -> None:
         """Check that it picks something, a section alone and only to
@@ -167,10 +201,13 @@ class Rule:
         Raises:
         * `ValueError`: When it does not.
         """
-        if not (self.type or self.role or self.glob or self.section):
-            raise ValueError("give one of type, role, glob and section")
+        if not (
+            self.type or self.role or self.glob or self.section or self.state
+        ):
+            raise ValueError("give one of type, role, glob, state, section")
+        picks: tuple[str, ...] = (self.type, self.role, self.glob, self.state)
         if self.section is not None and (
-            self.type or self.role or self.glob or self.effect != Effect.HIDE
+            any(picks) or self.effect != Effect.HIDE
         ):
             raise ValueError("a section is given alone, to hide")
         if self.effect == Effect.HIGHLIGHT and not (self.colour or self.mark):
@@ -268,7 +305,16 @@ def read_rule(table: object) -> Rule:
         raise TypeError("not a table")
     text: dict[str, str] = {}
     key: str
-    for key in ("effect", "type", "role", "glob", "section", "colour", "mark"):
+    for key in (
+        "effect",
+        "type",
+        "role",
+        "glob",
+        "section",
+        "colour",
+        "mark",
+        "state",
+    ):
         value: object = table.get(key, "")
         if not isinstance(value, str):
             raise TypeError(f"{key} is not a string")
@@ -289,6 +335,10 @@ def read_rule(table: object) -> Rule:
         raise ValueError(
             f"role {text['role']!r} is not one of {', '.join(schema.Role)}"
         )
+    if text["state"] and text["state"] not in set(State):
+        raise ValueError(
+            f"state {text['state']!r} is not one of {', '.join(State)}"
+        )
     if text["section"] and text["section"] not in set(Section):
         raise ValueError(
             f"section {text['section']!r} is not one of {', '.join(Section)}"
@@ -301,6 +351,7 @@ def read_rule(table: object) -> Rule:
         Section(text["section"]) if text["section"] else None,
         text["colour"],
         text["mark"],
+        text["state"],
     )
 
 
@@ -422,56 +473,138 @@ class Viewed(Generic[N]):
 
 
 # Function `apply()`:
-def apply(root: N, views: Sequence[View]) -> Viewed[N]:
+def apply(
+    root: N,
+    views: Sequence[View],
+    states: Callable[[Path], frozenset[State]] = no_states,
+    revealed: frozenset[Path] = frozenset(),
+) -> Viewed[N]:
     """Show a tree as the views say, in a copy.
 
     Arguments:
     * `root` (`N`): The tree; it is not changed.
     * `views` (`Sequence[View]`): The views on, highest rank first.
+    * `states` (`Callable[[Path], frozenset[State]]`): A node's
+      states, by its path, for rules picking by `state`.
+    * `revealed` (`frozenset[Path]`): Nodes shown whatever hides them,
+      as a view's reveal does: the node of the tab focused (#k35).
 
     Returns:
     * (`Viewed[N]`): The copy, each node's look, and where each hidden
       node went.
     """
+    seen: _Seen = _Seen(views, states, revealed)
+    _survey(root, seen)
     viewed: Viewed[N] = Viewed(copy.copy(root))
-    viewed.root.children = _children(root, root.path, views, viewed)
+    viewed.root.children = _children(root, root.path, seen, viewed)
     return viewed
 
 
+# Class `_Seen`:
+@dataclass(slots=True)
+class _Seen:
+    """What the views say of every node, worked out before the tree
+    is made (`apply()`).
+
+    Attributes:
+    * `views` (`Sequence[View]`): The views on, highest first.
+    * `states` (`Callable[[Path], frozenset[State]]`): A node's
+      states.
+    * `revealed` (`frozenset[Path]`): The nodes revealed from outside.
+    * `said` (`dict[Path, dict[Channel, list[tuple[str, Rule]]]]`):
+      What each view says of each node, by channel.
+    * `holding` (`dict[Path, str]`): Each node shown because it is, or
+      holds, a node revealed, and why.
+
+    Constructor:
+    * `_Seen(views, states, revealed)`
+    """
+
+    # Constructor arguments:
+    views: Sequence[View] = field(init=True)
+    states: Callable[[Path], frozenset[State]] = field(init=True)
+    revealed: frozenset[Path] = field(init=True)
+
+    # Remaining attributes (alphabetized):
+    holding: dict[Path, str] = field(init=False, default_factory=dict)
+    said: dict[Path, dict[Channel, list[tuple[str, Rule]]]] = field(
+        init=False, default_factory=dict
+    )
+
+
+# Function `_survey()`:
+def _survey(node: ViewNode, seen: _Seen) -> str:
+    """Work out what the views say of every node under one, and which
+    are, or hold, a node revealed (#k35).
+
+    Arguments:
+    * `node` (`ViewNode`): The node.
+    * `seen` (`_Seen`): Where it is kept.
+
+    Returns:
+    * (`str`): Why something at or under the node is revealed; "" for
+      nothing.
+    """
+    siblings: frozenset[str] = frozenset(
+        child.path.name for child in node.children
+    )
+    why: str = ""
+    child: ViewNode
+    for child in node.children:
+        said: dict[Channel, list[tuple[str, Rule]]] = _said(
+            child, seen, siblings
+        )
+        seen.said[child.path] = said
+        revealing: list[str] = [
+            name
+            for name, rule in said.get(Channel.VISIBILITY, [])
+            if rule.effect == Effect.REVEAL
+        ]
+        own: str = (
+            "its tab is focused"
+            if child.path in seen.revealed
+            else f"{revealing[0]} reveals it"
+            if revealing
+            else ""
+        )
+        below: str = _survey(child, seen)
+        reason: str = own or (f"it holds a node: {below}" if below else "")
+        if reason:
+            seen.holding[child.path] = reason
+            why = why or own or below
+    return why
+
+
 # Function `_children()`:
-def _children(
-    node: N, shown: Path, views: Sequence[View], viewed: Viewed[N]
-) -> list[N]:
+def _children(node: N, shown: Path, seen: _Seen, viewed: Viewed[N]) -> list[N]:
     """Return a node's children as the views leave them.
 
     Arguments:
     * `node` (`N`): The node.
     * `shown` (`Path`): The nearest shown node's path, at or above it.
-    * `views` (`Sequence[View]`): The views on, highest first.
+    * `seen` (`_Seen`): What the views say of each node.
     * `viewed` (`Viewed[N]`): Where looks and hidden nodes go.
 
     Returns:
     * (`list[N]`): The copies of the children kept, lifted ones in
       their hidden parent's place.
     """
-    siblings: frozenset[str] = frozenset(
-        child.path.name for child in node.children
-    )
     kept: list[N] = []
     child: N
     for child in node.children:
-        said: dict[Channel, list[tuple[str, Rule]]] = _said(
-            child, views, siblings
-        )
-        look: Look = _look(said)
+        said: dict[Channel, list[tuple[str, Rule]]] = seen.said[child.path]
+        holding: str = seen.holding.get(child.path, "")
+        look: Look = _look(said, holding)
         if look.reasons:
             viewed.looks[child.path] = look
-        winner: tuple[str, Rule] | None = _visibility(said)
+        winner: tuple[str, Rule] | None = (
+            None if holding else _visibility(said)
+        )
         if winner is None:
             # Shown: its own children viewed, unless a directory they
             # leave with nothing shown (#j06).
             twin: N = copy.copy(child)
-            twin.children = _children(child, child.path, views, viewed)
+            twin.children = _children(child, child.path, seen, viewed)
             if (
                 child.children
                 and not twin.children
@@ -487,7 +620,7 @@ def _children(
         viewed.hidden_by[child.path] = name
         viewed.marks_to[child.path] = shown
         if rule.effect == Effect.LIFT:
-            kept += _children(child, shown, views, viewed)
+            kept += _children(child, shown, seen, viewed)
         else:
             _prune(child, shown, name, viewed)
     return kept
@@ -495,14 +628,14 @@ def _children(
 
 # Function `_said()`:
 def _said(
-    node: ViewNode, views: Sequence[View], siblings: frozenset[str]
+    node: ViewNode, seen: _Seen, siblings: frozenset[str]
 ) -> dict[Channel, list[tuple[str, Rule]]]:
     """Return what each view says of a node, by channel, highest view
     first: in each view, the first rule matching in each channel.
 
     Arguments:
     * `node` (`ViewNode`): The node.
-    * `views` (`Sequence[View]`): The views on, highest first.
+    * `seen` (`_Seen`): The views, and the node's states.
     * `siblings` (`frozenset[str]`): The names in its directory,
       itself included.
 
@@ -511,14 +644,19 @@ def _said(
       view's name and rule.
     """
     said: dict[Channel, list[tuple[str, Rule]]] = {}
+    states: frozenset[State] | None = None
     each: View
-    for each in views:
+    for each in seen.views:
         spoken: set[Channel] = set()
         rule: Rule
         for rule in each.rules:
             channel: Channel = channel_of(rule.effect)
             if channel in spoken or not matches(rule, node, siblings):
                 continue
+            if rule.state:
+                states = seen.states(node.path) if states is None else states
+                if State(rule.state) not in states:
+                    continue
             spoken.add(channel)
             said.setdefault(channel, []).append((each.name, rule))
     return said
@@ -546,12 +684,14 @@ def _visibility(
 
 
 # Function `_look()`:
-def _look(said: dict[Channel, list[tuple[str, Rule]]]) -> Look:
+def _look(said: dict[Channel, list[tuple[str, Rule]]], holding: str) -> Look:
     """Return a node's look from what the views say, with the reasons.
 
     Arguments:
     * `said` (`dict[Channel, list[tuple[str, Rule]]]`): What the
       views say of it.
+    * `holding` (`str`): Why it is shown as, or above, a node revealed;
+      "" when it is not.
 
     Returns:
     * (`Look`): Its look.
@@ -571,6 +711,11 @@ def _look(said: dict[Channel, list[tuple[str, Rule]]]) -> Look:
             f"{name} would {rule.effect} it, but {revealed[0]} reveals it"
             for name, rule in spoken
             if rule.effect != Effect.REVEAL
+        ]
+    elif holding:
+        look.reasons.append(f"shown: {holding}")
+        look.reasons += [
+            f"{name} would {rule.effect} it" for name, rule in spoken
         ]
     elif spoken:
         name, rule = spoken[0]

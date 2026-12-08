@@ -131,8 +131,10 @@ from ..tabs import (
     overhangs,
 )
 from ..views import (
+    Effect,
     Look,
     Section,
+    State,
     View,
     ViewError,
     apply,
@@ -921,6 +923,14 @@ def begin_recording(model: App, layout: str) -> None:
     print(f"Recording the GUI in {path}", file=sys.stderr)
 
 
+# The views a layout saved before `view_order` knew (`T.g~6` #S7): the
+# filters of its day; a view not among them is on as at first.
+FIRST_VIEWS: frozenset[str] = frozenset(
+    f"Hide {name}"
+    for name in ("Bookkeeping", "Designs", "Instances", "Pages", "Templates")
+)
+
+
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Window(QWidget):
     """One window of the GUI.
@@ -981,8 +991,8 @@ class Window(QWidget):
       #j07, `T.g~6` #k33).
     * `views_on` (`set[str]`): The names of those ticked in this
       window, kept with its layout.
-    * `tree_views` (`tuple[str, ...] | None`): Those on, in rank
-      order, when the tree was last filled; `None` before.
+    * `tree_views` (`tuple[str, ...] | None`): What the tree was last
+      filled for (`view_key()`); `None` before.
     * `hidden_by` (`dict[Path, str]`): Each node the views hide, and
       the view hiding it (#j13).
     * `marks_to` (`dict[Path, Path]`): Each node the views hide, and
@@ -1185,7 +1195,7 @@ class Window(QWidget):
         # then the selected item's action row.
         if (
             self.tree.version != model.tree_version
-            or self.tree_views != self.ranked_on()
+            or self.tree_views != self.view_key()
         ):
             # The top nodes, filtered; their holder is never shown
             # (`T.d~8` #i03).
@@ -1193,7 +1203,7 @@ class Window(QWidget):
             first: bool = self.tree.version < 0
             self.tree.looks = self.looks
             self.tree.fill(roots, model.tree_version)
-            self.tree_views = self.ranked_on()
+            self.tree_views = self.view_key()
             self.tree.show_issues(self.issue_counts())
             if self.search.field.text():
                 self.run_search()  # The pages may have changed (#S4).
@@ -2723,6 +2733,12 @@ class Window(QWidget):
             self.current = min(self.current, len(self.panels) - 1)
         self.draw_bar()
 
+        # A new focused node: the tree again, which never hides it
+        # (`T.g~6` #S7, #k35); after the click that focused it, which
+        # may still hold the tree's items.
+        if self.tree_views is not None and self.tree_views != self.view_key():
+            QTimer.singleShot(0, self.refill_for_focus)
+
     def tab_widget(self, tab: Tab) -> QWidget:
         """Return a tab's view: the tree's pane, the preview, or the
         node's panel.
@@ -2929,7 +2945,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                ("TREE (views on)" if self.views_on else "TREE")
+                ("TREE (views on)" if self.hiding() else "TREE")
                 if tab.node == TREE
                 else self.preview_title()
                 if tab.node == PREVIEW
@@ -3764,6 +3780,7 @@ class Window(QWidget):
         ]
         layers: list[Node] = []
         designs: list[Node] = []
+        states: Callable[[Path], frozenset[State]] = self.node_states()
         node: Node
         for node in self.model.root.children:
             if node is self.model.design_root:
@@ -3771,7 +3788,7 @@ class Window(QWidget):
             elif node.kind != SHOP or not ticked:
                 layers.append(node)
             else:
-                shown = apply(node, ticked)
+                shown = apply(node, ticked, states, self.focused_node())
                 self.hidden_by |= shown.hidden_by
                 self.marks_to |= shown.marks_to
                 self.looks |= shown.looks
@@ -3828,6 +3845,29 @@ class Window(QWidget):
         self.redraw()
         self.draw_bar()
 
+    def switch_views(self, ticks: object, order: object) -> None:
+        """Switch on the views a layout names, and those it never knew
+        as at first (`T.g~6` #S7): not in its `view_order`, or, for a
+        layout older than that, not among `FIRST_VIEWS`.
+
+        Arguments:
+        * `ticks` (`object`): The layout's `views` (or `filters`), as
+          read; not a list: left as they are.
+        * `order` (`object`): Its `view_order`, as read.
+        """
+        if not isinstance(ticks, list):
+            return
+        known: set[object] = (
+            set(order) if isinstance(order, list) else set(FIRST_VIEWS)
+        )
+        self.views_on = {
+            each.name
+            for each in self.views
+            if each.name in ticks
+            or (each.name not in known and each.on_at_first)
+        }
+        self.redraw()
+
     def order_views(self, order: object) -> None:
         """Put the views in a layout's order (`T.g~6` #k33): those it
         names first, in that order; any new one after, as read.
@@ -3843,6 +3883,86 @@ class Window(QWidget):
             each for each in self.views if each.name in known
         ]
 
+    def node_states(self) -> Callable[[Path], frozenset[State]]:
+        """Return a function giving a node's states, for views that
+        pick by them (`T.g~6` #S7): New or Changed, and its issues.
+
+        Returns:
+        * (`Callable[[Path], frozenset[State]]`): The function, by the
+          node's path.
+        """
+        # Each node's freshness, and its issues' severities, by path.
+        fresh: dict[Path, Fresh] = {}
+        node: Node
+        if self.model.root is not None:
+            for node in self.model.root.walk():
+                fresh[node.path] = node.fresh
+        severities: dict[Path, set[str]] = {
+            Path(path): {str(each.severity) for each in found}
+            for path, found in self.model.node_issues().items()
+        }
+
+        def states(path: Path) -> frozenset[State]:
+            """Return a node's states.
+
+            Arguments:
+            * `path` (`Path`): The node's path.
+
+            Returns:
+            * (`frozenset[State]`): Its states.
+            """
+            found: set[State] = set()
+            match fresh.get(path, Fresh.SEEN):
+                case Fresh.NEW:
+                    found.add(State.NEW)
+                case Fresh.CHANGED:
+                    found.add(State.CHANGED)
+                case Fresh.SEEN:
+                    pass
+                case _:
+                    assert_never(fresh[path])
+            issues: set[str] = severities.get(path, set())
+            if issues:
+                found.add(State.ISSUES)
+            if str(Severity.IMPORTANT) in issues:
+                found.add(State.IMPORTANT)
+            return frozenset(found)
+
+        return states
+
+    def focused_node(self) -> frozenset[Path]:
+        """Return the focused tab's node, which views never hide
+        (`T.g~6` #S7, #k35): none for the tree's or the preview's.
+
+        Returns:
+        * (`frozenset[Path]`): The node's path, or nothing.
+        """
+        tabs: list[Tab] = self.tab_holder.tabs
+        focus: int = self.tab_holder.focus
+        if not 0 <= focus < len(tabs) or tabs[focus].node.startswith("("):
+            return frozenset()
+        return frozenset({Path(tabs[focus].node)})
+
+    def hiding(self) -> bool:
+        """Tell whether a view on hides or lifts nodes: then the tree's
+        tab says "(views on)", why things are missing (`T.g~6` #S7).
+
+        Returns:
+        * (`bool`): True when one does.
+        """
+        return any(
+            rule.effect in (Effect.HIDE, Effect.LIFT)
+            for each in self.views
+            if each.name in self.views_on
+            for rule in each.rules
+        )
+
+    def refill_for_focus(self) -> None:
+        """Fill the tree again when the focused node changed since it
+        was filled (`show_tabs()`, `T.g~6` #S7)."""
+        if self.tree_views is not None and self.tree_views != self.view_key():
+            self.redraw()
+
     def ranked_on(self) -> tuple[str, ...]:
         """Return the names of the views on, highest rank first.
 
@@ -3852,6 +3972,15 @@ class Window(QWidget):
         return tuple(
             each.name for each in self.views if each.name in self.views_on
         )
+
+    def view_key(self) -> tuple[str, ...]:
+        """Return what the tree is filled for: the views on, in rank
+        order, and the node they never hide (`focused_node()`).
+
+        Returns:
+        * (`tuple[str, ...]`): The names, then that node's path.
+        """
+        return (*self.ranked_on(), *map(str, self.focused_node()))
 
     @recorded(Call.VIEW_RANK)
     def rank_view(self, name: str, before: str) -> None:
@@ -4493,12 +4622,9 @@ class Window(QWidget):
         # before views, `T.g~6` #S5), then the tree's open branches,
         # the widths, the size.
         self.order_views(row.get("view_order"))
-        ticks: object = row.get("views", row.get("filters"))
-        if isinstance(ticks, list):
-            self.views_on = {
-                each.name for each in self.views if each.name in ticks
-            }
-            self.redraw()
+        self.switch_views(
+            row.get("views", row.get("filters")), row.get("view_order")
+        )
         opened: object = row.get("opened")
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])

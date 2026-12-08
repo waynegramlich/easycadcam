@@ -86,7 +86,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             tops,
             [
-                "Views (2 of 5 on)",
+                "Views (4 of 7 on)",
                 "",
                 "Layers (layers)",
                 "",

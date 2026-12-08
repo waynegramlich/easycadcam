@@ -43,6 +43,10 @@ A node's tooltip says which views spoke of it, and which lost.
   the Preview still show it.  On at first.
 * **Hide Templates**: a template's own files and its `instances/`;
   its tools are lifted into the template's directory.
+* **New and Changed**: a ● before each node new to you, or changed
+  since you saw it.  On at first.
+* **Show Important Issues**: every node with an Important issue
+  shown, whatever hides it.  On at first.
 
 ## How a View Is Written
 
@@ -71,6 +75,8 @@ A rule picks nodes by any of these, all that are given:
   directory's `SCHEMA.toml`;
 * `role`: a file's role there: `page`, `outline`, `drawing`, `data`,
   `declaration` or `assembly`;
+* `state`: `new`, `changed`, `important` (an Important issue) or
+  `issues` (any issue);
 * `section`: a whole top section of the tree, `designs` (alone, to
   hide it).
 

@@ -1,0 +1,8 @@
+format = "1.0"
+name = "Show Important Issues"
+description = "Every node with an Important issue is shown, whatever hides it."
+on_at_first = true
+
+[[rule]]
+state = "important"
+effect = "reveal"

@@ -16,7 +16,7 @@ from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.gui import gui_recorder, window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
-from overlay_tree_gui.gui.tree import VIEWS_PATH
+from overlay_tree_gui.gui.tree import VIEWS_PATH, Node
 from overlay_tree_gui.gui.views import UNDERLINE_ROLE
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.overrides import override
@@ -25,7 +25,12 @@ from overlay_tree_gui.views import read_views
 from tests import qt_app
 
 # The two filters ticked at the first start (#j11).
-AT_FIRST: list[str] = ["Hide Bookkeeping", "Hide Pages"]
+AT_FIRST: list[str] = [
+    "Hide Bookkeeping",
+    "Hide Pages",
+    "New and Changed",
+    "Show Important Issues",
+]
 
 
 class FilterSwitchesTest(unittest.TestCase):
@@ -70,7 +75,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(),
-            "Views (2 of 5 on)",
+            "Views (4 of 7 on)",
         )
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (views on)")
         self.assertFalse(self.shown(self.page))
@@ -78,9 +83,9 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.top.hidden_by[self.page], "Hide Pages")
 
     def test_untick_and_tick(self) -> None:
-        """Unticked, what a filter hides shows again; none ticked, the
-        tree tab is "TREE"; the node says how many are on (`T.d~8`
-        #j66)."""
+        """Unticked, what a view hides shows again; none that hides on,
+        the tree tab is "TREE" (`T.g~6` #S7); the node says how many
+        are on (`T.d~8` #j66)."""
         shown: dict[str, object] = window_exposed.view_switch(
             "Hide Pages", False
         )
@@ -92,6 +97,8 @@ class FilterSwitchesTest(unittest.TestCase):
                 "Hide Instances": False,
                 "Hide Pages": False,
                 "Hide Templates": False,
+                "New and Changed": True,
+                "Show Important Issues": True,
             },
         )
         self.assertTrue(self.shown(self.page))
@@ -101,7 +108,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE")
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(),
-            "Views (0 of 5 on)",
+            "Views (2 of 7 on)",
         )
         window_exposed.view_switch("Hide Pages", True)
         self.assertFalse(self.shown(self.page))
@@ -113,22 +120,40 @@ class FilterSwitchesTest(unittest.TestCase):
         window_exposed.view_switch("Hide Pages", False)
         window_exposed.view_switch("Hide Instances", True)
         kept: dict[str, object] = self.top.snapshot()
-        self.assertEqual(kept["views"], ["Hide Bookkeeping", "Hide Instances"])
+        self.assertEqual(
+            kept["views"],
+            [
+                "Hide Bookkeeping",
+                "Hide Instances",
+                "New and Changed",
+                "Show Important Issues",
+            ],
+        )
         other: window.Window = window.Window(self.top.model)
         self.addCleanup(other.close)
         self.assertEqual(other.views_on, set(AT_FIRST))
         other.restore(kept)
         self.assertEqual(
-            other.views_on, {"Hide Bookkeeping", "Hide Instances"}
+            other.views_on,
+            {
+                "Hide Bookkeeping",
+                "Hide Instances",
+                "New and Changed",
+                "Show Important Issues",
+            },
         )
         self.assertTrue(str(self.page) in other.tree.nodes)
 
-        # A layout saved before views (`T.g~6` #S5): its `filters`.
+        # A layout saved before views (`T.g~6` #S5): its `filters`;
+        # the views new since are on as at first (#S7).
         old: dict[str, object] = dict(kept)
-        del old["views"]
+        del old["views"], old["view_order"]
         old["filters"] = ["Hide Pages"]
         other.restore(old)
-        self.assertEqual(other.views_on, {"Hide Pages"})
+        self.assertEqual(
+            other.views_on,
+            {"Hide Pages", "New and Changed", "Show Important Issues"},
+        )
 
     def test_search_hidden(self) -> None:
         """A hit in a hidden node is not stepped to; the search says
@@ -288,6 +313,38 @@ class RankAndLookTest(unittest.TestCase):
         self.assertIn("coloured by Mark", more.toolTip(0))
         self.assertNotIn(str(self.notes), self.top.tree.nodes)
         self.assertTrue(self.item(self.place / "machines").isExpanded())
+
+    def test_focused_tab_revealed(self) -> None:
+        """A hidden node whose tab is focused is shown, saying why;
+        focus another tab and it is hidden again (`T.g~6` #S7,
+        #k35)."""
+        window_exposed.view_switch("Hide", False)
+        self.top.click_node(str(self.notes))
+        qt_app.process_events()
+        window_exposed.view_switch("Hide", True)
+        notes: QTreeWidgetItem = self.item(self.notes)
+        self.assertIn("shown: its tab is focused", notes.toolTip(0))
+        self.top.click_node(str(self.place / "machines" / "more.txt"))
+        qt_app.process_events()
+        self.assertNotIn(str(self.notes), self.top.tree.nodes)
+
+    def test_new_marked(self) -> None:
+        """A New node gets its ● from the "New and Changed" view, and
+        none with the view off (`T.g~6` #S7, #k28)."""
+        root: Node | None = self.top.model.root
+        assert root is not None
+        more: Path = self.place / "machines" / "more.txt"
+        node: Node = next(
+            each for each in descendants(root) if each.path == more
+        )
+        node.fresh = Fresh.NEW
+        self.top.views.append(read_views()[-2])  # New and Changed.
+        self.top.views_on.add("New and Changed")
+        self.top.tree_views = None
+        self.top.redraw()
+        self.assertEqual(self.item(more).text(0), "! ● more.txt (other)")
+        window_exposed.view_switch("New and Changed", False)
+        self.assertEqual(self.item(more).text(0), "! more.txt (other)")
 
     def test_rank(self) -> None:
         """The higher view's colour, the next one's as the underline;

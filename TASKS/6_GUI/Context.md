@@ -107,6 +107,24 @@ Schemas and Views).
     `UNDERLINE_ROLE` drawn by `DragCircles.paint()`, reasons in the
     tooltip, expand/collapse.  The views' pages rewritten (Claude's
     drafts).  Test `RankAndLookTest`, mutation-checked.
+  * #S7 (12:44-13:00): `views.State` (new, changed, important,
+    issues) and a `state` selector; `apply(root, views, states,
+    revealed)` surveys first (`_Seen`, `_survey()`): a revealed node
+    shows its ancestors ("shown: it holds a node: R reveals it"); the
+    focused tab's node is revealed (`Window.focused_node()`,
+    `view_key()`; `show_tabs()` refills on a zero timer,
+    `refill_for_focus()`: refilling inside it deleted items
+    `select_item()` held).  Shipped views "New and Changed" (● for
+    new or changed, on at first; `Node.label()` no longer adds it;
+    the branch counts stay) and "Show Important Issues" (reveal, on
+    at first).  "TREE (views on)" only while a view hides or lifts
+    (`hiding()`).  A layout's views it never knew are on as at first
+    (`switch_views()`, `FIRST_VIEWS` for layouts before
+    `view_order`).  Not done, asked: the issue summary
+    `(Important:3, Other:1)!` stays special (#k48); search hits are
+    still counted apart (#j13), not revealed (#k49).  Tests
+    `test_views.RevealTest`, `test_view_switches` (`test_new_marked`,
+    `test_focused_tab_revealed`), mutation-checked.
   * #k43 asked: Hide Instances was on again after a restart, the GUI
     had exited unseen (#j67?).  #k44: the example tree's schema in
     #S4.

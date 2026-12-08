@@ -113,8 +113,8 @@ class ReadTest(unittest.TestCase):
     """Reading view files."""
 
     def test_package_views(self) -> None:
-        """The five shipped views read, two on at first (#j11); Hide
-        Designs hides a section (#j57)."""
+        """The seven shipped views read, four on at first (#j11, #S7);
+        Hide Designs hides a section (#j57)."""
         read: dict[str, View] = {
             each.name: each for each in views.read_views()
         }
@@ -126,6 +126,8 @@ class ReadTest(unittest.TestCase):
                 "Hide Instances",
                 "Hide Pages",
                 "Hide Templates",
+                "New and Changed",
+                "Show Important Issues",
             ],
         )
         self.assertEqual(
@@ -138,7 +140,12 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(views.hidden_sections([read["Hide Pages"]]), set())
         self.assertEqual(
             sorted(name for name, each in read.items() if each.on_at_first),
-            ["Hide Bookkeeping", "Hide Pages"],
+            [
+                "Hide Bookkeeping",
+                "Hide Pages",
+                "New and Changed",
+                "Show Important Issues",
+            ],
         )
         self.assertEqual(
             read["Hide Templates"].rules,
@@ -436,6 +443,55 @@ class ConflictTest(unittest.TestCase):
         self.assertIn("drill.outline.svg", marked)
         self.assertIn("vise_jaw.outline.svg", marked)
         self.assertFalse([name for name in marked if "jobber" in name])
+
+
+class RevealTest(unittest.TestCase):
+    """States and reveals (`T.g~6` #S7, #k28, #k35)."""
+
+    def test_states(self) -> None:
+        """A rule picks by a node's state, as the caller gives it."""
+        svg: Path = TOP / "tools/drill/instances/a/a.svg"
+
+        def states(path: Path) -> frozenset[views.State]:
+            """`a.svg` is new; nothing else has a state."""
+            return frozenset({views.State.NEW}) if path == svg else frozenset()
+
+        fresh: View = one(
+            "F", Rule(Effect.HIGHLIGHT, state="new", glob="*", mark="●")
+        )
+        shown: views.Viewed[Leaf] = views.apply(drill_tree(), [fresh], states)
+        marked: list[Path] = [
+            path for path, look in shown.looks.items() if look.marks
+        ]
+        self.assertEqual(marked, [svg])
+
+    def test_reveal_through(self) -> None:
+        """A node revealed shows the nodes above it, though a higher
+        view hides one; a node revealed from outside likewise."""
+        svg: Path = TOP / "tools/drill/instances/a/a.svg"
+        hide: View = one("I", Rule(Effect.HIDE, type=NodeType.INSTANCE))
+        reveal: View = one("R", Rule(Effect.REVEAL, glob="a.svg"))
+        shown: views.Viewed[Leaf] = views.apply(drill_tree(), [hide, reveal])
+        flat: str = repr(names(shown.root))
+        self.assertIn("a.svg", flat)
+        self.assertIn("a.toml", flat)
+        self.assertNotIn("b.toml", flat)  # Still hidden.
+        self.assertEqual(
+            shown.looks[TOP / "tools/drill/instances/a/a.toml"].reasons,
+            ["shown: it holds a node: R reveals it", "I would hide it"],
+        )
+        outside: views.Viewed[Leaf] = views.apply(
+            drill_tree(), [hide], revealed=frozenset({svg})
+        )
+        self.assertIn("a.svg", repr(names(outside.root)))
+        self.assertEqual(
+            outside.looks[svg].reasons, ["shown: its tab is focused"]
+        )
+
+    def test_refused_state(self) -> None:
+        """An unknown state is refused."""
+        with self.assertRaises(ValueError):
+            views.read_rule({"effect": "hide", "state": "old"})
 
 
 if __name__ == "__main__":

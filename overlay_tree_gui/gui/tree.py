@@ -206,10 +206,9 @@ class Node:  # pylint: disable=too-many-instance-attributes
             kind = f"empty {kind}"
         text: str = self.shown or f"{self.name} ({kind})"
 
-        # New or Changed: a mark, not color alone (#997); a branch
-        # says how many under it are (#G6).
-        if self.fresh != Fresh.SEEN:
-            text = f"● {text}"
+        # New or Changed: its mark is the "New and Changed" view's
+        # (`T.g~6` #S7; #997); a branch says how many under it are
+        # (#G6).
         if self.children or self.fresh_hidden:
             new: int = self.fresh_count(Fresh.NEW)
             changed: int = self.fresh_count(Fresh.CHANGED)

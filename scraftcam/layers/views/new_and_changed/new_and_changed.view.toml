@@ -1,0 +1,14 @@
+format = "1.0"
+name = "New and Changed"
+description = "A ● before each node you have not seen yet, or that changed since."
+on_at_first = true
+
+[[rule]]
+state = "new"
+effect = "highlight"
+mark = "●"
+
+[[rule]]
+state = "changed"
+effect = "highlight"
+mark = "●"
