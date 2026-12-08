@@ -257,3 +257,12 @@ green band.  Steps #S1-#S4 (this round's numbers).
   there.  #j19 fixed first (`8baffd6`), but `test_no_trail_of_tabs`
   (#j72).  Next: the user reviews the inventory, then #S2 the
   boundary test.
+* #S2 done (2026-12-07 16:55-16:57): `tests/fast/test_split_boundary.py`
+  names the 65 GUI modules (the inventory's, #j73 and #j74 not yet
+  answered: the tutorial player and `gui.fields` count as CAD/CAM)
+  and `ALLOWED`, the 18 mixed modules' crossings today (`ast`, so
+  `exposed.server`'s and `packages`' dynamic imports are not seen).
+  It fails on a new crossing, on an `ALLOWED` entry no longer used
+  (the list only shrinks), and on a named module gone.
+  Mutation-checked: relative, `..`, absolute, `import`, and inside a
+  function.  #S3 replaces the named list with the subpackage.
