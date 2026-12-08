@@ -22,7 +22,7 @@ Typical use:
 Run as a program, it prints the `pins.toml` lines (with the SHA-256
 digests of every wheel on PyPI) for the requirements it is given:
 
-    python3 -m scraftcam.program.packages PySide6-Essentials==6.12.0 ...
+    python3 -m overlay_tree_gui.packages PySide6-Essentials==6.12.0 ...
 """
 
 import hashlib
@@ -37,7 +37,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from . import places
+from . import identity
 from .home import HOME_DIRECTORY, make_directory
 
 # Where the packages for this Python go.
@@ -46,7 +46,7 @@ PACKAGES_DIRECTORY: Path = (
 )
 
 # What `require()` installs for each module.
-PINS_FILE: Path = places.PINS_FILE
+PINS_FILE: Path = identity.current().pins_file
 
 # The file in a module's directory that says what is installed there,
 # written last, once `pip` has finished.
@@ -397,7 +397,7 @@ def main() -> None:
     """Print `PINS_FILE` lines for the requirements on the command line."""
     if len(sys.argv) < 2:
         raise SystemExit(
-            "Usage: python3 -m scraftcam.program.packages NAME==VERSION ..."
+            "Usage: python3 -m overlay_tree_gui.packages NAME==VERSION ..."
         )
     sys.stdout.write(pins(sys.argv[1:]))
 

@@ -13,8 +13,9 @@ a note's hits count for its page's node (#S5, #e14.1).
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..packages import require
-from ..page_search import Glob, page_hits
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.page_search import Glob, page_hits
+
 from .tree import DOCUMENT, Node
 from .views import own_page
 

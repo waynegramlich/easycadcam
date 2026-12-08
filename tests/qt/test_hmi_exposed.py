@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program.exposed import exposed
+from overlay_tree_gui.exposed import exposed
 from scraftcam.program.hmi import hmi_exposed, hmi_machine, machine_panel
 from tests.qt_app import make_hmi
 

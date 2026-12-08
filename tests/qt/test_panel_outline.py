@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 
-from scraftcam.program.exposed import steps
+from overlay_tree_gui.exposed import steps
 from scraftcam.program.gui import outline_exposed, tutorial
 from scraftcam.program.gui.outline_editor import (
     Drawing,

@@ -23,8 +23,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from enum import StrEnum
 
-from ..packages import require
-from .theme import colors
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

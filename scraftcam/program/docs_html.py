@@ -29,13 +29,24 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import packages, places
-from .dir_order import editors_own, ordered
-from .dir_order import pages as tree_pages
-from .doc_check import CONTENTS, SCHEME, anchor_of, heading_text
-from .doc_contents import first_heading, has_pages, with_contents
+from overlay_tree_gui import packages
+from overlay_tree_gui.dir_order import editors_own, ordered
+from overlay_tree_gui.dir_order import pages as tree_pages
+from overlay_tree_gui.doc_check import (
+    CONTENTS,
+    SCHEME,
+    anchor_of,
+    heading_text,
+)
+from overlay_tree_gui.doc_contents import (
+    first_heading,
+    has_pages,
+    with_contents,
+)
+from overlay_tree_gui.doc_tutorials import by_kind, is_tutorial, with_box
+
+from . import places
 from .doc_pages import kinds_at, with_generated
-from .doc_tutorials import by_kind, is_tutorial, with_box
 from .shops import EXAMPLE_SHOP
 
 # `markdown_it` is put on `sys.path` before it is imported.

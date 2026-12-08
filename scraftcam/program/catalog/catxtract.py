@@ -41,7 +41,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from ..packages import require
+from overlay_tree_gui.packages import require
+
 from .pdf import Document, Page, Rect, Word
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on

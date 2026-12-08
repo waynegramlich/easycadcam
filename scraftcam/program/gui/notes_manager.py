@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from overlay_tree_gui.page_search import Glob
+
 from ..notes import Note
-from ..page_search import Glob
 
 # How much of a note's first line a row shows.
 ROW_TEXT: int = 60

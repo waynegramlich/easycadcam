@@ -5,7 +5,8 @@ Run alone with `python3 -m unittest tests.qt.test_followed_layers`.
 
 from pathlib import Path
 
-from scraftcam.program import books, notes
+from overlay_tree_gui import books
+from scraftcam.program import notes
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.note_bar import NoteBar, layer_color

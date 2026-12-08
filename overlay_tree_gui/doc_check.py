@@ -22,7 +22,7 @@ they keep to what both show.  The checks:
 * Long pages (#a87): a page of the one-screen set (`docs/`) over
   `MOST_LINES` is noted, a reminder to split it, never a problem.
 
-`python3 -m scraftcam.program.doc_check [PATH ...]` checks the paths (files,
+`python3 -m overlay_tree_gui.doc_check [PATH ...]` checks the paths (files,
 or directories searched for `*.md`), by default the shipped
 documents, and prints one line per problem, then the long pages.
 """
@@ -33,25 +33,18 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import names, places
+from . import identity, names
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
 
 # The shipped documents, relative to the repository's top directory.
-TOP: Path = places.PROJECT
-DOCUMENTS: tuple[str, ...] = (
-    "Shops.md",
-    "Tool_Models.md",
-    "scraftcam/program/gui/README.md",
-    "scraftcam/README.md",
-    "scraftcam/layers/guide",
-    "scraftcam/layers/example_shop",
-)
+TOP: Path = identity.current().project
+DOCUMENTS: tuple[str, ...] = identity.current().documents
 
 # A book's table of contents.
 CONTENTS: str = "SUMMARY.md"
 
 # The pages meant to fit one screen, and their most lines (#a87).
-SHORT_PAGES: str = "scraftcam/layers/guide"
+SHORT_PAGES: Path = identity.current().guide
 MOST_LINES: int = 30
 
 # Markdown's pieces, found line by line.
@@ -657,9 +650,7 @@ def main(arguments: Sequence[str]) -> int:
     print(f"{len(problems)} problem(s)", file=sys.stderr)
 
     # Then the long pages, which are only reminders.
-    notes: list[Problem] = long_pages(
-        paths if arguments else [TOP / SHORT_PAGES]
-    )
+    notes: list[Problem] = long_pages(paths if arguments else [SHORT_PAGES])
     note: Problem
     for note in notes:
         print(f"note: {note}")

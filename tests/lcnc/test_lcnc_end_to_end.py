@@ -31,8 +31,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
+from overlay_tree_gui.exposed import client
 from scraftcam.program import shops
-from scraftcam.program.exposed import client
 from scraftcam.program.lcnc import lcnc_client
 from scraftcam.program.plot import PathMove, command_moves, read_gcode
 

@@ -18,12 +18,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..history import History
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.history import History
+from overlay_tree_gui.packages import require
+
 from ..item_dirs import is_item_file, item_home
-from ..packages import require
 from ..shops import HEADER
 from .fields import read_item, write_item
-from .theme import colors
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.

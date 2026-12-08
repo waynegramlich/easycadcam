@@ -48,9 +48,10 @@ from pathlib import Path
 from types import FrameType
 from typing import Any, assert_never, cast
 
+from overlay_tree_gui.exposed import client
+
 from . import places
 from .controller import ControllerKind
-from .exposed import client
 from .lcnc.lcnc_client import PORT as LINUXCNC_PORT
 from .lcnc.lcnc_client import BridgeClient, BridgeError
 from .pybind.scraftpybind import SOLIDCRAFT_APPIMAGE, PyBind, connect

@@ -40,9 +40,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeAlias, cast
 
-from . import formats, places
+from overlay_tree_gui import formats
+from overlay_tree_gui.home import HOME_DIRECTORY
+
+from . import places
 from .appearance import color_problem, hatch_problem
-from .home import HOME_DIRECTORY
 from .item_dirs import (
     INSTANCES,
     is_item_file,

@@ -55,7 +55,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ... import __version__
+from .. import identity
 from . import exposed
 from .exposed import ExposedError
 
@@ -385,7 +385,7 @@ def _trailer(
         raise ExposedError(
             f"{source}: format {table.get('format')!r}, not {FORMAT}"
         )
-    version: object = table.get("scraftcam", "")
+    version: object = table.get(identity.current().name, "")
     outline: object = table.get("outline", "")
     found: object = table.get("states", [])
     if not (
@@ -579,7 +579,10 @@ def recording_markdown(recording: Recording) -> str:
         lines.extend((recording.intro, ""))
     table: list[str] = [
         f"format = {FORMAT}",
-        f"scraftcam = {json.dumps(recording.version or __version__)}",
+        (
+            f"{identity.current().name} = "
+            f"{json.dumps(recording.version or identity.current().version)}"
+        ),
         "outline = "
         + _toml_text(_comment_safe(recording.outline, "the outline")),
     ]

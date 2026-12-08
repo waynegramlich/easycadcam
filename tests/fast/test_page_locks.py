@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books, page_locks
+from overlay_tree_gui import books
+from scraftcam.program import page_locks
 
 
 class PageLockTest(unittest.TestCase):

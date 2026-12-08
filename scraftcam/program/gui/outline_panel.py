@@ -22,12 +22,13 @@ import typing
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..exposed import steps
-from ..exposed.exposed import ExposedError
-from ..exposed.steps import Recording
-from ..home import HOME_DIRECTORY
+from overlay_tree_gui.exposed import steps
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.exposed.steps import Recording
+from overlay_tree_gui.home import HOME_DIRECTORY
+from overlay_tree_gui.speech import gain_problems
+
 from ..shops import is_read_only
-from ..speech import gain_problems
 from . import outline_exposed, tutorial
 from .outline_editor import (
     Drawing,

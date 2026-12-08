@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from overlay_tree_gui.packages import require
 from scraftcam.program.gui import (
     narration,
     outline_exposed,
@@ -21,7 +22,6 @@ from scraftcam.program.gui.tutorial_mouse import (
     Part,
 )
 from scraftcam.program.gui.views import Panel
-from scraftcam.program.packages import require
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

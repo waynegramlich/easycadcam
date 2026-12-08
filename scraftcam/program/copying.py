@@ -27,7 +27,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from . import formats
+from overlay_tree_gui import formats
+
 from .item_dirs import INSTANCES, item_home, template_of
 from .shops import (
     ASSEMBLY_SUFFIX,

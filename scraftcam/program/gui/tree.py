@@ -31,13 +31,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final, assert_never
 
-from .. import books
-from ..dir_order import first_names, ordered
-from ..doc_check import CONTENTS
+from overlay_tree_gui import books
+from overlay_tree_gui.dir_order import first_names, ordered
+from overlay_tree_gui.doc_check import CONTENTS
+from overlay_tree_gui.seen import Fresh
+
 from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
 from ..item_dirs import INSTANCES, TEMPLATED, item_file, item_home
 from ..page_copies import PageRoots, package_roots
-from ..seen import Fresh
 from ..shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,

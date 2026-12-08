@@ -4,10 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.seen import Fresh
 from scraftcam.program import filters
 from scraftcam.program.gui import tree
 from scraftcam.program.gui.views import item_text
-from scraftcam.program.seen import Fresh
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 

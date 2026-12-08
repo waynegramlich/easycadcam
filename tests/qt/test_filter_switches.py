@@ -7,14 +7,15 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from scraftcam.program.exposed import exposed
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.overlay.checks import Issue, Severity
+from overlay_tree_gui.seen import Fresh
 from scraftcam.program.filters import read_filters
-from scraftcam.program.gui import gui_recorder, window, window_exposed
+from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.page_find import descendants
 from scraftcam.program.gui.tree import FILTERS_PATH
-from scraftcam.program.overlay.checks import Issue, Severity
-from scraftcam.program.seen import Fresh
 from tests import qt_app
 
 # The two filters ticked at the first start (#j11).

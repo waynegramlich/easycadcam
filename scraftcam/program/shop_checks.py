@@ -12,12 +12,14 @@ import tomllib
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from . import books, copying, docs_html, formats, item_dirs, notes, places
+from overlay_tree_gui import books, formats
+from overlay_tree_gui.layers import Layer, LayerKind
+from overlay_tree_gui.overlay.checks import Check, Issue, Report, walk
+from overlay_tree_gui.page_search import shown_text
+
+from . import copying, docs_html, item_dirs, notes, places
 from .gui.assembly_file import ASSEMBLY_FORMAT
 from .gui.outline_file import FORMAT as OUTLINE_FORMAT
-from .layers import Layer, LayerKind
-from .overlay.checks import Check, Issue, Report, walk
-from .page_search import shown_text
 from .shops import KINDS, SHOP_FILE, ShopError, read
 
 # A reader's problem: `FILE:LINE: message`.

@@ -4,7 +4,7 @@
 import random
 import unittest
 
-from scraftcam.program.tabs import TREE, Closed, Tabs, TabsError, TabWindow
+from overlay_tree_gui.tabs import TREE, Closed, Tabs, TabsError, TabWindow
 
 # The runs: how many, and how many steps each.
 RUNS: int = 300

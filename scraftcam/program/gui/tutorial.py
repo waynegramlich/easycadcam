@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import typing
 
-from ..exposed.steps import Player, Recording, View
-from ..packages import require
+from overlay_tree_gui.exposed.steps import Player, Recording, View
+from overlay_tree_gui.packages import require
+
 from . import outline_exposed
 from .narration import NarrationPanel
 from .tutorial_mouse import MouseWatcher

@@ -41,8 +41,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.program import history
-from scraftcam.program.exposed import exposed
+from overlay_tree_gui import history
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.tabs import LAST_EYE, TREE
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui import tab_bar as tab_bar_module
 from scraftcam.program.gui.app import App
@@ -55,7 +57,6 @@ from scraftcam.program.gui.tab_bar import (
     TabFrame,
     watching,
 )
-from scraftcam.program.gui.theme import colors
 from scraftcam.program.gui.tree import ROOT_PATH, Node
 from scraftcam.program.gui.views import (
     DROP_TAKEN,
@@ -65,7 +66,6 @@ from scraftcam.program.gui.views import (
 )
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
-from scraftcam.program.tabs import LAST_EYE, TREE
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 

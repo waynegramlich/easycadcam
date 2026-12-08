@@ -17,8 +17,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from overlay_tree_gui.exposed import exposed
 from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.exposed import exposed
 from scraftcam.program.gui import outline_exposed, window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.narration import NarrationPanel

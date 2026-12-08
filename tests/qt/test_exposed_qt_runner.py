@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.exposed.qt_runner`: calls cross to Qt's main
+"""Tests for `overlay_tree_gui.exposed.qt_runner`: calls cross to Qt's main
 thread (#512)."""
 
 import threading
@@ -6,8 +6,8 @@ import unittest
 
 from PySide6.QtCore import QCoreApplication, QTimer
 
-from scraftcam.program.exposed.exposed import ExposedError
-from scraftcam.program.exposed.qt_runner import QtRunner
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.exposed.qt_runner import QtRunner
 
 
 def application() -> QCoreApplication:

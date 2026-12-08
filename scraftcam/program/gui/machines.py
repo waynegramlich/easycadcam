@@ -15,10 +15,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..packages import require
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.packages import require
+
 from ..shops import not_initialized
 from .fields import read_item
-from .theme import colors
 from .tree import ERROR, Node
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on

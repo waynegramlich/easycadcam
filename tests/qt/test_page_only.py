@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from scraftcam.program.gui import prompt, window
+from overlay_tree_gui.gui import prompt
+from scraftcam.program.gui import window
 from scraftcam.program.gui.tree import ROOT_PATH
 from scraftcam.program.gui.views import Panel
 from scraftcam.program.shops import EXAMPLE_SHOP

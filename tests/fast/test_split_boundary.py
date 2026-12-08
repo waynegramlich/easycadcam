@@ -1,79 +1,36 @@
 """The split's boundary: the GUI never imports CAD/CAM (`T.g~6` #S2).
 
-The modules of `scraftcam/program/` are sorted in
-`TASKS/6_GUI/Split_Inventory.md` into the generic GUI (to become
-`overlay_tree_gui`) and CAD/CAM.  Until the GUI is a subpackage of
-its own (#S3), its modules are named here.  A GUI module may import
-a CAD/CAM module only when `ALLOWED` names the pair; #S5 and #S6
-empty `ALLOWED`, and #S9 checks that it is empty.
+The generic GUI is `overlay_tree_gui/`, beside `scraftcam/` (#S3); it
+never imports `scraftcam`.  The GUI's modules still inside
+`scraftcam/program/` (`TASKS/6_GUI/Split_Inventory.md`) are named
+here until they move: one may import a CAD/CAM module only when
+`ALLOWED` names the pair.  #S5 and #S6 empty `ALLOWED` and the list,
+and #S9 checks that both are empty.
 
-Only static imports are seen: `importlib.import_module()` (in
-`exposed.server` and `packages`) is not.
+Only static imports are seen, not `importlib.import_module()`.
 """
 
 import ast
 import unittest
 from pathlib import Path
 
-# The package checked, and the dotted prefix of its absolute imports.
-PROGRAM: Path = Path(__file__).resolve().parents[2] / "scraftcam" / "program"
+# The checkout, the GUI's package, and scraftcam's code with the
+# dotted prefix of its absolute imports.
+TOP: Path = Path(__file__).resolve().parents[2]
+GUI_PACKAGE: Path = TOP / "overlay_tree_gui"
+PROGRAM: Path = TOP / "scraftcam" / "program"
 PREFIX: str = "scraftcam.program"
 
-# The GUI's modules (Split_Inventory.md): the 45 clean, then the 20
-# mixed, then the packages' `__init__.py`s that hold only GUI code.
+# What an import from above `program/` counts as (`from ... import
+# __version__` reaches `scraftcam/__init__.py`).
+ABOVE: str = "<scraftcam>"
+
+# The GUI's modules still in `scraftcam/program/`: those that import
+# CAD/CAM (#S5, #S6), then those held only by them, then one to
+# delete (#h51).
 GUI_MODULES: frozenset[str] = frozenset(
     (
-        # Clean: the tree's rules.
-        "tabs",
-        "seen",
-        "layers",
-        "overlay.checks",
-        "overlay.switches",
-        "history",
-        "names",
-        "formats",
-        # Clean: pages.
-        "books",
-        "dir_order",
-        "doc_check",
-        "doc_contents",
-        "doc_editor",
-        "doc_tutorials",
-        "page_search",
-        "lock_step",
-        # Clean: MCP and start-up.
-        "exposed.client",
-        "exposed.exposed",
-        "exposed.handles",
-        "exposed.qt_runner",
-        "exposed.samples",
-        "exposed.steps",
-        "early",
-        "speech",
-        "emacs_link",
-        # Clean: Qt.
-        "gui.tab_bar",
-        "gui.tree_preview",
-        "gui.note_bar",
-        "gui.note_edit",
-        "gui.notes_manager",
-        "gui.page_find",
-        "gui.page_edit",
-        "gui.prompt",
-        "gui.gui_recorder",
-        "gui.recorded_actions",
-        "gui.undo_bar",
-        "gui.theme",
-        "gui.flow_layout",
-        "gui.emacs_keys",
-        "gui.layout",
-        "gui.measure",
-        "gui.fetching",
-        # Clean: named for scraftcam (#S4), or to be deleted (#h51).
-        "home",
-        "places",
-        "page_copies",
-        # Mixed (#S5, #S6).
+        # Mixed.
         "page_locks",
         "issues",
         "notes",
@@ -92,11 +49,20 @@ GUI_MODULES: frozenset[str] = frozenset(
         "gui.views",
         "gui.window",
         "gui.window_exposed",
-        "exposed.server",
-        "packages",
-        # The packages' own `__init__.py`s.
-        "exposed",
-        "overlay",
+        # Held by the mixed ones.
+        "gui.fetching",
+        "gui.measure",
+        "gui.note_bar",
+        "gui.note_edit",
+        "gui.notes_manager",
+        "gui.page_edit",
+        "gui.page_find",
+        "gui.recorded_actions",
+        "gui.tab_bar",
+        "gui.tree_preview",
+        "gui.undo_bar",
+        # To delete.
+        "page_copies",
     )
 )
 
@@ -107,8 +73,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "copying": frozenset(("item_dirs", "shops", "template_id")),
     "doc_browser": frozenset(("shops",)),
     "doc_pages": frozenset(("item_dirs", "shops", "template_id")),
-    "docs_html": frozenset(("shops",)),
-    "drive_editor": frozenset(("shops",)),
+    "docs_html": frozenset(("places", "shops")),
+    "drive_editor": frozenset(("places", "shops")),
     "filters": frozenset(("item_dirs",)),
     "gui.app": frozenset(
         ("catalog.pdf", "item_dirs", "shop_checks", "shop_writer", "shops")
@@ -146,7 +112,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         )
     ),
     "issues": frozenset(("item_dirs",)),
-    "notes": frozenset(("shops",)),
+    "notes": frozenset(("places", "shops")),
     "page_locks": frozenset(("shops",)),
     "settings": frozenset(("shops",)),
     "sources": frozenset(("shops",)),
@@ -202,6 +168,9 @@ def imported(name: str, path: Path, known: set[str]) -> set[str]:
         # `from .x import y`: `y` when it is a module, else `x`.
         if isinstance(node, ast.ImportFrom):
             base: list[str]
+            if node.level > len(package) + 1:
+                found.add(ABOVE)
+                continue
             if node.level:
                 base = package[: len(package) - (node.level - 1)]
             elif node.module and node.module.startswith(PREFIX):
@@ -246,6 +215,53 @@ def crossings() -> dict[str, set[str]]:
     return result
 
 
+def scraftcam_imports(path: Path, depth: int) -> list[str]:
+    """The imports of `scraftcam` in a module of `overlay_tree_gui`.
+
+    Arguments:
+    * `path` (`Path`):
+      The module's file.
+    * `depth` (`int`):
+      How many packages deep it is (1: `overlay_tree_gui` itself).
+
+    Returns:
+    * (`list[str]`): `LINE: TEXT` for each, absolute or reaching above
+      the package.
+    """
+    found: list[str] = []
+    node: ast.AST
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        else:
+            names = [node.module or ""]
+            if node.level > depth:
+                found.append(f"{node.lineno}: above the package")
+        name: str
+        for name in names:
+            if name == "scraftcam" or name.startswith("scraftcam."):
+                found.append(f"{node.lineno}: {name}")
+    return found
+
+
+class GuiPackageTest(unittest.TestCase):
+    """`overlay_tree_gui` never imports `scraftcam` (#j26)."""
+
+    def test_no_scraftcam(self) -> None:
+        """No module of the GUI's package imports `scraftcam`."""
+        bad: dict[str, list[str]] = {}
+        path: Path
+        for path in sorted(GUI_PACKAGE.rglob("*.py")):
+            depth: int = len(path.relative_to(GUI_PACKAGE).parts)
+            found: list[str] = scraftcam_imports(path, depth)
+            if found:
+                bad[str(path.relative_to(GUI_PACKAGE))] = found
+        self.assertEqual(bad, {}, "the GUI importing scraftcam")
+
+
 class SplitBoundaryTest(unittest.TestCase):
     """The GUI's modules import CAD/CAM only where `ALLOWED` says."""
 
@@ -278,7 +294,7 @@ class SplitBoundaryTest(unittest.TestCase):
         self.assertEqual(stale, {}, "allowed, no longer imported")
 
     def test_resolves_imports(self) -> None:
-        """Relative imports, from the package and a subpackage."""
+        """Relative imports, from the package, a subpackage, above."""
         # A module known to import CAD/CAM in each way.
         names: dict[str, Path] = module_names()
         known: set[str] = set(names)
@@ -287,6 +303,10 @@ class SplitBoundaryTest(unittest.TestCase):
         )
         self.assertIn(
             "item_dirs", imported("gui.tree", names["gui.tree"], known)
+        )
+        self.assertIn(
+            ABOVE,
+            imported("setup_comments", names["setup_comments"], known),
         )
 
 

@@ -2,7 +2,7 @@
 
 This is the only module of `catxtract` that touches the PDF libraries,
 which are fetched into `~/.scraftcam/packages/` the first time they
-are needed (`scraftcam.program.packages`).  Both are permissively licensed
+are needed (`overlay_tree_gui.packages`).  Both are permissively licensed
 (`pdfplumber` and `pdfminer.six` MIT, `pypdfium2` Apache/BSD).
 
 All coordinates are PDF points, measured from the top left corner of
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from ..packages import require
+from overlay_tree_gui.packages import require
 
 # A word: (x0, y0, x1, y1, text).
 Word: TypeAlias = tuple[float, float, float, float, str]

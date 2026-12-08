@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.program.doc_check`: the documents' checker (#944)."""
+"""Tests for `overlay_tree_gui.doc_check`: the documents' checker (#944)."""
 
 import unittest
 from pathlib import Path
 
-from scraftcam.program import doc_check
+from overlay_tree_gui import doc_check
 from tests.scratch_dir import ScratchDirTest
 
 

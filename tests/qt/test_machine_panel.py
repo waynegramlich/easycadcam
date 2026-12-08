@@ -15,12 +15,12 @@ from unittest import mock
 
 from PySide6.QtWidgets import QWidget
 
+from overlay_tree_gui.exposed import client as mcp_client
+from overlay_tree_gui.gui import prompt
 from scraftcam.program import shops, sim_controller
 from scraftcam.program.assembly import Assembly
 from scraftcam.program.controller import ControllerKind
 from scraftcam.program.demo import demo_assembly, with_setup
-from scraftcam.program.exposed import client as mcp_client
-from scraftcam.program.gui import prompt
 from scraftcam.program.hmi import hmi_machine, machine_panel
 from scraftcam.program.lcnc.lcnc_client import BridgeError
 from scraftcam.program.setups import SHOP as EXAMPLE_SHOP

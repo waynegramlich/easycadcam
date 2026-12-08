@@ -6,8 +6,10 @@ Run alone with `python3 -m unittest tests.qt.test_notes_place`.
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books, notes
-from scraftcam.program.gui import prompt, window, window_exposed
+from overlay_tree_gui import books
+from overlay_tree_gui.gui import prompt
+from scraftcam.program import notes
+from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.note_bar import ELSEWHERE, NoteBar
 from scraftcam.program.settings import read_settings

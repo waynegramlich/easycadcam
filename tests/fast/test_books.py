@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.program.books`: chapters and their order (#954)."""
+"""Tests for `overlay_tree_gui.books`: chapters and their order (#954)."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books, doc_check
+from overlay_tree_gui import books, doc_check
 
 
 def write_book(top: Path) -> Path:

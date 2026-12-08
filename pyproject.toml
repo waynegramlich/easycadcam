@@ -3,7 +3,7 @@
 # Nothing outside the standard library is needed to install it: the
 # packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
 # by hash in `scraftcam/data/pins.toml`, into `~/.scraftcam/packages/` the
-# first time they are used (`scraftcam.program.packages.require()`).
+# first time they are used (`overlay_tree_gui.packages.require()`).
 #
 # The front page, `README.md`, is uploaded as it is: its links are
 # absolute, to the release's tag (`T.d~8` "Releases on PyPI", #d01).
@@ -56,7 +56,7 @@ Issues = "https://github.com/waynegramlich/scraftcam/issues"
 # `T.d~8` #L1) ships as its parent's data, below.  Build releases from
 # a clean checkout: a build in place also takes untracked files.
 [tool.setuptools.packages.find]
-include = ["scraftcam*"]
+include = ["scraftcam*", "overlay_tree_gui*"]
 exclude = ["*.__pycache__", "*.[0-9]*"]
 namespaces = true
 

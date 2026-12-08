@@ -15,17 +15,20 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui.prompt import FloatingBox
+from overlay_tree_gui.history import Source
+from overlay_tree_gui.overlay.switches import REMOVE, UPDATE
+from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.tabs import Tab
+
 from ..doc_pages import PageState
-from ..exposed import exposed
-from ..exposed.exposed import ExposedError
-from ..history import Source
 from ..item_dirs import SHOP_FILE, loose_items
 from ..notes import NOTES_HOME, find_note, notes_file, read_notes
-from ..overlay.switches import REMOVE, UPDATE
-from ..overlay.switches import shown as layer_shown
-from ..packages import require
-from ..tabs import Tab
-from . import gui_recorder, measure, window
+from . import measure, window
 from .app import App, Message
 from .doc_viewer import DocView
 from .machines import MachineControl
@@ -37,7 +40,6 @@ from .outline_editor import OutlineEditor, OutlineView
 from .outline_exposed import SHOTS
 from .page_edit import PageEdit
 from .page_find import Found
-from .prompt import FloatingBox
 from .tab_bar import TabBar
 from .tree import Node
 from .tutorial_mouse import Pointer

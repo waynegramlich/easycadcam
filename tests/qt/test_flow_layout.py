@@ -1,11 +1,11 @@
-"""Tests of `scraftcam.program.gui.flow_layout` (offscreen, `T.g~6` #b62)."""
+"""Tests of `overlay_tree_gui.gui.flow_layout` (offscreen, `T.g~6` #b62)."""
 
 import unittest
 
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
-from scraftcam.program.gui.flow_layout import FlowLayout, ShownPageTabs
+from overlay_tree_gui.gui.flow_layout import FlowLayout, ShownPageTabs
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app
 

@@ -27,6 +27,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
+from overlay_tree_gui.gui.theme import colors, sketch_text
+from overlay_tree_gui.history import History
+from overlay_tree_gui.names import problem as name_rule
+from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.packages import require
+
 from ..copying import COPYABLE
 from ..doc_pages import (
     SHIPPED_SHOP,
@@ -36,12 +42,8 @@ from ..doc_pages import (
     shipped_page,
     shop_page_state,
 )
-from ..history import History
 from ..item_dirs import item_place, template_of
-from ..names import problem as name_rule
 from ..notes import Note
-from ..overlay.switches import shown as layer_shown
-from ..packages import require
 from ..shops import (
     EXAMPLE_SHOP,
     KIND_SUFFIX,
@@ -60,6 +62,7 @@ from .app import App, controller_templates
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:
     from .outline_editor import OutlineEditor
+
 from .doc_viewer import DocView, PathLabel
 from .fields import (
     Row,
@@ -91,7 +94,6 @@ from .templates import (
     follow_ups,
     is_template,
 )
-from .theme import colors, sketch_text
 from .tree import (
     ASSEMBLY,
     BOOK,

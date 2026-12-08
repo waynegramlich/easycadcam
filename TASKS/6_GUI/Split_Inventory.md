@@ -8,6 +8,13 @@ its relative imports (`T.g~6` The Split, #j33).  A module is
 **clean** when it imports nothing of CAD/CAM, **mixed** when it does.
 Numbers are lines.
 
+## Status
+
+#S3 (2026-12-07) moved 35 of the clean modules into
+`overlay_tree_gui/` (`T.g~6` Context.md); the other clean ones import
+mixed modules and move with them.  `exposed.server` and `packages`
+proved clean.  The lists below are as the inventory was made.
+
 ## Totals
 
 * GUI: 65 modules, about 39,000 lines: 45 clean, 20 mixed.

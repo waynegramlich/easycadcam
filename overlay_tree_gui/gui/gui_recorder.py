@@ -10,7 +10,7 @@ with the time, the MCP call and its arguments, and the places where
 the tabs and their regions then disagree (`measure.problems()`).
 
 To replay one: start the GUI with the recorded layout (`python3 -m
-scraftcam.program.gui.gui_recorder layout FILE HOME` puts it in a scratch
+overlay_tree_gui.gui.gui_recorder layout FILE HOME` puts it in a scratch
 home), then call `replay file=FILE` over MCP.
 """
 
@@ -227,7 +227,7 @@ def begin(
     path: Path = directory / time.strftime(NAME_FORMAT)
     header: list[str] = [
         "# A recording of the GUI (`T.g~6` #b94); see",
-        "# `scraftcam/program/gui/gui_recorder.py`.",
+        "# `overlay_tree_gui/gui/gui_recorder.py`.",
         f"format = {FORMAT}",
         f"started = {toml_value(time.strftime('%Y-%m-%d %H:%M:%S'))}",
         f"shop = {toml_value('' if shop is None else str(shop))}",
@@ -383,7 +383,7 @@ def put_layout(path: Path, home: Path) -> Path | None:
 
 # Function `main()`:
 def main(arguments: list[str]) -> int:
-    """`python3 -m scraftcam.program.gui.gui_recorder layout FILE HOME`: put a
+    """`python3 -m overlay_tree_gui.gui.gui_recorder layout FILE HOME`: put a
     recording's layout into a scratch home.
 
     Arguments:
@@ -394,7 +394,7 @@ def main(arguments: list[str]) -> int:
     """
     if len(arguments) != 3 or arguments[0] != "layout":
         print(
-            "usage: python3 -m scraftcam.program.gui.gui_recorder "
+            "usage: python3 -m overlay_tree_gui.gui.gui_recorder "
             "layout FILE HOME",
             file=sys.stderr,
         )

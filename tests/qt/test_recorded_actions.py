@@ -5,18 +5,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.program.doc_editor import BUILT_IN
+from overlay_tree_gui.doc_editor import BUILT_IN
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.packages import require
 from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.exposed import exposed
-from scraftcam.program.gui import (
-    gui_recorder,
-    recorded_actions,
-    window,
-    window_exposed,
-)
+from scraftcam.program.gui import recorded_actions, window, window_exposed
 from scraftcam.program.gui.views import Panel
 from scraftcam.program.item_dirs import tool_at
-from scraftcam.program.packages import require
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

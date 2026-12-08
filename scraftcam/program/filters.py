@@ -36,7 +36,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Generic, Protocol, Self, TypeVar, assert_never
 
-from . import formats
+from overlay_tree_gui import formats
+
 from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file
 
 # A filter file's name ends with this.

@@ -6,9 +6,9 @@ import unittest
 
 from PySide6.QtWidgets import QWidget
 
+from overlay_tree_gui.tabs import TabWindow
 from scraftcam.program.gui import measure, window
 from scraftcam.program.gui.app import App
-from scraftcam.program.tabs import TabWindow
 from tests import qt_app
 
 # The runs: how many, and how many steps each (windows are slow).

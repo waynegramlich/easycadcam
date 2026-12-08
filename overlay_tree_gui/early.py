@@ -13,7 +13,7 @@ the port is open at once, answering:
 Any other call waits for the GUI to be up, or, while waiting for
 `start`, is refused: "not started yet".
 Once it is, `ready()` hands calls to Qt's main thread.  Only the
-standard library and `scraftcam.program.exposed` are imported here.
+standard library and `overlay_tree_gui.exposed` are imported here.
 """
 
 import threading

@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.packages`.
+"""Tests for `overlay_tree_gui.packages`.
 
 `pip` is never run, and nothing is fetched: `subprocess.run` and
 `pip_wheel()` are replaced by stand-ins, and every directory is a
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from scraftcam.program import packages
+from overlay_tree_gui import packages
 
 # A `pins.toml` with a checked and an unchecked module.
 PINS: str = """\

@@ -40,7 +40,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from .home import HOME_DIRECTORY, make_directory
+from overlay_tree_gui.home import HOME_DIRECTORY, make_directory
+
 from .pybind.scraftpybind import (
     JSON,
     HeadlessTransport,

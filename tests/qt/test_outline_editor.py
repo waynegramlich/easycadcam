@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from overlay_tree_gui.gui import theme
 from scraftcam.program.appearance import STANDARD_HATCHES
 from scraftcam.program.diagram import TEXT, Stroke, Weight
 from scraftcam.program.geometry import ArcSegment, LineSegment
@@ -29,7 +30,6 @@ from scraftcam.program.gui import (
     outline_editor,
     outline_values,
     solid_viewer,
-    theme,
 )
 from scraftcam.program.gui.dimensions import (
     ANGLE,

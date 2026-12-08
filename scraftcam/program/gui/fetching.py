@@ -8,7 +8,8 @@ shop appears in the tree when it arrives, or a problem is said.
 
 import threading
 
-from ..packages import require
+from overlay_tree_gui.packages import require
+
 from ..sources import Source, SourcesError, fetch, missing
 from .app import App
 

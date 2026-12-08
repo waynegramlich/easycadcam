@@ -1,4 +1,4 @@
-# The packages that `scraftcam.program.packages` fetches from PyPI.
+# The packages that `overlay_tree_gui.packages` fetches from PyPI.
 #
 # One table per module to import; each key is a requirement for `pip`,
 # and its value the SHA-256 digests its wheels must have.  When any
@@ -9,7 +9,7 @@
 # Any change to a table installs that module again, into a fresh
 # directory.  The digests are printed by:
 #
-#     python3 -m scraftcam.program.packages NAME==VERSION ...
+#     python3 -m overlay_tree_gui.packages NAME==VERSION ...
 
 [PySide6]
 "PySide6-Essentials==6.12.0" = [

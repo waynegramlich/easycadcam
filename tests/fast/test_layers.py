@@ -1,11 +1,10 @@
-"""Tests of `scraftcam.program.layers`: the union of layers (`T.d~8`)."""
+"""Tests of `overlay_tree_gui.layers`: the union of layers (`T.d~8`)."""
 
 import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
-from scraftcam.program import places
-from scraftcam.program.layers import (
+from overlay_tree_gui.layers import (
     Layer,
     LayerKind,
     key,
@@ -14,6 +13,7 @@ from scraftcam.program.layers import (
     path_problem,
     union,
 )
+from scraftcam.program import places
 
 
 class NameTest(unittest.TestCase):

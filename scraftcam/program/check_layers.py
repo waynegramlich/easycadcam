@@ -15,8 +15,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from .layers import Layer, LayerKind, package_layers
-from .overlay.checks import Issue, Severity, check_layers
+from overlay_tree_gui.layers import Layer, LayerKind, package_layers
+from overlay_tree_gui.overlay.checks import Issue, Severity, check_layers
+
 from .shop_checks import CHECKS
 from .sources import layer_in
 

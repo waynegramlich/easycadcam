@@ -3,13 +3,8 @@
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books
-from scraftcam.program.page_search import (
-    Glob,
-    page_hits,
-    shown_text,
-    translate,
-)
+from overlay_tree_gui import books
+from overlay_tree_gui.page_search import Glob, page_hits, shown_text, translate
 
 
 class GlobTest(unittest.TestCase):

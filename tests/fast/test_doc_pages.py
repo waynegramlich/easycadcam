@@ -4,7 +4,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from scraftcam.program import doc_contents, doc_pages, template_id
+from overlay_tree_gui import doc_contents
+from scraftcam.program import doc_pages, template_id
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest

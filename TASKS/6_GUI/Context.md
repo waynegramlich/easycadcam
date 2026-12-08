@@ -266,3 +266,36 @@ green band.  Steps #S1-#S4 (this round's numbers).
   (the list only shrinks), and on a named module gone.
   Mutation-checked: relative, `..`, absolute, `import`, and inside a
   function.  #S3 replaces the named list with the subpackage.
+* #S3 done (2026-12-07 16:58-17:08), with #S4's core first:
+  * `overlay_tree_gui/` beside `scraftcam/` (its own repository
+    later; `pyproject.toml` ships both): 35 modules moved, keeping
+    their layout (`exposed/`, `overlay/` whole; `gui/` emacs_keys,
+    flow_layout, gui_recorder, layout, prompt, theme; `tabs`,
+    `seen`, `layers`, `history`, `names`, `formats`, `books`,
+    `dir_order`, `doc_*` but `doc_pages`/`doc_browser`, `page_search`,
+    `lock_step`, `early`, `speech`, `emacs_link`, `home`,
+    `packages`, `identity`).  Every import and dotted name rewritten
+    (281 statements, 44 files of text).
+  * `overlay_tree_gui/identity.py` (#j35): `Identity` (name, guide,
+    project, pins_file, version, main_module, shipped layers,
+    documents, old_name); `scraftcam/__init__.py` calls
+    `identity.use()` before any GUI module loads (`tests/__init__.py`
+    imports `scraftcam` first).  `home` gives `~/.NAME/`,
+    `Identity.user_directory()` `~/NAME/` (not yet used by `notes`,
+    `settings`: #S5).
+  * #j75: imports from above `program/` (`from ... import
+    __version__`) were unseen by the boundary test; now counted, and
+    the version comes from the identity.  #j76: a moved module run
+    as a command needs `OVERLAY_TREE_GUI_APP=scraftcam` (e.g. the MCP
+    client, `T.mi~7` Driving).
+  * Still in `scraftcam/program/`: the 18 mixed GUI modules and 11
+    Qt modules held only by them (`gui.tab_bar`, `note_bar`,
+    `note_edit`, `notes_manager`, `page_edit`, `page_find`,
+    `recorded_actions`, `tree_preview`, `undo_bar`, `measure`,
+    `fetching`), plus `page_copies`; they move in #S5-#S6.
+    `places` is scraftcam's.  `test_split_boundary` checks
+    `overlay_tree_gui` imports no `scraftcam`, and `ALLOWED` for the
+    rest.
+  * Checkers clean but four older findings: `exposed/steps.py:487`
+    too-many-locals, `gui/page_edit.py` too-many-statements, two
+    duplicate-code pairs (#b80).

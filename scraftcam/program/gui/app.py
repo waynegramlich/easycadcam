@@ -30,14 +30,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
+from overlay_tree_gui import names as dir_names
+from overlay_tree_gui.history import History, load_history, save_history
+from overlay_tree_gui.layers import Layer, LayerKind, package_layers
+from overlay_tree_gui.overlay.checks import Issue
+from overlay_tree_gui.overlay.switches import (
+    FIXED_COLORS,
+    MINE,
+    Switch,
+    color_of,
+)
+from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.seen import Fresh, Seen, seen_path
+from overlay_tree_gui.tabs import Closed, Tabs
+
 from .. import copying, doc_pages, sources
-from .. import names as dir_names
 from ..doc_pages import use_library
 from ..docs_html import refresh_shop
-from ..history import History, load_history, save_history
 from ..issues import Checker
 from ..item_dirs import INSTANCES, is_item_file, new_item_file
-from ..layers import Layer, LayerKind, package_layers
 from ..notes import (
     FOLLOWED,
     FOLLOWED_NOTES,
@@ -52,12 +63,8 @@ from ..notes import (
     use_followed,
     use_notes,
 )
-from ..overlay.checks import Issue
-from ..overlay.switches import FIXED_COLORS, MINE, Switch, color_of
-from ..overlay.switches import shown as layer_shown
 from ..page_copies import PageRoots, copies_home, package_roots
 from ..page_locks import LOCKED_TREES
-from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
     SettingsError,
@@ -82,7 +89,6 @@ from ..shops import (
     is_read_only,
     shop_of,
 )
-from ..tabs import Closed, Tabs
 from .tree import (
     DESIGN_LIMIT,
     SHOP,
@@ -659,7 +665,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `reveal_version` (`int`): Counts the reveals, so each is shown
       once.
     * `tabs` (`Tabs`): Every window's tabs, kept to the rules of
-      `scraftcam.program.tabs` (`T.g~6` #G11).
+      `overlay_tree_gui.tabs` (`T.g~6` #G11).
     * `closed_tabs` (`dict[str, Closed]`): The tabs closed because
       their items went, by item, to open again if they come back
       (`follow_tabs()`, #G14).

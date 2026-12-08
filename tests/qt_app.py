@@ -12,8 +12,10 @@ from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
-from scraftcam.program import books, doc_pages, notes
-from scraftcam.program.gui import app, prompt, window
+from overlay_tree_gui import books
+from overlay_tree_gui.gui import prompt
+from scraftcam.program import doc_pages, notes
+from scraftcam.program.gui import app, window
 from scraftcam.program.hmi import machine_panel
 from scraftcam.program.hmi.hmi_machine import HMIMachine
 from scraftcam.program.make_pat import make_pat

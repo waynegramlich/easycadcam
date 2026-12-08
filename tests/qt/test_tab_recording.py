@@ -5,8 +5,8 @@ import dataclasses
 import functools
 import unittest
 
-from scraftcam.program.exposed import steps
-from scraftcam.program.exposed.steps import Player, Recording, Step
+from overlay_tree_gui.exposed import steps
+from overlay_tree_gui.exposed.steps import Player, Recording, Step
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from tests import qt_app

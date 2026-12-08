@@ -13,9 +13,10 @@ from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from scraftcam.program import books, notes
+from overlay_tree_gui import books
+from overlay_tree_gui.gui import gui_recorder
+from scraftcam.program import notes
 from scraftcam.program.gui import (
-    gui_recorder,
     note_edit,
     notes_manager,
     recorded_actions,

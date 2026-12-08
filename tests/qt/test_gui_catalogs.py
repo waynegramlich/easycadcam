@@ -6,9 +6,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from overlay_tree_gui.gui import prompt
 from scraftcam.program import shops
 from scraftcam.program.catalog.catxtract import App as Pages
-from scraftcam.program.gui import app, prompt
+from scraftcam.program.gui import app
 from scraftcam.program.gui import window as window_module
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.views import Panel, ShopAction

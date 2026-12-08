@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..exposed.exposed import ExposedError
-from ..exposed.steps import Player, Recording, Step
-from ..packages import require
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.exposed.steps import Player, Recording, Step
+from overlay_tree_gui.packages import require
+
 from .tutorial_mouse import MouseFigure
 
 # `PySide6` is put on `sys.path` before it is imported.

@@ -1,11 +1,11 @@
-"""Tests for `scraftcam.program.seen`: New and Changed since seen."""
+"""Tests for `overlay_tree_gui.seen`: New and Changed since seen."""
 
 import datetime
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program.seen import Fresh, Seen, seen_path
+from overlay_tree_gui.seen import Fresh, Seen, seen_path
 
 
 class SeenTest(unittest.TestCase):

@@ -17,9 +17,9 @@ from typing import Any
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
-from scraftcam.program.packages import PACKAGES_DIRECTORY
+from overlay_tree_gui.packages import PACKAGES_DIRECTORY
 
-# Look where `scraftcam.program.packages` puts the PDF packages.
+# Look where `overlay_tree_gui.packages` puts the PDF packages.
 PDF_DIRECTORY: Path = PACKAGES_DIRECTORY / "pdfplumber"
 if str(PDF_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(PDF_DIRECTORY))

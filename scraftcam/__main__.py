@@ -22,7 +22,7 @@ def console() -> int:
     """
     # The port first; only then `run`, which imports Qt.
     # pylint: disable=import-outside-toplevel
-    from .program import early
+    from overlay_tree_gui import early
 
     arguments: list[str] = sys.argv[1:]
     server: early.EarlyServer | None = early.open_early(arguments)

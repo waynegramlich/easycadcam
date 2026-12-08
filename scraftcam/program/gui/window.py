@@ -44,7 +44,7 @@ from typing import (
     cast,
 )
 
-from ..doc_editor import (
+from overlay_tree_gui.doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
     FILE,
@@ -53,35 +53,20 @@ from ..doc_editor import (
     choices,
     edit,
 )
-from ..doc_pages import PageState, make_item_page
-from ..exposed import steps
-from ..exposed.exposed import ExposedError
-from ..filters import (
-    Filter,
-    FilterError,
-    Section,
-    apply,
-    hidden_sections,
-    read_filters,
-)
-from ..history import Entry, Focus
-from ..item_dirs import item_file, item_place
-from ..notes import Note, note_hits, notes_file, page_paths, read_notes
-from ..overlay.checks import Issue, Severity
-from ..overlay.switches import Switch
-from ..packages import require
-from ..page_copies import copies_home
-from ..page_search import Glob
-from ..seen import Fresh
-from ..settings import (
-    Settings,
-    SettingsError,
-    read_settings,
-    write_settings,
-)
-from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
-from ..sources import FetchKind, SourcesError, guess_kind, missing_tool
-from ..tabs import (
+from overlay_tree_gui.exposed import steps
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.gui import gui_recorder, prompt, theme
+from overlay_tree_gui.gui.gui_recorder import Call
+from overlay_tree_gui.gui.layout import layout_path, read_layout, save_layout
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.history import Entry, Focus
+from overlay_tree_gui.overlay.checks import Issue, Severity
+from overlay_tree_gui.overlay.switches import REMOVE, UPDATE, Switch
+from overlay_tree_gui.overlay.switches import shown as layer_shown
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.page_search import Glob
+from overlay_tree_gui.seen import Fresh
+from overlay_tree_gui.tabs import (
     PREVIEW,
     TREE,
     Snapshot,
@@ -91,13 +76,33 @@ from ..tabs import (
     overhangs,
 )
 
+from ..doc_pages import PageState, make_item_page
+from ..filters import (
+    Filter,
+    FilterError,
+    Section,
+    apply,
+    hidden_sections,
+    read_filters,
+)
+from ..item_dirs import item_file, item_place
+from ..notes import Note, note_hits, notes_file, page_paths, read_notes
+from ..page_copies import copies_home
+from ..settings import (
+    Settings,
+    SettingsError,
+    read_settings,
+    write_settings,
+)
+from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
+from ..sources import FetchKind, SourcesError, guess_kind, missing_tool
+
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
 if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
-from ..overlay.switches import REMOVE, UPDATE
-from ..overlay.switches import shown as layer_shown
-from . import gui_recorder, measure, prompt, recorded_actions, tab_bar, theme
+
+from . import measure, recorded_actions, tab_bar
 from .app import (
     FIRST_SHOP,
     NEW_MACHINE_KINDS,
@@ -114,8 +119,6 @@ from .app import (
 from .doc_viewer import DocView
 from .fetching import Fetcher
 from .fields import shop_units
-from .gui_recorder import Call
-from .layout import layout_path, read_layout, save_layout
 from .machines import (
     MachineControl,
     is_active,
@@ -133,7 +136,6 @@ from .page_find import (
     prev_span,
 )
 from .tab_bar import KEPT_SHOWN, TAB_MIME, TabBar
-from .theme import colors
 from .tree import (
     BOOK,
     DOCUMENT,
@@ -502,7 +504,7 @@ def open_mcp(mcp_port: int) -> bool:
     """
     # The MCP server is imported only when it is asked for.
     # pylint: disable=import-outside-toplevel
-    from ..exposed import qt_runner, server
+    from overlay_tree_gui.exposed import qt_runner, server
 
     # pylint: enable=import-outside-toplevel
     # Importing it registers its functions; by name, since it
@@ -511,7 +513,7 @@ def open_mcp(mcp_port: int) -> bool:
 
     # Opened first by `scraftcam.program.run` (#a48): its calls now go to
     # Qt; else (a test calling `run()`) opened here.
-    from .. import early  # pylint: disable=import-outside-toplevel
+    from overlay_tree_gui import early  # pylint: disable=import-outside-toplevel
 
     if early.EARLY is not None:
         early.EARLY.ready(qt_runner.QtRunner())

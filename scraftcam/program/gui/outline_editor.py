@@ -30,6 +30,9 @@ The scene is in unitless drawing steps (letters give the real sizes,
 `--outline FILE`, `--tutorial FILE`, `--record [FILE]`.
 """
 
+# `require()` must run between `overlay_tree_gui.packages` and its
+# Qt modules, which splits the package's imports (C0412).
+# pylint: disable=ungrouped-imports
 import copy
 import math
 import re
@@ -41,7 +44,7 @@ from functools import partial
 from pathlib import Path
 from typing import assert_never
 
-from ..packages import require
+from overlay_tree_gui.packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -93,14 +96,16 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from overlay_tree_gui.gui import theme  # noqa: E402
+from overlay_tree_gui.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
+from overlay_tree_gui.history import History as ShopHistory  # noqa: E402
+
 from ..appearance import Color, Hatch, material_look  # noqa: E402
 from ..diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
 from ..geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
-from ..history import History as ShopHistory  # noqa: E402
 from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
 from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
-from . import theme  # noqa: E402
 from .assembly_file import move_outline, used_by  # noqa: E402
 from .dimensions import (  # noqa: E402
     ANGLE,
@@ -130,7 +135,6 @@ from .dimensions import (  # noqa: E402
     tip_on_origin,
     without_marks,
 )
-from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 from .hides import (  # noqa: E402
     HIDE_X,
     HIDE_Y,

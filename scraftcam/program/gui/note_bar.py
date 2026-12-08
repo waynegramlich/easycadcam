@@ -13,8 +13,14 @@ editing a note are apart: the notes are `notes.py`'s, private, in
 `~/scraftcam/notes.md`, read again before each write.
 """
 
+# `require()` must run between `overlay_tree_gui.packages` and its
+# Qt modules, which splits the package's imports (C0412).
+# pylint: disable=ungrouped-imports
 import dataclasses
 from pathlib import Path
+
+from overlay_tree_gui.overlay.switches import MINE, color_of, shown
+from overlay_tree_gui.packages import require
 
 from ..notes import (
     EMPTY_NOTE,
@@ -34,8 +40,6 @@ from ..notes import (
     use_tree,
     write_notes,
 )
-from ..overlay.switches import MINE, color_of, shown
-from ..packages import require
 from ..settings import (
     Settings,
     SettingsError,
@@ -70,8 +74,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from . import prompt  # noqa: E402
-from .gui_recorder import observe  # noqa: E402
+from overlay_tree_gui.gui import prompt  # noqa: E402
+from overlay_tree_gui.gui.gui_recorder import observe  # noqa: E402
+
 from .notes_manager import NotesManager, claims_escape  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order

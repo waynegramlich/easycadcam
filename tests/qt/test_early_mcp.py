@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from scraftcam.program.exposed import client
+from overlay_tree_gui.exposed import client
 
 
 def free_port() -> int:

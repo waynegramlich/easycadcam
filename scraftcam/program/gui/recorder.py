@@ -20,15 +20,16 @@ import typing
 from functools import partial
 from pathlib import Path
 
-from ..exposed import exposed
-from ..exposed.steps import (
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.exposed.steps import (
     Recording,
     Step,
     View,
     recording_markdown,
 )
-from ..packages import require
-from ..speech import Microphone, Word, split, transcribe
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.speech import Microphone, Word, split, transcribe
+
 from . import outline_exposed
 from .outline_file import outline_text
 

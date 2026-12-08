@@ -38,11 +38,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import assert_never
 
-from . import books, places
-from .history import History
-from .overlay.checks import Severity
-from .overlay.switches import HIDDEN_LAYERS
-from .page_search import Glob, shown_text
+from overlay_tree_gui import books
+from overlay_tree_gui.history import History
+from overlay_tree_gui.overlay.checks import Severity
+from overlay_tree_gui.overlay.switches import HIDDEN_LAYERS
+from overlay_tree_gui.page_search import Glob, shown_text
+
+from . import places
 from .settings import (
     Settings,
     SettingsError,

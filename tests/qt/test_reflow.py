@@ -8,7 +8,7 @@ the page itself always fits its view, with no sideways scrolling.
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books
+from overlay_tree_gui import books
 from scraftcam.program.gui.doc_viewer import DocView
 from tests import qt_app
 

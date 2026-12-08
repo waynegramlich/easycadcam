@@ -13,10 +13,10 @@ server's own thread; the GUI hands it to Qt's main thread.
 
 Run alone, for trying the protocol:
 
-    python3 -m scraftcam.program.exposed.server [--port PORT] [MODULE...]
+    python3 -m overlay_tree_gui.exposed.server [--port PORT] [MODULE...]
 
 which exposes whatever the named modules mark (by default
-`scraftcam.program.exposed.samples`).
+`overlay_tree_gui.exposed.samples`).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ... import __version__
+from .. import identity
 from . import exposed
 
 # A runner runs one call and returns its result (#510).
@@ -212,7 +212,10 @@ class Server:
                     version if isinstance(version, str) else PROTOCOL_VERSION
                 ),
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "scraftcam", "version": __version__},
+                "serverInfo": {
+                    "name": identity.current().name,
+                    "version": identity.current().version,
+                },
             }
         elif method == "ping":
             result = {}
@@ -365,7 +368,7 @@ def main() -> None:
     )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument(
-        "modules", nargs="*", default=["scraftcam.program.exposed.samples"]
+        "modules", nargs="*", default=["overlay_tree_gui.exposed.samples"]
     )
     options: argparse.Namespace = parser.parse_args()
     module: str

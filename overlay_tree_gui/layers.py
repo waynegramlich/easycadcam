@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
-from . import places
+from . import identity
 
 
 # Class `LayerKind`:
@@ -62,16 +62,13 @@ def package_layers() -> list[Layer]:
     * (`list[Layer]`): The Guide, the example shop, the example notes.
     """
     return [
-        Layer("guide", places.GUIDE, LayerKind.SHOP, writable=False),
         Layer(
-            "example_shop", places.EXAMPLE_SHOP, LayerKind.SHOP, writable=False
-        ),
-        Layer(
-            "example_notes",
-            places.EXAMPLE_NOTES,
-            LayerKind.NOTES,
+            shipped.name,
+            shipped.path,
+            LayerKind.NOTES if shipped.notes else LayerKind.SHOP,
             writable=False,
-        ),
+        )
+        for shipped in identity.current().shipped
     ]
 
 

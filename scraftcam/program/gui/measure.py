@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..packages import require
-from ..tabs import Tab
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.tabs import Tab
 
 if TYPE_CHECKING:
     from .window import Window

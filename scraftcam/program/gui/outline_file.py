@@ -66,7 +66,8 @@ import tomllib
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from .. import formats
+from overlay_tree_gui import formats
+
 from .dimensions import (
     ANGLE,
     DIAMETER,

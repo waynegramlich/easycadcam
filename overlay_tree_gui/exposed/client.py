@@ -2,27 +2,31 @@
 """Drive a running program's MCP server from the shell (#568).
 
 Claude Code's own MCP client connects only at its start, so Claude
-starts a headless outline editor itself and talks to it with this:
+starts a headless outline editor itself and talks to it with this
+(`OVERLAY_TREE_GUI_APP` names the application, as for every command
+of this package run alone, `identity.py`):
 ```
-python3 -m scraftcam.program.exposed.client start [FILE] [--port PORT]
-python3 -m scraftcam.program.exposed.client start --gui [SHOP] [--port PORT]
-python3 -m scraftcam.program.exposed.client start --gui --shown [SHOP]
-python3 -m scraftcam.program.exposed.client find TEXT
-python3 -m scraftcam.program.exposed.client describe NAME
-python3 -m scraftcam.program.exposed.client call NAME [KEY=VALUE ...]
-python3 -m scraftcam.program.exposed.client stop
+export OVERLAY_TREE_GUI_APP=scraftcam
+python3 -m overlay_tree_gui.exposed.client start [FILE] [--port PORT]
+python3 -m overlay_tree_gui.exposed.client start --gui [SHOP] [--port PORT]
+python3 -m overlay_tree_gui.exposed.client start --gui --shown [SHOP]
+python3 -m overlay_tree_gui.exposed.client find TEXT
+python3 -m overlay_tree_gui.exposed.client describe NAME
+python3 -m overlay_tree_gui.exposed.client call NAME [KEY=VALUE ...]
+python3 -m overlay_tree_gui.exposed.client stop
 ```
 A `VALUE` is JSON when it reads as JSON (`3`, `-1.5`, `[1, 2]`),
 else text (`editor="OutlineEditor 1"` and `word=Undo` both work).
-`start` runs `scraftcam.program.run --headless --mcp PORT --outline [FILE]`
+`start` runs the application's start module (`python3 -m scraftcam`)
+with `--headless --mcp PORT --outline [FILE]`
 (the outline editor in its first panel, #S5) and waits until it
 answers, then lists its editors (handles are given out when first
-listed); with `--gui` it runs `scraftcam.program.run --headless --mcp PORT`
+listed); with `--gui` it runs it with `--headless --mcp PORT`
 instead (`SHOP` opened over MCP, never remembered), and gives its
 `status` (#577);
 with `--shown` the window is on the user's screen, not headless, so
 the user watches (and can take over) while Claude drives it.
-The process number is kept in `~/.scraftcam/drive/PORT.pid`,
+The process number is kept in `~/.NAME/drive/PORT.pid`,
 which `stop` uses (never `pkill`, which matched its own shell).  A
 tool's error prints to standard error, and the exit status is 1.
 """
@@ -40,13 +44,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from .. import identity
 from .server import PATH
 
 # The port used unless `--port` says otherwise (`.mcp.json` has 8765).
 PORT: int = 8766
 
 # Where each started program's process number is kept.
-DRIVE: Path = Path.home() / ".scraftcam" / "drive"
+DRIVE: Path = identity.current().cache_directory() / "drive"
 
 # How long `start` waits for the program to answer, in seconds.
 WAIT: float = 20.0
@@ -226,7 +231,7 @@ def start(
     command: list[str] = [
         sys.executable,
         "-m",
-        "scraftcam",
+        identity.current().main_module,
         *([] if shown else ["--headless"]),
         "--mcp",
         str(port),

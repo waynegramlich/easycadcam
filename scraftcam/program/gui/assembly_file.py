@@ -57,7 +57,9 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TypeAlias, assert_never
 
-from .. import formats, geometry
+from overlay_tree_gui import formats
+
+from .. import geometry
 from ..appearance import Color
 from ..geometry import Corner
 from ..model import Angle, Length, Placement, Rotation

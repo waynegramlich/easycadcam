@@ -9,16 +9,20 @@ drawing's own steps.
 
 from __future__ import annotations
 
+# `require()` must run between `overlay_tree_gui.packages` and its
+# Qt modules, which splits the package's imports (C0412).
+# pylint: disable=ungrouped-imports
 import re
 import time
 import typing
 import weakref
 from pathlib import Path
 
-from ..exposed import exposed
-from ..exposed.exposed import ExposedError
-from ..exposed.handles import Handles
-from ..packages import require
+from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.exposed.handles import Handles
+from overlay_tree_gui.packages import require
+
 from .dimensions import ORIGIN
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -29,7 +33,7 @@ from PySide6.QtGui import QPixmap, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget  # noqa: E402
 
-from ..home import HOME_DIRECTORY  # noqa: E402
+from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 

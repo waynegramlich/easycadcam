@@ -33,7 +33,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
-from . import formats
+from overlay_tree_gui import formats
+
 from .shops import SHOP_FILE, SOURCES_DIRECTORY
 
 # A layer's own file, at its root: what it is and what it is called

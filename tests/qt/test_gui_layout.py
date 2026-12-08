@@ -7,14 +7,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.program import books
-from scraftcam.program.gui import layout, window
-from scraftcam.program.gui.app import App
-from scraftcam.program.gui.layout import (
+from overlay_tree_gui import books
+from overlay_tree_gui.gui import layout
+from overlay_tree_gui.gui.layout import (
     LAYOUT_VERSION,
     read_layout,
     save_layout,
 )
+from scraftcam.program.gui import window
+from scraftcam.program.gui.app import App
 from scraftcam.program.gui.tree import ROOT_PATH
 from tests import qt_app
 

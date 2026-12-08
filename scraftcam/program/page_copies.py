@@ -10,7 +10,8 @@ notes (`copies_home()`).
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import books
+from overlay_tree_gui import books
+
 from .doc_pages import SHIPPED_SHOP
 
 

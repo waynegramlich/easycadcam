@@ -1,8 +1,8 @@
-"""Tests for `scraftcam.program.tabs`: the windows' tabs and their rules."""
+"""Tests for `overlay_tree_gui.tabs`: the windows' tabs and their rules."""
 
 import unittest
 
-from scraftcam.program.tabs import (
+from overlay_tree_gui.tabs import (
     LAST_EYE,
     PREVIEW,
     TREE,
@@ -16,7 +16,7 @@ from scraftcam.program.tabs import (
 )
 
 
-# One test per rule of `scraftcam.program.tabs`: they outnumber pylint's 20.
+# One test per rule of `overlay_tree_gui.tabs`: they outnumber pylint's 20.
 class TabsTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     """The rules of `T.g~6` #b08-#b12, without widgets."""
 

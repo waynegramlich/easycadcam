@@ -5,9 +5,9 @@ import sys
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.page_search import Glob, shown_text
 from scraftcam.program import notes
 from scraftcam.program.notes import Note
-from scraftcam.program.page_search import Glob, shown_text
 from tests.scratch_dir import ScratchDirTest
 
 # A page with the same words twice, under different headings.

@@ -24,7 +24,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..history import Entry, Focus, History
+from overlay_tree_gui.history import Entry, Focus, History
+
 from .views import narrow
 
 

@@ -23,9 +23,10 @@ recorded again.
 from collections.abc import Sequence
 from typing import TypeVar
 
-from ..packages import require
-from . import gui_recorder
-from .gui_recorder import Call
+from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui.gui_recorder import Call
+from overlay_tree_gui.packages import require
+
 from .views import Panel
 
 # `PySide6` is put on `sys.path` before it is imported.

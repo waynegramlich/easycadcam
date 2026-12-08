@@ -2,9 +2,11 @@
 
 `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 `sys.path` here, before any suite runs, and each suite imports it at
-its top like any other package.
+its top like any other package.  `scraftcam` is imported first: it
+names itself as the GUI's application (`overlay_tree_gui.identity`).
 """
 
-from scraftcam.program.packages import require
+import scraftcam  # noqa: F401  (names the application)
+from overlay_tree_gui.packages import require
 
 require("PySide6")

@@ -1,4 +1,4 @@
-"""`scraftcam.program.exposed`: the Python interfaces reached over MCP.
+"""`overlay_tree_gui.exposed`: the Python interfaces reached over MCP.
 
 `exposed.py` holds the `@exposed.reads` and `@exposed.changes`
 decorators and the registry that `find()`, `describe()` and `call()`

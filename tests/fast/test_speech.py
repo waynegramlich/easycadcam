@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.program.speech`: words handed to steps (no microphone
+"""Tests for `overlay_tree_gui.speech`: words handed to steps (no microphone
 or model is needed)."""
 
 import unittest
 
-from scraftcam.program.speech import Word, split
+from overlay_tree_gui.speech import Word, split
 
 
 def words(*pairs: tuple[float, str]) -> list[Word]:

@@ -1,22 +1,31 @@
-"""The `~/.scraftcam/` directory, where `scraftcam` keeps what it caches.
+"""The `~/.NAME/` directory, where the application keeps what it caches.
 
-The package itself is treated as read only, so everything that
-`scraftcam` writes for itself (models of tools, fetched packages, ...)
-goes into a directory under `~/.scraftcam/`.  The first time that
-directory is needed it is created (hidden, on Windows), with a message
-on standard error; or, when the package's old name left a
-`~/.scraftcnc/`, that one is moved to `~/.scraftcam/` instead.
+`NAME` is the application's (`identity.current().name`, `scraftcam`
+for `scraftcam`).  The package itself is treated as read only, so
+everything that the program writes for itself (models of tools,
+fetched packages, ...) goes into a directory under `~/.NAME/`.  The
+first time that directory is needed it is created (hidden, on
+Windows), with a message on standard error; or, when the
+application's old name left a `~/.OLD_NAME/`, that one is moved to
+`~/.NAME/` instead.
 """
 
 import subprocess
 import sys
 from pathlib import Path
 
-# The directory that holds everything `scraftcam` caches.
-HOME_DIRECTORY: Path = Path.home() / ".scraftcam"
+from . import identity
 
-# The same directory under the package's old name, `scraftcnc`.
-OLD_HOME_DIRECTORY: Path = Path.home() / ".scraftcnc"
+# The application, which names the directories.
+APP: identity.Identity = identity.current()
+
+# The directory that holds everything the application caches.
+HOME_DIRECTORY: Path = APP.cache_directory()
+
+# The same directory under the application's old name ("": none).
+OLD_HOME_DIRECTORY: Path = (
+    Path.home() / f".{APP.old_name}" if APP.old_name else Path()
+)
 
 
 # Function `make_directory()`:
@@ -37,19 +46,21 @@ def make_directory(directory: Path) -> Path:
     Raises:
     * `OSError`: If the directory can not be created.
     """
-    # Move `~/.scraftcnc/` from the package's old name, once.
+    # Move `~/.OLD_NAME/` from the application's old name, once.
     if (
         directory.is_relative_to(HOME_DIRECTORY)
         and not HOME_DIRECTORY.is_dir()
+        and OLD_HOME_DIRECTORY != Path()
         and OLD_HOME_DIRECTORY.is_dir()
     ):
         OLD_HOME_DIRECTORY.rename(HOME_DIRECTORY)
         print(
-            "Moved ~/.scraftcnc/ to ~/.scraftcam/ (the package's new name).",
+            f"Moved ~/{OLD_HOME_DIRECTORY.name}/ to ~/{HOME_DIRECTORY.name}/ "
+            "(the application's new name).",
             file=sys.stderr,
         )
 
-    # Say so when `~/.scraftcam/` itself is new.
+    # Say so when `~/.NAME/` itself is new.
     if (
         directory.is_relative_to(HOME_DIRECTORY)
         and not HOME_DIRECTORY.is_dir()
@@ -64,7 +75,8 @@ def make_directory(directory: Path) -> Path:
                 check=False,
             )
         print(
-            "Created ~/.scraftcam/ directory to cache information.",
+            f"Created ~/{HOME_DIRECTORY.name}/ directory to cache "
+            "information.",
             file=sys.stderr,
         )
 

@@ -29,9 +29,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copying, doc_contents, names, template_id
-from .dir_order import editors_own
-from .doc_check import prose_lines
+from overlay_tree_gui import doc_contents, names
+from overlay_tree_gui.dir_order import editors_own
+from overlay_tree_gui.doc_check import prose_lines
+
+from . import copying, template_id
 from .item_dirs import (
     INSTANCES,
     is_item_file,

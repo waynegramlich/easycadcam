@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.dir_order import first_names
 from scraftcam.program.copying import (
     COPIES,
     ORIGIN_FIELDS,
@@ -11,7 +12,6 @@ from scraftcam.program.copying import (
     copies_text,
     origins,
 )
-from scraftcam.program.dir_order import first_names
 
 
 class OrderFormatTest(unittest.TestCase):

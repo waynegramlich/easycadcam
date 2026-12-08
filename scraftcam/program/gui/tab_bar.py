@@ -1,4 +1,4 @@
-"""A window's row of tabs, drawn from `scraftcam.program.tabs` (`T.g~6` #G12).
+"""A window's row of tabs, drawn from `overlay_tree_gui.tabs` (`T.g~6` #G12).
 
 Each tab is, left to right: a yellow circle saying it can be dragged
 (#a68), its eye, which shows or hides its view (#b03), its name, and
@@ -12,10 +12,11 @@ import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
+from overlay_tree_gui.gui.theme import Colors, colors
+from overlay_tree_gui.packages import require
+from overlay_tree_gui.tabs import TabWindow, bar_places
+
 from ..doc_pages import PageState, icon_svg
-from ..packages import require
-from ..tabs import TabWindow, bar_places
-from .theme import Colors, colors
 from .views import DROP_TAKEN, NODE_MIME
 
 # `PySide6` is put on `sys.path` before it is imported.

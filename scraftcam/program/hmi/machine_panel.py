@@ -1,7 +1,7 @@
 """A minimal LinuxCNC HMI, in place of AXIS (`T.mlcp~3.4`).
 
 A small Qt window (`PySide6`, fetched into `~/.scraftcam/packages/`
-the first time, by `scraftcam.program.packages`) that drives the LinuxCNC
+the first time, by `overlay_tree_gui.packages`) that drives the LinuxCNC
 back end through its Python API.  On top, on every tab, are the work
 position and the tool in the spindle, LinuxCNC's last message, how
 much of the setup is drawn, and toggles that show or hide, in
@@ -85,17 +85,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, assert_never
 
+from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.packages import require
+
 from .. import shops, sim_controller
 from ..assembly import Assembly, AssemblyItem
 from ..carousel import gcode_sequence, plan, plan_text
 from ..controller import Controller, ControllerKind
 from ..geometry import RoundedPolygon
-from ..gui import prompt
 from ..keepout import assembly_zones
 from ..lcnc.lcnc_client import BridgeError
 from ..machine import Machine
 from ..model_cache import ModelCache
-from ..packages import require
 from ..pybind.scraftpybind import PyBind, connect
 from ..setup_comments import read_file
 from ..setup_view import SetupView, named_origins

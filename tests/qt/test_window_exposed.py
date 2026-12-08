@@ -11,13 +11,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.program.exposed import client, exposed
-from scraftcam.program.exposed.exposed import ExposedError
+from overlay_tree_gui.exposed import client, exposed
+from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.history import Source
+from overlay_tree_gui.tabs import LAST_EYE
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.theme import colors
 from scraftcam.program.gui.views import Panel
-from scraftcam.program.history import Source
 from scraftcam.program.settings import (
     Settings,
     read_settings,
@@ -25,7 +26,6 @@ from scraftcam.program.settings import (
     start_shop,
 )
 from scraftcam.program.shops import EXAMPLE_SHOP
-from scraftcam.program.tabs import LAST_EYE
 from tests import qt_app
 
 # What the module exposes, under the names a caller uses.

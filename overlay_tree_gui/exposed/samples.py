@@ -1,18 +1,18 @@
 """A few exposed functions, for trying the MCP server alone.
 
-`python3 -m scraftcam.program.exposed.server` serves these when no module is
+`python3 -m overlay_tree_gui.exposed.server` serves these when no module is
 named, so the protocol can be tried before any GUI is exposed
 (`T.mi~7` #509).
 """
 
-from ... import __version__
+from .. import identity
 from . import exposed
 
 
 @exposed.reads
 def version() -> str:
-    """Give scraftcam's version."""
-    return __version__
+    """Give the application's version."""
+    return identity.current().version
 
 
 @exposed.reads

@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.layers import Layer, LayerKind, package_layers
+from overlay_tree_gui.overlay.checks import Issue, Severity, check_layers
 from scraftcam.program import docs_html, places
 from scraftcam.program.check_layers import main
-from scraftcam.program.layers import Layer, LayerKind, package_layers
 from scraftcam.program.notes import Note, notes_text
-from scraftcam.program.overlay.checks import Issue, Severity, check_layers
 from scraftcam.program.shop_checks import CHECKS
 
 

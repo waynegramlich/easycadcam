@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.program import books, shops
+from overlay_tree_gui import books
+from scraftcam.program import shops
 from scraftcam.program.gui import app, tree
 from scraftcam.program.gui.fetching import Fetcher
 from scraftcam.program.settings import (

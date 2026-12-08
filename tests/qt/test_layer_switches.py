@@ -7,14 +7,15 @@ Run alone with `python3 -m unittest tests.qt.test_layer_switches`.
 import unittest
 from pathlib import Path
 
-from scraftcam.program import books, notes
+from overlay_tree_gui import books
+from overlay_tree_gui.gui.prompt import FloatingBox
+from overlay_tree_gui.overlay.switches import FIXED_COLORS, MINE
+from scraftcam.program import notes
 from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.prompt import FloatingBox
 from scraftcam.program.gui.tree import Node
 from scraftcam.program.make_pat import NAME
 from scraftcam.program.notes import Note
-from scraftcam.program.overlay.switches import FIXED_COLORS, MINE
 from tests import qt_app
 from tests.qt.test_mcp_audit import missing
 

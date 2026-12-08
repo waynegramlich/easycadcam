@@ -12,13 +12,14 @@ from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton, QToolButton
 
+from overlay_tree_gui.doc_editor import BUILT_IN, OTHER_NAME
+from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui.theme import colors
+from overlay_tree_gui.seen import Seen
 from scraftcam.program import run
-from scraftcam.program.doc_editor import BUILT_IN, OTHER_NAME
-from scraftcam.program.gui import prompt
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.machines import Due, MachineControl
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
-from scraftcam.program.gui.theme import colors
 from scraftcam.program.gui.views import (
     Panel,
     ShopAction,
@@ -34,7 +35,6 @@ from scraftcam.program.gui.window import (
     redraw_windows,
 )
 from scraftcam.program.item_dirs import item_home, tool_at
-from scraftcam.program.seen import Seen
 from scraftcam.program.settings import Settings, settings_file, write_settings
 from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app

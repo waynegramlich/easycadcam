@@ -1,8 +1,8 @@
-"""Tests of `scraftcam.program.formats`: `format = "N.M"` (`T.d~8`)."""
+"""Tests of `overlay_tree_gui.formats`: `format = "N.M"` (`T.d~8`)."""
 
 import unittest
 
-from scraftcam.program.formats import (
+from overlay_tree_gui.formats import (
     CURRENT,
     Access,
     Format,

@@ -14,11 +14,14 @@ A `DocBrowser` is Qt's `QTextBrowser` (#927) with three additions:
 A `DocView` puts [Back], [Forward], [Home] and [Edit] above one.
 """
 
+# `require()` must run between `overlay_tree_gui.packages` and its
+# Qt modules, which splits the package's imports (C0412).
+# pylint: disable=ungrouped-imports
 import functools
 from collections.abc import Callable
 from pathlib import Path
 
-from ..packages import require
+from overlay_tree_gui.packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -63,14 +66,19 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from ..books import DOCS, Place, place  # noqa: E402
+from overlay_tree_gui.books import DOCS, Place, place  # noqa: E402
+from overlay_tree_gui.doc_check import SCHEME, anchors, broken  # noqa: E402
+from overlay_tree_gui.doc_tutorials import is_tutorial  # noqa: E402
+from overlay_tree_gui.gui.flow_layout import FlowLayout  # noqa: E402
+from overlay_tree_gui.gui.theme import colors  # noqa: E402
+from overlay_tree_gui.overlay.switches import MINE  # noqa: E402
+from overlay_tree_gui.overlay.switches import shown as layer_shown  # noqa: E402
+
 from ..doc_browser import (  # noqa: E402
     browser_file,
     browser_problem,
     tree_of,
 )
-from ..doc_check import SCHEME, anchors, broken  # noqa: E402
-from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
 from ..notes import (  # noqa: E402
     Note,
@@ -78,13 +86,9 @@ from ..notes import (  # noqa: E402
     shown_followed,
     with_notes,
 )
-from ..overlay.switches import MINE  # noqa: E402
-from ..overlay.switches import shown as layer_shown  # noqa: E402
 from ..page_locks import page_lock  # noqa: E402
 from ..shops import SHOP_FILE, is_read_only  # noqa: E402
-from .flow_layout import FlowLayout  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
-from .theme import colors  # noqa: E402
 
 # Put after a broken link (#957).
 BROKEN: str = " (broken link)"

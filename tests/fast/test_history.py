@@ -1,12 +1,12 @@
-"""Tests for `scraftcam.program.history`: recording, undo, redo, merging."""
+"""Tests for `overlay_tree_gui.history`: recording, undo, redo, merging."""
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraftcam.program import history
-from scraftcam.program.history import History, Source
+from overlay_tree_gui import history
+from overlay_tree_gui.history import History, Source
 
 
 class HistoryTest(unittest.TestCase):

@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.program.exposed.client`, against a real server."""
+"""Tests for `overlay_tree_gui.exposed.client`, against a real server."""
 
 import unittest
 from http.server import ThreadingHTTPServer
 
-from scraftcam.program.exposed import client, samples, server
+from overlay_tree_gui.exposed import client, samples, server
 
 # `samples` is imported for what it exposes.
 del samples

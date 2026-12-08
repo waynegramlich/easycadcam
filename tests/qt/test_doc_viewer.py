@@ -10,7 +10,8 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from scraftcam.program import books, doc_check, notes, page_locks
+from overlay_tree_gui import books, doc_check
+from scraftcam.program import notes, page_locks
 from scraftcam.program.gui import doc_viewer, tree
 from tests import qt_app
 

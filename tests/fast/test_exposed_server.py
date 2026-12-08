@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.exposed.server`, over real HTTP."""
+"""Tests for `overlay_tree_gui.exposed.server`, over real HTTP."""
 
 import json
 import threading
@@ -8,7 +8,7 @@ import urllib.request
 from collections.abc import Callable
 from http.server import ThreadingHTTPServer
 
-from scraftcam.program.exposed import samples, server
+from overlay_tree_gui.exposed import samples, server
 
 # `samples` is imported for what it exposes.
 del samples

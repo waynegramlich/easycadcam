@@ -9,7 +9,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
-from scraftcam.program.exposed import exposed
+from overlay_tree_gui.exposed import exposed
 from scraftcam.program.filters import PACKAGE_FILTERS
 from scraftcam.program.gui import measure, window, window_exposed
 from scraftcam.program.gui.app import App

@@ -7,7 +7,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from scraftcam.program import doc_contents, docs_html
+from overlay_tree_gui import doc_contents
+from scraftcam.program import docs_html
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 

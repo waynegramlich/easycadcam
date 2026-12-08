@@ -26,7 +26,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import home as home_module
+from overlay_tree_gui import home as home_module
+
 from .shops import EXAMPLE_SHOP, SHOP_FILE
 
 # The settings file, under the user's home.

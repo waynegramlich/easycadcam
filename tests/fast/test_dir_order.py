@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.program.dir_order`: a directory's order (#c69)."""
+"""Tests for `overlay_tree_gui.dir_order`: a directory's order (#c69)."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program import dir_order
+from overlay_tree_gui import dir_order
 
 
 class OrderTest(unittest.TestCase):
