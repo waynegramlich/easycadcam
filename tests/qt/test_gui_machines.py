@@ -9,14 +9,14 @@ from pathlib import Path
 from PySide6.QtWidgets import QLabel, QWidget
 
 from overlay_tree_gui.gui import tree
-from scraftcam.program.gui import machines
-from scraftcam.program.gui.app import App
-from scraftcam.program.gui.machines import (
+from overlay_tree_gui.gui.controls import (
     Due,
     MachineControl,
     Report,
     no_report,
 )
+from scraftcam.program.gui import machines
+from scraftcam.program.gui.app import App
 from scraftcam.program.gui.views import Panel, ShopAction
 from scraftcam.program.gui.window import NewMachineDialog, Window
 from scraftcam.program.item_dirs import item_at

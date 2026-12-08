@@ -198,6 +198,31 @@ class Application:
         """
         return markdown
 
+    def machine_name(self, _node: "Node") -> str:
+        """Return the name of the machine a node is (#j79g).
+
+        Arguments:
+        * `_node` (`Node`): A tree node.
+
+        Returns:
+        * (`str`): The machine's name, as its controls are named
+          (`MachineControl.name`); "" when the node is no machine (the
+          default).
+        """
+        return ""
+
+    def keep_shown(self, _node: "Node") -> bool:
+        """Tell whether a running machine's tab stays in view (#j79g,
+        `T.g~6` #b07a).
+
+        Arguments:
+        * `_node` (`Node`): The machine's node.
+
+        Returns:
+        * (`bool`): True (the default) to keep it shown.
+        """
+        return True
+
     def exposed_modules(self) -> tuple[str, ...]:
         """Return the application's modules of MCP calls (#j79k).
 

@@ -16,7 +16,14 @@ from overlay_tree_gui.page_states import PageState
 
 from . import doc_pages, shop_checks, shops
 from .gui import tree_looks
-from .item_dirs import INSTANCES, NOT_ITEMS, is_item_file, item_file
+from .gui.machines import machine_item
+from .item_dirs import (
+    INSTANCES,
+    NOT_ITEMS,
+    is_item_file,
+    item_file,
+    item_place,
+)
 
 # What a template directory holds of its own, besides `instances/`
 # (`T.d~8` #j05): its outlines and their drawings, assembly,
@@ -134,6 +141,22 @@ class ScraftcamApplication(Application):
                 shops.EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
             )
         }
+
+    def machine_name(self, node: Node) -> str:
+        """Return a machine file's machine name, when it is in a
+        shop's `machines/`; else ""."""
+        place: Path = item_place(node.path)
+        if (
+            place.name != "machines"
+            or not (place.parent / shops.SHOP_FILE).is_file()
+        ):
+            return ""
+        return machine_item(node).name
+
+    def keep_shown(self, node: Node) -> bool:
+        """Tell whether its controller keeps a running machine's tab
+        in view (`keep_shown_while_running`)."""
+        return machine_item(node).keep_shown
 
     def exposed_modules(self) -> tuple[str, ...]:
         """Return scraftcam's own MCP calls' module (`shop_exposed`)."""

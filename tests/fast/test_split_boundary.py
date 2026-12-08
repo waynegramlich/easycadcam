@@ -37,7 +37,6 @@ GUI_MODULES: frozenset[str] = frozenset(
         "gui.window_exposed",
         # Held by the mixed ones, moving with them in #S6.
         "gui.fetching",
-        "gui.measure",
         "gui.recorded_actions",
         # To delete.
         "page_copies",
@@ -75,7 +74,6 @@ ALLOWED: dict[str, frozenset[str]] = {
         (
             "catalog.catxtract",
             "gui.fields",
-            "gui.machines",
             "doc_pages",
             "item_dirs",
             "shops",

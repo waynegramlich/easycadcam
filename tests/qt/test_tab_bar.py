@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 
 from overlay_tree_gui import history
 from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.gui import measure
 from overlay_tree_gui.gui import tab_bar as tab_bar_module
 from overlay_tree_gui.gui.doc_viewer import DocView
 from overlay_tree_gui.gui.drags import DROP_TAKEN, NODE_MIME
@@ -57,7 +58,7 @@ from overlay_tree_gui.gui.tab_bar import (
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.gui.tree import ROOT_PATH, Node
 from overlay_tree_gui.tabs import LAST_EYE, TREE
-from scraftcam.program.gui import measure, window, window_exposed
+from scraftcam.program.gui import window, window_exposed
 from scraftcam.program.gui.app import App
 from scraftcam.program.gui.views import GripHandle, Panel
 from scraftcam.program.item_dirs import tool_at

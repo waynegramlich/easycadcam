@@ -9,13 +9,14 @@ measurements are in the window's own pixels, left to right.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Protocol, cast
 
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.tabs import Tab
+from ..packages import require
+from ..tabs import Tab, TabWindow
 
 if TYPE_CHECKING:
-    from .window import Window
+    from ..gui.tab_bar import TabBar
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -25,6 +26,40 @@ from PySide6.QtCore import QPoint  # noqa: E402
 from PySide6.QtWidgets import QScrollArea, QWidget  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+
+# Class `Window`:
+class Window(Protocol):
+    """What is measured of a window (`window.Window`, a `QWidget`).
+
+    Attributes:
+    * `preview` (`QWidget`): The [Preview].
+    * `tab_bar` (`TabBar`): The tab bar.
+    * `tab_holder` (`TabWindow`): The tabs, in order.
+    * `tab_panels` (`Mapping[str, QWidget]`): Each open tab's panel,
+      by its node.
+    * `tree_pane` (`QWidget`): The tree's pane.
+    """
+
+    @property
+    def preview(self) -> QWidget:
+        """The [Preview]."""
+
+    @property
+    def tab_bar(self) -> TabBar:
+        """The tab bar."""
+
+    @property
+    def tab_holder(self) -> TabWindow:
+        """The tabs, in order."""
+
+    @property
+    def tab_panels(self) -> Mapping[str, QWidget]:
+        """Each open tab's panel, by its node."""
+
+    @property
+    def tree_pane(self) -> QWidget:
+        """The tree's pane."""
 
 
 # Function `region_of()`:
@@ -60,7 +95,8 @@ def left_of(top: Window, widget: QWidget) -> int:
     Returns:
     * (`int`): The left edge.
     """
-    return widget.mapTo(top, QPoint(0, 0)).x()
+    # The window is a `QWidget` (`window.Window`).
+    return widget.mapTo(cast(QWidget, top), QPoint(0, 0)).x()
 
 
 # Function `measure()`:

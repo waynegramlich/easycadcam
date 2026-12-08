@@ -44,6 +44,7 @@ from typing import (
     cast,
 )
 
+from overlay_tree_gui import application
 from overlay_tree_gui.doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -63,7 +64,8 @@ from overlay_tree_gui.filters import (
     hidden_sections,
     read_filters,
 )
-from overlay_tree_gui.gui import gui_recorder, prompt, tab_bar, theme
+from overlay_tree_gui.gui import gui_recorder, measure, prompt, tab_bar, theme
+from overlay_tree_gui.gui.controls import MachineControl, is_active
 from overlay_tree_gui.gui.doc_viewer import DocView
 from overlay_tree_gui.gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from overlay_tree_gui.gui.gui_recorder import Call
@@ -137,7 +139,7 @@ from overlay_tree_gui.tabs import (
 )
 
 from ..doc_pages import make_item_page
-from ..item_dirs import item_file, item_place
+from ..item_dirs import item_file
 from ..page_copies import copies_home
 from ..shops import CATALOG_PAGES, SHOP_FILE, is_read_only, shop_of
 
@@ -147,7 +149,7 @@ if TYPE_CHECKING:
     from ..catalog.catxtract import App as Pages
 
 
-from . import measure, recorded_actions
+from . import recorded_actions
 from .app import (
     FIRST_SHOP,
     NEW_MACHINE_KINDS,
@@ -163,12 +165,6 @@ from .app import (
 )
 from .fetching import Fetcher
 from .fields import shop_units
-from .machines import (
-    MachineControl,
-    is_active,
-    is_machines_directory,
-    machine_item,
-)
 from .views import (
     GripHandle,
     Panel,
@@ -475,11 +471,11 @@ PANE_FOCUS: list[PaneFocus] = []
 # Function `watch_pane_focus()`:
 def watch_pane_focus() -> None:
     """Install the one `PaneFocus` on the application, once."""
-    application: object = QApplication.instance()
-    if PANE_FOCUS or not isinstance(application, QApplication):
+    qt_application: object = QApplication.instance()
+    if PANE_FOCUS or not isinstance(qt_application, QApplication):
         return
-    PANE_FOCUS.append(PaneFocus(application))
-    application.installEventFilter(PANE_FOCUS[0])
+    PANE_FOCUS.append(PaneFocus(qt_application))
+    qt_application.installEventFilter(PANE_FOCUS[0])
 
 
 # Function `delete_windows()`:
@@ -492,11 +488,11 @@ def delete_windows() -> None:
     leave) that can crash Python after everything has passed.  Called
     before that (`atexit`), this deletes them in Qt's own order.
     """
-    application: object = QApplication.instance()
-    if not isinstance(application, QApplication):
+    qt_application: object = QApplication.instance()
+    if not isinstance(qt_application, QApplication):
         return
     top: QWidget
-    for top in application.topLevelWidgets():
+    for top in qt_application.topLevelWidgets():
         top.close()
         top.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -564,12 +560,12 @@ def run(
     * (`int`): Qt's exit code, 0 normally, or 1 when the port can
       not be opened.
     """
-    application: QApplication = make_application(headless=headless)
+    qt_application: QApplication = make_application(headless=headless)
     CONNECT.clear()
     WAITING.clear()
     if makers is not None:
         CONNECT.append(makers.connect)
-    theme.follow(application, redraw_windows)
+    theme.follow(qt_application, redraw_windows)
     first: Window = Window(model)
     first.show()
     watcher: TreeWatcher = TreeWatcher(model)
@@ -616,7 +612,7 @@ def run(
         fetcher.start()
 
     # Until the last window closes, with the trees watched.
-    status: int = int(application.exec())
+    status: int = int(qt_application.exec())
     model.forget(watcher.follow)
     del stopper
     if first_panel is not None:
@@ -2414,7 +2410,7 @@ class Window(QWidget):
         * (`bool`): True to keep it shown.
         """
         shown: Node | None = self.tree.nodes.get(node)
-        return shown is None or machine_item(shown).keep_shown
+        return shown is None or application.current().keep_shown(shown)
 
     def make_line_up(self) -> QTimer:
         """Return the timer that lines the tabs up over the panes, once
@@ -4144,10 +4140,9 @@ class Window(QWidget):
         * (`str`): The machine's name, when the item is a machine's
           file in `machines/` and that machine is connected; or "".
         """
-        parent: Node | None = self.tree.nodes.get(str(item_place(node.path)))
-        if parent is None or not is_machines_directory(parent):
+        name: str = application.current().machine_name(node)
+        if not name:
             return ""
-        name: str = machine_item(node).name
         connected: bool = any(
             machine.name == name for machine in machine_controls()
         )
@@ -4214,14 +4209,10 @@ class Window(QWidget):
         """
         node: Node
         for node in self.tree.nodes.values():
-            parent: Node | None = self.tree.nodes.get(
-                str(item_place(node.path))
-            )
             if (
-                parent is not None
-                and is_machines_directory(parent)
+                name
                 and not node.children
-                and machine_item(node).name == name
+                and application.current().machine_name(node) == name
             ):
                 return str(node.path)
         return ""
@@ -4294,14 +4285,10 @@ class Window(QWidget):
         """
         node: Node
         for node in self.tree.nodes.values():
-            parent: Node | None = self.tree.nodes.get(
-                str(item_place(node.path))
-            )
             if (
-                parent is not None
-                and is_machines_directory(parent)
+                name
                 and not node.children
-                and machine_item(node).name == name
+                and application.current().machine_name(node) == name
             ):
                 return node.label()
         return ""

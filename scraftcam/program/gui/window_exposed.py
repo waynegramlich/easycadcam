@@ -19,7 +19,7 @@ from typing import cast
 from overlay_tree_gui import application
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.gui import gui_recorder
+from overlay_tree_gui.gui import gui_recorder, measure
 from overlay_tree_gui.gui.doc_viewer import DocView
 from overlay_tree_gui.gui.narration import NarrationPanel
 from overlay_tree_gui.gui.note_bar import NoteBar
@@ -44,7 +44,7 @@ from overlay_tree_gui.packages import require
 from overlay_tree_gui.page_states import PageState
 from overlay_tree_gui.tabs import Tab
 
-from . import measure, window
+from . import window
 from .app import App, Message
 from .views import (
     DOC_ROLE,

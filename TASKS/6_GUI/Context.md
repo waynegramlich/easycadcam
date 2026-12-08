@@ -204,6 +204,22 @@ Issue numbers are sticky (code comments cite them); the next is in
   19:32) ended in a segmentation fault near its end; the same run
   again with `-X faulthandler -v` passed (only the known
   `test_no_trail_of_tabs`).  Not reproduced; watch for it.
+* #S6f (19:39-19:47; the user preapproved 45 min):
+  `overlay_tree_gui/gui/controls.py` (`MachineControl`, `Due`,
+  `Report`, `no_report`, `is_active`, from `gui.machines`); hooks
+  `machine_name(node)` (the machine a node is, "" for none) and
+  `keep_shown(node)` (#j79g); `window` no longer imports
+  `gui.machines`.  `measure` takes a `Protocol` `Window` (the five
+  attributes it reads) and moved to `overlay_tree_gui/gui/`.
+  Locals named `application` in `window` renamed `qt_application`.
+  Scratchpad `repoint.py OLD NEW NAMES FILES` repoints imports of
+  moved names.
+* Left in #S6 (#S6g, 1.5-2 h): the panel hook (#j79f) splitting
+  `views`; then `gui.app`, `views`, `window`, `window_exposed`,
+  `fetching`, `recorded_actions` move.  `window` still imports
+  `catalog.catxtract`, `gui.fields`, `doc_pages`, `item_dirs`,
+  `shops`; `app` `catalog.pdf`, `copying`, `doc_pages`, `item_dirs`,
+  `shop_writer`, `shops`.
 
 ### Where It Is (after #S4)
 

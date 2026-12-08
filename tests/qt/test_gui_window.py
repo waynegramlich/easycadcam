@@ -14,12 +14,12 @@ from PySide6.QtWidgets import QPushButton, QToolButton
 
 from overlay_tree_gui.doc_editor import BUILT_IN, OTHER_NAME
 from overlay_tree_gui.gui import prompt
+from overlay_tree_gui.gui.controls import Due, MachineControl
 from overlay_tree_gui.gui.theme import colors
 from overlay_tree_gui.seen import Seen
 from overlay_tree_gui.settings import Settings, settings_file, write_settings
 from scraftcam.program import run
 from scraftcam.program.gui.app import App
-from scraftcam.program.gui.machines import Due, MachineControl
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
 from scraftcam.program.gui.views import (
     Panel,

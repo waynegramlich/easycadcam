@@ -77,6 +77,7 @@ import argparse  # noqa: E402
 from collections.abc import Callable  # noqa: E402
 
 from overlay_tree_gui.gui import prompt  # noqa: E402
+from overlay_tree_gui.gui.controls import Due, MachineControl, Report  # noqa: E402
 from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
 from overlay_tree_gui.notes import notes_file, refind_notes  # noqa: E402
 from overlay_tree_gui.settings import (  # noqa: E402
@@ -90,7 +91,6 @@ from overlay_tree_gui.settings import (  # noqa: E402
 from .controller import ControllerKind  # noqa: E402
 from .gui import window  # noqa: E402
 from .gui.app import App  # noqa: E402
-from .gui.machines import Due, MachineControl, Report  # noqa: E402
 from .gui.outline_panel import (  # noqa: E402
     NEW_OUTLINE,
     RECORDINGS,

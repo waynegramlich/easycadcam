@@ -10,12 +10,12 @@ from pathlib import Path
 
 from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
+from overlay_tree_gui.gui.controls import MachineControl
 from overlay_tree_gui.gui.narration import NarrationPanel
 from overlay_tree_gui.gui.tutorial_mouse import Pointer
 
 from ..item_dirs import SHOP_FILE, loose_items
 from . import window
-from .machines import MachineControl
 from .outline_editor import OutlineEditor, OutlineView
 from .views import Panel
 from .window_exposed import _model, _panel, _window

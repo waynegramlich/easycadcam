@@ -28,6 +28,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, assert_never
 
 from overlay_tree_gui import identity
+from overlay_tree_gui.gui.controls import MachineControl, is_active
 from overlay_tree_gui.gui.doc_viewer import DocView, PathLabel
 from overlay_tree_gui.gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
 from overlay_tree_gui.gui.node_pages import node_state, own_page
@@ -102,10 +103,8 @@ from .fields import (
     write_item,
 )
 from .machines import (
-    MachineControl,
     MachinesView,
     MachineTab,
-    is_active,
     is_catalogs_directory,
     is_machines_directory,
     machine_item,
