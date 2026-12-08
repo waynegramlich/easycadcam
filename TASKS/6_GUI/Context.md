@@ -176,10 +176,21 @@ Issue numbers are sticky (code comments cite them); the next is in
   (#j79f panel, #j79g busy, #j79k exposed modules), `fetching`
   (imports `app`), `measure` (`window`, for its type),
   `recorded_actions` (`views.Panel`); the tutorial bases (#j80).
-* Next: #S6c `narration`, `tutorial_mouse` moved as they are (~10
-  min); #S6d `tutorial`, `recorder` split into GUI bases and outline
-  subclasses (40-60 min).  The user gives #S6c-d 75 minutes, when
-  they are started (2026-12-07 19:05).
+* #S6c (19:11-19:12): `narration`, `tutorial_mouse` moved as they
+  are.
+* #S6d (19:12-19:17; the user gave 75 min): `overlay_tree_gui/gui/
+  tutorial.py` `Tutorial` (an `abc.ABC`: `view`, `handles`, `depth`,
+  `undo`, `place`, `fit(pixel_scale | None)`, `glide`; `start`,
+  `show_panel`, `mismatches`; `scale`, `SIZE`), and
+  `overlay_tree_gui/gui/recorder.py` `Recorder` (a `QObject`:
+  `register`, `start_text`, `view`, `view_now`, `target_at`, `state`,
+  `watch_buttons`, `snapped`; `HANDLE_ARGUMENT`, `HANDLE_WORDS`).
+  scraftcam's `gui/tutorial.py` `OutlineTutorial` (its module
+  functions kept as wrappers) and `gui/recorder.py` `OutlineRecorder`
+  (was `Recorder`).  The hooks differ from #j80's `target(step)`,
+  `apply(step)`: they follow the code's real seams.  New tests
+  `test_steps.TestView.test_start_scales_view` and the placeholder
+  check in `TestRecorder` (both mutations had survived).
 
 ### Where It Is (after #S4)
 

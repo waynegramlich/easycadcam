@@ -6,21 +6,17 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from overlay_tree_gui.packages import require
-from scraftcam.program.gui import (
-    narration,
-    outline_exposed,
-    window,
-    window_exposed,
-)
-from scraftcam.program.gui.narration import NarrationPanel
-from scraftcam.program.gui.outline_editor import OutlineEditor
-from scraftcam.program.gui.tutorial_mouse import (
+from overlay_tree_gui.gui import narration
+from overlay_tree_gui.gui.narration import NarrationPanel
+from overlay_tree_gui.gui.tutorial_mouse import (
     FLASH_MS,
     MouseFigure,
     MouseWatcher,
     Part,
 )
+from overlay_tree_gui.packages import require
+from scraftcam.program.gui import outline_exposed, window, window_exposed
+from scraftcam.program.gui.outline_editor import OutlineEditor
 from scraftcam.program.gui.views import Panel
 from tests import qt_app
 

@@ -6,21 +6,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, QSize, Qt
 from PySide6.QtTest import QTest
 
 from overlay_tree_gui.exposed import steps
 from overlay_tree_gui.exposed.exposed import ExposedError
 from overlay_tree_gui.exposed.steps import Recording
+from overlay_tree_gui.gui.narration import NarrationPanel
 from scraftcam import __version__
 from scraftcam.program.gui import outline_exposed, tutorial
-from scraftcam.program.gui.narration import NarrationPanel
 from scraftcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.program.gui.recorder import Recorder
+from scraftcam.program.gui.recorder import OutlineRecorder
 from tests import qt_app
 
 # The recordings kept as tests and tutorials.
@@ -188,7 +188,7 @@ class TestRecorder(unittest.TestCase):
         qt_app.process_events()
         with tempfile.TemporaryDirectory() as directory:
             path: Path = Path(directory) / "made.steps.md"
-            Recorder(editor, path, "Made by doing")
+            OutlineRecorder(editor, path, "Made by doing")
             port = editor.view.viewport()
 
             def pixel(x: float, y: float) -> QPoint:
@@ -213,6 +213,9 @@ class TestRecorder(unittest.TestCase):
         calls: list[str] = [step.call for step in made.steps]
         self.assertEqual(calls, ["click", "drag", "button", "button"])
         self.assertEqual(made.steps[0].arguments, {"target": "Vertex V1"})
+        self.assertEqual(
+            made.steps[0].narration, "Click Vertex V1 in the editor."
+        )
         self.assertEqual(
             made.steps[1].arguments, {"target": "Vertex V3", "to": "(1, 6)"}
         )
@@ -270,6 +273,27 @@ class TestView(unittest.TestCase):
         player: steps.Player = tutorial.start(editor, zoomed)
         player.forward()
         self.assertAlmostEqual(editor.view.zoom(), zoom, places=6)
+        editor.deleteLater()
+        qt_app.process_events()
+
+    def test_start_scales_view(self) -> None:
+        """A recording made in a smaller view is scaled up (#c97)."""
+        recording: Recording = steps.load(FIRST)
+        editor: OutlineEditor = editor_for(recording)
+        editor.resize(*tutorial.SIZE)
+        editor.show()
+        qt_app.process_events()
+        shown: QSize = editor.view.viewport().size()
+        half: Recording = dataclasses.replace(
+            recording, viewport=(shown.width() // 2, shown.height() // 2)
+        )
+        tutorial.start(editor, half)
+        self.assertAlmostEqual(
+            editor.view.pixel_scale,
+            tutorial.scale(editor.view, half.viewport),
+            places=6,
+        )
+        self.assertGreater(editor.view.pixel_scale, 1.5)
         editor.deleteLater()
         qt_app.process_events()
 

@@ -84,10 +84,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "gui.window_exposed": frozenset(
         (
             "gui.machines",
-            "gui.narration",
             "gui.outline_editor",
             "gui.outline_exposed",
-            "gui.tutorial_mouse",
             "item_dirs",
         )
     ),

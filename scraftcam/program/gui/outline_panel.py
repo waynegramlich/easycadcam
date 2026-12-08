@@ -37,7 +37,7 @@ from .outline_editor import (
     drawing_from_text,
 )
 from .outline_file import OutlineError
-from .recorder import Recorder
+from .recorder import OutlineRecorder
 
 if typing.TYPE_CHECKING:
     from .views import Panel
@@ -92,7 +92,7 @@ class OutlinePanel:
       to record into.
     * `speech` (`bool`): False for `--no-speech`.
     * `headless` (`bool`): `--headless`: a tutorial is checked.
-    * `recorder` (`Recorder | None`): The recorder, once started.
+    * `recorder` (`OutlineRecorder | None`): The recorder, once started.
     """
 
     # Constructor arguments:
@@ -103,7 +103,7 @@ class OutlinePanel:
     headless: bool = field(init=True)
 
     # Remaining attributes (alphabetized):
-    recorder: Recorder | None = field(init=False, default=None)
+    recorder: OutlineRecorder | None = field(init=False, default=None)
 
     def wanted(self) -> bool:
         """Tell whether any outline option was given.
@@ -197,7 +197,7 @@ class OutlinePanel:
 
     def start_recording(
         self, editor: OutlineEditor, path: Path | None
-    ) -> Recorder:
+    ) -> OutlineRecorder:
         """Start `--record`, with the microphone unless `--no-speech`.
 
         Arguments:
@@ -205,7 +205,7 @@ class OutlinePanel:
         * `path` (`Path | None`): The outline file edited, if any.
 
         Returns:
-        * (`Recorder`): The recorder.
+        * (`OutlineRecorder`): The recorder.
         """
         # Warn of a microphone that will sound buried in hiss (#537).
         assert self.record is not None
@@ -216,12 +216,14 @@ class OutlinePanel:
             for problem in gain_problems():
                 print(f"Warning: {problem}", file=sys.stderr)
         named: str = title.replace("_", " ").capitalize()
-        recorder: Recorder
+        recorder: OutlineRecorder
         try:
-            recorder = Recorder(editor, record, named, speech=self.speech)
+            recorder = OutlineRecorder(
+                editor, record, named, speech=self.speech
+            )
         except OSError as error:
             print(f"No speech: {error}", file=sys.stderr)
-            recorder = Recorder(editor, record, named)
+            recorder = OutlineRecorder(editor, record, named)
         talk: str = "; talk as you go" if recorder.microphone else ""
         print(f"Recording into {record}{talk}", flush=True)
         return recorder

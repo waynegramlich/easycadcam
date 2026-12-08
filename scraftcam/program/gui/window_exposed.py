@@ -19,6 +19,7 @@ from overlay_tree_gui.exposed import exposed
 from overlay_tree_gui.exposed.exposed import ExposedError
 from overlay_tree_gui.gui import gui_recorder
 from overlay_tree_gui.gui.doc_viewer import DocView
+from overlay_tree_gui.gui.narration import NarrationPanel
 from overlay_tree_gui.gui.note_bar import NoteBar
 from overlay_tree_gui.gui.note_edit import NoteEdit
 from overlay_tree_gui.gui.notes_manager import NoteRow, NotesManager
@@ -27,6 +28,7 @@ from overlay_tree_gui.gui.page_find import Found
 from overlay_tree_gui.gui.prompt import FloatingBox
 from overlay_tree_gui.gui.tab_bar import TabBar
 from overlay_tree_gui.gui.tree import Node
+from overlay_tree_gui.gui.tutorial_mouse import Pointer
 from overlay_tree_gui.history import Source
 from overlay_tree_gui.notes import (
     NOTES_HOME,
@@ -44,10 +46,8 @@ from ..item_dirs import SHOP_FILE, loose_items
 from . import measure, window
 from .app import App, Message
 from .machines import MachineControl
-from .narration import NarrationPanel
 from .outline_editor import OutlineEditor, OutlineView
 from .outline_exposed import SHOTS
-from .tutorial_mouse import Pointer
 from .views import (
     DOC_ROLE,
     FILTER_ROLE,
