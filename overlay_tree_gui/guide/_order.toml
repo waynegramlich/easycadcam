@@ -1,3 +1,0 @@
-# The order of this directory's pages (`overlay_tree_gui.dir_order`).
-format = "1.0"
-first = ["the_tree.md", "documents"]

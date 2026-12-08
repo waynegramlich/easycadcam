@@ -16,14 +16,15 @@ import importlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import identity
+from . import identity, schema
 from .home import HOME_DIRECTORY
 from .overlay.checks import Check
-from .page_states import PageState
 
-# Only for its type: the tree imports this module.
+# Only for their types: the tree and `page_states` import this module
+# (`T.g~6` #k42: a circle when `page_states` is imported first).
 if TYPE_CHECKING:
     from .gui.tree import Node
+    from .page_states import PageState
 
 # Where the sources followed from a URL are fetched: caches, never
 # changed (`T.g~6` #G8).
@@ -81,11 +82,12 @@ class Application:
         """
         return ()
 
-    def node_type(self, _path: Path, _siblings: frozenset[str]) -> str:
-        """Return a node's type (#j79c).
+    def node_type(self, path: Path, _siblings: frozenset[str]) -> str:
+        """Return a node's type (#j79c): by default, what the schemas
+        of its root say (`schema.facts()`, `T.g~6` #S3).
 
         Arguments:
-        * `_path` (`Path`): The node's file or directory.
+        * `path` (`Path`): The node's file or directory.
         * `_siblings` (`frozenset[str]`): The names in its directory,
           itself included (a type may depend on its neighbours: a
           template's files are those beside its `instances/`).
@@ -93,7 +95,27 @@ class Application:
         Returns:
         * (`str`): One of `node_types()`, or "" for none.
         """
-        return ""
+        top: Path | None = self.root_of(path)
+        if top is None:
+            return ""
+        found: str = schema.facts(path, top).type
+        return found if found in self.node_types() else ""
+
+    def root_of(self, path: Path) -> Path | None:
+        """Return the root a path is in: the nearest directory at or
+        above it holding `root_file()` (`T.g~6` #S3).
+
+        Arguments:
+        * `path` (`Path`): A file or directory.
+
+        Returns:
+        * (`Path | None`): The root; `None` outside every root.
+        """
+        directory: Path
+        for directory in (path, *path.parents):
+            if (directory / self.root_file()).is_file():
+                return directory
+        return None
 
     def item_of(self, _directory: Path) -> Path | None:
         """Return the file an item directory is shown as (#j79d).
@@ -120,7 +142,7 @@ class Application:
         """
         return None
 
-    def page_state(self, _path: Path) -> PageState | None:
+    def page_state(self, _path: Path) -> "PageState | None":
         """Return what a node's document icon shows, when the
         application decides it (a shop node's page, #j79i).
 

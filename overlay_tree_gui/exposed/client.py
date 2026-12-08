@@ -47,7 +47,9 @@ from pathlib import Path
 from .. import identity
 from .server import PATH
 
-# The port used unless `--port` says otherwise (`.mcp.json` has 8765).
+# The port used unless `--port` says otherwise: not `.mcp.json`'s
+# 8765, so that what is started from the shell never meets the GUI
+# the MCP tools talk to; `--port 8765` to reach them (`T.g~6` #k04).
 PORT: int = 8766
 
 # Where each started program's process number is kept.

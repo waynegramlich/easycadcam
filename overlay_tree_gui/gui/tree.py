@@ -34,6 +34,7 @@ from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
 from ..filters import FILTER_SUFFIX, PACKAGE_FILTERS, Filter
+from ..schema import SCHEMA_FILE
 from ..seen import Fresh
 
 # How wide a tooltip's lines are (characters).
@@ -1074,7 +1075,11 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             children.append(branch)
         elif made is not None:
             children.append(made)
-        elif path.suffix == ".toml" and not path.name.startswith("_"):
+        elif (
+            path.suffix == ".toml"
+            and not path.name.startswith("_")
+            and path.name != SCHEMA_FILE  # The framework's (#S3).
+        ):
             children.append(toml_node(path))
         elif path.suffix == ".md":
             children.append(document_node(path))

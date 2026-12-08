@@ -29,6 +29,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+from overlay_tree_gui.schema import SCHEMA_FILE
+
 # A template's own files, never items.
 OUTLINE: str = ".outline.toml"
 ASSEMBLY: str = ".assembly.toml"
@@ -55,6 +57,22 @@ FLAT_PLACES: tuple[str, ...] = (
 TEMPLATED: tuple[str, ...] = ("tools", "tooling")
 
 
+# Function `is_own_file()`:
+def is_own_file(path: Path) -> bool:
+    """Tell whether a file is the program's own, never an item: a
+    `_` file (`_order.toml`, `_copies.toml`) or `SCHEMA.toml`
+    (`T.g~6` #S3).
+
+    Arguments:
+    * `path` (`Path`):
+      The file.
+
+    Returns:
+    * (`bool`): True when it is.
+    """
+    return path.name.startswith("_") or path.name == SCHEMA_FILE
+
+
 def is_item_file(path: Path) -> bool:
     """Tell whether a `.toml` is an item's own file: `NAME/NAME.toml`.
 
@@ -70,7 +88,7 @@ def is_item_file(path: Path) -> bool:
     return (
         path.suffix == ".toml"
         and not path.name.endswith(NOT_ITEMS)
-        and not path.name.startswith("_")
+        and not is_own_file(path)
         and path.name != SHOP_FILE  # A shop's directory may be `shop/`.
         and path.parent.name == path.stem
     )
@@ -249,7 +267,7 @@ def loose_items(shop: Path) -> list[Path]:
             found += [
                 path
                 for path in directory.glob("*.toml")
-                if not path.name.startswith("_")
+                if not is_own_file(path)
             ]
             found += [  # An item's page, now `README.md` (#L3).
                 path
@@ -268,7 +286,7 @@ def loose_items(shop: Path) -> list[Path]:
             relative: tuple[str, ...] = path.relative_to(where).parts
             if (
                 not path.is_file()
-                or path.name.startswith("_")
+                or is_own_file(path)
                 or (top == "tools" and relative[0] == "materials")
             ):
                 continue
@@ -313,7 +331,7 @@ def _to_directories(directory: Path, moved: list[tuple[Path, Path]]) -> None:
     for item in sorted(directory.glob("*.toml"), key=Path.as_posix):
         if (
             item.name.endswith(NOT_ITEMS)
-            or item.name.startswith("_")
+            or is_own_file(item)
             or item.name == SHOP_FILE
         ):
             continue

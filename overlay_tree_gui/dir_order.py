@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import formats
+from .schema import SCHEMA_FILE, Schema, schema_of
 
 # A directory's own order.
 ORDER_FILE: str = "_order.toml"
@@ -66,7 +67,8 @@ def editors_own(path: Path) -> bool:
 
 
 def first_names(directory: Path) -> tuple[list[str], list[str]]:
-    """Return the names a directory's `_order.toml` puts first.
+    """Return the names a directory's `SCHEMA.toml` (its `order`) or,
+    without one, its `_order.toml` puts first (`T.g~6` #S3).
 
     Arguments:
     * `directory` (`Path`):
@@ -76,6 +78,11 @@ def first_names(directory: Path) -> tuple[list[str], list[str]]:
     * (`tuple[list[str], list[str]]`): the names (none when there is
       no `_order.toml`, or it is bad), and its problems.
     """
+    # The schema's order, when it has a schema.
+    found: Schema | None = schema_of(directory)
+    if found is not None:
+        return list(found.order), list(found.problems)
+
     # No file: no names and no problems.
     path: Path = directory / ORDER_FILE
     if not path.is_file():
@@ -124,7 +131,8 @@ def ordered(directory: Path) -> Order:
     entries: dict[str, Path] = {
         entry.name: entry
         for entry in directory.iterdir()
-        if not editors_own(entry) and entry.name != ORDER_FILE
+        if not editors_own(entry)
+        and entry.name not in (ORDER_FILE, SCHEMA_FILE)
     }
     names: list[str]
     problems: list[str]

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase, QWheelEvent
+from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import QLabel, QPlainTextEdit, QStackedWidget, QWidget
 
 from ..overrides import override
@@ -88,11 +89,15 @@ class PreviewPage(DocBrowser):
         super().wheelEvent(event)
 
 
-class TreePreview(QStackedWidget):
-    """The preview tab's view: a page, a file's text, or "No
-    documentation present".
+# One widget for each thing it may show, and the window's three
+# callbacks: no fewer will do.
+class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attributes
+    """The preview tab's view: a page, a file's text, a drawing, or
+    "No documentation present".
 
     Attributes:
+    * `drawing` (`QSvgWidget`):
+      An `.svg` node, drawn in proportion (`T.g~6` #k05).
     * `page` (`PreviewPage`):
       The page shown.
     * `empty` (`QLabel`):
@@ -131,7 +136,12 @@ class TreePreview(QStackedWidget):
         self.text.setFont(
             QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         )
+        self.drawing: QSvgWidget = QSvgWidget(self)
+        self.drawing.renderer().setAspectRatioMode(
+            Qt.AspectRatioMode.KeepAspectRatio
+        )
         self.addWidget(self.page)
+        self.addWidget(self.drawing)
         self.addWidget(self.empty)
         self.addWidget(self.text)
         self.setCurrentWidget(self.empty)
@@ -155,6 +165,18 @@ class TreePreview(QStackedWidget):
             self.setCurrentWidget(self.empty)
             return
         page: Path | None = self.page_of(node)
+
+        # A drawing with no page of its own: drawn (`T.g~6` #k05).
+        file: Path | None = self.file_of(node)
+        if (
+            (page is None or not page.is_file())
+            and file is not None
+            and file.suffix == ".svg"
+        ):
+            self.drawing.load(str(file))
+            if self.drawing.renderer().isValid():
+                self.setCurrentWidget(self.drawing)
+                return
         if page is None or not page.is_file():
             # No page: its own file's text, its issues above it
             # (`T.d~8` #j59); else the words, its issues under them

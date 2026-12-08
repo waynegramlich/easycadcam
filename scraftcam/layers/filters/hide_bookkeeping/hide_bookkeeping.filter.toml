@@ -1,7 +1,7 @@
 format = "1.0"
 name = "Hide Bookkeeping"
 description = """scraftcam's own files: declarations, `_` files, \
-generated `.html`, editors' backups."""
+`SCHEMA.toml`, generated `.html`, editors' backups."""
 ticked_at_first = true
 
 [[hide]]
@@ -10,6 +10,10 @@ children = "prune"
 
 [[hide]]
 glob = "_*.toml"
+children = "prune"
+
+[[hide]]
+glob = "SCHEMA.toml"
 children = "prune"
 
 [[hide]]

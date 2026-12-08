@@ -47,6 +47,7 @@ from .appearance import color_problem, hatch_problem
 from .item_dirs import (
     INSTANCES,
     is_item_file,
+    is_own_file,
     item_place,
     loose_items,
     template_of,
@@ -2793,8 +2794,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
                     (OUTLINE_SUFFIX, ASSEMBLY_SUFFIX, KIND_SUFFIX)
                 ):
                     continue  # A drawing, assembly or declaration: no item.
-                if path.name.startswith("_"):
-                    continue  # scraftcam's own (`_order.toml`, #c70).
+                if is_own_file(path):
+                    continue  # Our own (`_order.toml`, #c70; `SCHEMA.toml`).
                 if directory != "catalogs" and not is_item_file(path):
                     continue  # A file inside an item's directory.
                 item: dict[str, object] | None = self.item(path, kinds)

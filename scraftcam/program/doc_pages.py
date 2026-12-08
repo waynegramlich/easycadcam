@@ -44,6 +44,7 @@ from . import copying, template_id
 from .item_dirs import (
     INSTANCES,
     is_item_file,
+    is_own_file,
     item_file,
     item_home,
     item_place,
@@ -185,7 +186,11 @@ def object_of(page: Path) -> Path | None:
     for entry in directory.iterdir():
         if entry.is_dir() and entry.name == INSTANCES:
             return directory
-        if entry.is_file() and entry.name.partition(".")[0] != "README":
+        if (
+            entry.is_file()
+            and entry.name.partition(".")[0] != "README"
+            and not is_own_file(entry)  # `SCHEMA.toml` (`T.g~6` #S3).
+        ):
             return directory
     return None
 
@@ -708,8 +713,13 @@ def shop_page_state(path: Path) -> PageState | None:
 
     Returns:
     * (`PageState | None`): its state; `None` outside every shop
-      (no `shop.toml` at or above it): designs, documents.
+      (no `shop.toml` at or above it): designs, documents; `None`
+      for a file that is not an item (an outline, a drawing), which
+      shows itself, not its kind's page (`T.g~6` #k05).
     """
+    if path.is_file() and not is_item_file(path):
+        return None
+
     # The nearest directory holding `shop.toml`.
     resolved: Path = path.resolve()
     shop: Path

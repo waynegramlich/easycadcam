@@ -57,6 +57,24 @@ class OrderTest(unittest.TestCase):
             ("`c.md` listed twice", "`gone.md` is not there (stale)"),
         )
 
+    def test_schema_order(self) -> None:
+        """`SCHEMA.toml`'s `order` wins over `_order.toml`; neither
+        file is an entry (`T.g~6` #S3)."""
+        self.make("a.md", "b.md", "c.md", "_order.toml", "SCHEMA.toml")
+        (self.top / "_order.toml").write_text(
+            'first = ["c.md"]\n', encoding="utf-8", newline="\n"
+        )
+        (self.top / "SCHEMA.toml").write_text(
+            'format = "1.0"\norder = ["b.md", "gone.md"]\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assertEqual(self.names(), ["b.md", "a.md", "c.md"])
+        self.assertEqual(
+            dir_order.ordered(self.top).problems,
+            ("`gone.md` is not there (stale)",),
+        )
+
     def test_bad_files(self) -> None:
         """A bad `_order.toml` is reported and otherwise ignored."""
         self.make("b.md", "a.md")

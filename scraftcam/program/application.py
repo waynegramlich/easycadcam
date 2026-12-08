@@ -85,6 +85,25 @@ def is_node_type(
             assert_never(node_type)
 
 
+# Function `guessed_type()`:
+def guessed_type(path: Path, siblings: frozenset[str]) -> str:
+    """Return a node's type as worked out from its name and its
+    neighbours: what a shop with no `SCHEMA.toml` gets (`T.g~6` #S3).
+
+    Arguments:
+    * `path` (`Path`): The node's file or directory.
+    * `siblings` (`frozenset[str]`): The names in its directory.
+
+    Returns:
+    * (`str`): A `NodeType`, or "".
+    """
+    each: NodeType
+    for each in NodeType:
+        if is_node_type(each, path, siblings):
+            return str(each)
+    return ""
+
+
 # Class `ScraftcamApplication`:
 # One method per hook, by design (`Split_Hooks.md`).
 # pylint: disable-next=too-many-public-methods
@@ -314,8 +333,7 @@ class ScraftcamApplication(Application):
         Returns:
         * (`str`): A `NodeType`, or "".
         """
-        each: NodeType
-        for each in NodeType:
-            if is_node_type(each, path, siblings):
-                return str(each)
-        return ""
+        # The shop's schemas first; guessed where they say nothing
+        # (shops made before they were shipped, `T.g~6` #S3).
+        found: str = super().node_type(path, siblings)
+        return found or guessed_type(path, siblings)

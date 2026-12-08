@@ -158,6 +158,20 @@ class ShopTreeTest(unittest.TestCase):
                 ],
             )
 
+    def test_schema_file(self) -> None:
+        """`SCHEMA.toml` is shown as a file, not as an item named
+        "SCHEMA" (`T.g~6` #S3)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            (top / "shop.toml").write_text('name = "Home"\n')
+            (top / "tools").mkdir()
+            (top / "tools" / "SCHEMA.toml").write_text('format = "1.0"\n')
+            root: tree.Node = tree.shop_tree(top / "shop.toml")
+            self.assertEqual(
+                [child.label() for child in root.children[0].children],
+                ["SCHEMA.toml (other)"],
+            )
+
     def test_about(self) -> None:
         """Directories and items say what they are, for tooltips (#80)."""
         shop: Path = EXAMPLE_SHOP

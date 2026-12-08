@@ -1,0 +1,69 @@
+# What `tools/` holds (`overlay_tree_gui.schema`, `T.g~6` #S3).
+# "template" and "instance" are the types today's filters name;
+# views replace them (#S5).
+format = "1.0"
+type = "families"
+label = "tool families"
+
+# Each family: a directory holding its outline (or assembly), its
+# declaration, its page and its `instances/`.
+[[child]]
+glob = "*/"
+type = "family"
+label = "tool family"
+
+[[child]]
+glob = "*/*.outline.toml"
+type = "template"
+role = "outline"
+
+[[child]]
+glob = "*/*.outline.svg"
+type = "template"
+role = "drawing"
+
+[[child]]
+glob = "*/*.assembly.toml"
+type = "template"
+role = "assembly"
+
+[[child]]
+glob = "*/*.kind.toml"
+type = "template"
+role = "declaration"
+
+[[child]]
+glob = "*/README.md"
+type = "template"
+role = "page"
+
+[[child]]
+glob = "*/README.html"
+type = "template"
+
+[[child]]
+glob = "*/instances/"
+type = "template"
+label = "instances"
+
+# Each tool, its own values in `NAME/NAME.toml`.
+[[child]]
+glob = "*/instances/*/"
+type = ""
+label = "tool"
+
+[[child]]
+glob = "*/instances/*/*.toml"
+type = "instance"
+role = "data"
+
+# The tools' materials: not a family.
+[[child]]
+glob = "materials/"
+type = "materials"
+label = "tool materials"
+
+[[child]]
+glob = "materials/README.*"
+type = ""
+role = ""

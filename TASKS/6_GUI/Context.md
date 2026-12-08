@@ -52,6 +52,25 @@ Schemas and Views).
   * After: #k18 an instance's node is its directory, its `.toml`
     hidden; #k19 generated `README.md`s for families and instances;
     #j70 drawings in pages.
+* Done 2026-12-08 11:54-12:14 (#S1-#S3):
+  * #S1: #k05 a shop's outline or drawing showed its kind's page
+    (`doc_pages.shop_page_state()` is `None` for a non-item file;
+    `TreePreview.drawing` draws an `.svg`).  #k42 import circle
+    `page_states`/`application` fixed; `test_import_alone` imports
+    each top-level module alone.  #k04: 8766 deliberate, comment only.
+  * #S2: `overlay_tree_gui/schema.py` (`read_schema()`, `schema_of()`,
+    `facts(path, top)`, `Role`; a key given as "" clears it).
+  * #S3: `SCHEMA.toml` in the example shop's `tools/`, `tooling/`
+    (today's filter types plus "families", "family", "materials";
+    labels for #S4) and both Guides (`order`, was `_order.toml`).
+    `Application.node_type()`/`root_of()` read it; scraftcam's falls
+    back to `guessed_type()`.  `item_dirs.is_own_file()` (`_` files,
+    `SCHEMA.toml`) in the shop reader, `object_of()`, the tree.
+    Tests `test_schema`, `test_shop_schemas`, `test_dir_order`,
+    `test_gui_tree.test_schema_file`.
+  * #k43 asked: Hide Instances was on again after a restart, the GUI
+    had exited unseen (#j67?).  #k44: the example tree's schema in
+    #S4.
 * Open questions: #k10 Hide Templates gives the old flat list (the
   user to confirm); #k11 a directory with no page previews its
   children; #k12 where Hide Instances failed for the user, if

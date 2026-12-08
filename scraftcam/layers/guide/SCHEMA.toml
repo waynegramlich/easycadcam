@@ -1,0 +1,11 @@
+# What this directory holds (`overlay_tree_gui.schema`): its pages'
+# order, these first, then the other directories, then the other
+# files (it was `_order.toml`).
+format = "1.0"
+order = [
+    "introduction.md",
+    "downloading.md",
+    "basics.md",
+    "shops.md",
+    "outline_editor.md",
+]

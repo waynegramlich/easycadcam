@@ -18,7 +18,7 @@ from overlay_tree_gui.gui.tree import (
     toml_node,
 )
 
-from ..item_dirs import INSTANCES, TEMPLATED
+from ..item_dirs import INSTANCES, TEMPLATED, is_own_file
 from ..shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
@@ -240,8 +240,8 @@ def shop_file_node(path: Path) -> Node | None:
         return assembly_node(path)
     if name.endswith(KIND_SUFFIX):
         return other_node(path)
-    if path.suffix != ".toml" or name.startswith("_"):
-        return None
+    if path.suffix != ".toml" or is_own_file(path):
+        return None  # Our own: `_order.toml`, `SCHEMA.toml` (#S3).
     node: Node = toml_node(path)
     if node.error:
         return node

@@ -36,6 +36,7 @@ from pathlib import Path
 from . import identity, names
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
 from .overrides import override
+from .schema import SCHEMA_FILE
 
 # The shipped documents, relative to the repository's top directory.
 TOP: Path = identity.current().project
@@ -66,11 +67,11 @@ HTML_TAG: re.Pattern[str] = re.compile(
     r"</?[A-Za-z][A-Za-z0-9-]*(\s[^>]*)?/?>"
 )
 
-# A good name (#a73), and the names allowed capitals (the two pages
-# and their HTML).
+# A good name (#a73), and the names allowed capitals: the two pages
+# and their HTML, and the framework's own files (`T.g~6` #k21).
 GOOD_NAME: re.Pattern[str] = re.compile(r"^[a-z0-9_][a-z0-9_.]*$")
 CAPITALIZED: frozenset[str] = frozenset(
-    ("README.md", "SUMMARY.md", "README.html", "SUMMARY.html")
+    ("README.md", "SUMMARY.md", "README.html", "SUMMARY.html", SCHEMA_FILE)
 )
 NOT_BLOCK_START: re.Pattern[str] = re.compile(
     r"^ {0,3}([*+-]\s|\d+[.)]\s|>|\||#)"
