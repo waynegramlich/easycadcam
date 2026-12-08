@@ -101,6 +101,35 @@ class Application:
         found: str = schema.facts(path, top).type
         return found if found in self.node_types() else ""
 
+    def item_data(self, _path: Path) -> dict[str, object]:
+        """Return an item's values by name, for a view's `where`
+        (`T.g~6` #S8): none by default.
+
+        Arguments:
+        * `_path` (`Path`): The node's file or directory.
+
+        Returns:
+        * (`dict[str, object]`): Its values; none for a node that is
+          no item.
+        """
+        return {}
+
+    def quantity(self, text: str) -> float | None:
+        """Return a text's value as a quantity, so that a view's
+        `where` compares it as one (`T.g~6` #S8): by default a plain
+        number.
+
+        Arguments:
+        * `text` (`str`): The text.
+
+        Returns:
+        * (`float | None`): Its value; `None` when it is not one.
+        """
+        try:
+            return float(text)
+        except ValueError:
+            return None
+
     def root_of(self, path: Path) -> Path | None:
         """Return the root a path is in: the nearest directory at or
         above it holding `root_file()` (`T.g~6` #S3).

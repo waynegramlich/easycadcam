@@ -47,6 +47,8 @@ A node's tooltip says which views spoke of it, and which lost.
   since you saw it.  On at first.
 * **Show Important Issues**: every node with an Important issue
   shown, whatever hides it.  On at first.
+* **Small End Mills**: end mills under 1/4 in, in yellow; a sample
+  of `where`.
 
 ## How a View Is Written
 
@@ -77,6 +79,12 @@ A rule picks nodes by any of these, all that are given:
   `declaration` or `assembly`;
 * `state`: `new`, `changed`, `important` (an Important issue) or
   `issues` (any issue);
+* `where`: an expression the item's own values must meet, such as
+  `kind == 'end_mill' and D < '1/4 in'`: comparisons (`==`, `!=`,
+  `<`, `<=`, `>`, `>=`, `in`, `not in`), `and`, `or`, `not`, the
+  item's keys and `file` (its file name), quoted text, numbers,
+  `true` and `false`.  Lengths are compared with their units.  It
+  only reads: nothing else is allowed;
 * `section`: a whole top section of the tree, `designs` (alone, to
   hide it).
 

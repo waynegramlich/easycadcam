@@ -125,6 +125,20 @@ Schemas and Views).
     still counted apart (#j13), not revealed (#k49).  Tests
     `test_views.RevealTest`, `test_view_switches` (`test_new_marked`,
     `test_focused_tab_revealed`), mutation-checked.
+  * #S8 (13:00-13:06): `overlay_tree_gui/expressions.py`, a rule's
+    `where`: Python's parser, only comparisons (chained too), `in`,
+    `and`/`or`/`not`, names (the item's keys and `file`), literals
+    and lists; a missing name makes every comparison false; two
+    texts compared as quantities when `Application.quantity()`
+    reads both (scraftcam: `Length.parse()` in mm).  Hooks
+    `item_data()` (scraftcam: the item's `.toml`) and `quantity()`.
+    `Rule.where`, refused at read (`views.parsed()`, cached).
+    Shipped sample "Small End Mills" (off).  `Viewed.used`,
+    `views.idle_rules()`: rules picking nothing; in the example shop
+    three Hide Bookkeeping rules are idle by nature, so it is a hint
+    (not yet reported in the GUI or the checker: #k50).  Tests
+    `tests/fast/test_expressions.py`, `test_views.WhereTest`,
+    mutation-checked.
   * #k43 asked: Hide Instances was on again after a restart, the GUI
     had exited unseen (#j67?).  #k44: the example tree's schema in
     #S4.

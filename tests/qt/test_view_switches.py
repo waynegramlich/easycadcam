@@ -75,7 +75,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.ticked(), AT_FIRST)
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(),
-            "Views (4 of 7 on)",
+            "Views (4 of 8 on)",
         )
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (views on)")
         self.assertFalse(self.shown(self.page))
@@ -99,6 +99,7 @@ class FilterSwitchesTest(unittest.TestCase):
                 "Hide Templates": False,
                 "New and Changed": True,
                 "Show Important Issues": True,
+                "Small End Mills": False,
             },
         )
         self.assertTrue(self.shown(self.page))
@@ -108,7 +109,7 @@ class FilterSwitchesTest(unittest.TestCase):
         self.assertEqual(self.top.tab_bar.names[0].text(), "TREE")
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(),
-            "Views (2 of 7 on)",
+            "Views (2 of 8 on)",
         )
         window_exposed.view_switch("Hide Pages", True)
         self.assertFalse(self.shown(self.page))
@@ -338,7 +339,11 @@ class RankAndLookTest(unittest.TestCase):
             each for each in descendants(root) if each.path == more
         )
         node.fresh = Fresh.NEW
-        self.top.views.append(read_views()[-2])  # New and Changed.
+        self.top.views.append(
+            next(
+                each for each in read_views() if each.name == "New and Changed"
+            )
+        )
         self.top.views_on.add("New and Changed")
         self.top.tree_views = None
         self.top.redraw()

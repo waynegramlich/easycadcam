@@ -36,16 +36,18 @@ marks go to its nearest shown ancestor (#j14).  Every node says why
 it looks as it does (`Look.reasons`, #k36).  No Qt here.
 """
 
+import ast
 import copy
 import fnmatch
 import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 from typing import Generic, Protocol, Self, TypeVar, assert_never
 
-from . import application, formats, identity, schema
+from . import application, expressions, formats, identity, schema
 
 # A view file's name ends with this.
 VIEW_SUFFIX: str = ".view.toml"
@@ -174,6 +176,8 @@ class Rule:  # pylint: disable=too-many-instance-attributes
       or `None` (#j57).
     * `state` (`str`): The node state it picks (a `State`); "" for
       any.
+    * `where` (`str`): An expression the item's values must meet
+      (`expressions`, #k29); "" for any.
     * `colour` (`str`): A highlight's colour (a Qt colour name or
       `#rrggbb`); "" for none.
     * `mark` (`str`): A highlight's mark, a few characters; "" for
@@ -181,7 +185,7 @@ class Rule:  # pylint: disable=too-many-instance-attributes
 
     Constructor:
     * `Rule(effect, type="", role="", glob="", section=None,
-      colour="", mark="", state="")`
+      colour="", mark="", state="", where="")`
     """
 
     # Constructor arguments:
@@ -193,6 +197,7 @@ class Rule:  # pylint: disable=too-many-instance-attributes
     colour: str = field(init=True, default="")
     mark: str = field(init=True, default="")
     state: str = field(init=True, default="")
+    where: str = field(init=True, default="")
 
     def __post_init__(self) -> None:
         """Check that it picks something, a section alone and only to
@@ -202,10 +207,25 @@ class Rule:  # pylint: disable=too-many-instance-attributes
         * `ValueError`: When it does not.
         """
         if not (
-            self.type or self.role or self.glob or self.section or self.state
+            self.type
+            or self.role
+            or self.glob
+            or self.section
+            or self.state
+            or self.where
         ):
-            raise ValueError("give one of type, role, glob, state, section")
-        picks: tuple[str, ...] = (self.type, self.role, self.glob, self.state)
+            raise ValueError(
+                "give one of type, role, glob, state, where, section"
+            )
+        if self.where:
+            parsed(self.where)  # Refused here, when it is read.
+        picks: tuple[str, ...] = (
+            self.type,
+            self.role,
+            self.glob,
+            self.state,
+            self.where,
+        )
         if self.section is not None and (
             any(picks) or self.effect != Effect.HIDE
         ):
@@ -314,6 +334,7 @@ def read_rule(table: object) -> Rule:
         "colour",
         "mark",
         "state",
+        "where",
     ):
         value: object = table.get(key, "")
         if not isinstance(value, str):
@@ -352,6 +373,7 @@ def read_rule(table: object) -> Rule:
         text["colour"],
         text["mark"],
         text["state"],
+        text["where"],
     )
 
 
@@ -458,6 +480,8 @@ class Viewed(Generic[N]):
       its nearest shown ancestor's, which carries its marks (#j14).
     * `looks` (`dict[Path, Look]`): Each node's look, when a view
       speaks of it.
+    * `used` (`set[tuple[str, int]]`): Each rule that picked a node,
+      as its view's name and its place, from 0 (#k36).
 
     Constructor:
     * `Viewed(root)`
@@ -470,6 +494,7 @@ class Viewed(Generic[N]):
     hidden_by: dict[Path, str] = field(init=False, default_factory=dict)
     looks: dict[Path, Look] = field(init=False, default_factory=dict)
     marks_to: dict[Path, Path] = field(init=False, default_factory=dict)
+    used: set[tuple[str, int]] = field(init=False, default_factory=set)
 
 
 # Function `apply()`:
@@ -497,7 +522,35 @@ def apply(
     _survey(root, seen)
     viewed: Viewed[N] = Viewed(copy.copy(root))
     viewed.root.children = _children(root, root.path, seen, viewed)
+    viewed.used = seen.used
     return viewed
+
+
+# Function `idle_rules()`:
+def idle_rules(
+    views: Sequence[View], viewed: Sequence[Viewed[N]]
+) -> list[str]:
+    """Return the rules that picked no node in any of these trees, each
+    as "VIEW: rule N" (from 1): most likely a mistake (#k36).
+
+    Arguments:
+    * `views` (`Sequence[View]`): The views applied.
+    * `viewed` (`Sequence[Viewed[N]]`): The trees they were applied
+      to.
+
+    Returns:
+    * (`list[str]`): The idle rules, in the views' order.
+    """
+    used: set[tuple[str, int]] = set()
+    each: Viewed[N]
+    for each in viewed:
+        used |= each.used
+    return [
+        f"{view.name}: rule {index + 1}"
+        for view in views
+        for index, rule in enumerate(view.rules)
+        if rule.section is None and (view.name, index) not in used
+    ]
 
 
 # Class `_Seen`:
@@ -515,6 +568,7 @@ class _Seen:
       What each view says of each node, by channel.
     * `holding` (`dict[Path, str]`): Each node shown because it is, or
       holds, a node revealed, and why.
+    * `used` (`set[tuple[str, int]]`): The rules that picked a node.
 
     Constructor:
     * `_Seen(views, states, revealed)`
@@ -527,6 +581,7 @@ class _Seen:
 
     # Remaining attributes (alphabetized):
     holding: dict[Path, str] = field(init=False, default_factory=dict)
+    used: set[tuple[str, int]] = field(init=False, default_factory=set)
     said: dict[Path, dict[Channel, list[tuple[str, Rule]]]] = field(
         init=False, default_factory=dict
     )
@@ -648,8 +703,9 @@ def _said(
     each: View
     for each in seen.views:
         spoken: set[Channel] = set()
+        index: int
         rule: Rule
-        for rule in each.rules:
+        for index, rule in enumerate(each.rules):
             channel: Channel = channel_of(rule.effect)
             if channel in spoken or not matches(rule, node, siblings):
                 continue
@@ -657,6 +713,7 @@ def _said(
                 states = seen.states(node.path) if states is None else states
                 if State(rule.state) not in states:
                     continue
+            seen.used.add((each.name, index))
             spoken.add(channel)
             said.setdefault(channel, []).append((each.name, rule))
     return said
@@ -859,4 +916,27 @@ def matches(rule: Rule, node: ViewNode, siblings: frozenset[str]) -> bool:
         top: Path | None = hook.root_of(node.path)
         if top is None or schema.facts(node.path, top).role != rule.role:
             return False
+    if rule.where:
+        data: dict[str, object] = {
+            **hook.item_data(node.path),
+            "file": node.path.name,
+        }
+        return expressions.evaluate(parsed(rule.where), data, hook.quantity)
     return True
+
+
+# Function `parsed()`:
+@lru_cache(maxsize=256)
+def parsed(where: str) -> ast.expr:
+    """Return a `where`, parsed once (`expressions.parse()`).
+
+    Arguments:
+    * `where` (`str`): The expression.
+
+    Returns:
+    * (`ast.expr`): Its tree.
+
+    Raises:
+    * `ValueError`: When it is refused.
+    """
+    return expressions.parse(where)

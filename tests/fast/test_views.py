@@ -113,7 +113,7 @@ class ReadTest(unittest.TestCase):
     """Reading view files."""
 
     def test_package_views(self) -> None:
-        """The seven shipped views read, four on at first (#j11, #S7);
+        """The eight shipped views read, four on at first (#j11, #S7);
         Hide Designs hides a section (#j57)."""
         read: dict[str, View] = {
             each.name: each for each in views.read_views()
@@ -128,6 +128,7 @@ class ReadTest(unittest.TestCase):
                 "Hide Templates",
                 "New and Changed",
                 "Show Important Issues",
+                "Small End Mills",
             ],
         )
         self.assertEqual(
@@ -492,6 +493,62 @@ class RevealTest(unittest.TestCase):
         """An unknown state is refused."""
         with self.assertRaises(ValueError):
             views.read_rule({"effect": "hide", "state": "old"})
+
+
+class WhereTest(unittest.TestCase):
+    """A rule's `where` over the example shop (`T.g~6` #S8)."""
+
+    def test_small_end_mills(self) -> None:
+        """The shipped sample marks the one end mill under 1/4 in."""
+        root: tree.Node = tree.shop_tree(EXAMPLE_SHOP / "shop.toml")
+        small: View = next(
+            each
+            for each in views.read_views()
+            if each.name == "Small End Mills"
+        )
+        shown: views.Viewed[tree.Node] = views.apply(root, [small])
+        marked: list[str] = sorted(
+            path.name for path, look in shown.looks.items() if look.marks
+        )
+        self.assertEqual(marked, ["1_8_in_2_flute_hss_ball_end_mill.toml"])
+
+    def test_idle_rules(self) -> None:
+        """Every shipped rule takes effect in the example shop, but the
+        states' (nothing there is new or has an issue) and Hide
+        Bookkeeping's for files only a user's shop has (`_` files,
+        editors' backups): idle is a hint, not a fault; a rule picking
+        nothing is named (#k36)."""
+        root: tree.Node = tree.shop_tree(EXAMPLE_SHOP / "shop.toml")
+        every: list[View] = views.read_views()
+        shown: views.Viewed[tree.Node] = views.apply(root, every)
+        self.assertEqual(
+            views.idle_rules(every, [shown]),
+            [
+                "Hide Bookkeeping: rule 2",
+                "Hide Bookkeeping: rule 5",
+                "Hide Bookkeeping: rule 6",
+                "New and Changed: rule 1",
+                "New and Changed: rule 2",
+                "Show Important Issues: rule 1",
+            ],
+        )
+        typo: View = one("T", Rule(Effect.HIDE, glob="*.kind.tml"))
+        self.assertEqual(
+            views.idle_rules([typo], [views.apply(root, [typo])]),
+            ["T: rule 1"],
+        )
+
+    def test_refused_where(self) -> None:
+        """A `where` that does more than read is refused with its file."""
+        with tempfile.TemporaryDirectory() as temporary:
+            path: Path = Path(temporary) / "x.view.toml"
+            path.write_text(
+                'name = "x"\n[[rule]]\nwhere = "open(1)"\neffect = "hide"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(views.ViewError) as raised:
+                views.read_view(path)
+            self.assertIn("Call is not allowed", str(raised.exception))
 
 
 if __name__ == "__main__":

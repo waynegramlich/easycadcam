@@ -1,0 +1,11 @@
+format = "1.0"
+name = "Small End Mills"
+description = "End mills under 1/4 in, in yellow: a sample of `where`."
+on_at_first = false
+
+[[rule]]
+type = "instance"
+where = "kind == 'end_mill' and D < '1/4 in'"
+effect = "highlight"
+colour = "yellow"
+mark = "◆"

@@ -5,6 +5,7 @@
 so this module may import the shop code.
 """
 
+import tomllib
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
@@ -27,6 +28,7 @@ from .item_dirs import (
     item_file,
     item_place,
 )
+from .model import Length
 
 # What a template directory holds of its own, besides `instances/`
 # (`T.d~8` #j05): its outlines and their drawings, assembly,
@@ -160,6 +162,28 @@ class ScraftcamApplication(Application):
                 "Read only: a page shipped with scraftcam or a followed source"
             )
         return ""
+
+    @override
+    def item_data(self, path: Path) -> dict[str, object]:
+        """Return an item's `.toml` values, for a view's `where`
+        (`T.g~6` #S8); none for a file that is no item, or unreadable.
+        """
+        if not is_item_file(path):
+            return {}
+        try:
+            with path.open("rb") as file:
+                return tomllib.load(file)
+        except (OSError, tomllib.TOMLDecodeError):
+            return {}
+
+    @override
+    def quantity(self, text: str) -> float | None:
+        """Return a length (`1/4 in`, `6 mm`) in millimetres, or a
+        plain number, for a view's `where` (`T.g~6` #S8)."""
+        try:
+            return Length.parse(text).mm()
+        except ValueError:
+            return super().quantity(text)
 
     @override
     def item_of(self, directory: Path) -> Path | None:
