@@ -61,3 +61,123 @@ revise.)
   its label (a layer "off", "empty" or "all filtered out",
   "Designs (none)", an orphaned note), and what to do in its
   tooltip.  It is the first thing a user sees.
+
+## Schemas and Views
+
+(Drafted by Claude, 2026-12-08, from the user's answers #k21-#k37;
+the user's to revise.  Nothing is built yet.)
+
+A framework of the overlay tree GUI (`overlay_tree_gui`), not of
+scraftcam: an application only ships the files.  It replaces today's
+guessing of node types in code (`node_type()`) and the filters that
+can only hide.  The framework's own files have capitalized names
+(`SCHEMA.toml`, as `README.md` and `SUMMARY.md`).
+
+### Facts: `SCHEMA.toml`
+
+Says what things are, never what to show (#k26).
+
+* A directory's `SCHEMA.toml` gives its own type and label, and its
+  children's by pattern, so one file high up describes a whole
+  sub-tree; a deeper one overrides it.  `README.md` handling,
+  `instances/` and `materials/` are described here too.
+* Each file has a role: page, outline, drawing, data, declaration.
+* It takes in `_order.toml` (the children's order).
+* Labels come from the schema, so they do not change when a view is
+  switched.  With no schema, a directory reads "(directory)" as
+  today, and the checker reports it (Internal).
+
+```toml
+# tools/SCHEMA.toml (a sketch)
+format = "1.0"
+label = "tool families"
+
+[[child]]                    # each family directory
+glob = "*"
+type = "family"
+label = "tool family"
+
+[[child.file]]
+glob = "*.outline.toml"
+role = "outline"
+
+[[child.file]]
+glob = "*.svg"
+role = "drawing"
+
+[[child.child]]              # instances/
+glob = "instances"
+type = "instances"
+
+[[child.child.child]]        # each tool
+glob = "*"
+type = "instance"
+label = "{kind}"             # e.g. "(end mill)"
+
+[[child]]
+glob = "materials"
+type = "materials"
+```
+
+### Views: the Heavy Lifting
+
+A view (today's filter, renamed) is a list of rules, each a selector
+and an effect (#k27).  The schema never names a view.
+
+* Selectors: type, role, name pattern, state (new, changed, has
+  issues), and an expression over an item's data.
+* Effects: hide (prune), lift, highlight (colour, mark, badge),
+  expand or collapse, later sort; and reveal (below).
+* New/Changed (●) and the issue marks (`!`) become shipped views
+  that highlight, no longer special code (#k28).
+* Expressions are a small read only language, returning only a
+  limited set of results; no Python from a view file (#k29).
+
+```toml
+# Hide Instances (a sketch)
+format = "1.0"
+name = "Hide Instances"
+on_at_first = false
+
+[[rule]]
+type = "instance"
+effect = "hide"
+
+# Small End Mills (a sketch)
+[[rule]]
+type = "instance"
+where = "kind == 'end_mill' and D < 0.25 in"
+effect = "highlight"
+colour = "yellow"
+```
+
+### Order and Conflicts
+
+* For every node: the schema gives its facts, each view switched on
+  adds its effects in rank order, the tree draws the result (#k30).
+  A pure function, tested as tables of cases with no Qt (#k37).
+* Effects fall in channels; only effects in one channel conflict
+  (#k32):
+
+| Channel | Effects | When views disagree |
+|---|---|---|
+| Visibility | show, hide, lift | the higher ranked view wins |
+| Colour | highlight colour | the higher's colour, the next one's underline |
+| Marks | ●, `!`, badges | they add up, each in its own slot |
+| Expansion | expand, collapse | the higher ranked view wins |
+| Order | sort | the higher ranked view wins |
+
+* Rank is the views' order under "Views (N of M on)", set by
+  dragging; the package ships an order (#k33).
+* The tree's shape (#k34): a pruned node takes its sub-tree, and
+  anything said below it is moot; a lifted node is replaced by its
+  visible children in its place; nodes lifted into one parent with
+  the same name are both kept, told apart by origin (as `NAME
+  (Pat)`); a mark on a hidden node goes to its nearest shown
+  ancestor.
+* Reveal beats hide and lift from any view, for a short named list:
+  a search hit, the node of the tab just focused, a node with an
+  Important issue (#k35).  The rules will change as they are used.
+* Every resolution says itself in the node's tooltip ("lifted by
+  Hide Templates; Hide Instances would hide it, but ranks lower");
+  the checker reports a rule that never takes effect (#k36).

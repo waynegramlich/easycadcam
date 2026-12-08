@@ -1,53 +1,68 @@
 # LLM Agent Context Log
 
-Squeezed 2026-12-07 22:35 (tenth time): decisions in force and
-where things are.  The file before this squeeze, with the split's
-#S5-#S8 step by step, is `hg cat -r 800c17e444c5
-TASKS/6_GUI/Context.md`; before that `d4c1b3d5ce11` (#S1-#S4 and
-the tab work), and `git show 9b863cc:TASKS/6_GUI/Context.md`
+Squeezed 2026-12-08 11:55 (eleventh time): decisions in force and
+where things are.  The file before this squeeze, with #j90-#j95 in
+detail, is `hg cat -r 72f227486a29 TASKS/6_GUI/Context.md`; before
+that `800c17e444c5` (the split's #S5-#S8), `d4c1b3d5ce11` (#S1-#S4
+and the tab work), and `git show 9b863cc:TASKS/6_GUI/Context.md`
 (#c02-#c36), `a36a795`, `72b4ab2`, `c6ed5a6` (#g55).  Issue numbers
-are sticky (code comments cite them); the next is in
-`TASKS/Issue_Counter.md`.  Steps are #Sn (this round's: the split).
+are sticky (code comments cite them; after #j99 comes #k01); the
+next is in `TASKS/Issue_Counter.md`.  Steps are #Sn (this round's:
+Schemas and Views).
 
-## Where It Stands (2026-12-07 22:40; resume here after `/clear`)
+## Where It Stands (2026-12-08 11:55; resume here after `/clear`)
 
-* The split (below) is done: #S1-#S9 (`0bb6e78`).  Then, agreed with
-  the user before the tour:
-  * #j90 done: the GUI's own text says the application's word for
-    its trees (hook `root_word()`: "tree" by default, scraftcam
-    "shop"; `application.worded()` for labels such as [Copy Shop],
-    `window.add_root_label()` for [Add Shop]); the first-start
-    points are the hook `start_guide()` (the stale tab-eye point
-    went).  `test_example_tree` fails on any "shop" in the example's
-    window.  Identifiers and file keys (`shops`, `last_shop`, the
-    layer kind `shop`) stay: renaming them is a format change.
-  * #j91 done: `overlay_tree_gui/overrides.py` (`override`: mypy
-    reads `typing_extensions`'; 3.12 on `typing`'s; 3.11 a no-op);
-    `explicit-override` in `mypy.ini`, `@override` on 350 methods in
-    121 files (by a scratchpad script from mypy's list); the
-    generated `scraftpybind.py` quieted per module.  `mypy` now
-    checks `overlay_tree_gui/` too (`files`; it had been left out).
-  * #j74 settled: `gui.fields` stays CAD/CAM for now, generic later.
-  * #j94 done: `example --check` calls `launches.block()` and reports
-    `launched`; the test expects none.
-  * #j93/#j95 (not code): the user's Konsole "Activity" pop-ups were
-    Konsole's `ActivityHidden` event, missing from the user's 2016
-    `~/.config/konsole.notifyrc` (backup `.2026-12-07.bak`); added
-    with no action, read after a Konsole restart; tested over D-Bus
-    (`setMonitorActivity`, the tab unfocused 8 s): no pop-up.
-* Committed and pushed: `de26b2e` (#j90, #j91, #j94).
-* Next (2026-12-08, the user with a fresh head): the tour.  First
-  `python3 -m overlay_tree_gui.example`: it should say "tree"
-  everywhere ("Example tree (layer tree)", [Add Tree]), no "shop";
-  then `python3 -m scraftcam` as usual, still "shop".
-* Asked, not answered: #j96, the Python Coding Rules' `Details.md`
-  lists mypy's `enable_error_code` without `explicit-override`;
-  update the rule's source (Claude drafts the line) or leave it.
-* Open for the user: #j89 (the `App`/`Panel` redesign: actions as
-  data, a body-widget hook, generic copying; `abc.abstractmethod`
-  for what an application must give, the shop stubs redesigned);
-  #j85/#j76 (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP`
-  goes).
+* The split is done (#S1-#S9, `0bb6e78`); #j90 (the GUI says the
+  application's word, "tree" or "shop"), #j91 (`@override`), #j94
+  (`example --check` guarded) committed `de26b2e`.
+* The tour of 2026-12-08 (GUI on the user's real home, shop `test`,
+  recordings `/tmp/scraftcam_2026-12-08_06:12.rec`, `_06:30.rec`):
+  #j97 the tree's top level fine.  Hide Instances was on from the
+  saved layout (ticks are per window, kept with it; the package
+  ships it off); unticked over MCP.  Hide Instances works as
+  designed; the user's `test` shop (copied 2026-12-02) lacks the
+  pages and four families' outlines, so with Pages and Instances
+  hidden those directories vanish (#k13, to be "all filtered out").
+* The user (#0, 2026-12-08): every bug found gets one or more tests
+  that reproduce it first (run alone, seen failing), then the fix.
+* The tour led to the design "Schemas and Views" (#k14-#k40), in
+  `Details.md`, read by the user: `SCHEMA.toml` facts (types,
+  labels, roles, `_order.toml` folded in), views (today's filters
+  renamed: rules of selector and effect, highlight, channels, rank,
+  reveal, reasons in tooltips, a safe expression language).  Settled
+  by Claude: flat path globs (`glob = "*/instances/*"`, #k38),
+  `on_at_first` (#k39), `layers/views/NAME/NAME.view.toml` with its
+  `README.md`, the user's in `~/scraftcam/views/` (#k40).
+* This round's steps (the user, 2026-12-08: #S1-#S3 now, 1.5 hours):
+  * #S1 the tour's bugs: #k05 a click with Preview ticked shows the
+    node wrongly (`test_click_previews` checks only
+    `preview.node`; test what is visible for a page, a `.toml`, an
+    `.svg`); #k04 the client's `PORT` 8766 back to 8765
+    (`.mcp.json`).
+  * #S2 `overlay_tree_gui/schema.py`, pure: read, check, override,
+    `facts(path)` (type, label, role); reads `_order.toml` too.
+  * #S3 ship `SCHEMA.toml`s (example shop, the Guide, the example
+    tree); `node_type()` reads them, guessing only without one.
+  * #S4 labels from the schema (role words replace "(other)", #k08,
+    #k09); stop point.  #S5 `views.py` engine replacing `filters.py`
+    (settings key converted).  #S6 the views in the GUI, ranked by
+    drag, `view_switch`, `view_rank`; stop point.  #S7 New/Changed
+    and issue marks as views, reveal.  #S8 the expression language,
+    the checker's rules.  #S9 tidy, suites (asked), tour.
+  * After: #k18 an instance's node is its directory, its `.toml`
+    hidden; #k19 generated `README.md`s for families and instances;
+    #j70 drawings in pages.
+* Open questions: #k10 Hide Templates gives the old flat list (the
+  user to confirm); #k11 a directory with no page previews its
+  children; #k12 where Hide Instances failed for the user, if
+  anywhere; #k02 the example tree's words not yet tried; #j96 the
+  mypy line in the Python Coding Rules.
+* Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
+  (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP` goes).
+* Driving the GUI: `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
+  overlay_tree_gui.exposed.client [--port 8766] start --gui
+  --shown`; `call tab_picture node="(tree)"` saves a PNG to
+  `~/.scraftcam/screenshots/`; `call tree` dumps the labels.
 * Full suites are run with logging stand-ins for `konsole`,
   `emacsclient`, `vim`, `xdg-open` and the like first on `PATH`
   (scratchpad `fakebin/`): a test that starts a program is logged,
@@ -57,48 +72,31 @@ are sticky (code comments cite them); the next is in
   dependent).  Tell the user whenever the suites are started.
 * Older, still open: #h19 a stray `ValueError` (`relative_to`) from
   `copying.item_state()` in Qt tests; #h20/#j72 search steps leave
-  tabs; #h21 the [Preview]'s width per window only; #h22 the GUI
-  records itself (`/tmp/scraftcam_*.rec`); #715 machine panel timer
-  tracebacks (`machine_panel.poll`) in Qt runs; #j87 one Qt run's
+  tabs; #h22 the GUI records itself (`/tmp/scraftcam_*.rec`); #715
+  machine panel timer tracebacks in Qt runs; #j87 one Qt run's
   segmentation fault, not reproduced; #b80, #b48, #b47; tour items
   never tried (#b56, #b59, #c19-#c28, #b94, #972).
 * Pre-existing checker findings, left: `overlay_tree_gui/exposed/
   steps.py:487` too-many-locals, `gui/page_edit.py` too-many-
   statements, two duplicate-code pairs (#b80).
 
-## The Tree and the [Preview] (#g88, decided 2026-12-05)
+## The Tree and the Preview (#i78, 2026-12-06; replaces #g88)
 
-* A tab has two states, closed and open (focused is an open tab's
-  colour, #S5).  No preview tabs: a tree click opens the node's own
-  tab right of the tree tab (#g88q), or opens and focuses the tab it
-  has, where it is (#h18).
-* The [Preview] is a region, not a tab and not a pop-up (#g88l
-  refused: pop-ups cover things).  It shows right of the tree while
-  the pointer is over the tree's pane (tree or [Preview], #g88k), and
-  goes ~0.3 s after it leaves both.  It shows the node's
-  `README.md`, a `.md` node itself, else "No documentation present"
-  (#g88r, #g88v); only the wheel works in it, links inert (#g88s,
-  #g88w); ~0.3 s rest before the first, ~0.15 s after (#g88m); no
-  arrow keys (#g88h); never on the node just clicked until the
-  pointer is on another (#h23); hidden at once by a click or a drag
-  from the tree.
-* Width: the open tabs right of it are squeezed in proportion and get
-  their exact widths back (#g88o); its own width as last left, first
-  the tree's; the window never widens (#g88p).
-* The tree tab is glued far left: no drag circle, can not move, nothing
-  lands left of it; a restored layout puts it first (#g88n, #g88t).
-* Not an action: no Undo; recordings keep only settled previews and
-  their going, as `tree_hover` (MCP, #g88i, #g88u).
-* Code: `overlay_tree_gui/tabs.py` (`Tabs.click`, `move`, `open_at`,
-  `restore_window`); `gui/tree_preview.py` (`TreePreview`,
-  `PreviewPage`, `LeaveWatcher`); `gui/window.py`
-  (`with_preview()`, `tree_hovered()`, `preview_settled()`,
-  `show_preview()`, `hide_preview()`, `give_preview_room_back()`,
-  `preview_page()`); the tree's pane is its column plus the
-  [Preview], so the tree tab spans both.  Tests:
-  `tests/qt/test_tree_preview.py`, `test_recorded_actions.py`
-  (`test_settled_previews_recorded`); tab tests that assumed "right
-  of the focused tab" use `open_last()` (`test_tab_bar.py`).
+* Hovering does nothing (the hover [Preview] region of #g88 was
+  annoying and went, `913b35d`).  "Preview ☐" on the tree's line:
+  ticked, a preview tab is glued right of the tree tab, and a tree
+  click shows the node there, opening no tab of its own; unticked,
+  a click opens the node's own tab right of the tree tab, or focuses
+  the one it has (#g88q, #h18).  The click is recorded as `select`.
+* It shows the node's `README.md`, else its own file's text (#j59),
+  else "No documentation present"; issues above (#i09).
+* The tree tab is glued far left (#g88n, #g88t).
+* A tab has two states, closed and open; focused is an open tab's
+  colour (#S5).
+* Code: `overlay_tree_gui/gui/tree_preview.py` (`TreePreview`,
+  `show_node()`, `file_text()`); `gui/window.py` (`tree_clicked()`,
+  `preview_click()`, `preview_toggle()`); `tabs.PREVIEW`.  Tests:
+  `tests/qt/test_tree_preview.py`.
 
 ## How Claude Works Here (the user, 2026-12-01)
 
