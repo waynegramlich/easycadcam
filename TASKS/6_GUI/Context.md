@@ -14,6 +14,17 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* Tour of 2026-12-08 19:00 (the user: "really good", rough edges to
+  smooth): #k77 done (19:08-19:35): the views under Views are radio
+  buttons (`views.show_box()`, `draw_radio()`, `RADIO_ROLE`; the
+  ring drawn in the text colour, Qt's own was invisible in the dark
+  theme); the active view takes no click, its tip says so
+  (`ACTIVE_VIEW_TIP`); filters, marks and the Important switch stay
+  check boxes.  Test `test_views_gui.test_views_are_radio`
+  (mutation-checked).  Found, not yet looked into: #k74 the user's
+  `test` shop reads "(directory)"/"(file)" with no `SCHEMA.toml`
+  (#k70); #k75 every example shop file "(2 new)", counted twice?;
+  #k76 `gui_guide` lists "The Tree" twice.
 * Next: the user's GUI tour of the round Schemas, Filters and Views
   (#k73), then the user's answers to #k69-#k72.  Start it with
   `OVERLAY_TREE_GUI_APP=scraftcam python3 -m

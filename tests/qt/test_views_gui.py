@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTreeWidgetItem
 
@@ -20,10 +21,10 @@ from overlay_tree_gui.filters import (
     View,
     read_catalog,
 )
-from overlay_tree_gui.gui import gui_recorder, window, window_exposed
+from overlay_tree_gui.gui import gui_recorder, views, window, window_exposed
 from overlay_tree_gui.gui.app import App
 from overlay_tree_gui.gui.page_find import descendants
-from overlay_tree_gui.gui.tree import VIEWS_PATH, Node
+from overlay_tree_gui.gui.tree import VIEWS_PATH, Box, Node
 from overlay_tree_gui.gui.views import UNDERLINE_ROLE
 from overlay_tree_gui.overlay.checks import Issue, Severity
 from overlay_tree_gui.overrides import override
@@ -106,6 +107,47 @@ class ShippedViewsTest(unittest.TestCase):
         self.assertFalse(self.shown(self.order))
         notes: QTreeWidgetItem = item(self.top, self.page.parent / "notes.txt")
         self.assertIn("shown by Show all", notes.toolTip(0))
+
+    def test_views_are_radio(self) -> None:
+        """Every view's box is a radio button, drawn as one, the active
+        one taking no click; the filters' and marks' stay check boxes
+        (#k77)."""
+        self.top.tree.expandAll()
+        radios: dict[str, QTreeWidgetItem] = {}
+        key: str
+        node: Node
+        for key, node in self.top.tree.nodes.items():
+            found: QTreeWidgetItem = item(self.top, Path(key))
+            if node.box == Box.VIEW:
+                radios[node.name] = found
+            elif node.box:
+                self.assertFalse(found.data(0, views.RADIO_ROLE), key)
+        self.assertIn("Tidy", radios)
+        self.assertIn("Everything", radios)
+        name: str
+        each: QTreeWidgetItem
+        for name, each in radios.items():
+            self.assertTrue(each.data(0, views.RADIO_ROLE), name)
+            checkable: bool = bool(
+                each.flags() & Qt.ItemFlag.ItemIsUserCheckable
+            )
+            self.assertEqual(checkable, name != "Tidy", name)
+        self.assertIn(views.ACTIVE_VIEW_TIP, radios["Tidy"].toolTip(0))
+
+        # Drawn as radio buttons, and only the views.
+        with mock.patch.object(
+            views, "draw_radio", wraps=views.draw_radio
+        ) as drawn:
+            self.top.tree.viewport().grab()
+        rows: set[str] = {
+            str(call.args[2].data(views.PATH_ROLE))
+            for call in drawn.call_args_list
+        }
+        self.assertTrue(rows)
+        self.assertLessEqual(
+            rows,
+            {str(each.data(0, views.PATH_ROLE)) for each in radios.values()},
+        )
 
     def test_choose_and_switch(self) -> None:
         """Everything shows the page; in Tidy, Hide Pages left out

@@ -104,6 +104,7 @@ from PySide6.QtGui import (  # noqa: E402
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -221,6 +222,15 @@ RULE_ROLE: int = Qt.ItemDataRole.UserRole + 10
 # A node's underline colour, the second view's highlight (`T.g~6`
 # #k32): drawn under its row.
 UNDERLINE_ROLE: int = Qt.ItemDataRole.UserRole + 11
+
+# A view's node: its box drawn as a radio button, one view being
+# active per window (`T.g~6` #k77).
+RADIO_ROLE: int = Qt.ItemDataRole.UserRole + 12
+
+# The active view's tip: a click on it does nothing (#k77).
+ACTIVE_VIEW_TIP: str = (
+    "The active view, in this window: click another to change it"
+)
 
 # What a click on each kind of box under Views does (`T.g~6` #S5).
 BOX_TIPS: dict[str, str] = {
@@ -2136,6 +2146,89 @@ DOC_ROOM: int = 20
 
 
 # Class `DragCircles`:
+def show_box(item: QTreeWidgetItem, node: Node) -> None:
+    """Give a box under Views its tick and tip: a view's a radio
+    button, the active one taking no click (`T.g~6` #k77); a filter's
+    or a mark's a check box (`T.d~8` #j07, `T.g~6` #S5).
+
+    Arguments:
+    * `item` (`QTreeWidgetItem`): Its item.
+    * `node` (`Node`): Its node.
+    """
+    item.setData(0, VIEW_ROLE, node.view_name)
+    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+    item.setCheckState(
+        0,
+        Qt.CheckState.Checked if node.view_on else Qt.CheckState.Unchecked,
+    )
+    box_tip: str = BOX_TIPS[node.box]
+
+    # A view's is a radio button: the active one takes no
+    # click (#k77).
+    if node.box == Box.VIEW:
+        item.setData(0, RADIO_ROLE, True)
+        if node.view_on:
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+            box_tip = ACTIVE_VIEW_TIP
+    item.setToolTip(0, f"{node.about}\n\n{box_tip}")
+
+
+def draw_radio(
+    painter: QPainter,
+    option: QStyleOptionViewItem,
+    index: QModelIndex | QPersistentModelIndex,
+    delegate: QStyledItemDelegate,
+) -> None:
+    """Draw a view's row as Qt does, but with a radio button where its
+    check box would be: one view is active at a time (`T.g~6` #k77).
+
+    Arguments:
+    * `painter` (`QPainter`): Draws.
+    * `option` (`QStyleOptionViewItem`): The row's place and state,
+      after the space.
+    * `index` (`QModelIndex | QPersistentModelIndex`): The row.
+    * `delegate` (`QStyledItemDelegate`): The delegate filling in the
+      row's style option.
+    """
+    # The row as Qt lays it out, its check box's place kept.
+    row: QStyleOptionViewItem = QStyleOptionViewItem(option)
+    delegate.initStyleOption(row, index)
+    widget: QWidget | None = option.widget
+    style: QStyle = (
+        widget.style() if widget is not None else QApplication.style()
+    )
+    place: QRect = style.subElementRect(
+        QStyle.SubElement.SE_ItemViewItemCheckIndicator, row, widget
+    )
+    on: bool = row.checkState == Qt.CheckState.Checked
+
+    # Everything but the check box, then the radio button in its place.
+    row.features &= ~QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
+    style.drawPrimitive(
+        QStyle.PrimitiveElement.PE_PanelItemViewItem, row, painter, widget
+    )
+    text: QStyleOptionViewItem = QStyleOptionViewItem(row)
+    text.rect = row.rect.adjusted(place.right() + 1 - row.rect.left(), 0, 0, 0)
+    style.drawControl(
+        QStyle.ControlElement.CE_ItemViewItem, text, painter, widget
+    )
+    # The ring in the text's colour, so that it shows in both themes;
+    # the dot when on.
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    ink: QColor = row.palette.color(QPalette.ColorRole.Text)
+    centre: QPointF = QPointF(place.center()) + QPointF(0.5, 0.5)
+    size: float = min(place.width(), place.height()) - 2.0
+    painter.setPen(QPen(ink, 1.2))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(centre, size / 2.0, size / 2.0)
+    if on:
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(ink))
+        painter.drawEllipse(centre, size / 4.5, size / 4.5)
+    painter.restore()
+
+
 class DragCircles(QStyledItemDelegate):
     """Draws a tree row as Qt does, after a small space at its front,
     where a yellow circle shows while the pointer is over it: it can be
@@ -2172,7 +2265,10 @@ class DragCircles(QStyledItemDelegate):
         # second view's colour (`T.g~6` #k32).
         shifted: QStyleOptionViewItem = QStyleOptionViewItem(option)
         shifted.rect = rect.adjusted(ROW_ROOM, 0, 0, 0)
-        super().paint(painter, shifted, index)
+        if index.data(RADIO_ROLE):
+            draw_radio(painter, shifted, index, self)
+        else:
+            super().paint(painter, shifted, index)
         underline: object = index.data(UNDERLINE_ROLE)
         if isinstance(underline, str) and underline:
             painter.save()
@@ -2905,17 +3001,9 @@ class TreeView(QTreeWidget):
             )
             item.setToolTip(0, SHOW_LAYER)
 
-        # A filter's node: its box (`T.d~8` #j07).
+        # A box under Views (`T.d~8` #j07, `T.g~6` #S5).
         if node.view_name:
-            item.setData(0, VIEW_ROLE, node.view_name)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(
-                0,
-                Qt.CheckState.Checked
-                if node.view_on
-                else Qt.CheckState.Unchecked,
-            )
-            item.setToolTip(0, f"{node.about}\n\n{BOX_TIPS[node.box]}")
+            show_box(item, node)
         self.nodes[key] = node
         child: Node
         for child in node.children:
