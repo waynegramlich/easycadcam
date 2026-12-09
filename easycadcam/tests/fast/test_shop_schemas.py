@@ -14,22 +14,22 @@ from layeredtree import schema
 EXPECTED: dict[str, tuple[str, tuple[str, ...]]] = {
     "tools": ("families", ()),
     "tools/end_mill": ("family", ()),
-    "tools/end_mill/end_mill.outline.toml": ("template", ("tool",)),
+    "tools/end_mill/end_mill.outline.toml": ("template", ("tool_kind",)),
     "tools/end_mill/end_mill.outline.svg": ("template", ()),
     "tools/end_mill/end_mill.kind.toml": ("template", ()),
     "tools/end_mill/README.md": ("template", ()),
     "tools/end_mill/instances": ("template", ()),
     "tools/end_mill/instances/1_4_in_2_flute_carbide_end_mill": (
         "",
-        ("instance", "cutter"),
+        ("tool", "cutter"),
     ),
     "tools/end_mill/instances/1_4_in_2_flute_carbide_end_mill/"
     "1_4_in_2_flute_carbide_end_mill.toml": (
         "instance",
-        ("instance", "cutter"),
+        ("tool", "cutter"),
     ),
     "tools/materials": ("materials", ()),
-    "tooling/vise/vise.assembly.toml": ("template", ("tool",)),
+    "tooling/vise/vise.assembly.toml": ("template", ("tooling_kind",)),
     "shop.toml": ("", ()),
 }
 
@@ -49,17 +49,20 @@ class ShopSchemasTest(unittest.TestCase):
                 self.assertEqual((found.type, found.attributes), expected)
 
     def test_every_tool(self) -> None:
-        """Every template's outline or assembly is a `tool`, and every
-        tool's own file an `instance` (the shipped filters' picks)."""
+        """Every kind's outline is a `tool_kind` or `tooling_kind`, and
+        every tool's own file a `tool` or `tooling` (the shipped
+        filters' picks, `T.g~6` #m13-#m17)."""
         missing: list[str] = []
         path: Path
         for path in sorted(EXAMPLE_SHOP.glob("tool*/*/*/*/*.toml")):
             if path.parent.parent.name != "instances":
                 continue
-            if "instance" not in schema.facts(path, EXAMPLE_SHOP).attributes:
+            found = schema.facts(path, EXAMPLE_SHOP).attributes
+            if not {"tool", "tooling"} & set(found):
                 missing.append(str(path.relative_to(EXAMPLE_SHOP)))
         for path in sorted(EXAMPLE_SHOP.glob("tool*/*/*.outline.toml")):
-            if "tool" not in schema.facts(path, EXAMPLE_SHOP).attributes:
+            found = schema.facts(path, EXAMPLE_SHOP).attributes
+            if not {"tool_kind", "tooling_kind"} & set(found):
                 missing.append(str(path.relative_to(EXAMPLE_SHOP)))
         self.assertEqual(missing, [])
 

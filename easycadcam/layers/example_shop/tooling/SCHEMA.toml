@@ -1,23 +1,25 @@
 # What `tooling/` holds (`layeredtree.schema`, `T.g~6` #S3).
 # Types say what a node is, `attributes` what it is like: the
-# shipped filters pick templates by `tool`, the tools themselves by
-# `instance` (#k63).
+# shipped filters pick the kinds by `tooling_kind`, the pieces of
+# tooling themselves by `tooling` (#k63; the words, `T.g~6`
+# #m13-#m17).
 format = "1.0"
 type = "families"
-label = "tooling families"
+label = "tooling kinds"
 
-# Each family: a directory holding its outline (or assembly), its
+# Each kind: a directory holding its outline (or assembly), its
 # declaration, its page and its `instances/`.
 [[child]]
 glob = "*/"
 type = "family"
-label = "tooling family"
+label = "tooling kind"
 
 [[child]]
 glob = "*/*.outline.toml"
 type = "template"
 role = "outline"
-attributes = ["tool"]
+attributes = ["tooling_kind"]
+label = "tooling kind outline"
 
 [[child]]
 glob = "*/*.outline.svg"
@@ -28,7 +30,8 @@ role = "drawing"
 glob = "*/*.assembly.toml"
 type = "template"
 role = "assembly"
-attributes = ["tool"]
+attributes = ["tooling_kind"]
+label = "tooling kind assembly"
 
 [[child]]
 glob = "*/*.kind.toml"
@@ -53,11 +56,11 @@ label = "tooling"
 [[child]]
 glob = "*/instances/*/"
 type = ""
-attributes = ["instance"]
+attributes = ["tooling"]
 label = "tooling"
 
 [[child]]
 glob = "*/instances/*/*.toml"
 type = "instance"
 role = "data"
-attributes = ["instance"]
+attributes = ["tooling"]

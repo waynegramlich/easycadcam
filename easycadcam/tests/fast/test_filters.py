@@ -696,9 +696,9 @@ class ShippedTest(unittest.TestCase):
                 [
                     "Everything",
                     "Tidy",
-                    "Tools and Instances",
+                    "Tool Kinds and Tools",
                     "Tools",
-                    "Instances",
+                    "Tool Kinds",
                     "Shopping",
                 ]
             ),
@@ -786,7 +786,7 @@ class DescribedTest(unittest.TestCase):
         found: NodeFacts = filters.described(tool)
         self.assertEqual(
             (found.type, found.role, found.attributes),
-            ("instance", "data", ("instance", "cutter")),
+            ("instance", "data", ("tool", "cutter")),
         )
         self.assertEqual(found.data()["kind"], "end_mill")
         self.assertEqual(filters.described(Path("/")).attributes, ())

@@ -10,7 +10,7 @@ A filter picks nodes and says one thing about them:
 * **Keep**: of what is shown so far, only what it picks stays.
 
 It picks by what a node is like (an `attribute` its schema gives it,
-such as `tool` or `instance`), its `type`, its file's `role`, its file
+such as `tool_kind` or `tool`), its `type`, its file's `role`, its file
 name (`glob`), its state (new, changed, issues), or an expression over
 an item's values (`where`).  What it picks, it picks with everything
 under it.

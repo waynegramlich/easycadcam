@@ -14,6 +14,17 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* 2026-12-09 13:53-14:04, the words (#m13-#m17): a tool is the
+  physical tool, a tool kind its outline.  Views Tools (Show tools,
+  Hide Bookkeeping), Tool Kinds (Show tool kinds), Tool Kinds and
+  Tools; Instances and Tools and Instances gone.  Filters Show tools
+  (attributes `tool`/`tooling`, lifts `instances/`), Show tool kinds
+  (`tool_kind`/`tooling_kind`).  Schema labels "tool kind(s)",
+  "tooling kind(s)", "tool kind outline/assembly"; internal types
+  (`families`, `family`, `template`, `instance`) and `instances/` on
+  disk unchanged (#m16).  A saved layout on a gone view opens Tidy.
+  Suites: 115, 628, Qt 702 with only `test_new_note_shown`.
+
 * 2026-12-09 13:17-13:35, #S1-#S3 (#m06-#m11; undoes #j54's
   Layers holding the layers' content): the top sections are
   Views, a line, `Layers (N of M enabled)` (closed at first; a row
@@ -207,6 +218,15 @@ Steps are #Sn, new each round.
   `tests/qt/test_tree_preview.py`.
 
 ## How Claude Works Here (the user, 2026-12-01)
+
+* Estimates (the user, 2026-12-09: "horribly off"): Claude's were 5
+  to 50 times too high all day.  Measured that day: a rename or
+  data-only change ~5 min; a small feature with tests 10-20 min; the
+  full suites ~9 min on top (fast ~1 min, Qt ~7.5 min).  Estimate
+  from these, not from older notes' guesses.
+* Test runs (the user, 2026-12-09): targeted tests per step, the
+  full suites once at the end of a round; print RUNNING TEST SUITES
+  while they run, so other issues can be taken up meanwhile.
 
 * No memory files of Claude's own: a lasting rule is proposed for
   `aicontexts` or an existing `Context.md`.

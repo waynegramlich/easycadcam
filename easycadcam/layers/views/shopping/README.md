@@ -2,7 +2,7 @@
 
 # Shopping
 
-What is new in the shops you follow, tools and templates, ready to
+What is new in the shops you follow, tool kinds and tools, ready to
 drag into your own shop.
 
-Its filters, in order: **Show tools**, **Show instances**, **Keep New and Changed**.
+Its filters, in order: **Show tool kinds**, **Show tools**, **Keep New and Changed**.

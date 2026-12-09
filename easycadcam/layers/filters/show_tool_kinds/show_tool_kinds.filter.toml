@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Show tool kinds"
+description = "The kinds of tools and tooling: each kind's outline, or assembly."
+verb = "show"
+attribute = ["tool_kind", "tooling_kind"]

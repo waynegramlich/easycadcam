@@ -16,8 +16,9 @@ kept with the window's layout.
 * **Everything**: every node.
 * **Tidy** (at the first start): everything but the program's own
   files and the pages.
-* **Tools and Instances**, **Tools**, **Instances**: the tool
-  templates, the tools, or both.
+* **Tools**, **Tool Kinds**, **Tool Kinds and Tools**: the tools
+  (and tooling) themselves, their kinds (each kind's outline), or
+  both.
 * **Shopping**: what is new in the shops you follow.
 
 A search still looks everywhere: a hit in a hidden node names the

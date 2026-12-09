@@ -1,4 +1,4 @@
 format = "1.0"
 name = "Tools"
-description = "The tool templates."
-filters = ["Show tools"]
+description = "The tools and tooling themselves."
+filters = ["Show tools", "Hide Bookkeeping"]

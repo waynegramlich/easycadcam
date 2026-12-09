@@ -1,4 +1,4 @@
 format = "1.0"
 name = "Shopping"
-description = "Every tool and template not yet looked at."
-filters = ["Show tools", "Show instances", "Keep New and Changed"]
+description = "Every tool kind and tool not yet looked at."
+filters = ["Show tool kinds", "Show tools", "Keep New and Changed"]

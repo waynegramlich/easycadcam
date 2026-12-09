@@ -6,10 +6,10 @@ A filter picks nodes and says one verb about them (#k55), in a
 
 ```toml
 format = "1.0"
-name = "Show instances"
+name = "Show tools"
 description = "Every tool, each with the directories leading to it."
 verb = "show"             # show, hide or keep
-attribute = "instance"    # what it picks
+attribute = "tool"        # what it picks
 lift = ["instances"]      # framework directories lifted away
 ```
 
@@ -31,8 +31,8 @@ A view is a named, ordered list of filters, `NAME.view.toml`:
 ```toml
 format = "1.0"
 name = "Shopping"
-description = "Every tool and template not yet looked at."
-filters = ["Show tools", "Show instances", "Keep New and Changed"]
+description = "Every tool kind and tool not yet looked at."
+filters = ["Show tool kinds", "Show tools", "Keep New and Changed"]
 ```
 
 The filters run top to bottom; the last one that speaks of a node

@@ -1,23 +1,24 @@
 # What `tools/` holds (`layeredtree.schema`, `T.g~6` #S3).
 # Types say what a node is, `attributes` what it is like: the
-# shipped filters pick templates by `tool`, the tools themselves by
-# `instance` (#k63).
+# shipped filters pick the kinds by `tool_kind`, the tools themselves
+# by `tool` (#k63; the words, `T.g~6` #m13-#m17).
 format = "1.0"
 type = "families"
-label = "tool families"
+label = "tool kinds"
 
-# Each family: a directory holding its outline (or assembly), its
+# Each kind: a directory holding its outline (or assembly), its
 # declaration, its page and its `instances/`.
 [[child]]
 glob = "*/"
 type = "family"
-label = "tool family"
+label = "tool kind"
 
 [[child]]
 glob = "*/*.outline.toml"
 type = "template"
 role = "outline"
-attributes = ["tool"]
+attributes = ["tool_kind"]
+label = "tool kind outline"
 
 [[child]]
 glob = "*/*.outline.svg"
@@ -28,7 +29,8 @@ role = "drawing"
 glob = "*/*.assembly.toml"
 type = "template"
 role = "assembly"
-attributes = ["tool"]
+attributes = ["tool_kind"]
+label = "tool kind assembly"
 
 [[child]]
 glob = "*/*.kind.toml"
@@ -53,16 +55,16 @@ label = "tools"
 [[child]]
 glob = "*/instances/*/"
 type = ""
-attributes = ["instance", "cutter"]
+attributes = ["tool", "cutter"]
 label = "tool"
 
 [[child]]
 glob = "*/instances/*/*.toml"
 type = "instance"
 role = "data"
-attributes = ["instance", "cutter"]
+attributes = ["tool", "cutter"]
 
-# The tools' materials: not a family.
+# The tools' materials: not a kind.
 [[child]]
 glob = "materials/"
 type = "materials"

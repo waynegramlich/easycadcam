@@ -1,0 +1,4 @@
+format = "1.0"
+name = "Tool Kinds"
+description = "The kinds of tools and tooling."
+filters = ["Show tool kinds"]

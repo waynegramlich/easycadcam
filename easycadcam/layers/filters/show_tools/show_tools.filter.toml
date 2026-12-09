@@ -1,5 +1,6 @@
 format = "1.0"
 name = "Show tools"
-description = "The tool templates: each family's outline, or assembly."
+description = "Every tool and piece of tooling, each with the directories leading to it."
 verb = "show"
-attribute = "tool"
+attribute = ["tool", "tooling"]
+lift = ["instances"]

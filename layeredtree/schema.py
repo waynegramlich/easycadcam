@@ -9,13 +9,13 @@ under it, each a `[[child]]` table:
 ```toml
 format = "1.0"
 type = "families"
-label = "tool families"
+label = "tool kinds"
 order = ["materials"]
 
 [[child]]
 glob = "*/"                  # every directory just under it
 type = "family"
-label = "tool family"
+label = "tool kind"
 
 [[child]]
 glob = "*/*.svg"             # their drawings

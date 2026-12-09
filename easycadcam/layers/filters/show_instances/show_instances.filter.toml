@@ -1,6 +1,0 @@
-format = "1.0"
-name = "Show instances"
-description = "Every tool, each with the directories leading to it."
-verb = "show"
-attribute = "instance"
-lift = ["instances"]
