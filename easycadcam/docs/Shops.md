@@ -1,8 +1,9 @@
 # Shops: The Shop Description Files
 
 This document is written by `easycadcam/program/shops.py` (`python3 -m
-easycadcam.program.shops markdown > Shops.md`) from the schema that its reader
-checks files against; a change is made there, never here.
+easycadcam.program.shops markdown > easycadcam/docs/Shops.md`) from the
+schema that its reader checks files against; a change is made there,
+never here.
 
 A shop is a directory: its `shop.toml`, and one
 [TOML](https://toml.io/en/v1.0.0) file per item (a machine, a tool, a

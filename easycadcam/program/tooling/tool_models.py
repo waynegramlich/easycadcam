@@ -63,8 +63,11 @@ from .tools import (
 
 # Where the files go.
 HERE: Path = places.PROJECT
-DOCUMENT: Path = HERE / "Tool_Models.md"
+DOCUMENT: Path = HERE / "easycadcam" / "docs" / "Tool_Models.md"
 SKETCHES: str = "easycadcam/layers/guide/tool_models"
+
+# The same, as `DOCUMENT` links to it (`easycadcam/docs/`, #n06).
+SKETCH_LINKS: str = "../layers/guide/tool_models"
 
 # The size of a sketch, in pixels per inch of the sample, and around it.
 SCALE: float = 100.0
@@ -1233,7 +1236,7 @@ def section(page: ModelPage) -> str:
     return (
         f"## {page.title}\n\n"
         f"{summary}\n\n"
-        f"![{page.title} sketch]({SKETCHES}/{page.kind}.svg)\n\n"
+        f"![{page.title} sketch]({SKETCH_LINKS}/{page.kind}.svg)\n\n"
         f"{markdown_table(rows)}\n\n"
         f"Other keys:\n\n{others}\n\n"
         "JSON:\n\n```\n"
@@ -2227,7 +2230,7 @@ def vise_section() -> str:
     images: str = "\n\n".join(
         f"{view.title}:\n\n"
         f"![Machine vise, {view.name}]"
-        f"({SKETCHES}/machine_vise_{view.name}.svg)"
+        f"({SKETCH_LINKS}/machine_vise_{view.name}.svg)"
         for view in views
     )
 
@@ -2242,7 +2245,7 @@ def vise_section() -> str:
     setup: object = next(
         item
         for item in json.loads(
-            (HERE / "examples/setup/demo_plate.json").read_text(
+            (HERE / "easycadcam/data/setups/demo_plate.json").read_text(
                 encoding="utf-8"
             )
         )["tooling"]
@@ -2272,7 +2275,7 @@ def vise_section() -> str:
         "A machine vise has no tools file entry yet, so it is made in\n"
         "Python, in millimeters, like `tools.KURT_D688`:\n\n"
         f"```python\n{python}```\n\n"
-        "A setup file (`examples/setup/`) names one by its `type`:\n\n"
+        "A setup file (`easycadcam/data/setups/`) names one by its `type`:\n\n"
         f"```json\n{json.dumps(setup, indent=2)}\n```\n\n"
         f"{interface}"
     )
@@ -2409,7 +2412,7 @@ def jaw_plate_section() -> str:
     letters: dict[str, str] = size_letters(views)
     images: str = "\n\n".join(
         f"{view.title}:\n\n"
-        f"![Jaw plate, {view.name}]({SKETCHES}/jaw_plate_{view.name}.svg)"
+        f"![Jaw plate, {view.name}]({SKETCH_LINKS}/jaw_plate_{view.name}.svg)"
         for view in views
     )
 
@@ -2528,7 +2531,7 @@ def parallel_section() -> str:
     letters: dict[str, str] = size_letters(views)
     images: str = "\n\n".join(
         f"{view.title}:\n\n"
-        f"![Parallel, {view.name}]({SKETCHES}/parallel_{view.name}.svg)"
+        f"![Parallel, {view.name}]({SKETCH_LINKS}/parallel_{view.name}.svg)"
         for view in views
     )
 
@@ -2569,7 +2572,7 @@ def parallel_section() -> str:
     setup: object = next(
         item
         for item in json.loads(
-            (HERE / "examples/setup/demo_plate.json").read_text(
+            (HERE / "easycadcam/data/setups/demo_plate.json").read_text(
                 encoding="utf-8"
             )
         )["tooling"]
@@ -2585,7 +2588,8 @@ def parallel_section() -> str:
         f"{heights}\n\n"
         "It is made in Python, in millimeters:\n\n"
         f"```python\n{python}```\n\n"
-        "A setup file (`examples/setup/`) names one of the set by its\n"
+        "A setup file (`easycadcam/data/setups/`) names one of the set "
+        "by its\n"
         "`type`:\n\n"
         f"```json\n{json.dumps(setup, indent=2)}\n```\n\n"
         f"{_interface_entry(tools, 'Parallel', False)}"
@@ -3120,7 +3124,8 @@ def grid_plate_section() -> str:
     letters: dict[str, str] = size_letters(views, "grid_plate")
     images: str = "\n\n".join(
         f"{view.title}:\n\n"
-        f"![Grid plate, {view.name}]({SKETCHES}/grid_plate_{view.name}.svg)"
+        f"![Grid plate, {view.name}]"
+        f"({SKETCH_LINKS}/grid_plate_{view.name}.svg)"
         for view in views
     )
 
@@ -3153,7 +3158,7 @@ def grid_plate_section() -> str:
     setup: object = next(
         item
         for item in json.loads(
-            (HERE / "examples/setup/demo_stack.json").read_text(
+            (HERE / "easycadcam/data/setups/demo_stack.json").read_text(
                 encoding="utf-8"
             )
         )["tooling"]
@@ -3180,7 +3185,8 @@ def grid_plate_section() -> str:
         f"```toml\n{toml}```\n\n"
         "Or it is made in Python, in millimeters:\n\n"
         f"```python\n{python}```\n\n"
-        "A setup file (`examples/setup/`) names one by its `type`, from\n"
+        "A setup file (`easycadcam/data/setups/`) names one by its "
+        "`type`, from\n"
         "the shop's tooling files or `tools.py`:\n\n"
         f"```json\n{json.dumps(setup, indent=2)}\n```\n\n"
         f"{_interface_entry(tools, 'GridPlate', False)}"

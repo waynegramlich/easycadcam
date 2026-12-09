@@ -951,9 +951,9 @@ class TestMarkdown(unittest.TestCase):
 
     def test_shops_md_is_current(self) -> None:
         """`Shops.md` is what `shops.py markdown` writes now."""
-        written = (Path(__file__).parents[3] / "Shops.md").read_text(
-            encoding="utf-8"
-        )
+        written = (
+            Path(__file__).parents[3] / "easycadcam" / "docs" / "Shops.md"
+        ).read_text(encoding="utf-8")
         self.assertEqual(
             written,
             shops.markdown(),

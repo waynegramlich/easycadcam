@@ -2,7 +2,7 @@
 
 # Carbide
 
-Solid carbide; from the user's `drill_rules.txt`.
+Solid carbide; from the user's `drill_rules.md`.
 
 A `tool_material` of the example shop, as `carbide.toml` describes it.
 

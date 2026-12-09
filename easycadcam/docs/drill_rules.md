@@ -1,3 +1,7 @@
+# Drill Rules
+
+<!-- The user's notes on drilling, the source of `cutting_data.toml`'s
+drilling data. -->
 
 Cutting speed depends heavily on the combination of the drill material
 (High-Speed Steel [HSS] vs. Carbide) and the workpiece material:

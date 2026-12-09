@@ -2,7 +2,11 @@
 
 # Cutting data
 
-The materials the shop cuts, and how to drill them; the drilling data is from the user's `drill_rules.txt`, the feed factors Claude's guesses. How fast each tool material cuts, as a share of HSS's, is in `tools/materials/`.
+<!-- Auto generated table of contents starts here. -->
+<!-- Fingerprint: e3b0c442 -->
+<!-- Auto generated table of contents ends here. -->
+
+The materials the shop cuts, and how to drill them; the drilling data is from the user's `drill_rules.md`, the feed factors Claude's guesses. How fast each tool material cuts, as a share of HSS's, is in `tools/materials/`.
 
 A `materials` of the example shop, as `cutting_data.toml` describes it.
 

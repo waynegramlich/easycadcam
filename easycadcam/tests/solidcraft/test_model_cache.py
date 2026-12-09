@@ -29,7 +29,7 @@ from easycadcam.tests.flat_plate import use_flat_plate
 
 HERE: Path = Path(__file__).resolve().parents[3]
 CLI: Path = SOLIDCRAFT_CLI
-STACK: Path = HERE / "examples/setup/demo_stack.json"
+STACK: Path = HERE / "easycadcam/data/setups/demo_stack.json"
 INCH = 25.4
 
 

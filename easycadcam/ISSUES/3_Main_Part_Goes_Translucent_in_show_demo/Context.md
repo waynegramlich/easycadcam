@@ -9,7 +9,7 @@
   4c6e358 HEAD` of `setups`, `demo` and `show_demo` has no opacity,
   color or material lines.  The demo's G-code is byte-identical.
 * Suspect: `model_stack()` comes after `model_part()`, and the stack
-  (`examples/setup/demo_stack.json`) includes the raw material, drawn
+  (`easycadcam/data/setups/demo_stack.json`) includes the raw material, drawn
   as a translucent white box (`setups.py`: `RAW_COLOR`, `RAW_OPACITY =
   0.35`) around the plate, which can make the plate look translucent.
   Check: when it happens (before or after "Modeling the stack"), and

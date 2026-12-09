@@ -185,11 +185,11 @@ The CAD/CAM code is `easycadcam/program/`:
 * `model_cache.py`: keeps models of tools and tooling as STEP files in
   `~/.easycadcam/tool_cache/`, so the second start is much faster.  One
   not used for a week is deleted, and deleting them all is always safe.
-* `setups.py` (with `examples/setup/`): a whole setup, read from JSON:
+* `setups.py` (with `easycadcam/data/setups/`): a whole setup, read from JSON:
   where each piece of tooling, material and finished part goes.
 * `keepout.py`: checks every move of a program against a setup's
   keep-outs, and that rapids stay at `z_safe`.  Run it to check two
-  programs in `examples/setup/`: the demonstration plate is clear of
+  programs in `easycadcam/data/setups/`: the demonstration plate is clear of
   everything, and the grid plate's long edges deliberately are not.
 * `machine.py`: the machine and its tools as the G-code side sees
   them.

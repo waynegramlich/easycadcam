@@ -25,8 +25,8 @@ identity.use(
             identity.Shipped("example_notes", places.EXAMPLE_NOTES, True),
         ),
         documents=(
-            "Shops.md",
-            "Tool_Models.md",
+            "easycadcam/docs/Shops.md",
+            "easycadcam/docs/Tool_Models.md",
             "easycadcam/program/gui/README.md",
             "easycadcam/README.md",
             "easycadcam/layers/guide",

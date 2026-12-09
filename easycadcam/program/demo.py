@@ -489,7 +489,7 @@ def _sketch(
     return curves
 
 
-# The tooling of `examples/setup/demo_stack.json`, bottom first: name,
+# The tooling of `easycadcam/data/setups/demo_stack.json`, bottom first: name,
 # call, args, X, Y, Z, quarter turns and a note.  X, Y and Z place the
 # center of the item's bottom, measured from the origin handed up by
 # the item below, in the setup frame, not turned (#32); the table's

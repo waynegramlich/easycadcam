@@ -10,7 +10,7 @@ the lines that ran with each module's executable lines:
 python3 -m trace --count --summary -C COVER_DIR \
     --ignore-dir=/usr/lib/python3.12 \
     --module unittest discover -s tests -t .
-./scripts/coverage_from_trace.py COVER_DIR
+./easycadcam/tests/coverage_from_trace.py COVER_DIR
 ```
 
 It prints, for each module (tests left out), its executable lines and

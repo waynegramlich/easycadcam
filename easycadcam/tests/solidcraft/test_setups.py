@@ -279,7 +279,7 @@ class TestDemoStack(unittest.TestCase):
 
     @override
     def setUp(self) -> None:
-        path = HERE / "examples/setup/demo_stack.json"
+        path = HERE / "easycadcam/data/setups/demo_stack.json"
         self.setup = setups.Setup(json.loads(path.read_text(encoding="utf-8")))
 
     def test_each_rests_on_the_last(self) -> None:

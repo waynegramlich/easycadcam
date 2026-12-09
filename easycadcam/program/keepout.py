@@ -59,7 +59,7 @@ from .tooling.tools import GRID_PLATE, Cylinder, Point, Prism
 ViolationKind: TypeAlias = Literal["keep out", "rapid", "unchecked"]
 
 # The demonstration plate's setup.
-DEMO_SETUP: Path = places.PROJECT / ("examples/setup/demo_plate.json")
+DEMO_SETUP: Path = places.PROJECT / ("easycadcam/data/setups/demo_plate.json")
 
 # The canned drilling cycles, and the `G` codes that do not move.
 CYCLES: tuple[int, ...] = (73, 81, 83)

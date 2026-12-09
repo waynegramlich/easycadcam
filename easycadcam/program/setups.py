@@ -11,7 +11,7 @@ all be cut with few tool changes.
 In the JSON, `location` is the `[x, y]` of an item's center, `height` is
 the Z of its bottom, and `orientation` is how far it is turned about its
 center, seen from above: counterclockwise is positive, in quarter turns.
-`examples/setup/grid_plate.json` is an example.
+`easycadcam/data/setups/grid_plate.json` is an example.
 
 ```
 python3 -m easycadcam.program.setups [FILE] 8080      # A GUI on port 8080.
@@ -65,7 +65,7 @@ from .tooling.tools import (
 )
 
 # The setup shown when no file is named.
-EXAMPLE: Path = places.PROJECT / ("examples/setup/grid_plate.json")
+EXAMPLE: Path = places.PROJECT / ("easycadcam/data/setups/grid_plate.json")
 
 # How raw material looks: a translucent white box.
 RAW_COLOR: str = "#ffffff"

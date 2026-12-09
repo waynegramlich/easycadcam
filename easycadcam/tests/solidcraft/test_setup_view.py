@@ -45,8 +45,9 @@ from easycadcam.tests.flat_plate import FLAT_PLATE
 # The demonstration's setup file.
 DEMO_STACK: Path = (
     Path(__file__).resolve().parents[3]
-    / "examples"
-    / "setup"
+    / "easycadcam"
+    / "data"
+    / "setups"
     / "demo_stack.json"
 )
 

@@ -181,11 +181,11 @@ and line), and the example shop that the demonstration uses.</li>
 <li><code>model_cache.py</code>: keeps models of tools and tooling as STEP files in
 <code>~/.easycadcam/tool_cache/</code>, so the second start is much faster.  One
 not used for a week is deleted, and deleting them all is always safe.</li>
-<li><code>setups.py</code> (with <code>examples/setup/</code>): a whole setup, read from JSON:
+<li><code>setups.py</code> (with <code>easycadcam/data/setups/</code>): a whole setup, read from JSON:
 where each piece of tooling, material and finished part goes.</li>
 <li><code>keepout.py</code>: checks every move of a program against a setup's
 keep-outs, and that rapids stay at <code>z_safe</code>.  Run it to check two
-programs in <code>examples/setup/</code>: the demonstration plate is clear of
+programs in <code>easycadcam/data/setups/</code>: the demonstration plate is clear of
 everything, and the grid plate's long edges deliberately are not.</li>
 <li><code>machine.py</code>: the machine and its tools as the G-code side sees
 them.</li>
