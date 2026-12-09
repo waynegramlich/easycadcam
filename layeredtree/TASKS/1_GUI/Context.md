@@ -12,7 +12,7 @@ is `layeredtree/TASKS/Issue_Counter.md` (#m, #o, ...);
 `easycadcam`'s has its own (#n, #p, ...); #l37 and below were
 shared.  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-09 14:30, after the user's `/clear`)
+## Resume Here (2026-12-09 15:35, after the user's `/clear`)
 
 * Everything is committed and pushed; no GUI runs.  The user's last
   look (14:20): "That was perfect."
@@ -62,6 +62,19 @@ shared.  Steps are #Sn, new each round.
 * `easycadcam.py` and `layeredtree.py` at the top (shebang, execute
   bit) both start `easycadcam`.  Tests `test_clone`,
   `test_side_guard`, `test_commands.test_launchers`.
+* Found the same day: `settings.copies_home()` and
+  `shops_directory()` took a clone's `.state/settings.toml` for
+  `HOME/.NAME/settings.toml` and gave the clone's own `easycadcam/`
+  package as the user's trees; the checker wrote issue trees there
+  and `a5b76f1` committed 67 files.  Fixed in `ced773d`
+  (`CopiesHomeTest`); removed from the `easycadcam` clone,
+  `f6c5c58`.  Check after any change to homes: both GUIs at once,
+  then `git status` clean in both clones.
+* The `easycadcam` clone: `~/public_html/projects/easycadcam/`
+  (remote `github`, as the user's `remote.pushDefault` wants;
+  `setup_clone.sh` renames `origin`); its first `hg` checkpoint is
+  the whole repository (17 MB, intended).  Start Claude at its top.
+  The user (15:30): "Everything works."
 
 ## The Day of 2026-12-09 (what changed; details in `980c92a06ce4`)
 
