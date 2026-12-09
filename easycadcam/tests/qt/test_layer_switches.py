@@ -14,7 +14,7 @@ from layeredtree import books, notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.prompt import FloatingBox
-from layeredtree.gui.tree import Node
+from layeredtree.gui.tree import TREE_PATH, Node
 from layeredtree.notes import Note
 from layeredtree.overlay.switches import FIXED_COLORS, MINE
 from layeredtree.overrides import override
@@ -110,9 +110,18 @@ class LayerSwitchesTest(unittest.TestCase):
         self.top.redraw()
 
         def pats() -> int:
-            """Return how many items are under Pat's top node."""
-            item = window_exposed.top_boxes(self.top.tree)[NAME]
-            return item.childCount()
+            """Return how many items are under Pat's node in Tree; its
+            box is on its row under Layers (`T.g~6` #m06)."""
+            tree = self.top.tree.nodes_item(str(TREE_PATH))
+            assert tree is not None
+            for place in range(tree.childCount()):
+                child = tree.child(place)
+                if child is None:
+                    continue
+                node = self.top.tree.node_of(child)
+                if node is not None and node.switch == NAME:
+                    return child.childCount()
+            return 0
 
         garage: Node = self.top.tree.nodes[
             str(self.place.resolve() / "shop.toml")

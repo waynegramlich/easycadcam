@@ -103,9 +103,10 @@ from ..gui.tree import (
     carry_fresh,
     designs_node,
     edit_path,
-    layers_node,
     mark_layer,
     rule_node,
+    switches_node,
+    tree_node,
     views_node,
 )
 from ..gui.tree_preview import TreePreview
@@ -3878,9 +3879,21 @@ class Window(QWidget):
                 ),
                 rule_node(1),
             ]
-        roots.append(layers_node(layers))
+        # Layers, a switch each; a line; Tree, what the enabled ones
+        # hold (`T.g~6` #m06-#m10).
+        enabled: list[bool] = [
+            layer_shown(each.switch) if each.switch else True
+            for each in layers
+        ]
+        roots += [
+            switches_node(layers, enabled),
+            rule_node(2),
+            tree_node(
+                [each for each, on in zip(layers, enabled, strict=True) if on]
+            ),
+        ]
         if Section.DESIGNS not in hidden_sections(running):
-            roots += [rule_node(2), designs_node(designs)]
+            roots += [rule_node(3), designs_node(designs)]
         return roots
 
     def active_filters(self) -> list[tuple[Filter, bool]]:

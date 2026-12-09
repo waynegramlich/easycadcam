@@ -201,6 +201,8 @@ class Node:  # pylint: disable=too-many-instance-attributes
         """
         if self.kind == Kind.RULE:
             return ""  # A line between sections, no words (#j55).
+        if self.path == TREE_PATH:
+            return self.shown  # Its counts are its own (#m08).
         kind: str = self.word or self.kind.value
         if self.kind in (SHOP, DIRECTORY) and not self.word:
             kind = "folder" if sys.platform == "win32" else "directory"
@@ -556,29 +558,101 @@ class Box(StrEnum):
     IMPORTANT = "important"
 
 
-# The top sections (`T.d~8` #j54-#j57): Layers, holding every layer;
-# Designs, holding each open design; the lines between them.
+# The top sections (`T.d~8` #j54-#j57; `T.g~6` #m06-#m10): Layers,
+# a switch per layer; Tree, the enabled layers' content; Designs,
+# holding each open design; the lines between them.
 LAYERS_PATH: Path = Path("/(layers)")
+TREE_PATH: Path = Path("/(tree)")
 DESIGNS_PATH: Path = Path("/(designs)")
 RULE_PATH: Path = Path("/(rule)")
 
 
-# Function `layers_node()`:
-def layers_node(layers: list[Node]) -> Node:
-    """Return the "Layers" top node, `Layers (layers)`, holding every
-    layer's top node (`T.d~8` #j54).
+# Function `switches_node()`:
+def switches_node(layers: list[Node], enabled: list[bool]) -> Node:
+    """Return the "Layers" top node, `Layers (N of M enabled)`: a row
+    per layer with its box and its label, nothing under them (`T.g~6`
+    #m06, #m10; the layers' content is under Tree).
 
     Arguments:
     * `layers` (`list[Node]`): The layers' top nodes, in order.
+    * `enabled` (`list[bool]`): Whether each is switched on.
 
     Returns:
     * (`Node`): The node.
     """
     node: Node = Node("Layers", DIRECTORY, LAYERS_PATH)
-    node.shown = "Layers (layers)"
-    node.about = "Every layer: your shops and notes, and those followed."
-    node.children = layers
+    node.shown = f"Layers ({sum(enabled)} of {len(layers)} enabled)"
+    node.about = (
+        "Every layer, each with its box: your shops and notes, and "
+        "those followed.  What the enabled ones hold is under Tree."
+    )
+    layer: Node
+    for layer in layers:
+        row: Node = Node(
+            layer.name, Kind.OTHER, LAYERS_PATH / (layer.switch or layer.name)
+        )
+        row.shown = layer.shown
+        row.switch = layer.switch
+        row.about = layer.about
+        row.layer = layer.layer
+        node.children.append(row)
     return node
+
+
+# Function `tree_label()`:
+def tree_label(modified: int, visible: int, total: int) -> str:
+    """Return the "Tree" top node's label (`T.g~6` #m07, #m08).
+
+    Arguments:
+    * `modified` (`int`): How many nodes under it are New or Changed.
+    * `visible` (`int`): How many of its lines are shown.
+    * `total` (`int`): How many nodes the active view lets it show.
+
+    Returns:
+    * (`str`): `Tree (root) (M modified; V visible; T total)`.
+    """
+    return (
+        f"Tree (root) ({modified} modified; {visible} visible; {total} total)"
+    )
+
+
+# Function `tree_node()`:
+def tree_node(layers: list[Node]) -> Node:
+    """Return the "Tree" top node, holding the enabled layers' top
+    nodes, each its own, never mixed (`T.g~6` #m06a, `T.d~8` #j45).
+    Its label's visible count is the tree view's to fill in
+    (`TreeView.count_tree()`); here it is 0.
+
+    Arguments:
+    * `layers` (`list[Node]`): The enabled layers' top nodes, in
+      order.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node("Tree", DIRECTORY, TREE_PATH)
+    node.children = layers
+    node.shown = tree_label(node.fresh_count(), 0, tree_total(node))
+    node.about = (
+        "What the enabled layers hold, as the active view shows it: "
+        "modified is New or Changed, visible the lines shown, total "
+        "every node the view shows with all opened."
+    )
+    return node
+
+
+# Function `tree_total()`:
+def tree_total(node: Node) -> int:
+    """Return how many nodes are under a node, at any depth: what the
+    active view would show with every node opened (`T.g~6` #m07).
+
+    Arguments:
+    * `node` (`Node`): The node (the Tree's, its own not counted).
+
+    Returns:
+    * (`int`): The count.
+    """
+    return sum(1 + tree_total(child) for child in node.children)
 
 
 # Function `designs_node()`:

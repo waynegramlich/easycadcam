@@ -14,6 +14,21 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* 2026-12-09 13:17-13:35, #S1-#S3 (#m06-#m11; undoes #j54's
+  Layers holding the layers' content): the top sections are
+  Views, a line, `Layers (N of M enabled)` (closed at first; a row
+  per layer with its box, path `/(layers)/NAME`, nothing under it;
+  `tree.switches_node()`), a line, `Tree (root) (M modified; V
+  visible; T total)` (`tree_node()`, `tree_label()`,
+  `tree_total()`; the enabled layers only, each its own child, no
+  boxes; V recounted by `TreeView.count_tree()` on fill, open and
+  close, 0 when closed), a line, Designs.  #m10: [Add Source] stays
+  on the top line (the user).  #m12/#S4 deferred: Designs as a
+  view, once designs live in the tree.  Tests: `test_top_sections`,
+  `test_top_level.test_switches_and_counts` (mutation-checked),
+  `unwrapped()` reads Tree.  Suites: 115, 628, Qt 702 with only
+  `test_new_note_shown`.
+
 * 2026-12-09 11:25-11:40, the download from GitHub (`easycadcam`'s
   #n01-#n06): the repository is `waynegramlich/easycadcam` (renamed
   by Claude with the user's permission; the old URL redirects; remote

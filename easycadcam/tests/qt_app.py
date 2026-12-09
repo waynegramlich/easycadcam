@@ -285,7 +285,7 @@ def unwrapped(labels: object) -> list[object]:
             isinstance(section, list)
             and section
             and (
-                section[0] == "Layers (layers)"
+                str(section[0]).startswith("Tree (")
                 or str(section[0]).startswith("Designs (")
             )
         ):
@@ -299,7 +299,7 @@ def unwrapped(labels: object) -> list[object]:
         if (
             isinstance(root, list)
             and root
-            and str(root[0]).startswith("Views")
+            and str(root[0]).startswith(("Views", "Layers ("))
         ):
             continue
         # A notes or pages layer, by its label (`T.d~8` #j50).

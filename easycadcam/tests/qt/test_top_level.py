@@ -4,6 +4,7 @@ Private Notes, the Guide when switched on, the design; no root.
 Run alone with `python3 -m unittest tests.qt.test_top_level`.
 """
 
+import re
 import unittest
 from pathlib import Path
 
@@ -20,8 +21,14 @@ from easycadcam.tests import qt_app
 from layeredtree import notes
 from layeredtree.filters import Catalog, View
 from layeredtree.gui import window, window_exposed
-from layeredtree.gui.tree import NOTES_PATH, ROOT_PATH, Node
-from layeredtree.gui.views import ROW_ROOM
+from layeredtree.gui.tree import (
+    LAYERS_PATH,
+    NOTES_PATH,
+    ROOT_PATH,
+    TREE_PATH,
+    Node,
+)
+from layeredtree.gui.views import ROW_ROOM, SWITCH_ROLE
 from layeredtree.notes import Note
 from layeredtree.overlay.switches import shown as layer_shown
 from layeredtree.overrides import override
@@ -47,6 +54,81 @@ class TopLevelTest(unittest.TestCase):
         )
         self.top.model.reload_tree()
         self.top.redraw()
+
+    def tree_item(self) -> QTreeWidgetItem:
+        """Return the Tree section's item (`T.g~6` #m06)."""
+        item: QTreeWidgetItem | None = self.top.tree.nodes_item(str(TREE_PATH))
+        assert item is not None
+        return item
+
+    def test_switches_and_counts(self) -> None:
+        """Layers holds a box per layer and no content; switching one
+        off takes its content out of Tree; Tree's visible count follows
+        what is opened and closed (`T.g~6` #m06-#m11)."""
+        layers: QTreeWidgetItem | None = self.top.tree.nodes_item(
+            str(LAYERS_PATH)
+        )
+        assert layers is not None
+        rows: list[QTreeWidgetItem] = [
+            row
+            for place in range(layers.childCount())
+            if (row := layers.child(place)) is not None
+        ]
+        self.assertEqual(len(rows), 9)
+        self.assertTrue(all(row.childCount() == 0 for row in rows))
+        self.assertTrue(
+            all(row.data(0, SWITCH_ROLE) for row in rows), "a box each"
+        )
+
+        # Tree: the enabled layers only, each its own child.
+        tree: QTreeWidgetItem = self.tree_item()
+        children: list[str] = [
+            child.text(0)
+            for place in range(tree.childCount())
+            if (child := tree.child(place)) is not None
+        ]
+        self.assertIn("Home shop (layer shop)", children)
+        self.assertNotIn("Important (layer notes, off)", children)
+
+        # The visible count: opened and closed.
+        def visible() -> int:
+            found = re.search(r"; (\d+) visible;", self.tree_item().text(0))
+            assert found is not None
+            return int(found.group(1))
+
+        shop: QTreeWidgetItem = next(
+            child
+            for place in range(tree.childCount())
+            if (child := tree.child(place)) is not None
+            and child.text(0) == "Home shop (layer shop)"
+        )
+        shop.setExpanded(True)
+        opened: int = visible()
+        shop.setExpanded(False)
+        self.assertLess(visible(), opened)
+        shop.setExpanded(True)
+        self.assertEqual(visible(), opened)
+        self.tree_item().setExpanded(False)
+        self.assertEqual(visible(), 0)
+        self.tree_item().setExpanded(True)
+
+        # The example shop switched off: out of Tree, one fewer on.
+        self.assertTrue(layer_shown("example_shop"))
+        enabled: str = layers.text(0)
+        window_exposed.layer_switch("example_shop", False)
+        self.addCleanup(window_exposed.layer_switch, "example_shop", True)
+        tree = self.tree_item()
+        self.assertNotIn(
+            "Home shop (layer shop)",
+            [
+                child.text(0)
+                for place in range(tree.childCount())
+                if (child := tree.child(place)) is not None
+            ],
+        )
+        layers = self.top.tree.nodes_item(str(LAYERS_PATH))
+        assert layers is not None
+        self.assertNotEqual(layers.text(0), enabled)
 
     def tops(self) -> list[str]:
         """Return the top nodes' labels."""
@@ -84,25 +166,26 @@ class TopLevelTest(unittest.TestCase):
             for index in range(self.top.tree.topLevelItemCount())
             if (item := self.top.tree.topLevelItem(index)) is not None
         ]
+        # Views, Layers (a switch each, `T.g~6` #m06, #m10), Tree (the
+        # enabled layers' content, #m07, #m08), Designs; lines between.
         self.assertEqual(
-            tops,
-            [
-                "Views (Tidy)",
-                "",
-                "Layers (layers)",
-                "",
-                "Designs (none)",
-            ],
+            [tops[0], tops[1], tops[3], tops[5], tops[6]],
+            ["Views (Tidy)", "", "", "", "Designs (none)"],
+        )
+        self.assertRegex(tops[2], r"^Layers \(\d+ of 9 enabled\)$")
+        self.assertRegex(
+            tops[4],
+            r"^Tree \(root\) \(\d+ modified; \d+ visible; \d+ total\)$",
         )
         line: QTreeWidgetItem | None = self.top.tree.topLevelItem(1)
         assert line is not None
         self.assertEqual(line.flags(), Qt.ItemFlag.NoItemFlags)
         sections: list[QTreeWidgetItem | None] = [
-            self.top.tree.topLevelItem(index) for index in (0, 2)
+            self.top.tree.topLevelItem(index) for index in (0, 2, 4)
         ]
         self.assertEqual(
             [each is not None and each.isExpanded() for each in sections],
-            [False, True],
+            [False, False, True],
         )
 
         # A view with Hide Designs: the Designs section and its line
@@ -119,9 +202,9 @@ class TopLevelTest(unittest.TestCase):
             )
         )
         window_exposed.view_choose("No Designs")
-        self.assertEqual(self.top.tree.topLevelItemCount(), 3)
-        window_exposed.filter_switch("Hide Designs", False)
         self.assertEqual(self.top.tree.topLevelItemCount(), 5)
+        window_exposed.filter_switch("Hide Designs", False)
+        self.assertEqual(self.top.tree.topLevelItemCount(), 7)
         window_exposed.view_choose("Tidy")
         self.top.use_catalog(catalog)
         self.assertEqual(
@@ -149,10 +232,10 @@ class TopLevelTest(unittest.TestCase):
         assert found is not None
         self.top.tab_close(found[1])
         window_exposed.layer_switch("guide", False)
-        self.assertEqual(self.guide().children, [])
+        # Out of Tree; its row under Layers stays (`T.g~6` #m06).
+        self.assertNotIn(guide, self.top.tree.nodes)
         self.top.open_start_page()
         self.assertNotIn(guide, self.top.tab_panels)
-        self.top.click_node(guide)
         window_exposed.layer_switch("guide", True)
         self.assertNotEqual(self.guide().children, [])
         self.top.open_start_page()
@@ -162,6 +245,10 @@ class TopLevelTest(unittest.TestCase):
         """A mouse click on a layer's box, where it is drawn, ticks it,
         and opens no tab (`T.d~8` #i76, #i77)."""
         tree = self.top.tree
+        # Layers is closed at first (`T.g~6` #m06): opened to click.
+        layers: QTreeWidgetItem | None = tree.nodes_item(str(LAYERS_PATH))
+        assert layers is not None
+        layers.setExpanded(True)
         item = window_exposed.top_boxes(tree)["guide"]
         index = tree.indexFromItem(item)
         option: QStyleOptionViewItem = QStyleOptionViewItem()
@@ -212,12 +299,12 @@ class TopLevelTest(unittest.TestCase):
         return first.text(0)
 
     def test_mine_off_hides_private_notes(self) -> None:
-        """One's notes switched off: Private Notes stays, its label
-        alone, its box unticked (`T.d~8` #i50, #i56, #j50)."""
+        """One's notes switched off: out of Tree, its row under Layers
+        saying so, its box unticked (`T.d~8` #i50, #j50; `T.g~6`
+        #m06)."""
         window_exposed.layer_switch("mine", False)
         self.assertIn("mine (layer notes, off)", self.tops())
-        node: Node = self.top.tree.nodes[str(NOTES_PATH)]
-        self.assertEqual(node.children, [])
+        self.assertNotIn(str(NOTES_PATH), self.top.tree.nodes)
         item = window_exposed.top_boxes(self.top.tree)["mine"]
         self.assertEqual(item.checkState(0), Qt.CheckState.Unchecked)
 

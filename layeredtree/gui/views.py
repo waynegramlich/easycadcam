@@ -43,12 +43,15 @@ from ..gui.tree import (
     HIDDEN,
     LAYERS_PATH,
     SHOP,
+    TREE_PATH,
     VIEWS_PATH,
     Box,
     Kind,
     Node,
     docstring,
     shop_relative,
+    tree_label,
+    tree_total,
 )
 from ..history import History
 from ..notes import Note
@@ -2545,6 +2548,27 @@ MARK_MARGIN: int = 4
 
 # Its state plus the window's hooks for drops (#G3, #a45).  Its issue
 # marks (`T.d~8` #S6) add public methods the window and MCP call.
+# Function `shown_lines()`:
+def shown_lines(item: QTreeWidgetItem) -> int:
+    """Return how many lines show under an item: each child, and what
+    shows under each child that is open (`T.g~6` #m07).
+
+    Arguments:
+    * `item` (`QTreeWidgetItem`): The item, open.
+
+    Returns:
+    * (`int`): The count.
+    """
+    count: int = 0
+    place: int
+    for place in range(item.childCount()):
+        child: QTreeWidgetItem | None = item.child(place)
+        if child is None or child.isHidden():
+            continue
+        count += 1 + (shown_lines(child) if child.isExpanded() else 0)
+    return count
+
+
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class TreeView(QTreeWidget):
     """The one tree: the shop's and the design's files.
@@ -2621,6 +2645,8 @@ class TreeView(QTreeWidget):
         self.selection: Callable[[], list[str]] = no_selection
         self.on_circle: Callable[[str], None] = no_circle
         self.itemChanged.connect(self.box_changed)
+        self.itemExpanded.connect(self.count_tree)
+        self.itemCollapsed.connect(self.count_tree)
         self.setItemDelegate(DragCircles(self))
         self.setMouseTracking(True)
         self.setDragEnabled(True)
@@ -2910,13 +2936,15 @@ class TreeView(QTreeWidget):
         for root in roots:
             item: QTreeWidgetItem = self.add(root, None, opened)
 
-            # Open at first, but Filters, kept closed (`T.d~8` #j65).
-            if first and root.path != VIEWS_PATH:
+            # Open at first, but Views and Layers, kept closed: their
+            # one line says how they are set (`T.d~8` #j65, `T.g~6`
+            # #m06).
+            if first and root.path not in (VIEWS_PATH, LAYERS_PATH):
                 item.setExpanded(True)
 
                 # The layers open too, as when they were the roots
                 # (`T.d~8` #j54).
-                if root.path == LAYERS_PATH:
+                if root.path == TREE_PATH:
                     for place in range(item.childCount()):
                         layer: QTreeWidgetItem | None = item.child(place)
                         if layer is not None:
@@ -2924,6 +2952,27 @@ class TreeView(QTreeWidget):
         self.restore_selection(selected, current)
         self.blockSignals(False)
         self.version = version
+        self.count_tree()
+
+    def count_tree(self, _item: QTreeWidgetItem | None = None) -> None:
+        """Say again on the Tree's line how many of its lines show
+        (`T.g~6` #m07, #m11): after a fill, and as an item opens or
+        closes.
+
+        Arguments:
+        * `_item` (`QTreeWidgetItem | None`): The item opened or
+          closed (unused).
+        """
+        item: QTreeWidgetItem | None = self.nodes_item(str(TREE_PATH))
+        node: Node | None = self.nodes.get(str(TREE_PATH))
+        if item is None or node is None:
+            return
+        node.shown = tree_label(
+            node.fresh_count(),
+            shown_lines(item) if item.isExpanded() else 0,
+            tree_total(node),
+        )
+        item.setText(0, self.labelled(item, node))
 
     def restore_selection(self, selected: list[str], current: str) -> None:
         """Select again the items still there, by path, the current one
@@ -2989,8 +3038,9 @@ class TreeView(QTreeWidget):
             tip: str = item.toolTip(0)
             item.setToolTip(0, f"{tip}\n\n{reason}" if tip else reason)
 
-        # A layer's top node: its box (`T.d~8` #i58).
-        if node.switch:
+        # A layer's row under Layers: its box (`T.d~8` #i58; `T.g~6`
+        # #m10: the layers' nodes under Tree have none).
+        if node.switch and node.path.parent == LAYERS_PATH:
             item.setData(0, SWITCH_ROLE, node.switch)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(
