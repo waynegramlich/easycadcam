@@ -1,9 +1,9 @@
 """The windows' layout, kept so it comes back the next day (#186).
 
-Each shop has its own layout file in `~/.scraftcam/layouts/`, named
+Each shop has its own layout file in `~/.easycadcam/layouts/`, named
 from its `shop.toml`'s path: the rows (windows), each with its size,
 its tree (shown, width, open branches) and its panels, left to right
-(width, and what each shows).  `~/.scraftcam/` is always deletable;
+(width, and what each shows).  `~/.easycadcam/` is always deletable;
 losing the file only loses the layout (#187).
 
 A layout is plain data (`dict` and `list` from JSON), made by the

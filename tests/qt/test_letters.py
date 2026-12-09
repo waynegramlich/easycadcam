@@ -1,8 +1,8 @@
-"""Tests of `scraftcam.program.gui.letters`: the outline editor's letters."""
+"""Tests of `easycadcam.program.gui.letters`: the outline editor's letters."""
 
 import unittest
 
-from scraftcam.program.gui.letters import (
+from easycadcam.program.gui.letters import (
     Letter,
     fillet_kind_problem,
     letter_problem,

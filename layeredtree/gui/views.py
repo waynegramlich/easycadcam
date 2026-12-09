@@ -63,7 +63,7 @@ from .app import App
 
 # Only for its type: loaded by name when an outline is shown.
 
-# `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
+# `PySide6` lives in `~/.easycadcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order

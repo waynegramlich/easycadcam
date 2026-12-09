@@ -1,8 +1,8 @@
 """The split's boundary: the GUI never imports CAD/CAM (`T.g~6` #S2).
 
-The generic GUI is `layeredtree/`, beside `scraftcam/` (#S3); it
-never imports `scraftcam`.  The GUI's modules still inside
-`scraftcam/program/` (`TASKS/6_GUI/Split_Inventory.md`) are named
+The generic GUI is `layeredtree/`, beside `easycadcam/` (#S3); it
+never imports `easycadcam`.  The GUI's modules still inside
+`easycadcam/program/` (`TASKS/6_GUI/Split_Inventory.md`) are named
 here until they move: one may import a CAD/CAM module only when
 `ALLOWED` names the pair.  #S5 and #S6 empty `ALLOWED` and the list,
 and #S9 checks that both are empty.
@@ -14,18 +14,18 @@ import ast
 import unittest
 from pathlib import Path
 
-# The checkout, the GUI's package, and scraftcam's code with the
+# The checkout, the GUI's package, and easycadcam's code with the
 # dotted prefix of its absolute imports.
 TOP: Path = Path(__file__).resolve().parents[2]
 GUI_PACKAGE: Path = TOP / "layeredtree"
-PROGRAM: Path = TOP / "scraftcam" / "program"
-PREFIX: str = "scraftcam.program"
+PROGRAM: Path = TOP / "easycadcam" / "program"
+PREFIX: str = "easycadcam.program"
 
 # What an import from above `program/` counts as (`from ... import
-# __version__` reaches `scraftcam/__init__.py`).
-ABOVE: str = "<scraftcam>"
+# __version__` reaches `easycadcam/__init__.py`).
+ABOVE: str = "<easycadcam>"
 
-# The GUI's modules still in `scraftcam/program/`: those that import
+# The GUI's modules still in `easycadcam/program/`: those that import
 # CAD/CAM (#S5, #S6), then those held only by them, then one to
 # delete (#h51).
 GUI_MODULES: frozenset[str] = frozenset()
@@ -106,7 +106,7 @@ def imported(name: str, path: Path, known: set[str]) -> set[str]:
                 elif target:
                     found.add(".".join(target))
 
-        # `import scraftcam.program.x`.
+        # `import easycadcam.program.x`.
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.startswith(PREFIX + "."):
@@ -131,8 +131,8 @@ def crossings() -> dict[str, set[str]]:
     return result
 
 
-def scraftcam_imports(path: Path, depth: int) -> list[str]:
-    """The imports of `scraftcam` in a module of `layeredtree`.
+def easycadcam_imports(path: Path, depth: int) -> list[str]:
+    """The imports of `easycadcam` in a module of `layeredtree`.
 
     Arguments:
     * `path` (`Path`):
@@ -158,24 +158,24 @@ def scraftcam_imports(path: Path, depth: int) -> list[str]:
                 found.append(f"{node.lineno}: above the package")
         name: str
         for name in names:
-            if name == "scraftcam" or name.startswith("scraftcam."):
+            if name == "easycadcam" or name.startswith("easycadcam."):
                 found.append(f"{node.lineno}: {name}")
     return found
 
 
 class GuiPackageTest(unittest.TestCase):
-    """`layeredtree` never imports `scraftcam` (#j26)."""
+    """`layeredtree` never imports `easycadcam` (#j26)."""
 
-    def test_no_scraftcam(self) -> None:
-        """No module of the GUI's package imports `scraftcam`."""
+    def test_no_easycadcam(self) -> None:
+        """No module of the GUI's package imports `easycadcam`."""
         bad: dict[str, list[str]] = {}
         path: Path
         for path in sorted(GUI_PACKAGE.rglob("*.py")):
             depth: int = len(path.relative_to(GUI_PACKAGE).parts)
-            found: list[str] = scraftcam_imports(path, depth)
+            found: list[str] = easycadcam_imports(path, depth)
             if found:
                 bad[str(path.relative_to(GUI_PACKAGE))] = found
-        self.assertEqual(bad, {}, "the GUI importing scraftcam")
+        self.assertEqual(bad, {}, "the GUI importing easycadcam")
 
 
 class SplitBoundaryTest(unittest.TestCase):

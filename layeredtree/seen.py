@@ -271,7 +271,7 @@ class Seen:
         * (`str`): The TOML.
         """
         lines: list[str] = [
-            "# What was seen of each shop (written by scraftcam; deleting",
+            "# What was seen of each shop (written by easycadcam; deleting",
             "# it only makes a fresh start).",
             f'{formats.KEY} = "{formats.CURRENT}"',
         ]

@@ -1,7 +1,7 @@
 """The application's hooks into the GUI (`T.g~6` #j78, #j79).
 
 The layered tree GUI never imports the application built on it
-(`scraftcam`).  What is special to the application is asked of one
+(`easycadcam`).  What is special to the application is asked of one
 object, an `Application`, whose methods are the hooks.  Each has a
 generic default, so that the GUI runs alone on a plain directory
 tree.  The application subclasses it and names the subclass in its

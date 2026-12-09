@@ -13,7 +13,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   through Qt (`QTest`) so hit testing is tested; live objects by
   counted handles (#485-#488).  Nothing that moves a real machine
   (#489).  Our own stdlib server (#492).  One port for the whole
-  GUI (`scraftcam.run --mcp PORT`, #577, #585).
+  GUI (`easycadcam.run --mcp PORT`, #577, #585).
 * A recording is the tutorial and the test; tests never need Claude
   (#517, #518).  Recordings are Markdown (`NAME.steps.md`), each
   step a `* ` bullet with `<!-- do: CALL -->`, one closing
@@ -21,18 +21,18 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   prose.  A step is one mouse operation (#545).  The finished
   tutorial is script first (#544); Whisper stays for notes (#562).
 * The whole GUI's runs are recorded too (`T.g~6` #b94,
-  `/tmp/scraftcam_*.rec`, TOML), the person's presses in panels and
+  `/tmp/easycadcam_*.rec`, TOML), the person's presses in panels and
   forms included (`T.d~8` #d39).
 
 ## Built
 
-* `scraftcam/exposed/`: `exposed.py`, `server.py`, `qt_runner.py`,
+* `easycadcam/exposed/`: `exposed.py`, `server.py`, `qt_runner.py`,
   `handles.py`, `client.py` (`start`, `call`, `stop`; PID and log in
-  `~/.scraftcam/drive/`), `steps.py` (`Player`, `mismatches()`).
+  `~/.easycadcam/drive/`), `steps.py` (`Player`, `mismatches()`).
 * `gui/outline_exposed.py` (`editors`, `state`, `click`, `drag`,
   `press`, `button`, `screenshot`, `tab`, `wheel`);
   `gui/recorder.py`, `gui/narration.py`, `gui/tutorial.py`,
-  `gui/tutorial_mouse.py`; `scraftcam/speech.py`
+  `gui/tutorial_mouse.py`; `easycadcam/speech.py`
   (`faster-whisper`; the user's USB mic needs Auto Gain Control on,
   #536).
 * `gui/window_exposed.py` and `hmi/hmi_exposed.py`: the GUI's and
@@ -41,7 +41,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 ## Driving
 
 ```
-export LAYEREDTREE_APP=scraftcam
+export LAYEREDTREE_APP=easycadcam
 python3 -m layeredtree.exposed.client start --gui --shown [SHOP]
 python3 -m layeredtree.exposed.client call select path=...
 python3 -m layeredtree.exposed.client stop

@@ -17,6 +17,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from easycadcam.program.doc_pages import SHIPPED_SHOP
+from easycadcam.program.gui import outline_exposed
+from easycadcam.program.gui.outline_editor import OutlineEditor
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.hmi import hmi_exposed
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.exposed import exposed
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -24,12 +30,6 @@ from layeredtree.gui.narration import NarrationPanel
 from layeredtree.gui.tab_bar import TabBar
 from layeredtree.gui.views import HELP_ARROW, Panel
 from layeredtree.overrides import override
-from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.gui import outline_exposed
-from scraftcam.program.gui.outline_editor import OutlineEditor
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.hmi import hmi_exposed
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # A tutorial to play.

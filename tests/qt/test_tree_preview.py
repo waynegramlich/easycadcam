@@ -10,6 +10,8 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.exposed import exposed
 from layeredtree.filters import Kind, places
 from layeredtree.gui import measure, window, window_exposed
@@ -17,8 +19,6 @@ from layeredtree.gui.drags import NODE_MIME
 from layeredtree.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
 from layeredtree.gui.tree_preview import NO_PAGE, PreviewPage
 from layeredtree.overrides import override
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The MCP calls are registered when their module is imported.

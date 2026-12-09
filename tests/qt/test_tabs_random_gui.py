@@ -6,11 +6,11 @@ import unittest
 
 from PySide6.QtWidgets import QWidget
 
+from easycadcam.program.gui.shop_app import ShopApp
 from layeredtree.gui import measure, window
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
 from layeredtree.tabs import TabWindow
-from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The runs: how many, and how many steps each (windows are slow).

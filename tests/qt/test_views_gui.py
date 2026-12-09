@@ -414,7 +414,7 @@ class CopyToMineTest(unittest.TestCase):
         panel.mine_name.setText("My Tidy")
         panel.mine_button.click()
         qt_app.process_events()
-        copied: Path = self.home / "scraftcam/views/my_tidy/my_tidy.view.toml"
+        copied: Path = self.home / "easycadcam/views/my_tidy/my_tidy.view.toml"
         self.assertTrue(copied.is_file())
         self.assertIn("yours to change", self.top.model.latest().text)
         self.assertIsNotNone(self.top.catalog.view("My Tidy"))

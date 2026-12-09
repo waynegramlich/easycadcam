@@ -1,19 +1,19 @@
 """The application the layered tree GUI is running for (`T.g~6` #j35).
 
 The GUI is generic (`layeredtree`, The Split); the application
-built on it (`scraftcam`) gives its name and its own files here, once,
+built on it (`easycadcam`) gives its name and its own files here, once,
 before any GUI module is imported, since several of them derive
-directories from it when they are loaded.  `scraftcam` does it in its
+directories from it when they are loaded.  `easycadcam` does it in its
 package's `__init__.py`, which Python runs before any of its modules.
 
 A module of this package run as a command (`python3 -m
 layeredtree.exposed.client`) has no application yet: `current()`
 then imports the module named by `LAYEREDTREE_APP` (e.g.
-`LAYEREDTREE_APP=scraftcam`), which names itself on import.
+`LAYEREDTREE_APP=easycadcam`), which names itself on import.
 
 The name gives the directories (#S4): `~/.NAME/` for what the
 program caches, and `~/NAME/` for the user's trees (notes, issues,
-filters).  `scraftcam` passes `"scraftcam"`, so nothing moves on disk.
+filters).  `easycadcam` passes `"easycadcam"`, so nothing moves on disk.
 """
 
 import importlib
@@ -71,8 +71,8 @@ class Identity:  # pylint: disable=too-many-instance-attributes
       The shipped documents `doc_check` checks by default, files or
       directories, relative to `project`.
     * `old_name` (`str`):
-      A name the application had before, whose cache directory is
-      moved to the new one once ("": none).
+      A name the application had before, whose cache and user
+      directories are moved to the new ones once ("": none).
     * `application` (`str`):
       The application's hooks, `MODULE:CLASS`, a subclass of
       `application.Application` loaded on first use ("": the
@@ -167,6 +167,6 @@ def current() -> Identity:
         raise RuntimeError(
             "No application has called `identity.use()` before the GUI "
             f"was imported; set {APP_VARIABLE} to its module (e.g. "
-            f"{APP_VARIABLE}=scraftcam) to run a command alone."
+            f"{APP_VARIABLE}=easycadcam) to run a command alone."
         )
     return _IDENTITY[0]

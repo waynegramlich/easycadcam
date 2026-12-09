@@ -1,8 +1,8 @@
-# The `scraftcam` package for PyPI: 3-axis CNC milling for SolidCraft,
-# with its GUI, `python3 -m scraftcam` (installed as `scraftcam`).
+# The `easycadcam` package for PyPI: 3-axis CNC milling for SolidCraft,
+# with its GUI, `python3 -m easycadcam` (installed as `easycadcam`).
 # Nothing outside the standard library is needed to install it: the
 # packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
-# by hash in `scraftcam/data/pins.toml`, into `~/.scraftcam/packages/` the
+# by hash in `easycadcam/data/pins.toml`, into `~/.easycadcam/packages/` the
 # first time they are used (`layeredtree.packages.require()`).
 #
 # The front page, `README.md`, is uploaded as it is: its links are
@@ -21,7 +21,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "scraftcam"
+name = "easycadcam"
 dynamic = ["version"]
 description = "3-axis CNC milling for SolidCraft: shops, tools, setups, G-code and LinuxCNC"
 readme = "README.md"
@@ -42,21 +42,21 @@ classifiers = [
 ]
 
 [project.scripts]
-scraftcam = "scraftcam.__main__:console"
+easycadcam = "easycadcam.__main__:console"
 
 [project.urls]
 Homepage = "https://github.com/waynegramlich/scraftcam"
-Documentation = "https://github.com/waynegramlich/scraftcam/blob/main/scraftcam/layers/README.md"
+Documentation = "https://github.com/waynegramlich/scraftcam/blob/main/easycadcam/layers/README.md"
 Issues = "https://github.com/waynegramlich/scraftcam/issues"
 
-# Every directory of `scraftcam/` (code, data or pages) is a package,
+# Every directory of `easycadcam/` (code, data or pages) is a package,
 # found by setuptools, so that moving one needs no edit here and the
 # build gives no warnings (#d02b, `T.d~8` #f61, #g21).  A directory
 # whose name is no package's (a shop item starting with a digit,
 # `T.d~8` #L1) ships as its parent's data, below.  Build releases from
 # a clean checkout: a build in place also takes untracked files.
 [tool.setuptools.packages.find]
-include = ["scraftcam*", "layeredtree*"]
+include = ["easycadcam*", "layeredtree*"]
 exclude = ["*.__pycache__", "*.[0-9]*"]
 namespaces = true
 
@@ -65,7 +65,7 @@ namespaces = true
 "*" = ["*.toml", "*.json", "*.md", "*.html", "*.svg", "*.ini", "*.tbl"]
 # A shop item is a directory (`T.d~8` #L1); one whose name starts
 # with a digit is no package, so its files are its parent's data.
-"scraftcam.layers.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
+"easycadcam.layers.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
 
 [tool.setuptools.dynamic]
-version = { attr = "scraftcam.__version__" }
+version = { attr = "easycadcam.__version__" }

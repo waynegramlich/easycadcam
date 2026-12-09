@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program.lcnc import sim_solidcraft
 from layeredtree.overrides import override
-from scraftcam.program.lcnc import sim_solidcraft
 
 PROGRAM: str = """G20 G90
 G0 X0 Y0 Z1

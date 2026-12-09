@@ -512,13 +512,13 @@ tool).  The directory was renamed with `aic`.
 `T.g~6` chose Qt (PySide6) over `tkinter` (#18-#68 in its
 `Context.md`).  The user agreed these steps:
 
-* S1: rename `scraftcnc` to `scraftcam` (package, imports, tests,
+* S1: rename `scraftcnc` to `easycadcam` (package, imports, tests,
   `show_demo.py`, docs, configs, CI, `SCRAFTCNC_LINUXCNC`); `home.py`
-  moves `~/.scraftcnc/` to `~/.scraftcam/` once, with a message.
+  moves `~/.scraftcnc/` to `~/.easycadcam/` once, with a message.
   `TASKS/` and `ISSUES/` keep the old name.  The GitHub repository and
   the local directory are renamed by the user.  The full test suite
   runs once (asked).
-* S2: development venv `~/.scraftcam/venv/` (`venv --without-pip`,
+* S2: development venv `~/.easycadcam/venv/` (`venv --without-pip`,
   `pip` wheel checked by SHA-256, PySide6-Essentials) by a small
   script, the seed of the bootstrap installer; `pylint`
   `extension-pkg-allow-list = PySide6` (agreed); `mypy`/`pylint`
@@ -536,13 +536,13 @@ Scope: a straight port, same look and behaviour; the HMI as a tab of
 the larger GUI comes later.  S3 and S4 go to step agents (asked
 first).
 
-## 2026-11-12: S1 done: `scraftcnc` renamed `scraftcam`
+## 2026-11-12: S1 done: `scraftcnc` renamed `easycadcam`
 
-`git mv scraftcnc scraftcam`, and the name replaced in the 67 tracked
-files outside `TASKS/`, `ISSUES/`, `RULES/` (also `SCRAFTCAM_LINUXCNC`,
-`SCRAFTCAM_SOLIDCRAFT`).  Left alone: `README.md`'s clone URL and `cd
+`git mv scraftcnc easycadcam`, and the name replaced in the 67 tracked
+files outside `TASKS/`, `ISSUES/`, `RULES/` (also `EASYCADCAM_LINUXCNC`,
+`EASYCADCAM_SOLIDCRAFT`).  Left alone: `README.md`'s clone URL and `cd
 scraftcnc`, until the user renames the GitHub repository (then both
-change).  `home.py` moves `~/.scraftcnc/` to `~/.scraftcam/` once,
+change).  `home.py` moves `~/.scraftcnc/` to `~/.easycadcam/` once,
 with a message, the first time anything under it is needed (not yet
 happened on this machine); `tests/test_home.py` keeps every test away
 from the real one.  The model cache hashes source files, so the
@@ -552,8 +552,8 @@ files) clean.  The LinuxCNC end-to-end suite was not run.
 
 ## 2026-11-12: Repository and directory rename
 
-`README.md` now clones `waynegramlich/scraftcam` (`cd scraftcam`).
-The user renames the GitHub repository (`gh repo rename scraftcam`,
+`README.md` now clones `waynegramlich/scraftcam` (`cd easycadcam`).
+The user renames the GitHub repository (`gh repo rename easycadcam`,
 blocked for Claude by auto mode) and sets the remote, commits, then
 renames the local directory to `projects/scraftcam` and restarts
 Claude Code there (its memory folder was copied to the new path's
@@ -563,10 +563,10 @@ name beforehand).  Next: S2.
 
 The user: a venv only sets a few variables, so skip it.
 `packages.require()` already installs with `pip --target` into
-`~/.scraftcam/packages/<cache_tag>/` and puts that first on
+`~/.easycadcam/packages/<cache_tag>/` and puts that first on
 `sys.path`; the HMI calls it for `PySide6-Essentials==6.12.0` before
 importing Qt.  Decided: no venv anywhere (replaces `T.g~6`
-#55; the bootstrap installer also installs `scraftcam` with
+#55; the bootstrap installer also installs `easycadcam` with
 `--target`, its launcher sets `sys.path`) (#8).  PySide6 is checked
 by SHA-256 now (`--require-hashes`, pinned hashes) (#9).  Downloads
 happen without asking, for now (#10).  `mypy` and `pylint` are pointed
@@ -577,18 +577,18 @@ left by upgrades with `--target`) is being explained.
 ## 2026-11-12: S2 done
 
 #11/#13: each module gets its own directory,
-`~/.scraftcam/packages/<cache_tag>/<module>/`, holding a
+`~/.easycadcam/packages/<cache_tag>/<module>/`, holding a
 `requirements.txt` stamp written last.  When the module's table in
-the new `scraftcam/pins.toml` changes, `pip --target` installs into
+the new `easycadcam/pins.toml` changes, `pip --target` installs into
 `.<module>.part`, which is swapped in whole (a failure leaves the old
 one), so versions never mix.  `require(module)` (was `require(module,
 requirement)`); `pdf.py` and `test_catalog_pdf.py` follow.  PySide6
 6.12.0 and shiboken6 are pinned with every wheel's SHA-256
 (`--require-hashes --only-binary=:all:`); `python3 -m
-scraftcam.packages NAME==VERSION ...` prints the pins.  A real wrong
+easycadcam.packages NAME==VERSION ...` prints the pins.  A real wrong
 digest was refused.  `drop_old_layout()` deletes the old shared
 install (the module directories kept).  On this machine: `~/.scraftcnc/`
-moved to `~/.scraftcam/`, PySide6 (12 s) and pdfplumber installed the
+moved to `~/.easycadcam/`, PySide6 (12 s) and pdfplumber installed the
 new way.  `mypy.ini`: `mypy_path` to the PySide6 directory, errors in
 `PySide6.*`/`shiboken6.*` ignored; `.pylintrc`: `init-hook` and
 `extension-pkg-allow-list = PySide6`; probed: both see PySide6, mypy
@@ -598,7 +598,7 @@ clean; `mypy` on the whole tree clean (84 files).  Next: S3.
 
 ## 2026-11-12: #14 the `current` link; #15 no sub-agents
 
-#14: `require()` keeps `~/.scraftcam/packages/current` linked to this
+#14: `require()` keeps `~/.easycadcam/packages/current` linked to this
 Python's directory (`link_current()`; skipped where a link can not be
 made); `mypy.ini` and `.pylintrc` name `current/PySide6`, so no
 Python version is hard-coded.  Test `test_current_link`.  #15: no
@@ -608,7 +608,7 @@ shell commands.  Next: S3, inline.
 ## 2026-11-12: S3 done (inline): `lcnc_hmi_qt.py`
 
 The user chose #16: convert `HMI` to Qt, headless = offscreen Qt,
-`lcnc_hmi_headless.py` to go in S5.  New `scraftcam/hmi/lcnc_hmi_qt.py`
+`lcnc_hmi_headless.py` to go in S5.  New `easycadcam/hmi/lcnc_hmi_qt.py`
 (executable): `HMI(QWidget)` (`HMI(machine, max_speed, port,
 parent=None)`, so it can be a tab later), same tabs, labels, layout
 and methods; everything toolkit-free imported from `lcnc_hmi.py`
@@ -679,7 +679,7 @@ Rerun: all 10 pass on the Qt HMI, 136 s.
 ## 2026-11-12: S5: `tkinter` HMI gone, modules renamed (#24, #25)
 
 The user agreed (#24, #25).  `git mv`: the old `lcnc_hmi.py` ->
-`scraftcam/hmi/hmi_machine.py` (its `tkinter` imports,
+`easycadcam/hmi/hmi_machine.py` (its `tkinter` imports,
 `use_headless()`, `ask_choice()`, `BUTTONS`, `HMI` and `main()`
 removed; a new docstring; not executable), `lcnc_hmi_qt.py` ->
 `lcnc_hmi.py` (the HMI, with the old module's full docstring, for

@@ -5,7 +5,7 @@ changes, so two windows showing the same thing always agree
 (`T.g~6` #3).  Keeping Qt out of it lets the tests run with
 no display.  It holds:
 
-* The shop: the one shown last (`~/.scraftcam/settings.toml`), else
+* The shop: the one shown last (`~/.easycadcam/settings.toml`), else
   the example shop, or one opened with `open_shop()` (`T.toasl~6.8`
   #704, #705), and the shop's name (#100).
 * The design: a Python file, or a package directory, and its name.
@@ -294,7 +294,7 @@ def add_ignores(needed: list[tuple[Path, str]]) -> None:
         text: str = path.read_text(encoding="utf-8") if path.exists() else ""
         if text and not text.endswith("\n"):
             text += "\n"
-        text += f"# Catalog PDFs and their pages (scraftcam).\n{line}\n"
+        text += f"# Catalog PDFs and their pages (easycadcam).\n{line}\n"
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -483,7 +483,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `history` (`History`): The GUI's one History of changes, for
       [Undo] and [Redo] (`T.g~6` #G1).
     * `keep_layout` (`bool`): True to save the windows' layout in
-      `~/.scraftcam/layouts/` (#186, #187); a GUI run's, never a
+      `~/.easycadcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
     * `design_root` (`Node | None`): The design's tree, if any.
     * `issue_places` (`list[tuple[Path, Issue]]`): The last check's
@@ -510,7 +510,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `fetch_at_start` (`bool`): True to fetch missing followed shops
       once the windows are open (a GUI run's, #a46).
     * `seen_directory` (`Path | None`): Where that is kept
-      (`~/.scraftcam/seen/` for a GUI run), `None` for memory only
+      (`~/.easycadcam/seen/` for a GUI run), `None` for memory only
       (tests, `--headless`).
     * `shop_root` (`Node | None`): The shop's tree, if any.
     * `tree_version` (`int`): Counts the times the trees were read,
@@ -684,7 +684,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         show the copy.
 
         [Copy Shop] (#709, #710): the copy leaves `.allow_edits` out
-        (#717), takes `name` as its name, goes in `~/scraftcam/shops/`
+        (#717), takes `name` as its name, goes in `~/easycadcam/shops/`
         (`T.d~8` #L5, #d35a), and is remembered as the last.
 
         Arguments:
@@ -934,7 +934,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         package's (read only), each once.
 
         Arguments:
-        * `home` (`Path`): The user's `~/scraftcam`.
+        * `home` (`Path`): The user's `~/easycadcam`.
 
         Returns:
         * (`list[Layer]`): The layers, highest first.
@@ -1412,7 +1412,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """Return every layer's top node, in order, each with its box
         (`T.d~8` #i49-#i55): one's shops, Private Notes, Important,
         Other, the followed shops and notes, Internal, the Guide, the
-        example shop, scraftcam's notes.  A layer switched off is its
+        example shop, easycadcam's notes.  A layer switched off is its
         name alone (#i56); before the user has a shop, the empty one
         leads, with no box (#i27).
 
@@ -1788,7 +1788,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         page if need be (`T.d~8` #L5, #d35a).
 
         Returns:
-        * (`Path`): `~/scraftcam/shops/` (its home that of the
+        * (`Path`): `~/easycadcam/shops/` (its home that of the
           settings file).
 
         Raises:
@@ -1801,7 +1801,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     def first_shop(self) -> Node | None:
         """Return the empty shop shown until the user has one, its
-        place `~/scraftcam/shops/Your_Shop_Please_Rename/` (`T.d~8`
+        place `~/easycadcam/shops/Your_Shop_Please_Rename/` (`T.d~8`
         #S7, #h41); `None` once they have a shop (or no settings).
 
         Returns:
@@ -1830,7 +1830,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         Arguments:
         * `directory` (`Path`): Where it is kept
-          (`~/.scraftcam/history/`).
+          (`~/.easycadcam/history/`).
         """
         load_history(self.history, directory)
 
@@ -1907,9 +1907,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """Return the window's title (#109).
 
         Returns:
-        * (`str`): "scraftcam: SHOP (DESIGN)".
+        * (`str`): "easycadcam: SHOP (DESIGN)".
         """
-        return f"scraftcam: {self.shop_title} ({self.design_title()})"
+        return f"easycadcam: {self.shop_title} ({self.design_title()})"
 
     def start_machine(self, name: str) -> None:
         """Note that a machine is running.

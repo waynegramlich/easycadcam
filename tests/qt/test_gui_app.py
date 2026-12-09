@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program import shops
+from easycadcam.program.gui import shop_app
 from layeredtree import books
 from layeredtree.gui import app, tree
 from layeredtree.gui.fetching import Fetcher
@@ -16,8 +18,6 @@ from layeredtree.settings import (
     start_shop,
     write_settings,
 )
-from scraftcam.program import shops
-from scraftcam.program.gui import shop_app
 from tests import qt_app
 
 
@@ -62,7 +62,7 @@ class AppTest(unittest.TestCase):
     def test_no_shop(self) -> None:
         """With no shop, the names are `(none)`, and it says so."""
         model: app.App = shop_app.ShopApp(None, None)
-        self.assertEqual(model.title(), "scraftcam: (none) ((none))")
+        self.assertEqual(model.title(), "easycadcam: (none) ((none))")
         self.assertTrue(model.latest().problem)
         self.assertIn("No shop.toml", model.latest().text)
 
@@ -75,7 +75,7 @@ class AppTest(unittest.TestCase):
             shop.write_text('name = "Home"\n')
             (top / "plate.py").write_text("def main() -> int:\n    return 0\n")
             model: app.App = shop_app.ShopApp(shop, top / "plate.py")
-            self.assertEqual(model.title(), "scraftcam: Home (plate)")
+            self.assertEqual(model.title(), "easycadcam: Home (plate)")
             self.assertEqual(model.messages, [])
 
             # Not TOML: reported, never raised.
@@ -85,7 +85,7 @@ class AppTest(unittest.TestCase):
             self.assertTrue(model.latest().problem)
 
     def test_library_root(self) -> None:
-        """One root, its page scraftcam's: Documents (the Guide's
+        """One root, its page easycadcam's: Documents (the Guide's
         pages, `T.d~8` #d36a) and Shops (one's own "(shop)", then the
         library, read only) (#a53); the library alone is the only shop
         (#S11a)."""
@@ -113,7 +113,7 @@ class AppTest(unittest.TestCase):
                     "guide (layer pages)",
                     "gui_guide (layer pages)",
                     "Home shop (layer shop)",
-                    "scraftcam (layer notes)",
+                    "easycadcam (layer notes)",
                 ],
             )
             guide: tree.Node = model.root.children[1]
@@ -203,9 +203,12 @@ class AppTest(unittest.TestCase):
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
             with (
-                mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
                 mock.patch(
-                    "scraftcam.program.gui.shop_panel.SOURCES_DIRECTORY", cache
+                    "easycadcam.program.shops.SOURCES_DIRECTORY", cache
+                ),
+                mock.patch(
+                    "easycadcam.program.gui.shop_panel.SOURCES_DIRECTORY",
+                    cache,
                 ),
             ):
                 model: app.App = shop_app.ShopApp(garage / "shop.toml", None)
@@ -413,9 +416,9 @@ class CopyShopTest(unittest.TestCase):
             ) as copying:
                 copied: Path = model.copy_shop("mine")
             # In the user's shops, with their page (`T.d~8` #L5).
-            mine: Path = top / "scraftcam/shops/mine/shop.toml"
+            mine: Path = top / "easycadcam/shops/mine/shop.toml"
             self.assertEqual(copied, mine.resolve())
-            self.assertTrue((top / "scraftcam/shops/README.md").is_file())
+            self.assertTrue((top / "easycadcam/shops/README.md").is_file())
             self.assertEqual(model.shop_title, "mine")
             self.assertIn("Copied to", model.messages[-1].text)
             ignore = copying.call_args_list[0].kwargs["ignore"]

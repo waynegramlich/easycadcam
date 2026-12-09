@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.setup_view`."""
+"""Tests for `easycadcam.program.setup_view`."""
 
 import json
 import os
@@ -12,21 +12,21 @@ from typing import Any, cast
 from unittest.mock import patch
 
 from layeredtree.overrides import override
-from scraftcam.program.assembly import (
+from easycadcam.program.assembly import (
     Assembly,
     AssemblyItem,
     Stock,
     millimeters,
     resolve,
 )
-from scraftcam.program.demo import DemoPart, demo_assembly
-from scraftcam.program.model_cache import Cacheable, InsertedModel
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program.demo import DemoPart, demo_assembly
+from easycadcam.program.model_cache import Cacheable, InsertedModel
+from easycadcam.program.pybind.scraftpybind import (
     HeadlessTransport,
     PyBind,
     SolidCraftError,
 )
-from scraftcam.program.setup_view import (
+from easycadcam.program.setup_view import (
     PlacedItem,
     SetupView,
     box_edges,
@@ -35,11 +35,11 @@ from scraftcam.program.setup_view import (
     named_origins,
     place,
 )
-from scraftcam.program.shops import read
-from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.program.tooling.mount import ParallelLayer
-from scraftcam.program.tooling.shop_registries import use_shop
-from scraftcam.program.tooling.tools import GridPlate, Point, quarter_turn
+from easycadcam.program.shops import read
+from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from easycadcam.program.tooling.mount import ParallelLayer
+from easycadcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.tooling.tools import GridPlate, Point, quarter_turn
 from tests.flat_plate import FLAT_PLATE
 
 # The demonstration's setup file.
@@ -585,12 +585,12 @@ class TestSetupView(unittest.TestCase):
         self.assertEqual(len(set(keys)), 2)
 
 
-# A live check needs `SCRAFTCAM_SOLIDCRAFT=1` and `solidcraft-cli`.
+# A live check needs `EASYCADCAM_SOLIDCRAFT=1` and `solidcraft-cli`.
 CLI: str | None = shutil.which("solidcraft-cli")
-LIVE: bool = os.environ.get("SCRAFTCAM_SOLIDCRAFT") == "1" and bool(CLI)
+LIVE: bool = os.environ.get("EASYCADCAM_SOLIDCRAFT") == "1" and bool(CLI)
 
 
-@unittest.skipUnless(LIVE, "needs SCRAFTCAM_SOLIDCRAFT=1 and solidcraft-cli")
+@unittest.skipUnless(LIVE, "needs EASYCADCAM_SOLIDCRAFT=1 and solidcraft-cli")
 class TestLive(unittest.TestCase):
     """The demonstration's setup, shown in a headless SolidCraft."""
 

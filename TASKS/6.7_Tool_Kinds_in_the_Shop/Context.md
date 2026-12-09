@@ -6,7 +6,7 @@ decided (the user): one outline file per tool kind; each shop tool
 gives only its letter values.
 
 * Idea 1 (one place per kind) began as `meta()` field metadata in
-  `scraftcam/model.py` (`T.cmt~5.3`, closed); with outline files, a
+  `easycadcam/model.py` (`T.cmt~5.3`, closed); with outline files, a
   kind may become an outline file plus a short declaration (name,
   label, shop fields).  A per-model `sketch()` method was dropped
   (#260): the outline's `.svg` is the sketch.

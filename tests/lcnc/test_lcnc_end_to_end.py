@@ -1,14 +1,14 @@
 """The whole path, end to end, with no display.
 
-G-code from `demo.py`, through the HMI of a `scraftcam.program.run --headless`
+G-code from `demo.py`, through the HMI of a `easycadcam.program.run --headless`
 pressed over MCP (`hmi_line`, `T.og~6.9` #608), to `serve_linuxcnc`
 and a real LinuxCNC simulator.  This takes about two minutes and needs
 LinuxCNC installed
-(`install_linuxcnc` from `scraftcam/program/lcnc/`) with nothing on
+(`install_linuxcnc` from `easycadcam/program/lcnc/`) with nothing on
 its port, so it runs only when asked:
 
 ```
-SCRAFTCAM_LINUXCNC=1 python3 -m unittest -v tests.lcnc.test_lcnc_end_to_end
+EASYCADCAM_LINUXCNC=1 python3 -m unittest -v tests.lcnc.test_lcnc_end_to_end
 ```
 """
 
@@ -31,11 +31,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
+from easycadcam.program import shops
+from easycadcam.program.lcnc import lcnc_client
+from easycadcam.program.plot import PathMove, command_moves, read_gcode
 from layeredtree.exposed import client
 from layeredtree.overrides import override
-from scraftcam.program import shops
-from scraftcam.program.lcnc import lcnc_client
-from scraftcam.program.plot import PathMove, command_moves, read_gcode
 
 HERE: Path = Path(__file__).resolve().parents[2]
 SERVER_DIRECTORY: Path = HERE
@@ -148,7 +148,7 @@ def start_server() -> subprocess.Popen[bytes]:
     """
     # Left running for the test class: no `with`.
     server: subprocess.Popen[bytes] = subprocess.Popen(
-        [sys.executable, "-u", "-m", "scraftcam.program.lcnc.serve_linuxcnc"],
+        [sys.executable, "-u", "-m", "easycadcam.program.lcnc.serve_linuxcnc"],
         cwd=SERVER_DIRECTORY,
         stdout=subprocess.DEVNULL,
     )
@@ -177,7 +177,7 @@ def stop_server(server: subprocess.Popen[bytes]) -> None:
 
 
 @unittest.skipUnless(
-    os.environ.get("SCRAFTCAM_LINUXCNC"), "SCRAFTCAM_LINUXCNC is not set"
+    os.environ.get("EASYCADCAM_LINUXCNC"), "EASYCADCAM_LINUXCNC is not set"
 )
 class TestEndToEnd(unittest.TestCase):
     """A person's session at the HMI, against a real LinuxCNC."""
@@ -228,7 +228,7 @@ class TestEndToEnd(unittest.TestCase):
         MCP (`T.og~6.9` #608; the HMI's own program is gone)."""
         cls.port = free_port()
         cls.hmi = subprocess.Popen(
-            [sys.executable, "-m", "scraftcam", "--headless",
+            [sys.executable, "-m", "easycadcam", "--headless",
              "--linuxcnc", "--hmi", "--mcp", str(cls.port)],
             cwd=HERE,
         )  # fmt: skip
@@ -534,7 +534,7 @@ class TestEndToEnd(unittest.TestCase):
     def test_path_of_the_demonstration(self) -> None:
         """The whole demonstration: every sample lies on its path."""
         done = subprocess.run(
-            [sys.executable, "-m", "scraftcam.program.demo"],
+            [sys.executable, "-m", "easycadcam.program.demo"],
             cwd=HERE,
             capture_output=True,
             text=True,

@@ -610,7 +610,7 @@ def save_history(history: History, directory: Path) -> None:
     Arguments:
     * `history` (`History`): The History.
     * `directory` (`Path`): Where it is kept
-      (`~/.scraftcam/history/`; deleting it loses only Undo).
+      (`~/.easycadcam/history/`; deleting it loses only Undo).
     """
     blobs: Path = directory / "blobs"
     blobs.mkdir(parents=True, exist_ok=True)
@@ -629,7 +629,7 @@ def save_history(history: History, directory: Path) -> None:
 
     lines: list[str] = [
         "# The GUI's History, for [Undo] and [Redo] after a restart",
-        "# (written by scraftcam; deleting it loses only Undo).",
+        "# (written by easycadcam; deleting it loses only Undo).",
         f"format = {HISTORY_FORMAT}",
     ]
     for side, entries in (("done", history.done), ("undone", history.undone)):

@@ -1,6 +1,6 @@
 """Our simulator against LinuxCNC, one program through both (#g63).
 
-Run only with `SCRAFTCAM_LINUXCNC` set (LinuxCNC installed, as for
+Run only with `EASYCADCAM_LINUXCNC` set (LinuxCNC installed, as for
 `test_lcnc_end_to_end`): it starts `serve_linuxcnc`, runs a short
 program through `HMIMachine` on LinuxCNC (in real time) and on
 `SimulatedController` (in simulated time), and compares where each
@@ -16,10 +16,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
+from easycadcam.program import shops
+from easycadcam.program.hmi import hmi_machine
+from easycadcam.program.sim_controller import SimulatedController, sim_machine
 from layeredtree.overrides import override
-from scraftcam.program import shops
-from scraftcam.program.hmi import hmi_machine
-from scraftcam.program.sim_controller import SimulatedController, sim_machine
 from tests.lcnc.test_lcnc_end_to_end import start_server, stop_server
 
 # The program: a tool change, a rapid, slow feeds (so that LinuxCNC's
@@ -96,7 +96,7 @@ def run(
 
 
 @unittest.skipUnless(
-    os.environ.get("SCRAFTCAM_LINUXCNC"), "SCRAFTCAM_LINUXCNC is not set"
+    os.environ.get("EASYCADCAM_LINUXCNC"), "EASYCADCAM_LINUXCNC is not set"
 )
 class TestCrossCheck(unittest.TestCase):
     """The simulator ends where LinuxCNC does, in about its time."""

@@ -33,7 +33,7 @@ the full history (scratchpad experiments) is in `hg` and `git`.
 
 ## Code Today
 
-* `scraftcam/outline.py` `Profile(name, outer, holes, unit)` of
+* `easycadcam/outline.py` `Profile(name, outer, holes, unit)` of
   `geometry.Loop`s, checked in `__post_init__()` (closed, no segment
   under `MIN_LENGTH` 1e-6 mm, arcs on their circles, no crossings,
   holes inside, apart, not nested; islands wait, #40); messages in
@@ -44,8 +44,8 @@ the full history (scratchpad experiments) is in `hg` and `git`.
   shared with `RoundedPolygon`.
 * `SolidModel.solidcraft_values()`; `SolidCraftLink` rebuilds when a
   `shape` field changes or the names change (`T.cmt~5.3`).
-* `scraftcam/tooling/parallel.py` `Parallel` (side a `Profile` on
-  YZ); `python3 -m scraftcam.tooling.parallel headless`.
+* `easycadcam/tooling/parallel.py` `Parallel` (side a `Profile` on
+  YZ); `python3 -m easycadcam.tooling.parallel headless`.
 * Tests: `test_outline` (8), `test_parallel` (3).
 
 ## Decisions and Next

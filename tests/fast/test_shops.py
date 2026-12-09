@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
+from easycadcam.program import shop_writer, shops
+from easycadcam.program.item_dirs import item_at, tool_at
 from layeredtree.overrides import override
-from scraftcam.program import shop_writer, shops
-from scraftcam.program.item_dirs import item_at, tool_at
 
 # A `kind` line that does not belong in a location.
 KIND_MACHINE: str = 'kind = "machine"'

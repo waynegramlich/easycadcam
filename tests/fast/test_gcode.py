@@ -5,15 +5,15 @@ import re
 import unittest
 from collections.abc import Sequence
 
-from scraftcam.program.demo import demo_islands, demo_pocket
-from scraftcam.program.gcode import (
+from easycadcam.program.demo import demo_islands, demo_pocket
+from easycadcam.program.gcode import (
     CNC,
     Ring,
     _number,
     cut_order,
     plan_pocket,
 )
-from scraftcam.program.geometry import (
+from easycadcam.program.geometry import (
     ArcSegment,
     Corner,
     Loop,
@@ -21,7 +21,7 @@ from scraftcam.program.geometry import (
     XYSegment,
     distance_to,
 )
-from scraftcam.program.machine import Machine, ToolEntry
+from easycadcam.program.machine import Machine, ToolEntry
 from tests.fast.test_geometry import dumbbell, square
 
 

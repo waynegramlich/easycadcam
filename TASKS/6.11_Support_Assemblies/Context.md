@@ -18,7 +18,7 @@ assemblies in the GUI (#914), when the task is opened again.
 * Shapes are 2D (#879): a `Polygon` is a name and vertices, a
   `Circle` a name, centre and diameter; heights, what a shape
   stands on and its role are its region's.  `Path2D`
-  (`scraftcam/path2d.py`): points stored once, `Line`s and `Arc`s by
+  (`easycadcam/path2d.py`): points stored once, `Line`s and `Arc`s by
   bulge, a `closed` flag (#884, #885); `RoundedPolygon.path()`.
   Hershey glyphs will be open `Path2D`s (#888).
 * Solids are trees of `Level(z, regions)` and `Region(polygon, dx,

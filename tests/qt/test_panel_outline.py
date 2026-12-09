@@ -12,22 +12,22 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 
+from easycadcam.program.gui import outline_exposed, tutorial
+from easycadcam.program.gui.outline_editor import (
+    Drawing,
+    OutlineEditor,
+    ViewTab,
+)
+from easycadcam.program.gui.outline_file import outline_text
+from easycadcam.program.gui.outline_values import ToolValues
+from easycadcam.program.gui.shop_panel import ShopPanel, outline_of
+from easycadcam.program.item_dirs import item_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.exposed import steps
 from layeredtree.gui.tree import FILE, Node
 from layeredtree.gui.tree import OUTLINE as OUTLINE_KIND
 from layeredtree.gui.views import item_text
 from layeredtree.overrides import override
-from scraftcam.program.gui import outline_exposed, tutorial
-from scraftcam.program.gui.outline_editor import (
-    Drawing,
-    OutlineEditor,
-    ViewTab,
-)
-from scraftcam.program.gui.outline_file import outline_text
-from scraftcam.program.gui.outline_values import ToolValues
-from scraftcam.program.gui.shop_panel import ShopPanel, outline_of
-from scraftcam.program.item_dirs import item_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop's tools, an end mill and its kind's outline.

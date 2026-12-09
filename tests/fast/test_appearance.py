@@ -1,8 +1,8 @@
-"""Tests of `scraftcam.program.appearance`: colours and hatches."""
+"""Tests of `easycadcam.program.appearance`: colours and hatches."""
 
 import unittest
 
-from scraftcam.program.appearance import (
+from easycadcam.program.appearance import (
     STANDARD_HATCHES,
     Color,
     Hatch,

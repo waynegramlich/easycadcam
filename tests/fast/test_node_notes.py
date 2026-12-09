@@ -6,12 +6,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.shop_checks import CHECKS
 from layeredtree import books, notes
 from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.notes import Note
 from layeredtree.overlay.checks import check_layers
 from layeredtree.overrides import override
-from scraftcam.program.shop_checks import CHECKS
 
 # A page key, and a node note on it.
 PAGE: str = "guide/basics.md"
@@ -99,7 +99,7 @@ class InternalLayerTest(unittest.TestCase):
         shutil.rmtree(self.home)
 
     def test_internal_followed(self) -> None:
-        """A note in `~/scraftcam/internal/` comes first among the
+        """A note in `~/easycadcam/internal/` comes first among the
         followed, named "Internal"; it is never detached."""
         tree: Path = notes.internal_tree(self.home)
         (tree / "guide").mkdir(parents=True)

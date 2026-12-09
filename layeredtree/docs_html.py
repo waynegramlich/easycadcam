@@ -536,7 +536,7 @@ def main(arguments: Sequence[str]) -> int:
 
     Arguments:
     * `arguments` (`Sequence[str]`):
-      The tree's top (default: the package, `scraftcam/`).
+      The tree's top (default: the package, `easycadcam/`).
 
     Returns:
     * (`int`): 0 when written (or nothing changed), 1 on problems.

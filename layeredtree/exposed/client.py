@@ -6,7 +6,7 @@ starts a headless outline editor itself and talks to it with this
 (`LAYEREDTREE_APP` names the application, as for every command
 of this package run alone, `identity.py`):
 ```
-export LAYEREDTREE_APP=scraftcam
+export LAYEREDTREE_APP=easycadcam
 python3 -m layeredtree.exposed.client start [FILE] [--port PORT]
 python3 -m layeredtree.exposed.client start --gui [SHOP] [--port PORT]
 python3 -m layeredtree.exposed.client start --gui --shown [SHOP]
@@ -17,7 +17,7 @@ python3 -m layeredtree.exposed.client stop
 ```
 A `VALUE` is JSON when it reads as JSON (`3`, `-1.5`, `[1, 2]`),
 else text (`editor="OutlineEditor 1"` and `word=Undo` both work).
-`start` runs the application's start module (`python3 -m scraftcam`)
+`start` runs the application's start module (`python3 -m easycadcam`)
 with `--headless --mcp PORT --outline [FILE]`
 (the outline editor in its first panel, #S5) and waits until it
 answers, then lists its editors (handles are given out when first
@@ -184,7 +184,7 @@ def pid_file(port: int) -> Path:
         The port.
 
     Returns:
-    * (`Path`): `~/.scraftcam/drive/PORT.pid`.
+    * (`Path`): `~/.easycadcam/drive/PORT.pid`.
     """
     return DRIVE / f"{port}.pid"
 
@@ -337,7 +337,7 @@ def main() -> None:
     """Run one command from the command line."""
     # The commands and their words.
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Drive a scraftcam MCP server from the shell."
+        description="Drive a easycadcam MCP server from the shell."
     )
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument(

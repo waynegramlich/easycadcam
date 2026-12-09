@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 
 import layeredtree
+from easycadcam.program import places
 from layeredtree.layers import (
     Layer,
     LayerKind,
@@ -14,7 +15,6 @@ from layeredtree.layers import (
     path_problem,
     union,
 )
-from scraftcam.program import places
 
 
 class NameTest(unittest.TestCase):

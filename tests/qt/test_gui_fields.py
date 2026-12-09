@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.fields` and the panel's field rows."""
+"""Tests of `easycadcam.program.gui.fields` and the panel's field rows."""
 
 import shutil
 import tempfile
@@ -9,12 +9,12 @@ from typing import cast
 
 from PySide6.QtWidgets import QLineEdit
 
+from easycadcam.program.gui import fields
+from easycadcam.program.gui.shop_panel import ShopPanel, bad_style
+from easycadcam.program.item_dirs import tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.gui.tree import FILE, Node
 from layeredtree.overrides import override
-from scraftcam.program.gui import fields
-from scraftcam.program.gui.shop_panel import ShopPanel, bad_style
-from scraftcam.program.item_dirs import tool_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # An example tool, copied before it is edited.

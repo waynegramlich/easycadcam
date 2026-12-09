@@ -9,16 +9,16 @@ from pathlib import Path
 from typing import Any
 
 from layeredtree.overrides import override
-from scraftcam.program import setups
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program import setups
+from easycadcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,
 )
-from scraftcam.program.shops import grid_plates, read
-from scraftcam.program.tooling import tools
-from scraftcam.program.tooling.mount import MachineViseLayer, ParallelLayer
-from scraftcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.shops import grid_plates, read
+from easycadcam.program.tooling import tools
+from easycadcam.program.tooling.mount import MachineViseLayer, ParallelLayer
+from easycadcam.program.tooling.shop_registries import use_shop
 from tests.flat_plate import FLAT_PLATE, use_flat_plate
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.

@@ -80,7 +80,7 @@ RUNNING_CLOSE: str = "Running: stop the machine before closing its tab"
 KEPT_SHOWN: str = "A running machine stays in view"
 
 # A dragged tab's data: its bar's number in `BARS`, then its place.
-TAB_MIME: str = "application/x-scraftcam-tab"
+TAB_MIME: str = "application/x-easycadcam-tab"
 
 # What a tab's circle says (#c19, #c28).
 SELECT: str = (

@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 from typing import Any, cast
 
-from scraftcam.program import model_cache
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program import model_cache
+from easycadcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,

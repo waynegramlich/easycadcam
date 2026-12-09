@@ -1,6 +1,6 @@
 """A running thing's controls, as a panel shows them (`T.g~6` #j79g):
 a machine today.  The GUI knows a machine only through these, so it
-needs no controller to start; the application makes them (scraftcam's
+needs no controller to start; the application makes them (easycadcam's
 HMI, `machine_panel.HMI`).  A window holding one that is busy refuses
 to close, and [Stop All] stops every one.
 """
@@ -58,7 +58,7 @@ def no_report() -> Report:
 class MachineControl:
     """A machine's controls, as a panel shows them (step 5, #52).
 
-    An application's machine panel (scraftcam's HMI) is one; the
+    An application's machine panel (easycadcam's HMI) is one; the
     GUI knows it only through these, so that it needs no LinuxCNC to start.
 
     Attributes:

@@ -1,10 +1,10 @@
-"""Tests for `scraftcam.program.screws` (`T.sfoe~6.4` #328)."""
+"""Tests for `easycadcam.program.screws` (`T.sfoe~6.4` #328)."""
 
 import unittest
 from fractions import Fraction
 
-from scraftcam.program.model import Length
-from scraftcam.program.screws import SCREWS, Screw, screw
+from easycadcam.program.model import Length
+from easycadcam.program.screws import SCREWS, Screw, screw
 
 
 # Class `TestScrews`:

@@ -7,9 +7,9 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scraftcam.program import shops
-from scraftcam.program.pybind.scraftpybind import HeadlessTransport, PyBind
-from scraftcam.program.tooling import cutter_models, tool_models
+from easycadcam.program import shops
+from easycadcam.program.pybind.scraftpybind import HeadlessTransport, PyBind
+from easycadcam.program.tooling import cutter_models, tool_models
 
 
 class TestFiles(unittest.TestCase):
@@ -21,7 +21,7 @@ class TestFiles(unittest.TestCase):
             tool_models.DOCUMENT.read_text(encoding="utf-8"),
             tool_models.document(),
             "Tool_Models.md is out of date: "
-            "python3 -m scraftcam.program.tooling.tool_models",
+            "python3 -m easycadcam.program.tooling.tool_models",
         )
 
     def test_sketches_are_current(self) -> None:

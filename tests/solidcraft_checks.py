@@ -2,7 +2,7 @@
 
 import unittest
 
-from scraftcam.program.pybind.scraftpybind import JSON, PyBind
+from easycadcam.program.pybind.scraftpybind import JSON, PyBind
 
 
 # Function `totals()`:

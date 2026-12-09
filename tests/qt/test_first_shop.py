@@ -11,11 +11,11 @@ from pathlib import Path
 from PySide6.QtCore import QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.gui import window
 from layeredtree.gui.app import FIRST_SHOP, LIBRARY, App
 from layeredtree.gui.views import TreeView
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 
@@ -31,10 +31,10 @@ class FirstShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = ShopApp(LIBRARY, None)
-            model.settings = top / ".scraftcam" / "settings.toml"
+            model.settings = top / ".easycadcam" / "settings.toml"
             model.reload_tree()
             shown: window.Window = window.Window(model)
-            place: Path = top / "scraftcam" / "shops" / FIRST_SHOP
+            place: Path = top / "easycadcam" / "shops" / FIRST_SHOP
             assert model.root is not None
             labels: list[str] = [
                 child.label() for child in model.root.children
@@ -64,12 +64,12 @@ class FirstShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = ShopApp(LIBRARY, None)
-            model.settings = top / ".scraftcam" / "settings.toml"
+            model.settings = top / ".easycadcam" / "settings.toml"
             model.reload_tree()
             shown: window.Window = window.Window(model)
             shown.show()
             qt_app.process_events()
-            place: Path = top / "scraftcam" / "shops" / FIRST_SHOP
+            place: Path = top / "easycadcam" / "shops" / FIRST_SHOP
             target = shown.tree.item_at_path(place / "shop.toml")
             assert target is not None
             hss: Path = EXAMPLE_SHOP / "tools/materials/hss/hss.toml"

@@ -6,10 +6,10 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest import mock
 
+from easycadcam.program.carousel import Plan, Swap, spoke_ends
+from easycadcam.program.lcnc import sim_solidcraft
+from easycadcam.program.tooling import cutter_models
 from layeredtree.overrides import override
-from scraftcam.program.carousel import Plan, Swap, spoke_ends
-from scraftcam.program.lcnc import sim_solidcraft
-from scraftcam.program.tooling import cutter_models
 
 
 class TestSpokeEnds(unittest.TestCase):

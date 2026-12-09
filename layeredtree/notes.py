@@ -1,6 +1,6 @@
 """The user's notes on pages (`T.d~8` #S5, #e08, #e24).
 
-The notes are a tree of their own, `~/scraftcam/notes/`, mirroring
+The notes are a tree of their own, `~/easycadcam/notes/`, mirroring
 the pages (`T.d~8` #h29, #h45, #h69): a page's notes are in the file
 at its path, `guide/...` for the Guide's pages and `LAYER/...` for a
 shop's, LAYER the shop's directory's name, relative to its root, so
@@ -50,7 +50,7 @@ from .settings import (
     write_settings,
 )
 
-# The notes tree, in the user's `~/scraftcam/` (`T.d~8` #h52).
+# The notes tree, in the user's `~/easycadcam/` (`T.d~8` #h52).
 NOTES_NAME: str = "notes"
 
 # The Guide's half of the notes tree (`T.d~8` #h69); each shop's
@@ -97,7 +97,7 @@ ANCHOR: re.Pattern[str] = re.compile(r"^<!-- note (\{.*\}) -->$", re.DOTALL)
 PREAMBLE: str = """\
 # Notes
 
-<!-- Written by scraftcam: each note is a section, headed by a link
+<!-- Written by easycadcam: each note is a section, headed by a link
 to its page.  The comment under the heading holds the words the note
 is on; the text after it is yours to change. -->
 """
@@ -131,7 +131,7 @@ def use_notes(
     the GUI's History (`T.d~8` #S8).
 
     Arguments:
-    * `home` (`Path | None`): The user's `~/scraftcam`; `None` for
+    * `home` (`Path | None`): The user's `~/easycadcam`; `None` for
       no notes.
     * `history` (`History | None`): Where notes' changes go, to be
       undone; `None` for none.
@@ -204,7 +204,7 @@ class Note:
 
 # The "Internal" notes layer (`T.d~8` #i19, #i26): Claude's findings
 # and other notes made for the user, on whole nodes, in
-# `~/scraftcam/internal/`; shown after one's own, before those
+# `~/easycadcam/internal/`; shown after one's own, before those
 # followed.
 INTERNAL_NAME: str = "Internal"
 INTERNAL_DIRECTORY: str = "internal"
@@ -215,17 +215,17 @@ def internal_tree(home: Path) -> Path:
     """Return the "Internal" notes layer's tree.
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
-    * (`Path`): `~/scraftcam/internal/`.
+    * (`Path`): `~/easycadcam/internal/`.
     """
     return home / INTERNAL_DIRECTORY
 
 
 # The issues layers (`T.d~8` #i07, #i13, `issues.py`): the
 # checker's findings as notes on whole nodes, in
-# `~/scraftcam/issues/important/` and `.../other/`, read before
+# `~/easycadcam/issues/important/` and `.../other/`, read before
 # "Internal".
 ISSUES_DIRECTORY: str = "issues"
 
@@ -237,7 +237,7 @@ def severity_tree(home: Path, severity: Severity) -> Path:
     (`T.d~8` #j51).
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
     * `severity` (`Severity`): The severity.
 
     Returns:
@@ -260,7 +260,7 @@ def issues_trees(home: Path) -> list[tuple[str, Path]]:
     one's name and tree, Important first.
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
     * (`list[tuple[str, Path]]`): `("Important", .../important)`,
@@ -278,7 +278,7 @@ def home_layers(home: Path) -> list[tuple[str, Path]]:
     read before those followed: the issues, then "Internal".
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
     * (`list[tuple[str, Path]]`): Each one's name and tree.
@@ -366,7 +366,7 @@ def followed_notes(page: Path, home: Path) -> list[tuple[str, Note]]:
 
     Arguments:
     * `page` (`Path`): The page.
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
     * (`list[tuple[str, Note]]`): Each layer's name and note; none
@@ -392,11 +392,11 @@ def notes_file(home: Path) -> Path:
     """Return where the notes are: the notes tree.
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
     * (`Path`): The tree chosen (`use_tree()`), else
-      `~/scraftcam/notes/`.
+      `~/easycadcam/notes/`.
     """
     return NOTES_TREE[0] if NOTES_TREE else home / NOTES_NAME
 
@@ -437,7 +437,7 @@ def page_key(page: Path, home: Path, package: Path = books.DOCS) -> str:
 
     Arguments:
     * `page` (`Path`): The page.
-    * `home` (`Path`): The user's `~/scraftcam` (pages under it, not
+    * `home` (`Path`): The user's `~/easycadcam` (pages under it, not
       in a shop, are named relative to it).
     * `package` (`Path`): The Guide's directory.
 
@@ -467,7 +467,7 @@ def page_paths(key: str, home: Path, package: Path = books.DOCS) -> list[Path]:
 
     Arguments:
     * `key` (`str`): The note's `page`.
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
     * `package` (`Path`): The Guide's directory.
 
     Returns:
@@ -975,7 +975,7 @@ def refind_notes(home: Path) -> int:
     outside the GUI (#e26), among every page under the home.
 
     Arguments:
-    * `home` (`Path`): The user's copies' directory, `~/scraftcam`.
+    * `home` (`Path`): The user's copies' directory, `~/easycadcam`.
 
     Returns:
     * (`int`): How many notes moved (0 with no notes file).
@@ -1447,7 +1447,7 @@ def note_block(text: str, indent: int, label: str = "") -> str:
     * `text` (`str`): The note's text.
     * `indent` (`int`): The indent, in spaces: the list item's text's.
     * `label` (`str`): Its label, "" for `NOTE_LABEL` (a followed
-      layer's note names its layer, "Note (scraftcam):", #h37).
+      layer's note names its layer, "Note (easycadcam):", #h37).
 
     Returns:
     * (`str`): Its lines, with a blank line before and after.

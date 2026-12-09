@@ -3,8 +3,8 @@
 
 Every issue the checker finds is a note on a whole node (`notes.Note`
 with `node` set) in one of three notes layers: "Important" and
-"Other", under `~/scraftcam/issues/` (`important/`, `other/`), and
-"Internal", `~/scraftcam/internal/` (#j51), at the same paths as
+"Other", under `~/easycadcam/issues/` (`important/`, `other/`), and
+"Internal", `~/easycadcam/internal/` (#j51), at the same paths as
 every notes tree (`guide/...`, `LAYER/...`, #j52).  The
 program writes them: each run replaces what the last one wrote.  An
 issue on a file that is not a page goes on its item's page, naming
@@ -111,7 +111,7 @@ def write_issues(
     with the directories left empty.
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
     * `issues` (`Sequence[Issue]`): What the checker found.
     * `layers` (`Sequence[Layer]`): The layers checked.
 
@@ -158,7 +158,7 @@ def broken(home: Path) -> str:
     (`T.d~8` #i21).
 
     Arguments:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
 
     Returns:
     * (`str`): Why not, or `""` when they read.
@@ -183,7 +183,7 @@ class Checker:
     * `Checker(home, hooks)`
 
     Attributes:
-    * `home` (`Path`): The user's `~/scraftcam`.
+    * `home` (`Path`): The user's `~/easycadcam`.
     * `hooks` (`Sequence[Check]`): The checks special to the trees.
     * `kept` (`dict[Path, list[Issue]]`): Each read only layer's
       issues, by its root.

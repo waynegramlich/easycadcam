@@ -7,8 +7,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import doc_contents, docs_html
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -82,7 +82,7 @@ class GenerateTest(ScratchDirTest):
             ignore=shutil.ignore_patterns("*.py", "__pycache__", "*.html"),
         )
         (book / "book.toml").write_text(
-            '[book]\ntitle = "scraftcam"\n',
+            '[book]\ntitle = "easycadcam"\n',
             encoding="utf-8",
             newline="\n",
         )

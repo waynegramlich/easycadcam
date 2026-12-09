@@ -1,11 +1,11 @@
-"""Tests of `scraftcam.program.path2d`: lines and arcs through points."""
+"""Tests of `easycadcam.program.path2d`: lines and arcs through points."""
 
 import math
 import unittest
 
-from scraftcam.program.geometry import ArcSegment, Corner, XYSegment
-from scraftcam.program.path2d import Arc, Line, Path2D
-from scraftcam.program.solid import RoundedPolygon
+from easycadcam.program.geometry import ArcSegment, Corner, XYSegment
+from easycadcam.program.path2d import Arc, Line, Path2D
+from easycadcam.program.solid import RoundedPolygon
 
 
 # Class `ArcTest`:

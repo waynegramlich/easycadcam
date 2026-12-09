@@ -162,7 +162,7 @@ class DocViewTest(unittest.TestCase):
         mine.edit_button.click()
         self.assertEqual(pressed, [str(self.top / "page.md")])
 
-        # A page shipped with scraftcam: greyed, saying why.
+        # A page shipped with easycadcam: greyed, saying why.
         shipped: doc_viewer.DocView = doc_viewer.DocView(
             books.DOCS / "README.md"
         )

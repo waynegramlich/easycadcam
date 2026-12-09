@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "medium cast iron"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "cast"
+color = "R33% G33% B35%"

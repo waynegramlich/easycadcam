@@ -70,16 +70,16 @@ arrowheads, and `DimensionHandle`'s drag math (`ends()`, `at()`,
 
 ## Code Today
 
-* `scraftcam/diagram.py`: `Stroke`, `Sheet`, `on_paper()`, `text()`,
+* `easycadcam/diagram.py`: `Stroke`, `Sheet`, `on_paper()`, `text()`,
   `dimension_line()`, `length_dimension()`, `angle_dimension()`
   (`_arc_half()`), `radius_dimension()`, marks, `note()`,
   `placed()`, `svg()` (no theme style), `TAIL`, `FONT_STEP`.
-  `scraftcam/hershey.py`.
-* `scraftcam/gui/outline_diagram.py`: `outline_sheet()`,
+  `easycadcam/hershey.py`.
+* `easycadcam/gui/outline_diagram.py`: `outline_sheet()`,
   `outline_strokes()`, `dimension_strokes()`, `fillet_arcs()`,
   `edge_arc()`, `_reaches()`, `turned_strokes()`, `upright_text()`,
   `_mark()` / `_mark_box()`, `letter_title()`.
-* `scraftcam/gui/values.py`, `outline_cuts.py` (hide strips).
+* `easycadcam/gui/values.py`, `outline_cuts.py` (hide strips).
 * `outline_file.py` version 3: `text_height`, `font_step`, `turns`,
   `moved` (each written only when set).
 * `outline_editor.py`: `Snapshot` (with `turns`, `text_height`),
@@ -98,7 +98,7 @@ arrowheads, and `DimensionHandle`'s drag math (`ends()`, `at()`,
 ## Open (numbers sticky; next new one #393, shared with 6.5, 6.6)
 
 * Suspended 2026-11-22 (#344).  The part vision (#260, #335, #337)
-  was built in `T.rps~6.6` (closed): `scraftcam/solid.py`
+  was built in `T.rps~6.6` (closed): `easycadcam/solid.py`
   (`RoundedPolygon`, `SolidRoundedPolygon` of `Layer`s,
   `SolidRevolved`, `SolidAssembly`) and `gui/outline_polygon.py`
   (outline file to solid; refuses `[[holes]]` until #290).  Reopen
@@ -106,7 +106,7 @@ arrowheads, and `DimensionHandle`'s drag math (`ends()`, `at()`,
 * #290 holes, paused: example Shars 202-1664 (6 in reversible jaw,
   `SharsMD/page_316/page_316.md:60`: L 6, W 1, H 2, D 3-7/8, E 1/2,
   F 0.937 in), counterbored both faces (#330), depth a value with no
-  dimension line in the face view (#331).  Done: `scraftcam/screws.py`
+  dimension line in the face view (#331).  Done: `easycadcam/screws.py`
   (#328, inch SHCS clearance, counterbore, head-height depth),
   `outline_file.py` version 4 `[[holes]]` (`Hole`: `kind`
   plain/counterbored, `at`, `letter`, optional `clearance`,

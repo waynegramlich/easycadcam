@@ -22,7 +22,7 @@ class NotePathsTest(ScratchDirTest):
     def setUp(self) -> None:
         """Write the Guide's `basics.md` and each shop's tools page."""
         super().setUp()
-        self.home: Path = self.top / "home" / "scraftcam"
+        self.home: Path = self.top / "home" / "easycadcam"
         self.guide: Path = self.top / "guide"
         self.write("guide/basics.md", "# B\n")
         for shop in ("garage", "work"):

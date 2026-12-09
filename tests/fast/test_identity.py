@@ -8,14 +8,14 @@ from layeredtree import identity, layers, settings
 
 
 class IdentityTest(unittest.TestCase):
-    """scraftcam's identity, and one set only once."""
+    """easycadcam's identity, and one set only once."""
 
-    def test_scraftcam(self) -> None:
-        """Importing `scraftcam` made it the application."""
+    def test_easycadcam(self) -> None:
+        """Importing `easycadcam` made it the application."""
         app: identity.Identity = identity.current()
-        self.assertEqual(app.name, "scraftcam")
-        self.assertEqual(app.cache_directory(), Path.home() / ".scraftcam")
-        self.assertEqual(app.user_directory(), Path.home() / "scraftcam")
+        self.assertEqual(app.name, "easycadcam")
+        self.assertEqual(app.cache_directory(), Path.home() / ".easycadcam")
+        self.assertEqual(app.user_directory(), Path.home() / "easycadcam")
         self.assertEqual(
             [layer.name for layer in layers.package_layers()],
             ["guide", "gui_guide", "example_shop", "example_notes"],

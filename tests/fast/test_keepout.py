@@ -6,26 +6,26 @@ import random
 import unittest
 from collections.abc import Iterator
 
-from scraftcam.program import keepout, setups
-from scraftcam.program.demo import (
+from easycadcam.program import keepout, setups
+from easycadcam.program.demo import (
     MACHINE,
     MATERIAL,
     SHOP_FILE,
     cut_demo,
     demo_assembly,
 )
-from scraftcam.program.gcode import CNC
-from scraftcam.program.geometry import (
+from easycadcam.program.gcode import CNC
+from easycadcam.program.geometry import (
     SLOP,
     ArcSegment,
     LineSegment,
     RoundedPolygon,
     XYSegment,
 )
-from scraftcam.program.machine import Machine, ToolEntry
-from scraftcam.program.setups import PlacedWork
-from scraftcam.program.shops import cnc_machine, read
-from scraftcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.machine import Machine, ToolEntry
+from easycadcam.program.setups import PlacedWork
+from easycadcam.program.shops import cnc_machine, read
+from easycadcam.program.tooling.shop_registries import use_shop
 
 JAWS = ("Kurt D688 fixed jaw", "Kurt D688 movable jaw")
 PARALLELS = ("Parallel 1-1/2 in A", "Parallel 1-1/2 in B")

@@ -5,6 +5,8 @@ Run alone with `python3 -m unittest tests.qt.test_followed_layers`.
 
 from pathlib import Path
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import books, notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -12,14 +14,12 @@ from layeredtree.gui.note_bar import NoteBar, layer_color
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.settings import read_settings
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
 
 class FollowedLayersTest(ScratchDirTest):
-    """The package's notes, followed as "scraftcam", on basics.md."""
+    """The package's notes, followed as "easycadcam", on basics.md."""
 
     @override
     def setUp(self) -> None:
@@ -30,7 +30,7 @@ class FollowedLayersTest(ScratchDirTest):
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
         self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        self.model.settings = self.top / ".scraftcam" / "settings.toml"
+        self.model.settings = self.top / ".easycadcam" / "settings.toml"
         self.model.reload_tree()
         top: window.Window = window.Window(self.model)
         top.show()
@@ -41,35 +41,35 @@ class FollowedLayersTest(ScratchDirTest):
         """Its notes show, labelled with its name; its box turns them
         off, kept in the settings; on again, they come back."""
         text: str = window_exposed.shown_notes(0).browser.toPlainText()
-        self.assertIn("Note (scraftcam):", text)
+        self.assertIn("Note (easycadcam):", text)
         shown: dict[str, object] = window_exposed.layer_switch(
-            "scraftcam", False
+            "easycadcam", False
         )
         layers: object = shown["layers"]
         assert isinstance(layers, dict)
-        self.assertFalse(layers["scraftcam"])
+        self.assertFalse(layers["easycadcam"])
         self.assertTrue(layers["mine"])
-        self.assertNotIn("Note (scraftcam):", str(shown["text"]))
+        self.assertNotIn("Note (easycadcam):", str(shown["text"]))
         settings: Path | None = self.model.settings
         assert settings is not None
         self.assertEqual(
             read_settings(settings).hidden_layers,
-            ("Important", "Internal", "Other", "scraftcam"),
+            ("Important", "Internal", "Other", "easycadcam"),
         )
-        shown = window_exposed.layer_switch("scraftcam", True)
-        self.assertIn("Note (scraftcam):", str(shown["text"]))
+        shown = window_exposed.layer_switch("easycadcam", True)
+        self.assertIn("Note (easycadcam):", str(shown["text"]))
 
     def test_words_held_by_one_s_own(self) -> None:
         """One's own note on words a followed note holds: both shown,
         one's own first; the words underlined in the layer's colour
         (#h43, #h44)."""
-        tree: Path = notes.notes_file(self.top / "scraftcam")
+        tree: Path = notes.notes_file(self.top / "easycadcam")
         notes.write_notes(
             tree,
             [
                 Note(
                     "guide/basics.md",
-                    "scraftcam Basics",
+                    "easycadcam Basics",
                     "",
                     "typical web browser",
                     "",
@@ -81,9 +81,9 @@ class FollowedLayersTest(ScratchDirTest):
         shown.reload_page()
         text: str = shown.browser.toPlainText()
         self.assertIn("Note: Mine.", text)
-        self.assertIn("Note (scraftcam):", text)
+        self.assertIn("Note (easycadcam):", text)
         self.assertLess(
-            text.index("Note: Mine."), text.index("Note (scraftcam):")
+            text.index("Note: Mine."), text.index("Note (easycadcam):")
         )
         underlines: list[str] = [
             mark.format.underlineColor().name()
@@ -92,4 +92,4 @@ class FollowedLayersTest(ScratchDirTest):
             or mark.format.underlineStyle()
             != mark.format.underlineStyle().NoUnderline
         ]
-        self.assertIn(layer_color("scraftcam"), underlines)
+        self.assertIn(layer_color("easycadcam"), underlines)

@@ -1,11 +1,11 @@
 # Configuration for `pylint`.
 
 [MAIN]
-# `PySide6` and `markdown_it`, where `scraftcam.packages` installs
+# `PySide6` and `markdown_it`, where `easycadcam.packages` installs
 # them for this Python (its `cache_tag`, as `cpython-314`; no
 # symbolic link, `T.cps~3.5` #g76; see `mypy.ini` if `pylint` can
 # not find one).
-init-hook = import pathlib, sys; current = pathlib.Path.home() / ".scraftcam/packages" / sys.implementation.cache_tag; sys.path[0:0] = [str(current / "PySide6"), str(current / "markdown_it")]
+init-hook = import pathlib, sys; current = pathlib.Path.home() / ".easycadcam/packages" / sys.implementation.cache_tag; sys.path[0:0] = [str(current / "PySide6"), str(current / "markdown_it")]
 # `PySide6` is compiled, so `pylint` may load it to see its names
 # (agreed with the user, 2026-11-12).
 extension-pkg-allow-list = PySide6

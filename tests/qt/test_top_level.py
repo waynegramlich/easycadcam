@@ -36,7 +36,7 @@ class TopLevelTest(unittest.TestCase):
         self.place: Path
         self.top: window.Window
         self.place, self.top, _, _ = qt_app.pat_garage(self)
-        home: Path = self.place.parent / "scraftcam"
+        home: Path = self.place.parent / "easycadcam"
         tree: Path = notes.notes_file(home)
         notes.write_notes(
             tree,
@@ -56,7 +56,7 @@ class TopLevelTest(unittest.TestCase):
 
     def test_order(self) -> None:
         """Every layer a top node, in order, each with its box; no
-        "scraftcam" root; [Add Shop] and [Add Source] on the top line
+        "easycadcam" root; [Add Shop] and [Add Source] on the top line
         (`T.d~8` #i49-#i57)."""
         labels: list[str] = self.tops()
         self.assertEqual(
@@ -70,7 +70,7 @@ class TopLevelTest(unittest.TestCase):
                 "guide (layer pages)",
                 "gui_guide (layer pages)",
                 "Home shop (layer shop)",
-                "scraftcam (layer notes)",
+                "easycadcam (layer notes)",
             ],
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).

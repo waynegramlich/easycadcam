@@ -17,7 +17,7 @@ A new outline starts as a triangle.
 
 <!-- recording
 format = 2
-scraftcam = "0.1.0"
+easycadcam = "0.1.0"
 outline = ''
 [[states]]
 step = 1
@@ -133,7 +133,7 @@ class Recording:
     * `steps` (`tuple[Step, ...]`):
         The steps, in order.
     * `version` (`str`):
-        The scraftcam version it was made with.
+        The easycadcam version it was made with.
     * `viewport` (`tuple[int, int]`):
         The width and height, in pixels, of the view it was made in;
         a replay in another size scales to it (`T.d~8` #c97).

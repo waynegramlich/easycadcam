@@ -59,7 +59,7 @@ later in public `.md` files (`Models.md`, a page per model,
   at a time by default; Linux `nice -n 10 taskset -c CPUS
   solidcraft-cli mcp --headless ...` (half the cores); Windows
   `BELOW_NORMAL_PRIORITY_CLASS` plus `SetProcessAffinityMask` by
-  `ctypes`; settings in `~/.scraftcam/`.  Not built.
+  `ctypes`; settings in `~/.easycadcam/`.  Not built.
 * SolidCraft only for now; `build()` calls `PyBind` directly.
 
 ## SolidCraft Facts (from experiments)
@@ -94,16 +94,16 @@ later in public `.md` files (`Models.md`, a page per model,
 
 ## Code Today
 
-* `scraftcam/model.py`: `parse_number()`, `number_text()`, `Length`,
+* `easycadcam/model.py`: `parse_number()`, `number_text()`, `Length`,
   `Angle`, `Rotation`, `Placement` (`compose()`, `inverse()`,
   `delta()`, `matrix()`), `SolidModel` (`settle()`, `results()`,
   `parameters()`, `parameter_fields()`, `build()`,
   `solidcraft_values()`), `meta()`, `NotSettledError`.
-* `scraftcam/solidcraft_link.py` `SolidCraftLink`: `add(model, base,
+* `easycadcam/solidcraft_link.py` `SolidCraftLink`: `add(model, base,
   placement)` -> `BASE_NNN`, `send(name)` -> `unchanged`/`changed`/
   `rebuilt`, `place()`, `remove()`.
-* `scraftcam/tooling/jaw_plate.py` `JawPlate` (inches, Kurt numbers;
-  seen live by the user); `scraftcam/tooling/parallel.py` `Parallel`
+* `easycadcam/tooling/jaw_plate.py` `JawPlate` (inches, Kurt numbers;
+  seen live by the user); `easycadcam/tooling/parallel.py` `Parallel`
   (now a `solid.SolidRoundedPolygon`, every size a rebuild,
   `T.rps~6.6`); the Z setter
   `tooling/setters.py` `z_setter(imperial)` (Shars 303-3104, approved;

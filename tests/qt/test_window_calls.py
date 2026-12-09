@@ -9,12 +9,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import books, notes
 from layeredtree.exposed import exposed
 from layeredtree.gui import gui_recorder, window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -106,7 +106,7 @@ class PageCallsTest(ScratchDirTest):
         super().setUp()
         self.addCleanup(notes.use_notes, None)
         model: App = qt_app.example_window(self).model
-        model.settings = self.top / ".scraftcam" / "settings.toml"
+        model.settings = self.top / ".easycadcam" / "settings.toml"
         model.reload_tree()
         window_exposed.select(str(books.DOCS / "basics.md"))
         qt_app.process_events()

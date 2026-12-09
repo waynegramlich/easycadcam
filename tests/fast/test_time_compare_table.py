@@ -1,10 +1,10 @@
-"""Tests of `scraftcam.program.lcnc.time_compare` that need no LinuxCNC."""
+"""Tests of `easycadcam.program.lcnc.time_compare` that need no LinuxCNC."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from scraftcam.program.lcnc import time_compare
+from easycadcam.program.lcnc import time_compare
 
 
 class TestOurSide(unittest.TestCase):

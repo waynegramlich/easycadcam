@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of `scraftcam/program/show_demo.py` that start nothing."""
+"""Tests of `easycadcam/program/show_demo.py` that start nothing."""
 
 import json
 import os
@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from easycadcam.program import show_demo
+from easycadcam.program.pybind import headless_server
 from layeredtree.overrides import override
-from scraftcam.program import show_demo
-from scraftcam.program.pybind import headless_server
 
 
 class TestLeftovers(unittest.TestCase):

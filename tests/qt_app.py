@@ -12,15 +12,15 @@ from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
+from easycadcam.program import doc_pages
+from easycadcam.program.gui import shop_app
+from easycadcam.program.gui.shop_panel import ShopPanel
+from easycadcam.program.hmi import machine_panel
+from easycadcam.program.hmi.hmi_machine import HMIMachine
+from easycadcam.program.make_pat import make_pat
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import books, notes
 from layeredtree.gui import app, prompt, window
-from scraftcam.program import doc_pages
-from scraftcam.program.gui import shop_app
-from scraftcam.program.gui.shop_panel import ShopPanel
-from scraftcam.program.hmi import machine_panel
-from scraftcam.program.hmi.hmi_machine import HMIMachine
-from scraftcam.program.make_pat import make_pat
-from scraftcam.program.shops import EXAMPLE_SHOP
 
 # Offscreen, before the one `QApplication` is made; the HMI's
 # questions answered from `prompt.ANSWERS`.
@@ -90,7 +90,7 @@ def example_window(test: unittest.TestCase) -> window.Window:
 
 # Function `shop_alone()`:
 def shop_alone(test: unittest.TestCase) -> None:
-    """Leave scraftcam's Guide and the library out of the tree for one
+    """Leave easycadcam's Guide and the library out of the tree for one
     test, so that its expected trees hold only its own shop and do
     not change as the Guide is written (`T.d~8` #S9, #S11a).
 
@@ -168,7 +168,7 @@ def pat_garage(
     test.addCleanup(notes.use_notes, None)
     home: Path = place.parent
     model: app.App = top.model
-    model.settings = home / ".scraftcam" / "settings.toml"
+    model.settings = home / ".easycadcam" / "settings.toml"
     model.sources_directory = home / "sources"
     shop: Path
     kept: Path
@@ -264,7 +264,7 @@ def make_hmi(machine: HMIMachine) -> machine_panel.HMI:
 def unwrapped(labels: object) -> list[object]:
     """Return a tree's labels as the roots under the one root were
     before it (`T.d~8` #a53): the shops, then the design, without
-    the "scraftcam" level, the Guide's pages (#h65, #h70), the notes
+    the "easycadcam" level, the Guide's pages (#h65, #h70), the notes
     layers and "Views" (#j07), so
     that tests of a shop's tree need not change as the root grows.
 
@@ -322,11 +322,11 @@ def unwrapped(labels: object) -> list[object]:
                 "Important",
                 "Other",
                 "Internal",
-                "scraftcam notes",
+                "easycadcam notes",
             )
         ):
             continue
-        if not (isinstance(root, list) and root and root[0] == "scraftcam"):
+        if not (isinstance(root, list) and root and root[0] == "easycadcam"):
             found.append(root)
             continue
         # A shop's or the design's label ends in its kind, "(shop)".

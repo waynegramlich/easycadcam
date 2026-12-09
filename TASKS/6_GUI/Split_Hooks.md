@@ -4,7 +4,7 @@
 
 Agreed by the user (2026-12-07): #j78, #j79 ("reasonable"), #j80.
 
-How `layeredtree` asks the application (scraftcam) for what is
+How `layeredtree` asks the application (easycadcam) for what is
 special to it, so that the GUI never imports it (`T.g~6` The Split,
 #S5, #S6).  Numbers are sticky (`TASKS/Issue_Counter.md`).
 
@@ -13,8 +13,8 @@ special to it, so that the GUI never imports it (`T.g~6` The Split,
 * One class, `layeredtree.application.Application`, whose
   methods are the hooks, each with a generic default, so the GUI runs
   alone on a plain directory tree (#S7's example).
-* scraftcam subclasses it (`scraftcam/program/application.py`,
-  `ScraftcamApplication`) and names it in its `Identity` by module
+* easycadcam subclasses it (`easycadcam/program/application.py`,
+  `EasycadcamApplication`) and names it in its `Identity` by module
   and class, loaded on first use (it imports the shop code, which
   the GUI's early start must not wait for).
 * `identity` stays data (name, directories, layers); `Application`
@@ -63,7 +63,7 @@ today.
 * #j79k `exposed_modules() -> tuple[str, ...]`: the modules whose
   `@exposed` calls the port serves.  `gui.window_exposed` (split:
   the GUI's calls stay, the machines' and outlines' go with
-  scraftcam).
+  easycadcam).
 
 ## #j80: Tutorials (#j73, the user's answer)
 
@@ -73,5 +73,5 @@ today.
   classes in the GUI (steps, captions, [Backward]/[Forward]/[Pause],
   the drawn pointer, speech), with `target(step) -> QPoint` and
   `apply(step)` as the methods a subclass gives; `OutlineTutorial`
-  and `OutlineRecorder` in scraftcam, and later the assembly
+  and `OutlineRecorder` in easycadcam, and later the assembly
   editor's.

@@ -41,7 +41,7 @@ class EarlyTest(unittest.TestCase):
                 [
                     sys.executable,
                     "-m",
-                    "scraftcam",
+                    "easycadcam",
                     "--headless",
                     "--mcp",
                     str(port),
@@ -90,7 +90,7 @@ class NoWaitTest(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "scraftcam",
+                "easycadcam",
                 "--headless",
                 "--mcp",
                 str(port),

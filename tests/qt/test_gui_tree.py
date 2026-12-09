@@ -4,12 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import filters
 from layeredtree.gui import tree
 from layeredtree.gui.views import item_text
 from layeredtree.overrides import override
 from layeredtree.seen import Fresh
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 

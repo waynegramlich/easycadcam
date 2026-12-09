@@ -1,7 +1,7 @@
 # Shops: The Shop Description Files
 
-This document is written by `scraftcam/program/shops.py` (`python3 -m
-scraftcam.program.shops markdown > Shops.md`) from the schema that its reader
+This document is written by `easycadcam/program/shops.py` (`python3 -m
+easycadcam.program.shops markdown > Shops.md`) from the schema that its reader
 checks files against; a change is made there, never here.
 
 A shop is a directory: its `shop.toml`, and one
@@ -10,7 +10,7 @@ grid plate, a material) in the directories beside it.  The reader
 reads them all into one data structure (JSON style dictionaries,
 lists, strings, numbers and booleans), which the CNC side uses
 without knowing how the files were split.  The GUI
-(`python3 -m scraftcam`) writes these files; they may be edited
+(`python3 -m easycadcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
 This document describes format version `1.1`, the format every
@@ -42,7 +42,7 @@ shop/
   stock/materials/6061_aluminum/   a material cut (`material`)
 ```
 
-* `scraftcam` names the directories; the files in them are named
+* `easycadcam` names the directories; the files in them are named
   as the user likes (the GUI names them after the item).
 * Each file is one item, of a kind its directory holds; a file of
   another kind there is refused.
@@ -54,7 +54,7 @@ shop/
   name.  Every other table is written in place.
 * The reader fills in the shop's `machines`, `tools`, `tooling` and
   `materials` from the directories.
-* The example shop is `scraftcam/layers/example_shop/`.
+* The example shop is `easycadcam/layers/example_shop/`.
 
 ### The First Line
 
@@ -69,7 +69,7 @@ check it as it is typed:
 (`SCHEMA_URL` in `shop_schema.py` is the whole address.)
 
 The schemas are written from the same descriptions as this document
-(`python3 -m scraftcam.program.shop_schema`).  They check less than the
+(`python3 -m easycadcam.program.shop_schema`).  They check less than the
 reader does.
 
 ### The Header Keys
@@ -433,9 +433,9 @@ own.
 | Key                        | Value        | Required | Meaning              |
 | -------------------------- | ------------ | -------- | -------------------- |
 | `post_processor`           | string       | no       | A program that       |
-|                            |              |          | rewrites scraftcam's |
-|                            |              |          | G-code for this      |
-|                            |              |          | controller.          |
+|                            |              |          | rewrites             |
+|                            |              |          | easycadcam's G-code  |
+|                            |              |          | for this controller. |
 | `tool_change`              | string       | no       | The lines that       |
 |                            |              |          | change the tool.     |
 | `template`                 | string       | no       | In a machine's copy: |

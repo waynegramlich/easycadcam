@@ -7,6 +7,7 @@ Run alone with `python3 -m unittest tests.qt.test_layer_switches`.
 import unittest
 from pathlib import Path
 
+from easycadcam.program.make_pat import NAME
 from layeredtree import books, notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -15,7 +16,6 @@ from layeredtree.gui.tree import Node
 from layeredtree.notes import Note
 from layeredtree.overlay.switches import FIXED_COLORS, MINE
 from layeredtree.overrides import override
-from scraftcam.program.make_pat import NAME
 from tests import qt_app
 from tests.qt.test_mcp_audit import missing
 
@@ -51,7 +51,7 @@ class LayerSwitchesTest(unittest.TestCase):
                 "Important",
                 "Other",
                 "Internal",
-                "scraftcam",
+                "easycadcam",
                 "guide",
                 "gui_guide",
                 "example_shop",
@@ -72,8 +72,8 @@ class LayerSwitchesTest(unittest.TestCase):
         """One's own notes go from the page when "mine" is off, and
         come back."""
         page: Path = books.DOCS / "basics.md"
-        tree: Path = notes.notes_file(self.place.parent / "scraftcam")
-        key: str = notes.page_key(page, self.place.parent / "scraftcam")
+        tree: Path = notes.notes_file(self.place.parent / "easycadcam")
+        key: str = notes.page_key(page, self.place.parent / "easycadcam")
         notes.write_notes(
             tree, [Note(key, "", "", "", "", "My own remark.", node=True)]
         )

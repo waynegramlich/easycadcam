@@ -5,9 +5,9 @@ import unittest
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
+from easycadcam.program.gui.outline_editor import OutlineEditor
 from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs
 from layeredtree.overrides import override
-from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app
 
 # The size of each test widget, and the room between them.

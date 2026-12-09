@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "titanium"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "hard"
+color = "R60% G60% B65%"

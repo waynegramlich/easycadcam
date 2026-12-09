@@ -1,10 +1,10 @@
 * Run everything from the top directory with `python3 -m`; nothing
-  is installed.  `~/.scraftcam/` holds all we write (the package is
+  is installed.  `~/.easycadcam/` holds all we write (the package is
   read only).  Tests: `python3 -m unittest tests.GROUP.test_NAME`,
   `GROUP` being `fast`, `qt`, `solidcraft` or `lcnc` (what they need).
-* `scraftcam/layers/guide/README.md` ("The Files") maps the package;
+* `easycadcam/layers/guide/README.md` ("The Files") maps the package;
   read it when needed.  The generic GUI is `layeredtree/`, beside
-  `scraftcam/` (`TASKS/6_GUI/Context.md`, The Split).
+  `easycadcam/` (`TASKS/6_GUI/Context.md`, The Split).
 
 @TASKS/AI_Contexts_Rules.md
 @RULES/Active_Rules.md

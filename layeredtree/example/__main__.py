@@ -3,7 +3,7 @@
 python3 -m layeredtree.example [--headless | --check]
 ```
 `--check` builds the window offscreen and prints, as JSON, the tree's
-labels, the window's text (#j90), any module of `scraftcam` loaded
+labels, the window's text (#j90), any module of `easycadcam` loaded
 (none: the GUI runs alone) and any program it tried to start (none:
 `--check` blocks them, #j94); the tests run it.
 """
@@ -49,8 +49,8 @@ def check() -> int:
     top.show()
     report: dict[str, object] = {
         "labels": sorted(node.label() for node in top.tree.nodes.values()),
-        "scraftcam": sorted(
-            name for name in sys.modules if name.split(".")[0] == "scraftcam"
+        "easycadcam": sorted(
+            name for name in sys.modules if name.split(".")[0] == "easycadcam"
         ),
         "message": model.latest().text,
         "launched": [list(launch.what) for launch in launches.LAUNCHES],

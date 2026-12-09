@@ -1,0 +1,20 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/chamfer_mill.json
+name = "1/8 in 90 deg carbide chamfer mill"
+kind = "chamfer_mill"
+language = "English"
+format = "1.0"
+notes = "Page 137: 2 flute single end carbide chamfer mill."
+unique_id = 7
+description = "Bevels top edges at 45 deg"
+D = "1/8 in"
+TD = "0.020 in"
+A = "90 deg"
+flutes = 2
+SD = "1/8 in"
+OAL = "1-1/2 in"
+holder = ["r8", "1/8 in"]
+material = "carbide"
+finish = "uncoated"
+vendor = "Shars Tool"
+vendor_pn = "416-3509"
+cost = "14.93 USD"

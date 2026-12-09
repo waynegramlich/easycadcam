@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program.gui.shop_app import ShopApp
 from layeredtree import books
 from layeredtree.gui import layout, window
 from layeredtree.gui.app import App
@@ -17,7 +18,6 @@ from layeredtree.gui.layout import (
 )
 from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.overrides import override
-from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The two real nodes every tree has.

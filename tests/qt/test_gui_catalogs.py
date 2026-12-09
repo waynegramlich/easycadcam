@@ -6,17 +6,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program import shops
+from easycadcam.program.catalog.catxtract import App as Pages
+from easycadcam.program.gui import catalog_windows as window_module
+from easycadcam.program.gui import shop_app
+from easycadcam.program.gui.catalog_windows import index_start
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.gui.shop_dialogs import NewCatalogDialog
 from layeredtree.gui import app, prompt
 from layeredtree.gui.app import App
 from layeredtree.gui.views import Panel, ShopAction
 from layeredtree.gui.window import Window
-from scraftcam.program import shops
-from scraftcam.program.catalog.catxtract import App as Pages
-from scraftcam.program.gui import catalog_windows as window_module
-from scraftcam.program.gui import shop_app
-from scraftcam.program.gui.catalog_windows import index_start
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.gui.shop_dialogs import NewCatalogDialog
 from tests import qt_app
 from tests.qt.test_catalog_pdf import READY, write_pdf
 
@@ -48,7 +48,7 @@ class IgnoreTest(unittest.TestCase):
             self.assertEqual(app.ignores_needed(shop), [])
             self.assertEqual(
                 (top / ".hgignore").read_text(encoding="utf-8"),
-                "^\\.git/\n# Catalog PDFs and their pages (scraftcam).\n"
+                "^\\.git/\n# Catalog PDFs and their pages (easycadcam).\n"
                 + app.IGNORE_LINES[".hg"]
                 + "\n",
             )
@@ -100,7 +100,7 @@ class NewCatalogTest(unittest.TestCase):
             # the panel, #606), shown, read.
             prompt.ANSWERS.append("yes")
             with mock.patch(
-                "scraftcam.program.gui.shop_dialogs.pdf_pages",
+                "easycadcam.program.gui.shop_dialogs.pdf_pages",
                 return_value=456,
             ):
                 dialog.make_catalog()
@@ -123,7 +123,7 @@ class NewCatalogTest(unittest.TestCase):
             again.edition.setText("2026")
             again.pdf.setText(str(pdf))
             with mock.patch(
-                "scraftcam.program.gui.shop_dialogs.pdf_pages",
+                "easycadcam.program.gui.shop_dialogs.pdf_pages",
                 return_value=456,
             ):
                 again.make_catalog()

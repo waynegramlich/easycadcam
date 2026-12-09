@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.hmi import hmi_exposed, hmi_machine, machine_panel
 from layeredtree.exposed import exposed
 from layeredtree.overrides import override
-from scraftcam.program.hmi import hmi_exposed, hmi_machine, machine_panel
 from tests.qt_app import make_hmi
 
 

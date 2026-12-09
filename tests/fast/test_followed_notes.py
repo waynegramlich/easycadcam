@@ -9,11 +9,11 @@ from layeredtree.page_search import shown_text
 
 
 class FollowedNotesTest(unittest.TestCase):
-    """The package's own notes layer, followed as "scraftcam"."""
+    """The package's own notes layer, followed as "easycadcam"."""
 
     def test_example_notes(self) -> None:
         """The Guide's basics page has the example notes, each named
-        "scraftcam" and each found on the page; another page none."""
+        "easycadcam" and each found on the page; another page none."""
         home: Path = Path("/no/such/home")
         page: Path = books.DOCS / "basics.md"
         found: list[tuple[str, Note]] = notes.followed_notes(page, home)
@@ -22,7 +22,7 @@ class FollowedNotesTest(unittest.TestCase):
         name: str
         note: Note
         for name, note in found:
-            self.assertEqual(name, "scraftcam")
+            self.assertEqual(name, "easycadcam")
             self.assertIsNotNone(notes.find_note(note, shown))
         self.assertEqual(
             notes.followed_notes(books.DOCS / "downloading.md", home), []

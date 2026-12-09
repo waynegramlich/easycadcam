@@ -98,7 +98,7 @@ if (found !== null) {
 
 # KWin's D-Bus names.
 KWIN_SERVICE: str = "org.kde.KWin"
-KWIN_PLUGIN: str = "scraftcam_raise_emacs"
+KWIN_PLUGIN: str = "easycadcam_raise_emacs"
 
 # Runs a command and gives its exit status and output (tests give
 # their own).
@@ -404,7 +404,7 @@ def kwin_raise(
 
     # The script, in a file of its own: KWin loads scripts by path.
     script: str = KWIN_SCRIPT % json.dumps(page.name)
-    with tempfile.TemporaryDirectory(prefix="scraftcam_kwin_") as folder:
+    with tempfile.TemporaryDirectory(prefix="easycadcam_kwin_") as folder:
         path: Path = Path(folder) / "raise.js"
         path.write_text(script, encoding="utf-8", newline="\n")
 

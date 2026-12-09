@@ -3,8 +3,8 @@
 import unittest
 from pathlib import Path
 
-from scraftcam.program.machine import Machine, ToolEntry
-from scraftcam.program.shops import EXAMPLE_SHOP_FILE, cnc_machine, read
+from easycadcam.program.machine import Machine, ToolEntry
+from easycadcam.program.shops import EXAMPLE_SHOP_FILE, cnc_machine, read
 from tests.fast.test_gcode import machine
 
 # The example shop.

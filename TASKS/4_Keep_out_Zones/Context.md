@@ -34,17 +34,17 @@ history is in `hg` and `git`.
 
 ## Code Today
 
-* `scraftcam/geometry.py` `RoundedPolygon` (the old, unitless class:
+* `easycadcam/geometry.py` `RoundedPolygon` (the old, unitless class:
   `z_start`, `z_end`, `children`; `circle()`, `enters()`, `leaves()`,
   `grown()`, `shrunk()`, `hits(move, z, radius)`, `overlaps()`).
-* `scraftcam/keepout.py`: `prism_zone()`, `cylinder_zone()`,
+* `easycadcam/keepout.py`: `prism_zone()`, `cylinder_zone()`,
   `work_zones()`, `assembly_zones()`, `arc_segments()`,
   `check_program()`, `report()`; kinds `keep out`, `rapid`,
   `unchecked`.  Examples in `examples/setup/`.
 * The HMI checks jogs and MDI lines (`hmi/hmi_machine.py`
   `jog_hit()`, `mdi_segments()`; `test_hmi_jog_keepouts`,
   `test_hmi_mdi_keepouts`).
-* New (`T.rps~6.6`): `scraftcam/solid.py` (`SolidRoundedPolygon`, a
+* New (`T.rps~6.6`): `easycadcam/solid.py` (`SolidRoundedPolygon`, a
   tree of `Layer(polygon, dx, dy, z, children, angle=, center=)`;
   `SolidAssembly` of `Placed(solid, placement, appearance)`, flattened
   by `leaves()` into `Leaf`s with composed `Placement`s), the vise

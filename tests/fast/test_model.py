@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.model`: lengths, angles, placements."""
+"""Tests for `easycadcam.program.model`: lengths, angles, placements."""
 
 import math
 import unittest
@@ -6,8 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from layeredtree.overrides import override
-from scraftcam.program.model import (
+from easycadcam.program.model import (
     ORIGIN,
     Angle,
     Length,
@@ -19,6 +18,7 @@ from scraftcam.program.model import (
     meta,
     parse_number,
 )
+from layeredtree.overrides import override
 
 
 # Function `close()`:

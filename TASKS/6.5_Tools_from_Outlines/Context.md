@@ -11,7 +11,7 @@ the next sticky number, never a fresh 1, 2, 3.
   `solid.SolidRevolved` (half profile about Z, tip at the origin);
   corners on a straight edge (#434) or repeating a neighbor (#450)
   are left out.  Holes refused until `T.oe~6.2` #290.
-* `scraftcam/solid.py`: `RoundedPolygon`, `SolidRoundedPolygon`,
+* `easycadcam/solid.py`: `RoundedPolygon`, `SolidRoundedPolygon`,
   `SolidRevolved`, `SolidStep`, `SolidAssembly` of `Placed`; used by
   `tooling/kurt_vise.py`, `vise_setup.py`, `parallel.py`.
 * Letters may be formulas (#430); `placement_problem()` under the

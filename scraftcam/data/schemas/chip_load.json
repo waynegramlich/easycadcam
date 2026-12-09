@@ -1,6 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/scraftcam/data/schemas/chip_load.json",
-  "title": "scraftcam `chip_load` file",
-  "$ref": "shop.schema.json#/$defs/chip_load"
-}

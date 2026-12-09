@@ -10,7 +10,7 @@ with no [Save] (the GUI's rule), and the page shows it.  Clicking
 a note's line opens its card; [Accept] closes it, and a note left
 empty goes.  Editing the page ([Edit]) and
 editing a note are apart: the notes are `notes.py`'s, private, in
-`~/scraftcam/notes.md`, read again before each write.
+`~/easycadcam/notes.md`, read again before each write.
 """
 
 # `require()` must run between `layeredtree.packages` and its
@@ -239,7 +239,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         """Return the notes file, if notes are kept.
 
         Returns:
-        * (`Path | None`): `~/scraftcam/notes.md`, or `None`.
+        * (`Path | None`): `~/easycadcam/notes.md`, or `None`.
         """
         return notes_file(NOTES_HOME[0]) if NOTES_HOME else None
 
@@ -294,7 +294,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def _chosen_place(self) -> bool:
         """Ask, at the first note, where the notes tree goes, offering
-        `~/scraftcam/notes/` first, and keep the answer in the settings
+        `~/easycadcam/notes/` first, and keep the answer in the settings
         (`T.d~8` #h52); with no one there, the default is taken.
 
         Returns:

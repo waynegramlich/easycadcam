@@ -9,13 +9,13 @@ from unittest import mock
 
 from PySide6.QtCore import Qt
 
+from easycadcam.program import copying
+from easycadcam.program.doc_pages import SHIPPED_SHOP, node_page
 from layeredtree import copies, launches
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.views import COPY_PAGE, Panel
 from layeredtree.overrides import override
-from scraftcam.program import copying
-from scraftcam.program.doc_pages import SHIPPED_SHOP, node_page
 from tests import qt_app
 
 

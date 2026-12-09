@@ -2,9 +2,9 @@
 
 import unittest
 
+from easycadcam.program.geometry import Corner, RoundedPolygon
+from easycadcam.program.hmi import hmi_machine
 from layeredtree.overrides import override
-from scraftcam.program.geometry import Corner, RoundedPolygon
-from scraftcam.program.hmi import hmi_machine
 from tests.qt_app import make_hmi
 
 

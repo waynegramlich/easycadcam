@@ -23,7 +23,7 @@ Nothing else (calls, attributes, arithmetic, indexing) is allowed: an
 expression only reads, and its result is only true or false.  A name
 the item lacks is missing: every comparison with it is false.  Two
 texts are compared as quantities when the application reads both
-(`Application.quantity()`, lengths with their units in scraftcam:
+(`Application.quantity()`, lengths with their units in easycadcam:
 `'1/4 in' < '7 mm'`), else as text.
 """
 

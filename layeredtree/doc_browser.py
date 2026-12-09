@@ -3,7 +3,7 @@
 
 Every page has its `.html` beside it (`docs_html`).  A browser that
 can not open hidden directories (snap Firefox, #c78) can not open one
-under `~/.scraftcam/` or an installed package in `~/.local/`, so a
+under `~/.easycadcam/` or an installed package in `~/.local/`, so a
 page whose path is hidden is opened from a copy: every `.html` and
 `.svg` of its tree (`docs/`, or its shop) copied, at the same
 relative places, into `VISIBLE`, so that its links and drawings

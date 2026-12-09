@@ -4,6 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.shops import (
+    ALLOW_EDITS,
+    EXAMPLE_SHOP_FILE,
+    is_read_only,
+)
 from layeredtree.overrides import override
 from layeredtree.settings import (
     FIRST_HIDDEN,
@@ -15,11 +20,6 @@ from layeredtree.settings import (
     shops_directory,
     start_shop,
     write_settings,
-)
-from scraftcam.program.shops import (
-    ALLOW_EDITS,
-    EXAMPLE_SHOP_FILE,
-    is_read_only,
 )
 
 
@@ -54,7 +54,7 @@ class TestSettings(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written reads back the same."""
         settings: Settings = Settings(
-            self.home / "scraftcam" / "shops" / "mine",
+            self.home / "easycadcam" / "shops" / "mine",
             (self.home / 'odd "name"',),
         )
         write_settings(settings, self.file)
@@ -91,9 +91,9 @@ class TestSettings(unittest.TestCase):
         self.assertNotIn("shop_directories", self.file.read_text())
 
     def test_shops_directory(self) -> None:
-        """The user's shops are in `HOME/scraftcam/shops/`, made with
+        """The user's shops are in `HOME/easycadcam/shops/`, made with
         a page of the user's that is never written again (#L5)."""
-        place: Path = self.home / "scraftcam" / "shops"
+        place: Path = self.home / "easycadcam" / "shops"
         self.assertEqual(shops_directory(self.file), place)
         self.assertEqual(make_shops_directory(self.file), place)
         page: Path = place / "README.md"
@@ -149,7 +149,7 @@ class TestReadOnly(unittest.TestCase):
         """In a scratch package: locked, then unlocked by the marker."""
         with tempfile.TemporaryDirectory() as folder:
             top: Path = Path(folder)
-            package: Path = top / "scraftcam"
+            package: Path = top / "easycadcam"
             shop: Path = package / "example_shop"
             (shop / "tools").mkdir(parents=True)
             (shop / "shop.toml").write_text("", encoding="utf-8", newline="\n")

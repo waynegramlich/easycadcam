@@ -2,15 +2,15 @@
 #S1, `T.d~8` #L5).
 
 The user's own shops are each a directory in one real directory,
-`~/scraftcam/shops/` (`shops_directory()`, #d24, #d35a), whose
+`~/easycadcam/shops/` (`shops_directory()`, #d24, #d35a), whose
 `README.md` is the user's page about them, made from a short
 template of ours on the first start (`make_shops_directory()`).
-`~/.scraftcam/settings.toml` holds the shop shown last (#704), the
+`~/.easycadcam/settings.toml` holds the shop shown last (#704), the
 shops shown in the tree, in order (`T.g~6` #G2), and the editor:
 
 ```toml
-last_shop = "~/scraftcam/shops/garage"
-shops = ["~/scraftcam/shops/garage", "~/scraftcam/shops/work"]
+last_shop = "~/easycadcam/shops/garage"
+shops = ["~/easycadcam/shops/garage", "~/easycadcam/shops/work"]
 editor = "emacs {file}"
 ```
 
@@ -86,7 +86,7 @@ def settings_file(home: Path | None = None) -> Path:
       The home directory; `None` for the user's (tests give their own).
 
     Returns:
-    * (`Path`): `HOME/.scraftcam/settings.toml`.
+    * (`Path`): `HOME/.easycadcam/settings.toml`.
     """
     if home is None:
         # `home.HOME_DIRECTORY` read now: `start` over MCP may move it.
@@ -170,7 +170,7 @@ def settings_text(settings: Settings) -> str:
     Returns:
     * (`str`): The TOML (each path a JSON string, which TOML reads).
     """
-    lines: list[str] = ["# The shop shown last (written by scraftcam)."]
+    lines: list[str] = ["# The shop shown last (written by easycadcam)."]
     if settings.last_shop is not None:
         lines.append(f"last_shop = {json.dumps(str(settings.last_shop))}")
     lines.extend(
@@ -248,7 +248,7 @@ def shops_directory(settings: Path) -> Path:
     Arguments:
     * `settings` (`Path`): The settings file, `HOME/.NAME/
       settings.toml` (a test's home is a scratch directory; `NAME`
-      the application's, `scraftcam`).
+      the application's, `easycadcam`).
 
     Returns:
     * (`Path`): `HOME/NAME/shops`.
@@ -264,7 +264,7 @@ These are my shops, each a directory here: its machines, tools and
 tooling, and its own pages.  This page is mine to write: what each
 shop is for, where it is, and who works in it.
 
-*scraftcam* made this page on its first start; it never changes it.
+*easycadcam* made this page on its first start; it never changes it.
 """
 
 
@@ -292,14 +292,14 @@ def make_shops_directory(settings: Path) -> Path:
 
 # Function `copies_home()`:
 def copies_home(settings: Path) -> Path:
-    """Return the user's `~/scraftcam/`, where their shops and notes
+    """Return the user's `~/easycadcam/`, where their shops and notes
     are.
 
     Arguments:
-    * `settings` (`Path`): The settings file, `HOME/.scraftcam/
+    * `settings` (`Path`): The settings file, `HOME/.easycadcam/
       settings.toml` (a test's home is a scratch directory).
 
     Returns:
-    * (`Path`): `HOME/scraftcam`.
+    * (`Path`): `HOME/easycadcam`.
     """
     return settings.parent.parent / identity.current().name

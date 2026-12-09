@@ -7,8 +7,7 @@ import unittest
 from collections.abc import Sequence
 from typing import cast
 
-from layeredtree.overrides import override
-from scraftcam.program.geometry import (
+from easycadcam.program.geometry import (
     SLOP,
     ArcSegment,
     Corner,
@@ -26,7 +25,8 @@ from scraftcam.program.geometry import (
     reverse_segment,
     split_at,
 )
-from scraftcam.program.pybind.scraftpybind import PyBind
+from easycadcam.program.pybind.scraftpybind import PyBind
+from layeredtree.overrides import override
 
 
 # Function `notched()`:

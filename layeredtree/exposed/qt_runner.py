@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from ..packages import require
 from .exposed import ExposedError
 
-# `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
+# `PySide6` lives in `~/.easycadcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order

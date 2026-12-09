@@ -8,14 +8,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program import places
+from easycadcam.program.shop_checks import CHECKS
 from layeredtree import docs_html
 from layeredtree.check_layers import main
 from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.notes import Note, notes_text
 from layeredtree.overlay.checks import Issue, Severity, check_layers
 from layeredtree.overrides import override
-from scraftcam.program import places
-from scraftcam.program.shop_checks import CHECKS
 
 
 class ChecksTest(unittest.TestCase):
@@ -158,7 +158,7 @@ class ChecksTest(unittest.TestCase):
             Note("guide/basics.md", "", "", "zzz not there zzz", "", "B."),
             Note(
                 "guide/basics.md",
-                "scraftcam Basics",
+                "easycadcam Basics",
                 "",
                 "loosely modeled on a typical web browser",
                 "",

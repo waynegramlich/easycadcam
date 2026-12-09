@@ -5,10 +5,10 @@ import shutil
 import unittest
 from pathlib import Path
 
+from easycadcam.program import shops, template_id
+from easycadcam.program.shop_writer import item_file_text
+from easycadcam.program.shops import EXAMPLE_SHOP, ShopError
 from layeredtree.overrides import override
-from scraftcam.program import shops, template_id
-from scraftcam.program.shop_writer import item_file_text
-from scraftcam.program.shops import EXAMPLE_SHOP, ShopError
 from tests.scratch_dir import ScratchDirTest
 
 

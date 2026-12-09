@@ -3,6 +3,8 @@
 import unittest
 from pathlib import Path
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -10,8 +12,6 @@ from layeredtree.gui.page_find import count_text, next_span, prev_span
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.settings import copies_home
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -134,7 +134,7 @@ class NotedSearchTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        model.settings = self.top / ".scraftcam" / "settings.toml"
+        model.settings = self.top / ".easycadcam" / "settings.toml"
         top: window.Window = window.Window(model)
         home: Path = copies_home(model.settings)
         page: Path = EXAMPLE_SHOP / "tools" / "README.md"

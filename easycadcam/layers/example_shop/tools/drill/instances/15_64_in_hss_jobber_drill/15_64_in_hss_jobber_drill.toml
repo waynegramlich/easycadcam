@@ -1,0 +1,19 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/drill.json
+name = "15/64 in HSS jobber drill"
+kind = "drill"
+language = "English"
+format = "1.0"
+unique_id = 5
+description = "Entry holes for the 1/4 in end mill"
+D = "15/64 in"
+FL = "2-5/8 in"
+PA = "118 deg"
+peck_depth = "0.05 in"
+OAL = "3-7/8 in"
+holder = ["r8", "er32", "1/4 in"]
+material = "HSS"
+finish = "black oxide"
+manufacturer = "USA Made"
+vendor = "Shars Tool"
+vendor_pn = "415-7938"
+cost = "1.92 USD"

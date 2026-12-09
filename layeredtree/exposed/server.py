@@ -51,7 +51,7 @@ TOOLS: list[dict[str, object]] = [
     {
         "name": "find",
         "description": (
-            "Find the exposed scraftcam functions whose name or "
+            "Find the exposed easycadcam functions whose name or "
             "narration (first docstring line) contains `text` "
             "(any case; empty lists all).  One `NAME (KIND): "
             "NARRATION` line each; KIND is `reads` or `changes`."
@@ -366,7 +366,7 @@ def main() -> None:
     """Serve the functions the named modules expose, until killed."""
     # Import the modules, which registers what they mark.
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Serve scraftcam's exposed functions over MCP."
+        description="Serve easycadcam's exposed functions over MCP."
     )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument(

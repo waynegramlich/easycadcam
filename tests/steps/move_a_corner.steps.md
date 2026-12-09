@@ -13,7 +13,7 @@ move one, and take the move back.
 
 <!-- recording
 format = 2
-scraftcam = "0.1.0"
+easycadcam = "0.1.0"
 outline = ""
 viewport = [1278, 500]
 

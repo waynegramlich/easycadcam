@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.assembly_motion`: an assembly's parts moved
+"""Tests of `easycadcam.program.gui.assembly_motion`: an assembly's parts moved
 in SolidCraft (`T.sa~6.11` #892), against a stand-in for SolidCraft."""
 
 import unittest
@@ -7,17 +7,17 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from scraftcam.program.gui.assembly_file import Assembly, assembly_from_text
-from scraftcam.program.gui.assembly_motion import (
+from easycadcam.program.gui.assembly_file import Assembly, assembly_from_text
+from easycadcam.program.gui.assembly_motion import (
     AssemblyMotion,
     MovingLeaf,
     moving_leaves,
 )
-from scraftcam.program.gui.assembly_panel import AssemblyView
-from scraftcam.program.gui.solid_viewer import SolidViewer, ViewerError
-from scraftcam.program.model_cache import Cacheable, InsertedModel
-from scraftcam.program.pybind.scraftpybind import JSON
-from scraftcam.program.shops import EXAMPLE_SHOP
+from easycadcam.program.gui.assembly_panel import AssemblyView
+from easycadcam.program.gui.solid_viewer import SolidViewer, ViewerError
+from easycadcam.program.model_cache import Cacheable, InsertedModel
+from easycadcam.program.pybind.scraftpybind import JSON
+from easycadcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The shipped vise, whose moving jaw slides with OPEN.

@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.outline_editor`, chunk 1 (offscreen)."""
+"""Tests of `easycadcam.program.gui.outline_editor`, chunk 1 (offscreen)."""
 
 import math
 import shutil
@@ -21,18 +21,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from layeredtree.gui import theme
-from layeredtree.overrides import override
-from scraftcam.program.appearance import STANDARD_HATCHES
-from scraftcam.program.diagram import TEXT, Stroke, Weight
-from scraftcam.program.geometry import ArcSegment, LineSegment
-from scraftcam.program.gui import (
+from easycadcam.program.appearance import STANDARD_HATCHES
+from easycadcam.program.diagram import TEXT, Stroke, Weight
+from easycadcam.program.geometry import ArcSegment, LineSegment
+from easycadcam.program.gui import (
     outline_cuts,
     outline_editor,
     outline_values,
     solid_viewer,
 )
-from scraftcam.program.gui.dimensions import (
+from easycadcam.program.gui.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,
@@ -48,10 +46,10 @@ from scraftcam.program.gui.dimensions import (
     placement_problem,
     tip_on_origin,
 )
-from scraftcam.program.gui.hides import HIDE_Y, Hide, across, strip
-from scraftcam.program.gui.letters import Letter
-from scraftcam.program.gui.outline_diagram import fillet_arcs, outline_strokes
-from scraftcam.program.gui.outline_editor import (
+from easycadcam.program.gui.hides import HIDE_Y, Hide, across, strip
+from easycadcam.program.gui.letters import Letter
+from easycadcam.program.gui.outline_diagram import fillet_arcs, outline_strokes
+from easycadcam.program.gui.outline_editor import (
     LOCKED_MESSAGE,
     READ_ONLY_MESSAGE,
     Drawing,
@@ -61,16 +59,18 @@ from scraftcam.program.gui.outline_editor import (
     drawing_from,
     drawing_from_text,
 )
-from scraftcam.program.gui.outline_file import (
+from easycadcam.program.gui.outline_file import (
     PLAIN,
     Hole,
     Polygon,
     Role,
     outline_text,
 )
-from scraftcam.program.gui.values import crossings
-from scraftcam.program.model_cache import Cacheable
-from scraftcam.program.shops import EXAMPLE_SHOP
+from easycadcam.program.gui.values import crossings
+from easycadcam.program.model_cache import Cacheable
+from easycadcam.program.shops import EXAMPLE_SHOP
+from layeredtree.gui import theme
+from layeredtree.overrides import override
 from tests import qt_app
 from tests.qt.shapes import HOUSE
 

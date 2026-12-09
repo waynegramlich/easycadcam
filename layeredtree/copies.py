@@ -93,7 +93,7 @@ def copies_text(found: dict[str, Origin]) -> str:
     """
     lines: list[str] = [
         "# Where each file copied into this shop came from (written by",
-        "# scraftcam; the hash is what was copied).",
+        "# easycadcam; the hash is what was copied).",
         f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for path in sorted(found):

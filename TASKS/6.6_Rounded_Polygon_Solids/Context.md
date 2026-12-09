@@ -39,7 +39,7 @@ history is in `hg` and `git`.  Issue numbers were shared with
 
 ## Code
 
-* `scraftcam/solid.py`: `check_name()`, `Appearance`, `Solid`,
+* `easycadcam/solid.py`: `check_name()`, `Appearance`, `Solid`,
   `SolidStep` (`insert()`: the insert is its own component),
   `RoundedPolygon` (immutable, planar, mm corners plus `unit`;
   `flip()`, `rotate()`, `mirrored()`, `circle()`, `renamed()`,
@@ -48,10 +48,10 @@ history is in `hg` and `git`.  Issue numbers were shared with
   `SolidRevolved` (tip at the origin, shank up +Z, #385), `Placed`,
   `Leaf`, `SolidAssembly` (`solids()`, `leaves()`, `colors()`,
   `build()`).
-* `scraftcam/gui/outline_polygon.py`: `outline_polygon()`,
+* `easycadcam/gui/outline_polygon.py`: `outline_polygon()`,
   `outline_revolved()`, `polygon_from_file()` (holes refused until
   `T.sfoe~6.4` #290).
-* `scraftcam/tooling/kurt_vise.py` (`kurt_dx6(gap)`, Shars 202-1007's
+* `easycadcam/tooling/kurt_vise.py` (`kurt_dx6(gap)`, Shars 202-1007's
   sizes; jaw blocks' lengths guessed), `vise_setup.py`
   (`vise_setup(gap)`: two parallels), `parallel.py` (`Parallel.solid`,
   every size a rebuild).

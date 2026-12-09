@@ -1,9 +1,9 @@
-"""Tests for `scraftcam.program.hershey`: text drawn as strokes."""
+"""Tests for `easycadcam.program.hershey`: text drawn as strokes."""
 
 import unittest
 
-from scraftcam.program import hershey
-from scraftcam.program.geometry import Point
+from easycadcam.program import hershey
+from easycadcam.program.geometry import Point
 
 
 def box(lines: list[list[Point]]) -> tuple[float, float, float, float]:

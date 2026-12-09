@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.templates`: a template's changes."""
+"""Tests of `easycadcam.program.gui.templates`: a template's changes."""
 
 import shutil
 import tempfile
@@ -6,15 +6,15 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from easycadcam.program.gui import templates
+from easycadcam.program.gui.fields import read_item
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.gui.shop_panel import ShopPanel
+from easycadcam.program.item_dirs import item_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.gui.app import App
 from layeredtree.gui.tree import FILE, Node
 from layeredtree.overrides import override
-from scraftcam.program.gui import templates
-from scraftcam.program.gui.fields import read_item
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.gui.shop_panel import ShopPanel
-from scraftcam.program.item_dirs import item_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # The example shop, and the new `tool_change` the tests give LinuxCNC.

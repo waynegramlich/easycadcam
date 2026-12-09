@@ -5,9 +5,9 @@ Views"), and the application's hooks reading them."""
 import unittest
 from pathlib import Path
 
+from easycadcam.program.application import EasycadcamApplication
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import schema
-from scraftcam.program.application import ScraftcamApplication
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 # Example shop paths, and the type and attributes each has.
@@ -86,7 +86,7 @@ class HooksTest(ScratchDirTest):
         (shop / "shop.toml").write_text('name = "S"\n', encoding="utf-8")
         plain: Path = shop / "notes" / "plain.toml"
         plain.write_text("", encoding="utf-8")
-        hook: ScraftcamApplication = ScraftcamApplication()
+        hook: EasycadcamApplication = EasycadcamApplication()
         self.assertEqual(hook.node_type(plain, frozenset({plain.name})), "")
         (shop / "notes" / schema.SCHEMA_FILE).write_text(
             'format = "1.0"\n[[child]]\nglob = "plain.toml"\n'
@@ -116,7 +116,7 @@ class HooksTest(ScratchDirTest):
             'format = "1.1"\nattributes = ["favourite", "cutter"]\n',
             encoding="utf-8",
         )
-        hook: ScraftcamApplication = ScraftcamApplication()
+        hook: EasycadcamApplication = EasycadcamApplication()
         self.assertEqual(
             hook.attributes(tool), ("instance", "cutter", "favourite")
         )

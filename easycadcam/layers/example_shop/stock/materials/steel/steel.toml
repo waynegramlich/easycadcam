@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "steel"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "mild"
+color = "R52% G54% B58%"

@@ -6,14 +6,14 @@ Run alone with `python3 -m unittest tests.qt.test_notes_place`.
 import unittest
 from pathlib import Path
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import books, notes
 from layeredtree.gui import prompt, window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.note_bar import ELSEWHERE, NoteBar
 from layeredtree.overrides import override
 from layeredtree.settings import read_settings
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -32,7 +32,7 @@ class NotesPlaceTest(ScratchDirTest):
         self.addCleanup(prompt.ANSWERS.clear)
         self.addCleanup(prompt.ASKED.clear)
         self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        self.model.settings = self.top / ".scraftcam" / "settings.toml"
+        self.model.settings = self.top / ".easycadcam" / "settings.toml"
         self.model.reload_tree()
         top: window.Window = window.Window(self.model)
         top.show()
@@ -65,9 +65,9 @@ class NotesPlaceTest(ScratchDirTest):
         self.assertEqual(len(prompt.ASKED), asked)
 
     def test_unattended(self) -> None:
-        """With no one there, the default, `~/scraftcam/notes/`."""
+        """With no one there, the default, `~/easycadcam/notes/`."""
         self.first_note()
-        default: Path = self.top / "scraftcam" / "notes"
+        default: Path = self.top / "easycadcam" / "notes"
         self.assertTrue(any(default.rglob("*.md")))
         assert self.model.settings is not None
         self.assertEqual(read_settings(self.model.settings).notes, default)

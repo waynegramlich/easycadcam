@@ -10,9 +10,9 @@ volumes and boxes must agree.
 import unittest
 from pathlib import Path
 
-from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
-from scraftcam.program.solid import SolidRevolved
-from scraftcam.program.tooling.cutter_models import (
+from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
+from easycadcam.program.solid import SolidRevolved
+from easycadcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )

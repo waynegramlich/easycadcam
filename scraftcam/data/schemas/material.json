@@ -1,6 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/scraftcam/data/schemas/material.json",
-  "title": "scraftcam `material` file",
-  "$ref": "shop.schema.json#/$defs/material"
-}

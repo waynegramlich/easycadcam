@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.gui.assembly_file`: outlines put together
+"""Tests of `easycadcam.program.gui.assembly_file`: outlines put together
 (`T.sa~6.11` #S6)."""
 
 import shutil
@@ -8,10 +8,9 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
-from scraftcam.program.geometry import RoundedPolygon
-from scraftcam.program.gui import solid_viewer
-from scraftcam.program.gui.assembly_file import (
+from easycadcam.program.geometry import RoundedPolygon
+from easycadcam.program.gui import solid_viewer
+from easycadcam.program.gui.assembly_file import (
     Assembly,
     assembly_cacheable,
     assembly_from_text,
@@ -23,19 +22,20 @@ from scraftcam.program.gui.assembly_file import (
     move_outline,
     used_by,
 )
-from scraftcam.program.gui.assembly_panel import AssemblyView
-from scraftcam.program.gui.outline_editor import (
+from easycadcam.program.gui.assembly_panel import AssemblyView
+from easycadcam.program.gui.outline_editor import (
     OutlineEditor,
     ViewTab,
     drawing_from,
 )
-from scraftcam.program.gui.outline_file import OutlineError
-from scraftcam.program.gui.shop_panel import ShopPanel
-from scraftcam.program.gui.tree_looks import outline_node
-from scraftcam.program.model import Placement
-from scraftcam.program.model_cache import Cacheable
-from scraftcam.program.shops import EXAMPLE_SHOP
-from scraftcam.program.solid import Solid, SolidAssembly
+from easycadcam.program.gui.outline_file import OutlineError
+from easycadcam.program.gui.shop_panel import ShopPanel
+from easycadcam.program.gui.tree_looks import outline_node
+from easycadcam.program.model import Placement
+from easycadcam.program.model_cache import Cacheable
+from easycadcam.program.shops import EXAMPLE_SHOP
+from easycadcam.program.solid import Solid, SolidAssembly
+from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
 from tests import qt_app
 
 # The shipped Z setter: a block and a plunger standing on it.
@@ -93,7 +93,7 @@ class AssemblyTest(unittest.TestCase):
         self.assertAlmostEqual(moved.parts[1].placement.mm()[2], 69.85)
 
     def test_library(self) -> None:
-        """A part may name an outline shipped with `scraftcam`."""
+        """A part may name an outline shipped with `easycadcam`."""
         with tempfile.TemporaryDirectory() as scratch:
             assembly: Assembly = z_setter()
             assembly.parts[

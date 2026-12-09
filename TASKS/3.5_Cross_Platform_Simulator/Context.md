@@ -3,7 +3,7 @@
 Squeezed 2026-12-05 14:00 (first time; the day's notes step by step
 are in `hg`: `hg log TASKS/3.5_Cross_Platform_Simulator/Context.md`).
 Suspended with `T.s2~3` after the commit, while the user writes the
-tree document (`scraftcam/docs/tree.md`).
+tree document (`easycadcam/docs/tree.md`).
 
 ## Why (the user, 2026-12-05)
 
@@ -18,7 +18,7 @@ machine ourselves, in Python, on every platform.
   bridge to real LinuxCNC) and `SimulatedController` (ours).  The GUI
   talks only to `Controller`; real machines still run LinuxCNC.
 * #g65: LinuxCNC's vocabulary (`call`, `stat`, its constants).
-* #g61: the G-code `scraftcam` writes, drilling cycles included;
+* #g61: the G-code `easycadcam` writes, drilling cycles included;
   anything else stops the program, naming the line.
 * #g66a, #g68a, #g83b: the machine file is the source: the
   controller's `max_velocity` ("20 in/s") and `max_acceleration`
@@ -32,7 +32,7 @@ machine ourselves, in Python, on every platform.
 
 ## As Built (committed 2026-12-05)
 
-* `scraftcam/sim_controller.py`: `SimulatedController(SimMachine,
+* `easycadcam/sim_controller.py`: `SimulatedController(SimMachine,
   clock)`, its own interpreter (words, modes, G0-G3, G73/G81/G83 with
   pecks, G4, G10 L2/L20, G43/G49, M0-M9, M30, MSG); a line's effects
   happen when its moves are reached.  Time: `Move.duration` set as
@@ -46,7 +46,7 @@ machine ourselves, in Python, on every platform.
   params in linear command" (the HMI's note on work Z fires).
   `MACHINES`/`for_machine()`: one simulator per machine name;
   `serve()`/`SimServer`: the bridge's JSON protocol, for a watcher.
-* GUI: `machine_panel.make_hmi(kind=ControllerKind)`; `scraftcam.run`
+* GUI: `machine_panel.make_hmi(kind=ControllerKind)`; `easycadcam.run`
   defaults to the simulator, `--linuxcnc` for LinuxCNC, `--dry-run`
   none, `--sim-port PORT` serves the simulator.
 * `show_demo.py --controller {linuxcnc,simulated}` (default
@@ -54,16 +54,16 @@ machine ourselves, in Python, on every platform.
   5008 and `sim_linuxcnc --watch PROGRAM --bridge 5008` runs on the
   host (`import linuxcnc` optional; `BridgeStat`, `BridgeCommand`,
   `BridgeErrors`, `connect_bridge()`).
-* `scraftcam/lcnc/time_compare.py`: the test square
+* `easycadcam/lcnc/time_compare.py`: the test square
   (`square_program()`), each line's start sampled on both
-  controllers, summed by kind; `python3 -m scraftcam.lcnc.time_compare
+  controllers, summed by kind; `python3 -m easycadcam.lcnc.time_compare
   [--speed 1 10] [--program FILE]`.
 * Tests: `tests.fast.test_sim_controller` (25),
   `tests.fast.test_time_compare_table`, `tests.lcnc.test_time_compare`
   (weekly, ~75 s), `tests.lcnc.test_sim_cross_check`,
   `tests.qt.test_machine_panel.TestMakeSimulated`.  LinuxCNC tests:
   `podman start lcnc` if the box is stopped, then
-  `SCRAFTCAM_LINUXCNC=1 python3 -m unittest tests.lcnc.test_NAME`.
+  `EASYCADCAM_LINUXCNC=1 python3 -m unittest tests.lcnc.test_NAME`.
 * Windows (CI green on both): every text write `newline="\n"`,
   `.gitattributes` `eol=lf`; shown and stored paths `as_posix()`; path
   sorts keyed `Path.as_posix`; no symbolic link (`.pylintrc` uses

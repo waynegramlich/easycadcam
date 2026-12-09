@@ -41,7 +41,7 @@ class PackagesTest(unittest.TestCase):
     """Every code package is listed, and `docs/` ships inside."""
 
     def test_every_package_found(self) -> None:
-        """setuptools finds every directory of `scraftcam/` (the
+        """setuptools finds every directory of `easycadcam/` (the
         documents are in it, `T.d~8` #L4) and of `layeredtree/`
         (the generic GUI, `T.g~6` The Split) and nothing else, from
         `[tool.setuptools.packages.find]`, with no hand-written list to
@@ -75,13 +75,13 @@ class PackagesTest(unittest.TestCase):
             exclude=finding["exclude"],
         )
         expected: list[str] = [
-            *places(TOP / "scraftcam", ("scraftcam",)),
+            *places(TOP / "easycadcam", ("easycadcam",)),
             *places(TOP / "layeredtree", ("layeredtree",)),
         ]
         self.assertEqual(sorted(found), sorted(expected))
 
     def test_version_and_command(self) -> None:
-        """The version comes from the package; `scraftcam` runs the
+        """The version comes from the package; `easycadcam` runs the
         GUI."""
         project: dict[str, object] = tomllib.loads(
             (TOP / "pyproject.toml").read_text(encoding="utf-8")
@@ -90,7 +90,7 @@ class PackagesTest(unittest.TestCase):
         assert isinstance(table, dict)
         self.assertEqual(table["dynamic"], ["version"])
         self.assertEqual(
-            table["scripts"], {"scraftcam": "scraftcam.__main__:console"}
+            table["scripts"], {"easycadcam": "easycadcam.__main__:console"}
         )
 
 

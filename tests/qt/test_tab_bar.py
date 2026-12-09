@@ -41,6 +41,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.item_dirs import tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import history
 from layeredtree.exposed import exposed
 from layeredtree.gui import measure, window, window_exposed
@@ -61,9 +64,6 @@ from layeredtree.gui.tree import ROOT_PATH, Node
 from layeredtree.gui.views import GripHandle, Panel
 from layeredtree.overrides import override
 from layeredtree.tabs import LAST_EYE, TREE
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.item_dirs import tool_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.qt.test_gui_machines import control
 

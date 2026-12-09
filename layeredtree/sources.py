@@ -12,7 +12,7 @@ url = "https://github.com/someone/shars_shop"
 A source is an archive (`.zip`, `.tar.gz`, `.tgz`) by URL or local
 path, a GitHub repository (fetched as its archive, so `git` is never
 needed, `T.d~8` #a52), or a local directory holding a shop (copied).  It is
-fetched into `~/.scraftcam/sources/HASH16/` (`SOURCES_DIRECTORY`), a
+fetched into `~/.easycadcam/sources/HASH16/` (`SOURCES_DIRECTORY`), a
 cache: deleting it only means fetching again (#a08).  Its shop is
 read only (`shops.is_read_only()`), and nothing from it ever runs a
 command (#a09): only tools and tooling are copied out of it.
@@ -222,7 +222,7 @@ def sources_text(
     * (`str`): The TOML.
     """
     lines: list[str] = [
-        f"# {about} (scraftcam's [Add Source]).",
+        f"# {about} (easycadcam's [Add Source]).",
         f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for source in sources:

@@ -1,8 +1,8 @@
 ## The Tree
 
-*scraftcam* organizes everything into a hierarchical tree.  Currently, the
+*easycadcam* organizes everything into a hierarchical tree.  Currently, the
 tree only shows directories and files, but that could change in the future.
-The *scraftcam* GUI (Graphical User Interface) basically provides access to
+The *easycadcam* GUI (Graphical User Interface) basically provides access to
 view"the tree".  The GUI supports 1 or more independent windows that can be
 arranged on the screen as the user chooses.  Only the user is allowed to
 change location and/or size of each window. 

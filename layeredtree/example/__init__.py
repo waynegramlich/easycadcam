@@ -2,7 +2,7 @@
 run on a plain directory tree, with no application but this one.
 
 Importing it makes it the application (`identity.use()`), so it can
-not share a process with another (`scraftcam`):
+not share a process with another (`easycadcam`):
 ```
 python3 -m layeredtree.example [--headless]
 ```

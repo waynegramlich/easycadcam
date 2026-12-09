@@ -1,4 +1,4 @@
-"""Tests for `scraftcam.program.tooling.parallel`: a model made of layers.
+"""Tests for `easycadcam.program.tooling.parallel`: a model made of layers.
 
 The SolidCraft test runs a headless `solidcraft-cli`, and is skipped
 when there is none.
@@ -8,11 +8,11 @@ import shutil
 import unittest
 from fractions import Fraction
 
-from scraftcam.program.model import Length
-from scraftcam.program.pybind.scraftpybind import PyBind, connect
-from scraftcam.program.solid import Region
-from scraftcam.program.solidcraft_link import SolidCraftLink
-from scraftcam.program.tooling.parallel import Parallel
+from easycadcam.program.model import Length
+from easycadcam.program.pybind.scraftpybind import PyBind, connect
+from easycadcam.program.solid import Region
+from easycadcam.program.solidcraft_link import SolidCraftLink
+from easycadcam.program.tooling.parallel import Parallel
 from tests.solidcraft.test_jaw_plate import body_facts
 
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

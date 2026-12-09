@@ -1,8 +1,8 @@
-"""Tests of `scraftcam.program.gui.hides`: hide strips."""
+"""Tests of `easycadcam.program.gui.hides`: hide strips."""
 
 import unittest
 
-from scraftcam.program.gui.hides import (
+from easycadcam.program.gui.hides import (
     HIDE_X,
     HIDE_Y,
     Hide,

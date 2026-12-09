@@ -7,7 +7,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## Done (#S1-#S6, 2026-11-24)
 
-* All four checkers clean over `scraftcam/` and `tests/`; every
+* All four checkers clean over `easycadcam/` and `tests/`; every
   suppression fixed or given its reason; `pylint -j 4` misses
   `duplicate-code`, so check it with `-j 1`.  ruff's defaults
   include `BLE`, `TRY`, `SIM`.

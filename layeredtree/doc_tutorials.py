@@ -28,7 +28,7 @@ SUFFIX: str = ".steps.md"
 START: str = "<!-- Tutorial box starts here. -->"
 END: str = "<!-- Tutorial box ends here. -->"
 BOX: str = (
-    "> **A tutorial.**  The *scraftcam* GUI plays it step by step: "
+    "> **A tutorial.**  The *easycadcam* GUI plays it step by step: "
     "open this page there and press [▶ Play]."
 )
 

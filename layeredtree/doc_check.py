@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check scraftcam's Markdown documents (`T.d~8` #944).
+"""Check easycadcam's Markdown documents (`T.d~8` #944).
 
 Documents are read in the GUI (Qt's `QTextBrowser`) and on GitHub, so
 they keep to what both show.  The checks:

@@ -32,13 +32,13 @@ Steps are #Sn, new each round.
   #k76 `gui_guide` lists "The Tree" twice.
 * Next: the user's GUI tour of the round Schemas, Filters and Views
   (#k73), then the user's answers to #k69-#k72.  Start it with
-  `LAYEREDTREE_APP=scraftcam python3 -m
+  `LAYEREDTREE_APP=easycadcam python3 -m
   layeredtree.exposed.client start --gui --shown`; try the Views
   section, Shopping, a filter dragged and unticked, [Copy to Mine],
   the Small End Mills mark, a search hitting a hidden node.
 * Asked, not answered: #k69 overriding a shipped view in place after
   asking (not built; [Edit] stays greyed); #k49 hits in hidden nodes
-  shown instead of counted; #k70 the user's `~/scraftcam/shops/test/`
+  shown instead of counted; #k70 the user's `~/easycadcam/shops/test/`
   needs `tools/` and `tooling/` `SCHEMA.toml` copied from the example
   shop (the permission checker refused Claude's `cp`); #k71 the
   proposed Views text, a comment at the end of
@@ -61,7 +61,7 @@ Steps are #Sn, new each round.
     Keep; `attribute`, `type`, `role`, `glob`, `state`, `section`, a
     name or list each; `where`; `lift`), `View`, `Mark`, `Catalog`,
     `read_catalog()` (package `layers/{views,filters,marks}/`, then
-    `~/scraftcam/KIND/`, same name wins), `apply()` -> `Filtered`
+    `~/easycadcam/KIND/`, same name wins), `apply()` -> `Filtered`
     (`fates`, `reasons`, `hidden_by`, `marks_to`, `used`,
     `revealed_only`), `looks()`, `hidden_sections()`,
     `idle_filters()`, `copy_problem()`, `copy_to_mine()`,
@@ -95,16 +95,16 @@ Steps are #Sn, new each round.
   #k10-#k13; #k08 (role words
   answer part); #j96 the mypy line in the Python Coding Rules.
 * Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
-  (`scraftcam` subcommands so `LAYEREDTREE_APP` goes).
+  (`easycadcam` subcommands so `LAYEREDTREE_APP` goes).
 * The user (#0, 2026-12-08): every bug found gets one or more tests
   that reproduce it first (run alone, seen failing), then the fix.
-* Driving the GUI: `LAYEREDTREE_APP=scraftcam python3 -m
+* Driving the GUI: `LAYEREDTREE_APP=easycadcam python3 -m
   layeredtree.exposed.client [--port 8766] start --gui
   --shown`; `call tab_picture node="(tree)"` saves a PNG to
-  `~/.scraftcam/screenshots/`; `call tree` dumps the rows' text.
+  `~/.easycadcam/screenshots/`; `call tree` dumps the rows' text.
 * Older, still open: #h19 a stray `ValueError` (`relative_to`) from
   `copying.item_state()`; #h20/#j72 search steps leave tabs; #h22 the
-  GUI records itself (`/tmp/scraftcam_*.rec`); #715 machine panel
+  GUI records itself (`/tmp/easycadcam_*.rec`); #715 machine panel
   timer tracebacks; #j87 one Qt segmentation fault, not reproduced;
   #b80, #b48, #b47; tour items never tried (#b56, #b59, #c19-#c28,
   #b94, #972).
@@ -157,7 +157,7 @@ Steps are #Sn, new each round.
 ## Decisions in Force
 
 * Qt (PySide6 from `packages.require`), Linux (Wayland) and Windows,
-  no macOS.  `python3 -m scraftcam.run`; `--mcp PORT [--wait]` opens
+  no macOS.  `python3 -m easycadcam.run`; `--mcp PORT [--wait]` opens
   the port before Qt (`early.py`, `start(home, shop)`).
 * Never crash a machine: nothing closes while a machine runs; a
   window holding a running machine refuses to close; modes only for
@@ -168,7 +168,7 @@ Steps are #Sn, new each round.
   a refused action is greyed where it is, saying why.
 * Shop data: the user's directories under version control, one item
   a directory with its `.toml` (`T.d~8` The Layout); `shops.KINDS`
-  the schema; `~/.scraftcam/` a cache.  Every shop a root under
+  the schema; `~/.easycadcam/` a cache.  Every shop a root under
   "Shops" (own, followed sources, the library read only); copying by
   drag or [Copy to ▸], all or nothing, origins in `_copies.toml`.
 * Older decisions (run flags, the command port, controllers as
@@ -177,19 +177,19 @@ Steps are #Sn, new each round.
 
 ## The Split (decided 2026-12-07, #j26-#j39; done #S1-#S9)
 
-* scraftcam is two projects: CAD/CAM and a generic layered tree GUI,
+* easycadcam is two projects: CAD/CAM and a generic layered tree GUI,
   `layeredtree` (PyPI `layeredtree`), developed in
   parallel; a GUI feature CAD/CAM needs goes on the GUI's list at
   high priority (#j27).  When an interface changes, CAD/CAM work
   pauses (#j32).  The outline editor stays CAD/CAM (#j29); tasks
   stay unified until the repositories split (#j30); the GUI has its
   own example tree and tests (#j31).
-* `layeredtree/` beside `scraftcam/` (`pyproject.toml` ships
+* `layeredtree/` beside `easycadcam/` (`pyproject.toml` ships
   both).  `identity.py`: `Identity` (name, guide, project,
   pins_file, version, main_module, shipped layers, documents,
   application "MODULE:CLASS", filters, library), `use()`,
-  `current()`; `scraftcam/__init__.py` calls `use()` before any GUI
-  module loads; `tests/__init__.py` imports `scraftcam` first.
+  `current()`; `easycadcam/__init__.py` calls `use()` before any GUI
+  module loads; `tests/__init__.py` imports `easycadcam` first.
 * `application.py`: `Application`, the hooks with generic defaults
   (files and nodes: `root_file`, `read_only`, `node_types`,
   `node_type(path, siblings)`, `item_of`, `file_node`,
@@ -198,8 +198,8 @@ Steps are #Sn, new each round.
   `copy_problem`, `can_copy`, `copy_ignores`; the GUI: `make_panel`,
   `panel_made`, `closing`, `open_dialog`, `make_page`,
   `play_tutorial`, `exposed_modules`, `machine_name`, `keep_shown`,
-  `units`, `use_library`, `default_settings`).  scraftcam's is
-  `scraftcam/program/application.py` `ScraftcamApplication`, with
+  `units`, `use_library`, `default_settings`).  easycadcam's is
+  `easycadcam/program/application.py` `EasycadcamApplication`, with
   `gui/tree_looks.py`, `shop_panel.py` (`ShopPanel`), `shop_app.py`
   (`ShopApp(App)`), `shop_dialogs.py`, `shop_exposed.py`,
   `catalog_windows.py`, `tutorial.py` (`OutlineTutorial`),
@@ -214,10 +214,10 @@ Steps are #Sn, new each round.
   `tests/qt/test_example_tree.py`.  The GUI's own pages:
   `layeredtree/guide/` (`GUIDE`), shipped as the `gui_guide`
   pages layer.
-* `tests/fast/test_split_boundary.py`: no import of `scraftcam` in
+* `tests/fast/test_split_boundary.py`: no import of `easycadcam` in
   `layeredtree`; `GUI_MODULES` and `ALLOWED` are empty and stay
   so.  `importlib` imports are not seen.
-* A moved module run alone: `LAYEREDTREE_APP=scraftcam python3
+* A moved module run alone: `LAYEREDTREE_APP=easycadcam python3
   -m layeredtree....` (#j76, temporary, #j85).  The `pre-commit`
   hook runs `layeredtree.docs_html` that way.
 * Moving modules: an `ast` rewrite of every import (relative,
@@ -233,26 +233,26 @@ recommended order (estimates ~1.5-3 days in all):
 
 * #k82 (optional, first): #j89, the `App`/`Panel` redesign, and any
   hook to reshape, before the interface spans two repositories.
-* #k78 ~20 user-visible "scraftcam" strings in `layeredtree`
+* #k78 ~20 user-visible "easycadcam" strings in `layeredtree`
   (window title `gui/app.py`, recording names `gui_recorder.py`, tab
   MIME `tab_bar.py`, KWin plugin `emacs_link.py`, MCP descriptions
   `exposed/server.py`, `client.py`, "written by" headers in
   `settings.py`, `seen.py`, `history.py`, `formats.py`, guide pages)
   taken from the identity; 1-2 hours.
-* #k79 `LAYEREDTREE_APP` goes (#j85, #j76): scraftcam's own
+* #k79 `LAYEREDTREE_APP` goes (#j85, #j76): easycadcam's own
   subcommands; half a day.
-* #k80 the tests sorted: `tests/__init__.py` imports `scraftcam`,
+* #k80 the tests sorted: `tests/__init__.py` imports `easycadcam`,
   54 of 73 Qt test files use its shop fixtures (`qt_app`); GUI-only
   ones move and run on the example tree; about a day.
 * #k81 a second `pyproject.toml` (`layeredtree`: version, pins,
-  `docs_html` hook); scraftcam depends on it; 2-3 hours.
+  `docs_html` hook); easycadcam depends on it; 2-3 hours.
 * Tutorials (#k84-#k86, asked 2026-12-08): the generic halves are
   in `layeredtree` (`gui/tutorial.py` `Tutorial`,
   `gui/recorder.py` `Recorder`, `narration.py`, `tutorial_mouse.py`,
-  `exposed/steps.py`), scraftcam's outline editor subclasses them
+  `exposed/steps.py`), easycadcam's outline editor subclasses them
   (`OutlineTutorial`, `OutlineRecorder`).  #k84 each base has one
   subclass, and every test of them (`test_play_tutorial`,
-  `test_steps`) goes through scraftcam's outline editor: untested as
+  `test_steps`) goes through easycadcam's outline editor: untested as
   a framework.  #k85 the base is one `QGraphicsView`'s tutorial, not
   `T.tawg~6.12`'s whole-GUI one; the whole GUI's own recordings
   (`gui_recorder.py`, `recorded_actions.py`, MCP `replay`) are a
@@ -263,12 +263,12 @@ recommended order (estimates ~1.5-3 days in all):
   goes to the CAD/CAM repository; its form and its order against
   #k86 asked (#k88).
 * The user's install strategy (2026-12-08, for #k88): `ezcadcam`
-  (easier to type than scraftcam) comes from PyPI, starts, and
+  (easier to type than easycadcam) comes from PyPI, starts, and
   downloads what it needs as needed (`layeredtree`, LinuxCNC,
   packages) with pip; uv is not ubiquitous enough.  Claude's
   comments #k89-#k92 (the bootstrap without pip, declared vs.
   fetched, development checkouts, the rename); `ezcadcam`,
-  `layeredtree` and `scraftcam` all free on PyPI that day.
+  `layeredtree` and `easycadcam` all free on PyPI that day.
 * #k89 (the user): install by uv's one-line installer, not our own
   bootstrap.  #k90 mixed feelings about `pyproject.toml`.  Claude
   read uv's install pages (2026-12-08) and proposed #k93-#k98; the
@@ -313,13 +313,26 @@ recommended order (estimates ~1.5-3 days in all):
   a dependency; the split works with any installer.
 * 2026-12-09: #l06 done, `overlay_tree_gui` -> `layeredtree`
   (`LAYEREDTREE_APP`); suites: fast 734 OK, Qt 701 with only the
-  two known failures.  #l08: `scraftcam` -> `easycadcam` next
+  two known failures.  #l08: `easycadcam` -> `easycadcam` next
   (#S2), home directories moved once on first start (#l09);
   GitHub URLs and `scraftcnc`/`scraftpybind` stay; the GitHub
   rename will probably come with a `git clone` (#S3, #l10).  The
   checkout becomes `projects/layeredtree/` (the user): sessions
   and memory are filed by path (#l11); no tracked code holds the
   path (#l12); `.claude/` permissions may need redoing (#l13).
+* 2026-12-09 08:57-09:10: #S2-#S5 done.  `scraftcam` ->
+  `easycadcam` (`EasycadcamApplication`, `EASYCADCAM_LINUXCNC`,
+  `EASYCADCAM_SOLIDCRAFT`, `LAYEREDTREE_APP=easycadcam`); kept:
+  the GitHub URLs' repository name, `Details.md`/`Summary.md`,
+  `.mcp.json`, `.claude/`.  #S4: `identity.old_name` is
+  `scraftcam`; `home.move_old_directories()` (run on import)
+  moves `~/.OLD/` and `~/OLD/` once and `rewrite_paths()` fixes
+  the cache's settings and layouts; tests in `test_home`
+  (mutation-checked).  The user's real directories moved
+  09:00.  A text rename inside a generated table of contents
+  breaks its fingerprint (`doc_contents.fingerprint()`):
+  recompute it.  Suites: fast 736, Qt 701, only the two known
+  Qt failures.  The checkout is `projects/layeredtree/`.
 * #k83 the repository split: `git filter-repo`, `TASKS/` divided
   (#j30), CI for both; half a day.
 

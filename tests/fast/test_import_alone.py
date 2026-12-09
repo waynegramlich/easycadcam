@@ -22,7 +22,7 @@ class ImportAloneTest(unittest.TestCase):
         """No module fails when it is the first one imported."""
         environment: dict[str, str] = {
             **os.environ,
-            "LAYEREDTREE_APP": "scraftcam",
+            "LAYEREDTREE_APP": "easycadcam",
         }
         failed: list[str] = []
         module: Path

@@ -17,7 +17,7 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## The Design As Discussed (#g15-#g19)
 
-* #g15: the user's GUI starts a second `scraftcam.run` (its own
+* #g15: the user's GUI starts a second `easycadcam.run` (its own
   home and scratch copy of the shop, its own MCP port), which plays
   the tutorial on itself, the caption and buttons along its bottom.
   Closing its window ends the tutorial.
@@ -34,7 +34,7 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
   center, a tree row, a tab); calls that use `button.click()` rather
   than `QTest` mouse events need that added.
 * #g18: the whole GUI's runs are already recorded
-  (`/tmp/scraftcam_*.rec`, TOML, `gui/gui_recorder.py`,
+  (`/tmp/easycadcam_*.rec`, TOML, `gui/gui_recorder.py`,
   `gui/recorded_actions.py`); a recorded run plus captions is a
   tutorial, and replays headless as a test (`T.mi~7`'s aim).
 * #g19: start from the outline tutorial's pieces
@@ -47,7 +47,7 @@ are shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 * `T.d~8` #g13: showing "a part being milled" from a fresh PyPI
   install, with no SolidCraft or LinuxCNC: a. a pure-Python path
-  plot (`scraftcam/plot.py` draws paths to HTML; recommended first),
+  plot (`easycadcam/plot.py` draws paths to HTML; recommended first),
   b. the full machine when installed, c. a recorded run (goes
   stale).  #g14: whether stage 1 must be in the first PyPI release.
 * Tutorial recordings today: `NAME.steps.md` (`T.mi~7`: steps as

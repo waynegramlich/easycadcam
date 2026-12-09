@@ -75,8 +75,8 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `ticked_at_first`, `[[hide]]` tables with `node_type` (a
   `StrEnum`: template, instance) or `glob`, and `children` = "lift"
   or "prune"; more keys later (`kind`).  The package's in
-  `scraftcam/layers/filters/` (read only); the user's later in
-  `~/scraftcam/filters/`; never in a shop.
+  `easycadcam/layers/filters/` (read only); the user's later in
+  `~/easycadcam/filters/`; never in a shop.
 * GUI: a "Filters" top node, each filter a child with a checkbox (as
   the layer boxes); its name opens its `.toml`.  While any is ticked
   the tree tab reads "TREE (filtered)" and the node `Filters
@@ -110,7 +110,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `item_file()`); copying `program/copying.py` (`copy_targets()`,
   `with_templates()`).
 * Checks: `program/overlay/checks.py`, `program/shop_checks.py`,
-  `LAYEREDTREE_APP=scraftcam python3 -m layeredtree.check_layers [DIR...]`; issues
+  `LAYEREDTREE_APP=easycadcam python3 -m layeredtree.check_layers [DIR...]`; issues
   `program/issues.py`; node notes `notes.node_notes()`.
 * Preview tab and selection (#S9-#S12): `tabs.PREVIEW`,
   `gui/tree_preview.py`, `Window.preview_click()`,
@@ -152,7 +152,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * Layers (Details.md "### Layers"): every tree a layer; only the
   user's shop and notes are written; names follow Windows' rules,
   case ignored; every TOML says `format = "N.M"`; `python3 -m
-  scraftcam`; `scraftcam/` = `program/`, `layers/`, `data/`.  Every
+  easycadcam`; `easycadcam/` = `program/`, `layers/`, `data/`.  Every
   layer a top node with its box; content shared only by copying.
 * Preview (#i78, #i86-#i94): Preview ☐ shows the node clicked last
   in a glued tab; a row's circle selects (one global selection,
@@ -174,7 +174,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 
 ## Reminders (documents to bring up to date)
 
-* #616-#618: `README.md`'s "Trying It", `scraftcam/gui/README.md`,
+* #616-#618: `README.md`'s "Trying It", `easycadcam/gui/README.md`,
   stale `show_demo.py` and `lcnc_hmi.py` names.
 * For shop owners: The Layout; outline letters as keys; per-tool
   `.svg`s; outlines and assemblies; layers, switches and issues;
@@ -182,7 +182,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 * Snap Firefox can not open hidden directories; Vim and Emacs save
   by renaming; `markdown-it-py` needs `.enable("table")`.
 
-## Tour of 2026-12-07 (GUI on a scratch home, recording `/tmp/scraftcam_2026-12-07_12:31.rec`)
+## Tour of 2026-12-07 (GUI on a scratch home, recording `/tmp/easycadcam_2026-12-07_12:31.rec`)
 
 * #j16 looked at; the user's reactions: the Important/Other top
   nodes are grey clutter (#j42-#j44 asked); filtered out things
@@ -240,7 +240,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   `test_followed_layers` updated.
 * #S0d done (13:53-13:59): `Severity.INTERNAL` (`Report.internal()`);
   missing `README.md` is Internal; `notes.severity_tree()` writes
-  Internal's to `~/scraftcam/internal/` (the checker now owns that
+  Internal's to `~/easycadcam/internal/` (the checker now owns that
   tree; it is no longer checked itself; `home_layers()` keeps its
   switch).  `tree.mirror_children()`: a notes layer shows as the
   tree it notes (a directory's `README.md` notes are its node).
@@ -267,7 +267,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   Suites (14:08-14:15): fast 684 OK; Qt 685, failing only the known
   #j19 files, plus `test_note_bar.test_new_note_shown`, which passes
   alone and in its own file (order dependent: add it to #j19).
-* #S0g tour (14:18, recording `/tmp/scraftcam_2026-12-07_14:18.rec`):
+* #S0g tour (14:18, recording `/tmp/easycadcam_2026-12-07_14:18.rec`):
   #j54 a "Layers" node holding every layer, collapsible; #j55 a
   horizontal line between it and Filters; #j56 where the design goes
   (proposed in the transcript).
@@ -290,7 +290,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   boxes anywhere; the layers open at first fill.  Tests
   `test_top_sections.py`, `test_filters`, `test_top_level.test_order`;
   `qt_app.unwrapped()` reads the sections.
-* Tour 14:47 (`/tmp/scraftcam_2026-12-07_14:47.rec`): #j58 a
+* Tour 14:47 (`/tmp/easycadcam_2026-12-07_14:47.rec`): #j58 a
   filter's Preview shows its README.md, else its `.filter.toml`;
   #j59 the `.toml` fallback for every node without a page; #j60
   where a filter's page lives (proposed in the transcript).
@@ -307,7 +307,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   (the Preview now shows a file's text, its issues above it); the
   targeted runs had missed it: they should include every test using
   what changed (here `preview.`), found by `grep`, not only imports.
-* Tour 15:07 (`/tmp/scraftcam_2026-12-07_15:07.rec`): #j61 the
+* Tour 15:07 (`/tmp/easycadcam_2026-12-07_15:07.rec`): #j61 the
   "☑ Show in Tree" line (#i63's legend) is a puzzle now; #j62 a
   layer that can not open says why (off, empty, all filtered);
   #j63 the tree has no surprises: every state says itself.
@@ -319,14 +319,14 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   in the tree" in `T.g~6` Details.md (Claude's draft).  Tests
   `test_layer_label.LayerStateTest`,
   `test_top_level.test_all_filtered_out`.
-* Tour 15:32 (`/tmp/scraftcam_2026-12-07_15:32.rec`): #j64 order
+* Tour 15:32 (`/tmp/easycadcam_2026-12-07_15:32.rec`): #j64 order
   Filters, Layers, Designs (the user); #j65 Filters closed at first;
   #j66 its label (the user: "(filters are controlled here)"; Claude:
   a count, "(2 of 5 on)").
 * #j64-#j66 done (15:46-15:49): Filters first (`filtered_roots()`),
   closed at first (`TreeView.fill()`), labelled `Filters (N of M
   on)` (`filters_node()`).  Next: the rest of the tour, then #j19.
-* Tour 15:55 (`/tmp/scraftcam_2026-12-07_15:55.rec`): #j67 the GUI
+* Tour 15:55 (`/tmp/easycadcam_2026-12-07_15:55.rec`): #j67 the GUI
   exited unseen after a start (cause unknown); #j68 search in
   Preview leaves a trail of tabs (#h20, `test_no_trail_of_tabs`,
   with #j19).  The user: #j16, #j17, #j24 wait for pages: with a
@@ -341,7 +341,7 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
   (`instances/` shows its page), `test_tree_preview`,
   `test_issue_layers` (a new directory for the missing page).
   #j16, #j17, #j24 parked until the pages are judged.
-* Tour 16:25 (`/tmp/scraftcam_2026-12-07_16:25.rec`): the drafted
+* Tour 16:25 (`/tmp/easycadcam_2026-12-07_16:25.rec`): the drafted
   pages "good enough" (the user).  #j70 their `.svg` drawings do not
   show; #j71 (#j16 answered) a node's `README.md` takes precedence
   over its `.toml` everywhere; #j22 fine; #j72 (#j23) [Next]/[Prev]

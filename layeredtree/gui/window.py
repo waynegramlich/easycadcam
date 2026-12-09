@@ -174,7 +174,7 @@ from .views import (
 
 # The answers to which pages a source checkout shows (`T.d~8` #e17).
 
-# `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
+# `PySide6` lives in `~/.easycadcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
@@ -2164,13 +2164,13 @@ class Window(QWidget):
 
     def make_first_shop(self, place: Path) -> Path | None:
         """Make the user's first shop at the first drop on it: asked
-        where (`~/scraftcam/shops/` offered first), made, and put under
+        where (`~/easycadcam/shops/` offered first), made, and put under
         `git` (`T.d~8` #S7, #h41); with no one there, the place
         offered.
 
         Arguments:
         * `place` (`Path`): Its place offered,
-          `~/scraftcam/shops/Your_Shop_Please_Rename`.
+          `~/easycadcam/shops/Your_Shop_Please_Rename`.
 
         Returns:
         * (`Path | None`): The shop's directory; `None` when not made
@@ -5099,7 +5099,7 @@ class Window(QWidget):
 
 # Function `active_reasons()`:
 def active_reasons() -> list[str]:
-    """Say why each active machine stops scraftcam closing (#611).
+    """Say why each active machine stops easycadcam closing (#611).
 
     Returns:
     * (`list[str]`): A reason per active machine, in every window
@@ -5584,7 +5584,7 @@ def shops_place_text(model: App) -> str:
     * `model` (`App`): What every window shows, for its settings.
 
     Returns:
-    * (`str`): `~/scraftcam/shops/`'s path; "" when there is none
+    * (`str`): `~/easycadcam/shops/`'s path; "" when there is none
       (no settings file), said on the top line.
     """
     try:

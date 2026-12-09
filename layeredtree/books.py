@@ -18,7 +18,7 @@ from pathlib import Path
 from . import identity
 from .doc_check import CONTENTS, SCHEME, heading_text, prose_lines
 
-# scraftcam's own documents, its root page and its Guide (#946):
+# easycadcam's own documents, its root page and its Guide (#946):
 # the package itself is the root (`T.d~8` #L4, #d23a): its
 # `README.md`, the Guide's pages in `docs/`, the example shop's
 # beside its objects (#L3).  Code directories hold no pages.

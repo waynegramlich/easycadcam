@@ -10,15 +10,15 @@ drawing in progress, is left out (`IN_PROGRESS`).
 import unittest
 from pathlib import Path
 
-from scraftcam.program.diagram import svg
-from scraftcam.program.gui.outline_diagram import outline_sheet
-from scraftcam.program.gui.outline_editor import (
+from easycadcam.program.diagram import svg
+from easycadcam.program.gui.outline_diagram import outline_sheet
+from easycadcam.program.gui.outline_editor import (
     drawing_from,
     svg_path,
     tool_svg,
 )
-from scraftcam.program.gui.tool_svgs import kind_tools, tool_values
-from scraftcam.program.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX
+from easycadcam.program.gui.tool_svgs import kind_tools, tool_values
+from easycadcam.program.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX
 
 # The user's drawings in progress, whose `.svg` may be stale.
 IN_PROGRESS: tuple[str, ...] = ("shank_drill.outline.toml",)
@@ -56,7 +56,7 @@ class ExampleSvgsTest(unittest.TestCase):
                     self.assertEqual(
                         tool.with_suffix(".svg").read_text(encoding="utf-8"),
                         tool_svg(outline, tool_values(tool, outline)),
-                        "run python3 -m scraftcam.program.gui.tool_svgs",
+                        "run python3 -m easycadcam.program.gui.tool_svgs",
                     )
 
 

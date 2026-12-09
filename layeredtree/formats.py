@@ -161,7 +161,7 @@ def problem(data: dict[str, object], ours: Format = CURRENT) -> str:
             newer: bool = found.major > ours.major
             return (
                 f"format {found} is from a "
-                f"{'newer' if newer else 'much older'} scraftcam: this "
+                f"{'newer' if newer else 'much older'} easycadcam: this "
                 f"one reads {ours.major}.x"
             )
         case _:

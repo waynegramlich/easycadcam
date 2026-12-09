@@ -1,8 +1,8 @@
-"""Tests for `scraftcam.program.catalog.pdf` and the PDF side of `catxtract`.
+"""Tests for `easycadcam.program.catalog.pdf` and the PDF side of `catxtract`.
 
 The PDF is written by `write_pdf()` into a temporary directory, so no
 binary file is kept in `git`.  The tests are skipped when `pdfplumber`
-has not been fetched into `~/.scraftcam/packages/` (the tests never
+has not been fetched into `~/.easycadcam/packages/` (the tests never
 fetch it).
 """
 
@@ -148,7 +148,7 @@ class PdfTest(unittest.TestCase):
         # Imported here: without the PDF packages these tests are
         # skipped, and the modules can not be imported.
         # pylint: disable-next=import-outside-toplevel
-        from scraftcam.program.catalog import catxtract, pdf
+        from easycadcam.program.catalog import catxtract, pdf
 
         self.catxtract = catxtract
         self.pdf = pdf
@@ -248,7 +248,7 @@ class AppTest(unittest.TestCase):
         # skipped, and `catxtract` can not be imported; `qt_app` makes
         # the `QApplication` only when a window test runs.
         # pylint: disable=import-outside-toplevel
-        from scraftcam.program.catalog import catxtract
+        from easycadcam.program.catalog import catxtract
         from tests import qt_app
 
         # pylint: enable=import-outside-toplevel

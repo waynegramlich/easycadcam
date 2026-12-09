@@ -2,7 +2,7 @@
 
 The example is an application of its own (`identity.use()`), so it
 runs in a process of its own, with a scratch home whose packages are
-scraftcam's (the same pins: nothing is fetched).
+easycadcam's (the same pins: nothing is fetched).
 """
 
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 TOP: Path = Path(__file__).resolve().parents[2]
 
 # The packages already fetched, shared with the example.
-PACKAGES: Path = Path.home() / ".scraftcam" / "packages"
+PACKAGES: Path = Path.home() / ".easycadcam" / "packages"
 
 
 # Function `check_example()`:
@@ -54,16 +54,16 @@ def check_example(home: Path) -> dict[str, object]:
 
 @unittest.skipUnless(PACKAGES.is_dir(), "no packages fetched yet")
 class ExampleTreeTest(unittest.TestCase):
-    """The GUI shows the example with no `scraftcam` at all."""
+    """The GUI shows the example with no `easycadcam` at all."""
 
     def test_runs_alone(self) -> None:
-        """The tree, the Guide's pages, and no module of `scraftcam`."""
+        """The tree, the Guide's pages, and no module of `easycadcam`."""
         with tempfile.TemporaryDirectory() as temporary:
             home: Path = Path(temporary)
             (home / ".tree_example").mkdir()
             (home / ".tree_example" / "packages").symlink_to(PACKAGES)
             report: dict[str, object] = check_example(home)
-        self.assertEqual(report["scraftcam"], [])
+        self.assertEqual(report["easycadcam"], [])
         self.assertEqual(report["message"], "")
         self.assertEqual(report["launched"], [])  # #j94.
         labels: object = report["labels"]

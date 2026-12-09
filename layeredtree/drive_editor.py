@@ -1,18 +1,18 @@
 """Open the outline editor for Claude to drive, in one command.
 
-This copies an outline file into `~/.scraftcam/drive/` (MCP edits
+This copies an outline file into `~/.easycadcam/drive/` (MCP edits
 only copies, `T.mi~7` #489), starts the outline editor on the copy
 serving MCP on a free port, and opens a Konsole window running Claude
 Code in that directory, already connected to it:
 ```
-python3 -m scraftcam --drive-editor [FILE] [--fresh] [--prompt TEXT]
+python3 -m easycadcam --drive-editor [FILE] [--fresh] [--prompt TEXT]
 ```
-The Claude session starts in `~/.scraftcam/drive/`, not in the
+The Claude session starts in `~/.easycadcam/drive/`, not in the
 project, so it reads none of the project's rules, tasks or memory:
 only the short `CLAUDE.md` written there each launch (#12, #13).  Its
 MCP tools are allowed for this launch only (#7).  Closing the editor
 ends this script; the Claude window stays until it is closed.  The
-editor's output goes to `~/.scraftcam/drive/editor.log`.
+editor's output goes to `~/.easycadcam/drive/editor.log`.
 
 The tests never need any of this: recordings are replayed by plain
 `unittest` (#11).
@@ -49,25 +49,25 @@ TOOLS: str = ",".join(
 
 # The session's first prompt, unless `--prompt` gives another.
 PROMPT: str = (
-    "Drive the outline editor over the `scraftcam` MCP tools: call "
+    "Drive the outline editor over the `easycadcam` MCP tools: call "
     "`editors` and `state`, say briefly what you see, then wait for me."
 )
 
 # The session's whole `CLAUDE.md` (written each launch, #13).
 GUIDE: str = """\
-# Driving the scraftcam Outline Editor
+# Driving the easycadcam Outline Editor
 
 (Written by `drive_editor.py` at each launch; edits are lost.)
 
 * You drive a running outline editor over the MCP tools `find`,
-  `describe` and `call` (server `scraftcam`).  Start with `call
+  `describe` and `call` (server `easycadcam`).  Start with `call
   editors`, then `call state` with the handle it gives.
 * `find ""` lists every exposed function; `describe NAME` gives its
   arguments and docstring.  Gestures (`click`, `drag`, `press`) take
   points in the drawing's own steps, Y up, and return the new state.
 * Say in one line what you are about to do before each gesture: the
   user is watching the window.
-* The files here are copies.  Never edit scraftcam's source; write
+* The files here are copies.  Never edit easycadcam's source; write
   what you find (bugs, things too hard to use) to `findings.md` here.
 """
 

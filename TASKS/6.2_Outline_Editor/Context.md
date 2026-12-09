@@ -9,7 +9,7 @@ its notes).
 
 ## Files and Tests
 
-`python3 -m scraftcam.gui.outline_editor [FILE]` edits an outline
+`python3 -m easycadcam.gui.outline_editor [FILE]` edits an outline
 file, rewriting it and its `NAME.outline.svg` after every change
 (never mid-drag); a bad file is refused with every problem named, a
 missing one starts as the counterclockwise triangle.
@@ -17,7 +17,7 @@ missing one starts as the counterclockwise triangle.
 * Qt: `gui/outline_editor.py`.  No Qt: `gui/letters.py`,
   `dimensions.py`, `outline_file.py`, `values.py`, `hides.py`,
   `outline_cuts.py`, `outline_diagram.py`, `outline_polygon.py`;
-  `scraftcam/diagram.py`, `hershey.py`, `screws.py`.
+  `easycadcam/diagram.py`, `hershey.py`, `screws.py`.
 * Tests: `test_outline_editor`, `test_letters`, `test_dimensions`,
   `test_outline_file`, `test_values`, `test_hides`,
   `test_outline_cuts`, `test_outline_diagram`, `test_diagram`,

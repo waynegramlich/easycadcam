@@ -15,17 +15,17 @@ from unittest import mock
 
 from PySide6.QtWidgets import QWidget
 
+from easycadcam.program import shops, sim_controller
+from easycadcam.program.assembly import Assembly
+from easycadcam.program.controller import ControllerKind
+from easycadcam.program.demo import demo_assembly, with_setup
+from easycadcam.program.hmi import hmi_machine, machine_panel
+from easycadcam.program.lcnc.lcnc_client import BridgeError
+from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
+from easycadcam.program.tooling.shop_registries import use_shop
 from layeredtree.exposed import client as mcp_client
 from layeredtree.gui import prompt
 from layeredtree.overrides import override
-from scraftcam.program import shops, sim_controller
-from scraftcam.program.assembly import Assembly
-from scraftcam.program.controller import ControllerKind
-from scraftcam.program.demo import demo_assembly, with_setup
-from scraftcam.program.hmi import hmi_machine, machine_panel
-from scraftcam.program.lcnc.lcnc_client import BridgeError
-from scraftcam.program.setups import SHOP as EXAMPLE_SHOP
-from scraftcam.program.tooling.shop_registries import use_shop
 from tests.qt_app import make_hmi
 
 # The project's top, its example shop and its demo program.
@@ -1100,7 +1100,7 @@ class TestHeadlessProgram(unittest.TestCase):
         }
         code = (
             "import sys; sys.modules['tkinter'] = None; "
-            "from scraftcam.program import run; "
+            "from easycadcam.program import run; "
             "sys.exit(run.main(sys.argv[1:]))"
         )
         with subprocess.Popen(

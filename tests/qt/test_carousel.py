@@ -1,17 +1,17 @@
-"""Tests for `scraftcam.program.carousel`: the slot plan and its messages."""
+"""Tests for `easycadcam.program.carousel`: the slot plan and its messages."""
 
 import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program import carousel, demo, shops
+from easycadcam.program.gcode import CNC
+from easycadcam.program.hmi import hmi_machine
+from easycadcam.program.machine import Machine
+from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
+from easycadcam.program.tooling.shop_registries import use_shop
 from layeredtree.overrides import override
-from scraftcam.program import carousel, demo, shops
-from scraftcam.program.gcode import CNC
-from scraftcam.program.hmi import hmi_machine
-from scraftcam.program.machine import Machine
-from scraftcam.program.setups import SHOP as EXAMPLE_SHOP
-from scraftcam.program.tooling.shop_registries import use_shop
 from tests.qt_app import make_hmi
 
 

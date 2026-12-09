@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.gui import prompt, window
 from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 

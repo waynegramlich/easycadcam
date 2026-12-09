@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program import item_dirs, shops
+from easycadcam.program.item_dirs import tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import copies
 from layeredtree.overrides import override
-from scraftcam.program import item_dirs, shops
-from scraftcam.program.item_dirs import tool_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 
 
 def flatten(shop: Path) -> None:
@@ -177,7 +177,7 @@ class ItemDirsTest(unittest.TestCase):
         )
         self.assertTrue(
             all(
-                "scraftcam.program.item_dirs" in problem
+                "easycadcam.program.item_dirs" in problem
                 for problem in problems
             )
         )

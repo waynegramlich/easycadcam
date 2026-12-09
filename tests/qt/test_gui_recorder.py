@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.gui.shop_app import ShopApp
 from layeredtree.exposed import exposed
 from layeredtree.gui import gui_recorder, window, window_exposed
 from layeredtree.overrides import override
-from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # The module's functions are registered when it is imported.

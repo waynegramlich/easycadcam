@@ -6,6 +6,8 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program.doc_pages import SHIPPED_SHOP
+from easycadcam.program.gui.shop_app import ShopApp
 from layeredtree.books import ROOT_PAGE
 from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME
 from layeredtree.exposed.exposed import ExposedError
@@ -24,8 +26,6 @@ from layeredtree.overrides import override
 from layeredtree.packages import require
 from layeredtree.page_states import PageState
 from layeredtree.tabs import TREE
-from scraftcam.program.doc_pages import SHIPPED_SHOP
-from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "1018 mild steel"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "mild"
+color = "R55% G57% B60%"

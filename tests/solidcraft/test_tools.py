@@ -8,16 +8,16 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program.pybind.scraftpybind import (
     JSON,
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,
 )
-from scraftcam.program.shops import read
-from scraftcam.program.tooling import tools
-from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.shops import read
+from easycadcam.program.tooling import tools
+from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from easycadcam.program.tooling.shop_registries import use_shop
 from tests.solidcraft_checks import assert_apart
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.

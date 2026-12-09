@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.exposed import client, exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import window, window_exposed
@@ -26,8 +28,6 @@ from layeredtree.settings import (
     start_shop,
 )
 from layeredtree.tabs import LAST_EYE
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 # What the module exposes, under the names a caller uses.
@@ -105,7 +105,7 @@ class ExposedTest(unittest.TestCase):
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
             # Always in the user's shops (`T.d~8` #L5).
-            mine: Path = top / "scraftcam" / "shops" / "mine" / "shop.toml"
+            mine: Path = top / "easycadcam" / "shops" / "mine" / "shop.toml"
             self.assertTrue(mine.is_file())
             exposed.call("select", {"path": str(mine)})
             # [Add Source] is on the switch row (`T.d~8` #S4).
@@ -130,7 +130,7 @@ class ExposedTest(unittest.TestCase):
             exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
             exposed.call("form_press", {"label": "Make"})
-            mine: Path = top / "scraftcam" / "shops" / "mine"
+            mine: Path = top / "easycadcam" / "shops" / "mine"
             first: Path = mine / "tools" / "a.toml"
             first.parent.mkdir(parents=True, exist_ok=True)
             first.write_text("x = 1\n")
@@ -168,7 +168,7 @@ class ExposedTest(unittest.TestCase):
         """`tabs` tells the window's tabs; `tab_name`, `tab_eye`,
         `tab_close` click their parts (#G11, #G12)."""
         # The first window opens on the root's tab; closed here.
-        exposed.call("tab_close", {"node": "/(scraftcam)"})
+        exposed.call("tab_close", {"node": "/(easycadcam)"})
         self.top.click_node("tools/a.toml")
         self.assertEqual(
             exposed.call("tabs", {}),
@@ -299,7 +299,7 @@ class ExposedTest(unittest.TestCase):
     def test_tab_drags(self) -> None:
         """Tabs dragged along a bar, to another window, to the desktop;
         tree nodes dropped on a bar or the desktop (#G13)."""
-        root: str = "/(scraftcam)"
+        root: str = "/(easycadcam)"
         self.top.click_node("tools/a.toml")
         panel: Panel = self.top.tab_panels["tools/a.toml"]
 
@@ -380,7 +380,7 @@ class ExposedTest(unittest.TestCase):
             told: object = exposed.call("tab_key", {"keys": keys})
             assert isinstance(told, list)
             steps.append(told[0]["focus"])
-        self.assertEqual(steps, ["(tree)", "/(scraftcam)", "(tree)"])
+        self.assertEqual(steps, ["(tree)", "/(easycadcam)", "(tree)"])
         exposed.call("tab_key", {"keys": "Ctrl+W"})
         self.assertIsNotNone(self.model.tabs.find("tools/a.toml"))
         exposed.call("tab_key", {"keys": "Ctrl+Shift+Tab"})
@@ -401,7 +401,7 @@ class ExposedTest(unittest.TestCase):
         # The application's own, imported with them (#j79k).
         self.assertTrue(
             exposed.lookup("open_shop").name.startswith(
-                "scraftcam.program.gui.shop_exposed."
+                "easycadcam.program.gui.shop_exposed."
             )
         )
 
@@ -538,7 +538,7 @@ class ExposedTest(unittest.TestCase):
 
 
 class RunTest(unittest.TestCase):
-    """`scraftcam.program.run --headless --mcp PORT`, through the client."""
+    """`easycadcam.program.run --headless --mcp PORT`, through the client."""
 
     def test_start_call_stop(self) -> None:
         """The client starts the GUI, calls `status`, and stops it."""
@@ -549,7 +549,7 @@ class RunTest(unittest.TestCase):
         temporary: str = self.enterContext(tempfile.TemporaryDirectory())
 
         # The client's process files in the scratch directory, not
-        # the real `~/.scraftcam/drive/` (#b49).
+        # the real `~/.easycadcam/drive/` (#b49).
         self.enterContext(
             mock.patch.object(client, "DRIVE", Path(temporary) / "drive")
         )
@@ -579,7 +579,7 @@ class RunTest(unittest.TestCase):
         command: list[str] = [
             sys.executable,
             "-m",
-            "scraftcam",
+            "easycadcam",
             "--headless",
             "--tutorial",
         ]
@@ -607,7 +607,7 @@ class RunTest(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "scraftcam",
+                "easycadcam",
                 "--headless",
                 "--pages=/nowhere/catalog.toml",
             ],

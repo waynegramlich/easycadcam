@@ -5,11 +5,11 @@ import dataclasses
 import functools
 import unittest
 
+from easycadcam.program.gui.shop_app import ShopApp
 from layeredtree.exposed import steps
 from layeredtree.exposed.steps import Player, Recording, Step
 from layeredtree.gui import window, window_exposed
 from layeredtree.overrides import override
-from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 # A recording made of tab steps alone.
@@ -31,7 +31,7 @@ Opening, hiding, moving and closing a tab.
 
 <!-- recording
 format = 2
-scraftcam = "0.1.0"
+easycadcam = "0.1.0"
 outline = ""
 -->
 """

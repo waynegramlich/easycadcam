@@ -1,12 +1,12 @@
 """The test suites.
 
-`PySide6` lives in `~/.scraftcam/packages/`, so it is put on
+`PySide6` lives in `~/.easycadcam/packages/`, so it is put on
 `sys.path` here, before any suite runs, and each suite imports it at
-its top like any other package.  `scraftcam` is imported first: it
+its top like any other package.  `easycadcam` is imported first: it
 names itself as the GUI's application (`layeredtree.identity`).
 """
 
-import scraftcam  # noqa: F401  (names the application)
+import easycadcam  # noqa: F401  (names the application)
 from layeredtree import launches
 from layeredtree.packages import require
 

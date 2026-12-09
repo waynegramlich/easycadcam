@@ -9,18 +9,18 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QPointF, QSize, Qt
 from PySide6.QtTest import QTest
 
-from layeredtree.exposed import steps
-from layeredtree.exposed.exposed import ExposedError
-from layeredtree.exposed.steps import Recording
-from layeredtree.gui.narration import NarrationPanel
-from scraftcam import __version__
-from scraftcam.program.gui import outline_exposed, tutorial
-from scraftcam.program.gui.outline_editor import (
+from easycadcam import __version__
+from easycadcam.program.gui import outline_exposed, tutorial
+from easycadcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.program.gui.recorder import OutlineRecorder
+from easycadcam.program.gui.recorder import OutlineRecorder
+from layeredtree.exposed import steps
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.steps import Recording
+from layeredtree.gui.narration import NarrationPanel
 from tests import qt_app
 
 # The recordings kept as tests and tutorials.

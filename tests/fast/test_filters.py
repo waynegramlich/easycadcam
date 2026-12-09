@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from unittest import mock
 
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import filters
 from layeredtree.filters import (
     Fate,
@@ -19,7 +20,6 @@ from layeredtree.filters import (
     Verb,
     View,
 )
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 # The tree's root.
@@ -684,7 +684,7 @@ class MarksTest(ScratchDirTest):
 
 
 class ShippedTest(unittest.TestCase):
-    """The views, filters and marks scraftcam ships (#k57)."""
+    """The views, filters and marks easycadcam ships (#k57)."""
 
     def test_catalog(self) -> None:
         """Every one reads, each view's filters are known, and the
@@ -755,7 +755,7 @@ class CopyToMineTest(ScratchDirTest):
             copied: Path = filters.copy_to_mine(shipped, 'My "Tidy"')
             self.assertEqual(
                 copied,
-                self.top / "scraftcam/views/my_tidy/my_tidy.view.toml",
+                self.top / "easycadcam/views/my_tidy/my_tidy.view.toml",
             )
             self.assertIn(
                 "yours to change",

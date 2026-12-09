@@ -12,26 +12,26 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.program.appearance import Color
-from scraftcam.program.gui.outline_file import Outline, outline_from_text
-from scraftcam.program.gui.outline_polygon import (
+from easycadcam.program.appearance import Color
+from easycadcam.program.gui.outline_file import Outline, outline_from_text
+from easycadcam.program.gui.outline_polygon import (
     CUTTING_TRANSPARENCY,
     outline_revolved,
 )
-from scraftcam.program.gui.values import set_letters
-from scraftcam.program.shops import (
+from easycadcam.program.gui.values import set_letters
+from easycadcam.program.shops import (
     DRILL_LETTERS,
     EXAMPLE_SHOP,
     EXAMPLE_SHOP_FILE,
     read,
 )
-from scraftcam.program.solid import (
+from easycadcam.program.solid import (
     Appearance,
     Solid,
     SolidAssembly,
     SolidRevolved,
 )
-from scraftcam.program.tooling.cutter_models import (
+from easycadcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )

@@ -14,17 +14,17 @@ from typing import Any
 from unittest import mock
 
 from layeredtree.overrides import override
-from scraftcam.program import model_cache, setups
-from scraftcam.program.assembly import AssemblyItem
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program import model_cache, setups
+from easycadcam.program.assembly import AssemblyItem
+from easycadcam.program.pybind.scraftpybind import (
     JSON,
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,
 )
-from scraftcam.program.shops import read
-from scraftcam.program.tooling import cutter_models, mount, tools
-from scraftcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.shops import read
+from easycadcam.program.tooling import cutter_models, mount, tools
+from easycadcam.program.tooling.shop_registries import use_shop
 from tests.flat_plate import use_flat_plate
 
 HERE: Path = Path(__file__).resolve().parents[2]
@@ -107,7 +107,7 @@ class TestItemKey(unittest.TestCase):
         return AssemblyItem(
             "tooling",
             "vise",
-            "scraftcam.program.tooling.mount:MachineViseLayer.named",
+            "easycadcam.program.tooling.mount:MachineViseLayer.named",
             dict(args),
         )
 

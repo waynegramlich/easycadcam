@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "plastic"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "soft"
+color = "R90% G90% B85%"

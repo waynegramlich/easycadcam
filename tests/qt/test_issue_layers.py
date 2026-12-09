@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import page_locks
 from layeredtree.gui.app import App
 from layeredtree.notes import read_notes
 from layeredtree.settings import copies_home
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 
 
 class IssueLayersTest(unittest.TestCase):
@@ -25,10 +25,10 @@ class IssueLayersTest(unittest.TestCase):
         issues name their layer."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            shop: Path = top / "scraftcam" / "shops" / "garage"
+            shop: Path = top / "easycadcam" / "shops" / "garage"
             shutil.copytree(EXAMPLE_SHOP, shop)
             model: App = ShopApp(shop / "shop.toml", None)
-            model.settings = top / ".scraftcam" / "settings.toml"
+            model.settings = top / ".easycadcam" / "settings.toml"
             home: Path = copies_home(model.settings)
             (shop / "tools" / "notes.md~").write_text("x", encoding="utf-8")
             model.reload_tree()

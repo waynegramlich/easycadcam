@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "acrylic"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "soft"
+color = "R85% G92% B95% T60%"

@@ -7,10 +7,10 @@ Its decisions guide new tools' shop fields.
 
 ## `catxtract`
 
-* `scraftcam/catalog/catxtract.py` (Qt `App(pdf, out_dir,
+* `easycadcam/catalog/catxtract.py` (Qt `App(pdf, out_dir,
   parent=None)`) and `pdf.py` (the only module touching
   `pdfplumber`/`pypdfium2`, fetched by `packages.require()`).  Alone:
-  `python3 -m scraftcam.catalog.catxtract PDF OUTDIR`.
+  `python3 -m easycadcam.catalog.catxtract PDF OUTDIR`.
 * Per page: `page_NNN/page_NNN.md`, `.json` (`regions`, `ignored`),
   `page_NNN_K.png`; no directory means not done.  Mouse only; drag
   adds, click selects, right click ignores; leaving a page saves it.
@@ -61,7 +61,7 @@ item cites.  The user has not redone the catalog run (steps in
 ## Tried and Dropped
 
 Printing McMaster-Carr pages to PDF, "Save Page As...", `cups-pdf`;
-catalogs under `~/.scraftcam/` or in the HMI; `catxtract` in a panel;
+catalogs under `~/.easycadcam/` or in the HMI; `catxtract` in a panel;
 marking the whole catalog; `files/` (now `pages/`);
 `index_first`/`index_last` (now `index_pages`).
 

@@ -1,10 +1,10 @@
 """Packages from PyPI, fetched the first time they are needed.
 
-`scraftcam` needs nothing outside the standard library, except for a
+`easycadcam` needs nothing outside the standard library, except for a
 few parts (such as the catalog extractor, which needs `pdfplumber`,
 and the HMI, which needs `PySide6`).  What each needs is listed in
 `pins.toml`.  Each module's packages are installed by `pip` into a
-directory of their own, `~/.scraftcam/packages/TAG/MODULE/` (`TAG` is
+directory of their own, `~/.easycadcam/packages/TAG/MODULE/` (`TAG` is
 e.g. `cpython-312`, since some packages are compiled for one Python),
 never into the Python installation.  `pip` itself can not be assumed
 (Ubuntu's Python has none), so its wheel is fetched from PyPI too,

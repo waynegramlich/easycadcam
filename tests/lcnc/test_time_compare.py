@@ -4,7 +4,7 @@ Run about once a week, with LinuxCNC installed (its `lcnc` box
 running; `podman start lcnc` if it is stopped):
 
 ```
-SCRAFTCAM_LINUXCNC=1 python3 -m unittest tests.lcnc.test_time_compare
+EASYCADCAM_LINUXCNC=1 python3 -m unittest tests.lcnc.test_time_compare
 ```
 
 It takes about 90 seconds.  Measured 2026-12-05 (the test square,
@@ -22,9 +22,9 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
+from easycadcam.program.lcnc import time_compare
+from easycadcam.program.lcnc.time_compare import Comparison
 from layeredtree.overrides import override
-from scraftcam.program.lcnc import time_compare
-from scraftcam.program.lcnc.time_compare import Comparison
 
 # How far LinuxCNC may be from ours, as a fraction of ours, by kind:
 # at 1x, and at 10x (where acceleration shows).
@@ -43,7 +43,7 @@ AT_10X: dict[str, float] = {
 
 
 @unittest.skipUnless(
-    os.environ.get("SCRAFTCAM_LINUXCNC"), "SCRAFTCAM_LINUXCNC is not set"
+    os.environ.get("EASYCADCAM_LINUXCNC"), "EASYCADCAM_LINUXCNC is not set"
 )
 class TestTimeCompare(unittest.TestCase):
     """The test square at 1x and 10x on both controllers."""

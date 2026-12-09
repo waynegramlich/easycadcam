@@ -507,7 +507,7 @@ def tab_picture(node: str, window_number: int = 0) -> str:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`str`): The PNG's path, in `~/.scraftcam/screenshots/`.
+    * (`str`): The PNG's path, in `~/.easycadcam/screenshots/`.
     """
     top: window.Window = _window(window_number)
     place: int = _tab_place(node, window_number)
@@ -1058,7 +1058,7 @@ def top_button(label: str, window_number: int = 0) -> str:
 # Function `copy_shop()`:
 @exposed.changes
 def copy_shop(name: str) -> str:
-    """Copy the shop shown into the user's shops (`~/scraftcam/shops/`,
+    """Copy the shop shown into the user's shops (`~/easycadcam/shops/`,
     `T.d~8` #L5) as `name`, as [Copy Shop] does.
 
     Arguments:
@@ -1547,7 +1547,7 @@ def layer_switch(
     #i58, #i70).
 
     Arguments:
-    * `name` (`str`): The layer's name (e.g. "scraftcam", "mine").
+    * `name` (`str`): The layer's name (e.g. "easycadcam", "mine").
     * `shown` (`bool`): True to switch it on.
     * `window_number` (`int`): The window, from 0.
 

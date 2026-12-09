@@ -10,4 +10,4 @@
 <!-- Fingerprint: aa0215a9 -->
 <!-- Auto generated table of contents ends here. -->
 
-The ideas behind *scraftcam*'s GUI, one page each.
+The ideas behind *easycadcam*'s GUI, one page each.

@@ -12,6 +12,15 @@ from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton, QToolButton
 
+from easycadcam.program import run
+from easycadcam.program.gui.machines import MachineTab
+from easycadcam.program.gui.outline_panel import (
+    READ_ONLY_OUTLINE,
+    OutlinePanel,
+)
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.item_dirs import item_home, tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from layeredtree import launches
 from layeredtree.doc_editor import BUILT_IN, OTHER_NAME
 from layeredtree.gui import prompt
@@ -30,12 +39,6 @@ from layeredtree.gui.window import (
 from layeredtree.overrides import override
 from layeredtree.seen import Seen
 from layeredtree.settings import Settings, settings_file, write_settings
-from scraftcam.program import run
-from scraftcam.program.gui.machines import MachineTab
-from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.item_dirs import item_home, tool_at
-from scraftcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
 from tests import qt_app
 
 
@@ -72,7 +75,7 @@ class WindowTest(unittest.TestCase):
         model: App = ShopApp(None, Path("plate.py"))
         first: Window = Window(model)
         second: Window = Window(model)
-        self.assertEqual(first.windowTitle(), "scraftcam: (none) (plate)")
+        self.assertEqual(first.windowTitle(), "easycadcam: (none) (plate)")
         self.assertIn(colors().problem, first.message_label.styleSheet())
 
         # Both windows follow the model.
@@ -319,11 +322,11 @@ class WindowTest(unittest.TestCase):
         # Read only, whatever `.allow_edits` says in this checkout.
         with (
             mock.patch(
-                "scraftcam.program.gui.shop_panel.is_read_only",
+                "easycadcam.program.gui.shop_panel.is_read_only",
                 return_value=True,
             ),
             mock.patch(
-                "scraftcam.program.shops.is_read_only", return_value=True
+                "easycadcam.program.shops.is_read_only", return_value=True
             ),
         ):
             window.select_item(item)
@@ -336,7 +339,8 @@ class WindowTest(unittest.TestCase):
 
         # A shop that may be changed: changed at once (#a27).
         with mock.patch(
-            "scraftcam.program.gui.shop_panel.is_read_only", return_value=False
+            "easycadcam.program.gui.shop_panel.is_read_only",
+            return_value=False,
         ):
             window.select_item(item)
             self.assertTrue(panel.editing)
@@ -360,7 +364,7 @@ class WindowTest(unittest.TestCase):
 
             # Always into the user's shops (`T.d~8` #L5); no name,
             # then a bad one: [Copy] grey, saying why.
-            shops: Path = (top / "scraftcam" / "shops").resolve()
+            shops: Path = (top / "easycadcam" / "shops").resolve()
             self.assertEqual(dialog.holder, str(shops))
             self.assertFalse(dialog.copy_button.isEnabled())
             dialog.name.setText("my/shop")
@@ -388,7 +392,7 @@ class WindowTest(unittest.TestCase):
                 drill, None, None, speech=False, headless=True
             )
             with mock.patch(
-                "scraftcam.program.gui.outline_panel.is_read_only",
+                "easycadcam.program.gui.outline_panel.is_read_only",
                 return_value=locked,
             ):
                 self.assertIsNone(opener.open(window))
@@ -418,7 +422,7 @@ class WindowTest(unittest.TestCase):
         item = window.item_at(outline)
         assert item is not None
         with mock.patch(
-            "scraftcam.program.gui.shop_panel.is_read_only", return_value=True
+            "easycadcam.program.gui.shop_panel.is_read_only", return_value=True
         ):
             window.select_item(item)
             panel: Panel = window.panels[window.current]
@@ -468,7 +472,7 @@ class RunTest(unittest.TestCase):
 
             # A scratch home's settings; never a search up (#693).
             settings: Path = settings_file(top)
-            with mock.patch("scraftcam.program.run.settings_file") as where:
+            with mock.patch("easycadcam.program.run.settings_file") as where:
                 where.return_value = settings
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
                 write_settings(Settings(top), settings)
@@ -691,9 +695,12 @@ class SourceButtonTest(unittest.TestCase):
             garage.mkdir()
             (garage / "shop.toml").write_text('name = "Garage"\n')
             with (
-                mock.patch("scraftcam.program.shops.SOURCES_DIRECTORY", cache),
                 mock.patch(
-                    "scraftcam.program.gui.shop_panel.SOURCES_DIRECTORY", cache
+                    "easycadcam.program.shops.SOURCES_DIRECTORY", cache
+                ),
+                mock.patch(
+                    "easycadcam.program.gui.shop_panel.SOURCES_DIRECTORY",
+                    cache,
                 ),
             ):
                 model: App = ShopApp(garage / "shop.toml", None)
@@ -756,7 +763,7 @@ class NewToolTest(unittest.TestCase):
 
             # In a read only shop: greyed, saying why.
             with mock.patch(
-                "scraftcam.program.shops.is_read_only", return_value=True
+                "easycadcam.program.shops.is_read_only", return_value=True
             ):
                 self.assertIn("read only", model.new_tool_problem(outline))
 
@@ -925,7 +932,7 @@ class NewShopTest(unittest.TestCase):
 
             # In: always the user's shops (`T.d~8` #L5); [Make] greyed
             # until named, then the place shown in full (#a60).
-            shops: Path = top / "scraftcam" / "shops"
+            shops: Path = top / "easycadcam" / "shops"
             self.assertEqual(dialog.holder, str(shops))
             self.assertFalse(dialog.copy_button.isEnabled())
             dialog.name.setText("garage")

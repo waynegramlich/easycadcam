@@ -197,7 +197,7 @@ def transcribe(path: Path) -> list[Word]:
     require("faster_whisper")
     # Imported only when speech is used: it is large.
     # pylint: disable=import-outside-toplevel,import-error
-    # They live in `~/.scraftcam/packages/`, out of `mypy`'s sight.
+    # They live in `~/.easycadcam/packages/`, out of `mypy`'s sight.
     import numpy  # type: ignore[import-not-found]
     from faster_whisper import (  # type: ignore[import-not-found]
         WhisperModel,

@@ -5,9 +5,9 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from easycadcam.program.shops import is_read_only
 from layeredtree import sources
 from layeredtree.overrides import override
-from scraftcam.program.shops import is_read_only
 
 
 class SourcesTest(unittest.TestCase):

@@ -1,19 +1,19 @@
-"""Tests for `scraftcam.program.gui.outline_exposed`: the outline editor's
+"""Tests for `easycadcam.program.gui.outline_exposed`: the outline editor's
 functions reached over MCP (#S3), called in process."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from layeredtree.exposed import exposed
-from layeredtree.exposed.exposed import ExposedError
-from layeredtree.overrides import override
-from scraftcam.program.gui import outline_exposed
-from scraftcam.program.gui.outline_editor import (
+from easycadcam.program.gui import outline_exposed
+from easycadcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     ViewTab,
 )
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.overrides import override
 from tests import qt_app
 
 

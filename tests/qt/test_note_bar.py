@@ -13,6 +13,8 @@ from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import books, notes
 from layeredtree.gui import (
     gui_recorder,
@@ -27,8 +29,6 @@ from layeredtree.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
 from layeredtree.gui.note_edit import NoteEdit
 from layeredtree.notes import Note
 from layeredtree.overrides import override
-from scraftcam.program.gui.shop_app import ShopApp
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -59,7 +59,7 @@ class NoteBarTest(ScratchDirTest):
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
         model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        model.settings = self.top / ".scraftcam" / "settings.toml"
+        model.settings = self.top / ".easycadcam" / "settings.toml"
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)
         self.top_window.show()
@@ -68,7 +68,7 @@ class NoteBarTest(ScratchDirTest):
         window_exposed.select(str(self.page))
         qt_app.process_events()
         self.notes: NoteBar = window_exposed.shown_notes(0)
-        self.file: Path = self.top / "scraftcam" / "notes"
+        self.file: Path = self.top / "easycadcam" / "notes"
 
     def words(self, count: int = 2, skip: int = 1) -> str:
         """Return some words of the page's first paragraph, as shown.

@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from easycadcam.program.gui import outline_exposed, shop_exposed
+from easycadcam.program.gui.outline_editor import OutlineEditor
 from layeredtree.gui import narration, window, window_exposed
 from layeredtree.gui.narration import NarrationPanel
 from layeredtree.gui.tutorial_mouse import (
@@ -17,8 +19,6 @@ from layeredtree.gui.tutorial_mouse import (
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
 from layeredtree.packages import require
-from scraftcam.program.gui import outline_exposed, shop_exposed
-from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

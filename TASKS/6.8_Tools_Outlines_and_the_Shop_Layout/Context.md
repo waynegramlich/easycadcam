@@ -13,7 +13,7 @@ own); then `T.tfo~6.5` reopens for the other round tools (#690,
 assemblies, mates) is in `T.sa~6.11` (reopened 2026-11-25, #858;
 #S1-#S6 done 2026-11-27); this task keeps where a tool's facts
 live and the outline as template.  The user has
-`scraftcam/example_shop/.allow_edits`.
+`easycadcam/example_shop/.allow_edits`.
 
 ## Open
 
@@ -36,10 +36,10 @@ live and the outline as template.  The user has
 
 ## The Shop
 
-* The example shop ships in the package, `scraftcam/example_shop/`
+* The example shop ships in the package, `easycadcam/example_shop/`
   (`shops.EXAMPLE_SHOP`), read only (`shops.is_read_only()`) unless
   a checkout holds `.allow_edits` (ignored, never committed, #717).
-* `~/.scraftcam/settings.toml` (`settings.py`): `shop_directories`
+* `~/.easycadcam/settings.toml` (`settings.py`): `shop_directories`
   (like `PATH`), `last_shop` (#704).  Each shop has its own copies;
   nothing is looked up across shops (#437.1).
 * [Copy Shop] copies the shop shown to one of `shop_directories` or
@@ -84,7 +84,7 @@ SHOP_DIR/
   file (#735, #736); a link "Edit the Drill outline" (#757).  The
   editor's tabs [Drawing], [SVG], [Edit] (#755-#759).
 * Each tool's `.svg` beside it, true proportions at the outline's
-  scale (`python3 -m scraftcam.gui.tool_svgs [SHOP]`, #737);
+  scale (`python3 -m easycadcam.gui.tool_svgs [SHOP]`, #737);
   `tests/qt/test_example_svgs.py` keeps them current (#739).
 
 ## Later (decided)

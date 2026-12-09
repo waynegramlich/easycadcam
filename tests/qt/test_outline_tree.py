@@ -5,39 +5,39 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.program.appearance import STANDARD_HATCHES
-from scraftcam.program.diagram import TEXT, Stroke, Weight
-from scraftcam.program.gui.outline_diagram import outline_sheet
-from scraftcam.program.gui.outline_editor import (
+from easycadcam.program.appearance import STANDARD_HATCHES
+from easycadcam.program.diagram import TEXT, Stroke, Weight
+from easycadcam.program.gui.outline_diagram import outline_sheet
+from easycadcam.program.gui.outline_editor import (
     Drawing,
     OutlineEditor,
     drawing_from_text,
 )
-from scraftcam.program.gui.outline_file import (
+from easycadcam.program.gui.outline_file import (
     Outline,
     OutlineError,
     outline_from_text,
     outline_text,
 )
-from scraftcam.program.gui.outline_polygon import (
+from easycadcam.program.gui.outline_polygon import (
     outline_cacheable,
     outline_extruded,
 )
-from scraftcam.program.gui.outline_section import (
+from easycadcam.program.gui.outline_section import (
     Shape,
     material,
     section_strokes,
     spans,
 )
-from scraftcam.program.gui.values import (
+from easycadcam.program.gui.values import (
     circle_in_loop,
     evaluate,
     formula_names,
     poking_out,
     real_corners,
 )
-from scraftcam.program.shops import EXAMPLE_SHOP
-from scraftcam.program.solid import (
+from easycadcam.program.shops import EXAMPLE_SHOP
+from easycadcam.program.solid import (
     Level,
     Solid,
     SolidAssembly,

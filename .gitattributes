@@ -1,5 +1,5 @@
 # Each `.html` is generated from the `.md` beside it (`python3 -m
-# scraftcam.docs_html`, `T.d~8` #c56-#c59): GitHub leaves them out of
+# easycadcam.docs_html`, `T.d~8` #c56-#c59): GitHub leaves them out of
 # the language statistics and collapses them in diffs (#f62, #g21).
 *.html linguist-generated
 

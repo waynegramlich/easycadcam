@@ -1,4 +1,4 @@
-"""Tests of `scraftcam.program.sim_controller`, in simulated time.
+"""Tests of `easycadcam.program.sim_controller`, in simulated time.
 
 (`T.cps~3.5`)
 """
@@ -11,11 +11,11 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from scraftcam.program import shops
-from scraftcam.program.hmi import hmi_machine
-from scraftcam.program.lcnc import sim_linuxcnc
-from scraftcam.program.lcnc.lcnc_client import constant
-from scraftcam.program.sim_controller import (
+from easycadcam.program import shops
+from easycadcam.program.hmi import hmi_machine
+from easycadcam.program.lcnc import sim_linuxcnc
+from easycadcam.program.lcnc.lcnc_client import constant
+from easycadcam.program.sim_controller import (
     Move,
     SimMachine,
     SimServer,

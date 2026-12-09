@@ -8,8 +8,8 @@ is open at once, answering:
 * `startup()`: where start-up is ("waiting for start", "importing
   the GUI", "ready", or what failed);
 * `start(home, shop)`: with `--wait`, lets start-up go on, with
-  where everything scraftcam writes for itself goes (`home`, in
-  place of `~/.scraftcam/`) and the shop to show.
+  where everything easycadcam writes for itself goes (`home`, in
+  place of `~/.easycadcam/`) and the shop to show.
 
 Any other call waits for the GUI to be up, or, while waiting for
 `start`, is refused: "not started yet".
@@ -116,8 +116,8 @@ def start(home: str = "", shop: str = "") -> str:
     """Let a `--wait` start go on, with its home and shop.
 
     Arguments:
-    * `home` (`str`): Where everything scraftcam writes for itself
-      goes, in place of `~/.scraftcam/` ("" for that).
+    * `home` (`str`): Where everything easycadcam writes for itself
+      goes, in place of `~/.easycadcam/` ("" for that).
     * `shop` (`str`): The shop's directory or `shop.toml` to show
       ("" for the one shown last).
 

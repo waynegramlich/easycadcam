@@ -3,7 +3,7 @@ as the MCP calls that do the same, so that it can be replayed
 (`T.g~6` #b94).
 
 Every run of the GUI shown on screen records into
-`/tmp/scraftcam_YYYY-MM-DD_HH:MM.rec` (the user's choice: a bug is
+`/tmp/easycadcam_YYYY-MM-DD_HH:MM.rec` (the user's choice: a bug is
 seldom planned).  The file is TOML: the layout the GUI started from,
 then one `[[steps]]` table per action, written once Qt has settled,
 with the time, the MCP call and its arguments, and the places where
@@ -38,7 +38,7 @@ from PySide6.QtCore import QTimer  # noqa: E402
 
 # Where recordings go, and how they are named.
 RECORDINGS: Path = Path("/tmp")
-NAME_FORMAT: str = "scraftcam_%Y-%m-%d_%H:%M.rec"
+NAME_FORMAT: str = "easycadcam_%Y-%m-%d_%H:%M.rec"
 
 # The file's own version: 2 since views became lists of filters
 # (`T.g~6` #S5, #k65): the view calls of 1 are gone.

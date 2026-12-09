@@ -1,0 +1,7 @@
+#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/material.json
+name = "hdpe"
+kind = "material"
+language = "English"
+format = "1.0"
+group = "soft"
+color = "R92% G92% B90%"

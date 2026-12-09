@@ -1,13 +1,13 @@
-"""Tests for `scraftcam.program.doc_pages`: each node's page (#c48, #c49)."""
+"""Tests for `easycadcam.program.doc_pages`: each node's page (#c48, #c49)."""
 
 import tomllib
 import unittest
 from pathlib import Path
 
+from easycadcam.program import doc_pages, template_id
+from easycadcam.program.item_dirs import tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import doc_contents, page_states
-from scraftcam.program import doc_pages, template_id
-from scraftcam.program.item_dirs import tool_at
-from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
 SHIPPED_SHOP: Path = doc_pages.SHIPPED_SHOP

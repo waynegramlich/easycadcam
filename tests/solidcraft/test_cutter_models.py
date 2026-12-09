@@ -8,16 +8,16 @@ from pathlib import Path
 from typing import cast
 
 from layeredtree.overrides import override
-from scraftcam.program import shops
-from scraftcam.program.pybind.scraftpybind import (
+from easycadcam.program import shops
+from easycadcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
     HeadlessTransport,
     PyBind,
 )
-from scraftcam.program.shops import read
-from scraftcam.program.tooling import cutter_models
-from scraftcam.program.tooling.cutter_models import EXAMPLE_SHOP
-from scraftcam.program.tooling.shop_registries import use_shop
+from easycadcam.program.shops import read
+from easycadcam.program.tooling import cutter_models
+from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
+from easycadcam.program.tooling.shop_registries import use_shop
 
 # The example shop, and an extracted `solidcraft-cli` (as the demo
 # uses) for the live test.

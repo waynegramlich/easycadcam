@@ -2,8 +2,8 @@
 
 <!-- Created by Claude 2026-12-07_16:52 -->
 
-Every module under `scraftcam/program/` sorted for the split into
-`layeredtree` (the generic GUI) and scraftcam (CAD/CAM), from
+Every module under `easycadcam/program/` sorted for the split into
+`layeredtree` (the generic GUI) and easycadcam (CAD/CAM), from
 its relative imports (`T.g~6` The Split, #j33).  A module is
 **clean** when it imports nothing of CAD/CAM, **mixed** when it does.
 Numbers are lines.
@@ -44,8 +44,8 @@ proved clean.  The lists below are as the inventory was made.
   `gui.recorded_actions` 377, `gui.undo_bar` 159, `gui.theme` 284,
   `gui.flow_layout` 248, `gui.emacs_keys` 110, `gui.layout` 130,
   `gui.measure` 212, `gui.fetching` 93.
-* Named for scraftcam, to take the app's name (#j35, #S4): `home` 73
-  (`~/.scraftcam/`), `places` 33 (the package's layers).
+* Named for easycadcam, to take the app's name (#j35, #S4): `home` 73
+  (`~/.easycadcam/`), `places` 33 (the package's layers).
 * To delete rather than move: `page_copies` 62 (#h51).
 
 ## GUI, Mixed (20): split (#S5, #S6)
@@ -92,7 +92,7 @@ What each takes from CAD/CAM, and the hook that would replace it.
   (`gui.assembly_*`, `gui.solid_viewer`), `gui.tool_svgs`,
   `gui.machines`, `gui.templates`, `gui.fields`.
 * `run` 441: the entry point, both sides; splits into the GUI's
-  start and scraftcam's.
+  start and easycadcam's.
 
 ## For the User to Decide
 

@@ -1,8 +1,0 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/scraftcam/data/schemas/tool_material.json
-name = "HSS"
-kind = "tool_material"
-language = "English"
-format = "1.0"
-speed_factor = "100 %"
-description = "High speed steel: the speeds and feeds are worked out for it."
-color = "R16% G17% B19%"

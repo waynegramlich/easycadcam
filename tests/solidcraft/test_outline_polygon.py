@@ -1,4 +1,4 @@
-"""Tests for `scraftcam/program/gui/outline_polygon.py`: to polygons."""
+"""Tests for `easycadcam/program/gui/outline_polygon.py`: to polygons."""
 
 import math
 import shutil
@@ -7,30 +7,30 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from scraftcam.program.appearance import Color
-from scraftcam.program.geometry import Corner
-from scraftcam.program.gui.dimensions import RADIUS, Dimension
-from scraftcam.program.gui.letters import Letter
-from scraftcam.program.gui.outline_file import (
+from easycadcam.program.appearance import Color
+from easycadcam.program.geometry import Corner
+from easycadcam.program.gui.dimensions import RADIUS, Dimension
+from easycadcam.program.gui.letters import Letter
+from easycadcam.program.gui.outline_file import (
     Hole,
     Outline,
     Polygon,
     outline_from_text,
     outline_text,
 )
-from scraftcam.program.gui.outline_polygon import (
+from easycadcam.program.gui.outline_polygon import (
     outline_cacheable,
     outline_polygon,
     outline_revolved,
     outline_unit,
     polygon_from_file,
 )
-from scraftcam.program.gui.values import letter_values, real_corners
-from scraftcam.program.model import Length
-from scraftcam.program.model_cache import Cacheable, ModelCache
-from scraftcam.program.pybind.scraftpybind import JSON, PyBind, connect
-from scraftcam.program.shops import EXAMPLE_SHOP
-from scraftcam.program.solid import (
+from easycadcam.program.gui.values import letter_values, real_corners
+from easycadcam.program.model import Length
+from easycadcam.program.model_cache import Cacheable, ModelCache
+from easycadcam.program.pybind.scraftpybind import JSON, PyBind, connect
+from easycadcam.program.shops import EXAMPLE_SHOP
+from easycadcam.program.solid import (
     Level,
     Region,
     RoundedPolygon,
