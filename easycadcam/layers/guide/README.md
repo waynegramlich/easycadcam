@@ -251,7 +251,8 @@ interface, with CAD/CAM added through the hooks of its
 * `drive_editor.py` (`--drive-editor`): opens an outline for Claude to
   drive.
 
-`tests/` holds the tests of both; `TASKS/` and `RULES/` the plans
+`tests/` holds the tests of both; each package's `TASKS/` and the
+top's `RULES/` the plans
 and work log kept with
 [`ai_contexts`](https://github.com/waynegramlich/aicontexts) while the
 code was written with Claude Code.

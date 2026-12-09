@@ -1,0 +1,20 @@
+{
+  "state": "Active",
+  "created": "2026-12-09T18:11:29Z",
+  "updated": "2026-12-09T18:11:29Z",
+  "history": [
+    {
+      "state": "InActive",
+      "time": "2026-12-09T18:11:29Z"
+    },
+    {
+      "state": "Active",
+      "time": "2026-12-09T18:11:29Z"
+    }
+  ],
+  "tag": "spr",
+  "title": "Split Project Rules",
+  "source": "../aicontexts/rule_sources/Split_Project_Rules.md",
+  "sha256": "9c1ddaf1f5756fedc415d0f70f21b4a96fb458557d47f9ac0885240ea4882754",
+  "refreshed": "2026-12-09T18:11:29Z"
+}

@@ -44,7 +44,7 @@ distrobox enter lcnc -- python3 -m easycadcam.program.lcnc.sim_linuxcnc \
 `easycadcam/program/lcnc/sim/lcnc_sim.ini` simulates a mill with the example
 shop's travel.  The
 `linuxcnc` module comes with LinuxCNC, which is installed only in the
-`lcnc` Debian Trixie box (see `TASKS/3_Simulation/Context.md`), so
+`lcnc` Debian Trixie box (see `easycadcam/TASKS/3_Simulation/Context.md`), so
 this runs there.  The positions are work coordinates (the program's,
 of the tool's tip), in the machine's units.
 """

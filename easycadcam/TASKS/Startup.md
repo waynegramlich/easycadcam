@@ -1,0 +1,18 @@
+<!-- Written by ai_contexts; do not edit. -->
+@3_Simulation/Details.md
+@3.5_Cross_Platform_Simulator/Details.md
+@4_Keep_out_Zones/Details.md
+@5_Planning_and_Running_Jobs/Details.md
+@5.5_Stock_and_Materials/Details.md
+@5.6_Moving_a_Design_to_Another_Shop/Details.md
+@5.7_Jobs_with_One_Program_per_Tool_Change/Details.md
+@5.8_Run_Several_LinuxCNC_Simulators_at_Once/Details.md
+@6_Outline_Editor/Details.md
+@7_Tools_from_Outlines/Details.md
+@7_Tools_from_Outlines/Context.md
+@8_Support_Assemblies/Details.md
+@2_Document_a_Shop/Summary.md
+@../ISSUES/2_Archive_Merged_GitHub_Repositories/Summary.md
+@../ISSUES/3_Main_Part_Goes_Translucent_in_show_demo/Summary.md
+@../ISSUES/1_PathRack_Hidden_Path_Shows_Again/Summary.md
+@1_Original_Roadmap/Summary.md

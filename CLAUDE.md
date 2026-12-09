@@ -4,9 +4,15 @@
   `GROUP` being `fast`, `qt`, `solidcraft` or `lcnc` (what they need).
 * `easycadcam/layers/guide/README.md` ("The Files") maps the package;
   read it when needed.  The generic GUI is `layeredtree/`, beside
-  `easycadcam/` (`TASKS/6_GUI/Context.md`, The Split).
+  `easycadcam/` (`layeredtree/TASKS/1_GUI/Context.md`, The Split).
 
-@TASKS/AI_Contexts_Rules.md
+Two parts, each with its own `TASKS/` and `ISSUES/` (run `aic` from
+inside the part's directory; `RULES/` is at the top): the Split
+Project Rules say who edits what.
+
+@easycadcam/TASKS/AI_Contexts_Rules.md
 @RULES/Active_Rules.md
-@TASKS/Startup.md
-@TASKS/Issue_Counter.md
+@layeredtree/TASKS/Startup.md
+@layeredtree/TASKS/Issue_Counter.md
+@easycadcam/TASKS/Startup.md
+@easycadcam/TASKS/Issue_Counter.md

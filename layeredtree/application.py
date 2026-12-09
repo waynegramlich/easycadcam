@@ -9,7 +9,7 @@ tree.  The application subclasses it and names the subclass in its
 first use, since it imports the application's own code, which the
 GUI's early start must not wait for.
 
-The hooks are listed in `TASKS/6_GUI/Split_Hooks.md`.
+The hooks are listed in `layeredtree/TASKS/1_GUI/Split_Hooks.md`.
 """
 
 import importlib
