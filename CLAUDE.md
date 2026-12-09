@@ -10,7 +10,13 @@
 
 Two parts, each with its own `TASKS/` and `ISSUES/` (run `aic` from
 inside the part's directory; `RULES/` is at the top): the Split
-Project Rules say who edits what.
+Project Rules say who edits what.  `.clone.toml` at the top (not in
+git) says this clone's `side`: edit only that part's directory (the
+`layeredtree` clone also the top level; `BOTH=1 git commit` for an
+interface change), the `pre-commit` hook refuses the rest.  The GUI
+keeps this clone's state in its `.state/` and serves MCP on its
+`port`.  A new clone: `sh git_hooks/setup_clone.sh SIDE PORT`.
+`./easycadcam.py` (or `./layeredtree.py`) starts the program.
 
 @easycadcam/TASKS/AI_Contexts_Rules.md
 @RULES/Active_Rules.md

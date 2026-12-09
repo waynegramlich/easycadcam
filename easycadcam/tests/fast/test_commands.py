@@ -56,6 +56,30 @@ class CommandsTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("MCP server", done.stdout)
 
+    def test_launchers(self) -> None:
+        """`easycadcam.py` and `layeredtree.py`, run as files from
+        anywhere, start `easycadcam` (`T.g~6` #m27, #m28)."""
+        name: str
+        for name in ("easycadcam.py", "layeredtree.py"):
+            with self.subTest(name=name):
+                launcher: Path = TOP / name
+                self.assertTrue(launcher.stat().st_mode & 0o100)
+                self.assertTrue(
+                    launcher.read_text(encoding="utf-8").startswith(
+                        "#!/usr/bin/env python3\n"
+                    )
+                )
+                done: subprocess.CompletedProcess[str] = subprocess.run(
+                    [sys.executable, str(launcher), "--help"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    cwd=TOP.parent,
+                    timeout=120,
+                )
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("usage: easycadcam", done.stdout)
+
     def test_alone_says_how(self) -> None:
         """A command module run alone says how to run it."""
         done: subprocess.CompletedProcess[str] = run(

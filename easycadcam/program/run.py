@@ -82,7 +82,7 @@ from layeredtree.gui import (  # noqa: E402
 )
 from layeredtree.gui.app import App  # noqa: E402
 from layeredtree.gui.controls import Due, MachineControl, Report  # noqa: E402
-from layeredtree.home import HOME_DIRECTORY  # noqa: E402
+from layeredtree.home import STATE_DIRECTORY  # noqa: E402
 from layeredtree.notes import notes_file, refind_notes  # noqa: E402
 from layeredtree.settings import (  # noqa: E402
     SettingsError,
@@ -280,7 +280,7 @@ def main(arguments: list[str]) -> int:
         None if options.headless else notes_file(copies_home(settings_file()))
     )
     if not options.headless:
-        model.keep_history(HOME_DIRECTORY / "history")
+        model.keep_history(STATE_DIRECTORY / "history")
         model.fetch_at_start = True
     model.settings = settings_file()
 

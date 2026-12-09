@@ -9,6 +9,9 @@
 # `easycadcam.tests.fast.test_docs_html` staleness test catches what slips by.
 #
 # Turned on per clone with `git config core.hooksPath git_hooks`.
+
+# Only this clone's side may change (the Split Project Rules, #m29).
+"$(git rev-parse --show-toplevel)/git_hooks/side_guard.sh" || exit 1
 written=$(python3 -m easycadcam docs_html) || exit 1
 if [ -n "$written" ]; then
     echo "$written"

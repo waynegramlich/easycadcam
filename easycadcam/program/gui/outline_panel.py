@@ -25,7 +25,7 @@ from pathlib import Path
 from layeredtree.exposed import steps
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.exposed.steps import Recording
-from layeredtree.home import HOME_DIRECTORY
+from layeredtree.home import STATE_DIRECTORY
 from layeredtree.speech import gain_problems
 
 from ..shops import is_read_only
@@ -54,7 +54,7 @@ READ_ONLY_OUTLINE: str = (
 )
 
 # Where `--record` writes when no file is named (#503).
-RECORDINGS: Path = HOME_DIRECTORY / "recordings"
+RECORDINGS: Path = STATE_DIRECTORY / "recordings"
 
 
 # Function `record_path()`:

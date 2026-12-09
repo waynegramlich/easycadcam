@@ -1,0 +1,29 @@
+#!/bin/sh
+# Set up a clone of the repository for one side (`T.g~6` #m24):
+#     sh git_hooks/setup_clone.sh SIDE PORT
+# SIDE is `layeredtree` or `easycadcam`, PORT its GUI's MCP port
+# (8766, 8767).  Writes `.clone.toml`, runs the hooks in `git_hooks/`,
+# and makes the `hg` repository Claude checkpoints into.
+set -e
+side=$1
+port=$2
+case "$side" in
+    layeredtree|easycadcam) ;;
+    *) echo "usage: sh git_hooks/setup_clone.sh layeredtree|easycadcam PORT" >&2; exit 2 ;;
+esac
+case "$port" in
+    ''|*[!0-9]*) echo "PORT must be a number" >&2; exit 2 ;;
+esac
+top=$(git rev-parse --show-toplevel)
+cd "$top"
+cat > .clone.toml <<END
+# This clone's side, its GUI's port and its own state (\`T.g~6\` #m25).
+side = "$side"
+port = $port
+state = ".state"
+END
+git config core.hooksPath git_hooks
+if [ ! -d .hg ]; then
+    hg init
+fi
+echo "$top: the $side clone, port $port, state in .state/"

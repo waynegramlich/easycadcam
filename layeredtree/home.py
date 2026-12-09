@@ -19,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import identity
+from . import clone, identity
 
 # The application, which names the directories.
 APP: identity.Identity = identity.current()
@@ -27,9 +27,16 @@ APP: identity.Identity = identity.current()
 # The directory that holds everything the application caches.
 HOME_DIRECTORY: Path = APP.cache_directory()
 
+# The program's own state (settings, layouts, Undo, `drive/`,
+# recordings, screenshots): the clone's, in a clone with a
+# `.clone.toml`, so two clones' GUIs run at once (`T.g~6` #m25); else
+# `HOME_DIRECTORY`.
+CLONE: clone.Clone | None = clone.read(APP.project)
+STATE_DIRECTORY: Path = clone.state_directory(APP.project, HOME_DIRECTORY)
+
 # Where pictures of the screen are saved, to look at while debugging
 # (#567, `T.g~6` #c35).
-SCREENSHOTS: Path = HOME_DIRECTORY / "screenshots"
+SCREENSHOTS: Path = STATE_DIRECTORY / "screenshots"
 
 # The same directory under the application's old name ("": none).
 OLD_HOME_DIRECTORY: Path = (

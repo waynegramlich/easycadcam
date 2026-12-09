@@ -192,5 +192,6 @@ def open_early(
             home_module.HOME_DIRECTORY = (
                 Path(EARLY.home).expanduser().resolve()
             )
+            home_module.STATE_DIRECTORY = home_module.HOME_DIRECTORY
     EARLY.phase = "importing the GUI"
     return EARLY

@@ -92,8 +92,9 @@ def settings_file(home: Path | None = None) -> Path:
     * (`Path`): `HOME/.easycadcam/settings.toml`.
     """
     if home is None:
-        # `home.HOME_DIRECTORY` read now: `start` over MCP may move it.
-        return home_module.HOME_DIRECTORY / SETTINGS.name
+        # `home.STATE_DIRECTORY` read now: `start` over MCP may move it;
+        # a clone's own (`T.g~6` #m25).
+        return home_module.STATE_DIRECTORY / SETTINGS.name
     return home / SETTINGS
 
 

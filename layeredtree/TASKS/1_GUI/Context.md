@@ -45,6 +45,24 @@ shared.  Steps are #Sn, new each round.
   `test_note_bar.test_new_note_shown` fails only in the whole Qt
   suite (order dependent).
 
+## Two Clones (2026-12-09 15:00, #m23-#m30)
+
+* `.clone.toml` at a clone's top (not in git): `side`, `port`,
+  `state` (`layeredtree/clone.py`).  With it the GUI keeps settings,
+  layouts, Undo, `drive/`, recordings, screenshots in the clone's
+  `.state/` (`home.STATE_DIRECTORY`); packages, models and the
+  user's `~/easycadcam/` stay shared (#m26); `drive` defaults to the
+  clone's port.  This clone: `layeredtree`, 8766 (its state copied
+  from `~/.easycadcam/`); `~/public_html/projects/easycadcam/`:
+  `easycadcam`, 8767.
+* `git_hooks/side_guard.sh` (run by `pre-commit`): the `easycadcam`
+  clone changes only `easycadcam/`; the `layeredtree` clone anything
+  but `easycadcam/`, unless `BOTH=1 git commit` (an interface
+  change).  `git_hooks/setup_clone.sh SIDE PORT` sets a clone up.
+* `easycadcam.py` and `layeredtree.py` at the top (shebang, execute
+  bit) both start `easycadcam`.  Tests `test_clone`,
+  `test_side_guard`, `test_commands.test_launchers`.
+
 ## The Day of 2026-12-09 (what changed; details in `980c92a06ce4`)
 
 * Renames: `overlay_tree_gui` -> `layeredtree` (`fa506fa`);

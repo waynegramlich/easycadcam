@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import application, identity
+from . import application, home, identity
 
 # The application's name, in what this module writes or shows.
 APP: str = identity.current().name
@@ -38,7 +38,7 @@ APP: str = identity.current().name
 TOP: Path = identity.current().project
 
 # Where the copies, the session's `CLAUDE.md` and its MCP config go.
-DRIVE: Path = identity.current().cache_directory() / "drive"
+DRIVE: Path = home.STATE_DIRECTORY / "drive"
 
 # The setting naming the file driven when none is named (the
 # application's `default_settings()`, #j79j).

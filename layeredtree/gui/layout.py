@@ -14,10 +14,10 @@ import hashlib
 import json
 from pathlib import Path
 
-from ..home import HOME_DIRECTORY, make_directory
+from ..home import STATE_DIRECTORY, make_directory
 
 # Where the layouts are kept.
-LAYOUT_DIRECTORY: Path = HOME_DIRECTORY / "layouts"
+LAYOUT_DIRECTORY: Path = STATE_DIRECTORY / "layouts"
 
 # The layout file's own version: a file of another is skipped quietly
 # (#187).  2: windows built from their trees, with pins (#200-#205).
