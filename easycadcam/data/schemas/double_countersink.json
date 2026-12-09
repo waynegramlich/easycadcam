@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/double_countersink.json",
+  "$id": "https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/double_countersink.json",
   "title": "easycadcam `double_countersink` file",
   "$ref": "shop.schema.json#/$defs/double_countersink"
 }

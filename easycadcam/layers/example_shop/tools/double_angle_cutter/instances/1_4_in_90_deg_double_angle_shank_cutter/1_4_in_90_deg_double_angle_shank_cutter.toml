@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/double_angle_cutter.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/double_angle_cutter.json
 name = "1/4 in 90 deg double angle shank cutter"
 kind = "double_angle_cutter"
 language = "English"

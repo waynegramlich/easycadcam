@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/corner_rounding_mill.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/corner_rounding_mill.json
 name = "1/16 in radius carbide corner rounding mill"
 kind = "corner_rounding_mill"
 language = "English"

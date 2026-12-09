@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/controller.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/controller.json
 name = "LinuxCNC"
 kind = "controller"
 language = "English"

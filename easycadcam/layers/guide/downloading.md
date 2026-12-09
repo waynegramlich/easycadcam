@@ -1,50 +1,32 @@
 # Downloading *easycadcam*
 
-The steps for downloading *easycadcam* are:
+<!-- Drafted by Claude 2026-12-09 (from GitHub only, for now); the
+user's to rewrite.  The PyPI version comes later. -->
 
-1. [Install Python](#install-python)
+For now *easycadcam* comes straight from GitHub:
 
-2. [Download *easycadcam* from PyPI](#download-easycadcam-from-pypi)
+1. Install [Python](https://www.python.org/downloads/), 3.13 or
+   later, and [git](https://git-scm.com/downloads).
 
-3. [Verify Download](#verify-download)
+2. Get the source:
+   ```
+   git clone https://github.com/waynegramlich/easycadcam.git
+   cd easycadcam
+   ```
 
-## Install Python
+3. Start it, from that directory:
+   ```
+   python3 -m easycadcam
+   ```
+   The first start needs the internet: it fetches the packages it
+   uses (PySide6, for its windows, about 250 MB) into
+   `~/.easycadcam/packages/`.  Later starts use them.
 
-Installing Python is platform dependent.
+4. To bring it up to date later, from the same directory:
+   ```
+   git pull
+   ```
 
-* Windows:
-  * more here.
-
-* Linux:
-  * more here.
-
-* macOS:
-  * more here.
-
-## Download *easycadcam* from PyPi
-
-*easycadcam* is available from the [Python Package Index](https://pypi.org) at
-[*easycadcam*](https://pypi.org/project/easycadcam/).  While *easycadcam* is 100% Python code,
-it does depend upon [SolidCraft](https://solidcraft.io/) which is written in
-rust and needs to be compiled.  *easycadcam* takes care of downloading the
-correct verion of *easycadcam* for you machine architecture.
-
-* Windows:
-  * more here.
-
-* Linux:
-  * more here.
-
-* macOS:
-  * more here.
-
-# Verify Download
-
-* Windows:
-  * more here.
-
-* Linux:
-  * more here.
-
-* macOS:
-  * more here.
+Nothing else is needed to start: *easycadcam* runs machines on its
+own simulator.  [SolidCraft](https://solidcraft.io/) and
+[LinuxCNC](https://linuxcnc.org/) are optional.

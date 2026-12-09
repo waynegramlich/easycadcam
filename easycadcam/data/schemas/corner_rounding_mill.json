@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/corner_rounding_mill.json",
+  "$id": "https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/corner_rounding_mill.json",
   "title": "easycadcam `corner_rounding_mill` file",
   "$ref": "shop.schema.json#/$defs/corner_rounding_mill"
 }

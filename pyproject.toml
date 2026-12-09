@@ -25,7 +25,7 @@ name = "easycadcam"
 dynamic = ["version"]
 description = "3-axis CNC milling for SolidCraft: shops, tools, setups, G-code and LinuxCNC"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 license = "MIT-0"
 license-files = ["LICENSE"]
 authors = [{ name = "Wayne C. Gramlich" }]
@@ -45,9 +45,9 @@ classifiers = [
 easycadcam = "easycadcam.__main__:console"
 
 [project.urls]
-Homepage = "https://github.com/waynegramlich/scraftcam"
-Documentation = "https://github.com/waynegramlich/scraftcam/blob/main/easycadcam/layers/README.md"
-Issues = "https://github.com/waynegramlich/scraftcam/issues"
+Homepage = "https://github.com/waynegramlich/easycadcam"
+Documentation = "https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/layers/README.md"
+Issues = "https://github.com/waynegramlich/easycadcam/issues"
 
 # Every directory of `easycadcam/` (code, data or pages) is a package,
 # found by setuptools, so that moving one needs no edit here and the

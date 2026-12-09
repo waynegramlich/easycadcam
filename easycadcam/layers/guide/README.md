@@ -90,7 +90,7 @@ included.  Everything is run from its top directory, with `python3 -m`;
 nothing is installed:
 
 ```
-git clone https://github.com/waynegramlich/scraftcam.git
+git clone https://github.com/waynegramlich/easycadcam.git
 cd easycadcam
 ```
 

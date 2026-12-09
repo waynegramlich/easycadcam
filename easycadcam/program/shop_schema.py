@@ -36,7 +36,7 @@ from .shops import HEADER, KINDS, UNITS, TableField, TableKind
 
 # Where the schemas are published, and where they are in the package.
 SCHEMA_URL: str = (
-    "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/"
+    "https://raw.githubusercontent.com/waynegramlich/easycadcam/main/"
     "easycadcam/data/schemas/"
 )
 SCHEMA_DIRECTORY: Path = places.SCHEMAS

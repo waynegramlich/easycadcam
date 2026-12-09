@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/shop.json",
+  "$id": "https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/shop.json",
   "title": "easycadcam `shop` file",
   "$ref": "shop.schema.json#/$defs/shop"
 }

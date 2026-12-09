@@ -1,16 +1,15 @@
 # *easycadcam*
 
-*easycadcam* stands for SolidCraft Computer Aided Machining.
-[SolidCraft](https://solidcraft.io/) is a program that produces and
-renders 3D solid models.  *easycadcam* adds what is needed to make
-them on CNC (Computer Numerical Control) machines: a description of
-your shop, its machines and tools, the setups, and the G-code, run
-on LinuxCNC.
+<!-- Drafted by Claude 2026-12-09, for the user to rewrite. -->
 
-This page is the same on GitHub and PyPI.  Its links go to this
-release's documents on GitHub.
+*easycadcam* is CAD/CAM (Computer Aided Design and Manufacturing) for
+CNC (Computer Numerical Control) machines.  You describe your shop,
+its machines and its tools, once; *easycadcam* plans the setups and
+writes the G-code, and runs it on [LinuxCNC](https://linuxcnc.org/)
+or on its own simulator.  [SolidCraft](https://solidcraft.io/), if
+you have it, shows the parts and the tool moving.
 
-* [The documents](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/easycadcam/layers/README.md)
-* [Downloading easycadcam](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/easycadcam/layers/guide/downloading.md)
-* [The source](https://github.com/waynegramlich/scraftcam/tree/v0.1.0)
-* [The license](https://github.com/waynegramlich/scraftcam/blob/v0.1.0/LICENSE) (MIT No Attribution)
+* [Downloading easycadcam](https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/layers/guide/downloading.md)
+* [The documents](https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/layers/README.md)
+* [The source](https://github.com/waynegramlich/easycadcam)
+* [The license](https://github.com/waynegramlich/easycadcam/blob/main/LICENSE) (MIT No Attribution)

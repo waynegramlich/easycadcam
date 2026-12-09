@@ -552,7 +552,7 @@ files) clean.  The LinuxCNC end-to-end suite was not run.
 
 ## 2026-11-12: Repository and directory rename
 
-`README.md` now clones `waynegramlich/scraftcam` (`cd easycadcam`).
+`README.md` now clones `waynegramlich/easycadcam` (`cd easycadcam`).
 The user renames the GitHub repository (`gh repo rename easycadcam`,
 blocked for Claude by auto mode) and sets the remote, commits, then
 renames the local directory to `projects/scraftcam` and restarts

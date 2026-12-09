@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/materials.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/materials.json
 name = "Cutting data"
 kind = "materials"
 language = "en"

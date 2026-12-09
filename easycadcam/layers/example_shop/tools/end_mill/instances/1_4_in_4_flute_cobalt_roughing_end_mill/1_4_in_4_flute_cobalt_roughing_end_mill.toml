@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/end_mill.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/end_mill.json
 name = "1/4 in 4 flute cobalt roughing end mill"
 kind = "end_mill"
 language = "English"

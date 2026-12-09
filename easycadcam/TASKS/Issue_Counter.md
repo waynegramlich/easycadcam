@@ -1,7 +1,7 @@
 # Issue Counter
 
 Sticky issue numbers of `easycadcam`'s tasks; the next new one is
-#n01.
+#n06.
 
 The two parts give out numbers in separate series (the Split Project
 Rules, 2026-12-09): `easycadcam` takes #n, #p, #r, ..., each from 01 to 99,

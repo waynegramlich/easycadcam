@@ -14,6 +14,17 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* 2026-12-09 11:25-11:40, the download from GitHub (`easycadcam`'s
+  #n01-#n06): the repository is `waynegramlich/easycadcam` (renamed
+  by Claude with the user's permission; the old URL redirects; remote
+  `github` repointed; 79 files' URLs).  `README.md` and
+  `guide/downloading.md` rewritten (Claude's drafts, marked: Python
+  3.13+, git, `git clone`, `python3 -m easycadcam`, ~250 MB on the
+  first start, `git pull`).  `requires-python = ">=3.13"`.  Suites
+  on 3.13: all pass but `test_new_note_shown`; `test_pyproject`
+  skips without setuptools.  Next: a fresh clone from GitHub run
+  as the page says, on an empty home.
+
 * 2026-12-09 10:44-11:03, round #S1-#S5 (targeted tests per step,
   full suites once at the end; the user's rule for test runs):
   #S1 #k78 `0ef8b2f` (`APP` from the identity in every written or

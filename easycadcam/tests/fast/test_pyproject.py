@@ -5,6 +5,7 @@ import tomllib
 import unittest
 from collections.abc import Callable
 from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
 from types import ModuleType
 
@@ -40,6 +41,10 @@ def places(root: Path, prefix: tuple[str, ...]) -> list[str]:
 class PackagesTest(unittest.TestCase):
     """Every code package is listed, and `docs/` ships inside."""
 
+    @unittest.skipIf(
+        find_spec("setuptools") is None,
+        "setuptools is not installed (uv's own Pythons lack it)",
+    )
     def test_every_package_found(self) -> None:
         """setuptools finds every directory of `easycadcam/` (the
         documents are in it, `T.d~8` #L4) and of `layeredtree/`

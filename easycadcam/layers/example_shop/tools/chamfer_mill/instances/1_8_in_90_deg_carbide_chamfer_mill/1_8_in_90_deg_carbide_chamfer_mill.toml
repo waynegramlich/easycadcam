@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/waynegramlich/scraftcam/main/easycadcam/data/schemas/chamfer_mill.json
+#:schema https://raw.githubusercontent.com/waynegramlich/easycadcam/main/easycadcam/data/schemas/chamfer_mill.json
 name = "1/8 in 90 deg carbide chamfer mill"
 kind = "chamfer_mill"
 language = "English"

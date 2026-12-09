@@ -24,87 +24,37 @@ nav.bar .path { margin-left: 1em; }
 <nav class="bar"><a href="README.html">Home</a> <a href="README.html">Up</a> <a href="introduction.html">Prev</a> <a href="basics.html">Next</a> <span class="path"><a href="README.html">easycadcam</a> &rsaquo; Downloading easycadcam</span></nav>
 <main>
 <h1 id="downloading-easycadcam">Downloading <em>easycadcam</em></h1>
-<p>The steps for downloading <em>easycadcam</em> are:</p>
+<!-- Drafted by Claude 2026-12-09 (from GitHub only, for now); the
+user's to rewrite.  The PyPI version comes later. -->
+<p>For now <em>easycadcam</em> comes straight from GitHub:</p>
 <ol>
 <li>
-<p><a href="#install-python">Install Python</a></p>
+<p>Install <a href="https://www.python.org/downloads/">Python</a>, 3.13 or
+later, and <a href="https://git-scm.com/downloads">git</a>.</p>
 </li>
 <li>
-<p><a href="#download-easycadcam-from-pypi">Download <em>easycadcam</em> from PyPI</a></p>
+<p>Get the source:</p>
+<pre><code>git clone https://github.com/waynegramlich/easycadcam.git
+cd easycadcam
+</code></pre>
 </li>
 <li>
-<p><a href="#verify-download">Verify Download</a></p>
+<p>Start it, from that directory:</p>
+<pre><code>python3 -m easycadcam
+</code></pre>
+<p>The first start needs the internet: it fetches the packages it
+uses (PySide6, for its windows, about 250 MB) into
+<code>~/.easycadcam/packages/</code>.  Later starts use them.</p>
+</li>
+<li>
+<p>To bring it up to date later, from the same directory:</p>
+<pre><code>git pull
+</code></pre>
 </li>
 </ol>
-<h2 id="install-python">Install Python</h2>
-<p>Installing Python is platform dependent.</p>
-<ul>
-<li>
-<p>Windows:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>Linux:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>macOS:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-</ul>
-<h2 id="download-easycadcam-from-pypi">Download <em>easycadcam</em> from PyPi</h2>
-<p><em>easycadcam</em> is available from the <a href="https://pypi.org">Python Package Index</a> at
-<a href="https://pypi.org/project/easycadcam/"><em>easycadcam</em></a>.  While <em>easycadcam</em> is 100% Python code,
-it does depend upon <a href="https://solidcraft.io/">SolidCraft</a> which is written in
-rust and needs to be compiled.  <em>easycadcam</em> takes care of downloading the
-correct verion of <em>easycadcam</em> for you machine architecture.</p>
-<ul>
-<li>
-<p>Windows:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>Linux:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>macOS:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-</ul>
-<h1 id="verify-download">Verify Download</h1>
-<ul>
-<li>
-<p>Windows:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>Linux:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-<li>
-<p>macOS:</p>
-<ul>
-<li>more here.</li>
-</ul>
-</li>
-</ul>
+<p>Nothing else is needed to start: <em>easycadcam</em> runs machines on its
+own simulator.  <a href="https://solidcraft.io/">SolidCraft</a> and
+<a href="https://linuxcnc.org/">LinuxCNC</a> are optional.</p>
 </main>
 <nav class="bar"><a href="README.html">Home</a> <a href="README.html">Up</a> <a href="introduction.html">Prev</a> <a href="basics.html">Next</a> <span class="path"><a href="README.html">easycadcam</a> &rsaquo; Downloading easycadcam</span></nav>
 </body>
