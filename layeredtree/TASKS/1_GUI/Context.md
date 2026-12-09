@@ -30,9 +30,12 @@ Steps are #Sn, new each round.
   `README.html` carried by #j14; asked whether View Everything
   clears it).  #k48 (the user): Important always shown, no switch;
   Claude proposed the Other count as a mark "Other issues" (on at
-  first), `!` only with Important; asked #m04 (remove "Always show
-  Important issues", make it always true) and #m05 (no `!` for
-  Other only); ~30 min once agreed.
+  first), `!` only with Important.  Agreed (the user, 2026-12-09):
+  #k48 as proposed; #m04 the "Always show Important issues" switch
+  goes, always true; #m05 no `!` for a node with only Other issues.
+  A coding step for later (~30 min): the Important count always in
+  the label, Other as the "Other issues" mark, the switch removed
+  (its MCP call `important_switch` too), tests first.
 
 * 2026-12-09 10:27-10:40: #l15 done (`.mcp.json` server and
   `step-worker` named `easycadcam`, `463a797`).  #l14 / #m01-#m02:
