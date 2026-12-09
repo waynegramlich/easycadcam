@@ -3,6 +3,6 @@
 # files (it was `_order.toml`).
 format = "1.0"
 order = [
-    "the_tree.md",
+    "tree.md",
     "documents",
 ]

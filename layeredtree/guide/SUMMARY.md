@@ -4,7 +4,6 @@
 
 [Guide](README.md)
 
-* [The Tree](the_tree.md)
+* [The Tree](tree.md)
 * [Documents](documents/README.md)
   * [Books](documents/books.md)
-* [The Tree](tree.md)
