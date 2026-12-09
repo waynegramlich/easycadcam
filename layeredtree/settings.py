@@ -255,9 +255,10 @@ def shops_directory(settings: Path) -> Path:
       the application's, `easycadcam`).
 
     Returns:
-    * (`Path`): `HOME/NAME/shops`.
+    * (`Path`): `HOME/NAME/shops` (`copies_home()`: the user's own
+      for a clone's settings).
     """
-    return settings.parent.parent / identity.current().name / "shops"
+    return copies_home(settings) / "shops"
 
 
 # The first text of the shops' page, the user's to change (#d24).
@@ -304,6 +305,12 @@ def copies_home(settings: Path) -> Path:
       settings.toml` (a test's home is a scratch directory).
 
     Returns:
-    * (`Path`): `HOME/easycadcam`.
+    * (`Path`): `HOME/easycadcam`; the user's own when the settings
+      are a clone's (its `.state/`, `T.g~6` #m25), never the clone.
     """
+    if (
+        home_module.CLONE is not None
+        and settings.parent == home_module.STATE_DIRECTORY
+    ):
+        return home_module.USER_DIRECTORY
     return settings.parent.parent / identity.current().name

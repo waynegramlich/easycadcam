@@ -3,8 +3,9 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from layeredtree import clone
+from layeredtree import clone, home, settings
 
 
 class CloneTest(unittest.TestCase):
@@ -50,6 +51,42 @@ class CloneTest(unittest.TestCase):
                 (Path(t) / clone.CLONE_FILE).write_text(text, encoding="utf-8")
                 with self.assertRaises(error):
                     clone.read(Path(t))
+
+
+class CopiesHomeTest(unittest.TestCase):
+    """The user's trees stay `~/NAME/` in a clone (`T.g~6` #m25): a
+    clone's settings in its `.state/` once made `copies_home()` give
+    the clone's own package directory, and the checker wrote the
+    issue trees there."""
+
+    def test_clone_state(self) -> None:
+        """Settings in a clone's state: the user's trees, not the
+        checkout's."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            state: Path = top / ".state"
+            user: Path = top / "home" / "name"
+            with (
+                mock.patch.object(
+                    home, "CLONE", clone.Clone("side", 1, ".state")
+                ),
+                mock.patch.object(home, "STATE_DIRECTORY", state),
+                mock.patch.object(home, "USER_DIRECTORY", user),
+            ):
+                self.assertEqual(
+                    settings.copies_home(state / "settings.toml"), user
+                )
+                self.assertEqual(
+                    settings.shops_directory(state / "settings.toml"),
+                    user / "shops",
+                )
+
+    def test_scratch_home(self) -> None:
+        """A test's settings in a scratch home: that home's trees."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            found: Path = settings.copies_home(top / ".name" / "settings.toml")
+            self.assertEqual(found.parent, top)
 
 
 if __name__ == "__main__":
