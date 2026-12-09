@@ -14,6 +14,26 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* 2026-12-09 10:44-11:03, round #S1-#S5 (targeted tests per step,
+  full suites once at the end; the user's rule for test runs):
+  #S1 #k78 `0ef8b2f` (`APP` from the identity in every written or
+  shown name; `test_app_name`); #S2 #k79 `f512678`
+  (`LAYEREDTREE_APP` gone: `python3 -m easycadcam check_layers |
+  docs_html | doc_check | drive ...`, `layeredtree/commands.py`);
+  #S3 #k76 `0b13357` (stub `the_tree.md` gone, `test_page_titles`);
+  #S4 #j72/#j68 `47f415a` (search steps in the Preview, no tabs;
+  `test_no_trail_of_tabs` passes).  Suites: `layeredtree` fast
+  115 OK, `easycadcam` fast 627 OK, Qt 701, only
+  `test_new_note_shown` (order dependent) failing.
+* Open: #k75 "(2 new)" on every example item, not reproduced on a
+  scratch home (Claude: likely the hidden `README.md` and
+  `README.html` carried by #j14; asked whether View Everything
+  clears it).  #k48 (the user): Important always shown, no switch;
+  Claude proposed the Other count as a mark "Other issues" (on at
+  first), `!` only with Important; asked #m04 (remove "Always show
+  Important issues", make it always true) and #m05 (no `!` for
+  Other only); ~30 min once agreed.
+
 * 2026-12-09 10:27-10:40: #l15 done (`.mcp.json` server and
   `step-worker` named `easycadcam`, `463a797`).  #l14 / #m01-#m02:
   the tests live in the packages: `easycadcam/tests/` (all but the
