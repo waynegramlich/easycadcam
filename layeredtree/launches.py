@@ -3,7 +3,7 @@ watches (`T.g~6` #j92): the page editor (`doc_editor.launch()`),
 Emacs and `emacsclient` (`emacs_link`), and a browser or viewer
 (`QDesktopServices.openUrl`).
 
-Tests (`tests/__init__.py`) and `--headless` runs call `block()`:
+Tests (each part's `tests/__init__.py`) and `--headless` runs call `block()`:
 each such start is then recorded, with the test that asked for it,
 instead of putting a window on the user's screen, and the code after
 it goes on as though it had started.  `report()` lists them, and is

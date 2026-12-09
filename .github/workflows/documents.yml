@@ -27,6 +27,6 @@ jobs:
 
       - name: Document tests
         run: >
-          python -m unittest tests.fast.test_docs_html
-          tests.fast.test_doc_contents tests.fast.test_doc_check
-          tests.fast.test_dir_order tests.fast.test_books
+          python -m unittest easycadcam.tests.fast.test_docs_html
+          easycadcam.tests.fast.test_doc_contents easycadcam.tests.fast.test_doc_check
+          layeredtree.tests.fast.test_dir_order layeredtree.tests.fast.test_books

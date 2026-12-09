@@ -6,7 +6,7 @@
 # When any was out of date, it is written and the commit stops, so
 # that the new files are looked over and added by hand; a problem
 # (a hand-edited table of contents, say) stops it too.  The
-# `tests.fast.test_docs_html` staleness test catches what slips by.
+# `easycadcam.tests.fast.test_docs_html` staleness test catches what slips by.
 #
 # Turned on per clone with `git config core.hooksPath git_hooks`.
 written=$(LAYEREDTREE_APP=easycadcam python3 -m layeredtree.docs_html) || exit 1

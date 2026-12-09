@@ -14,6 +14,21 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* 2026-12-09 10:27-10:40: #l15 done (`.mcp.json` server and
+  `step-worker` named `easycadcam`, `463a797`).  #l14 / #m01-#m02:
+  the tests live in the packages: `easycadcam/tests/` (all but the
+  19 fast files that need nothing of `easycadcam`) and
+  `layeredtree/tests/fast/` (run under `layeredtree.example`'s
+  identity; `test_doc_browser` needs `easycadcam`'s shops, so it
+  stayed there).  `python3 -m unittest PART.tests.GROUP.test_NAME`.
+  Tests that find the checkout use `parents[3]`.  #m03: #k81
+  deferred.  Suites: `layeredtree` fast 111 OK, `easycadcam` fast
+  625 OK, Qt 701 with the two known failures.  #j96 done
+  (`explicit-override` in `R.pcr`, `aicontexts` `2043634`,
+  `7c924e4`).  #k72a: Hide Bookkeeping stays at the end of Tools and
+  Instances, and Instances.  Asked: #k48 (Claude: (a) the issue
+  summary stays special).
+
 * 2026-12-09 10:10 (#A1-#A3): the tasks split by the Split Project
   Rules (`R.spr`, from `aicontexts`'s `rule_sources/`, `831de82`
   there): `layeredtree/TASKS/` (this task `T.g`, `T.gc`, `T.tawg`,

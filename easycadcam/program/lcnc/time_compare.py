@@ -14,7 +14,7 @@ python3 -m easycadcam.program.lcnc.time_compare [--speed 1 10]
 ```
 
 LinuxCNC must be installed (its `lcnc` box running); this starts
-`serve_linuxcnc` and stops it.  `tests/lcnc/test_time_compare.py`
+`serve_linuxcnc` and stops it.  `easycadcam/tests/lcnc/test_time_compare.py`
 runs it as a test, about once a week.
 """
 

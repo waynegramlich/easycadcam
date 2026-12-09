@@ -26,9 +26,9 @@ Part of `easycadcam` (it was the `scraftlinuxcnc` repository).  See
 Since 2026-12-05 the GUI runs its machines on `easycadcam`'s own
 simulator (`easycadcam/program/sim_controller.py`), which needs no LinuxCNC
 and runs on every platform.  LinuxCNC is used with `python3 -m
-easycadcam.program.run --linuxcnc`, by `show_demo.py`, and by `tests.lcnc`,
+easycadcam.program.run --linuxcnc`, by `show_demo.py`, and by `easycadcam.tests.lcnc`,
 which checks our simulator against it
-(`tests/lcnc/test_sim_cross_check.py`).
+(`easycadcam/tests/lcnc/test_sim_cross_check.py`).
 
 ## Use
 

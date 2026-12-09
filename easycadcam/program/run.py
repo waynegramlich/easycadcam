@@ -31,7 +31,7 @@ narration panel; with `--headless` too, every step is checked, the
 mismatches printed, and the exit status is 1 if any:
 
 ```
-cd tests/steps
+cd easycadcam/tests/steps
 python3 -m easycadcam --headless --tutorial move_a_corner.steps.md
 ```
 
