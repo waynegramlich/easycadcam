@@ -9,11 +9,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, notes
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.gui import gui_recorder, window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.overrides import override
+from layeredtree import books, notes
+from layeredtree.exposed import exposed
+from layeredtree.gui import gui_recorder, window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.overrides import override
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest

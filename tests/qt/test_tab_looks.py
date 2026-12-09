@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (
     QTabBar,
 )
 
-from overlay_tree_gui.gui import theme, window
-from overlay_tree_gui.gui.tab_bar import DragCircle, TabFrame
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.views import ROW_ROOM, DragCircles
-from overlay_tree_gui.overrides import override
+from layeredtree.gui import theme, window
+from layeredtree.gui.tab_bar import DragCircle, TabFrame
+from layeredtree.gui.theme import colors
+from layeredtree.gui.views import ROW_ROOM, DragCircles
+from layeredtree.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

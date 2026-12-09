@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.lcnc import sim_solidcraft
 
 PROGRAM: str = """G20 G90

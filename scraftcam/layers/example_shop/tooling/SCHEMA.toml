@@ -1,4 +1,4 @@
-# What `tooling/` holds (`overlay_tree_gui.schema`, `T.g~6` #S3).
+# What `tooling/` holds (`layeredtree.schema`, `T.g~6` #S3).
 # Types say what a node is, `attributes` what it is like: the
 # shipped filters pick templates by `tool`, the tools themselves by
 # `instance` (#k63).

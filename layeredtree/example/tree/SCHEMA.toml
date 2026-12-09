@@ -1,0 +1,19 @@
+# What the example tree holds (`layeredtree.schema`): the words
+# in "NAME (WORD)", and the roles of its files.
+format = "1.0"
+
+[[child]]
+glob = "*/"
+type = "group"
+label = "food group"
+
+[[child]]
+glob = "*/*.md"
+type = "food"
+label = "food"
+
+[[child]]
+glob = "*/README.md"
+type = ""
+label = ""
+role = "page"

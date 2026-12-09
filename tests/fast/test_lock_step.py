@@ -1,9 +1,9 @@
-"""Tests for `overlay_tree_gui.lock_step`: the [Edit] tab's one scroll bar
+"""Tests for `layeredtree.lock_step`: the [Edit] tab's one scroll bar
 (`T.d~8` #e64)."""
 
 import unittest
 
-from overlay_tree_gui import lock_step
+from layeredtree import lock_step
 
 # A page: a heading, a paragraph of two lines, a list, a link.
 PAGE: str = (

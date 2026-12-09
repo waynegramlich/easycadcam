@@ -1,14 +1,14 @@
-"""Tests of `overlay_tree_gui.gui.tree`."""
+"""Tests of `layeredtree.gui.tree`."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import filters
-from overlay_tree_gui.gui import tree
-from overlay_tree_gui.gui.views import item_text
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.seen import Fresh
+from layeredtree import filters
+from layeredtree.gui import tree
+from layeredtree.gui.views import item_text
+from layeredtree.overrides import override
+from layeredtree.seen import Fresh
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 

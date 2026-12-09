@@ -1,4 +1,4 @@
-"""Tests for recordings (`overlay_tree_gui.exposed.steps`), the narration
+"""Tests for recordings (`layeredtree.exposed.steps`), the narration
 panel and tutorials: every `tests/steps/*.steps.md` is replayed."""
 
 import dataclasses
@@ -9,10 +9,10 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QPointF, QSize, Qt
 from PySide6.QtTest import QTest
 
-from overlay_tree_gui.exposed import steps
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.exposed.steps import Recording
-from overlay_tree_gui.gui.narration import NarrationPanel
+from layeredtree.exposed import steps
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.steps import Recording
+from layeredtree.gui.narration import NarrationPanel
 from scraftcam import __version__
 from scraftcam.program.gui import outline_exposed, tutorial
 from scraftcam.program.gui.outline_editor import (

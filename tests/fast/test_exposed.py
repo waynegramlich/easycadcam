@@ -1,11 +1,11 @@
-"""Tests for `overlay_tree_gui.exposed.exposed`; the samples below are
+"""Tests for `layeredtree.exposed.exposed`; the samples below are
 registered for each test only, in a registry of their own (#529)."""
 
 import unittest
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.overrides import override
 
 
 def corner_count(outline: str) -> int:

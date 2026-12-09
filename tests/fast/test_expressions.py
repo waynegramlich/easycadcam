@@ -1,10 +1,10 @@
-"""Tests for `overlay_tree_gui.expressions`: a view rule's `where`
+"""Tests for `layeredtree.expressions`: a view rule's `where`
 (`T.g~6` #S8, #k29)."""
 
 import ast
 import unittest
 
-from overlay_tree_gui import expressions
+from layeredtree import expressions
 
 # An end mill's values, as its file holds them.
 MILL: dict[str, object] = {

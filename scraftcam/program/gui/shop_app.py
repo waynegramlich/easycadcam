@@ -11,8 +11,8 @@ import tomllib
 from pathlib import Path
 from typing import assert_never
 
-from overlay_tree_gui import application, copies
-from overlay_tree_gui.gui.app import (
+from layeredtree import application, copies
+from layeredtree.gui.app import (
     CATALOGS,
     CONTROLLERS,
     COPIES_NAMED,
@@ -28,8 +28,8 @@ from overlay_tree_gui.gui.app import (
     next_unique_id,
     outline_defaults,
 )
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.settings import (
+from layeredtree.overrides import override
+from layeredtree.settings import (
     Settings,
     read_settings,
     write_settings,

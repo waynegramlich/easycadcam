@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.model import (
     ORIGIN,
     Angle,

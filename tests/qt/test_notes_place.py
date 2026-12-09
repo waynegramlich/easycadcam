@@ -6,12 +6,12 @@ Run alone with `python3 -m unittest tests.qt.test_notes_place`.
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, notes
-from overlay_tree_gui.gui import prompt, window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.note_bar import ELSEWHERE, NoteBar
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.settings import read_settings
+from layeredtree import books, notes
+from layeredtree.gui import prompt, window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.note_bar import ELSEWHERE, NoteBar
+from layeredtree.overrides import override
+from layeredtree.settings import read_settings
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

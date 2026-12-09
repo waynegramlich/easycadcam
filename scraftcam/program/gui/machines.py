@@ -15,15 +15,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui.gui.controls import (
+from layeredtree.gui.controls import (
     Due,
     MachineControl,
     Report,
     is_active,
 )
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.tree import ERROR, Node
-from overlay_tree_gui.packages import require
+from layeredtree.gui.theme import colors
+from layeredtree.gui.tree import ERROR, Node
+from layeredtree.packages import require
 
 from ..shops import not_initialized
 from .fields import read_item

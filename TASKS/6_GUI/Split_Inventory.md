@@ -3,21 +3,21 @@
 <!-- Created by Claude 2026-12-07_16:52 -->
 
 Every module under `scraftcam/program/` sorted for the split into
-`overlay_tree_gui` (the generic GUI) and scraftcam (CAD/CAM), from
+`layeredtree` (the generic GUI) and scraftcam (CAD/CAM), from
 its relative imports (`T.g~6` The Split, #j33).  A module is
 **clean** when it imports nothing of CAD/CAM, **mixed** when it does.
 Numbers are lines.
 
 ## Status
 
-Done (#S9, 2026-12-07): every GUI module is in `overlay_tree_gui/`,
+Done (#S9, 2026-12-07): every GUI module is in `layeredtree/`,
 mixed ones split by the `Application` hooks (#S5, #S6), and
 `tests/fast/test_split_boundary.py`'s `GUI_MODULES` and `ALLOWED`
 are empty.  The rest of this file is history.  #j73 was settled
 (tutorial base classes, #S6d); #j74 (`gui.fields`) is still open.
 
 #S3 (2026-12-07) moved 35 of the clean modules into
-`overlay_tree_gui/` (`T.g~6` Context.md); the other clean ones import
+`layeredtree/` (`T.g~6` Context.md); the other clean ones import
 mixed modules and move with them.  `exposed.server` and `packages`
 proved clean.  The lists below are as the inventory was made.
 

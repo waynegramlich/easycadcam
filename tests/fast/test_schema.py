@@ -1,12 +1,12 @@
-"""Tests for `overlay_tree_gui.schema`: what directories and files are
+"""Tests for `layeredtree.schema`: what directories and files are
 (`T.g~6` Details.md, "Schemas and Views", #k26, #k38)."""
 
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import schema
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.schema import NO_FACTS, Facts
+from layeredtree import schema
+from layeredtree.overrides import override
+from layeredtree.schema import NO_FACTS, Facts
 from tests.scratch_dir import ScratchDirTest
 
 # A shop's tools, as the example shop lays them out.

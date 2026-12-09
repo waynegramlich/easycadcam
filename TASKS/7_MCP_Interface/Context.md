@@ -41,10 +41,10 @@ shared by every task; the next is in `TASKS/Issue_Counter.md`.
 ## Driving
 
 ```
-export OVERLAY_TREE_GUI_APP=scraftcam
-python3 -m overlay_tree_gui.exposed.client start --gui --shown [SHOP]
-python3 -m overlay_tree_gui.exposed.client call select path=...
-python3 -m overlay_tree_gui.exposed.client stop
+export LAYEREDTREE_APP=scraftcam
+python3 -m layeredtree.exposed.client start --gui --shown [SHOP]
+python3 -m layeredtree.exposed.client call select path=...
+python3 -m layeredtree.exposed.client stop
 ```
 Use copies in the scratchpad (editors save every change).  Never
 `pkill -f` an editor (it matches its own shell); `ls` is aliased to

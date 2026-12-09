@@ -40,7 +40,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeAlias, cast
 
-from overlay_tree_gui import application, formats
+from layeredtree import application, formats
 
 from . import places
 from .appearance import color_problem, hatch_problem

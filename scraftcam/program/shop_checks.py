@@ -13,11 +13,11 @@ import tomllib
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from overlay_tree_gui import books, copies, docs_html, formats, notes
-from overlay_tree_gui.layers import Layer, LayerKind
-from overlay_tree_gui.overlay.checks import Check, Issue, Report, walk
-from overlay_tree_gui.page_search import shown_text
-from overlay_tree_gui.schema import SCHEMA_FILE
+from layeredtree import books, copies, docs_html, formats, notes
+from layeredtree.layers import Layer, LayerKind
+from layeredtree.overlay.checks import Check, Issue, Report, walk
+from layeredtree.page_search import shown_text
+from layeredtree.schema import SCHEMA_FILE
 
 from . import item_dirs, places
 from .gui.assembly_file import ASSEMBLY_FORMAT

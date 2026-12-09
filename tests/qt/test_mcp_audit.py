@@ -17,13 +17,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.narration import NarrationPanel
-from overlay_tree_gui.gui.tab_bar import TabBar
-from overlay_tree_gui.gui.views import HELP_ARROW, Panel
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import exposed
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.narration import NarrationPanel
+from layeredtree.gui.tab_bar import TabBar
+from layeredtree.gui.views import HELP_ARROW, Panel
+from layeredtree.overrides import override
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui import outline_exposed
 from scraftcam.program.gui.outline_editor import OutlineEditor

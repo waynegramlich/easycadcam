@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.settings import (
+from layeredtree.overrides import override
+from layeredtree.settings import (
     FIRST_HIDDEN,
     Settings,
     SettingsError,

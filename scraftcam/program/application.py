@@ -1,4 +1,4 @@
-"""scraftcam's hooks into the overlay tree GUI (`T.g~6` #j78, #j79).
+"""scraftcam's hooks into the layered tree GUI (`T.g~6` #j78, #j79).
 
 `scraftcam/__init__.py` names `ScraftcamApplication` in its
 `Identity`; the GUI loads it on first use (`application.current()`),
@@ -9,11 +9,11 @@ import tomllib
 from functools import partial
 from pathlib import Path
 
-from overlay_tree_gui.application import Application
-from overlay_tree_gui.gui.tree import Node, shop_relative
-from overlay_tree_gui.overlay.checks import Check
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.page_states import PageState
+from layeredtree.application import Application
+from layeredtree.gui.tree import Node, shop_relative
+from layeredtree.overlay.checks import Check
+from layeredtree.overrides import override
+from layeredtree.page_states import PageState
 
 from . import copying, doc_pages, shop_checks, shops
 from .gui import tree_looks
@@ -190,8 +190,8 @@ class ScraftcamApplication(Application):
         """Give a shop panel its [Open Pages] (`catalog_windows`)."""
         # Imported when a panel is made: they need Qt.
         # pylint: disable=import-outside-toplevel
-        from overlay_tree_gui.gui.views import Panel
-        from overlay_tree_gui.gui.window import Window
+        from layeredtree.gui.views import Panel
+        from layeredtree.gui.window import Window
 
         from .gui.catalog_windows import open_pages
 
@@ -212,7 +212,7 @@ class ScraftcamApplication(Application):
         """Open [New Machine] or [New Catalog] (`shop_dialogs`)."""
         # Imported when asked for: they need Qt.
         # pylint: disable=import-outside-toplevel
-        from overlay_tree_gui.gui.window import Window
+        from layeredtree.gui.window import Window
 
         from .gui import shop_dialogs
 
@@ -238,7 +238,7 @@ class ScraftcamApplication(Application):
         # Imported when asked for: the outline editor is heavy, and
         # brings the gestures a recording's steps name.
         # pylint: disable=import-outside-toplevel
-        from overlay_tree_gui.gui.window import Window
+        from layeredtree.gui.window import Window
 
         from .gui.outline_panel import OutlinePanel
 

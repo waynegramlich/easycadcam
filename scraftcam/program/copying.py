@@ -23,7 +23,7 @@ import tomllib
 from pathlib import Path
 from typing import cast
 
-from overlay_tree_gui.copies import (
+from layeredtree.copies import (
     COPIES,
     STATE_ORDER,
     CopyState,

@@ -1,9 +1,9 @@
-"""Tests for `overlay_tree_gui.doc_check`: the documents' checker (#944)."""
+"""Tests for `layeredtree.doc_check`: the documents' checker (#944)."""
 
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_check
+from layeredtree import doc_check
 from tests.scratch_dir import ScratchDirTest
 
 

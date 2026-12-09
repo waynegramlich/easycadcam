@@ -1,12 +1,12 @@
-"""Tests for `overlay_tree_gui.sources`: followed shops, fetched locally."""
+"""Tests for `layeredtree.sources`: followed shops, fetched locally."""
 
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
-from overlay_tree_gui import sources
-from overlay_tree_gui.overrides import override
+from layeredtree import sources
+from layeredtree.overrides import override
 from scraftcam.program.shops import is_read_only
 
 

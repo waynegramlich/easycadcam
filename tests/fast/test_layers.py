@@ -1,11 +1,11 @@
-"""Tests of `overlay_tree_gui.layers`: the union of layers (`T.d~8`)."""
+"""Tests of `layeredtree.layers`: the union of layers (`T.d~8`)."""
 
 import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
-import overlay_tree_gui
-from overlay_tree_gui.layers import (
+import layeredtree
+from layeredtree.layers import (
     Layer,
     LayerKind,
     key,
@@ -101,7 +101,7 @@ class UnionTest(unittest.TestCase):
             [layer.root for layer in layers],
             [
                 places.GUIDE,
-                overlay_tree_gui.GUIDE,
+                layeredtree.GUIDE,
                 places.EXAMPLE_SHOP,
                 places.EXAMPLE_NOTES,
             ],

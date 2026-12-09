@@ -41,8 +41,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.overrides import override
+from layeredtree.packages import require
 
 from .pdf import Document, Page, Rect, Word
 

@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.gui.tab_bar`: tabs dropped by the mouse."""
+"""Tests for `layeredtree.gui.tab_bar`: tabs dropped by the mouse."""
 
 import tempfile
 import unittest
@@ -41,14 +41,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay_tree_gui import history
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.gui import measure, window, window_exposed
-from overlay_tree_gui.gui import tab_bar as tab_bar_module
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.doc_viewer import DocView
-from overlay_tree_gui.gui.drags import DROP_TAKEN, NODE_MIME
-from overlay_tree_gui.gui.tab_bar import (
+from layeredtree import history
+from layeredtree.exposed import exposed
+from layeredtree.gui import measure, window, window_exposed
+from layeredtree.gui import tab_bar as tab_bar_module
+from layeredtree.gui.app import App
+from layeredtree.gui.doc_viewer import DocView
+from layeredtree.gui.drags import DROP_TAKEN, NODE_MIME
+from layeredtree.gui.tab_bar import (
     DRAG_INSIDE,
     TAB_MIME,
     ShortenedName,
@@ -56,11 +56,11 @@ from overlay_tree_gui.gui.tab_bar import (
     TabFrame,
     watching,
 )
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.tree import ROOT_PATH, Node
-from overlay_tree_gui.gui.views import GripHandle, Panel
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.tabs import LAST_EYE, TREE
+from layeredtree.gui.theme import colors
+from layeredtree.gui.tree import ROOT_PATH, Node
+from layeredtree.gui.views import GripHandle, Panel
+from layeredtree.overrides import override
+from layeredtree.tabs import LAST_EYE, TREE
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program import shop_writer, shops
 from scraftcam.program.item_dirs import item_at, tool_at
 

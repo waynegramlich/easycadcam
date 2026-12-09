@@ -1,10 +1,10 @@
-"""Tests of `overlay_tree_gui.identity`: the application's name (#S4)."""
+"""Tests of `layeredtree.identity`: the application's name (#S4)."""
 
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import identity, layers, settings
+from layeredtree import identity, layers, settings
 
 
 class IdentityTest(unittest.TestCase):

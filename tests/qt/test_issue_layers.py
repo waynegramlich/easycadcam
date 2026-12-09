@@ -8,10 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import page_locks
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.notes import read_notes
-from overlay_tree_gui.settings import copies_home
+from layeredtree import page_locks
+from layeredtree.gui.app import App
+from layeredtree.notes import read_notes
+from layeredtree.settings import copies_home
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 

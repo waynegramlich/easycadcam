@@ -1,9 +1,9 @@
-"""Tests of `overlay_tree_gui.gui.theme`: light and dark (#24)."""
+"""Tests of `layeredtree.gui.theme`: light and dark (#24)."""
 
 import unittest
 from unittest import mock
 
-from overlay_tree_gui.gui import theme
+from layeredtree.gui import theme
 from tests import qt_app
 
 # A sketch's text, in `LIGHT`'s colors.

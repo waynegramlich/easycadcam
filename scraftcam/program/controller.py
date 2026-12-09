@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import TracebackType
 from typing import Any, Self
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 from .lcnc.lcnc_client import PORT, BridgeClient
 

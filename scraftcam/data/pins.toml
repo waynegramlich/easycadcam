@@ -1,4 +1,4 @@
-# The packages that `overlay_tree_gui.packages` fetches from PyPI.
+# The packages that `layeredtree.packages` fetches from PyPI.
 #
 # One table per module to import; each key is a requirement for `pip`,
 # and its value the SHA-256 digests its wheels must have.  When any
@@ -9,7 +9,7 @@
 # Any change to a table installs that module again, into a fresh
 # directory.  The digests are printed by:
 #
-#     python3 -m overlay_tree_gui.packages NAME==VERSION ...
+#     python3 -m layeredtree.packages NAME==VERSION ...
 
 [PySide6]
 "PySide6-Essentials==6.12.0" = [
@@ -35,7 +35,7 @@
 "faster-whisper>=1.1" = []
 
 # The documents' HTML copies (`T.d~8` #c58), `python3 -m
-# overlay_tree_gui.docs_html`.
+# layeredtree.docs_html`.
 [markdown_it]
 "markdown-it-py==4.3.0" = [
     "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",

@@ -31,7 +31,7 @@ from dataclasses import Field, dataclass, field, fields
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 if TYPE_CHECKING:  # Only for hints: the values need no SolidCraft.
     from .pybind.scraftpybind import PyBind

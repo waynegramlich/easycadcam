@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.pybind import scraftpybind, scraftpybind_generate
 from scraftcam.program.pybind.scraftpybind import (
     JSON,

@@ -1,9 +1,9 @@
-"""Tests for `overlay_tree_gui.doc_tutorials`: tutorials made known (#c52)."""
+"""Tests for `layeredtree.doc_tutorials`: tutorials made known (#c52)."""
 
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_tutorials, docs_html
+from layeredtree import doc_tutorials, docs_html
 from tests.scratch_dir import ScratchDirTest
 
 # A tutorial teaching drills, with a recording comment.

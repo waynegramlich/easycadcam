@@ -13,10 +13,10 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING
 
-from overlay_tree_gui.gui.controls import MachineControl
-from overlay_tree_gui.gui.drags import narrow
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.tree import (
+from layeredtree.gui.controls import MachineControl
+from layeredtree.gui.drags import narrow
+from layeredtree.gui.theme import colors
+from layeredtree.gui.tree import (
     ASSEMBLY,
     BOOK,
     DIRECTORY,
@@ -30,7 +30,7 @@ from overlay_tree_gui.gui.tree import (
     edit_path,
     shop_relative,
 )
-from overlay_tree_gui.gui.views import (
+from layeredtree.gui.views import (
     HELP_ARROW,
     ROLE_BADGE,
     Entry,
@@ -38,9 +38,9 @@ from overlay_tree_gui.gui.views import (
     ShopAction,
     item_text,
 )
-from overlay_tree_gui.names import problem as name_rule
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.names import problem as name_rule
+from layeredtree.overrides import override
+from layeredtree.packages import require
 
 from ..copying import is_copyable
 from ..doc_pages import (

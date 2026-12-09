@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program import model_cache, setups
 from scraftcam.program.assembly import AssemblyItem
 from scraftcam.program.pybind.scraftpybind import (

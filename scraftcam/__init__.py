@@ -1,7 +1,7 @@
 """`scraftcam`: 3-axis CNC milling for SolidCraft."""
 
-import overlay_tree_gui
-from overlay_tree_gui import identity
+import layeredtree
+from layeredtree import identity
 
 from .program import places
 
@@ -20,7 +20,7 @@ identity.use(
         main_module="scraftcam",
         shipped=(
             identity.Shipped("guide", places.GUIDE),
-            identity.Shipped("gui_guide", overlay_tree_gui.GUIDE),
+            identity.Shipped("gui_guide", layeredtree.GUIDE),
             identity.Shipped("example_shop", places.EXAMPLE_SHOP),
             identity.Shipped("example_notes", places.EXAMPLE_NOTES, True),
         ),

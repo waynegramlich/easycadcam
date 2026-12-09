@@ -42,7 +42,7 @@ class PackagesTest(unittest.TestCase):
 
     def test_every_package_found(self) -> None:
         """setuptools finds every directory of `scraftcam/` (the
-        documents are in it, `T.d~8` #L4) and of `overlay_tree_gui/`
+        documents are in it, `T.d~8` #L4) and of `layeredtree/`
         (the generic GUI, `T.g~6` The Split) and nothing else, from
         `[tool.setuptools.packages.find]`, with no hand-written list to
         fall out of date (#g21)."""
@@ -76,7 +76,7 @@ class PackagesTest(unittest.TestCase):
         )
         expected: list[str] = [
             *places(TOP / "scraftcam", ("scraftcam",)),
-            *places(TOP / "overlay_tree_gui", ("overlay_tree_gui",)),
+            *places(TOP / "layeredtree", ("layeredtree",)),
         ]
         self.assertEqual(sorted(found), sorted(expected))
 

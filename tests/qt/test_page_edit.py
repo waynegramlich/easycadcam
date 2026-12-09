@@ -15,12 +15,12 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFontInfo, QTextCursor
 from PySide6.QtTest import QTest
 
-from overlay_tree_gui import lock_step
-from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
-from overlay_tree_gui.gui import prompt, window
-from overlay_tree_gui.gui.doc_viewer import SETTLE_MS
-from overlay_tree_gui.gui.page_edit import PageEdit
-from overlay_tree_gui.overrides import override
+from layeredtree import lock_step
+from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME
+from layeredtree.gui import prompt, window
+from layeredtree.gui.doc_viewer import SETTLE_MS
+from layeredtree.gui.page_edit import PageEdit
+from layeredtree.overrides import override
 from tests import qt_app
 
 

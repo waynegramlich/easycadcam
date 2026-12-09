@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.exposed import client
+from layeredtree.exposed import client
 
 
 def free_port() -> int:

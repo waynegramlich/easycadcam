@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 from ..model import Length, SolidModel, meta
 from ..pybind.scraftpybind import JSON, PyBind, connect

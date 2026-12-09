@@ -6,24 +6,24 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui.books import ROOT_PAGE
-from overlay_tree_gui.doc_editor import BUILT_IN, BUILT_IN_NAME
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.gui import prompt, window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.page_edit import PageEdit
-from overlay_tree_gui.gui.tab_bar import (
+from layeredtree.books import ROOT_PAGE
+from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.gui import prompt, window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.page_edit import PageEdit
+from layeredtree.gui.tab_bar import (
     PAGE_WRITTEN,
     DragCircle,
     PageButton,
     TabBar,
 )
-from overlay_tree_gui.gui.tree import ROOT_PATH
-from overlay_tree_gui.gui.views import DOC_ROLE, ROW_ROOM, Panel
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
-from overlay_tree_gui.page_states import PageState
-from overlay_tree_gui.tabs import TREE
+from layeredtree.gui.tree import ROOT_PATH
+from layeredtree.gui.views import DOC_ROLE, ROW_ROOM, Panel
+from layeredtree.overrides import override
+from layeredtree.packages import require
+from layeredtree.page_states import PageState
+from layeredtree.tabs import TREE
 from scraftcam.program.doc_pages import SHIPPED_SHOP
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app

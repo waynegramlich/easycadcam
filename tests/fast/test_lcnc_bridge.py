@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.lcnc import lcnc_bridge, lcnc_client, serve_linuxcnc
 from scraftcam.program.lcnc.install_linuxcnc import InstallTarget
 

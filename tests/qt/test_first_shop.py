@@ -11,9 +11,9 @@ from pathlib import Path
 from PySide6.QtCore import QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 
-from overlay_tree_gui.gui import window
-from overlay_tree_gui.gui.app import FIRST_SHOP, LIBRARY, App
-from overlay_tree_gui.gui.views import TreeView
+from layeredtree.gui import window
+from layeredtree.gui.app import FIRST_SHOP, LIBRARY, App
+from layeredtree.gui.views import TreeView
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

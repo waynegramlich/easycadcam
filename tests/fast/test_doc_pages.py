@@ -4,7 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_contents, page_states
+from layeredtree import doc_contents, page_states
 from scraftcam.program import doc_pages, template_id
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP

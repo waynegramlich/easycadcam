@@ -1,4 +1,4 @@
-"""Tests of `overlay_tree_gui.home`."""
+"""Tests of `layeredtree.home`."""
 
 import contextlib
 import io
@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import home
-from overlay_tree_gui.overrides import override
+from layeredtree import home
+from layeredtree.overrides import override
 
 
 class MakeDirectoryTest(unittest.TestCase):

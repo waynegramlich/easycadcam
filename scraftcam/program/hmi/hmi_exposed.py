@@ -14,9 +14,9 @@ import json
 import typing
 import weakref
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.exposed.handles import Handles
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.handles import Handles
 
 if typing.TYPE_CHECKING:
     from .machine_panel import HMI

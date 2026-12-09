@@ -3,9 +3,9 @@
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, notes
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.page_search import shown_text
+from layeredtree import books, notes
+from layeredtree.notes import Note
+from layeredtree.page_search import shown_text
 
 
 class FollowedNotesTest(unittest.TestCase):

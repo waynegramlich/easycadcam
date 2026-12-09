@@ -3,7 +3,7 @@
   read only).  Tests: `python3 -m unittest tests.GROUP.test_NAME`,
   `GROUP` being `fast`, `qt`, `solidcraft` or `lcnc` (what they need).
 * `scraftcam/layers/guide/README.md` ("The Files") maps the package;
-  read it when needed.  The generic GUI is `overlay_tree_gui/`, beside
+  read it when needed.  The generic GUI is `layeredtree/`, beside
   `scraftcam/` (`TASKS/6_GUI/Context.md`, The Split).
 
 @TASKS/AI_Contexts_Rules.md

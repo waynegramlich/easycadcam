@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.filters`: filters and views of the tree
+"""Tests for `layeredtree.filters`: filters and views of the tree
 (`T.g~6` Details.md, "Schemas, Filters and Views", #k51-#k64), as
 tables of cases over a made up tree, with no Qt (#k37)."""
 
@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import filters
-from overlay_tree_gui.filters import (
+from layeredtree import filters
+from layeredtree.filters import (
     Fate,
     Filter,
     Filtered,

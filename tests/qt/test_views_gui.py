@@ -12,8 +12,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTreeWidgetItem
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.filters import (
+from layeredtree.exposed import exposed
+from layeredtree.filters import (
     Catalog,
     Filter,
     Mark,
@@ -21,14 +21,14 @@ from overlay_tree_gui.filters import (
     View,
     read_catalog,
 )
-from overlay_tree_gui.gui import gui_recorder, views, window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.page_find import descendants
-from overlay_tree_gui.gui.tree import VIEWS_PATH, Box, Node
-from overlay_tree_gui.gui.views import UNDERLINE_ROLE
-from overlay_tree_gui.overlay.checks import Issue, Severity
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.seen import Fresh
+from layeredtree.gui import gui_recorder, views, window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.page_find import descendants
+from layeredtree.gui.tree import VIEWS_PATH, Box, Node
+from layeredtree.gui.views import UNDERLINE_ROLE
+from layeredtree.overlay.checks import Issue, Severity
+from layeredtree.overrides import override
+from layeredtree.seen import Fresh
 from tests import qt_app
 
 # Tidy's filters, in order (`layers/views/tidy`).

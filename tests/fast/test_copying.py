@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import copies
-from overlay_tree_gui.overrides import override
+from layeredtree import copies
+from layeredtree.overrides import override
 from scraftcam.program import copying, template_id
 from scraftcam.program.template_id import DEFINING
 

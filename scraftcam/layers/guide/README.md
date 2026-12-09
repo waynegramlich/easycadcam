@@ -236,12 +236,12 @@ The CAD/CAM code is `scraftcam/program/`:
 `scraftcam/program/show_demo.py` (`python3 -m scraftcam --show-demo`)
 is the demonstration that connects everything.
 
-Beside `scraftcam/`, `overlay_tree_gui/` is the generic GUI that
+Beside `scraftcam/`, `layeredtree/` is the generic GUI that
 `scraftcam` is built on (to become its own project): the tree of
 layers, tabs, pages, notes, issues, filters, tutorials and the MCP
 interface, with CAD/CAM added through the hooks of its
 `application.py`.  Its own example runs with no `scraftcam`
-(`python3 -m overlay_tree_gui.example`).  Among its modules:
+(`python3 -m layeredtree.example`).  Among its modules:
 
 * `home.py`: `~/.scraftcam/`, where `scraftcam` keeps everything it
   writes for itself (the package is treated as read only); created on

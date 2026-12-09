@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, filters, page_locks
+from layeredtree import books, filters, page_locks
 
 
 class PageLockTest(unittest.TestCase):

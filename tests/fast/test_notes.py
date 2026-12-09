@@ -5,10 +5,10 @@ import sys
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import notes
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.page_search import Glob, shown_text
+from layeredtree import notes
+from layeredtree.notes import Note
+from layeredtree.overrides import override
+from layeredtree.page_search import Glob, shown_text
 from tests.scratch_dir import ScratchDirTest
 
 # A page with the same words twice, under different headings.

@@ -16,7 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program import shops
 from scraftcam.program.hmi import hmi_machine
 from scraftcam.program.sim_controller import SimulatedController, sim_machine

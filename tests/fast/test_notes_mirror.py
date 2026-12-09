@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.gui.tree import (
+from layeredtree.gui.tree import (
     DIRECTORY,
     DOCUMENT,
     Node,

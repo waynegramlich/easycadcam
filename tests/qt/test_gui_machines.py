@@ -8,16 +8,16 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QLabel, QWidget
 
-from overlay_tree_gui.gui import tree
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.controls import (
+from layeredtree.gui import tree
+from layeredtree.gui.app import App
+from layeredtree.gui.controls import (
     Due,
     MachineControl,
     Report,
     no_report,
 )
-from overlay_tree_gui.gui.views import Panel, ShopAction
-from overlay_tree_gui.gui.window import Window
+from layeredtree.gui.views import Panel, ShopAction
+from layeredtree.gui.window import Window
 from scraftcam.program.gui import machines
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.gui.shop_dialogs import NewMachineDialog

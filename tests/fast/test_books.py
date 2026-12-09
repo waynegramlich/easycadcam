@@ -1,11 +1,11 @@
-"""Tests for `overlay_tree_gui.books`: chapters and their order (#954)."""
+"""Tests for `layeredtree.books`: chapters and their order (#954)."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, doc_check
-from overlay_tree_gui.overrides import override
+from layeredtree import books, doc_check
+from layeredtree.overrides import override
 
 
 def write_book(top: Path) -> Path:

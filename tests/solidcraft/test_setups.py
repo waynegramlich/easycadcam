@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program import setups
 from scraftcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,

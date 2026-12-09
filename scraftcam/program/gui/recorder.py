@@ -1,6 +1,6 @@
 """Recording what a user does in the outline editor (#21, #496).
 
-The recorder is the GUI's (`overlay_tree_gui.gui.recorder`, `T.g~6`
+The recorder is the GUI's (`layeredtree.gui.recorder`, `T.g~6`
 #j80); `OutlineRecorder` gives the editor's parts: its handle, its
 outline as the recording's start, what is under the mouse, the
 state after each step, its buttons (the editor has no shortcut keys,
@@ -16,10 +16,10 @@ from __future__ import annotations
 import typing
 from functools import partial
 
-from overlay_tree_gui.exposed.steps import View
-from overlay_tree_gui.gui.recorder import PLACES, Recorder
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.exposed.steps import View
+from layeredtree.gui.recorder import PLACES, Recorder
+from layeredtree.overrides import override
+from layeredtree.packages import require
 
 from . import outline_exposed
 from .outline_file import outline_text

@@ -23,7 +23,7 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-from overlay_tree_gui import formats
+from layeredtree import formats
 
 from .shop_schema import schema_line
 from .shops import (

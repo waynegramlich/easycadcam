@@ -6,10 +6,10 @@ import unittest
 
 from PySide6.QtWidgets import QWidget
 
-from overlay_tree_gui.gui import measure, window
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.tabs import TabWindow
+from layeredtree.gui import measure, window
+from layeredtree.gui.app import App
+from layeredtree.overrides import override
+from layeredtree.tabs import TabWindow
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.docs_html`: `SUMMARY.md` and HTML (#c58)."""
+"""Tests for `layeredtree.docs_html`: `SUMMARY.md` and HTML (#c58)."""
 
 import contextlib
 import io
@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_contents, docs_html
+from layeredtree import doc_contents, docs_html
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest
 
@@ -274,7 +274,7 @@ class ShippedTest(unittest.TestCase):
 
     def test_up_to_date(self) -> None:
         """`docs/`'s generated files match its pages (if not:
-        `python3 -m overlay_tree_gui.docs_html`)."""
+        `python3 -m layeredtree.docs_html`)."""
         top: Path
         for top in docs_html.TOPS:
             generated: docs_html.Generated = docs_html.generate(top)

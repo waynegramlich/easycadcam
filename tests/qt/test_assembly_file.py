@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from overlay_tree_gui.gui.tree import ASSEMBLY, Node, shop_children
+from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
 from scraftcam.program.geometry import RoundedPolygon
 from scraftcam.program.gui import solid_viewer
 from scraftcam.program.gui.assembly_file import (

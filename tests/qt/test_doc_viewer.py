@@ -1,4 +1,4 @@
-"""Tests of `overlay_tree_gui.gui.doc_viewer`: documents (`T.d~8`)."""
+"""Tests of `layeredtree.gui.doc_viewer`: documents (`T.d~8`)."""
 
 import os
 import tempfile
@@ -10,9 +10,9 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from overlay_tree_gui import application, books, doc_check, notes, page_locks
-from overlay_tree_gui.gui import doc_viewer, tree
-from overlay_tree_gui.overrides import override
+from layeredtree import application, books, doc_check, notes, page_locks
+from layeredtree.gui import doc_viewer, tree
+from layeredtree.overrides import override
 from tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.

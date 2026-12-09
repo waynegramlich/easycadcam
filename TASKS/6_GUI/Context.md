@@ -32,8 +32,8 @@ Steps are #Sn, new each round.
   #k76 `gui_guide` lists "The Tree" twice.
 * Next: the user's GUI tour of the round Schemas, Filters and Views
   (#k73), then the user's answers to #k69-#k72.  Start it with
-  `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
-  overlay_tree_gui.exposed.client start --gui --shown`; try the Views
+  `LAYEREDTREE_APP=scraftcam python3 -m
+  layeredtree.exposed.client start --gui --shown`; try the Views
   section, Shopping, a filter dragged and unticked, [Copy to Mine],
   the Small End Mills mark, a search hitting a hidden node.
 * Asked, not answered: #k69 overriding a shipped view in place after
@@ -42,7 +42,7 @@ Steps are #Sn, new each round.
   needs `tools/` and `tooling/` `SCHEMA.toml` copied from the example
   shop (the permission checker refused Claude's `cp`); #k71 the
   proposed Views text, a comment at the end of
-  `overlay_tree_gui/guide/tree.md`; #k72 Tools and Instances and
+  `layeredtree/guide/tree.md`; #k72 Tools and Instances and
   Instances end with Hide Bookkeeping (Claude's addition).
 * The round, built 2026-12-08 15:50-16:50 (design: `Details.md`
   "Schemas, Filters and Views"; the session id was in
@@ -57,7 +57,7 @@ Steps are #Sn, new each round.
     `guessed_type()`, `node_types()` gone (#k62);
     `shop_checks.no_schema()` reports a shop's `tools/`/`tooling/`
     with no `SCHEMA.toml`.
-  * `overlay_tree_gui/filters.py` (no Qt): `Filter` (verb Show, Hide,
+  * `layeredtree/filters.py` (no Qt): `Filter` (verb Show, Hide,
     Keep; `attribute`, `type`, `role`, `glob`, `state`, `section`, a
     name or list each; `where`; `lift`), `View`, `Mark`, `Catalog`,
     `read_catalog()` (package `layers/{views,filters,marks}/`, then
@@ -95,11 +95,11 @@ Steps are #Sn, new each round.
   #k10-#k13; #k08 (role words
   answer part); #j96 the mypy line in the Python Coding Rules.
 * Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
-  (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP` goes).
+  (`scraftcam` subcommands so `LAYEREDTREE_APP` goes).
 * The user (#0, 2026-12-08): every bug found gets one or more tests
   that reproduce it first (run alone, seen failing), then the fix.
-* Driving the GUI: `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
-  overlay_tree_gui.exposed.client [--port 8766] start --gui
+* Driving the GUI: `LAYEREDTREE_APP=scraftcam python3 -m
+  layeredtree.exposed.client [--port 8766] start --gui
   --shown`; `call tab_picture node="(tree)"` saves a PNG to
   `~/.scraftcam/screenshots/`; `call tree` dumps the rows' text.
 * Older, still open: #h19 a stray `ValueError` (`relative_to`) from
@@ -108,7 +108,7 @@ Steps are #Sn, new each round.
   timer tracebacks; #j87 one Qt segmentation fault, not reproduced;
   #b80, #b48, #b47; tour items never tried (#b56, #b59, #c19-#c28,
   #b94, #972).
-* Pre-existing checker findings, left: `overlay_tree_gui/exposed/
+* Pre-existing checker findings, left: `layeredtree/exposed/
   steps.py:487` too-many-locals, `gui/page_edit.py` too-many-
   statements, `gui/window.py` `run()` too-many-branches, two
   duplicate-code pairs (#b80).
@@ -126,7 +126,7 @@ Steps are #Sn, new each round.
 * The tree tab is glued far left (#g88n, #g88t).
 * A tab has two states, closed and open; focused is an open tab's
   colour (#S5).
-* Code: `overlay_tree_gui/gui/tree_preview.py` (`TreePreview`,
+* Code: `layeredtree/gui/tree_preview.py` (`TreePreview`,
   `show_node()`, `file_text()`); `gui/window.py` (`tree_clicked()`,
   `preview_click()`, `preview_toggle()`); `tabs.PREVIEW`.  Tests:
   `tests/qt/test_tree_preview.py`.
@@ -146,7 +146,7 @@ Steps are #Sn, new each round.
   2026-12-07); discussion waits for a pause while suites run, and
   the user is told whenever the suites are started.
 * No test puts a window on the user's screen (#j92, 2026-12-07):
-  `overlay_tree_gui/launches.py` blocks the page editor, Emacs,
+  `layeredtree/launches.py` blocks the page editor, Emacs,
   `emacsclient` and the browser in tests (`tests/__init__.py`) and
   `--headless` runs; a test of a launch mocks `subprocess.Popen` or
   `run` itself.  A mutation check that breaks code guarding a side
@@ -177,14 +177,14 @@ Steps are #Sn, new each round.
 
 ## The Split (decided 2026-12-07, #j26-#j39; done #S1-#S9)
 
-* scraftcam is two projects: CAD/CAM and a generic overlay tree GUI,
-  `overlay_tree_gui` (PyPI `overlay-tree-gui`), developed in
+* scraftcam is two projects: CAD/CAM and a generic layered tree GUI,
+  `layeredtree` (PyPI `layeredtree`), developed in
   parallel; a GUI feature CAD/CAM needs goes on the GUI's list at
   high priority (#j27).  When an interface changes, CAD/CAM work
   pauses (#j32).  The outline editor stays CAD/CAM (#j29); tasks
   stay unified until the repositories split (#j30); the GUI has its
   own example tree and tests (#j31).
-* `overlay_tree_gui/` beside `scraftcam/` (`pyproject.toml` ships
+* `layeredtree/` beside `scraftcam/` (`pyproject.toml` ships
   both).  `identity.py`: `Identity` (name, guide, project,
   pins_file, version, main_module, shipped layers, documents,
   application "MODULE:CLASS", filters, library), `use()`,
@@ -208,18 +208,18 @@ Steps are #Sn, new each round.
   `copying`, `gui.controls` from `gui.machines`, `gui.node_pages` and
   `gui.drags` from `views`; tutorial bases `gui.tutorial.Tutorial`
   and `gui.recorder.Recorder` (#j80, by the code's real seams).
-* The GUI's own example: `overlay_tree_gui/example/`
+* The GUI's own example: `layeredtree/example/`
   (`ExampleApplication`, `tree.toml`, `tree/`, `guide/`; `python3 -m
-  overlay_tree_gui.example [--headless | --check]`), tested by
+  layeredtree.example [--headless | --check]`), tested by
   `tests/qt/test_example_tree.py`.  The GUI's own pages:
-  `overlay_tree_gui/guide/` (`GUIDE`), shipped as the `gui_guide`
+  `layeredtree/guide/` (`GUIDE`), shipped as the `gui_guide`
   pages layer.
 * `tests/fast/test_split_boundary.py`: no import of `scraftcam` in
-  `overlay_tree_gui`; `GUI_MODULES` and `ALLOWED` are empty and stay
+  `layeredtree`; `GUI_MODULES` and `ALLOWED` are empty and stay
   so.  `importlib` imports are not seen.
-* A moved module run alone: `OVERLAY_TREE_GUI_APP=scraftcam python3
-  -m overlay_tree_gui....` (#j76, temporary, #j85).  The `pre-commit`
-  hook runs `overlay_tree_gui.docs_html` that way.
+* A moved module run alone: `LAYEREDTREE_APP=scraftcam python3
+  -m layeredtree....` (#j76, temporary, #j85).  The `pre-commit`
+  hook runs `layeredtree.docs_html` that way.
 * Moving modules: an `ast` rewrite of every import (relative,
   absolute, split when mixed), then dotted and path names as text;
   ruff `--add-noqa` for `E402`; scratchpad helpers were
@@ -233,21 +233,21 @@ recommended order (estimates ~1.5-3 days in all):
 
 * #k82 (optional, first): #j89, the `App`/`Panel` redesign, and any
   hook to reshape, before the interface spans two repositories.
-* #k78 ~20 user-visible "scraftcam" strings in `overlay_tree_gui`
+* #k78 ~20 user-visible "scraftcam" strings in `layeredtree`
   (window title `gui/app.py`, recording names `gui_recorder.py`, tab
   MIME `tab_bar.py`, KWin plugin `emacs_link.py`, MCP descriptions
   `exposed/server.py`, `client.py`, "written by" headers in
   `settings.py`, `seen.py`, `history.py`, `formats.py`, guide pages)
   taken from the identity; 1-2 hours.
-* #k79 `OVERLAY_TREE_GUI_APP` goes (#j85, #j76): scraftcam's own
+* #k79 `LAYEREDTREE_APP` goes (#j85, #j76): scraftcam's own
   subcommands; half a day.
 * #k80 the tests sorted: `tests/__init__.py` imports `scraftcam`,
   54 of 73 Qt test files use its shop fixtures (`qt_app`); GUI-only
   ones move and run on the example tree; about a day.
-* #k81 a second `pyproject.toml` (`overlay-tree-gui`: version, pins,
+* #k81 a second `pyproject.toml` (`layeredtree`: version, pins,
   `docs_html` hook); scraftcam depends on it; 2-3 hours.
 * Tutorials (#k84-#k86, asked 2026-12-08): the generic halves are
-  in `overlay_tree_gui` (`gui/tutorial.py` `Tutorial`,
+  in `layeredtree` (`gui/tutorial.py` `Tutorial`,
   `gui/recorder.py` `Recorder`, `narration.py`, `tutorial_mouse.py`,
   `exposed/steps.py`), scraftcam's outline editor subclasses them
   (`OutlineTutorial`, `OutlineRecorder`).  #k84 each base has one
@@ -264,11 +264,11 @@ recommended order (estimates ~1.5-3 days in all):
   #k86 asked (#k88).
 * The user's install strategy (2026-12-08, for #k88): `ezcadcam`
   (easier to type than scraftcam) comes from PyPI, starts, and
-  downloads what it needs as needed (`overlay_tree_gui`, LinuxCNC,
+  downloads what it needs as needed (`layeredtree`, LinuxCNC,
   packages) with pip; uv is not ubiquitous enough.  Claude's
   comments #k89-#k92 (the bootstrap without pip, declared vs.
   fetched, development checkouts, the rename); `ezcadcam`,
-  `overlay-tree-gui` and `scraftcam` all free on PyPI that day.
+  `layeredtree` and `scraftcam` all free on PyPI that day.
 * #k89 (the user): install by uv's one-line installer, not our own
   bootstrap.  #k90 mixed feelings about `pyproject.toml`.  Claude
   read uv's install pages (2026-12-08) and proposed #k93-#k98; the
@@ -284,7 +284,7 @@ recommended order (estimates ~1.5-3 days in all):
   * #k93 install is two lines: uv's installer, then `uv tool install
     ezcadcam` (`uvx ezcadcam` to try).
   * #k94 `pyproject.toml` only facts (name, version,
-    `requires-python`, dependencies such as `overlay-tree-gui`,
+    `requires-python`, dependencies such as `layeredtree`,
     `PySide6-Essentials`); perhaps hard dependencies there only,
     `pins.toml` only the optional fetched parts.  Asked: what the
     user's mixed feelings are about.
@@ -292,11 +292,34 @@ recommended order (estimates ~1.5-3 days in all):
     is there, the pip-wheel route as the fallback; optional parts
     (pdfplumber, faster-whisper) still fetched on first use.
   * #k96 (answers #k91) development: `uv tool install --editable
-    ./ezcadcam --with-editable ../overlay_tree_gui` runs both
+    ./ezcadcam --with-editable ../layeredtree` runs both
     checkouts, nothing from PyPI by accident.
   * #k97 no apt or snap package for uv; its installer replaces that.
   * #k98 LinuxCNC is no Python package (a Debian Trixie
     `distrobox`); its "download as needed" is a separate design.
+* 2026-12-09 (the user, #k86 relaxed): one GitHub repository, two
+  local clones; top directories `layered_trees/` (the GUI) and
+  `cad_cam/` (names may change); the code moves into one or the
+  other.  CAD/CAM is developed in one clone; an interface change
+  pauses it (pushed), and the GUI clone edits both and commits
+  atomically.  Claude's comments #k99, #l01-#l05 (import paths,
+  `hg` per clone, a guard hook, tests and tasks, PyPI) asked.
+* 2026-12-09 (the user): the GUI directory is `tree_layers/`
+  (not `layered_trees/`).  #k99: `tree_layers` and `cad_cam` are
+  each a package (directory = package, so `python3 -m cad_cam`
+  from the top needs no path setting); `cad_cam` imports
+  `tree_layers`; both possibly on PyPI (`tree-layers`,
+  `cad-cam`, `ezcadcam` free 2026-12-09).  uv is deferred, not
+  a dependency; the split works with any installer.
+* 2026-12-09: #l06 done, `overlay_tree_gui` -> `layeredtree`
+  (`LAYEREDTREE_APP`); suites: fast 734 OK, Qt 701 with only the
+  two known failures.  #l08: `scraftcam` -> `easycadcam` next
+  (#S2), home directories moved once on first start (#l09);
+  GitHub URLs and `scraftcnc`/`scraftpybind` stay; the GitHub
+  rename will probably come with a `git clone` (#S3, #l10).  The
+  checkout becomes `projects/layeredtree/` (the user): sessions
+  and memory are filed by path (#l11); no tracked code holds the
+  path (#l12); `.claude/` permissions may need redoing (#l13).
 * #k83 the repository split: `git filter-repo`, `TASKS/` divided
   (#j30), CI for both; half a day.
 
@@ -361,7 +384,7 @@ green band.  Built 2026-12-04/05 (the build log in the older file).
 
 ## Where Things Are
 
-* `overlay_tree_gui/tabs.py` (the rules, no Qt); `gui/tab_bar.py`
+* `layeredtree/tabs.py` (the rules, no Qt); `gui/tab_bar.py`
   (`TabBar`, `DragCircle`, drags); `gui/window.py`
   (`Window`: regions, strips, handles, drags, `recorded()`);
   `gui/views.py` (`Panel` with [Page]/[Edit], `TreeView`,

@@ -1,10 +1,10 @@
-"""Tests of `overlay_tree_gui.gui.prompt`: dialogs inside a widget (#606)."""
+"""Tests of `layeredtree.gui.prompt`: dialogs inside a widget (#606)."""
 
 import unittest
 
-from overlay_tree_gui.gui import prompt
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.gui import prompt
+from layeredtree.overrides import override
+from layeredtree.packages import require
 from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.

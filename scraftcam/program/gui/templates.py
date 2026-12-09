@@ -18,9 +18,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.history import History
-from overlay_tree_gui.packages import require
+from layeredtree.gui.theme import colors
+from layeredtree.history import History
+from layeredtree.packages import require
 
 from ..item_dirs import is_item_file, item_home
 from ..shops import HEADER

@@ -9,9 +9,9 @@ shop's root, so that every shop holding the page shares its notes.
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import notes
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overrides import override
+from layeredtree import notes
+from layeredtree.notes import Note
+from layeredtree.overrides import override
 from tests.scratch_dir import ScratchDirTest
 
 

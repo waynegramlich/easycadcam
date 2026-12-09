@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import copies
-from overlay_tree_gui.overrides import override
+from layeredtree import copies
+from layeredtree.overrides import override
 from scraftcam.program import item_dirs, shops
 from scraftcam.program.item_dirs import tool_at
 from scraftcam.program.shops import EXAMPLE_SHOP

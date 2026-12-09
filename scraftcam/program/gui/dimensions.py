@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass, field
 from typing import TypeAlias
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 # The origin, as a point of a dimension (corners are 0 and up).
 ORIGIN: int = -1

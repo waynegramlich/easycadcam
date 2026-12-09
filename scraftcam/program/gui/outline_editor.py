@@ -30,7 +30,7 @@ The scene is in unitless drawing steps (letters give the real sizes,
 `--outline FILE`, `--tutorial FILE`, `--record [FILE]`.
 """
 
-# `require()` must run between `overlay_tree_gui.packages` and its
+# `require()` must run between `layeredtree.packages` and its
 # Qt modules, which splits the package's imports (C0412).
 # pylint: disable=ungrouped-imports
 import copy
@@ -44,8 +44,8 @@ from functools import partial
 from pathlib import Path
 from typing import assert_never
 
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.overrides import override
+from layeredtree.packages import require
 
 # `PySide6` lives in `~/.scraftcam/packages/`, so it is put on
 # `sys.path` (and fetched, the first time) before it is imported.
@@ -97,9 +97,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from overlay_tree_gui.gui import theme  # noqa: E402
-from overlay_tree_gui.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
-from overlay_tree_gui.history import History as ShopHistory  # noqa: E402
+from layeredtree.gui import theme  # noqa: E402
+from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
+from layeredtree.history import History as ShopHistory  # noqa: E402
 
 from ..appearance import Color, Hatch, material_look  # noqa: E402
 from ..diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402

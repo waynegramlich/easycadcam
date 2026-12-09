@@ -4,13 +4,13 @@ Catalog], opened by the application's `open_dialog()`.
 
 from pathlib import Path
 
-from overlay_tree_gui.gui import prompt
+from layeredtree.gui import prompt
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
-from overlay_tree_gui.gui.app import NEW_MACHINE_KINDS, App
-from overlay_tree_gui.gui.window import Window, cancel_row, say_problem
-from overlay_tree_gui.packages import require
+from layeredtree.gui.app import NEW_MACHINE_KINDS, App
+from layeredtree.gui.window import Window, cancel_row, say_problem
+from layeredtree.packages import require
 
 from .shop_app import controller_templates, pdf_pages
 

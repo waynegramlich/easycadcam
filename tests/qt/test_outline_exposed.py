@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.overrides import override
 from scraftcam.program.gui import outline_exposed
 from scraftcam.program.gui.outline_editor import (
     Drawing,

@@ -35,7 +35,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 from . import geometry
 from .geometry import Corner, Point, XYSegment

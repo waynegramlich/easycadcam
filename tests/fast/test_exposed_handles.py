@@ -1,10 +1,10 @@
-"""Tests for `overlay_tree_gui.exposed.handles` (#507), without Qt."""
+"""Tests for `layeredtree.exposed.handles` (#507), without Qt."""
 
 import gc
 import unittest
 
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.exposed.handles import Handles
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.handles import Handles
 
 
 # A stand-in with only what the code under test uses.

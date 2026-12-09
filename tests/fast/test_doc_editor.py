@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.doc_editor`: the user's editor (#c63)."""
+"""Tests for `layeredtree.doc_editor`: the user's editor (#c63)."""
 
 import subprocess
 import time
@@ -6,7 +6,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from overlay_tree_gui import doc_editor
+from layeredtree import doc_editor
 
 
 def installed(*names: str) -> Callable[[str], str | None]:

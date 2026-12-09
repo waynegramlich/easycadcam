@@ -22,7 +22,7 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.lcnc import time_compare
 from scraftcam.program.lcnc.time_compare import Comparison
 

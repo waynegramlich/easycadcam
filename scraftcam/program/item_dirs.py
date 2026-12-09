@@ -29,7 +29,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from overlay_tree_gui.schema import SCHEMA_FILE
+from layeredtree.schema import SCHEMA_FILE
 
 # A template's own files, never items.
 OUTLINE: str = ".outline.toml"

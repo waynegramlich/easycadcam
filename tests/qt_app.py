@@ -12,8 +12,8 @@ from unittest import mock
 
 from PySide6.QtWidgets import QApplication
 
-from overlay_tree_gui import books, notes
-from overlay_tree_gui.gui import app, prompt, window
+from layeredtree import books, notes
+from layeredtree.gui import app, prompt, window
 from scraftcam.program import doc_pages
 from scraftcam.program.gui import shop_app
 from scraftcam.program.gui.shop_panel import ShopPanel

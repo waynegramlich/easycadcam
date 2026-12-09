@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from overlay_tree_gui.gui.views import Panel
-from overlay_tree_gui.gui.window import Window
-from overlay_tree_gui.packages import require
+from layeredtree.gui.views import Panel
+from layeredtree.gui.window import Window
+from layeredtree.packages import require
 
 from ..shops import CATALOG_PAGES
 

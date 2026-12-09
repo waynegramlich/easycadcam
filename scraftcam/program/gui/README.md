@@ -101,13 +101,13 @@ one (or says to install `git` or `hg`).
 
 With `--mcp PORT`, the GUI serves MCP (`../exposed/`) on that port,
 so Claude (or a test) can drive it; each call runs on Qt's main
-thread.  `overlay_tree_gui.exposed.client` starts one headless and calls it
+thread.  `layeredtree.exposed.client` starts one headless and calls it
 from the shell:
 
 ```
-python3 -m overlay_tree_gui.exposed.client start --gui [SHOP] --port 8765
-python3 -m overlay_tree_gui.exposed.client call status --port 8765
-python3 -m overlay_tree_gui.exposed.client stop --port 8765
+python3 -m layeredtree.exposed.client start --gui [SHOP] --port 8765
+python3 -m layeredtree.exposed.client call status --port 8765
+python3 -m layeredtree.exposed.client stop --port 8765
 ```
 
 The functions (`window_exposed.py`; a window is numbered from 0):

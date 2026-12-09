@@ -6,17 +6,17 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from overlay_tree_gui.gui import narration, window, window_exposed
-from overlay_tree_gui.gui.narration import NarrationPanel
-from overlay_tree_gui.gui.tutorial_mouse import (
+from layeredtree.gui import narration, window, window_exposed
+from layeredtree.gui.narration import NarrationPanel
+from layeredtree.gui.tutorial_mouse import (
     FLASH_MS,
     MouseFigure,
     MouseWatcher,
     Part,
 )
-from overlay_tree_gui.gui.views import Panel
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.gui.views import Panel
+from layeredtree.overrides import override
+from layeredtree.packages import require
 from scraftcam.program.gui import outline_exposed, shop_exposed
 from scraftcam.program.gui.outline_editor import OutlineEditor
 from tests import qt_app

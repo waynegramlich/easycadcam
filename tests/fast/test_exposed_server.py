@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.exposed.server`, over real HTTP."""
+"""Tests for `layeredtree.exposed.server`, over real HTTP."""
 
 import json
 import threading
@@ -8,8 +8,8 @@ import urllib.request
 from collections.abc import Callable
 from http.server import ThreadingHTTPServer
 
-from overlay_tree_gui.exposed import samples, server
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import samples, server
+from layeredtree.overrides import override
 
 # `samples` is imported for what it exposes.
 del samples

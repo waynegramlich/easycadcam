@@ -5,7 +5,7 @@ Views"), and the application's hooks reading them."""
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import schema
+from layeredtree import schema
 from scraftcam.program.application import ScraftcamApplication
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests.scratch_dir import ScratchDirTest

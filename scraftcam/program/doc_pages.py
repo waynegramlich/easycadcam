@@ -28,11 +28,11 @@ import tomllib
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from overlay_tree_gui import copies, doc_contents, names
-from overlay_tree_gui.dir_order import editors_own
-from overlay_tree_gui.doc_contents import first_heading
-from overlay_tree_gui.doc_tutorials import by_kind
-from overlay_tree_gui.page_states import (
+from layeredtree import copies, doc_contents, names
+from layeredtree.dir_order import editors_own
+from layeredtree.doc_contents import first_heading
+from layeredtree.doc_tutorials import by_kind
+from layeredtree.page_states import (
     END,
     START,
     PageState,

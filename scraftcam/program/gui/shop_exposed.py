@@ -8,14 +8,14 @@ and how a tutorial in the outline editor stands.
 
 from pathlib import Path
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.gui import window
-from overlay_tree_gui.gui.controls import MachineControl
-from overlay_tree_gui.gui.narration import NarrationPanel
-from overlay_tree_gui.gui.tutorial_mouse import Pointer
-from overlay_tree_gui.gui.views import Panel
-from overlay_tree_gui.gui.window_exposed import _model, _panel, _window
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.gui import window
+from layeredtree.gui.controls import MachineControl
+from layeredtree.gui.narration import NarrationPanel
+from layeredtree.gui.tutorial_mouse import Pointer
+from layeredtree.gui.views import Panel
+from layeredtree.gui.window_exposed import _model, _panel, _window
 
 from ..item_dirs import SHOP_FILE, loose_items
 from .outline_editor import OutlineEditor, OutlineView

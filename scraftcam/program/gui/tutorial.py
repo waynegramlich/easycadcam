@@ -4,7 +4,7 @@
 narration panel at the bottom; with `--headless` too it runs every
 step and checks each state instead, as the tests do.  The editor is
 passed in, never imported: run with `-m`, its module is `__main__`.
-The player itself is the GUI's (`overlay_tree_gui.gui.tutorial`,
+The player itself is the GUI's (`layeredtree.gui.tutorial`,
 `T.g~6` #j80); `OutlineTutorial` gives the editor's parts.
 """
 
@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import typing
 
-from overlay_tree_gui.exposed.steps import Player, Recording, View
-from overlay_tree_gui.gui.tutorial import SIZE, Tutorial, scale
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed.steps import Player, Recording, View
+from layeredtree.gui.tutorial import SIZE, Tutorial, scale
+from layeredtree.overrides import override
 
 from . import outline_exposed
 

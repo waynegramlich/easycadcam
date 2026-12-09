@@ -1,10 +1,10 @@
-"""Tests for `overlay_tree_gui.exposed.client`, against a real server."""
+"""Tests for `layeredtree.exposed.client`, against a real server."""
 
 import unittest
 from http.server import ThreadingHTTPServer
 
-from overlay_tree_gui.exposed import client, samples, server
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import client, samples, server
+from layeredtree.overrides import override
 
 # `samples` is imported for what it exposes.
 del samples

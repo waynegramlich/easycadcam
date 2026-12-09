@@ -14,7 +14,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from overlay_tree_gui import formats
+from layeredtree import formats
 
 from .outline_file import (
     FORMAT,

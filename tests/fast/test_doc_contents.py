@@ -1,10 +1,10 @@
-"""Tests for `overlay_tree_gui.doc_contents`: tables of contents (#c67)."""
+"""Tests for `layeredtree.doc_contents`: tables of contents (#c67)."""
 
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_contents
-from overlay_tree_gui.overrides import override
+from layeredtree import doc_contents
+from layeredtree.overrides import override
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START

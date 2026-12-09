@@ -3,13 +3,13 @@
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import notes
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.page_find import count_text, next_span, prev_span
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.settings import copies_home
+from layeredtree import notes
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.page_find import count_text, next_span, prev_span
+from layeredtree.notes import Note
+from layeredtree.overrides import override
+from layeredtree.settings import copies_home
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

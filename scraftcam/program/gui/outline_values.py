@@ -15,7 +15,7 @@ can show its kind's letters too (`T.toasl~6.8` #631).
 
 from __future__ import annotations
 
-# `require()` must run between `overlay_tree_gui.packages` and its
+# `require()` must run between `layeredtree.packages` and its
 # Qt modules, which splits the package's imports (C0412).
 # pylint: disable=ungrouped-imports
 import re
@@ -23,8 +23,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.packages import require
+from layeredtree.overrides import override
+from layeredtree.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from overlay_tree_gui.gui import theme  # noqa: E402
+from layeredtree.gui import theme  # noqa: E402
 
 from .dimensions import ANGLE, RADIUS, Dimension  # noqa: E402
 from .letters import (  # noqa: E402

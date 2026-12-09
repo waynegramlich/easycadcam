@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 from . import shops
 from .controller import Controller

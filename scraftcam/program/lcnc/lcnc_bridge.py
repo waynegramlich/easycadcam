@@ -59,7 +59,7 @@ from pathlib import Path
 from types import FrameType, ModuleType
 from typing import Any
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 # The protocol's number, changed when a change would break a client.
 PROTOCOL: int = 2

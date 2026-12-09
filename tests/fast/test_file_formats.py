@@ -4,15 +4,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.copies import (
+from layeredtree.copies import (
     COPIES,
     ORIGIN_FIELDS,
     Origin,
     copies_text,
     origins,
 )
-from overlay_tree_gui.dir_order import first_names
-from overlay_tree_gui.formats import CURRENT
+from layeredtree.dir_order import first_names
+from layeredtree.formats import CURRENT
 
 
 class OrderFormatTest(unittest.TestCase):

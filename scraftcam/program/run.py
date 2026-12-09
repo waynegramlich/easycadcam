@@ -12,12 +12,12 @@ the example shop; another is chosen in the GUI, or over MCP with
 (`T.toasl~6.8` #704, #705, #718).  With `--headless`, Qt draws
 offscreen, so no display is needed.  With `--mcp PORT`, the GUI
 serves MCP on that port of
-127.0.0.1 (`gui/window_exposed.py`; `overlay_tree_gui.exposed.client`
+127.0.0.1 (`gui/window_exposed.py`; `layeredtree.exposed.client`
 drives it):
 
 ```
-python3 -m overlay_tree_gui.exposed.client start --gui --port 8765
-python3 -m overlay_tree_gui.exposed.client call status --port 8765
+python3 -m layeredtree.exposed.client start --gui --port 8765
+python3 -m layeredtree.exposed.client call status --port 8765
 ```
 
 With `--outline FILE`, the first panel edits an outline file, saving
@@ -63,11 +63,11 @@ from typing import TYPE_CHECKING
 # MCP first (`T.g~6` #a48): when run as a program, the port opens
 # before Qt and the GUI are imported; `--wait` waits for `start`.
 if TYPE_CHECKING:
-    from overlay_tree_gui.early import EarlyServer
+    from layeredtree.early import EarlyServer
 
 early_server: "EarlyServer | None" = None
 if __name__ == "__main__":
-    from overlay_tree_gui.early import open_early
+    from layeredtree.early import open_early
 
     early_server = open_early(sys.argv[1:])
 
@@ -76,15 +76,15 @@ if __name__ == "__main__":
 import argparse  # noqa: E402
 from collections.abc import Callable  # noqa: E402
 
-from overlay_tree_gui.gui import (  # noqa: E402
+from layeredtree.gui import (  # noqa: E402
     prompt,
     window,
 )
-from overlay_tree_gui.gui.app import App  # noqa: E402
-from overlay_tree_gui.gui.controls import Due, MachineControl, Report  # noqa: E402
-from overlay_tree_gui.home import HOME_DIRECTORY  # noqa: E402
-from overlay_tree_gui.notes import notes_file, refind_notes  # noqa: E402
-from overlay_tree_gui.settings import (  # noqa: E402
+from layeredtree.gui.app import App  # noqa: E402
+from layeredtree.gui.controls import Due, MachineControl, Report  # noqa: E402
+from layeredtree.home import HOME_DIRECTORY  # noqa: E402
+from layeredtree.notes import notes_file, refind_notes  # noqa: E402
+from layeredtree.settings import (  # noqa: E402
     SettingsError,
     copies_home,
     make_shops_directory,
@@ -159,7 +159,7 @@ def main(arguments: list[str]) -> int:
     if arguments[:1] == ["--drive-editor"]:
         # Imported only for its flag, so the GUI starts without it.
         # pylint: disable-next=import-outside-toplevel
-        from overlay_tree_gui import drive_editor
+        from layeredtree import drive_editor
 
         drive_editor.main(arguments[1:])
         return 0

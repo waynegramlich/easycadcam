@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, TypeAlias, cast
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 if TYPE_CHECKING:
     from .pybind.scraftpybind import JSON, PyBind

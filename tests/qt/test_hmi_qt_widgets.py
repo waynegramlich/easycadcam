@@ -19,8 +19,8 @@ from unittest import mock
 from PySide6.QtCore import QMessageLogContext, QtMsgType
 from PySide6.QtWidgets import QApplication
 
-from overlay_tree_gui.gui import prompt
-from overlay_tree_gui.overrides import override
+from layeredtree.gui import prompt
+from layeredtree.overrides import override
 from scraftcam.program.hmi import hmi_machine, machine_panel
 
 # Offscreen, before the one `QApplication` is made.

@@ -1,0 +1,8 @@
+# What this directory holds (`layeredtree.schema`): its pages'
+# order, these first, then the other directories, then the other
+# files (it was `_order.toml`).
+format = "1.0"
+order = [
+    "the_tree.md",
+    "documents",
+]

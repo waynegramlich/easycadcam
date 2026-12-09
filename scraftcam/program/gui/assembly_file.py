@@ -57,7 +57,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TypeAlias, assert_never
 
-from overlay_tree_gui import formats
+from layeredtree import formats
 
 from .. import geometry
 from ..appearance import Color

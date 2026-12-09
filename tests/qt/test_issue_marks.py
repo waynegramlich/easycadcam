@@ -10,10 +10,10 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.gui.tree import DIRECTORY, FILE, Node
-from overlay_tree_gui.gui.views import MARK_MARGIN, Panel, TreeView
-from overlay_tree_gui.overrides import override
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.tree import DIRECTORY, FILE, Node
+from layeredtree.gui.views import MARK_MARGIN, Panel, TreeView
+from layeredtree.overrides import override
 from tests import qt_app
 
 

@@ -6,10 +6,10 @@ Run alone with `python3 -m unittest tests.qt.test_follow_pat`.
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, notes, sources
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.overrides import override
+from layeredtree import books, notes, sources
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.overrides import override
 from scraftcam.program.make_pat import NAME, ONLY_PAT
 from tests import qt_app
 

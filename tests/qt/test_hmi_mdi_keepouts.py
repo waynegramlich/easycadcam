@@ -2,7 +2,7 @@
 
 import unittest
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.geometry import Corner, RoundedPolygon
 from scraftcam.program.hmi import hmi_machine
 from tests.qt_app import make_hmi

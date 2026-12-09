@@ -1,4 +1,4 @@
-"""The overlay tree GUI on its own example tree (`T.g~6` #S7, #j31).
+"""The layered tree GUI on its own example tree (`T.g~6` #S7, #j31).
 
 The example is an application of its own (`identity.use()`), so it
 runs in a process of its own, with a scratch home whose packages are
@@ -22,7 +22,7 @@ PACKAGES: Path = Path.home() / ".scraftcam" / "packages"
 
 # Function `check_example()`:
 def check_example(home: Path) -> dict[str, object]:
-    """Run `python3 -m overlay_tree_gui.example --check` in `home`.
+    """Run `python3 -m layeredtree.example --check` in `home`.
 
     Arguments:
     * `home` (`Path`): The scratch home.
@@ -35,9 +35,9 @@ def check_example(home: Path) -> dict[str, object]:
         "HOME": str(home),
         "QT_QPA_PLATFORM": "offscreen",
     }
-    environment.pop("OVERLAY_TREE_GUI_APP", None)
+    environment.pop("LAYEREDTREE_APP", None)
     done: subprocess.CompletedProcess[str] = subprocess.run(
-        [sys.executable, "-m", "overlay_tree_gui.example", "--check"],
+        [sys.executable, "-m", "layeredtree.example", "--check"],
         cwd=TOP,
         env=environment,
         capture_output=True,

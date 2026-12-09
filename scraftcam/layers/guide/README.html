@@ -234,12 +234,12 @@ and <code>pdf.py</code>, the only module that touches the PDF packages.</li>
 </ul>
 <p><code>scraftcam/program/show_demo.py</code> (<code>python3 -m scraftcam --show-demo</code>)
 is the demonstration that connects everything.</p>
-<p>Beside <code>scraftcam/</code>, <code>overlay_tree_gui/</code> is the generic GUI that
+<p>Beside <code>scraftcam/</code>, <code>layeredtree/</code> is the generic GUI that
 <code>scraftcam</code> is built on (to become its own project): the tree of
 layers, tabs, pages, notes, issues, filters, tutorials and the MCP
 interface, with CAD/CAM added through the hooks of its
 <code>application.py</code>.  Its own example runs with no <code>scraftcam</code>
-(<code>python3 -m overlay_tree_gui.example</code>).  Among its modules:</p>
+(<code>python3 -m layeredtree.example</code>).  Among its modules:</p>
 <ul>
 <li><code>home.py</code>: <code>~/.scraftcam/</code>, where <code>scraftcam</code> keeps everything it
 writes for itself (the package is treated as read only); created on

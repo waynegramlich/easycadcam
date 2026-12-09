@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 from ..geometry import Corner
 from ..model import Length, SolidModel, meta

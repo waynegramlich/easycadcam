@@ -20,9 +20,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from overlay_tree_gui import formats
-from overlay_tree_gui.notes import Note, notes_text
-from overlay_tree_gui.sources import LAYER_FILE
+from layeredtree import formats
+from layeredtree.notes import Note, notes_text
+from layeredtree.sources import LAYER_FILE
 
 from . import places
 

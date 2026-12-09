@@ -1,4 +1,4 @@
-"""Tests of `overlay_tree_gui.gui.window` (offscreen) and `run`."""
+"""Tests of `layeredtree.gui.window` (offscreen) and `run`."""
 
 import functools
 import tempfile
@@ -12,14 +12,14 @@ from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton, QToolButton
 
-from overlay_tree_gui import launches
-from overlay_tree_gui.doc_editor import BUILT_IN, OTHER_NAME
-from overlay_tree_gui.gui import prompt
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.controls import Due, MachineControl
-from overlay_tree_gui.gui.theme import colors
-from overlay_tree_gui.gui.views import Panel, ShopAction, TreeView, TreeWatcher
-from overlay_tree_gui.gui.window import (
+from layeredtree import launches
+from layeredtree.doc_editor import BUILT_IN, OTHER_NAME
+from layeredtree.gui import prompt
+from layeredtree.gui.app import App
+from layeredtree.gui.controls import Due, MachineControl
+from layeredtree.gui.theme import colors
+from layeredtree.gui.views import Panel, ShopAction, TreeView, TreeWatcher
+from layeredtree.gui.window import (
     EXIT,
     AddShopDialog,
     CopyShopDialog,
@@ -27,9 +27,9 @@ from overlay_tree_gui.gui.window import (
     Window,
     redraw_windows,
 )
-from overlay_tree_gui.overrides import override
-from overlay_tree_gui.seen import Seen
-from overlay_tree_gui.settings import Settings, settings_file, write_settings
+from layeredtree.overrides import override
+from layeredtree.seen import Seen
+from layeredtree.settings import Settings, settings_file, write_settings
 from scraftcam.program import run
 from scraftcam.program.gui.machines import MachineTab
 from scraftcam.program.gui.outline_panel import READ_ONLY_OUTLINE, OutlinePanel

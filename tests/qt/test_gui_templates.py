@@ -6,9 +6,9 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.tree import FILE, Node
-from overlay_tree_gui.overrides import override
+from layeredtree.gui.app import App
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.overrides import override
 from scraftcam.program.gui import templates
 from scraftcam.program.gui.fields import read_item
 from scraftcam.program.gui.shop_app import ShopApp

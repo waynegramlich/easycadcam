@@ -13,8 +13,8 @@ from PySide6.QtGui import QTextBlock, QTextCursor, QTextFormat
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from overlay_tree_gui import books, notes
-from overlay_tree_gui.gui import (
+from layeredtree import books, notes
+from layeredtree.gui import (
     gui_recorder,
     note_edit,
     notes_manager,
@@ -22,11 +22,11 @@ from overlay_tree_gui.gui import (
     window,
     window_exposed,
 )
-from overlay_tree_gui.gui.app import App
-from overlay_tree_gui.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
-from overlay_tree_gui.gui.note_edit import NoteEdit
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overrides import override
+from layeredtree.gui.app import App
+from layeredtree.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
+from layeredtree.gui.note_edit import NoteEdit
+from layeredtree.notes import Note
+from layeredtree.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app

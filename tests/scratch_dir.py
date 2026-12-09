@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 
 
 class ScratchDirTest(unittest.TestCase):

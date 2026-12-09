@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import exposed
+from layeredtree.overrides import override
 from scraftcam.program.hmi import hmi_exposed, hmi_machine, machine_panel
 from tests.qt_app import make_hmi
 

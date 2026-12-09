@@ -1,6 +1,6 @@
 """The split's boundary: the GUI never imports CAD/CAM (`T.g~6` #S2).
 
-The generic GUI is `overlay_tree_gui/`, beside `scraftcam/` (#S3); it
+The generic GUI is `layeredtree/`, beside `scraftcam/` (#S3); it
 never imports `scraftcam`.  The GUI's modules still inside
 `scraftcam/program/` (`TASKS/6_GUI/Split_Inventory.md`) are named
 here until they move: one may import a CAD/CAM module only when
@@ -17,7 +17,7 @@ from pathlib import Path
 # The checkout, the GUI's package, and scraftcam's code with the
 # dotted prefix of its absolute imports.
 TOP: Path = Path(__file__).resolve().parents[2]
-GUI_PACKAGE: Path = TOP / "overlay_tree_gui"
+GUI_PACKAGE: Path = TOP / "layeredtree"
 PROGRAM: Path = TOP / "scraftcam" / "program"
 PREFIX: str = "scraftcam.program"
 
@@ -132,13 +132,13 @@ def crossings() -> dict[str, set[str]]:
 
 
 def scraftcam_imports(path: Path, depth: int) -> list[str]:
-    """The imports of `scraftcam` in a module of `overlay_tree_gui`.
+    """The imports of `scraftcam` in a module of `layeredtree`.
 
     Arguments:
     * `path` (`Path`):
       The module's file.
     * `depth` (`int`):
-      How many packages deep it is (1: `overlay_tree_gui` itself).
+      How many packages deep it is (1: `layeredtree` itself).
 
     Returns:
     * (`list[str]`): `LINE: TEXT` for each, absolute or reaching above
@@ -164,7 +164,7 @@ def scraftcam_imports(path: Path, depth: int) -> list[str]:
 
 
 class GuiPackageTest(unittest.TestCase):
-    """`overlay_tree_gui` never imports `scraftcam` (#j26)."""
+    """`layeredtree` never imports `scraftcam` (#j26)."""
 
     def test_no_scraftcam(self) -> None:
         """No module of the GUI's package imports `scraftcam`."""

@@ -22,11 +22,11 @@ import typing
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from overlay_tree_gui.exposed import steps
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.exposed.steps import Recording
-from overlay_tree_gui.home import HOME_DIRECTORY
-from overlay_tree_gui.speech import gain_problems
+from layeredtree.exposed import steps
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.steps import Recording
+from layeredtree.home import HOME_DIRECTORY
+from layeredtree.speech import gain_problems
 
 from ..shops import is_read_only
 from . import outline_exposed, tutorial
@@ -40,7 +40,7 @@ from .outline_file import OutlineError
 from .recorder import OutlineRecorder
 
 if typing.TYPE_CHECKING:
-    from overlay_tree_gui.gui.window import Window
+    from layeredtree.gui.window import Window
 
     from .shop_panel import ShopPanel
 

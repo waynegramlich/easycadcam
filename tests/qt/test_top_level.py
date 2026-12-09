@@ -16,14 +16,14 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 
-from overlay_tree_gui import notes
-from overlay_tree_gui.filters import Catalog, View
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.gui.tree import NOTES_PATH, ROOT_PATH, Node
-from overlay_tree_gui.gui.views import ROW_ROOM
-from overlay_tree_gui.notes import Note
-from overlay_tree_gui.overlay.switches import shown as layer_shown
-from overlay_tree_gui.overrides import override
+from layeredtree import notes
+from layeredtree.filters import Catalog, View
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.tree import NOTES_PATH, ROOT_PATH, Node
+from layeredtree.gui.views import ROW_ROOM
+from layeredtree.notes import Note
+from layeredtree.overlay.switches import shown as layer_shown
+from layeredtree.overrides import override
 from tests import qt_app
 
 

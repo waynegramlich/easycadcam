@@ -1,4 +1,4 @@
-"""Tests of `overlay_tree_gui.launches` (`T.g~6` #j92): no test puts
+"""Tests of `layeredtree.launches` (`T.g~6` #j92): no test puts
 an outside program on the screen."""
 
 import subprocess
@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import doc_editor, emacs_link, launches
-from overlay_tree_gui.overrides import override
+from layeredtree import doc_editor, emacs_link, launches
+from layeredtree.overrides import override
 
 
 class LaunchesTest(unittest.TestCase):

@@ -5,10 +5,10 @@ import dataclasses
 import functools
 import unittest
 
-from overlay_tree_gui.exposed import steps
-from overlay_tree_gui.exposed.steps import Player, Recording, Step
-from overlay_tree_gui.gui import window, window_exposed
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import steps
+from layeredtree.exposed.steps import Player, Recording, Step
+from layeredtree.gui import window, window_exposed
+from layeredtree.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 

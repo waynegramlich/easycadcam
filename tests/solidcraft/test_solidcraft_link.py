@@ -9,7 +9,7 @@ import unittest
 from dataclasses import dataclass, field
 from typing import cast
 
-from overlay_tree_gui.overrides import override
+from layeredtree.overrides import override
 from scraftcam.program.model import (
     Angle,
     Length,

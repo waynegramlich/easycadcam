@@ -1,13 +1,13 @@
-"""Tests for `overlay_tree_gui.history`: recording, undo, redo, merging."""
+"""Tests for `layeredtree.history`: recording, undo, redo, merging."""
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import history
-from overlay_tree_gui.history import History, Source
-from overlay_tree_gui.overrides import override
+from layeredtree import history
+from layeredtree.history import History, Source
+from layeredtree.overrides import override
 
 
 class HistoryTest(unittest.TestCase):

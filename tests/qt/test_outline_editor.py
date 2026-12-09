@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay_tree_gui.gui import theme
-from overlay_tree_gui.overrides import override
+from layeredtree.gui import theme
+from layeredtree.overrides import override
 from scraftcam.program.appearance import STANDARD_HATCHES
 from scraftcam.program.diagram import TEXT, Stroke, Weight
 from scraftcam.program.geometry import ArcSegment, LineSegment

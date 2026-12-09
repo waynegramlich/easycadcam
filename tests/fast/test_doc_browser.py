@@ -1,12 +1,12 @@
-"""Tests of `overlay_tree_gui.doc_browser`: a page in the user's browser
+"""Tests of `layeredtree.doc_browser`: a page in the user's browser
 (`T.d~8` #D13, #c78)."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import doc_browser
-from overlay_tree_gui.overrides import override
+from layeredtree import doc_browser
+from layeredtree.overrides import override
 
 
 class BrowserFileTest(unittest.TestCase):

@@ -15,9 +15,9 @@ from unittest import mock
 
 from PySide6.QtWidgets import QWidget
 
-from overlay_tree_gui.exposed import client as mcp_client
-from overlay_tree_gui.gui import prompt
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import client as mcp_client
+from layeredtree.gui import prompt
+from layeredtree.overrides import override
 from scraftcam.program import shops, sim_controller
 from scraftcam.program.assembly import Assembly
 from scraftcam.program.controller import ControllerKind

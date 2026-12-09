@@ -7,7 +7,7 @@ Run alone with `python3 -m unittest tests.fast.test_top_sections`.
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui.gui.tree import (
+from layeredtree.gui.tree import (
     DESIGN,
     DIRECTORY,
     Kind,

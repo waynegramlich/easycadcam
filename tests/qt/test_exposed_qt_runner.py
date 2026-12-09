@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.exposed.qt_runner`: calls cross to Qt's main
+"""Tests for `layeredtree.exposed.qt_runner`: calls cross to Qt's main
 thread (#512)."""
 
 import threading
@@ -6,8 +6,8 @@ import unittest
 
 from PySide6.QtCore import QCoreApplication, QTimer
 
-from overlay_tree_gui.exposed.exposed import ExposedError
-from overlay_tree_gui.exposed.qt_runner import QtRunner
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.qt_runner import QtRunner
 
 
 def application() -> QCoreApplication:

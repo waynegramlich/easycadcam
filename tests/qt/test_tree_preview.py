@@ -1,4 +1,4 @@
-"""Tests for `overlay_tree_gui.gui.tree_preview`: the preview tab
+"""Tests for `layeredtree.gui.tree_preview`: the preview tab
 beside the tree tab (`T.g~6` #g88, `T.d~8` #i39-#i70)."""
 
 import tempfile
@@ -10,13 +10,13 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
-from overlay_tree_gui.exposed import exposed
-from overlay_tree_gui.filters import Kind, places
-from overlay_tree_gui.gui import measure, window, window_exposed
-from overlay_tree_gui.gui.drags import NODE_MIME
-from overlay_tree_gui.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
-from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import exposed
+from layeredtree.filters import Kind, places
+from layeredtree.gui import measure, window, window_exposed
+from layeredtree.gui.drags import NODE_MIME
+from layeredtree.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
+from layeredtree.gui.tree_preview import NO_PAGE, PreviewPage
+from layeredtree.overrides import override
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -192,7 +192,7 @@ class PreviewTest(unittest.TestCase):
             return Qt.DropAction.CopyAction
 
         with mock.patch(
-            "overlay_tree_gui.gui.tab_bar.run_drag", side_effect=dropped
+            "layeredtree.gui.tab_bar.run_drag", side_effect=dropped
         ):
             self.top.tab_bar.drag_tab(self.nodes().index("a"))
         self.assertEqual(carried, [self.bare, "a"])
@@ -236,7 +236,7 @@ class PreviewTest(unittest.TestCase):
         #i40a)."""
         self.top.preview_toggle(True)
         self.show(str(ROOT_PATH))
-        with mock.patch("overlay_tree_gui.gui.tab_bar.run_drag"):
+        with mock.patch("layeredtree.gui.tab_bar.run_drag"):
             self.top.drag_nodes(QMimeData())
         self.assertEqual(self.top.preview.node, str(ROOT_PATH))
         self.assertFalse(self.top.preview.isHidden())

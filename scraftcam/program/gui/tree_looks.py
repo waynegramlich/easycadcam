@@ -8,7 +8,7 @@ import textwrap
 import tomllib
 from pathlib import Path
 
-from overlay_tree_gui.gui.tree import (
+from layeredtree.gui.tree import (
     ABOUT_WIDTH,
     ASSEMBLY,
     OUTLINE,

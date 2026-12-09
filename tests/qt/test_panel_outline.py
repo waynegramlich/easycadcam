@@ -12,11 +12,11 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 
-from overlay_tree_gui.exposed import steps
-from overlay_tree_gui.gui.tree import FILE, Node
-from overlay_tree_gui.gui.tree import OUTLINE as OUTLINE_KIND
-from overlay_tree_gui.gui.views import item_text
-from overlay_tree_gui.overrides import override
+from layeredtree.exposed import steps
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.gui.tree import OUTLINE as OUTLINE_KIND
+from layeredtree.gui.views import item_text
+from layeredtree.overrides import override
 from scraftcam.program.gui import outline_exposed, tutorial
 from scraftcam.program.gui.outline_editor import (
     Drawing,

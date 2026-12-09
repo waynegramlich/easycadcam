@@ -3,8 +3,8 @@
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books
-from overlay_tree_gui.page_search import Glob, page_hits, shown_text, translate
+from layeredtree import books
+from layeredtree.page_search import Glob, page_hits, shown_text, translate
 
 
 class GlobTest(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Tests of `overlay_tree_gui.gui.app`."""
+"""Tests of `layeredtree.gui.app`."""
 
 import shutil
 import tempfile
@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from overlay_tree_gui import books
-from overlay_tree_gui.gui import app, tree
-from overlay_tree_gui.gui.fetching import Fetcher
-from overlay_tree_gui.settings import (
+from layeredtree import books
+from layeredtree.gui import app, tree
+from layeredtree.gui.fetching import Fetcher
+from layeredtree.settings import (
     Settings,
     read_settings,
     settings_file,

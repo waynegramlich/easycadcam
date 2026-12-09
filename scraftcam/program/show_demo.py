@@ -48,7 +48,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any, assert_never, cast
 
-from overlay_tree_gui.exposed import client
+from layeredtree.exposed import client
 
 from . import places
 from .controller import ControllerKind

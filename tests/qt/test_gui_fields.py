@@ -9,8 +9,8 @@ from typing import cast
 
 from PySide6.QtWidgets import QLineEdit
 
-from overlay_tree_gui.gui.tree import FILE, Node
-from overlay_tree_gui.overrides import override
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.overrides import override
 from scraftcam.program.gui import fields
 from scraftcam.program.gui.shop_panel import ShopPanel, bad_style
 from scraftcam.program.item_dirs import tool_at
