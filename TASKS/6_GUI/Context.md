@@ -14,6 +14,11 @@ Steps are #Sn, new each round.
 
 ## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
+* Resume here (2026-12-08 night): the split's plan, in "Left Before
+  the Split" below: #k86 (tutorials, #k86a recommended) before the
+  split; #k87/#k88/#k92 the move and rename to `ezcadcam` (Claude:
+  before #k86); #k89-#k98 installing with uv, for the user to think
+  over.  The GUI may still be running on port 8766.
 * Tour of 2026-12-08 19:00 (the user: "really good", rough edges to
   smooth): #k77 done (19:08-19:35): the views under Views are radio
   buttons (`views.show_box()`, `draw_radio()`, `RADIO_ROLE`; the
@@ -220,6 +225,80 @@ Steps are #Sn, new each round.
   ruff `--add-noqa` for `E402`; scratchpad helpers were
   `move_modules.py`, `order_imports.py`, `repoint.py` (gone with the
   scratchpad; the old notes describe them).
+
+### Left Before the Split (assessed 2026-12-08, #k78-#k83)
+
+The code boundary holds (`test_split_boundary`); what is left, in the
+recommended order (estimates ~1.5-3 days in all):
+
+* #k82 (optional, first): #j89, the `App`/`Panel` redesign, and any
+  hook to reshape, before the interface spans two repositories.
+* #k78 ~20 user-visible "scraftcam" strings in `overlay_tree_gui`
+  (window title `gui/app.py`, recording names `gui_recorder.py`, tab
+  MIME `tab_bar.py`, KWin plugin `emacs_link.py`, MCP descriptions
+  `exposed/server.py`, `client.py`, "written by" headers in
+  `settings.py`, `seen.py`, `history.py`, `formats.py`, guide pages)
+  taken from the identity; 1-2 hours.
+* #k79 `OVERLAY_TREE_GUI_APP` goes (#j85, #j76): scraftcam's own
+  subcommands; half a day.
+* #k80 the tests sorted: `tests/__init__.py` imports `scraftcam`,
+  54 of 73 Qt test files use its shop fixtures (`qt_app`); GUI-only
+  ones move and run on the example tree; about a day.
+* #k81 a second `pyproject.toml` (`overlay-tree-gui`: version, pins,
+  `docs_html` hook); scraftcam depends on it; 2-3 hours.
+* Tutorials (#k84-#k86, asked 2026-12-08): the generic halves are
+  in `overlay_tree_gui` (`gui/tutorial.py` `Tutorial`,
+  `gui/recorder.py` `Recorder`, `narration.py`, `tutorial_mouse.py`,
+  `exposed/steps.py`), scraftcam's outline editor subclasses them
+  (`OutlineTutorial`, `OutlineRecorder`).  #k84 each base has one
+  subclass, and every test of them (`test_play_tutorial`,
+  `test_steps`) goes through scraftcam's outline editor: untested as
+  a framework.  #k85 the base is one `QGraphicsView`'s tutorial, not
+  `T.tawg~6.12`'s whole-GUI one; the whole GUI's own recordings
+  (`gui_recorder.py`, `recorded_actions.py`, MCP `replay`) are a
+  second system.  #k86 which one the GUI package ships.
+* Decided (the user, 2026-12-08): #k86 before the split.  #k83 by a
+  GitHub clone, so both share history up to the split (replaces
+  `git filter-repo`).  #k87 a `cadcam/` directory gathering what
+  goes to the CAD/CAM repository; its form and its order against
+  #k86 asked (#k88).
+* The user's install strategy (2026-12-08, for #k88): `ezcadcam`
+  (easier to type than scraftcam) comes from PyPI, starts, and
+  downloads what it needs as needed (`overlay_tree_gui`, LinuxCNC,
+  packages) with pip; uv is not ubiquitous enough.  Claude's
+  comments #k89-#k92 (the bootstrap without pip, declared vs.
+  fetched, development checkouts, the rename); `ezcadcam`,
+  `overlay-tree-gui` and `scraftcam` all free on PyPI that day.
+* #k89 (the user): install by uv's one-line installer, not our own
+  bootstrap.  #k90 mixed feelings about `pyproject.toml`.  Claude
+  read uv's install pages (2026-12-08) and proposed #k93-#k98; the
+  user is to think it over (2026-12-08 night), nothing decided:
+  * uv's facts: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+    (or `wget -qO- ...`); Windows `powershell -ExecutionPolicy ByPass
+    -c "irm https://astral.sh/uv/install.ps1 | iex"`, or `winget
+    install --id=astral-sh.uv -e`.  No root; `~/.local/bin`, PATH
+    added to the shell profile (`UV_NO_MODIFY_PATH=1` stops it).  uv
+    downloads its own Python when none fits; tools in
+    `~/.local/share/uv/tools/`, one environment each; `uvx PKG` runs
+    without installing; `uv tool upgrade PKG`.  Not in apt or snap.
+  * #k93 install is two lines: uv's installer, then `uv tool install
+    ezcadcam` (`uvx ezcadcam` to try).
+  * #k94 `pyproject.toml` only facts (name, version,
+    `requires-python`, dependencies such as `overlay-tree-gui`,
+    `PySide6-Essentials`); perhaps hard dependencies there only,
+    `pins.toml` only the optional fetched parts.  Asked: what the
+    user's mixed feelings are about.
+  * #k95 `packages.require()` uses `uv pip install --target` when uv
+    is there, the pip-wheel route as the fallback; optional parts
+    (pdfplumber, faster-whisper) still fetched on first use.
+  * #k96 (answers #k91) development: `uv tool install --editable
+    ./ezcadcam --with-editable ../overlay_tree_gui` runs both
+    checkouts, nothing from PyPI by accident.
+  * #k97 no apt or snap package for uv; its installer replaces that.
+  * #k98 LinuxCNC is no Python package (a Debian Trixie
+    `distrobox`); its "download as needed" is a separate design.
+* #k83 the repository split: `git filter-repo`, `TASKS/` divided
+  (#j30), CI for both; half a day.
 
 ## Tabs Simplified (the user, 2026-12-04 night, #g34-#g43)
 
