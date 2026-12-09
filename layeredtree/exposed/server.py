@@ -32,6 +32,9 @@ from .. import identity
 from ..overrides import override
 from . import exposed
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # A runner runs one call and returns its result (#510).
 Runner = Callable[[Callable[[], object]], object]
 
@@ -51,7 +54,7 @@ TOOLS: list[dict[str, object]] = [
     {
         "name": "find",
         "description": (
-            "Find the exposed easycadcam functions whose name or "
+            f"Find the exposed {APP} functions whose name or "
             "narration (first docstring line) contains `text` "
             "(any case; empty lists all).  One `NAME (KIND): "
             "NARRATION` line each; KIND is `reads` or `changes`."
@@ -366,7 +369,7 @@ def main() -> None:
     """Serve the functions the named modules expose, until killed."""
     # Import the modules, which registers what they mark.
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Serve easycadcam's exposed functions over MCP."
+        description=f"Serve {APP}'s exposed functions over MCP."
     )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument(

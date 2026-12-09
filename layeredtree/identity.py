@@ -167,6 +167,6 @@ def current() -> Identity:
         raise RuntimeError(
             "No application has called `identity.use()` before the GUI "
             f"was imported; set {APP_VARIABLE} to its module (e.g. "
-            f"{APP_VARIABLE}=easycadcam) to run a command alone."
+            f"{APP_VARIABLE}=layeredtree.example) to run a command alone."
         )
     return _IDENTITY[0]

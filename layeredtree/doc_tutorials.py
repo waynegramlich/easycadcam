@@ -18,8 +18,12 @@ import re
 import tomllib
 from pathlib import Path
 
+from . import identity
 from .dir_order import pages
 from .doc_contents import after_title, replaced
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # A tutorial's name ends so.
 SUFFIX: str = ".steps.md"
@@ -28,7 +32,7 @@ SUFFIX: str = ".steps.md"
 START: str = "<!-- Tutorial box starts here. -->"
 END: str = "<!-- Tutorial box ends here. -->"
 BOX: str = (
-    "> **A tutorial.**  The *easycadcam* GUI plays it step by step: "
+    f"> **A tutorial.**  The *{APP}* GUI plays it step by step: "
     "open this page there and press [▶ Play]."
 )
 

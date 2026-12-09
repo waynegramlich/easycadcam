@@ -62,7 +62,12 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from .. import identity  # noqa: E402
+
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # The drag circle's diameter, in pixels; the page icon is as high
 # (the user, `T.d~8` #g26).
@@ -80,7 +85,7 @@ RUNNING_CLOSE: str = "Running: stop the machine before closing its tab"
 KEPT_SHOWN: str = "A running machine stays in view"
 
 # A dragged tab's data: its bar's number in `BARS`, then its place.
-TAB_MIME: str = "application/x-easycadcam-tab"
+TAB_MIME: str = f"application/x-{APP}-tab"
 
 # What a tab's circle says (#c19, #c28).
 SELECT: str = (

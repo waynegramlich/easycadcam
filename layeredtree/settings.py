@@ -29,8 +29,11 @@ from pathlib import Path
 from . import application, identity
 from . import home as home_module
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # The settings file, under the user's home.
-SETTINGS: Path = Path(f".{identity.current().name}") / "settings.toml"
+SETTINGS: Path = Path(f".{APP}") / "settings.toml"
 
 
 # Class `SettingsError`:
@@ -170,7 +173,7 @@ def settings_text(settings: Settings) -> str:
     Returns:
     * (`str`): The TOML (each path a JSON string, which TOML reads).
     """
-    lines: list[str] = ["# The shop shown last (written by easycadcam)."]
+    lines: list[str] = [f"# The shop shown last (written by {APP})."]
     if settings.last_shop is not None:
         lines.append(f"last_shop = {json.dumps(str(settings.last_shop))}")
     lines.extend(
@@ -257,14 +260,14 @@ def shops_directory(settings: Path) -> Path:
 
 
 # The first text of the shops' page, the user's to change (#d24).
-SHOPS_PAGE: str = """\
+SHOPS_PAGE: str = f"""\
 # My Shops
 
 These are my shops, each a directory here: its machines, tools and
 tooling, and its own pages.  This page is mine to write: what each
 shop is for, where it is, and who works in it.
 
-*easycadcam* made this page on its first start; it never changes it.
+*{APP}* made this page on its first start; it never changes it.
 """
 
 

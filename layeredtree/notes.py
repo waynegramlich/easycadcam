@@ -50,6 +50,9 @@ from .settings import (
     write_settings,
 )
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # The notes tree, in the user's `~/easycadcam/` (`T.d~8` #h52).
 NOTES_NAME: str = "notes"
 
@@ -94,10 +97,10 @@ NOTE_HEADING: re.Pattern[str] = re.compile(r"^## \[(.*)\]\((.*)\)\s*$")
 ANCHOR: re.Pattern[str] = re.compile(r"^<!-- note (\{.*\}) -->$", re.DOTALL)
 
 # The file's first lines.
-PREAMBLE: str = """\
+PREAMBLE: str = f"""\
 # Notes
 
-<!-- Written by easycadcam: each note is a section, headed by a link
+<!-- Written by {APP}: each note is a section, headed by a link
 to its page.  The comment under the heading holds the words the note
 is on; the text after it is yours to change. -->
 """

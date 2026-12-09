@@ -26,7 +26,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from . import formats
+from . import formats, identity
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # The file, at the root of the notes tree (`T.d~8` #g06b).
 SEEN_NAME: str = "_seen.toml"
@@ -271,7 +274,7 @@ class Seen:
         * (`str`): The TOML.
         """
         lines: list[str] = [
-            "# What was seen of each shop (written by easycadcam; deleting",
+            f"# What was seen of each shop (written by {APP}; deleting",
             "# it only makes a fresh start).",
             f'{formats.KEY} = "{formats.CURRENT}"',
         ]

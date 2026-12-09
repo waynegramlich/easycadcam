@@ -33,8 +33,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
-from . import application, formats
+from . import application, formats, identity
 from .application import SOURCES_DIRECTORY
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # A layer's own file, at its root: what it is and what it is called
 # (`T.d~8` #h61, #h79).
@@ -222,7 +225,7 @@ def sources_text(
     * (`str`): The TOML.
     """
     lines: list[str] = [
-        f"# {about} (easycadcam's [Add Source]).",
+        f"# {about} ({APP}'s [Add Source]).",
         f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for source in sources:

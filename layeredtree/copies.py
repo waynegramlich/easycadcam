@@ -13,7 +13,10 @@ from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from pathlib import Path
 
-from . import formats
+from . import formats, identity
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # The record of copies, at the top of the shop they went to.
 COPIES: str = "_copies.toml"
@@ -93,7 +96,7 @@ def copies_text(found: dict[str, Origin]) -> str:
     """
     lines: list[str] = [
         "# Where each file copied into this shop came from (written by",
-        "# easycadcam; the hash is what was copied).",
+        f"# {APP}; the hash is what was copied).",
         f'{formats.KEY} = "{formats.CURRENT}"',
     ]
     for path in sorted(found):

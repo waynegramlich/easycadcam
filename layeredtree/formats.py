@@ -12,7 +12,11 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import assert_never
 
+from . import identity
 from .overrides import override
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # The key, and the format this program writes.
 KEY: str = "format"
@@ -161,7 +165,7 @@ def problem(data: dict[str, object], ours: Format = CURRENT) -> str:
             newer: bool = found.major > ours.major
             return (
                 f"format {found} is from a "
-                f"{'newer' if newer else 'much older'} easycadcam: this "
+                f"{'newer' if newer else 'much older'} {APP}: this "
                 f"one reads {ours.major}.x"
             )
         case _:

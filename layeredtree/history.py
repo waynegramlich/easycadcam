@@ -26,6 +26,11 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self, assert_never
 
+from . import identity
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # The most entries kept; the oldest go first (#991).
 LIMIT: int = 300
 
@@ -629,7 +634,7 @@ def save_history(history: History, directory: Path) -> None:
 
     lines: list[str] = [
         "# The GUI's History, for [Undo] and [Redo] after a restart",
-        "# (written by easycadcam; deleting it loses only Undo).",
+        f"# (written by {APP}; deleting it loses only Undo).",
         f"format = {HISTORY_FORMAT}",
     ]
     for side, entries in (("done", history.done), ("undone", history.undone)):

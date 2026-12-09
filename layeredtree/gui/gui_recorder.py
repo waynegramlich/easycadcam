@@ -34,11 +34,16 @@ require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import QTimer  # noqa: E402
 
+from .. import identity  # noqa: E402
+
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
 
 # Where recordings go, and how they are named.
 RECORDINGS: Path = Path("/tmp")
-NAME_FORMAT: str = "easycadcam_%Y-%m-%d_%H:%M.rec"
+NAME_FORMAT: str = f"{APP}_%Y-%m-%d_%H:%M.rec"
 
 # The file's own version: 2 since views became lists of filters
 # (`T.g~6` #S5, #k65): the view calls of 1 are gone.

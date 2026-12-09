@@ -31,6 +31,9 @@ from pathlib import Path
 
 from . import application, identity
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # The repository's top, where `python3 -m` runs the editor.
 TOP: Path = identity.current().project
 
@@ -43,31 +46,30 @@ DRIVE_FILE: str = "drive_file"
 
 # The MCP tools the session may use without asking.
 TOOLS: str = ",".join(
-    f"mcp__{identity.current().name}__{tool}"
-    for tool in ("find", "describe", "call")
+    f"mcp__{APP}__{tool}" for tool in ("find", "describe", "call")
 )
 
 # The session's first prompt, unless `--prompt` gives another.
 PROMPT: str = (
-    "Drive the outline editor over the `easycadcam` MCP tools: call "
+    f"Drive the outline editor over the `{APP}` MCP tools: call "
     "`editors` and `state`, say briefly what you see, then wait for me."
 )
 
 # The session's whole `CLAUDE.md` (written each launch, #13).
-GUIDE: str = """\
-# Driving the easycadcam Outline Editor
+GUIDE: str = f"""\
+# Driving the {APP} Outline Editor
 
 (Written by `drive_editor.py` at each launch; edits are lost.)
 
 * You drive a running outline editor over the MCP tools `find`,
-  `describe` and `call` (server `easycadcam`).  Start with `call
+  `describe` and `call` (server `{APP}`).  Start with `call
   editors`, then `call state` with the handle it gives.
 * `find ""` lists every exposed function; `describe NAME` gives its
   arguments and docstring.  Gestures (`click`, `drag`, `press`) take
   points in the drawing's own steps, Y up, and return the new state.
 * Say in one line what you are about to do before each gesture: the
   user is watching the window.
-* The files here are copies.  Never edit easycadcam's source; write
+* The files here are copies.  Never edit {APP}'s source; write
   what you find (bugs, things too hard to use) to `findings.md` here.
 """
 

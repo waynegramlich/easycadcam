@@ -47,6 +47,9 @@ from pathlib import Path
 from .. import identity
 from .server import PATH
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # The port used unless `--port` says otherwise: not `.mcp.json`'s
 # 8765, so that what is started from the shell never meets the GUI
 # the MCP tools talk to; `--port 8765` to reach them (`T.g~6` #k04).
@@ -337,7 +340,7 @@ def main() -> None:
     """Run one command from the command line."""
     # The commands and their words.
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Drive a easycadcam MCP server from the shell."
+        description=f"Drive a {APP} MCP server from the shell."
     )
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument(

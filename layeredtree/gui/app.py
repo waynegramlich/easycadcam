@@ -89,6 +89,9 @@ from ..settings import (
 )
 from ..tabs import Closed, Tabs
 
+# The application's name, in what this module writes or shows.
+APP: str = identity.current().name
+
 # Why a shop in the package is not changed (#683, #717).
 READ_ONLY: str = (
     "the example shop is read only: [Copy Shop] makes one of your own"
@@ -294,7 +297,7 @@ def add_ignores(needed: list[tuple[Path, str]]) -> None:
         text: str = path.read_text(encoding="utf-8") if path.exists() else ""
         if text and not text.endswith("\n"):
             text += "\n"
-        text += f"# Catalog PDFs and their pages (easycadcam).\n{line}\n"
+        text += f"# Catalog PDFs and their pages ({APP}).\n{line}\n"
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -1502,7 +1505,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                     notes_layer_node(
                         f"{package_name} notes",
                         package_tree,
-                        f"The notes shipped with {identity.current().name}.",
+                        f"The notes shipped with {APP}.",
                     ),
                 )
             )
@@ -1907,9 +1910,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """Return the window's title (#109).
 
         Returns:
-        * (`str`): "easycadcam: SHOP (DESIGN)".
+        * (`str`): "NAME: SHOP (DESIGN)", `NAME` the application's.
         """
-        return f"easycadcam: {self.shop_title} ({self.design_title()})"
+        return f"{APP}: {self.shop_title} ({self.design_title()})"
 
     def start_machine(self, name: str) -> None:
         """Note that a machine is running.
