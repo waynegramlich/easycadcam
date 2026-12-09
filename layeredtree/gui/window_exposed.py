@@ -1226,16 +1226,14 @@ def search_hit(window_number: int = 0) -> dict[str, object]:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): `node` (the current panel's node's
-      path), `text` (the words selected) and `start` (where, in the
-      page's shown text; -1 for none).
+    * (`dict[str, object]`): `node` (the path of the node whose page
+      the search steps in, the Preview's while it is open, #j72),
+      `text` (the words selected) and `start` (where, in the page's
+      shown text; -1 for none).
     """
     top: window.Window = _window(window_number)
     browser: QTextBrowser | None = top.shown_browser()
-    panel: Panel | None = top.panels[top.current] if top.panels else None
-    node: str = (
-        "" if panel is None or panel.node is None else str(panel.node.path)
-    )
+    node: str = top.hit_node()
     if browser is None or not browser.textCursor().hasSelection():
         return {"node": node, "text": "", "start": -1}
     cursor: QTextCursor = browser.textCursor()

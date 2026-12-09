@@ -1583,11 +1583,18 @@ class Window(QWidget):
         )
 
     def shown_browser(self) -> QTextBrowser | None:
-        """Return the viewer of the page the current panel shows.
+        """Return the viewer of the page a search steps in: the
+        Preview's while it is open (`T.d~8` #j72), else the current
+        panel's.
 
         Returns:
         * (`QTextBrowser | None`): it; `None` when no page is shown.
         """
+        # The Preview, where [Next] and [Prev] step (#j72).
+        if self.tab_holder.preview_place() >= 0:
+            if self.preview.currentWidget() is self.preview.page:
+                return self.preview.page
+            return None
         if not self.panels:
             return None
         panel: Panel = self.panels[self.current]
@@ -1643,10 +1650,28 @@ class Window(QWidget):
         """Show the hit before ([Prev])."""
         self.step_hit(-1)
 
+    def hit_node(self) -> str:
+        """Return the node whose page a search steps in: the
+        Preview's while it is open (`T.d~8` #j72), else the current
+        panel's.
+
+        Returns:
+        * (`str`): Its path; "" for none.
+        """
+        if self.tab_holder.preview_place() >= 0:
+            return self.preview.node
+        panel: Panel | None = (
+            self.panels[self.current] if self.panels else None
+        )
+        return (
+            "" if panel is None or panel.node is None else str(panel.node.path)
+        )
+
     def step_hit(self, step: int) -> None:
         """Show the next hit, or the one before: this page's, then the
-        next node with hits in tree order, wrapping (`T.d~8` #S4).  A
-        tab the search opened, never gone into, is replaced (#e46).
+        next node with hits in tree order, wrapping (`T.d~8` #S4).
+        Each is shown in the Preview, ticked if it was not, so that no
+        tab is opened for it (#j72, #j68; replaced #e46's tabs).
 
         Arguments:
         * `step` (`int`): 1 for [Next], -1 for [Prev].
@@ -1676,12 +1701,7 @@ class Window(QWidget):
 
         # Else on to the node with hits after (or before) this one: its
         # own page first when not shown (its hits not in view).
-        panel: Panel | None = (
-            self.panels[self.current] if self.panels else None
-        )
-        here: str = (
-            "" if panel is None or panel.node is None else str(panel.node.path)
-        )
+        here: str = self.hit_node()
         target: str = (
             here
             if here in self.search.found.counts and not spans
@@ -1690,29 +1710,15 @@ class Window(QWidget):
         item: QTreeWidgetItem | None = self.tree.nodes_item(target)
         if item is None:
             return
-        self.show_hit_node(item, target)
+        self.tree.scrollToItem(item)
+        self.tree.setCurrentItem(item)
+        self.preview_toggle(True)
+        self.preview_click(target)
         browser = self.shown_browser()
         if browser is not None:
             found: list[tuple[int, int]] = self.mark_hits()
             if found:
                 self.select_hit(browser, found[0] if step > 0 else found[-1])
-
-    def show_hit_node(self, item: QTreeWidgetItem, target: str) -> None:
-        """Show a node with hits, its page in front (`T.d~8` #e46);
-        its tab is opened as a tree click would (#g88).
-
-        Arguments:
-        * `item` (`QTreeWidgetItem`): The node's tree item.
-        * `target` (`str`): Its path.
-        """
-        # The target, its page in front.
-        self.tree.scrollToItem(item)
-        self.tree.setCurrentItem(item)
-        node: Node | None = self.tree.node_of(item)
-        if node is not None and node.kind == DOCUMENT:
-            self.select_item(item)
-        else:
-            self.show_page_of(Path(target), editing=False)
 
     def tree_clicked(self, item: QTreeWidgetItem) -> None:
         """A tree item clicked: with Preview ticked, shown in the

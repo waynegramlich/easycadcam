@@ -92,37 +92,35 @@ class SearchTest(unittest.TestCase):
         return len(found)
 
     def test_no_trail_of_tabs(self) -> None:
-        """[Next] replaces the tab it opened, unless it was gone into;
-        [Prev] goes back (`T.d~8` #e46, found on the tour)."""
+        """[Next] and [Prev] tick Preview and step in it, opening no
+        tab of their own (`T.d~8` #j72, #j68; replaces #e46)."""
         window_exposed.search("drill")
         before: int = self.tab_count()
         nodes: list[str] = []
         for _ in range(40):
             window_exposed.top_button(window.NEXT_HIT)
-            node: str = str(window_exposed.search_hit()["node"])
+            hit: dict[str, object] = window_exposed.search_hit()
+            self.assertEqual(str(hit["text"]).lower(), "drill")
+            node: str = str(hit["node"])
             if not nodes or nodes[-1] != node:
                 nodes.append(node)
-            self.assertLessEqual(self.tab_count(), before + 1)
         self.assertGreater(len(nodes), 2)
 
-        # Gone into: kept when [Next] moves on.
-        kept: str = nodes[-1]
-        self.top.panels[self.top.current].clicked.emit()
-        while window_exposed.search_hit()["node"] == kept:
-            window_exposed.top_button(window.NEXT_HIT)
-        self.assertIsNotNone(self.top.model.tabs.find(kept))
+        # Preview ticked, its tab the only one added; no node's own.
+        self.assertGreaterEqual(self.top.tab_holder.preview_place(), 0)
+        self.assertLessEqual(self.tab_count(), before + 1)
 
-        # [Prev] goes back: to the hit before, and from a page's first
-        # hit to the last hit of the page before.
-        here: dict[str, object] = window_exposed.search_hit()
-        window_exposed.top_button(window.NEXT_HIT)
+        # [Prev] from a page's first hit: the last hit of the page
+        # before.
         last: dict[str, object] = window_exposed.search_hit()
-        while window_exposed.search_hit()["node"] == last["node"]:
-            last = window_exposed.search_hit()
+        while True:
             window_exposed.top_button(window.NEXT_HIT)
+            hit = window_exposed.search_hit()
+            if hit["node"] != last["node"]:
+                break
+            last = hit
         window_exposed.top_button(window.PREV_HIT)
         self.assertEqual(window_exposed.search_hit(), last)
-        self.assertNotEqual(here, {})
 
 
 class NotedSearchTest(ScratchDirTest):
