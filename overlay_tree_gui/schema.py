@@ -3,8 +3,8 @@ Details.md, "Schemas and Views", #k21-#k40).
 
 A directory's `SCHEMA.toml` says what things are, never what to show:
 its own `type` and `label`, the order of its children (`order`, as
-`_order.toml`'s `first`), and rules for what is under it, each a
-`[[child]]` table:
+`_order.toml`'s `first`), its `attributes`, and rules for what is
+under it, each a `[[child]]` table:
 
 ```toml
 format = "1.0"
@@ -24,6 +24,7 @@ role = "drawing"
 [[child]]
 glob = "*/instances/*/"      # each tool
 type = "instance"
+attributes = ["instance", "cutter"]
 ```
 
 A `glob` is a path below the schema's directory, matched one segment
@@ -32,7 +33,11 @@ A path's facts are found from the layer's top down: in one file a
 later rule wins over an earlier one, key by key (a key given as ""
 clears it); a deeper
 `SCHEMA.toml` wins over a higher one; a directory's own `type` and
-`label` win over every rule naming it.  Problems are listed, never
+`label` win over every rule naming it.  A node has one type, but any
+number of `attributes` (what it is like, #k63): every rule matching
+it, and its own schema, add to them, never take any away.  An
+item's own `.toml` may add some too (`attributes = ["favourite"]`,
+format "1.1", #k64; `own_attributes()`).  Problems are listed, never
 raised: the checker reports them.
 """
 
@@ -72,9 +77,14 @@ class Role(StrEnum):
 
 # The keys a schema and each of its rules may hold.
 SCHEMA_KEYS: frozenset[str] = frozenset(
-    {formats.KEY, "type", "label", "order", "child"}
+    {formats.KEY, "type", "label", "order", "attributes", "child"}
 )
-RULE_KEYS: frozenset[str] = frozenset({"glob", "type", "label", "role"})
+RULE_KEYS: frozenset[str] = frozenset(
+    {"glob", "type", "label", "role", "attributes"}
+)
+
+# The key of an item's own attributes, in its `.toml` (#k64).
+ATTRIBUTES: str = "attributes"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,9 +101,10 @@ class Rule:
     * `role` (`str`): The role it gives (a `Role`); "" for none.
     * `given` (`frozenset[str]`): The keys it gives (`type`, `label`,
       `role`): one given as "" clears what a rule before it gave.
+    * `attributes` (`tuple[str, ...]`): The attributes it adds.
 
     Constructor:
-    * `Rule(glob, directories, type, label, role, given)`
+    * `Rule(glob, directories, type, label, role, given, attributes)`
     """
 
     # Constructor arguments:
@@ -103,6 +114,7 @@ class Rule:
     label: str = field()
     role: str = field()
     given: frozenset[str] = field(default=frozenset())
+    attributes: tuple[str, ...] = field(default=())
 
     def matches(self, relative: PurePosixPath, is_directory: bool) -> bool:
         """Tell whether a path matches it.
@@ -139,9 +151,11 @@ class Schema:
     * `rules` (`tuple[Rule, ...]`): Its `[[child]]` tables, in order.
     * `problems` (`tuple[str, ...]`): What is wrong with it, each
       naming its entry; whatever is wrong is left out.
+    * `attributes` (`tuple[str, ...]`): The directory's own
+      attributes.
 
     Constructor:
-    * `Schema(path, type, label, order, rules, problems)`
+    * `Schema(path, type, label, order, rules, problems, attributes)`
     """
 
     # Constructor arguments:
@@ -151,6 +165,7 @@ class Schema:
     order: tuple[str, ...] = field()
     rules: tuple[Rule, ...] = field()
     problems: tuple[str, ...] = field()
+    attributes: tuple[str, ...] = field(default=())
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,15 +177,18 @@ class Facts:
     * `label` (`str`): Its label, the words in "NAME (LABEL)"; "" for
       none (the tree's own words then).
     * `role` (`str`): A file's role (a `Role`); "" for none.
+    * `attributes` (`tuple[str, ...]`): What it is like, each once,
+      in the order given (#k63).
 
     Constructor:
-    * `Facts(type, label, role)`
+    * `Facts(type, label, role, attributes)`
     """
 
     # Constructor arguments:
     type: str = field(default="")
     label: str = field(default="")
     role: str = field(default="")
+    attributes: tuple[str, ...] = field(default=())
 
 
 # The facts of a path no schema speaks of.
@@ -193,6 +211,63 @@ def _text(table: dict[str, object], key: str, where: str) -> tuple[str, str]:
     if isinstance(value, str):
         return value, ""
     return "", f"{where}: `{key}` is not text"
+
+
+def _names(
+    table: dict[str, object], key: str, where: str, problems: list[str]
+) -> tuple[str, ...]:
+    """Return a table's list of names, each once, adding its problems.
+
+    Arguments:
+    * `table` (`dict[str, object]`): The table.
+    * `key` (`str`): The key (`order`, `attributes`).
+    * `where` (`str`): The table, as problems name it.
+    * `problems` (`list[str]`): The problems, added to.
+
+    Returns:
+    * (`tuple[str, ...]`): The names, in order, each once; none when
+      the value is not a list of names.
+    """
+    value: object = table.get(key, [])
+    if not isinstance(value, list) or not all(
+        isinstance(name, str) and name.strip() for name in value
+    ):
+        problems.append(f"{where}: `{key}` is not a list of names")
+        return ()
+    names: list[str] = []
+    name: str
+    for name in value:
+        if name in names:
+            problems.append(f"{where}: `{key}`: `{name}` listed twice")
+        else:
+            names.append(name)
+    return tuple(names)
+
+
+def own_attributes(data: dict[str, object]) -> tuple[tuple[str, ...], str]:
+    """Return the attributes an item's own `.toml` adds (#k64).
+
+    Arguments:
+    * `data` (`dict[str, object]`): The item's file, as read.
+
+    Returns:
+    * (`tuple[tuple[str, ...], str]`): Its attributes (none when it
+      gives none, or they are wrong), and the problem with them ("" for
+      none): a file giving them must say format "1.1" or later.
+    """
+    if ATTRIBUTES not in data:
+        return (), ""
+    problems: list[str] = []
+    names: tuple[str, ...] = _names(data, ATTRIBUTES, "the item", problems)
+    try:
+        found: formats.Format = formats.of(data)
+    except ValueError:
+        found = formats.Format(1, 0)
+    if names and found < formats.Format(1, 1):
+        problems.append(
+            f'the item: `{ATTRIBUTES}` needs `{formats.KEY} = "1.1"`'
+        )
+    return names, "; ".join(problems)
 
 
 def _rule(table: object, number: int) -> tuple[Rule | None, list[str]]:
@@ -243,34 +318,9 @@ def _rule(table: object, number: int) -> tuple[Rule | None, list[str]]:
         given["label"],
         given["role"],
         frozenset(key for key in given if key in table),
+        _names(table, ATTRIBUTES, where, problems),
     )
     return rule, problems
-
-
-def _order(table: dict[str, object], problems: list[str]) -> tuple[str, ...]:
-    """Return a schema's `order`, adding its problems.
-
-    Arguments:
-    * `table` (`dict[str, object]`): The schema, as read.
-    * `problems` (`list[str]`): Its problems, added to.
-
-    Returns:
-    * (`tuple[str, ...]`): The names put first, each once.
-    """
-    order: object = table.get("order", [])
-    if not isinstance(order, list) or not all(
-        isinstance(name, str) for name in order
-    ):
-        problems.append("`order` is not a list of names")
-        return ()
-    names: list[str] = []
-    name: str
-    for name in order:
-        if name in names:
-            problems.append(f"`order`: `{name}` listed twice")
-        else:
-            names.append(name)
-    return tuple(names)
 
 
 def _rules(table: dict[str, object], problems: list[str]) -> tuple[Rule, ...]:
@@ -333,9 +383,10 @@ def read_schema(path: Path) -> Schema:
     problems.extend([problem] if problem else [])
     label, problem = _text(table, "label", "the file")
     problems.extend([problem] if problem else [])
-    names: tuple[str, ...] = _order(table, problems)
+    names: tuple[str, ...] = _names(table, "order", "the file", problems)
+    own: tuple[str, ...] = _names(table, ATTRIBUTES, "the file", problems)
     rules: tuple[Rule, ...] = _rules(table, problems)
-    return Schema(path, kind, label, names, rules, tuple(problems))
+    return Schema(path, kind, label, names, rules, tuple(problems), own)
 
 
 @lru_cache(maxsize=1024)
@@ -379,8 +430,8 @@ def facts(path: Path, top: Path) -> Facts:
     * `top` (`Path`): Where the schemas start: its layer's top.
 
     Returns:
-    * (`Facts`): Its type, label and role; `NO_FACTS` when no schema
-      speaks of it, or it is not below `top`.
+    * (`Facts`): Its type, label, role and attributes; `NO_FACTS`
+      when no schema speaks of it, or it is not below `top`.
     """
     # The directories from `top` down to the path's parent.
     try:
@@ -391,6 +442,7 @@ def facts(path: Path, top: Path) -> Facts:
         return NO_FACTS
     is_directory: bool = path.is_dir()
     given: dict[str, str] = {"type": "", "label": "", "role": ""}
+    attributes: dict[str, None] = {}
     depth: int
     for depth in range(len(relative.parts)):
         directory: Path = top.joinpath(*relative.parts[:depth])
@@ -412,6 +464,7 @@ def facts(path: Path, top: Path) -> Facts:
                     )
                     if key in rule.given
                 )
+                attributes.update(dict.fromkeys(rule.attributes))
 
     # A directory's own words win.
     own: Schema | None = schema_of(path) if is_directory else None
@@ -421,6 +474,9 @@ def facts(path: Path, top: Path) -> Facts:
             for key, value in (("type", own.type), ("label", own.label))
             if value
         )
-    if not any(given.values()):
+        attributes.update(dict.fromkeys(own.attributes))
+    if not any(given.values()) and not attributes:
         return NO_FACTS
-    return Facts(given["type"], given["label"], given["role"])
+    return Facts(
+        given["type"], given["label"], given["role"], tuple(attributes)
+    )

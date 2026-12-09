@@ -29,7 +29,7 @@ from ..gui.page_edit import PageEdit
 from ..gui.page_find import Found
 from ..gui.prompt import FloatingBox
 from ..gui.tab_bar import TabBar
-from ..gui.tree import Node
+from ..gui.tree import Box, Node
 from ..history import Source
 from ..home import SCREENSHOTS as SHOTS
 from ..notes import (
@@ -373,9 +373,15 @@ def replay(file: str, upto: int = 0) -> list[str]:
     * (`list[str]`): Per step, its number and call, then what was
       wrong after it when recorded and now (`tab_regions()`'s
       problems), or what refused it.
+
+    Raises:
+    * `ExposedError`: When the recording is of another format.
     """
     told: list[str] = []
-    steps: list[dict[str, object]] = gui_recorder.steps(Path(file))
+    try:
+        steps: list[dict[str, object]] = gui_recorder.steps(Path(file))
+    except ValueError as error:
+        raise ExposedError(str(error)) from error
     number: int
     step: dict[str, object]
     for number, step in enumerate(steps[: upto or None], start=1):
@@ -1245,7 +1251,7 @@ def search_hit(window_number: int = 0) -> dict[str, object]:
 def search_untick(name: str, window_number: int = 0) -> dict[str, object]:
     """Click a filter's link in the search's "Also N hidden by ..."
     line, unticking it; the search runs again (`T.d~8` #j13, `T.g~6`
-    #j40).  Recorded as the `view_switch` it does.
+    #j40).  Recorded as the `filter_switch` it does.
 
     Arguments:
     * `name` (`str`): The filter named in the line.
@@ -1253,7 +1259,7 @@ def search_untick(name: str, window_number: int = 0) -> dict[str, object]:
 
     Returns:
     * (`dict[str, object]`): `hidden`, the line's text after ("" when
-      it is gone), and `on`, the filters still ticked.
+      it is gone), and `on`, the active view's filters still running.
 
     Raises:
     * `ExposedError`: If the line is not shown, or does not name it.
@@ -1269,7 +1275,7 @@ def search_untick(name: str, window_number: int = 0) -> dict[str, object]:
     QApplication.processEvents()
     return {
         "hidden": "" if line.isHidden() else line.text(),
-        "on": sorted(top.views_on),
+        "on": [each.name for each in top.running_filters()],
     }
 
 
@@ -1579,122 +1585,256 @@ def layer_switch(
     }
 
 
-# Function `view_switches()`:
+# Function `views()`:
 @exposed.reads
-def view_switches(window_number: int = 0) -> list[dict[str, object]]:
-    """Return a window's views, the boxes under "Views" (`T.d~8`
-    #j07).
+def views(window_number: int = 0) -> dict[str, object]:
+    """Return what a window's Views section shows (`T.g~6` #S5): the
+    active view, every view, the active view's filters in this
+    window's order, the marks, and the Important switch.
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`list[dict[str, object]]`): Each filter's `name`, `on` and
-      `description`, in order, and the tree tab's `title`.
+    * (`dict[str, object]`): `view`, the active view's name; `views`,
+      each view's `name` and `description`; `filters`, each of the
+      active view's filters' `name`, `verb`, `on` and `description`;
+      `marks`, each mark's `name`, `on` and `description`;
+      `important`, whether nodes with Important issues are always
+      shown.
     """
     top: window.Window = _window(window_number)
-    return [
-        {
-            "name": each.name,
-            "on": each.name in top.views_on,
-            "description": each.description,
-        }
-        for each in top.views
-    ]
+    return {
+        "view": top.view,
+        "views": [
+            {"name": each.name, "description": each.description}
+            for each in top.catalog.views
+        ],
+        "filters": [
+            {
+                "name": each.name,
+                "verb": str(each.verb),
+                "on": on,
+                "description": each.description,
+            }
+            for each, on in top.active_filters()
+        ],
+        "marks": [
+            {
+                "name": each.name,
+                "on": each.name in top.marks_on,
+                "description": each.picks.description,
+            }
+            for each in top.catalog.marks
+        ],
+        "important": top.show_important,
+    }
 
 
-# Function `view_switch()`:
-@exposed.changes
-def view_switch(
-    name: str, on: bool, window_number: int = 0
+# Function `click_box()`:
+def click_box(
+    window_number: int, box: Box, name: str, on: bool
 ) -> dict[str, object]:
-    """Tick a view's box under "Views", or untick it (`T.d~8`
-    #j07, #j15): that window's tree hides what it names.
+    """Tick a box under Views, or untick it, as a click does; the
+    tree is made again after it.
 
     Arguments:
-    * `name` (`str`): The filter's name (e.g. "Hide Pages").
-    * `on` (`bool`): True to tick it.
     * `window_number` (`int`): The window, from 0.
+    * `box` (`Box`): What the box switches.
+    * `name` (`str`): Its name.
+    * `on` (`bool`): True to tick it.
 
     Returns:
-    * (`dict[str, object]`): `filters`, each filter's name and whether
-      it is ticked, and `top`, the tree's top nodes' labels.
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
 
     Raises:
-    * `ExposedError`: If there is no such filter.
+    * `ExposedError`: If there is no such box.
     """
-    # The filter's box, ticked as a click does; the tree is made
-    # again after it.
-    rows: QTreeWidget = _window(window_number).tree
-    boxes: dict[str, QTreeWidgetItem] = view_boxes(rows)
+    rows: TreeView = _window(window_number).tree
+    boxes: dict[str, QTreeWidgetItem] = view_boxes(rows, box)
     item: QTreeWidgetItem | None = boxes.get(name)
     if item is None:
-        raise ExposedError(f"no view `{name}`; there are: {', '.join(boxes)}")
+        raise ExposedError(
+            f"no {box} `{name}`; there are: {', '.join(boxes) or '(none)'}"
+        )
     wanted: Qt.CheckState = (
         Qt.CheckState.Checked if on else Qt.CheckState.Unchecked
     )
     if item.checkState(0) != wanted:
         item.setCheckState(0, wanted)
         QApplication.processEvents()
-    return {
-        "views": {
-            each: box.checkState(0) == Qt.CheckState.Checked
-            for each, box in view_boxes(rows).items()
-        },
-        "top": [
-            top.text(0)
-            for index in range(rows.topLevelItemCount())
-            if (top := rows.topLevelItem(index)) is not None
-        ],
-    }
+    return views(window_number)
 
 
-# Function `view_rank()`:
+# Function `view_choose()`:
 @exposed.changes
-def view_rank(
-    name: str, before: str = "", window_number: int = 0
-) -> list[dict[str, object]]:
-    """Put a view just before another under "Views", as a drag of
-    one onto the other does: a higher view wins where views disagree
-    (`T.g~6` #k33).
+def view_choose(name: str, window_number: int = 0) -> dict[str, object]:
+    """Click a view under Views: it becomes the window's active view
+    (`T.g~6` #k57).
 
     Arguments:
-    * `name` (`str`): The view moved (e.g. "Hide Pages").
-    * `before` (`str`): The view it goes before; "" puts it last.
+    * `name` (`str`): The view's name (e.g. "Shopping").
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`list[dict[str, object]]`): The views, as `view_switches()`
-      gives them, in their new order.
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
 
     Raises:
     * `ExposedError`: If there is no such view.
     """
+    return click_box(window_number, Box.VIEW, name, True)
+
+
+# Function `filter_switch()`:
+@exposed.changes
+def filter_switch(
+    name: str, on: bool, window_number: int = 0
+) -> dict[str, object]:
+    """Tick one of the active view's filters, or untick it to leave it
+    out, in this window (`T.g~6` #S5).
+
+    Arguments:
+    * `name` (`str`): The filter's name (e.g. "Hide Pages").
+    * `on` (`bool`): True to run it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
+
+    Raises:
+    * `ExposedError`: If the active view has no such filter.
+    """
+    return click_box(window_number, Box.FILTER, name, on)
+
+
+# Function `filter_rank()`:
+@exposed.changes
+def filter_rank(
+    name: str, before: str = "", window_number: int = 0
+) -> dict[str, object]:
+    """Run one of the active view's filters just before another, as a
+    drag of one onto the other does (`T.g~6` #S5).
+
+    Arguments:
+    * `name` (`str`): The filter moved (e.g. "Hide Pages").
+    * `before` (`str`): The filter it goes before; "" puts it last.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
+
+    Raises:
+    * `ExposedError`: If the active view has no such filter.
+    """
     top: window.Window = _window(window_number)
     try:
-        top.rank_view(name, before)
+        top.rank_filter(name, before)
     except ValueError as error:
         raise ExposedError(str(error)) from error
     QApplication.processEvents()
-    return view_switches(window_number)
+    return views(window_number)
+
+
+# Function `mark_switch()`:
+@exposed.changes
+def mark_switch(
+    name: str, on: bool, window_number: int = 0
+) -> dict[str, object]:
+    """Tick a mark under Views › Marks, or untick it (`T.g~6` #k59).
+
+    Arguments:
+    * `name` (`str`): The mark's name (e.g. "New and Changed").
+    * `on` (`bool`): True to switch it on.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
+
+    Raises:
+    * `ExposedError`: If there is no such mark.
+    """
+    return click_box(window_number, Box.MARK, name, on)
+
+
+# Function `important_switch()`:
+@exposed.changes
+def important_switch(on: bool, window_number: int = 0) -> dict[str, object]:
+    """Tick "Always show Important issues" under Views, or untick it
+    (`T.g~6` #k35).
+
+    Arguments:
+    * `on` (`bool`): True to show them whatever the view hides.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): The Views section, as `views()` gives it.
+
+    Raises:
+    * `ExposedError`: If the switch is not shown.
+    """
+    boxes: dict[str, QTreeWidgetItem] = view_boxes(
+        _window(window_number).tree, Box.IMPORTANT
+    )
+    if not boxes:
+        raise ExposedError("no Important issues switch under Views")
+    return click_box(window_number, Box.IMPORTANT, next(iter(boxes)), on)
+
+
+# Function `copy_to_mine()`:
+@exposed.changes
+def copy_to_mine(
+    node: str, name: str, window_number: int = 0
+) -> dict[str, object]:
+    """Copy a shipped view, filter or mark to the user's own under a
+    name, as its panel's [Copy to Mine] does (`T.g~6` #k58).
+
+    Arguments:
+    * `node` (`str`): The shipped file's node (its path).
+    * `name` (`str`): The copy's name.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `message`, the top line's after, and
+      `views`, the Views section as `views()` gives it.
+
+    Raises:
+    * `ExposedError`: When it may not be copied under that name.
+    """
+    top: window.Window = _window(window_number)
+    why: str = top.mine_problem(Path(node), name)
+    if why:
+        raise ExposedError(why)
+    top.copy_to_mine(Path(node), name)
+    QApplication.processEvents()
+    return {
+        "message": top.model.latest().text,
+        "views": views(window_number),
+    }
 
 
 # Function `view_boxes()`:
-def view_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
-    """Return the filters' items, by filter name.
+def view_boxes(rows: TreeView, box: Box) -> dict[str, QTreeWidgetItem]:
+    """Return the items under Views with a box of one kind, by name.
 
     Arguments:
-    * `rows` (`QTreeWidget`): The tree.
+    * `rows` (`TreeView`): The tree.
+    * `box` (`Box`): The kind of box.
 
     Returns:
-    * (`dict[str, QTreeWidgetItem]`): Each filter's item.
+    * (`dict[str, QTreeWidgetItem]`): Each one's item.
     """
     found: dict[str, QTreeWidgetItem] = {}
     items: QTreeWidgetItemIterator = QTreeWidgetItemIterator(rows)
     while items.value() is not None:
         item: QTreeWidgetItem = items.value()
         name: object = item.data(0, VIEW_ROLE)
-        if isinstance(name, str) and name:
+        node: Node | None = rows.nodes.get(str(item.data(0, PATH_ROLE)))
+        if (
+            isinstance(name, str)
+            and name
+            and node is not None
+            and node.box == box
+        ):
             found[name] = item
         items += 1
     return found

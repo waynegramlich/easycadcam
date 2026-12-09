@@ -1,0 +1,4 @@
+format = "1.0"
+name = "Shopping"
+description = "Every tool and template not yet looked at."
+filters = ["Show tools", "Show instances", "Keep New and Changed"]

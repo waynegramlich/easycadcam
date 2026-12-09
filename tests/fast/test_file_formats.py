@@ -12,6 +12,7 @@ from overlay_tree_gui.copies import (
     origins,
 )
 from overlay_tree_gui.dir_order import first_names
+from overlay_tree_gui.formats import CURRENT
 
 
 class OrderFormatTest(unittest.TestCase):
@@ -44,13 +45,13 @@ class CopiesFormatTest(unittest.TestCase):
         """Written with ours; another N is not read."""
         origin: Origin = Origin(*[f"x{n}" for n in range(len(ORIGIN_FIELDS))])
         text: str = copies_text({origin.path: origin})
-        self.assertIn('format = "1.0"\n', text)
+        self.assertIn(f'format = "{CURRENT}"\n', text)
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / COPIES).write_text(text)
             self.assertEqual(origins(top), {origin.path: origin})
             (top / COPIES).write_text(
-                text.replace('format = "1.0"', 'format = "2.0"')
+                text.replace(f'format = "{CURRENT}"', 'format = "2.0"')
             )
             self.assertEqual(origins(top), {})
 

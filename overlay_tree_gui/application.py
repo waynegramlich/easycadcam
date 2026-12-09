@@ -73,15 +73,6 @@ class Application:
                 return f"Read only: shipped with {identity.current().name}"
         return ""
 
-    def node_types(self) -> tuple[str, ...]:
-        """Return the node types the application knows (#j79c).
-
-        Returns:
-        * (`tuple[str, ...]`): The names filters may give in
-          `node_type =`; none by default.
-        """
-        return ()
-
     def node_type(self, path: Path, _siblings: frozenset[str]) -> str:
         """Return a node's type (#j79c): by default, what the schemas
         of its root say (`schema.facts()`, `T.g~6` #S3).
@@ -93,13 +84,33 @@ class Application:
           template's files are those beside its `instances/`).
 
         Returns:
-        * (`str`): One of `node_types()`, or "" for none.
+        * (`str`): Its type, a name the schemas give (no type is named
+          in code, `T.g~6` #k62); "" for none.
         """
         top: Path | None = self.root_of(path)
         if top is None:
             return ""
-        found: str = schema.facts(path, top).type
-        return found if found in self.node_types() else ""
+        return schema.facts(path, top).type
+
+    def attributes(self, path: Path) -> tuple[str, ...]:
+        """Return what a node is like (#k63, #k64): the attributes its
+        root's schemas give it, then those its item's own `.toml` adds.
+
+        Arguments:
+        * `path` (`Path`): The node's file or directory.
+
+        Returns:
+        * (`tuple[str, ...]`): Its attributes, each once, in order.
+        """
+        top: Path | None = self.root_of(path)
+        given: tuple[str, ...] = (
+            () if top is None else schema.facts(path, top).attributes
+        )
+        own_file: Path | None = self.item_of(path) if path.is_dir() else path
+        own: tuple[str, ...] = ()
+        if own_file is not None:
+            own = schema.own_attributes(self.item_data(own_file))[0]
+        return tuple(dict.fromkeys((*given, *own)))
 
     def item_data(self, _path: Path) -> dict[str, object]:
         """Return an item's values by name, for a view's `where`

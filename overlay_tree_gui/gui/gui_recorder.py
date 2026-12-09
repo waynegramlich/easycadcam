@@ -40,8 +40,9 @@ from PySide6.QtCore import QTimer  # noqa: E402
 RECORDINGS: Path = Path("/tmp")
 NAME_FORMAT: str = "scraftcam_%Y-%m-%d_%H:%M.rec"
 
-# The file's own version.
-FORMAT: int = 1
+# The file's own version: 2 since views became lists of filters
+# (`T.g~6` #S5, #k65): the view calls of 1 are gone.
+FORMAT: int = 2
 
 # How long Qt must be quiet before a step is written (a handle's or
 # a window edge's drag is one step, however many moves it takes).
@@ -52,8 +53,11 @@ class Call(StrEnum):
     """The MCP calls a recording holds (`window_exposed.py`)."""
 
     DOC_PAGE = "doc_page"
-    VIEW_SWITCH = "view_switch"
-    VIEW_RANK = "view_rank"
+    VIEW_CHOOSE = "view_choose"
+    FILTER_SWITCH = "filter_switch"
+    FILTER_RANK = "filter_rank"
+    MARK_SWITCH = "mark_switch"
+    IMPORTANT_SWITCH = "important_switch"
     FORM_FILL = "form_fill"
     FORM_PRESS = "form_press"
     HANDLE_DRAG = "handle_drag"
@@ -343,9 +347,18 @@ def steps(path: Path) -> list[dict[str, object]]:
     Returns:
     * (`list[dict[str, object]]`): Its steps, each with `time`,
       `call`, `arguments` and perhaps `problems`.
+
+    Raises:
+    * `ValueError`: When it is of another format, saying so.
     """
     with path.open("rb") as file:
         read: dict[str, object] = tomllib.load(file)
+    if read.get("format") != FORMAT:
+        raise ValueError(
+            f"{path}: recorded with format {read.get('format')!r}; this "
+            f"program replays format {FORMAT} (`T.g~6` #k65): record it "
+            "again"
+        )
     found: object = read.get("steps", [])
     if not isinstance(found, list):
         return []

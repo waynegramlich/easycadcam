@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import application, identity
+from ..filters import Look, shipped_kind
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocView, PathLabel
 from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
@@ -43,6 +44,7 @@ from ..gui.tree import (
     LAYERS_PATH,
     SHOP,
     VIEWS_PATH,
+    Box,
     Kind,
     Node,
     docstring,
@@ -57,7 +59,6 @@ from ..page_states import (
     PageState,
     icon_svg,
 )
-from ..views import Look
 from .app import App
 
 # Only for its type: loaded by name when an outline is shown.
@@ -154,6 +155,10 @@ EDIT: str = "Edit TOML File"
 # [Copy to my shop]'s label, on a page we ship (`T.d~8` #c89a).
 COPY_PAGE: str = "Copy to my shop"
 
+# [Copy to Mine]'s label, on a shipped view, filter or mark (`T.g~6`
+# #k58).
+COPY_MINE: str = "Copy to Mine"
+
 # How long a copy is shown in the tree, and its highlight (#D15).
 REVEAL_MS: int = 5000
 REVEAL_COLOR: str = "#fff176"
@@ -217,11 +222,17 @@ RULE_ROLE: int = Qt.ItemDataRole.UserRole + 10
 # #k32): drawn under its row.
 UNDERLINE_ROLE: int = Qt.ItemDataRole.UserRole + 11
 
-# A filter box's tooltip.
-SWITCH_VIEW: str = (
-    "Tick to show the tree this view's way, in this window; drag it "
-    "onto another view to put it before (a higher view wins)"
-)
+# What a click on each kind of box under Views does (`T.g~6` #S5).
+BOX_TIPS: dict[str, str] = {
+    str(Box.VIEW): "Click to see the tree this view's way, in this window",
+    str(Box.FILTER): (
+        "Untick to leave this filter out, in this window; drag it onto "
+        "another filter to run it just before that one (the last filter "
+        "to speak of a node decides)"
+    ),
+    str(Box.MARK): "Tick to mark the nodes it picks, whatever the view",
+    str(Box.IMPORTANT): "Tick to show them whatever the view hides",
+}
 
 # A layer box's tooltip (#i58).
 SHOW_LAYER: str = "Show this layer"
@@ -721,6 +732,15 @@ class Panel(QFrame):
       window).
     * `copy_page` (`Callable[[Path, str], None]`): What [Copy to my
       shop] calls, with the name (set by the window).
+    * `mine_button` (`QPushButton`): [Copy to Mine], on a shipped
+      view, filter or mark, greyed with why (`T.g~6` #k58).
+    * `mine_name` (`QLineEdit`): The copy's name, beside it.
+    * `mine_for` (`Path`): The file the name was offered for.
+    * `mine_problem` (`Callable[[Path, str], str]`): Why a shipped
+      file may not be copied under a name, "" when it may (set by the
+      window).
+    * `copy_mine` (`Callable[[Path, str], None]`): What [Copy to Mine]
+      calls, with the name (set by the window).
     * `edit_page` (`Callable[[Path], None]`): What a page's [Edit]
       calls: the window's editing, in the editor chosen (`T.d~8`
       #L7).
@@ -876,6 +896,8 @@ class Panel(QFrame):
             no_page_copy_problem
         )
         self.copy_page: Callable[[Path, str], None] = no_page_copy
+        self.mine_problem: Callable[[Path, str], str] = no_page_copy_problem
+        self.copy_mine: Callable[[Path, str], None] = no_page_copy
         self.play_tutorial: Callable[[Path], None] = no_update
         self.edit_page: Callable[[Path], None] = no_update
         self.guide: QLabel = guide_label()
@@ -941,6 +963,9 @@ class Panel(QFrame):
         )
         self.page_copy_name: QLineEdit = QLineEdit()
         self.page_copy_for: str = ""
+        self.mine_button: QPushButton = QPushButton(COPY_MINE)
+        self.mine_name: QLineEdit = QLineEdit()
+        self.mine_for: Path = Path()
         self.edit_row: QWidget = self._make_edit_row()
         layout.addWidget(self.edit_row)
         self.origin_line: QLabel = QLabel()
@@ -1145,12 +1170,6 @@ class Panel(QFrame):
         self.copy_menu.aboutToShow.connect(self._fill_copy_menu)
         self.copy_button.setMenu(self.copy_menu)
         self.copy_button.hide()
-        self.page_copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.page_copy_button.clicked.connect(self._press_copy_page)
-        self.page_copy_button.hide()
-        self.page_copy_name.setPlaceholderText("name")
-        self.page_copy_name.textChanged.connect(self._copy_name_edited)
-        self.page_copy_name.hide()
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
         line.addWidget(self.remove_button)
@@ -1160,11 +1179,34 @@ class Panel(QFrame):
         for button in self.shop_buttons.values():
             line.addWidget(button)
         line.addWidget(self.copy_button)
-        line.addWidget(self.page_copy_name)
-        line.addWidget(self.page_copy_button)
+        self._add_copies(line)
         line.addStretch(1)
         row.hide()
         return row
+
+    def _add_copies(self, line: QHBoxLayout) -> None:
+        """Add [Copy to my shop] and [Copy to Mine], each after its
+        name, to the edit row, hidden (`T.d~8` #c89a, `T.g~6` #k58).
+
+        Arguments:
+        * `line` (`QHBoxLayout`): The edit row's line.
+        """
+        self.page_copy_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.page_copy_button.clicked.connect(self._press_copy_page)
+        self.page_copy_button.hide()
+        self.page_copy_name.setPlaceholderText("name")
+        self.page_copy_name.textChanged.connect(self._copy_name_edited)
+        self.page_copy_name.hide()
+        line.addWidget(self.page_copy_name)
+        line.addWidget(self.page_copy_button)
+        self.mine_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.mine_button.clicked.connect(self._press_mine)
+        self.mine_button.hide()
+        self.mine_name.setPlaceholderText("name")
+        self.mine_name.textChanged.connect(self._mine_name_edited)
+        self.mine_name.hide()
+        line.addWidget(self.mine_name)
+        line.addWidget(self.mine_button)
 
     def _make_origin_row(self) -> QWidget:
         """Make the row saying how a copied item stands, with [Update]
@@ -1338,6 +1380,53 @@ class Panel(QFrame):
         self.edit_row.setVisible(
             any(not button.isHidden() for button in buttons)
         )
+
+    def show_mine(self, node: Node | None) -> None:
+        """Show [Copy to Mine] and its name on a shipped view, filter
+        or mark (`T.g~6` #k58), greyed with why when the name will not
+        do; hide them on any other node.
+
+        Arguments:
+        * `node` (`Node | None`): The node shown.
+        """
+        shipped: bool = (
+            node is not None
+            and node.box in (Box.VIEW, Box.FILTER, Box.MARK)
+            and shipped_kind(node.path) is not None
+        )
+        self.mine_button.setVisible(shipped)
+        self.mine_name.setVisible(shipped)
+        if node is None or not shipped:
+            self.show_edit_row_if_any()
+            return
+        if self.mine_for != node.path:
+            self.mine_for = node.path
+            self.mine_name.setText(f"My {node.view_name}")
+        why: str = self.mine_problem(node.path, self.mine_name.text())
+        self.mine_button.setEnabled(not why)
+        self.mine_button.setToolTip(
+            why
+            or "Copy it to your own, under this name: yours to change "
+            "(this one is shipped, read only)"
+        )
+        self.mine_name.setStyleSheet(
+            f"color: {colors().problem}" if why else ""
+        )
+        self.show_edit_row_if_any()
+
+    def _mine_name_edited(self, _text: str) -> None:
+        """Check the copy's name as it is typed (`T.g~6` #k58).
+
+        Arguments:
+        * `_text` (`str`): The name (the field holds it).
+        """
+        self.show_mine(self.node)
+
+    def _press_mine(self) -> None:
+        """Copy the shipped view, filter or mark shown ([Copy to
+        Mine])."""
+        if self.node is not None:
+            self.copy_mine(self.node.path, self.mine_name.text())
 
     def _copy_name_edited(self, _text: str) -> None:
         """Check the copy's name as it is typed (#D16).
@@ -1690,6 +1779,7 @@ class Panel(QFrame):
         self._show_node(node, units)
         self.show_page_view(node)
         self.show_fields_tab(node)
+        self.show_mine(node)
 
         # Its issues, a line each, at the top (`T.d~8` #i09).
         lines: list[str] = self.issues_of(node)
@@ -2230,12 +2320,22 @@ def no_switch(_name: str, _on: bool) -> None:
     """
 
 
+def no_box(_box: str, _name: str, _on: bool) -> None:
+    """Do nothing (the default `on_view`).
+
+    Arguments:
+    * `_box` (`str`): What the box switches (unused).
+    * `_name` (`str`): Its name (unused).
+    * `_on` (`bool`): Its tick (unused).
+    """
+
+
 def no_rank(_name: str, _before: str) -> None:
     """Do nothing (the default `on_rank`).
 
     Arguments:
-    * `_name` (`str`): The view moved (unused).
-    * `_before` (`str`): The view it goes before (unused).
+    * `_name` (`str`): The filter moved (unused).
+    * `_before` (`str`): The filter it goes before (unused).
     """
 
 
@@ -2389,9 +2489,9 @@ class TreeView(QTreeWidget):
     * `on_switch` (`Callable[[str, bool], None]`): Called with a
       layer's name and its box's tick when a top node's box is
       clicked (`T.d~8` #i58).
-    * `on_view` (`Callable[[str, bool], None]`): Called with a
-      filter's name and its box's tick when a filter's box is clicked
-      (`T.d~8` #j07).
+    * `on_view` (`Callable[[str, str, bool], None]`): Called with what
+      a box under Views switches (a `Box`), its name and its tick, when
+      it is clicked (`T.g~6` #S5).
     """
 
     def __init__(self) -> None:
@@ -2416,8 +2516,9 @@ class TreeView(QTreeWidget):
         self.open_doc: Callable[[Path, PageState], None] = no_doc
         self.reveals: Reveals = Reveals(self)
         self.on_switch: Callable[[str, bool], None] = no_switch
-        self.on_view: Callable[[str, bool], None] = no_switch
+        self.on_view: Callable[[str, str, bool], None] = no_box
         self.looks: dict[Path, Look] = {}
+        self.reasons: dict[Path, str] = {}
         self.on_rank: Callable[[str, str], None] = no_rank
         self.click_taken: bool = False
         self.circle_press: str = ""
@@ -2786,6 +2887,12 @@ class TreeView(QTreeWidget):
         elif node.about:
             item.setToolTip(0, node.about)
 
+        # Which filter decided it (`T.g~6` #S5).
+        reason: str = self.reasons.get(node.path, "")
+        if reason:
+            tip: str = item.toolTip(0)
+            item.setToolTip(0, f"{tip}\n\n{reason}" if tip else reason)
+
         # A layer's top node: its box (`T.d~8` #i58).
         if node.switch:
             item.setData(0, SWITCH_ROLE, node.switch)
@@ -2808,7 +2915,7 @@ class TreeView(QTreeWidget):
                 if node.view_on
                 else Qt.CheckState.Unchecked,
             )
-            item.setToolTip(0, f"{node.about}\n\n{SWITCH_VIEW}")
+            item.setToolTip(0, f"{node.about}\n\n{BOX_TIPS[node.box]}")
         self.nodes[key] = node
         child: Node
         for child in node.children:
@@ -2819,11 +2926,10 @@ class TreeView(QTreeWidget):
         return item
 
     def show_look(self, item: QTreeWidgetItem, look: Look) -> None:
-        """Show how the views show a node, and why (`T.g~6` #k32,
-        #k36): its marks before its label (`labelled()`), its colour
-        behind it, the
-        next view's colour as its underline, the reasons in its
-        tooltip, open or closed as a view says.
+        """Show how the marks show a node, and why (`T.g~6` #k59):
+        their signs before its label (`labelled()`), the first colour
+        behind it, the next as its underline, the reasons in its
+        tooltip.
 
         Arguments:
         * `item` (`QTreeWidgetItem`): Its item.
@@ -2836,8 +2942,6 @@ class TreeView(QTreeWidget):
             item.setBackground(0, QBrush(QColor(look.colour)))
         if look.underline:
             item.setData(0, UNDERLINE_ROLE, look.underline)
-        if look.expanded is not None:
-            item.setExpanded(look.expanded)
         tip: str = item.toolTip(0)
         item.setToolTip(
             0, "\n".join([*([tip, ""] if tip else []), *look.reasons])
@@ -2845,7 +2949,8 @@ class TreeView(QTreeWidget):
 
     def box_changed(self, item: QTreeWidgetItem, _column: int) -> None:
         """A top node's box clicked: its layer is shown or hidden
-        (`T.d~8` #i58); or a filter's: it is ticked or not (#j07).
+        (`T.d~8` #i58); or a box under Views: what it switches is
+        switched (`T.g~6` #S5).
 
         Arguments:
         * `item` (`QTreeWidgetItem`): The item changed.
@@ -2853,13 +2958,13 @@ class TreeView(QTreeWidget):
         """
         on: bool = item.checkState(0) == Qt.CheckState.Checked
 
-        # A filter's box (`T.d~8` #j07): after the click, as a layer's.
+        # A box under Views: after the click, as a layer's.
         ticked: object = item.data(0, VIEW_ROLE)
         if isinstance(ticked, str) and ticked:
             node: Node | None = self.nodes.get(str(item.data(0, PATH_ROLE)))
             if node is not None and on != node.view_on:
                 QTimer.singleShot(
-                    0, functools.partial(self.on_view, ticked, on)
+                    0, functools.partial(self.on_view, node.box, ticked, on)
                 )
             return
         name: object = item.data(0, SWITCH_ROLE)
@@ -3058,30 +3163,34 @@ class TreeView(QTreeWidget):
             event.ignore()
 
     def dragged_view(self, event: QDropEvent) -> str:
-        """Return the view a drag carries, when it carries one alone.
+        """Return the filter a drag carries, when it carries one of the
+        active view's filters alone (`T.g~6` #S5).
 
         Arguments:
         * `event` (`QDropEvent`): The drag.
 
         Returns:
-        * (`str`): The view's name; "" for none.
+        * (`str`): The filter's name; "" for none.
         """
         raw: bytes = bytes(event.mimeData().data(NODE_MIME).data())
         lines: list[str] = [line for line in raw.decode().splitlines() if line]
         dragged: Node | None = (
             self.nodes.get(lines[0]) if len(lines) == 1 else None
         )
-        return "" if dragged is None else dragged.view_name
+        if dragged is None or dragged.box != Box.FILTER:
+            return ""
+        return dragged.view_name
 
     def view_drop(self, event: QDropEvent) -> tuple[str, str] | None:
-        """Return the view dragged and the view under the mouse, when a
-        lone view is dragged onto another (`T.g~6` #k33).
+        """Return the filter dragged and the filter under the mouse,
+        when a lone filter is dragged onto another (`T.g~6` #S5).
 
         Arguments:
         * `event` (`QDropEvent`): The drag moving or dropped.
 
         Returns:
-        * (`tuple[str, str] | None`): The two views' names, or `None`.
+        * (`tuple[str, str] | None`): The two filters' names, or
+          `None`.
         """
         dragged: str = self.dragged_view(event)
         item: QTreeWidgetItem | None = self.itemAt(event.position().toPoint())
@@ -3089,7 +3198,7 @@ class TreeView(QTreeWidget):
         if (
             not dragged
             or target is None
-            or not target.view_name
+            or target.box != Box.FILTER
             or target.view_name == dragged
         ):
             return None
@@ -3108,8 +3217,7 @@ class TreeView(QTreeWidget):
         if ranked is not None:
             QToolTip.showText(
                 self.viewport().mapToGlobal(event.position().toPoint()),
-                f"Put {ranked[0]} before {ranked[1]}: it wins where they "
-                "disagree",
+                f"Run {ranked[0]} just before {ranked[1]}",
                 self,
             )
             event.acceptProposedAction()
@@ -3201,12 +3309,13 @@ def open_paths(item: QTreeWidgetItem | None) -> set[str]:
     """Return the paths of the open items at and under an item.
 
     Arguments:
-    * `looks` (`dict[Path, Look]`): How the views show each node
-      they speak of, set by the window before each fill (`T.g~6`
-      #k36).
-    * `on_rank` (`Callable[[str, str], None]`): Called with a view's
-      name and the name of the view it was dropped on, to put it
-      before that one (`T.g~6` #k33).
+    * `looks` (`dict[Path, Look]`): How the marks show each node they
+      pick, set by the window before each fill (`T.g~6` #k59).
+    * `reasons` (`dict[Path, str]`): Why the view shows each node,
+      set by the window before each fill (`T.g~6` #S5).
+    * `on_rank` (`Callable[[str, str], None]`): Called with a filter's
+      name and the name of the filter it was dropped on, to run it
+      just before that one (`T.g~6` #S5).
     * `item` (`QTreeWidgetItem | None`): The item (None: none).
 
     Returns:

@@ -57,8 +57,9 @@ class Format:
         return f"{self.major}.{self.minor}"
 
 
-# The format every file written today has (#h56).
-CURRENT: Format = Format(1, 0)
+# The format every file written today has (#h56); 1.1 added an
+# item's own `attributes` (`T.g~6` #k64).
+CURRENT: Format = Format(1, 1)
 
 
 # Function `parse()`:

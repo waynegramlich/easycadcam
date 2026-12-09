@@ -36,5 +36,7 @@ identity.use(
         application="scraftcam.program.application:ScraftcamApplication",
         library=places.EXAMPLE_SHOP / "shop.toml",
         views=places.LAYERS / "views",
+        filters=places.LAYERS / "filters",
+        marks=places.LAYERS / "marks",
     )
 )

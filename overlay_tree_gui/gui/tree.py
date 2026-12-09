@@ -33,9 +33,10 @@ from typing import Final, assert_never
 from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
+from ..filters import Catalog, Filter, View, places
+from ..filters import Kind as FileKind
 from ..schema import SCHEMA_FILE, Facts, facts
 from ..seen import Fresh
-from ..views import PACKAGE_VIEWS, VIEW_SUFFIX, View
 
 # How wide a tooltip's lines are (characters).
 ABOUT_WIDTH: int = 60
@@ -146,10 +147,12 @@ class Node:  # pylint: disable=too-many-instance-attributes
     * `switch` (`str`): For a layer's top node, the layer's name: the
       node has a checkbox showing it (`T.d~8` #i49, #i58); `""` for
       every other node.
-    * `view_name` (`str`): For a filter's node, the filter's name:
-      the node has a checkbox ticking it (`T.d~8` #j07); `""` for
-      every other node.
-    * `view_on` (`bool`): For a filter's node, whether it is ticked.
+    * `view_name` (`str`): For a node under Views with a box (a
+      view, a filter, a mark), its name (`T.g~6` #S5); `""` for every
+      other node.
+    * `view_on` (`bool`): For such a node, whether its box is ticked.
+    * `box` (`str`): For such a node, what its box switches (a
+      `Box`); `""` for every other node.
     * `fresh_hidden` (`list[Fresh]`): The New or Changed marks of the
       nodes a filter hides whose nearest shown ancestor this is,
       counted on it (`T.d~8` #j14, #j18).
@@ -171,6 +174,7 @@ class Node:  # pylint: disable=too-many-instance-attributes
     children: list["Node"] = field(init=False, default_factory=list)
     view_name: str = field(init=False, default="")
     view_on: bool = field(init=False, default=False)
+    box: str = field(init=False, default="")
     fresh: Fresh = field(init=False, default=Fresh.SEEN)
     fresh_hidden: list[Fresh] = field(init=False, default_factory=list)
     layer: str = field(init=False, default="")
@@ -530,6 +534,27 @@ ROOT_PATH: Path = Path(f"/({identity.current().name})")
 TOP_PATH: Path = Path("/(top)")
 NOTES_PATH: Path = Path("/(private notes)")
 VIEWS_PATH: Path = Path("/(views)")
+MARKS_PATH: Path = VIEWS_PATH / "(marks)"
+IMPORTANT_PATH: Path = VIEWS_PATH / "(important)"
+
+
+class Box(StrEnum):
+    """What a box under Views switches (`T.g~6` #S5).
+
+    Attributes:
+    * `VIEW`: Which view is active: one click chooses it.
+    * `FILTER`: Whether one of the active view's filters runs, in
+      this window.
+    * `MARK`: Whether a mark is on.
+    * `IMPORTANT`: Whether nodes with Important issues are always
+      shown (#k35).
+    """
+
+    VIEW = "view"
+    FILTER = "filter"
+    MARK = "mark"
+    IMPORTANT = "important"
+
 
 # The top sections (`T.d~8` #j54-#j57): Layers, holding every layer;
 # Designs, holding each open design; the lines between them.
@@ -607,41 +632,141 @@ def whole_tree(layers: list[Node], design: Node | None) -> Node:
     return top
 
 
-# Function `views_node()`:
-def views_node(filters: list[View], ticked: set[str]) -> Node:
-    """Return the "Views" top node, `Views (N of M on)`: a child
-    per filter, with its box (`T.d~8` #j07, #j47, #j66).
+# Function `boxed()`:
+def boxed(name: str, path: Path, box: Box, on: bool, about: str) -> Node:
+    """Return a node under Views with a box (`T.g~6` #S5).
 
     Arguments:
-    * `filters` (`list[View]`): Every view, in order.
-    * `ticked` (`set[str]`): The names of those ticked.
+    * `name` (`str`): What it is called, and its box's name.
+    * `path` (`Path`): Its file (a view's, a filter's, a mark's), or
+      a path that is no file's.
+    * `box` (`Box`): What its box switches.
+    * `on` (`bool`): Whether its box is ticked.
+    * `about` (`str`): Its tooltip.
 
     Returns:
-    * (`Node`): The node; a view's opens its `.view.toml`.
+    * (`Node`): The node; its page is its directory's `README.md` when
+      it has a directory of its own.
+    """
+    node: Node = Node(name, OTHER, path)
+    node.shown = name
+    node.about = about
+    node.view_name = name
+    node.view_on = on
+    node.box = str(box)
+    if path.name.startswith(path.parent.name + "."):
+        node.page = path.parent / README  # Its own directory.
+    return node
+
+
+# Function `filter_node()`:
+def filter_node(each: Filter, on: bool, idle: bool) -> Node:
+    """Return one of the active view's filters, with its box.
+
+    Arguments:
+    * `each` (`Filter`): The filter.
+    * `on` (`bool`): Whether it runs, in this window.
+    * `idle` (`bool`): Whether it runs and picked no node in the
+      shops shown (#k50): its label says so.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = boxed(
+        each.name,
+        each.path,
+        Box.FILTER,
+        on,
+        f"{each.verb.capitalize()}: {each.description}",
+    )
+    if idle:
+        node.shown = f"{each.name} (picks nothing here)"
+        node.about += (
+            "\n\nIt picks no node in the shops shown: perhaps it picks "
+            "only what a shop of yours will hold."
+        )
+    return node
+
+
+# Function `views_node()`:
+def views_node(
+    catalog: Catalog,
+    *,
+    active: str,
+    filters: list[tuple[Filter, bool, bool]],
+    marks_on: set[str],
+    important: bool,
+) -> Node:
+    """Return the "Views" top node, `Views (NAME)` (`T.g~6` #S5,
+    #k57): a child per view, the active one's box ticked and its
+    filters under it, each with its box, in this window's order; then
+    "Marks", a box per mark (#k59); then the switch showing the nodes
+    with Important issues always (#k35).
+
+    Arguments:
+    * `catalog` (`Catalog`): Every view, filter and mark.
+    * `active` (`str`): The active view's name.
+    * `filters` (`list[tuple[Filter, bool, bool]]`): The active
+      view's filters, in this window's order, each with whether it
+      runs, and whether it runs and picked no node in the shops shown
+      (#k50).
+    * `marks_on` (`set[str]`): The marks on.
+    * `important` (`bool`): Whether nodes with Important issues are
+      always shown.
+
+    Returns:
+    * (`Node`): The node.
     """
     node: Node = Node("Views", DIRECTORY, VIEWS_PATH)
-
-    # Not a layer (`T.d~8` #j47); how many are on, so that what they
-    # hide is never a mystery (#j66).
-    on: int = sum(each.name in ticked for each in filters)
-    node.shown = f"Views ({on} of {len(filters)} on)"
-
-    # Its page, and each filter's, for the Preview (#j58, #j60).
-    node.page = PACKAGE_VIEWS / README
+    node.shown = f"Views ({active})"
+    node.page = places(FileKind.VIEWS)[0] / README
     node.about = (
-        "Tick a view to show the tree its way, in this window; drag a "
-        "view onto another to put it before: a higher view wins."
+        "Click a view to see the tree its way, in this window.  Under "
+        "the active view, untick a filter to leave it out, or drag it "
+        "onto another to run it just before that one."
     )
-    each: View
-    for each in filters:
-        child: Node = Node(each.name, OTHER, each.path)
-        child.shown = each.name
-        child.about = each.description
-        child.view_name = each.name
-        child.view_on = each.name in ticked
-        if each.path.name == each.path.parent.name + VIEW_SUFFIX:
-            child.page = each.path.parent / README  # Its own directory.
+    view: View
+    for view in catalog.views:
+        child: Node = boxed(
+            view.name,
+            view.path,
+            Box.VIEW,
+            view.name == active,
+            view.description,
+        )
+        if view.name == active:
+            child.children = [
+                filter_node(each, on, idle) for each, on, idle in filters
+            ]
         node.children.append(child)
+
+    # The marks, and the Important issues' switch.
+    marks: Node = Node("Marks", DIRECTORY, MARKS_PATH)
+    on_count: int = sum(each.name in marks_on for each in catalog.marks)
+    marks.shown = f"Marks ({on_count} of {len(catalog.marks)} on)"
+    marks.page = places(FileKind.MARKS)[0] / README
+    marks.about = "Tick a mark to see the nodes it picks, whatever the view."
+    marks.children = [
+        boxed(
+            each.name,
+            each.picks.path,
+            Box.MARK,
+            each.name in marks_on,
+            each.picks.description,
+        )
+        for each in catalog.marks
+    ]
+    node.children.append(marks)
+    node.children.append(
+        boxed(
+            "Always show Important issues",
+            IMPORTANT_PATH,
+            Box.IMPORTANT,
+            important,
+            "Ticked, a node with an Important issue is shown, with the "
+            "way to it, whatever the view hides.",
+        )
+    )
     return node
 
 
@@ -656,7 +781,7 @@ def carry_fresh(
     * `whole` (`Node`): The tree before filtering.
     * `filtered` (`Node`): Its filtered copy; changed.
     * `marks_to` (`dict[Path, Path]`): Each hidden node's nearest
-      shown ancestor (`views.Viewed.marks_to`).
+      shown ancestor (`filters.Filtered.marks_to`).
     """
     # The shown nodes by path; each list made anew, never the one a
     # copied node shares with the tree before filtering.
@@ -719,7 +844,7 @@ class LayerState(StrEnum):
 
     OFF = "off"
     EMPTY = "empty"
-    FILTERED = "all hidden by views"
+    FILTERED = "all hidden by the view"
 
 
 # Function `state_tip()`:
@@ -738,7 +863,10 @@ def state_tip(state: LayerState) -> str:
         case LayerState.EMPTY:
             return "Nothing here yet."
         case LayerState.FILTERED:
-            return "The views on hide all it holds: untick one."
+            return (
+                "The active view hides all it holds: choose another view "
+                "under Views, or untick one of its filters."
+            )
         case _:
             assert_never(state)
 

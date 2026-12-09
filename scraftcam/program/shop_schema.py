@@ -62,6 +62,7 @@ SIMPLE: dict[str, dict[str, object]] = {
     "integer": {"type": "integer"},
     "positive_integer": {"type": "integer", "minimum": 1},
     "boolean": {"type": "boolean"},
+    "names": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "date": {"format": "date"},
     "color": {"type": "string", "pattern": COLOR_PATTERN},
     "hatch": {"type": "string", "pattern": HATCH_PATTERN},

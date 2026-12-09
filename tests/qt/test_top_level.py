@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from overlay_tree_gui import notes
+from overlay_tree_gui.filters import Catalog, View
 from overlay_tree_gui.gui import window, window_exposed
 from overlay_tree_gui.gui.tree import NOTES_PATH, ROOT_PATH, Node
 from overlay_tree_gui.gui.views import ROW_ROOM
@@ -74,10 +75,10 @@ class TopLevelTest(unittest.TestCase):
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
         self.assertEqual(labels[0], "Garage (layer shop, empty)")
-        # The top sections: Filters, a line, Layers, a line, Designs
+        # The top sections: Views, a line, Layers, a line, Designs
         # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
-        # be selected; Filters closed at first, saying how many are
-        # on (#j65, #j66).
+        # be selected; Views closed at first, naming the active view
+        # (`T.g~6` #S5).
         tops: list[str] = [
             item.text(0)
             for index in range(self.top.tree.topLevelItemCount())
@@ -86,7 +87,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             tops,
             [
-                "Views (4 of 8 on)",
+                "Views (Tidy)",
                 "",
                 "Layers (layers)",
                 "",
@@ -104,11 +105,25 @@ class TopLevelTest(unittest.TestCase):
             [False, True],
         )
 
-        # Hide Designs: the Designs section and its line go (#j57).
-        window_exposed.view_switch("Hide Designs", True)
+        # A view with Hide Designs: the Designs section and its line
+        # go (#j57); left out, they come back.
+        catalog: Catalog = self.top.catalog
+        self.top.use_catalog(
+            Catalog(
+                (
+                    *catalog.views,
+                    View("No Designs", "", ("Show all", "Hide Designs")),
+                ),
+                catalog.filters,
+                catalog.marks,
+            )
+        )
+        window_exposed.view_choose("No Designs")
         self.assertEqual(self.top.tree.topLevelItemCount(), 3)
-        window_exposed.view_switch("Hide Designs", False)
+        window_exposed.filter_switch("Hide Designs", False)
         self.assertEqual(self.top.tree.topLevelItemCount(), 5)
+        window_exposed.view_choose("Tidy")
+        self.top.use_catalog(catalog)
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )
@@ -173,16 +188,16 @@ class TopLevelTest(unittest.TestCase):
         return self.top.tree.nodes[str(ROOT_PATH)]
 
     def test_all_filtered_out(self) -> None:
-        """A shop whose every node a filter hides says so (`T.d~8`
-        #j62); unticked, its nodes come back."""
+        """A shop whose every node the view hides says so (`T.d~8`
+        #j62); with the filter left out, its nodes come back."""
         (self.place / "README.md").write_text("# G\n", encoding="utf-8")
         self.top.model.reload_tree()
-        window_exposed.view_switch("Hide Pages", True)
         self.assertEqual(
-            self.top_label(), "Garage (layer shop, all hidden by views)"
+            self.top_label(), "Garage (layer shop, all hidden by the view)"
         )
-        window_exposed.view_switch("Hide Pages", False)
+        window_exposed.filter_switch("Hide Pages", False)
         self.assertEqual(self.top_label(), "Garage (layer shop)")
+        window_exposed.filter_switch("Hide Pages", True)
 
     def top_label(self) -> str:
         """Return the first layer's label, as the tree shows it.

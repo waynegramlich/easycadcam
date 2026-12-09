@@ -43,7 +43,7 @@ from typing import (
     cast,
 )
 
-from .. import application, launches
+from .. import application, filters, launches
 from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -55,6 +55,23 @@ from ..doc_editor import (
 )
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
+from ..filters import (
+    FIRST_VIEW,
+    Catalog,
+    Filter,
+    FilterError,
+    Look,
+    Mark,
+    Section,
+    State,
+    apply,
+    copy_to_mine,
+    hidden_sections,
+    looks,
+    mine_place,
+    read_catalog,
+    resolve,
+)
 from ..gui import gui_recorder, measure, prompt, tab_bar, theme
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocView
@@ -80,6 +97,7 @@ from ..gui.tree import (
     OUTLINE,
     ROOT_PATH,
     SHOP,
+    Box,
     LayerState,
     Node,
     carry_fresh,
@@ -129,17 +147,6 @@ from ..tabs import (
     TabsError,
     TabWindow,
     overhangs,
-)
-from ..views import (
-    Effect,
-    Look,
-    Section,
-    State,
-    View,
-    ViewError,
-    apply,
-    hidden_sections,
-    read_views,
 )
 
 # Only for its type: imported when a catalog is opened (#68), since it
@@ -923,12 +930,9 @@ def begin_recording(model: App, layout: str) -> None:
     print(f"Recording the GUI in {path}", file=sys.stderr)
 
 
-# The views a layout saved before `view_order` knew (`T.g~6` #S7): the
-# filters of its day; a view not among them is on as at first.
-FIRST_VIEWS: frozenset[str] = frozenset(
-    f"Hide {name}"
-    for name in ("Bookkeeping", "Designs", "Instances", "Pages", "Templates")
-)
+# Why a node is shown whatever the view hides (`T.g~6` #k35).
+FOCUSED: str = "its tab is focused"
+IMPORTANT: str = "it has an Important issue"
 
 
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
@@ -986,21 +990,28 @@ class Window(QWidget):
       tree (`T.d~8` #S4).
     * `editor_problem` (`Signal`): Carries what went wrong sending a
       page to Emacs, from its thread to Qt's (`T.d~8` #f49).
-    * `views` (`list[View]`): The views to choose from, highest rank
-      first: this window's order, kept with its layout (`T.d~8`
-      #j07, `T.g~6` #k33).
-    * `views_on` (`set[str]`): The names of those ticked in this
-      window, kept with its layout.
+    * `catalog` (`Catalog`): Every view, filter and mark (`T.g~6`
+      #S5).
+    * `view` (`str`): The active view's name, kept with the layout.
+    * `view_orders` (`dict[str, list[str]]`): Each view's filters in
+      this window's order, where it was changed by a drag.
+    * `filters_off` (`dict[str, set[str]]`): Each view's filters left
+      out in this window.
+    * `marks_on` (`set[str]`): The marks on in this window (#k59).
+    * `show_important` (`bool`): Whether nodes with Important issues
+      are shown whatever the view hides (#k35).
     * `tree_views` (`tuple[str, ...] | None`): What the tree was last
       filled for (`view_key()`); `None` before.
-    * `hidden_by` (`dict[Path, str]`): Each node the views hide, and
-      the view hiding it (#j13).
-    * `marks_to` (`dict[Path, Path]`): Each node the views hide, and
+    * `hidden_by` (`dict[Path, str]`): Each node the view hides, and
+      the filter hiding it, "" for none (#j13).
+    * `marks_to` (`dict[Path, Path]`): Each node the view hides, and
       the shown node carrying its marks (#j14).
-    * `looks` (`dict[Path, Look]`): How the views show each node they
-      speak of, and why (#k36).
-    * `focus_kept` (`bool`): Whether a node is shown only because it
-      is, or holds, the focused tab's node (`Viewed.focus_kept`).
+    * `looks` (`dict[Path, Look]`): How the marks show each node they
+      pick, and why (#k59).
+    * `reasons` (`dict[Path, str]`): Why the view shows or hides each
+      node, for its tooltip.
+    * `focus_kept` (`bool`): Whether the focused tab's node is shown
+      only because it is focused (`Filtered.revealed_only`).
     """
 
     # The search over the pages, made with the tree's pane (#S4).
@@ -1034,20 +1045,29 @@ class Window(QWidget):
         self.buttons: dict[str, QPushButton] = {}
         self.resize(WIDTH, HEIGHT)
 
-        # The views, those on at first on (`T.d~8` #j07, #j11); a bad
-        # view file is said.
-        self.views: list[View] = []
+        # The views, filters and marks; Tidy active, the marks on at
+        # first on (`T.g~6` #S5); a bad file is said.
+        self.catalog: Catalog = Catalog()
         try:
-            self.views = read_views()
-        except ViewError as error:
+            self.catalog = read_catalog()
+        except FilterError as error:
             model.say(str(error), problem=True)
-        self.views_on: set[str] = {
-            each.name for each in self.views if each.on_at_first
+        self.view: str = (
+            FIRST_VIEW
+            if self.catalog.view(FIRST_VIEW) is not None
+            else next((each.name for each in self.catalog.views), "")
+        )
+        self.view_orders: dict[str, list[str]] = {}
+        self.filters_off: dict[str, set[str]] = {}
+        self.marks_on: set[str] = {
+            each.name for each in self.catalog.marks if each.on_at_first
         }
+        self.show_important: bool = True
         self.tree_views: tuple[str, ...] | None = None
         self.hidden_by: dict[Path, str] = {}
         self.marks_to: dict[Path, Path] = {}
         self.looks: dict[Path, Look] = {}
+        self.reasons: dict[Path, str] = {}
         self.focus_kept: bool = False
 
         # A failed send to Emacs, said on Qt's thread (#f49).
@@ -1205,6 +1225,7 @@ class Window(QWidget):
             roots: list[Node] = self.viewed_roots()
             first: bool = self.tree.version < 0
             self.tree.looks = self.looks
+            self.tree.reasons = self.reasons
             self.tree.fill(roots, model.tree_version)
             self.tree_views = self.view_key()
             self.tree.show_issues(self.issue_counts())
@@ -1291,8 +1312,8 @@ class Window(QWidget):
         # more than it told; each box's tooltip says it (#j61).
         layout.addWidget(self.tree, 1)
         self.tree.on_switch = self.switch_layer
-        self.tree.on_view = self.switch_view
-        self.tree.on_rank = self.rank_view
+        self.tree.on_view = self.switch_box
+        self.tree.on_rank = self.rank_filter
 
         # The preview tab's view shows the node clicked while Preview
         # is ticked (`T.d~8` #i78).
@@ -1483,6 +1504,9 @@ class Window(QWidget):
         links: list[str] = [
             f'{count} hidden by <a href="{html.escape(name)}">'
             f"{html.escape(name)}</a>"
+            if name
+            else f"{count} hidden: no filter of {html.escape(self.view)} "
+            "shows them"
             for name, count in sorted(hidden.items())
         ]
         self.search.hidden.setText(
@@ -1491,13 +1515,14 @@ class Window(QWidget):
         self.search.hidden.show()
 
     def untick_for_search(self, name: str) -> None:
-        """A filter named in the search's hidden hits clicked: unticked;
-        `redraw()` runs the search again (`T.d~8` #j13).
+        """A filter named in the search's hidden hits clicked: left out
+        of the active view; `redraw()` runs the search again (`T.d~8`
+        #j13, `T.g~6` #k49).
 
         Arguments:
         * `name` (`str`): The filter.
         """
-        self.switch_view(name, False)
+        self.switch_filter(name, False)
 
     def tree_nodes(self) -> list[Node]:
         """Return every node of the tree, in tree order.
@@ -1893,6 +1918,8 @@ class Window(QWidget):
         panel.page_copy_offer = self.model.page_copy_name
         panel.page_copy_problem = self.model.page_copy_problem
         panel.copy_page = self.model.copy_page
+        panel.mine_problem = self.mine_problem
+        panel.copy_mine = self.copy_to_mine
         panel.play_tutorial = self.play_tutorial
         panel.edit_page = self.edit_page
         panel.copy_status = self.model.copy_status
@@ -2606,24 +2633,29 @@ class Window(QWidget):
                 # preview tab, never by a method.
                 return {"window_number": number}
             case (
-                Call.VIEW_SWITCH
-                | Call.VIEW_RANK
+                Call.VIEW_CHOOSE
+                | Call.FILTER_SWITCH
+                | Call.FILTER_RANK
+                | Call.MARK_SWITCH
+                | Call.IMPORTANT_SWITCH
                 | Call.HANDLE_DRAG
                 | Call.HISTORY_BUTTON
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
                 | Call.PREVIEW_TOGGLE
             ):
-                # Ticking Preview, or a view, says which way (`T.d~8`
-                # #i70, #j15).
+                # A switch says which way (`T.d~8` #i70, #j15); a view
+                # its name; a filter dragged, before which (`T.g~6`
+                # #S5).
                 ticked: dict[str, object] = (
                     {"on": args[0] is True}
-                    if call is Call.PREVIEW_TOGGLE
+                    if call in (Call.PREVIEW_TOGGLE, Call.IMPORTANT_SWITCH)
                     else {"name": args[0], "on": args[1] is True}
-                    if call is Call.VIEW_SWITCH
-                    # Which view, before which (`T.g~6` #k33).
+                    if call in (Call.FILTER_SWITCH, Call.MARK_SWITCH)
+                    else {"name": args[0]}
+                    if call is Call.VIEW_CHOOSE
                     else {"name": args[0], "before": args[1]}
-                    if call is Call.VIEW_RANK
+                    if call is Call.FILTER_RANK
                     else {}
                 )
                 return {**ticked, "window_number": number}
@@ -2951,7 +2983,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                ("TREE (views on)" if self.hiding() else "TREE")
+                (f"TREE ({self.view})" if self.view else "TREE")
                 if tab.node == TREE
                 else self.preview_title()
                 if tab.node == PREVIEW
@@ -3768,10 +3800,10 @@ class Window(QWidget):
         self.open_path(str(path))
 
     def viewed_roots(self) -> list[Node]:
-        """Return the top sections (`T.d~8` #j54-#j57, #j64): "Filters"
-        (#j07), a line, "Layers", every layer as this window's filters
-        leave it (each shop filtered, the Guide and the notes not),
-        and, unless a filter hides it, a line and "Designs".
+        """Return the top sections (`T.d~8` #j54-#j57, #j64): "Views"
+        (`T.g~6` #S5), a line, "Layers", every layer as this window's
+        view leaves it (each shop filtered, the Guide and the notes
+        not), and, unless a filter hides it, a line and "Designs".
 
         Returns:
         * (`list[Node]`): The top nodes.
@@ -3779,44 +3811,120 @@ class Window(QWidget):
         self.hidden_by = {}
         self.marks_to = {}
         self.looks = {}
+        self.reasons = {}
         self.focus_kept = False
         if self.model.root is None:
             return []
-        ticked: list[View] = [
-            each for each in self.views if each.name in self.views_on
+        running: list[Filter] = self.running_filters()
+        marks: list[Mark] = [
+            each for each in self.catalog.marks if each.name in self.marks_on
         ]
         layers: list[Node] = []
         designs: list[Node] = []
         states: Callable[[Path], frozenset[State]] = self.node_states()
+        revealed: dict[Path, str] = self.revealed()
+        used: set[str] = set()
+        shops: bool = False
         node: Node
         for node in self.model.root.children:
             if node is self.model.design_root:
                 designs.append(node)
-            elif node.kind != SHOP or not ticked:
+            elif node.kind != SHOP:
+                self.looks |= looks(node, marks, {}, states=states)
                 layers.append(node)
             else:
-                shown = apply(node, ticked, states, self.focused_node())
+                shown = apply(node, running, states=states, revealed=revealed)
+                used |= shown.used
+                shops = True
                 self.hidden_by |= shown.hidden_by
                 self.marks_to |= shown.marks_to
-                self.looks |= shown.looks
-                self.focus_kept |= shown.focus_kept
+                self.reasons |= shown.reasons
+                self.focus_kept |= bool(
+                    shown.revealed_only & self.focused_node()
+                )
+                self.looks |= looks(node, marks, shown.marks_to, states=states)
                 carry_fresh(node, shown.root, shown.marks_to)
                 if node.children and not shown.root.children:
                     mark_layer(shown.root, LayerState.FILTERED)  # (#j62)
                 layers.append(shown.root)
 
-        # The sections, Filters first: they decide what the rest shows
+        # The sections, Views first: they decide what the rest shows
         # (`T.d~8` #j64); a line between each two.
         roots: list[Node] = []
-        if self.views:
+        if self.catalog.views:
             roots += [
-                views_node(self.views, self.views_on),
+                views_node(
+                    self.catalog,
+                    active=self.view,
+                    filters=[
+                        (
+                            each,
+                            on,
+                            on
+                            and shops
+                            and not each.section
+                            and each.name not in used,
+                        )
+                        for each, on in self.active_filters()
+                    ],
+                    marks_on=self.marks_on,
+                    important=self.show_important,
+                ),
                 rule_node(1),
             ]
         roots.append(layers_node(layers))
-        if Section.DESIGNS not in hidden_sections(ticked):
+        if Section.DESIGNS not in hidden_sections(running):
             roots += [rule_node(2), designs_node(designs)]
         return roots
+
+    def active_filters(self) -> list[tuple[Filter, bool]]:
+        """Return the active view's filters in this window's order,
+        each with whether it runs (`T.g~6` #S5).
+
+        Returns:
+        * (`list[tuple[Filter, bool]]`): The filters; none when the
+          view is gone or names a filter not known.
+        """
+        view = self.catalog.view(self.view)
+        if view is None:
+            return []
+        try:
+            chosen: tuple[Filter, ...] = resolve(view, self.catalog.filters)
+        except FilterError:
+            return []  # Said when the catalog was read.
+        left: dict[str, Filter] = {each.name: each for each in chosen}
+        ordered: list[Filter] = [
+            left.pop(name)
+            for name in self.view_orders.get(self.view, [])
+            if name in left
+        ] + [each for each in chosen if each.name in left]
+        off: set[str] = self.filters_off.get(self.view, set())
+        return [(each, each.name not in off) for each in ordered]
+
+    def running_filters(self) -> list[Filter]:
+        """Return the active view's filters that run, in order.
+
+        Returns:
+        * (`list[Filter]`): The filters.
+        """
+        return [each for each, on in self.active_filters() if on]
+
+    def revealed(self) -> dict[Path, str]:
+        """Return the nodes shown whatever the view hides, and why
+        (`T.g~6` #k35): the focused tab's node, and, while the switch
+        is on, every node with an Important issue.
+
+        Returns:
+        * (`dict[Path, str]`): The nodes, by path.
+        """
+        found: dict[Path, str] = dict.fromkeys(self.focused_node(), FOCUSED)
+        if self.show_important:
+            path: str
+            issues: list[Issue]
+            for path, issues in self.model.node_issues().items():
+                if any(each.severity == Severity.IMPORTANT for each in issues):
+                    found.setdefault(Path(path), IMPORTANT)
+        return found
 
     def issue_counts(self) -> dict[str, dict[str, int]]:
         """Return each shown node's issues counted by severity, those
@@ -3837,59 +3945,243 @@ class Window(QWidget):
             )
         return {key: dict(count) for key, count in counts.items()}
 
-    @recorded(Call.VIEW_SWITCH)
-    def switch_view(self, name: str, on: bool) -> None:
-        """A filter's box ticked or not (`T.d~8` #j07): this window's
-        tree filled again.  Not an action: no [Undo].
+    def use_catalog(self, catalog: Catalog | None = None) -> None:
+        """Take the views, filters and marks again (read again when
+        none is given, saying a bad file), keeping the active view
+        when it is still there, else Tidy; the tree filled again.
 
         Arguments:
-        * `name` (`str`): The filter.
-        * `on` (`bool`): True to tick it.
+        * `catalog` (`Catalog | None`): The catalog; `None` to read it.
         """
-        if on:
-            self.views_on.add(name)
-        else:
-            self.views_on.discard(name)
+        if catalog is None:
+            try:
+                catalog = read_catalog()
+            except FilterError as error:
+                self.model.say(str(error), problem=True)
+                return
+        self.catalog = catalog
+        if catalog.view(self.view) is None:
+            self.view = FIRST_VIEW
+        self.tree_views = None
         self.redraw()
         self.draw_bar()
 
-    def switch_views(self, ticks: object, order: object) -> None:
-        """Switch on the views a layout names, and those it never knew
-        as at first (`T.g~6` #S7): not in its `view_order`, or, for a
-        layout older than that, not among `FIRST_VIEWS`.
+    def mine_problem(self, path: Path, name: str) -> str:
+        """Return why a shipped view, filter or mark may not be copied
+        to the user's own under a name ("" when it may, `T.g~6`
+        #k58).
 
         Arguments:
-        * `ticks` (`object`): The layout's `views` (or `filters`), as
-          read; not a list: left as they are.
-        * `order` (`object`): Its `view_order`, as read.
+        * `path` (`Path`): The shipped file.
+        * `name` (`str`): The copy's name.
+
+        Returns:
+        * (`str`): Why not.
         """
-        if not isinstance(ticks, list):
+        return filters.copy_problem(path, name, self.catalog)
+
+    def copy_to_mine(self, path: Path, name: str) -> None:
+        """Copy a shipped view, filter or mark to the user's own under
+        a name, with its page ([Copy to Mine], `T.g~6` #k58): one
+        [Undo] takes it away; every window reads them again.
+
+        Arguments:
+        * `path` (`Path`): The shipped file.
+        * `name` (`str`): The copy's name.
+        """
+        why: str = self.mine_problem(path, name)
+        if why:
+            self.model.say(f"Not copied: {why}", problem=True)
             return
-        known: set[object] = (
-            set(order) if isinstance(order, list) else set(FIRST_VIEWS)
-        )
-        self.views_on = {
-            each.name
-            for each in self.views
-            if each.name in ticks
-            or (each.name not in known and each.on_at_first)
-        }
+        target: Path = mine_place(path, name)
+        try:
+            with self.model.history.action(f"copied {name}") as action:
+                action.touch(target.parent)
+                copy_to_mine(path, name)
+        except (OSError, ValueError) as error:
+            self.model.say(f"Not copied: {error}", problem=True)
+            return
+        each: Window
+        for each in WINDOWS:
+            each.use_catalog()
+        self.model.say(f"Copied to {target.parent}: yours to change.")
+
+    def switch_box(self, box: str, name: str, on: bool) -> None:
+        """A box under Views clicked (`T.g~6` #S5): what it switches.
+
+        Arguments:
+        * `box` (`str`): What it switches (a `Box`).
+        * `name` (`str`): Its name.
+        * `on` (`bool`): Its tick.
+        """
+        kind: Box = Box(box)
+        match kind:
+            case Box.VIEW if on:
+                self.choose_view(name)
+            case Box.VIEW:
+                # The active view stays: one is always chosen.
+                self.tree_views = None
+                self.redraw()
+            case Box.FILTER:
+                self.switch_filter(name, on)
+            case Box.MARK:
+                self.switch_mark(name, on)
+            case Box.IMPORTANT:
+                self.switch_important(on)
+            case _:
+                assert_never(kind)
+
+    @recorded(Call.VIEW_CHOOSE)
+    def choose_view(self, name: str) -> None:
+        """Make a view the active one, in this window (`T.g~6` #k57).
+        Not an action: no [Undo], as ticking a box.
+
+        Arguments:
+        * `name` (`str`): The view.
+
+        Raises:
+        * `ValueError`: When there is no such view.
+        """
+        if self.catalog.view(name) is None:
+            known: str = ", ".join(each.name for each in self.catalog.views)
+            raise ValueError(f"no view `{name}`; there are: {known}")
+        self.view = name
+        self.redraw()
+        self.draw_bar()
+
+    def filter_names(self) -> list[str]:
+        """Return the active view's filters' names, in this window's
+        order.
+
+        Returns:
+        * (`list[str]`): The names.
+        """
+        return [each.name for each, _on in self.active_filters()]
+
+    @recorded(Call.FILTER_SWITCH)
+    def switch_filter(self, name: str, on: bool) -> None:
+        """Run one of the active view's filters, or leave it out, in
+        this window (`T.g~6` #S5).
+
+        Arguments:
+        * `name` (`str`): The filter.
+        * `on` (`bool`): True to run it.
+
+        Raises:
+        * `ValueError`: When the active view has no such filter.
+        """
+        names: list[str] = self.filter_names()
+        if name not in names:
+            raise ValueError(
+                f"{self.view} has no filter `{name}`; it has: "
+                + ", ".join(names)
+            )
+        off: set[str] = self.filters_off.setdefault(self.view, set())
+        if on:
+            off.discard(name)
+        else:
+            off.add(name)
+        self.redraw()
+        self.draw_bar()
+
+    @recorded(Call.FILTER_RANK)
+    def rank_filter(self, name: str, before: str) -> None:
+        """One of the active view's filters dragged onto another: run
+        just before it; "" runs it last (`T.g~6` #S5).  This window's
+        order, kept with its layout; not an action: no [Undo].
+
+        Arguments:
+        * `name` (`str`): The filter moved.
+        * `before` (`str`): The filter it goes before; "" for the end.
+
+        Raises:
+        * `ValueError`: When either is not one of the view's filters.
+        """
+        names: list[str] = self.filter_names()
+        if name not in names or (before and before not in names):
+            raise ValueError(
+                f"{self.view} has no filter "
+                f"`{name if name not in names else before}`"
+            )
+        if name == before:
+            return
+        names.remove(name)
+        names.insert(names.index(before) if before else len(names), name)
+        self.view_orders[self.view] = names
+        self.redraw()
+        self.draw_bar()
+
+    @recorded(Call.MARK_SWITCH)
+    def switch_mark(self, name: str, on: bool) -> None:
+        """Switch a mark on or off, in this window (`T.g~6` #k59).
+
+        Arguments:
+        * `name` (`str`): The mark.
+        * `on` (`bool`): True to switch it on.
+
+        Raises:
+        * `ValueError`: When there is no such mark.
+        """
+        known: list[str] = [each.name for each in self.catalog.marks]
+        if name not in known:
+            raise ValueError(
+                f"no mark `{name}`; there are: {', '.join(known)}"
+            )
+        if on:
+            self.marks_on.add(name)
+        else:
+            self.marks_on.discard(name)
         self.redraw()
 
-    def order_views(self, order: object) -> None:
-        """Put the views in a layout's order (`T.g~6` #k33): those it
-        names first, in that order; any new one after, as read.
+    @recorded(Call.IMPORTANT_SWITCH)
+    def switch_important(self, on: bool) -> None:
+        """Show the nodes with Important issues whatever the view
+        hides, or not, in this window (`T.g~6` #k35).
 
         Arguments:
-        * `order` (`object`): The layout's `view_order`, as read; not
-          a list (an older layout): left as it is.
+        * `on` (`bool`): True to show them.
         """
-        if not isinstance(order, list):
-            return
-        known: dict[str, View] = {each.name: each for each in self.views}
-        self.views = [known.pop(name) for name in order if name in known] + [
-            each for each in self.views if each.name in known
-        ]
+        self.show_important = on
+        self.redraw()
+
+    def restore_views(self, row: dict[str, object]) -> None:
+        """Take a layout's view, filter order, filters left out, marks
+        and Important switch (`T.g~6` #S5).  A layout saved before
+        views were lists of filters (its `views` the ticks of its
+        day) gets Tidy, its marks those it ticked.
+
+        Arguments:
+        * `row` (`dict[str, object]`): The window's layout, as read.
+        """
+        view: object = row.get("view")
+        if isinstance(view, str) and self.catalog.view(view) is not None:
+            self.view = view
+        orders: object = row.get("view_filters")
+        if isinstance(orders, dict):
+            self.view_orders = {
+                str(key): [str(name) for name in value]
+                for key, value in orders.items()
+                if isinstance(value, list)
+            }
+        off: object = row.get("filters_off")
+        if isinstance(off, dict):
+            self.filters_off = {
+                str(key): {str(name) for name in value}
+                for key, value in off.items()
+                if isinstance(value, list)
+            }
+        old: object = row.get("views", row.get("filters"))
+        marks: object = row.get("marks", old)
+        if isinstance(marks, list):
+            self.marks_on = {
+                each.name for each in self.catalog.marks if each.name in marks
+            }
+        important: object = row.get("important")
+        if isinstance(important, bool):
+            self.show_important = important
+        elif isinstance(old, list):
+            self.show_important = "Show Important Issues" in old
+        self.redraw()
 
     def node_states(self) -> Callable[[Path], frozenset[State]]:
         """Return a function giving a node's states, for views that
@@ -3951,74 +4243,27 @@ class Window(QWidget):
             return frozenset()
         return frozenset({Path(tabs[focus].node)})
 
-    def hiding(self) -> bool:
-        """Tell whether a view on hides or lifts nodes: then the tree's
-        tab says "(views on)", why things are missing (`T.g~6` #S7).
-
-        Returns:
-        * (`bool`): True when one does.
-        """
-        return any(
-            rule.effect in (Effect.HIDE, Effect.LIFT)
-            for each in self.views
-            if each.name in self.views_on
-            for rule in each.rules
-        )
-
     def refill_for_focus(self) -> None:
         """Fill the tree again when the focused node changed since it
         was filled (`show_tabs()`, `T.g~6` #S7)."""
         if self.tree_views is not None and self.tree_views != self.view_key():
             self.redraw()
 
-    def ranked_on(self) -> tuple[str, ...]:
-        """Return the names of the views on, highest rank first.
-
-        Returns:
-        * (`tuple[str, ...]`): The names.
-        """
-        return tuple(
-            each.name for each in self.views if each.name in self.views_on
-        )
-
     def view_key(self) -> tuple[str, ...]:
-        """Return what the tree is filled for: the views on, in rank
-        order, and the node they never hide (`focused_node()`).
+        """Return what the tree is filled for: the view, its filters
+        in order and whether each runs, the marks on, the Important
+        switch, and the focused node (`focused_node()`).
 
         Returns:
-        * (`tuple[str, ...]`): The names, then that node's path.
+        * (`tuple[str, ...]`): The words.
         """
-        return (*self.ranked_on(), *map(str, self.focused_node()))
-
-    @recorded(Call.VIEW_RANK)
-    def rank_view(self, name: str, before: str) -> None:
-        """A view dragged onto another: put just before it, so it
-        ranks higher (`T.g~6` #k33); "" puts it last.  This window's
-        tree filled again.  Not an action: no [Undo], as ticking.
-
-        Arguments:
-        * `name` (`str`): The view moved.
-        * `before` (`str`): The view it goes before; "" for the end.
-
-        Raises:
-        * `ValueError`: When either is not one of this window's views.
-        """
-        names: list[str] = [each.name for each in self.views]
-        if name not in names or (before and before not in names):
-            raise ValueError(
-                f"no view `{name if name not in names else before}`"
-            )
-        if name == before:
-            return
-        moved: View = self.views.pop(names.index(name))
-        place: int = (
-            len(self.views)
-            if not before
-            else [each.name for each in self.views].index(before)
+        return (
+            self.view,
+            *(f"{each.name}={on}" for each, on in self.active_filters()),
+            *sorted(self.marks_on),
+            f"important={self.show_important}",
+            *map(str, self.focused_node()),
         )
-        self.views.insert(place, moved)
-        self.redraw()
-        self.draw_bar()
 
     def switch_layer(self, name: str, on: bool) -> None:
         """A layer's switch ticked or not (`T.d~8` #i16): kept, and
@@ -4626,13 +4871,9 @@ class Window(QWidget):
         )
         self.show_tabs()
 
-        # The views on (`T.d~8` #j07; `filters` in a layout saved
-        # before views, `T.g~6` #S5), then the tree's open branches,
-        # the widths, the size.
-        self.order_views(row.get("view_order"))
-        self.switch_views(
-            row.get("views", row.get("filters")), row.get("view_order")
-        )
+        # The view (`T.g~6` #S5), then the tree's open branches, the
+        # widths, the size.
+        self.restore_views(row)
         opened: object = row.get("opened")
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])
@@ -4651,8 +4892,9 @@ class Window(QWidget):
         """Return what the layout keeps of this window (#186, #b28).
 
         Returns:
-        * (`dict[str, object]`): Its size; the tree's open paths; the
-          filters ticked (`T.d~8` #j07); its tabs, left to right,
+        * (`dict[str, object]`): Its size; the tree's open paths; its
+          view, filter order, filters left out, marks and Important
+          switch (`T.g~6` #S5); its tabs, left to right,
           each its `node`, `eye` and `width`; and `focus`, the
           focused tab's place.
         """
@@ -4676,8 +4918,13 @@ class Window(QWidget):
             "width": self.width(),
             "height": self.height(),
             "opened": self.tree.opened(),
-            "views": sorted(self.views_on),
-            "view_order": [each.name for each in self.views],
+            "view": self.view,
+            "view_filters": self.view_orders,
+            "filters_off": {
+                key: sorted(names) for key, names in self.filters_off.items()
+            },
+            "marks": sorted(self.marks_on),
+            "important": self.show_important,
             "tabs": tabs,
             "focus": self.tab_holder.focus,
         }

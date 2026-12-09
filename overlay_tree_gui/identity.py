@@ -82,11 +82,18 @@ class Identity:  # pylint: disable=too-many-instance-attributes
       (the example shop's `shop.toml`); `Path()` for none.
     * `views` (`Path`):
       The directory of the views the application ships (`T.d~8`
-      #j60, `T.g~6` #k40); `Path()` for none.
+      #j60, `T.g~6` #k40, #k57); `Path()` for none.
+    * `filters` (`Path`):
+      The directory of the filters the application ships (`T.g~6`
+      #k55); `Path()` for none.
+    * `marks` (`Path`):
+      The directory of the marks the application ships (`T.g~6`
+      #k59); `Path()` for none.
 
     Constructor:
     * `Identity(name, guide, project, pins_file, version, main_module,
-      shipped, documents, old_name, application, library, views)`
+      shipped, documents, old_name, application, library, views,
+      filters, marks)`
     """
 
     # Constructor arguments:
@@ -102,6 +109,8 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     application: str = field(init=True, default="")
     library: Path = field(init=True, default=Path())
     views: Path = field(init=True, default=Path())
+    filters: Path = field(init=True, default=Path())
+    marks: Path = field(init=True, default=Path())
 
     def __post_init__(self) -> None:
         """Refuse a name that can not name a directory."""

@@ -149,6 +149,7 @@ FORMS: tuple[str, ...] = (
     "by_material",
     "color",
     "hatch",
+    "names",
 )
 
 # The widest line in `Shops.md`.
@@ -371,6 +372,17 @@ HEADER: tuple[TableField, ...] = (
         how=(
             "The format scraftcam wrote the file in, set by "
             "scraftcam: not the item's own version."
+        ),
+    ),
+    TableField(
+        "attributes",
+        "names",
+        "What the item is like, beside what its schemas say "
+        '(`T.g~6` #k64); needs `format = "1.1"`.',
+        False,
+        how=(
+            'Names the views\' filters pick by, e.g. `["favourite"]`: '
+            "they add to the attributes its schemas give."
         ),
     ),
     TableField(
@@ -3097,6 +3109,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
             self.problem(
                 source, path + ("kind",), f"a `{kind.kind}` belongs here"
             )
+        if (
+            whole
+            and "attributes" in value
+            and not _format_at_least(value, formats.Format(1, 1))
+        ):
+            self.problem(
+                source, path + ("attributes",), 'needs `format = "1.1"`'
+            )
 
         # Note where each tool is, so `tool_table`s can name it, and
         # each machine's tool table, which no other machine may share.
@@ -3703,6 +3723,47 @@ def _string_problem(value: object, schema: TableField) -> str:
     return ""
 
 
+# Function `_format_at_least()`:
+def _format_at_least(item: dict[str, object], least: formats.Format) -> bool:
+    """Tell whether an item's file says a format of at least `least`
+    (a bad `format` is reported by itself, so it passes here).
+
+    Arguments:
+    * `item` (`dict[str, object]`): The file, as read.
+    * `least` (`formats.Format`): The least format.
+
+    Returns:
+    * (`bool`): True when its format is `least` or later, or bad.
+    """
+    try:
+        return formats.of(item) >= least
+    except ValueError:
+        return True
+
+
+# Function `_names_problem()`:
+def _names_problem(value: object) -> str:
+    """Return what is wrong with a list of names (an item's
+    `attributes`, `T.g~6` #k64).
+
+    Arguments:
+    * `value` (`object`): The value.
+
+    Returns:
+    * (`str`): The problem, or `""` if there is none.
+    """
+    if not isinstance(value, list) or not all(
+        isinstance(name, str) and name.strip() for name in value
+    ):
+        return f"{value!r} is not a list of names"
+    twice: list[str] = sorted(
+        {name for name in value if value.count(name) > 1}
+    )
+    if twice:
+        return "listed twice: " + ", ".join(twice)
+    return ""
+
+
 # Function `_holder_problem()`:
 def _holder_problem(value: object) -> str:
     """Return what is wrong with a `holder` list.
@@ -3751,6 +3812,7 @@ def _t_numbers_problem(value: object) -> str:
 
 # The forms checked by a function of the value alone.
 VALUE_PROBLEMS: dict[str, Callable[[object], str]] = {
+    "names": _names_problem,
     "color": color_problem,
     "hatch": hatch_problem,
     "holder_list": _holder_problem,

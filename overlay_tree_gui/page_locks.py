@@ -5,7 +5,7 @@ tree.  No Qt here.
 
 from pathlib import Path
 
-from . import application
+from . import application, filters
 
 # Trees whose pages the GUI does not change, beside the package's and
 # the followed sources' (the application's `read_only()`): the issues layers,
@@ -30,4 +30,14 @@ def page_lock(path: Path) -> str:
     for tree, why in LOCKED_TREES.items():
         if where.is_relative_to(tree.resolve()):
             return why
+
+    # A shipped view's, filter's or mark's (`T.g~6` #k58).
+    kind: filters.Kind
+    for kind in filters.Kind:
+        shipped: Path = filters.places(kind)[0]
+        if shipped != Path() and where.is_relative_to(shipped.resolve()):
+            return (
+                f"Read only: one of the shipped {kind}; [Copy to Mine] on its "
+                "node makes your own copy to change"
+            )
     return application.current().read_only(where)

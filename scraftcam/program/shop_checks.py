@@ -3,8 +3,9 @@ hooked into the generic checker (`overlay/checks.py`, #i25).
 
 Important: a file the reader refuses or can not read, a tool with no
 template, an origin gone, notes in a shop, a note whose page is gone
-(orphaned).  Other: a node with no `README.md`, a detached note, a
-stale `.html`.  (Spelling waits for a dictionary, #i29.)
+(orphaned).  Other: a detached note, `tools/` or `tooling/` with no
+`SCHEMA.toml`, a stale `.html`; Internal: a node with no
+`README.md`.  (Spelling waits for a dictionary, #i29.)
 """
 
 import re
@@ -16,6 +17,7 @@ from overlay_tree_gui import books, copies, docs_html, formats, notes
 from overlay_tree_gui.layers import Layer, LayerKind
 from overlay_tree_gui.overlay.checks import Check, Issue, Report, walk
 from overlay_tree_gui.page_search import shown_text
+from overlay_tree_gui.schema import SCHEMA_FILE
 
 from . import item_dirs, places
 from .gui.assembly_file import ASSEMBLY_FORMAT
@@ -395,6 +397,40 @@ def reserved_name(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     return report.issues
 
 
+# The shop directories the shipped schemas describe (`T.g~6` #S2).
+SCHEMA_DIRECTORIES: tuple[str, ...] = ("tools", "tooling")
+
+
+# Function `no_schema()`:
+def no_schema(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
+    """Check that a shop's `tools/` and `tooling/` have their
+    `SCHEMA.toml` (`T.g~6` #S2): without one, nothing in them has a
+    type or attributes, so the views' filters pick none of it (nothing
+    is guessed in code, #k62).  The issue offers the shipped one.
+
+    Arguments:
+    * `layer` (`Layer`): The layer.
+    * `_layers` (`Sequence[Layer]`): Every layer (unused).
+
+    Returns:
+    * (`list[Issue]`): What was found.
+    """
+    report: Report = Report(layer)
+    if not is_shop(layer):
+        return report.issues
+    name: str
+    for name in SCHEMA_DIRECTORIES:
+        directory: Path = layer.root / name
+        if directory.is_dir() and not (directory / SCHEMA_FILE).is_file():
+            report.other(
+                PurePosixPath(name),
+                f"No `{SCHEMA_FILE}`: the views' filters see nothing in "
+                f"`{name}/`.  Drag the example shop's `{name}/"
+                f"{SCHEMA_FILE}` onto it to copy the shipped one.",
+            )
+    return report.issues
+
+
 # Function `stale_html()`:
 def stale_html(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     """Check that every generated `.html` (and the package's tables of
@@ -437,5 +473,6 @@ CHECKS: tuple[Check, ...] = (
     notes_in_shop,
     note_pages,
     missing_readme,
+    no_schema,
     stale_html,
 )

@@ -1,8 +1,0 @@
-format = "1.0"
-name = "Hide Designs"
-description = "The Designs section at the tree's foot, and its line."
-on_at_first = false
-
-[[rule]]
-section = "designs"
-effect = "hide"

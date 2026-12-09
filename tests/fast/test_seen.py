@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from overlay_tree_gui.formats import CURRENT
 from overlay_tree_gui.seen import Fresh, Seen, seen_path
 
 
@@ -66,7 +67,9 @@ class SeenTest(unittest.TestCase):
             self.assertEqual(
                 Seen(top / "friend", file).fresh(pages[1]), Fresh.SEEN
             )
-            file.write_text(text.replace('format = "1.0"', 'format = "2.0"'))
+            file.write_text(
+                text.replace(f'format = "{CURRENT}"', 'format = "2.0"')
+            )
             self.assertTrue(Seen(top / "library", file).baseline)
 
 

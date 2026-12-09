@@ -1,9 +1,0 @@
-format = "1.0"
-name = "Hide Pages"
-description = """Each directory's `README.md`: its directory and the \
-Preview show it."""
-on_at_first = true
-
-[[rule]]
-glob = "README.md"
-effect = "hide"

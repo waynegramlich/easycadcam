@@ -6,10 +6,8 @@ so this module may import the shop code.
 """
 
 import tomllib
-from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import assert_never
 
 from overlay_tree_gui.application import Application
 from overlay_tree_gui.gui.tree import Node, shop_relative
@@ -22,88 +20,11 @@ from .gui import tree_looks
 from .gui.fields import shop_units
 from .gui.machines import machine_item
 from .item_dirs import (
-    INSTANCES,
-    NOT_ITEMS,
     is_item_file,
     item_file,
     item_place,
 )
 from .model import Length
-
-# What a template directory holds of its own, besides `instances/`
-# (`T.d~8` #j05): its outlines and their drawings, assembly,
-# declaration and page.
-TEMPLATE_SUFFIXES: tuple[str, ...] = (*NOT_ITEMS, ".outline.svg")
-TEMPLATE_PAGES: tuple[str, ...] = ("README.md", "README.html")
-
-
-class NodeType(StrEnum):
-    """The node types filters may name by `node_type` (`T.d~8` #j05).
-
-    Attributes:
-    * `TEMPLATE`: A template directory's own files (outlines, their
-      drawings, assembly, `.kind.toml`, `README`) and its
-      `instances/`.
-    * `INSTANCE`: A tool: an item in a template's `instances/`.
-    """
-
-    TEMPLATE = "template"
-    INSTANCE = "instance"
-
-
-# Function `is_node_type()`:
-def is_node_type(
-    node_type: NodeType, path: Path, siblings: frozenset[str]
-) -> bool:
-    """Tell whether a node is of a type.
-
-    Arguments:
-    * `node_type` (`NodeType`): The type.
-    * `path` (`Path`): The node's file or directory.
-    * `siblings` (`frozenset[str]`): The names in its directory.
-
-    Returns:
-    * (`bool`): Whether it is.
-    """
-    name: str = path.name
-    match node_type:
-        case NodeType.TEMPLATE:
-            # In a template directory: one holding `instances/`, an
-            # outline, an assembly or a `.kind.toml` (#L2).
-            in_template: bool = any(
-                each == INSTANCES or each.endswith(NOT_ITEMS)
-                for each in siblings
-            )
-            return in_template and (
-                name == INSTANCES
-                or name.endswith(TEMPLATE_SUFFIXES)
-                or name in TEMPLATE_PAGES
-            )
-        case NodeType.INSTANCE:
-            return is_item_file(path) and path.parent.parent.name == (
-                INSTANCES
-            )
-        case _:
-            assert_never(node_type)
-
-
-# Function `guessed_type()`:
-def guessed_type(path: Path, siblings: frozenset[str]) -> str:
-    """Return a node's type as worked out from its name and its
-    neighbours: what a shop with no `SCHEMA.toml` gets (`T.g~6` #S3).
-
-    Arguments:
-    * `path` (`Path`): The node's file or directory.
-    * `siblings` (`frozenset[str]`): The names in its directory.
-
-    Returns:
-    * (`str`): A `NodeType`, or "".
-    """
-    each: NodeType
-    for each in NodeType:
-        if is_node_type(each, path, siblings):
-            return str(each)
-    return ""
 
 
 # Class `ScraftcamApplication`:
@@ -340,24 +261,3 @@ class ScraftcamApplication(Application):
     def exposed_modules(self) -> tuple[str, ...]:
         """Return scraftcam's own MCP calls' module (`shop_exposed`)."""
         return ("scraftcam.program.gui.shop_exposed",)
-
-    @override
-    def node_types(self) -> tuple[str, ...]:
-        """Return the node types filters may name."""
-        return tuple(NodeType)
-
-    @override
-    def node_type(self, path: Path, siblings: frozenset[str]) -> str:
-        """Return a node's type, or "" for none.
-
-        Arguments:
-        * `path` (`Path`): The node's file or directory.
-        * `siblings` (`frozenset[str]`): The names in its directory.
-
-        Returns:
-        * (`str`): A `NodeType`, or "".
-        """
-        # The shop's schemas first; guessed where they say nothing
-        # (shops made before they were shipped, `T.g~6` #S3).
-        found: str = super().node_type(path, siblings)
-        return found or guessed_type(path, siblings)

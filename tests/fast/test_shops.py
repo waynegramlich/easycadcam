@@ -546,7 +546,7 @@ class TestReader(CopiedShop):
     def test_versions(self) -> None:
         """A newer M of our format is read, never written; another N,
         or a format that is not `"N.M"`, is refused (`T.d~8` #f73a)."""
-        self.change(self.LINUXCNC, '"1.0"', '"1.1"')
+        self.change(self.LINUXCNC, '"1.0"', '"1.9"')
         self.change(self.MILL, '"1.0"', '"2.0"')
         problems = self.problems()
         self.assertEqual(len(problems), 1)
@@ -896,6 +896,46 @@ class TestCatalogs(CopiedShop):
         bad: object
         for bad in ([], [0], [True], [[1, 2, 3]], [[3, 3]], "7"):
             self.assertNotEqual(shops.scalar_problem(bad, schema), "", bad)
+
+
+class TestItemAttributes(CopiedShop):
+    """An item's own attributes, as the reader checks them."""
+
+    def test_attributes(self) -> None:
+        """An item's own `attributes` (`T.g~6` #k64): a list of names,
+        each once, in a file of format "1.1" or later."""
+        self.change(
+            TestReader.LINUXCNC,
+            'format = "1.0"',
+            'format = "1.0"\nattributes = ["favourite"]',
+        )
+        self.change(
+            TestReader.MILL,
+            'format = "1.0"',
+            'format = "1.1"\nattributes = "x"',
+        )
+        self.assertEqual(
+            self.problems(),
+            [
+                self.at(TestReader.LINUXCNC, "attributes")
+                + ': attributes: needs `format = "1.1"`',
+                self.at(TestReader.MILL, "attributes")
+                + ": attributes: 'x' is not a list of names",
+            ],
+        )
+        self.change(TestReader.LINUXCNC, '"1.0"', '"1.1"')
+        self.change(
+            TestReader.MILL, 'attributes = "x"', 'attributes = ["a", "a"]'
+        )
+        self.assertEqual(
+            self.problems(),
+            [
+                self.at(TestReader.MILL, "attributes")
+                + ": attributes: listed twice: a"
+            ],
+        )
+        self.change(TestReader.MILL, '["a", "a"]', '["a", "b"]')
+        shops.read(self.directory / "shop.toml")
 
 
 class TestMarkdown(unittest.TestCase):

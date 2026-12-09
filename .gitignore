@@ -35,3 +35,6 @@ scratch/
 scraftcam/layers/example_shop/.allow_edits
 # Files the user keeps but never versions.
 untracked/
+
+# The session id, for resuming on another account (#k68).
+CLAUDE_SESSION.id

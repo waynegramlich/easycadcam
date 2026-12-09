@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Keep New and Changed"
+description = "Of what is shown so far, only what is new or changed."
+verb = "keep"
+state = ["new", "changed"]

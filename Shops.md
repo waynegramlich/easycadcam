@@ -13,7 +13,7 @@ without knowing how the files were split.  The GUI
 (`python3 -m scraftcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
-This document describes format version `1.0`, the format every
+This document describes format version `1.1`, the format every
 file carries in its `format` key.
 
 In the tables, a row whose first cell is empty continues the row
@@ -76,16 +76,19 @@ reader does.
 
 Every file starts with the same keys:
 
-| Key        | Value  | Required | Meaning                                    |
-| ---------- | ------ | -------- | ------------------------------------------ |
-| `name`     | string | yes      | Unique among the things of its kind.       |
-| `kind`     | string | yes      | What the rest of the file is.              |
-| `language` | string | yes      | The language of the names and notes.       |
-| `format`   | format | yes      | The file's format, `"N.M"` (`T.d~8`        |
-|            |        |          | #f73a).                                    |
-| `notes`    | string | no       | Anything worth writing down about it (the  |
-|            |        |          | GUI shows and edits it; `#` comments are   |
-|            |        |          | not kept).                                 |
+| Key          | Value  | Required | Meaning                                  |
+| ------------ | ------ | -------- | ---------------------------------------- |
+| `name`       | string | yes      | Unique among the things of its kind.     |
+| `kind`       | string | yes      | What the rest of the file is.            |
+| `language`   | string | yes      | The language of the names and notes.     |
+| `format`     | format | yes      | The file's format, `"N.M"` (`T.d~8`      |
+|              |        |          | #f73a).                                  |
+| `attributes` | names  | no       | What the item is like, beside what its   |
+|              |        |          | schemas say (`T.g~6` #k64); needs        |
+|              |        |          | `format = "1.1"`.                        |
+| `notes`      | string | no       | Anything worth writing down about it     |
+|              |        |          | (the GUI shows and edits it; `#`         |
+|              |        |          | comments are not kept).                  |
 
 * `name`: things refer to each other by name, so no two things of
   the same kind may share one.

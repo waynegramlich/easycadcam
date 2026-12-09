@@ -1,0 +1,4 @@
+format = "1.0"
+name = "Tidy"
+description = "Every node but the program's own files and the pages."
+filters = ["Show all", "Hide Bookkeeping", "Hide Pages"]

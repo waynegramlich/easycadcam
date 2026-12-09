@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Show New and Changed"
+description = "What you have not seen yet, or that changed since."
+verb = "show"
+state = ["new", "changed"]

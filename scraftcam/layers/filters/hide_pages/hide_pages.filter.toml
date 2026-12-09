@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Hide Pages"
+description = "Each directory's `README.md`: its directory and the Preview show it."
+verb = "hide"
+glob = "README.md"

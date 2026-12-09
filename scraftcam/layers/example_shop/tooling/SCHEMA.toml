@@ -1,6 +1,7 @@
 # What `tooling/` holds (`overlay_tree_gui.schema`, `T.g~6` #S3).
-# "template" and "instance" are the types today's filters name;
-# views replace them (#S5).
+# Types say what a node is, `attributes` what it is like: the
+# shipped filters pick templates by `tool`, the tools themselves by
+# `instance` (#k63).
 format = "1.0"
 type = "families"
 label = "tooling families"
@@ -16,6 +17,7 @@ label = "tooling family"
 glob = "*/*.outline.toml"
 type = "template"
 role = "outline"
+attributes = ["tool"]
 
 [[child]]
 glob = "*/*.outline.svg"
@@ -26,6 +28,7 @@ role = "drawing"
 glob = "*/*.assembly.toml"
 type = "template"
 role = "assembly"
+attributes = ["tool"]
 
 [[child]]
 glob = "*/*.kind.toml"
@@ -50,9 +53,11 @@ label = "tooling"
 [[child]]
 glob = "*/instances/*/"
 type = ""
+attributes = ["instance"]
 label = "tooling"
 
 [[child]]
 glob = "*/instances/*/*.toml"
 type = "instance"
 role = "data"
+attributes = ["instance"]

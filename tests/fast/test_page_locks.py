@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overlay_tree_gui import books, page_locks
+from overlay_tree_gui import books, filters, page_locks
 
 
 class PageLockTest(unittest.TestCase):
@@ -23,6 +23,17 @@ class PageLockTest(unittest.TestCase):
         """A page shipped with scraftcam: read only."""
         self.assertIn(
             "Read only", page_locks.page_lock(books.DOCS / "README.md")
+        )
+
+    def test_shipped_views(self) -> None:
+        """A shipped view's page: read only, offering [Copy to Mine]
+        (`T.g~6` #k58)."""
+        page: Path = (
+            filters.places(filters.Kind.VIEWS)[0] / "tidy" / "README.md"
+        )
+        self.assertIn(
+            "one of the shipped views; [Copy to Mine]",
+            page_locks.page_lock(page),
         )
 
     def test_locked_tree(self) -> None:

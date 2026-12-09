@@ -231,6 +231,31 @@ class ChecksTest(unittest.TestCase):
                 name,
             )
 
+    def test_no_schema(self) -> None:
+        """A shop's `tools/` with no `SCHEMA.toml` is Other, offering
+        the shipped one; with one, or with no `tooling/`, nothing
+        (`T.g~6` #S2)."""
+        layer: Layer = self.plain()
+        (layer.root / "shop.toml").write_text(
+            'kind = "shop"\n', encoding="utf-8"
+        )
+        (layer.root / "tools").mkdir()
+        self.assertIn(
+            ("tools", "Other", "No `SCHEMA.toml`"), self.found([layer])
+        )
+        issue: Issue = next(
+            issue
+            for issue in check_layers([layer], CHECKS)
+            if str(issue.path) == "tools" and "SCHEMA" in issue.text
+        )
+        self.assertIn("example shop's `tools/SCHEMA.toml`", issue.text)
+        (layer.root / "tools/SCHEMA.toml").write_text(
+            'format = "1.0"\n', encoding="utf-8"
+        )
+        self.assertNotIn(
+            "No `SCHEMA.toml`", [each[2] for each in self.found([layer])]
+        )
+
     def test_stale_html(self) -> None:
         """A shop page whose `.html` is out of date; one up to date."""
         layer: Layer = self.plain()
@@ -272,6 +297,20 @@ class ChecksTest(unittest.TestCase):
         self.assertIn(
             "plain:bad.toml: Important: Unreadable", printed.getvalue()
         )
+
+    def test_idle_filter_hints(self) -> None:
+        """A filter picking nothing in the shops checked is a hint;
+        in the example shop, Show tools picks its tools; filters by
+        state, known in the GUI only, are never hinted (`T.g~6`
+        #k50)."""
+        layer: Layer = self.plain()
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(main([str(layer.root)]), 0)
+        self.assertIn("Hint: the filter 'Show tools'", printed.getvalue())
+        self.assertNotIn("New and Changed", printed.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            main([str(places.EXAMPLE_SHOP)])
+        self.assertNotIn("'Show tools'", printed.getvalue())
 
 
 if __name__ == "__main__":

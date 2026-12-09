@@ -11,12 +11,12 @@ from PySide6.QtGui import QDrag, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from overlay_tree_gui.exposed import exposed
+from overlay_tree_gui.filters import Kind, places
 from overlay_tree_gui.gui import measure, window, window_exposed
 from overlay_tree_gui.gui.drags import NODE_MIME
-from overlay_tree_gui.gui.tree import VIEWS_PATH, LAYERS_PATH, ROOT_PATH
+from overlay_tree_gui.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
 from overlay_tree_gui.gui.tree_preview import NO_PAGE, PreviewPage
 from overlay_tree_gui.overrides import override
-from overlay_tree_gui.views import PACKAGE_VIEWS
 from scraftcam.program.gui.shop_app import ShopApp
 from scraftcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
@@ -90,7 +90,7 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual(self.top.preview.empty.text(), NO_PAGE)
 
     def test_filters_and_files(self) -> None:
-        """Filters shows its `README.md`; a filter with no page of its
+        """Views shows its `README.md`; a filter with no page of its
         own, and any node with none, its own file's text; a node with
         no file, the words (`T.d~8` #j58-#j60)."""
         self.top.preview_box.click()
@@ -98,13 +98,15 @@ class PreviewTest(unittest.TestCase):
         self.show(str(VIEWS_PATH))
         self.assertEqual(
             self.top.preview_page(str(VIEWS_PATH)),
-            PACKAGE_VIEWS / "README.md",
+            places(Kind.VIEWS)[0] / "README.md",
         )
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 
-        # Hide Pages: its own directory's page; its `.toml` the file
-        # shown were there none (`test_issue_marks` shows that).
-        pages: Path = PACKAGE_VIEWS / "hide_pages" / "hide_pages.view.toml"
+        # Tidy's Hide Pages: its own directory's page; its `.toml` the
+        # file shown were there none (`test_issue_marks` shows that).
+        pages: Path = (
+            places(Kind.FILTERS)[0] / "hide_pages" / "hide_pages.filter.toml"
+        )
         self.assertEqual(
             self.top.preview_page(str(pages)), pages.parent / "README.md"
         )

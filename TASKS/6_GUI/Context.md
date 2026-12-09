@@ -1,88 +1,82 @@
 # LLM Agent Context Log
 
-Squeezed 2026-12-08 14:45 (twelfth time): decisions in force and
-where things are.  The file before this squeeze, with the Schemas and
-Views round #S1-#S9 step by step, is `hg cat -r 40a3fde13bd7
-TASKS/6_GUI/Context.md`; before that `72f227486a29` (#j90-#j95),
-`800c17e444c5` (the split's #S5-#S8), `d4c1b3d5ce11`, and `git show
+Squeezed 2026-12-08 16:55 (thirteenth time): decisions in force and
+where things are.  The file before this squeeze, with the round
+Schemas, Filters and Views #S1-#S8 built step by step (what each
+step made, its tests), is `hg cat -r 0b23cc556308
+TASKS/6_GUI/Context.md`; before that `40a3fde13bd7` (the views round
+#S1-#S9), `72f227486a29` (#j90-#j95), `800c17e444c5` (the split's
+#S5-#S8), `d4c1b3d5ce11`, and `git show
 9b863cc:TASKS/6_GUI/Context.md` (#c02-#c36), `a36a795`, `72b4ab2`,
 `c6ed5a6` (#g55).  Issue numbers are sticky (code comments cite them;
 after #j99 comes #k01); the next is in `TASKS/Issue_Counter.md`.
-Steps are #Sn (next round's: Schemas, Filters and Views).
+Steps are #Sn, new each round.
 
-## Where It Stands (2026-12-08 14:45; resume here after `/clear`)
+## Where It Stands (2026-12-08 16:55; resume here after `/clear`)
 
-* The design is `Details.md` "Schemas, Filters and Views" (approved by
-  the user 2026-12-08; #k51-#k64): schemas give type, role, label
-  and additive `attributes` (an item's `.toml` may add its own,
-  format 1.1); filters say Show, Hide or Keep of what they pick (by
-  attribute, type, role, glob, state, where, section), with `lift`
-  for framework directories; a view is a named ordered list of
-  filters, the last to speak deciding, framework directories shown;
-  one view active per window; marks (●, highlights) are switches
-  apart; shipped and followed views, filters, schemas read only,
-  [Copy to Mine]; no type or attribute name in code (`guessed_type()`
-  goes).  The user's names: **Show tools** = the templates, **Show
-  instances** = the tools.
-* Next round's steps (approved, ~5 h; the user's stop points after
-  #S4, #S5, #S8, or straight through when told):
-  * #S1 (25) attributes in schemas (additive), `Facts.attributes`,
-    item `.toml` attributes (format 1.1).
-  * #S2 (30) shipped schemas' attributes; `NodeType`,
-    `guessed_type()` go; the checker reports a shop with no schemas
-    and offers the shipped ones; the user's `test` shop gets them
-    (ask then).
-  * #S3 (50) the filter engine replacing today's `views.py` rules,
-    channels and rank: Show/Hide/Keep in order, selectors, `lift`,
-    framework, reasons; pure, tables of tests.
-  * #S4 (35) shipped filters (Show all, Show tools, Show instances,
-    Show/Keep New and Changed, Hide Bookkeeping/Pages/Designs) and
-    views (Everything, Tidy default, Tools and Instances, Tools,
-    Instances, Shopping); marks as switches; layouts converted
-    (today's ticks -> Tidy).
-  * #S5 (60) the GUI: a Views section, one click to choose, kept with
-    the layout, tab "TREE (NAME)"; a view opened lists its filters
-    with boxes, dragged to reorder; reasons in tooltips; mark
-    switches; MCP calls, recordings.
-  * #S6 (40) read only and [Copy to Mine] (`~/scraftcam/views/`,
-    `filters/`), override asks first.
-  * #S7 (30) focused tab's node and Important issues always shown
-    with framework; search names the hiding filter (#k49); the
-    checker's hint for a filter picking nothing (#k50).
-  * #S8 (30) pages, notes, full suites (with `fakebin/` stand-ins),
-    tour.
-  * After: #k18 an instance's node is its directory, its `.toml`
-    hidden; #k19 generated `README.md`s; #j70 drawings in pages.
-* What exists now (2026-12-08, `8cd1bd6`..`adde9da`):
-  * `overlay_tree_gui/schema.py` (`read_schema()`, `schema_of()`
-    cached by mtime and size, `facts(path, top)`, `Role`, flat path
-    globs, a key given "" clears it); `SCHEMA.toml` in the example
-    shop's `tools/`, `tooling/`, both Guides (`order`, was
-    `_order.toml`), the example tree.  `Application.node_type()`,
-    `root_of()`, `item_data()`, `quantity()` hooks;
-    `item_dirs.is_own_file()`.  Tree words from the schema
-    (`Node.word`, `tree.give_words()`).
-  * `overlay_tree_gui/views.py` (to be reworked in #S3): views of
-    `[[rule]]`s with effects (hide, lift, reveal, highlight, expand,
-    collapse), channels, rank, `State`, reveal through ancestors,
-    `Viewed.looks`/`used`/`focus_kept`, `idle_rules()`.
-    `overlay_tree_gui/expressions.py` (`where`, kept).  Shipped in
-    `scraftcam/layers/views/` (8 views, Small End Mills to become an
-    example, #k51).  GUI: "Views (N of M on)", `rank_view()`,
-    `view_rank`, `view_switch`, looks shown (`show_look()`,
-    `UNDERLINE_ROLE`), `focused_node()`, refill only when the focus
-    matters (`refill_for_focus()`); layout keys `views`,
-    `view_order` (old `filters` read).
-  * Bugs fixed today with tests first: #k05 a shop's outline or
-    drawing previewed its kind's page; #k42 an import circle
-    (`test_import_alone`); three #S7 regressions from refilling at
-    every focus change.  #k04: port 8766 deliberate.
-* Suites (2026-12-08 13:23): fast 724, Qt 696; only the known
+* Next: the user's GUI tour of the round Schemas, Filters and Views
+  (#k73), then the user's answers to #k69-#k72.  Start it with
+  `OVERLAY_TREE_GUI_APP=scraftcam python3 -m
+  overlay_tree_gui.exposed.client start --gui --shown`; try the Views
+  section, Shopping, a filter dragged and unticked, [Copy to Mine],
+  the Small End Mills mark, a search hitting a hidden node.
+* Asked, not answered: #k69 overriding a shipped view in place after
+  asking (not built; [Edit] stays greyed); #k49 hits in hidden nodes
+  shown instead of counted; #k70 the user's `~/scraftcam/shops/test/`
+  needs `tools/` and `tooling/` `SCHEMA.toml` copied from the example
+  shop (the permission checker refused Claude's `cp`); #k71 the
+  proposed Views text, a comment at the end of
+  `overlay_tree_gui/guide/tree.md`; #k72 Tools and Instances and
+  Instances end with Hide Bookkeeping (Claude's addition).
+* The round, built 2026-12-08 15:50-16:50 (design: `Details.md`
+  "Schemas, Filters and Views"; the session id was in
+  `CLAUDE_SESSION.id`, ignored by both repositories, #k68):
+  * Schemas: `schema.Facts.attributes` (additive from every matching
+    rule, deeper schemas, the directory's own; each once);
+    `own_attributes()` reads an item's `attributes` (format "1.1",
+    `formats.CURRENT` now 1.1); `Application.attributes(path)`; the
+    shop reader's `attributes` field (form `names`, not in `PLAIN`).
+    The example shop's `tools/`, `tooling/` schemas give `tool`
+    (outlines, assemblies) and `instance` (+ `cutter`).  `NodeType`,
+    `guessed_type()`, `node_types()` gone (#k62);
+    `shop_checks.no_schema()` reports a shop's `tools/`/`tooling/`
+    with no `SCHEMA.toml`.
+  * `overlay_tree_gui/filters.py` (no Qt): `Filter` (verb Show, Hide,
+    Keep; `attribute`, `type`, `role`, `glob`, `state`, `section`, a
+    name or list each; `where`; `lift`), `View`, `Mark`, `Catalog`,
+    `read_catalog()` (package `layers/{views,filters,marks}/`, then
+    `~/scraftcam/KIND/`, same name wins), `apply()` -> `Filtered`
+    (`fates`, `reasons`, `hidden_by`, `marks_to`, `used`,
+    `revealed_only`), `looks()`, `hidden_sections()`,
+    `idle_filters()`, `copy_problem()`, `copy_to_mine()`,
+    `page_locks` for shipped pages.  A filter picks a node with all
+    under it; the last to speak decides; no Show: all starts shown;
+    framework shown, lifted by `lift`; an emptied directory hidden
+    unless a Show picked it.
+  * GUI: "Views (NAME)" (`tree.Box`, `views_node()`,
+    `filter_node()`): views (one click chooses), the active one's
+    filters (boxes; drag onto another runs it before; "(picks
+    nothing here)"), Marks, "Always show Important issues".  `Window`:
+    `catalog`, `view`, `view_orders`, `filters_off`, `marks_on`,
+    `show_important`, `reasons` (tooltips), `use_catalog()`,
+    `choose_view()`, `switch_filter()`, `rank_filter()`,
+    `switch_mark()`, `switch_important()`, `copy_to_mine()`,
+    `restore_views()` (an old layout: Tidy).  Panel [Copy to Mine]
+    with its name.  MCP `views`, `view_choose`, `filter_switch`,
+    `filter_rank`, `mark_switch`, `important_switch`,
+    `copy_to_mine`.  GUI recordings format 2 (#k65).
+  * Tests: `tests/fast/test_filters.py`, `tests/qt/test_views_gui.py`
+    and additions in `test_schema`, `test_shop_schemas`,
+    `test_shops`, `test_layer_checks`, `test_page_locks`; all new
+    tests mutation-checked.
+* Suites (2026-12-08 16:41-16:50): fast 734, Qt 700; only the known
   `test_no_trail_of_tabs` (#j72) and `test_new_note_shown` (order
-  dependent) fail.  Run with stand-ins first on `PATH` (scratchpad
-  `fakebin/`); tell the user whenever suites start.
-* Open, asked: #k48 the issue summary mark stays special; #k43 Hide
-  Instances back on after a restart; #k10-#k13; #k08 (role words
+  dependent) fail.  Run with no-op stand-ins (`emacs`, `emacsclient`,
+  `konsole`, `xdg-open`, `firefox`, `vim`, ...) first on `PATH` (a
+  scratchpad `fakebin/`, made again when gone); tell the user
+  whenever suites start; don't edit while they run.
+* Open, asked: #k48 the issue summary mark stays special;
+  #k10-#k13; #k08 (role words
   answer part); #j96 the mypy line in the Python Coding Rules.
 * Open for the user: #j89 (the `App`/`Panel` redesign); #j85/#j76
   (`scraftcam` subcommands so `OVERLAY_TREE_GUI_APP` goes).

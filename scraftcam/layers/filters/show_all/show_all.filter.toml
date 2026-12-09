@@ -1,0 +1,4 @@
+format = "1.0"
+name = "Show all"
+description = "Every node."
+verb = "show"

@@ -139,6 +139,82 @@ class FactsTest(ScratchDirTest):
             self.facts("tools/materials"), Facts("", "tool materials", "")
         )
 
+    def test_attributes_add(self) -> None:
+        """Attributes add up (#k63): every matching rule, a deeper
+        schema and the directory's own schema add to them, each once,
+        and a rule clearing the type takes none away."""
+        tools: Path = self.shop / "tools"
+        (tools / schema.SCHEMA_FILE).write_text(
+            TOOLS
+            + '\n[[child]]\nglob = "*/instances/*/"\n'
+            + 'attributes = ["instance", "cutter"]\n'
+            + '\n[[child]]\nglob = "end_mill/instances/*/"\n'
+            + 'type = ""\nattributes = ["cutter", "round"]\n',
+            encoding="utf-8",
+        )
+        (tools / "end_mill" / schema.SCHEMA_FILE).write_text(
+            'format = "1.0"\nattributes = ["family"]\n\n'
+            '[[child]]\nglob = "instances/*/"\nattributes = ["mill"]\n',
+            encoding="utf-8",
+        )
+        quarter: Path = tools / "end_mill" / "instances" / "quarter"
+        (quarter / schema.SCHEMA_FILE).write_text(
+            'format = "1.0"\nattributes = ["own", "round"]\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            self.facts("tools/end_mill/instances/quarter"),
+            Facts(
+                "",
+                "tool",
+                "",
+                ("instance", "cutter", "round", "mill", "own"),
+            ),
+        )
+        self.assertEqual(
+            self.facts("tools/end_mill"),
+            Facts("family", "tool family", "", ("family",)),
+        )
+
+    def test_attributes_alone(self) -> None:
+        """A path given only attributes has facts, not `NO_FACTS`."""
+        (self.shop / "tools" / schema.SCHEMA_FILE).write_text(
+            TOOLS + '\n[[child]]\nglob = "notes.txt"\nattributes = ["a"]\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            self.facts("tools/notes.txt"), Facts("", "", "", ("a",))
+        )
+
+
+class OwnAttributesTest(unittest.TestCase):
+    """An item's own attributes, from its `.toml` (#k64)."""
+
+    def test_table(self) -> None:
+        """Each item's attributes and problem."""
+        cases: list[tuple[dict[str, object], tuple[str, ...], str]] = [
+            ({}, (), ""),
+            ({"format": "1.1", "attributes": ["a", "b"]}, ("a", "b"), ""),
+            ({"format": "1.2", "attributes": ["a", "a"]}, ("a",), "twice"),
+            ({"format": "1.0", "attributes": ["a"]}, ("a",), '"1.1"'),
+            ({"attributes": ["a"]}, ("a",), '"1.1"'),
+            ({"format": "1.1", "attributes": "a"}, (), "list of names"),
+            ({"format": "1.1", "attributes": [""]}, (), "list of names"),
+        ]
+        data: dict[str, object]
+        names: tuple[str, ...]
+        problem: str
+        for data, names, problem in cases:
+            with self.subTest(data):
+                found: tuple[tuple[str, ...], str] = schema.own_attributes(
+                    data
+                )
+                self.assertEqual(found[0], names)
+                if problem:
+                    self.assertIn(problem, found[1])
+                else:
+                    self.assertEqual(found[1], "")
+
 
 class ReadTest(ScratchDirTest):
     """Bad schemas: problems named, the rest kept."""
@@ -164,6 +240,10 @@ class ReadTest(ScratchDirTest):
             'format = "1.0"\norder = "a"\n': "`order` is not a list of names",
             'format = "1.0"\norder = ["a", "a"]\n': "`a` listed twice",
             'format = "1.0"\nchild = 1\n': "`child` is not a list",
+            'format = "1.0"\nattributes = [1]\n': "`attributes` is not a",
+            'format = "1.0"\n[[child]]\nglob = "*"\nattributes = "a"\n': (
+                "1: `attributes` is not a list of names"
+            ),
             'format = "1.0"\n[[child]]\ntype = "x"\n': "1: no `glob`",
             'format = "1.0"\n[[child]]\nglob = "../x"\n': "leaves its",
             'format = "1.0"\n[[child]]\nglob = "/x"\n': "leaves its",

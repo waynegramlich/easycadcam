@@ -64,7 +64,9 @@ class LayerStateTest(unittest.TestCase):
         node: Node = Node("test", DIRECTORY, Path("/t"))
         node.shown = "test (layer shop)"
         mark_layer(node, LayerState.FILTERED)
-        self.assertEqual(node.shown, "test (layer shop, all hidden by views)")
+        self.assertEqual(
+            node.shown, "test (layer shop, all hidden by the view)"
+        )
         self.assertIn("untick", node.about)
 
 

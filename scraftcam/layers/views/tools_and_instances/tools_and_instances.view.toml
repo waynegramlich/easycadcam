@@ -1,0 +1,4 @@
+format = "1.0"
+name = "Tools and Instances"
+description = "The tool templates and the tools themselves."
+filters = ["Show tools", "Show instances", "Hide Bookkeeping"]

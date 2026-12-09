@@ -1,8 +1,0 @@
-format = "1.0"
-name = "Hide Instances"
-description = "The tools, each with its own files."
-on_at_first = false
-
-[[rule]]
-type = "instance"
-effect = "hide"
