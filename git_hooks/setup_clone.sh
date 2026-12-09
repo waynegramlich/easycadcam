@@ -23,6 +23,10 @@ port = $port
 state = ".state"
 END
 git config core.hooksPath git_hooks
+# The remote is called `github` here (the user's `remote.pushDefault`).
+if git remote | grep -qx origin && ! git remote | grep -qx github; then
+    git remote rename origin github
+fi
 if [ ! -d .hg ]; then
     hg init
 fi
