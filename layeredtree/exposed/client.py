@@ -2,18 +2,16 @@
 """Drive a running program's MCP server from the shell (#568).
 
 Claude Code's own MCP client connects only at its start, so Claude
-starts a headless outline editor itself and talks to it with this
-(`LAYEREDTREE_APP` names the application, as for every command
-of this package run alone, `identity.py`):
+starts a headless outline editor itself and talks to it with this,
+run through the application (`commands.py`, #k79):
 ```
-export LAYEREDTREE_APP=easycadcam
-python3 -m layeredtree.exposed.client start [FILE] [--port PORT]
-python3 -m layeredtree.exposed.client start --gui [SHOP] [--port PORT]
-python3 -m layeredtree.exposed.client start --gui --shown [SHOP]
-python3 -m layeredtree.exposed.client find TEXT
-python3 -m layeredtree.exposed.client describe NAME
-python3 -m layeredtree.exposed.client call NAME [KEY=VALUE ...]
-python3 -m layeredtree.exposed.client stop
+python3 -m easycadcam drive start [FILE] [--port PORT]
+python3 -m easycadcam drive start --gui [SHOP] [--port PORT]
+python3 -m easycadcam drive start --gui --shown [SHOP]
+python3 -m easycadcam drive find TEXT
+python3 -m easycadcam drive describe NAME
+python3 -m easycadcam drive call NAME [KEY=VALUE ...]
+python3 -m easycadcam drive stop
 ```
 A `VALUE` is JSON when it reads as JSON (`3`, `-1.5`, `[1, 2]`),
 else text (`editor="OutlineEditor 1"` and `word=Undo` both work).

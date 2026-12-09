@@ -15,7 +15,7 @@ them (`docs/` by default) this makes:
   GitHub's rule (`doc_check.anchors()`), and links to `.md` pages
   made links to their `.html` (#c58).
 
-`python3 -m layeredtree.docs_html [DIRECTORY]` writes what changed
+`python3 -m APPLICATION docs_html [DIRECTORY]` writes what changed
 and names it; problems (a directory with pages but no `README.md`)
 and a table of contents edited by hand, are printed and nothing is
 written.

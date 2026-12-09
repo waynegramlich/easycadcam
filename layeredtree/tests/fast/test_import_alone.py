@@ -1,9 +1,9 @@
 """Tests that each of `layeredtree`'s modules imports first and
-alone, as a test file or a command may import it (`T.g~6` #k42: a
-circular import, `page_states` and `application`, broke
-`test_doc_pages` when run alone after the split)."""
+alone, after only the example application (which names itself,
+`identity.use()`), as a test file or a command may import it
+(`T.g~6` #k42: a circular import, `page_states` and `application`,
+broke `test_doc_pages` when run alone after the split)."""
 
-import os
 import subprocess
 import sys
 import unittest
@@ -20,10 +20,6 @@ class ImportAloneTest(unittest.TestCase):
 
     def test_each_module(self) -> None:
         """No module fails when it is the first one imported."""
-        environment: dict[str, str] = {
-            **os.environ,
-            "LAYEREDTREE_APP": "easycadcam",
-        }
         failed: list[str] = []
         module: Path
         for module in sorted(PACKAGE.glob("*.py")):
@@ -31,11 +27,14 @@ class ImportAloneTest(unittest.TestCase):
                 continue
             name: str = f"layeredtree.{module.stem}"
             done: subprocess.CompletedProcess[str] = subprocess.run(
-                [sys.executable, "-c", f"import {name}"],
+                [
+                    sys.executable,
+                    "-c",
+                    f"import layeredtree.example; import {name}",
+                ],
                 capture_output=True,
                 text=True,
                 check=False,
-                env=environment,
                 cwd=PACKAGE.parent,
                 timeout=60,
             )

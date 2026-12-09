@@ -35,7 +35,6 @@ def check_example(home: Path) -> dict[str, object]:
         "HOME": str(home),
         "QT_QPA_PLATFORM": "offscreen",
     }
-    environment.pop("LAYEREDTREE_APP", None)
     done: subprocess.CompletedProcess[str] = subprocess.run(
         [sys.executable, "-m", "layeredtree.example", "--check"],
         cwd=TOP,

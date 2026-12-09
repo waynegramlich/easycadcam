@@ -6,24 +6,17 @@ before any GUI module is imported, since several of them derive
 directories from it when they are loaded.  `easycadcam` does it in its
 package's `__init__.py`, which Python runs before any of its modules.
 
-A module of this package run as a command (`python3 -m
-layeredtree.exposed.client`) has no application yet: `current()`
-then imports the module named by `LAYEREDTREE_APP` (e.g.
-`LAYEREDTREE_APP=easycadcam`), which names itself on import.
+The GUI's own commands (`check_layers`, `docs_html`, `doc_check`,
+`drive`) are run through the application, which names itself first
+(`python3 -m easycadcam check_layers`, `commands.py`, #k79).
 
 The name gives the directories (#S4): `~/.NAME/` for what the
 program caches, and `~/NAME/` for the user's trees (notes, issues,
 filters).  `easycadcam` passes `"easycadcam"`, so nothing moves on disk.
 """
 
-import importlib
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
-
-# The environment variable naming the application's module, for a
-# module of this package run as a command.
-APP_VARIABLE: str = "LAYEREDTREE_APP"
 
 
 # Class `Shipped`:
@@ -156,17 +149,12 @@ def current() -> Identity:
     * (`Identity`): what `use()` was given.
 
     Raises:
-    * `RuntimeError`: When no application has called `use()` yet,
-      and `LAYEREDTREE_APP` names none that does.
+    * `RuntimeError`: When no application has called `use()` yet.
     """
-    # A command run alone: import the application it names.
-    module: str = os.environ.get(APP_VARIABLE, "")
-    if not _IDENTITY and module:
-        importlib.import_module(module)
     if not _IDENTITY:
         raise RuntimeError(
             "No application has called `identity.use()` before the GUI "
-            f"was imported; set {APP_VARIABLE} to its module (e.g. "
-            f"{APP_VARIABLE}=layeredtree.example) to run a command alone."
+            "was imported; run the GUI's commands through the "
+            "application (`python3 -m APPLICATION COMMAND`)."
         )
     return _IDENTITY[0]

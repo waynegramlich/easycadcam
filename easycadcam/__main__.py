@@ -3,6 +3,8 @@
 
 ```
 python3 -m easycadcam [--mcp PORT [--wait]] ...
+python3 -m easycadcam COMMAND ...   (the GUI's own commands: `check_layers`,
+                                    `docs_html`, `doc_check`, `drive`)
 ./easycadcam/__main__.py ...
 easycadcam ...   (installed: `[project.scripts]`)
 ```
@@ -22,9 +24,14 @@ def console() -> int:
     """
     # The port first; only then `run`, which imports Qt.
     # pylint: disable=import-outside-toplevel
-    from layeredtree import early
+    from layeredtree import commands, early
 
+    # One of the GUI's own commands, run for this application (#k79).
     arguments: list[str] = sys.argv[1:]
+    if commands.is_command(arguments):
+        return commands.run(arguments)
+
+    # Else the GUI.
     server: early.EarlyServer | None = early.open_early(arguments)
 
     # The GUI, told of the port already open.

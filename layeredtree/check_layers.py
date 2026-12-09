@@ -2,7 +2,7 @@
 """Check layers for consistency (`T.d~8` #i04, #S1).
 
 ```
-python3 -m layeredtree.check_layers [DIR...]
+python3 -m APPLICATION check_layers [DIR...]
 ```
 
 checks each `DIR` as a layer (a notes tree when its `_layer.toml`

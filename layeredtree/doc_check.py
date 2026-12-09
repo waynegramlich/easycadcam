@@ -22,7 +22,7 @@ they keep to what both show.  The checks:
 * Long pages (#a87): a page of the one-screen set (`docs/`) over
   `MOST_LINES` is noted, a reminder to split it, never a problem.
 
-`python3 -m layeredtree.doc_check [PATH ...]` checks the paths (files,
+`python3 -m APPLICATION doc_check [PATH ...]` checks the paths (files,
 or directories searched for `*.md`), by default the shipped
 documents, and prints one line per problem, then the long pages.
 """
