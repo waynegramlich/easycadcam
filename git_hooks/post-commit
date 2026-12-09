@@ -1,0 +1,13 @@
+#!/bin/sh
+# Clean up after each commit (the user, 2026-12-09, #n08, #n09):
+# `build/` and `*.egg-info/` are left by building the package and
+# made again by the next build; `scratch/` is for passing files (to
+# the browser, say), so what is over a day old goes, and what was
+# made today stays.  Both are ignored by git.
+top=$(git rev-parse --show-toplevel) || exit 0
+cd "$top" || exit 0
+rm -rf build ./*.egg-info
+if [ -d scratch ]; then
+    find scratch -mindepth 1 -mtime +0 -delete
+fi
+exit 0
