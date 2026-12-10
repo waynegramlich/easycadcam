@@ -23,4 +23,5 @@ keeps this clone's state in its `.state/` and serves MCP on its
 @layeredtree/TASKS/Startup.md
 @layeredtree/TASKS/Issue_Counter.md
 @easycadcam/TASKS/Startup.md
+@easycadcam/table_editor/TASKS/Startup.md
 @easycadcam/TASKS/Issue_Counter.md
