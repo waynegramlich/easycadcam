@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QFrame,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QTableView,
@@ -386,6 +387,42 @@ class TableModel(QAbstractTableModel):
         return True
 
 
+# Function `rename_notice()`:
+def rename_notice(count: int) -> str:
+    """Say how many formulas a rename rewrites (#n26).
+
+    Arguments:
+    * `count` (`int`): How many.
+
+    Returns:
+    * (`str`): The notice.
+    """
+    changes: str = "change" if count == 1 else "changes"
+    return f"Rename needs {count} additional {changes} to remain consistent."
+
+
+# Function `ask_update()`:
+def ask_update(count: int, parent: QWidget | None = None) -> bool:
+    """Ask whether a rename rewrites the formulas naming the label
+    (#n26): [Update All] or [Undo].
+
+    Arguments:
+    * `count` (`int`): How many formulas it rewrites.
+    * `parent` (`QWidget | None`): The window it is over; `None` for
+      the active one.
+
+    Returns:
+    * (`bool`): True for [Update All], False for [Undo].
+    """
+    box: QMessageBox = QMessageBox(parent or QApplication.activeWindow())
+    box.setWindowTitle("Rename")
+    box.setText(rename_notice(count))
+    update = box.addButton("Update All", QMessageBox.ButtonRole.AcceptRole)
+    box.addButton("Undo", QMessageBox.ButtonRole.RejectRole)
+    box.exec()
+    return box.clickedButton() is update
+
+
 # Class `CellDelegate`:
 class CellDelegate(QStyledItemDelegate):
     """Edits a place in a line, red while its text is not right.
@@ -393,7 +430,11 @@ class CellDelegate(QStyledItemDelegate):
     Attributes:
     * `model` (`TableModel`): The table's model.
     * `on_problem` (`Callable[[str], None]`): Told the problem of the
-      text being typed, `""` when it is right.
+      text being typed, or how many formulas a rename rewrites
+      (#n28), `""` when there is nothing to say.
+    * `ask` (`Callable[[int], bool]`): Asks whether a rename rewrites
+      that many formulas (#n26): `ask_update()`, replaced in tests.
+    * `asking` (`bool`): Whether it is asking now.
     """
 
     def __init__(
@@ -408,6 +449,8 @@ class CellDelegate(QStyledItemDelegate):
         super().__init__()
         self.model: TableModel = model
         self.on_problem: Callable[[str], None] = on_problem
+        self.ask: Callable[[int], bool] = ask_update
+        self.asking: bool = False
 
     @override
     def paint(
@@ -466,7 +509,9 @@ class CellDelegate(QStyledItemDelegate):
 
     # Method `CellDelegate.check()`:
     def check(self, editor: QLineEdit, place: Place, text: str) -> str:
-        """Colour the line red, saying why, when its text is not right.
+        """Colour the line red, saying why, when its text is not right;
+        a rename that rewrites formulas is right, its count said
+        (#n28).
 
         Arguments:
         * `editor` (`QLineEdit`): The line.
@@ -488,7 +533,10 @@ class CellDelegate(QStyledItemDelegate):
             else ""
         )
         editor.setToolTip(problem)
-        self.on_problem(problem)
+        count: int = (
+            0 if problem else len(self.model.table.rename_changes(place, text))
+        )
+        self.on_problem(problem or (rename_notice(count) if count else ""))
         return problem
 
     @override
@@ -496,7 +544,9 @@ class CellDelegate(QStyledItemDelegate):
         self, editor: QWidget, model: QAbstractItemModel, index: Index
     ) -> None:
         """Keep the text when it is right; else it reverts (Qt's
-        override).
+        override).  A rename that rewrites formulas, on Enter or the
+        focus leaving, asks first: [Update All] keeps it, [Undo]
+        reverts it (#n26, #n29).
 
         Arguments:
         * `editor` (`QWidget`): The line.
@@ -504,8 +554,24 @@ class CellDelegate(QStyledItemDelegate):
         * `index` (`Index`): The place.
         """
         self.on_problem("")
-        if isinstance(editor, QLineEdit):
-            model.setData(index, editor.text(), Qt.ItemDataRole.EditRole)
+        if not isinstance(editor, QLineEdit):
+            return
+        place: Place = TableModel.place(index)
+        count: int = len(self.model.table.rename_changes(place, editor.text()))
+        if count and not editor.property("problem"):
+            # The pop-up takes the focus, which commits again: ignored.
+            if self.asking:
+                return
+            self.asking = True
+            try:
+                update: bool = self.ask(count)
+            finally:
+                self.asking = False
+
+            # [Undo]: nothing is written, so the cell reverts.
+            if not update:
+                return
+        model.setData(index, editor.text(), Qt.ItemDataRole.EditRole)
 
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
