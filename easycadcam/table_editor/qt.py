@@ -25,7 +25,7 @@ from layeredtree.gui.theme import colors  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 # pylint: enable=ungrouped-imports
 
-__all__ = ["CIRCLE", "application", "colors", "override"]
+__all__ = ["CIRCLE", "application", "colors", "override", "require"]
 
 # A circle's diameter, as the window tabs' (`gui/tab_bar.py`).
 CIRCLE: int = 9

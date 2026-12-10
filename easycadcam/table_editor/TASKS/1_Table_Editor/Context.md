@@ -27,6 +27,14 @@ selection, moves, Undo; #S4 the user tries it.
   `tests/test_view.py`.  `tests/__init__.py` imports `qt` so that
   PySide6 is on the path (ruff's `--fix` reorders imports).
 
+* #S3 (2026-12-10): in `view.py`, `Line` (`ROW`, `COLUMN`), every
+  label's circle drawn by `CellDelegate.paint()` (the tabs' look:
+  hollow, filled when selected, `colors().handle`), `TableView`'s
+  mouse handling (`circle_at()`, `gap_at()`, the marker, `held`:
+  `pressed` is Qt's signal), `TableModel.toggle()`, `move()` (moved
+  selected ones stay selected; moving an unselected one clears its
+  kind's selection); tests in `tests/test_view.py`, mutation-checked.
+
 ## Running
 
 * `python3 -m unittest easycadcam.table_editor.tests.test_table

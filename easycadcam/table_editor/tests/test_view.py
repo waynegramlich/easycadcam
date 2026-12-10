@@ -6,7 +6,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from PySide6.QtCore import QModelIndex, Qt
+from PySide6.QtCore import QModelIndex, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
@@ -15,7 +15,7 @@ from easycadcam.table_editor.__main__ import main
 from easycadcam.table_editor.qt import override
 from easycadcam.table_editor.table import Table
 from easycadcam.table_editor.tests.test_table import TEXT, positive
-from easycadcam.table_editor.view import TableWindow, open_table
+from easycadcam.table_editor.view import Line, TableWindow, open_table
 
 APPLICATION: QApplication = qt.application(headless=True)
 
@@ -121,6 +121,84 @@ class ViewTest(unittest.TestCase):
         self.assertFalse(model.setData(self.index(-1, 0), "Dia", 2))
         self.assertTrue(model.setData(self.index(-1, 3), "Notes", 2))
         self.assertIn("size,D,R,LOC,Notes", self.path.read_text("utf-8"))
+
+    def click(self, line: Line, index: int) -> None:
+        """Click a line's circle."""
+        QTest.mouseClick(
+            self.window.view.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=self.window.view.circle_point(line, index),
+        )
+
+    def drag(self, line: Line, index: int, to: QPoint) -> None:
+        """Drag a line's circle to a point."""
+        view = self.window.view
+        viewport = view.viewport()
+        start: QPoint = view.circle_point(line, index)
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(viewport, start + QPoint(3, 3))
+        QTest.mouseMove(viewport, to)
+        self.assertTrue(view.marker.isVisible())
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, pos=to)
+        self.assertFalse(view.marker.isVisible())
+
+    def test_circles_select(self) -> None:
+        """A click on a circle selects its line, or not; a click on
+        the label's text does not; labels say what circles do."""
+        model = self.window.table_model
+        self.click(Line.COLUMN, 0)
+        self.click(Line.COLUMN, 2)
+        self.click(Line.ROW, 1)
+        self.assertEqual(model.picked, {Line.ROW: {1}, Line.COLUMN: {0, 2}})
+        self.click(Line.COLUMN, 0)
+        self.assertEqual(model.picked[Line.COLUMN], {2})
+        label = self.window.view.visualRect(self.index(-1, 1))
+        QTest.mouseClick(
+            self.window.view.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=label.center() + QPoint(label.width() // 4, 0),
+        )
+        self.assertEqual(model.picked[Line.COLUMN], {2})
+        self.assertIn(
+            "select this column",
+            str(model.data(self.index(-1, 1), Qt.ItemDataRole.ToolTipRole)),
+        )
+        self.assertEqual(self.path.read_text("utf-8"), TEXT)
+
+    def test_drag_selected_columns_keep_order(self) -> None:
+        """Dragging a selected column takes every selected one; they
+        land together in their order, written at once; one Undo."""
+        view = self.window.view
+        model = self.window.table_model
+        before = dict(model.values)
+        self.click(Line.COLUMN, 2)
+        self.click(Line.COLUMN, 0)
+        end: QPoint = QPoint(
+            view.columnViewportPosition(4) + view.columnWidth(4) - 3,
+            view.rowViewportPosition(1) + 3,
+        )
+        self.drag(Line.COLUMN, 2, end)
+        self.assertEqual(model.table.columns, ["R", "Note", "D", "LOC"])
+        self.assertEqual(model.picked[Line.COLUMN], {2, 3})
+        self.assertIn("size,R,Note,D,LOC\n", self.path.read_text("utf-8"))
+        self.assertEqual(model.values[(0, 0)], before[(0, 1)])
+        self.window.undo()
+        self.assertEqual(self.path.read_text("utf-8"), TEXT)
+
+    def test_drag_unselected_row(self) -> None:
+        """Dragging an unselected row takes it alone."""
+        view = self.window.view
+        model = self.window.table_model
+        self.click(Line.COLUMN, 0)
+        self.click(Line.ROW, 0)
+        top: QPoint = QPoint(
+            view.columnViewportPosition(2) + 5, view.rowViewportPosition(1) + 2
+        )
+        self.drag(Line.ROW, 1, top)
+        self.assertEqual(model.table.rows, ["big", "small"])
+        self.assertEqual(model.table.columns, ["D", "R", "LOC", "Note"])
+        self.assertEqual(model.values[(0, 2)], 1.5)
+        self.assertEqual(model.picked, {Line.ROW: set(), Line.COLUMN: {0}})
 
     def test_main_usage(self) -> None:
         """The command line wants one existing file."""
