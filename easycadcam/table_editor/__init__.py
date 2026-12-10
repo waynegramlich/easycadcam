@@ -10,4 +10,6 @@ scaffolding until the move (#n23).
 * `qt.py`: PySide6 and the GUI's colours (the scaffolding).
 * `view.py`: the table's window.
 * `__main__.py`: `python3 -m easycadcam.table_editor FILE.csv`.
+* `example.py`, `example.csv`: a table of end mills with checkers,
+  to try it on (`python3 -m easycadcam.table_editor.example`).
 """

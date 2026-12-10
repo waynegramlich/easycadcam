@@ -35,8 +35,15 @@ selection, moves, Undo; #S4 the user tries it.
   selected ones stay selected; moving an unselected one clears its
   kind's selection); tests in `tests/test_view.py`, mutation-checked.
 
+* #S4 prepared (2026-12-10): `example.csv` (end mills: formulas,
+  `OAL@"1/4 in"`, a quoted note) and `example.py` (checkers: D, R,
+  LOC, OAL above zero; Flutes a whole number 1-8), copied to
+  `~/.easycadcam/table_editor_example.csv` before opening.  Waiting
+  for the user to try it.  The fast suite passes (585 tests).
+
 ## Running
 
 * `python3 -m unittest easycadcam.table_editor.tests.test_table
   easycadcam.table_editor.tests.test_view` (from the top directory).
-* `python3 -m easycadcam.table_editor FILE.csv`.
+* `python3 -m easycadcam.table_editor FILE.csv`;
+  `python3 -m easycadcam.table_editor.example`.

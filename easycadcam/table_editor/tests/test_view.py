@@ -10,7 +10,7 @@ from PySide6.QtCore import QModelIndex, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
-from easycadcam.table_editor import qt
+from easycadcam.table_editor import example, qt
 from easycadcam.table_editor.__main__ import main
 from easycadcam.table_editor.qt import override
 from easycadcam.table_editor.table import Table
@@ -199,6 +199,15 @@ class ViewTest(unittest.TestCase):
         self.assertEqual(model.table.columns, ["D", "R", "LOC", "Note"])
         self.assertEqual(model.values[(0, 2)], 1.5)
         self.assertEqual(model.picked, {Line.ROW: set(), Line.COLUMN: {0}})
+
+    def test_example_table(self) -> None:
+        """The shipped example has no problems under its checkers."""
+        table: Table = Table.load(example.SHIPPED)
+        example.checkers(table)
+        values, problems = table.values()
+        self.assertEqual(problems, {})
+        self.assertEqual(values[(3, 3)], 3.5)
+        self.assertIn("whole number", table.problem((0, 4), "2.5"))
 
     def test_main_usage(self) -> None:
         """The command line wants one existing file."""
