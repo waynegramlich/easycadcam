@@ -10,6 +10,8 @@ Checkers (#n18) apply to a row or a column, named by its label, and
 never to the labels: each looks at a cell's value and returns a
 problem, or `""`.  A change is offered first to `problem()`, which
 says what it would break, so that nothing bad is ever written (#n21).
+A label renamed renames it in every formula naming it too
+(`rename()`, #n26), so a rename breaks no formula.
 
 Places: rows and columns count from 0; -1 is the labels (`LABELS`),
 so `(-1, 2)` is the third column's label and `(-1, -1)` the corner.
@@ -21,7 +23,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .formulas import FormulaError, Reference, evaluate, parse
+from .formulas import (
+    FormulaError,
+    Label,
+    Reference,
+    evaluate,
+    parse,
+    renamed,
+)
 
 # A checker: a cell's value, and its problem (`""` for none).
 Checker = Callable[[float], str]
@@ -301,7 +310,8 @@ class Table:
     def problem(self, place: Place, text: str) -> str:
         """Say what is wrong with putting `text` at a place, if
         anything: its own problem, else the first problem it would
-        cause elsewhere.  The table is not changed.
+        cause elsewhere.  A label is taken as renamed in the formulas
+        too (`rename()`).  The table is not changed.
 
         Arguments:
         * `place` (`Place`): The place.
@@ -311,12 +321,12 @@ class Table:
         * (`str`): The problem, `""` for none.
         """
         before: dict[Place, str] = self.values()[1]
-        old: str = self.text(place)
-        self.set_text(place, text)
+        saved: Snapshot = self.snapshot()
+        self.rename(place, text)
         try:
             after: dict[Place, str] = self.values()[1]
         finally:
-            self.set_text(place, old)
+            self.restore(saved)
         if place in after:
             return after[place]
         other: Place
@@ -324,6 +334,66 @@ class Table:
             if before.get(other) != problem:
                 return f"Makes {self._name(other)} wrong: {problem}"
         return ""
+
+    # Method `Table.rename_changes()`:
+    def rename_changes(self, place: Place, text: str) -> dict[Place, str]:
+        """Return the formulas that putting `text` at a label's place
+        would rewrite (#n26): those naming the label's old text.
+
+        Arguments:
+        * `place` (`Place`): The place: a row's or column's label
+          (any other has no changes).
+        * `text` (`str`): The label's new text.
+
+        Returns:
+        * (`dict[Place, str]`): Each changed cell's new text.
+        """
+        # Which label, and its old text.
+        row: int
+        column: int
+        row, column = place
+        if (row == LABELS) == (column == LABELS):
+            return {}
+        label: Label = Label.COLUMN if row == LABELS else Label.ROW
+        old: str = self.text(place)
+
+        # Every formula naming it, rewritten.
+        known: set[str] = set(self.columns)
+        changes: dict[Place, str] = {}
+        cell: Place
+        for cell in self._cell_places():
+            formula: str = self.text(cell)
+            body: str = formula.lstrip()
+            if not body.startswith("="):
+                continue
+            new: str = (
+                formula[: len(formula) - len(body)]
+                + "="
+                + renamed(body[1:], label, old, text, known)
+            )
+            if new != formula:
+                changes[cell] = new
+        return changes
+
+    # Method `Table.rename()`:
+    def rename(self, place: Place, text: str) -> int:
+        """Change the text at a place, unchecked (see `problem()`); a
+        label is renamed in the formulas naming it too (#n26).
+
+        Arguments:
+        * `place` (`Place`): The place.
+        * `text` (`str`): Its new text.
+
+        Returns:
+        * (`int`): How many formulas were rewritten.
+        """
+        changes: dict[Place, str] = self.rename_changes(place, text)
+        self.set_text(place, text)
+        cell: Place
+        formula: str
+        for cell, formula in changes.items():
+            self.set_text(cell, formula)
+        return len(changes)
 
     # Method `Table.move_rows()`:
     def move_rows(self, picked: list[int], to: int) -> list[int]:

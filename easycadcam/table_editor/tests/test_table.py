@@ -163,9 +163,39 @@ class TableTest(unittest.TestCase):
             table.problem((0, 0), "-0.25"),
             'Makes R@"small" wrong: Must be above zero',
         )
-        self.assertIn("No column D", table.problem((LABELS, 0), "Dia"))
+        self.assertEqual(table.problem((LABELS, 0), "Dia"), "")
+        self.assertIn("used twice", table.problem((LABELS, 0), "LOC"))
         self.assertEqual(table.problem((0, 0), "0.3"), "")
         self.assertEqual(table.to_csv(), TEXT)
+
+    def test_rename(self) -> None:
+        """A label renamed is renamed in the formulas naming it; the
+        values stay; other places have no changes."""
+        table: Table = Table.from_csv(TEXT)
+        values: dict[tuple[int, int], float] = table.values()[0]
+        self.assertEqual(
+            table.rename_changes((LABELS, 0), "Dia"),
+            {(0, 1): "=Dia/2", (1, 1): "=Dia/2"},
+        )
+        self.assertEqual(table.rename_changes((LABELS, 0), "D"), {})
+        self.assertEqual(table.rename_changes((LABELS, 1), "Radius"), {})
+        self.assertEqual(table.rename_changes((LABELS, LABELS), "x"), {})
+        self.assertEqual(table.rename_changes((0, 0), "x"), {})
+        self.assertEqual(table.rename((0, LABELS), "1/4 in"), 1)
+        self.assertEqual(table.text((1, 2)), '=LOC@"1/4 in"*2')
+        self.assertEqual(table.rename((LABELS, 0), "Dia"), 2)
+        self.assertEqual(table.columns, ["Dia", "R", "LOC", "Note"])
+        self.assertEqual(table.values(), (values, {}))
+        self.assertEqual(
+            Table.from_csv("s,D\nr, = D\n").rename_changes((LABELS, 0), "E"),
+            {(0, 0): " = E"},
+        )
+        self.assertEqual(
+            Table.from_csv("D,D\nr,=D\n").rename_changes(
+                (LABELS, LABELS), "E"
+            ),
+            {},
+        )
 
     def test_text(self) -> None:
         """Text is a note, a problem only where a number is checked

@@ -306,7 +306,7 @@ class TableModel(QAbstractTableModel):
         if self.table.problem(place, text):
             return False
         self.history.record()
-        self.table.set_text(place, text)
+        self.table.rename(place, text)
         self.changed()
         return True
 

@@ -115,12 +115,18 @@ class ViewTest(unittest.TestCase):
         self.assertEqual(self.path.read_text("utf-8"), TEXT)
         self.assertEqual(self.window.statusBar().currentMessage(), "")
 
-    def test_label_breaking_formula_refused(self) -> None:
-        """Renaming a label a formula uses is refused."""
+    def test_label_renamed_in_formulas(self) -> None:
+        """Renaming a label renames it in the formulas too, in one
+        Undo; a label used twice is refused."""
         model = self.window.table_model
-        self.assertFalse(model.setData(self.index(-1, 0), "Dia", 2))
-        self.assertTrue(model.setData(self.index(-1, 3), "Notes", 2))
-        self.assertIn("size,D,R,LOC,Notes", self.path.read_text("utf-8"))
+        self.assertFalse(model.setData(self.index(-1, 0), "LOC", 2))
+        self.assertTrue(model.setData(self.index(-1, 0), "Dia", 2))
+        self.assertIn(
+            "size,Dia,R,LOC,Note\nsmall,0.25,=Dia/2,",
+            self.path.read_text("utf-8"),
+        )
+        self.window.undo()
+        self.assertEqual(self.path.read_text("utf-8"), TEXT)
 
     def click(self, line: Line, index: int) -> None:
         """Click a line's circle."""

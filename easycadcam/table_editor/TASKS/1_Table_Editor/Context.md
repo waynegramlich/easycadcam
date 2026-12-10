@@ -41,6 +41,12 @@ selection, moves, Undo; #S4 the user tries it.
   `~/.easycadcam/table_editor_example.csv` before opening.  Waiting
   for the user to try it.  The fast suite passes (585 tests).
 
+* #S5 (2026-12-10, second round): #n32a `CLAUDE.md` loads the
+  notes (`d0c0447`, the `layeredtree` clone); `formulas.renamed()`
+  and `Label` (#S2); `Table.rename_changes()`, `rename()`, and
+  `problem()` taking a label as renamed in the formulas too (#S3);
+  the model's `setData()` uses `rename()`, one Undo.
+
 ## Decided by the User (2026-12-10)
 
 * #n25: text cells are notes by default (as built).
@@ -48,7 +54,7 @@ selection, moves, Undo; #S4 the user tries it.
   additional changes to remain consistent.  [Update All] or
   [Undo]?" (wording may change).  [Update All] rewrites the
   formulas; [Undo] puts the old label back.  Not built yet.
-* Proposed by Claude for #n26, the user's to answer: #n28 not red
+* The user's defaults for #n26 (from Claude, unchanged): #n28 not red
   while typing such a rename, the status line saying the count;
   #n29 the pop-up on Enter or on leaving the cell, Escape reverts
   without asking; #n30 rename and rewrites are one Undo; #n31 a
