@@ -33,7 +33,7 @@ from PySide6.QtWidgets import QGraphicsView, QToolButton  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
-    from .outline_editor import OutlineEditor
+    from .outline_editor import DimensionedEditor
 
 
 # Class `OutlineRecorder`:
@@ -41,16 +41,16 @@ class OutlineRecorder(Recorder):
     """Writes an outline editor's gestures to a recording.
 
     Attributes:
-    * `editor` (`OutlineEditor`): The editor watched (`widget`).
+    * `editor` (`DimensionedEditor`): The editor watched (`widget`).
     """
 
     HANDLE_ARGUMENT: str = "editor"
     HANDLE_WORDS: str = "the editor"
 
     @property
-    def editor(self) -> OutlineEditor:
+    def editor(self) -> DimensionedEditor:
         """Return the editor watched."""
-        return typing.cast("OutlineEditor", self.widget)
+        return typing.cast("DimensionedEditor", self.widget)
 
     @override
     def register(self) -> str:

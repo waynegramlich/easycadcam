@@ -42,7 +42,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import assert_never
+from typing import ClassVar, assert_never
 
 from layeredtree.overrides import override
 from layeredtree.packages import require
@@ -60,7 +60,6 @@ from PySide6.QtCore import (  # noqa: E402
     QTimer,
 )
 from PySide6.QtGui import (  # noqa: E402
-    QAction,
     QBrush,
     QColor,
     QFont,
@@ -70,7 +69,6 @@ from PySide6.QtGui import (  # noqa: E402
     QPainterPathStroker,
     QPen,
     QTransform,
-    QWheelEvent,
 )
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
@@ -81,18 +79,14 @@ from PySide6.QtWidgets import (  # noqa: E402
     QGraphicsScene,
     QGraphicsSceneHoverEvent,
     QGraphicsSceneMouseEvent,
-    QGraphicsView,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
-    QSizePolicy,
     QSplitter,
     QStackedWidget,
     QStyleOptionGraphicsItem,
     QTabBar,
-    QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -102,7 +96,15 @@ from layeredtree.drawing.diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # 
 from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
 from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
 from layeredtree.gui import theme  # noqa: E402
-from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
+from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
+from layeredtree.gui.geometry_editor import (  # noqa: E402
+    SQUARE_PIXELS,
+    THIN_PIXELS,
+    GeometryEditor,
+    GeometryView,
+    History,
+    snap,
+)
 from layeredtree.history import History as ShopHistory  # noqa: E402
 
 from ..model import MM_PER  # noqa: E402
@@ -200,7 +202,6 @@ from .values import (  # noqa: E402
 # Screen sizes, in pixels: a corner circle's width, an arrowhead's length,
 # the outline's and the thin lines' widths (#26), and the least gap
 # between minor grid lines.
-SQUARE_PIXELS: float = 9.0
 
 # How near a dragged corner snaps level, upright or onto an axis, on
 # screen (`T.tfo~6.5` #451).
@@ -215,17 +216,8 @@ ARROW_PIXELS: float = 9.0
 ARC_STEPS: int = 48
 
 THICK_PIXELS: float = 2.0
-THIN_PIXELS: float = 1.0
 CHOSEN_PIXELS: float = 2.5
-GRID_PIXELS: float = 12.0
 
-# Every `MAJOR_EVERY`th grid line is drawn darker.
-MAJOR_EVERY: int = 5
-
-# How far one wheel notch (120 eighths of a degree) zooms, and the
-# zoom's limits (pixels per drawing step).
-ZOOM_PER_NOTCH: float = 1.25
-ZOOM_LIMITS: tuple[float, float] = (1e-3, 1e5)
 
 # The note's letter (#120): "All undimensioned fillets are radius UDF",
 # and its choice, standing for it before it is made.
@@ -429,43 +421,6 @@ TRIANGLE: tuple[tuple[float, float], ...] = (
     (4.0, -3.0),
     (0.0, 4.0),
 )
-
-
-# Function `grid_step()`:
-def grid_step(pixels_per_step: float) -> float:
-    """Return the finest grid step at least `GRID_PIXELS` apart.
-
-    Steps are 1, 2 or 5 times a power of ten, so they read well.
-
-    Arguments:
-    * `pixels_per_step` (`float`): The zoom, in pixels per drawing step.
-
-    Returns:
-    * (`float`): The grid step, in drawing steps.
-    """
-    least: float = GRID_PIXELS / pixels_per_step
-    power: float = 10.0 ** math.floor(math.log10(least))
-    factor: float
-    for factor in (1.0, 2.0, 5.0, 10.0):
-        if factor * power >= least * (1.0 - 1e-9):
-            return factor * power
-    return 10.0 * power  # pragma: no cover (the loop always returns)
-
-
-# Function `snap()`:
-def snap(point: QPointF, step: float) -> QPointF:
-    """Return `point` moved to the nearest grid crossing.
-
-    Arguments:
-    * `point` (`QPointF`): The point, in drawing steps.
-    * `step` (`float`): The grid step.
-
-    Returns:
-    * (`QPointF`): The snapped point.
-    """
-    return QPointF(
-        round(point.x() / step) * step, round(point.y() / step) * step
-    )
 
 
 # Function `triangle()`:
@@ -1010,67 +965,6 @@ class Drawing(Outline):
             for hide in self.hides
             if index not in (hide.below, hide.above)
         ]
-
-
-# Class `History`:
-@dataclass(slots=True)
-class History:
-    """The drawing before each change, for undo and redo (#18).
-
-    Attributes (alphabetized):
-    * `done` (`list[Snapshot]`):
-      The drawing before each change done, the latest last.
-    * `undone` (`list[Snapshot]`):
-      The drawing before each change undone, the latest last.
-
-    Constructor:
-    * `History()`
-    """
-
-    # Remaining attributes (alphabetized):
-    done: list[Snapshot] = field(init=False, default_factory=list)
-    undone: list[Snapshot] = field(init=False, default_factory=list)
-
-    # Method `History.remember()`:
-    def remember(self, before: Snapshot) -> None:
-        """Keep the drawing from before a change; nothing to redo now.
-
-        Arguments:
-        * `before` (`Snapshot`): The drawing.
-        """
-        self.done.append(before)
-        self.undone.clear()
-
-    # Method `History.undo()`:
-    def undo(self, now: Snapshot) -> Snapshot | None:
-        """Return the drawing before the last change (`None`: none).
-
-        Arguments:
-        * `now` (`Snapshot`): The drawing now, kept for redo.
-
-        Returns:
-        * (`Snapshot | None`): The drawing to show.
-        """
-        if not self.done:
-            return None
-        self.undone.append(now)
-        return self.done.pop()
-
-    # Method `History.redo()`:
-    def redo(self, now: Snapshot) -> Snapshot | None:
-        """Return the drawing after the last undone change.
-
-        Arguments:
-        * `now` (`Snapshot`): The drawing now, kept for undo.
-
-        Returns:
-        * (`Snapshot | None`):
-          The drawing to show (`None`: nothing to redo).
-        """
-        if not self.undone:
-            return None
-        self.done.append(now)
-        return self.undone.pop()
 
 
 # Class `CornerCircle`:
@@ -2891,24 +2785,17 @@ class DimensionItem(QGraphicsItem):
 # A view holds the drawing's state as well as its items, and Qt's
 # event handlers count as public methods.
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
-class OutlineView(QGraphicsView):
-    """The drawing area: grid, axes, origin, outline and squares.
+class OutlineView(GeometryView):
+    """The drawing area: a `GeometryView` (grid, zoom, pan; with its
+    `grid_shown`, `message`, `pixel_scale`, `glide_ms`, `read_only`,
+    `read_only_message` (`READ_ONLY_MESSAGE`, `LOCKED_MESSAGE`,
+    `TOOL_MESSAGE`), `snap_on` and `pan_from`; `T.ge~4` #S3) with the
+    axes, origin, outline, squares and dimensions.
 
     Attributes:
     * `drawing` (`Drawing`): The outline being drawn.
-    * `grid_shown` (`bool`): Whether the grid is drawn.
-    * `history` (`History`): What undo and redo go back and forth in.
-    * `message` (`str`): The last refusal, for the mode bar.
-    * `pixel_scale` (`float`): The visible view's size over the one
-      a tutorial was recorded in (1 but in a replay, `T.d~8` #c97);
-      `zoom()` is divided by it, so that every pixel tolerance, the
-      grid and recorded zooms act as they did when recorded.
-    * `glide_ms` (`int`): How long a replayed drag takes, so that it
-      is seen (a shown tutorial, `T.d~8` #c98); 0 for at once.
-    * `read_only` (`bool`): True while nothing may be dragged
-      (#590b); presses still choose, and the view still pans.
-    * `read_only_message` (`str`): What a refused change says, read
-      only (`READ_ONLY_MESSAGE`, `LOCKED_MESSAGE`, `TOOL_MESSAGE`).
+    * `history` (`History[Snapshot]`): What undo and redo go back and
+      forth in.
     * `chosen_points` (`list[int]`):
       The selected points (`ORIGIN` or corners), in the order clicked.
     * `chosen_dimensions` (`list[int]`): The selected dimensions.
@@ -2916,8 +2803,6 @@ class OutlineView(QGraphicsView):
       corners it leaves and reaches (an axis as `(X_AXIS, -1)`,
       `T.sa~6.11` #797), in the order clicked.
     * `wanted` (`bool`): Whether [Dimension] waits for points.
-    * `pan_from` (`QPoint | None`):
-      Where the pointer was, while empty space is dragged.
     * `letters_changed` (`Callable[[], None]`):
       Called after a new dimension adds a letter (the window sets it).
     * `armed` (`str | None`): The fillet letter a corner clicked takes
@@ -2946,7 +2831,6 @@ class OutlineView(QGraphicsView):
       by corner (#127; the window finds them).
     * `origin` (`QGraphicsRectItem`): The origin's square.
     * `outline` (`OutlineItem`): The outline.
-    * `snap_on` (`bool`): Whether drags snap to the grid.
     * `squares` (`list[CornerCircle]`): The corners' squares.
     * `measures` (`list[DimensionItem]`): The dimensions' items.
     * `handles` (`list[EdgeHandle]`): The edges' handles.
@@ -2976,20 +2860,15 @@ class OutlineView(QGraphicsView):
         Arguments:
         * `drawing` (`Drawing`): The outline being drawn.
         """
-        super().__init__()
+        # The drawing first: the base's view turns by its `turns`.
         self.drawing: Drawing = drawing
-        self.grid_shown: bool = True
+        super().__init__(READ_ONLY_MESSAGE)
         self.marks_shown: bool = False
         self.names_shown: bool = False
         # The corner being dragged, whose own marks are left out until
         # it is dropped (#451), or -1.
         self.dragged: int = -1
-        self.history: History = History()
-        self.message: str = ""
-        self.pixel_scale: float = 1.0
-        self.glide_ms: int = 0
-        self.read_only: bool = False
-        self.read_only_message: str = READ_ONLY_MESSAGE
+        self.history: History[Snapshot] = History()
         self.chosen_points: list[int] = []
         self.chosen_dimensions: list[int] = []
         self.chosen_edges: list[Edge] = []
@@ -3009,20 +2888,7 @@ class OutlineView(QGraphicsView):
         self.lighted: Callable[[int], None] = self.lit_nothing
         self.lit_letter: str = ""
         self.trouble: dict[int, str] = {}
-        self.snap_on: bool = True
-        scene: QGraphicsScene = QGraphicsScene(self)
-        scene.setSceneRect(QRectF(-1e6, -1e6, 2e6, 2e6))
-        # No spatial index: a deletion changes the boxes of the items
-        # it removes, so an index loses them and keeps a dangling
-        # pointer (a segmentation fault after a dimension's drag).  A
-        # drawing has only a few dozen items.
-        scene.setItemIndexMethod(QGraphicsScene.ItemIndexMethod.NoIndex)
-        self.setScene(scene)
-
-        # Panned by hand (`pan_from`), so the pointer stays an arrow
-        # for aiming; a closed hand only while panning (#55).
-        self.pan_from: QPoint | None = None
-        self.set_up_view()
+        scene: QGraphicsScene = self.scene()
 
         # The origin's square does not move: dragging it pans (#6).
         half: float = SQUARE_PIXELS / 2.0
@@ -3358,8 +3224,7 @@ class OutlineView(QGraphicsView):
                 self.select_edge((axis, -1))
             else:
                 self.clear_selection()
-            self.pan_from = event.position().toPoint()
-            self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
+            self.start_pan(event.position().toPoint())
 
     # Method `OutlineView.axis_at()`:
     def axis_at(self, where: QPoint) -> int:
@@ -3392,20 +3257,15 @@ class OutlineView(QGraphicsView):
                 ).normalized()
             )
             return
-        if self.pan_from is None:
-            # Read only, a drag of a corner, strip or dimension goes
-            # nowhere (#590b): every drag changes things only here.
-            if self.read_only and self.scene().mouseGrabberItem() is not None:
-                self.message = self.read_only_message
-                return
-            super().mouseMoveEvent(event)
+        if self.pan_to(event.position().toPoint()):
             return
-        moved: QPoint = event.position().toPoint() - self.pan_from
-        self.pan_from = event.position().toPoint()
-        horizontal = self.horizontalScrollBar()
-        vertical = self.verticalScrollBar()
-        horizontal.setValue(horizontal.value() - moved.x())
-        vertical.setValue(vertical.value() - moved.y())
+
+        # Read only, a drag of a corner, strip or dimension goes
+        # nowhere (#590b): every drag changes things only here.
+        if self.read_only and self.scene().mouseGrabberItem() is not None:
+            self.message = self.read_only_message
+            return
+        super().mouseMoveEvent(event)
 
     # Method `OutlineView.mouseReleaseEvent()`:
     @override
@@ -3419,9 +3279,7 @@ class OutlineView(QGraphicsView):
             self.band.setVisible(False)
             self.released()
             return
-        if self.pan_from is not None:
-            self.pan_from = None
-            self.viewport().unsetCursor()
+        if self.end_pan():
             return
         super().mouseReleaseEvent(event)
         self.released()
@@ -3494,6 +3352,7 @@ class OutlineView(QGraphicsView):
         )[1]
 
     # Method `OutlineView.place_handles()`:
+    @override
     def place_handles(self) -> None:
         """Put each edge's handle in its middle (shown if long enough),
         and each corner's circles on it and its mirror image (#474)."""
@@ -4246,16 +4105,16 @@ class OutlineView(QGraphicsView):
         self.scene().update()
         return not problem
 
-    # Method `OutlineView.turn_view()`:
-    def turn_view(self) -> None:
-        """Show the drawing turned its `turns` quarter turns clockwise
-        (#300), Y up, at the zoom it has now."""
-        zoom: float = self.zoom()
-        turned: QTransform = QTransform()
-        turned.scale(zoom, -zoom)
-        # With Y flipped, a negative angle turns clockwise on screen.
-        turned.rotate(-90.0 * (self.drawing.turns % 4))
-        self.setTransform(turned)
+    # Method `OutlineView.quarter_turns()`:
+    @override
+    def quarter_turns(self) -> int:
+        """Return how many quarter turns clockwise the drawing is
+        shown (#300).
+
+        Returns:
+        * (`int`): Its `turns`.
+        """
+        return self.drawing.turns
 
     # Method `OutlineView.rotate_diagram()`:
     def rotate_diagram(self) -> None:
@@ -4416,23 +4275,6 @@ class OutlineView(QGraphicsView):
         self.viewport().update()
         self.restyled()
 
-    # Method `OutlineView.set_up_view()`:
-    def set_up_view(self) -> None:
-        """Make Y point up and hide the scroll bars (empty space is
-        dragged to pan).  Zooming keeps the point under the pointer
-        itself (`wheelEvent()`): Qt's `AnchorUnderMouse` asks where the
-        cursor is on the screen, which Wayland does not tell."""
-        self.turn_view()
-        anchor: QGraphicsView.ViewportAnchor = (
-            QGraphicsView.ViewportAnchor.NoAnchor
-        )
-        self.setTransformationAnchor(anchor)
-        self.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setRenderHint(QPainter.RenderHint.Antialiasing)
-
     # Method `OutlineView.corner_tip()`:
     def corner_tip(self, index: int) -> str:
         """Return a corner's tooltip: its formulas, `(W - T, H)`.
@@ -4453,69 +4295,23 @@ class OutlineView(QGraphicsView):
         y_text: str = "Y-Floating" if y is None else str(y)
         return f"({x_text}, {y_text})"
 
-    # Method `OutlineView.zoom()`:
-    def zoom(self) -> float:
-        """Return the zoom, in pixels per drawing step, as a view of
-        the recorded size would have it in a replay (`pixel_scale`,
-        #c97)."""
-        # A quarter turn moves the scale off the diagonal (#300).
-        shown: float = math.hypot(
-            self.transform().m11(), self.transform().m12()
-        )
-        return shown / self.pixel_scale
-
-    # Method `OutlineView.step()`:
-    def step(self) -> float:
-        """Return the grid step at the current zoom."""
-        return grid_step(self.zoom())
-
-    # Method `OutlineView.fit()`:
-    def fit(self) -> None:
-        """Fit the outline, the origin and the dimensions shown, with
-        their letters, in the window (#572)."""
-        # Twice: a letter's room is in pixels, so it is known only
-        # once the zoom is near its last.
-        for _ in range(2):
-            box: QRectF = self.outline.boundingRect().united(
-                QRectF(-1.0, -1.0, 2.0, 2.0)
-            )
-            measure: DimensionItem
-            for measure in self.measures:
-                if measure.isVisible():
-                    box = box.united(measure.boundingRect())
-            self.fitInView(box, Qt.AspectRatioMode.KeepAspectRatio)
-        self.place_handles()
-
-    # Method `OutlineView.wheelEvent()`:
+    # Method `OutlineView.content_box()`:
     @override
-    def wheelEvent(self, event: QWheelEvent) -> None:
-        """Zoom about the pointer, within `ZOOM_LIMITS`: the point
-        under it stays under it.
+    def content_box(self) -> QRectF:
+        """Return what `fit()` shows: the outline, the origin and the
+        dimensions shown, with their letters (#572).
 
-        Arguments:
-        * `event` (`QWheelEvent`): The wheel turned, where it was.
+        Returns:
+        * (`QRectF`): The box, in drawing steps.
         """
-        notches: float = event.angleDelta().y() / 120.0
-        factor: float = ZOOM_PER_NOTCH**notches
-        low: float
-        high: float
-        low, high = ZOOM_LIMITS
-        wanted: float = min(max(self.zoom() * factor, low), high)
-        factor = wanted / self.zoom()
-        pointer: QPointF = event.position()
-        held: QPointF = self.mapToScene(pointer.toPoint())
-        self.scale(factor, factor)
-
-        # Scroll so that the point held is back under the pointer.
-        moved: QPointF = QPointF(self.mapFromScene(held)) - pointer
-        self.horizontalScrollBar().setValue(
-            self.horizontalScrollBar().value() + round(moved.x())
+        box: QRectF = self.outline.boundingRect().united(
+            QRectF(-1.0, -1.0, 2.0, 2.0)
         )
-        self.verticalScrollBar().setValue(
-            self.verticalScrollBar().value() + round(moved.y())
-        )
-        self.place_handles()
-        event.accept()
+        measure: DimensionItem
+        for measure in self.measures:
+            if measure.isVisible():
+                box = box.united(measure.boundingRect())
+        return box
 
     # Method `OutlineView.toggle_marks()`:
     def toggle_marks(self) -> None:
@@ -4685,12 +4481,6 @@ class OutlineView(QGraphicsView):
                 name,
             )
         painter.restore()
-
-    # Method `OutlineView.toggle_grid()`:
-    def toggle_grid(self) -> None:
-        """Show the grid, or hide it."""
-        self.grid_shown = not self.grid_shown
-        self.viewport().update()
 
     # Method `OutlineView.drawForeground()`:
     @override
@@ -5066,21 +4856,17 @@ class OutlineView(QGraphicsView):
             )
         painter.restore()
 
-    # Method `OutlineView.drawBackground()`:
+    # Method `OutlineView.draw_axes()`:
     @override
-    def drawBackground(
-        self, painter: QPainter, exposed: QRectF | QRect
-    ) -> None:
-        """Draw the paper, the grid (if shown) and the axes."""
-        super().drawBackground(painter, exposed)
-        rect: QRectF = QRectF(exposed)
-        scheme: theme.Colors = theme.colors()
-        pen: QPen = QPen(QColor(scheme.quiet), THIN_PIXELS)
-        pen.setCosmetic(True)
+    def draw_axes(self, painter: QPainter, rect: QRectF, pen: QPen) -> None:
+        """Draw the axes over the grid.
 
-        # The grid under the axes.
-        if self.grid_shown:
-            self.draw_grid(painter, rect, pen)
+        Arguments:
+        * `painter` (`QPainter`): What draws.
+        * `rect` (`QRectF`): The part of the scene to draw.
+        * `pen` (`QPen`): A thin cosmetic pen, recolored here.
+        """
+        scheme: theme.Colors = theme.colors()
 
         # The axes, through the origin, past the window's edges: X
         # light red, Y light green, apart from the grid.
@@ -5108,54 +4894,17 @@ class OutlineView(QGraphicsView):
                     QPointF(0.0, rect.top()), QPointF(0.0, rect.bottom())
                 )
 
-    # Method `OutlineView.draw_grid()`:
-    def draw_grid(self, painter: QPainter, rect: QRectF, pen: QPen) -> None:
-        """Draw the grid lines crossing `rect`.
 
-        Minor lines are faint, every `MAJOR_EVERY`th one less so.
-
-        Arguments:
-        * `painter` (`QPainter`): What draws.
-        * `rect` (`QRectF`): The part of the scene to draw.
-        * `pen` (`QPen`): A thin cosmetic pen, recolored here.
-        """
-        step: float = self.step()
-        scheme: theme.Colors = theme.colors()
-        minor: QColor = QColor(scheme.quiet)
-        minor.setAlphaF(0.2)
-        major: QColor = QColor(scheme.quiet)
-        major.setAlphaF(0.45)
-
-        # Vertical lines, then horizontal ones.
-        line: int
-        for line in range(
-            math.floor(rect.left() / step), math.ceil(rect.right() / step) + 1
-        ):
-            pen.setColor(major if line % MAJOR_EVERY == 0 else minor)
-            painter.setPen(pen)
-            x: float = line * step
-            painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
-        for line in range(
-            math.floor(rect.top() / step), math.ceil(rect.bottom() / step) + 1
-        ):
-            pen.setColor(major if line % MAJOR_EVERY == 0 else minor)
-            painter.setPen(pen)
-            y: float = line * step
-            painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
-
-
-# Class `OutlineEditor`:
+# Class `DimensionedEditor`:
 # A window holds its parts and the letters' state, and answers each of
 # its buttons and the table's signals with a method of its own.
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
-class OutlineEditor(QWidget):
-    """The editor's window: the mode bar, the drawing, the letters.
+class DimensionedEditor(GeometryEditor):
+    """The outline editor's window: a `GeometryEditor` (its buttons
+    in tabs, #319, `button_actions`, `buttons`, `button_tabs`,
+    `status`; `T.ge~4` #S3) with the drawing and the letters.
 
     Attributes:
-    * `button_actions` (`dict[str, QAction]`): What each button does,
-      by its word (`"Grid"`, ...); its state is the buttons'.
-    * `button_tabs` (`QTabWidget`): The buttons in tabs (#319).
-    * `buttons` (`dict[str, QToolButton]`): Each word's first button.
     * `drawing` (`Drawing`): The outline being drawn.
     * `shop_history` (`ShopHistory`): The GUI's History, where its
       saves are recorded, all of one visit merged into one entry
@@ -5184,13 +4933,26 @@ class OutlineEditor(QWidget):
       its new place.
     * `picture` (`QSvgWidget`): The diagram, in [SVG].
     * `splitter` (`QSplitter`): The drawing over the table.
-    * `status` (`QLabel`): The last refusal, under the button tabs.
     * `letters` (`ValuesTable`): The letters' table, its tabs and
       problems (`outline_values.py`).
     * `view` (`OutlineView`): The drawing area.
     """
 
-    # Method `OutlineEditor.__init__()`:
+    button_words: ClassVar[tuple[str, ...]] = BUTTON_WORDS
+    button_tabs_words: ClassVar[tuple[tuple[str, tuple[str, ...]], ...]] = (
+        BUTTON_TABS
+    )
+    checkable_words: ClassVar[tuple[str, ...]] = (
+        "Grid",
+        "Snap",
+        "Revolve",
+        "Show Marks",
+        "Show Names",
+    )
+    checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap")
+    change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
+
+    # Method `DimensionedEditor.__init__()`:
     def __init__(
         self, drawing: Drawing | None = None, *, path: Path | None = None
     ) -> None:
@@ -5218,21 +4980,7 @@ class OutlineEditor(QWidget):
         self.setWindowTitle(
             "Outline Editor" if path is None else f"Outline Editor: {path}"
         )
-        layout: QVBoxLayout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
         self.view: OutlineView = OutlineView(self.drawing)
-
-        # The buttons in tabs (#319) over the status line.
-        self.button_tabs: QTabWidget = ShownPageTabs()
-        self.button_tabs.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
-        )
-        layout.addWidget(self.button_tabs)
-        self.status: QLabel = QLabel("")
-        self.status.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
-        layout.addWidget(self.status)
 
         # The drawing over the letters, a bar between them (#27); the
         # drawing in two tabs: the working view, and the diagram it
@@ -5251,7 +4999,7 @@ class OutlineEditor(QWidget):
         )
         self.splitter.addWidget(self.values)
         self.splitter.setSizes([450, 150])
-        layout.addWidget(self.splitter)
+        self.layout_box.addWidget(self.splitter)
         self.vertex_name: QLineEdit = QLineEdit()
         self.make_buttons()
         self.hook_view()
@@ -5259,43 +5007,29 @@ class OutlineEditor(QWidget):
         self.show_tab(ViewTab.EDIT)
         self.resize(800, 600)
 
-    # Method `OutlineEditor.make_buttons()`:
-    def make_buttons(self) -> None:
-        """Make the buttons (#319): each word one `QAction`, shown as
-        a button on every tab listing it, so that its checked and
-        enabled state is the same on all of them."""
-        self.button_actions: dict[str, QAction] = {}
-        self.buttons: dict[str, QToolButton] = {}
-        word: str
-        for word in BUTTON_WORDS:
-            # [Dim. Kind] cycles, so it shows a cycle arrow (U+21BB).
-            cycle: str = " \u21bb" if word == "Dim. Kind" else ""
-            self.button_actions[word] = QAction(f"{word}{cycle}", self)
-        for word in ("Grid", "Snap", "Revolve", "Show Marks", "Show Names"):
-            self.button_actions[word].setCheckable(True)
-        for word in ("Grid", "Snap"):
-            self.button_actions[word].setChecked(True)
+    # Method `DimensionedEditor.button_label()`:
+    @override
+    def button_label(self, word: str) -> str:
+        """Return the text a button shows: its word, [Dim. Kind] with a
+        cycle arrow (U+21BB), as it cycles.
 
-        # Each tab a row of buttons, wrapping onto more lines when
-        # narrow (#b62); `buttons` keeps a word's first.
-        title: str
-        words: tuple[str, ...]
-        for title, words in BUTTON_TABS:
-            page: QWidget = QWidget()
-            row: FlowLayout = FlowLayout(page)
-            row.setContentsMargins(2, 2, 2, 2)
-            for word in words:
-                button: QToolButton = QToolButton()
-                button.setDefaultAction(self.button_actions[word])
-                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-                row.addWidget(button)
-                self.buttons.setdefault(word, button)
-            if title == "Draw":
-                self.add_vertex_name(row)
-            self.button_tabs.addTab(page, title)
+        Arguments:
+        * `word` (`str`): The button's word.
 
-        # What each button does.
-        does: dict[str, Callable[[], None]] = {
+        Returns:
+        * (`str`): Its text.
+        """
+        return f"{word} \u21bb" if word == "Dim. Kind" else word
+
+    # Method `DimensionedEditor.button_does()`:
+    @override
+    def button_does(self) -> dict[str, Callable[[], None]]:
+        """Return what each button does, by its word.
+
+        Returns:
+        * (`dict[str, Callable[[], None]]`): The actions.
+        """
+        return {
             "Grid": self.view.toggle_grid,
             "Snap": self.toggle_snap,
             "Fit": self.view.fit,
@@ -5317,11 +5051,20 @@ class OutlineEditor(QWidget):
             "Cut Line": self.view.new_cut,
             "New Attachment": self.view.new_attachment,
         }
-        does_it: Callable[[], None]
-        for word, does_it in does.items():
-            self.button_actions[word].triggered.connect(does_it)
 
-    # Method `OutlineEditor.add_vertex_name()`:
+    # Method `DimensionedEditor.fill_tab()`:
+    @override
+    def fill_tab(self, title: str, row: FlowLayout) -> None:
+        """Add the chosen corner's name to [Draw]'s row (#795).
+
+        Arguments:
+        * `title` (`str`): The tab's title.
+        * `row` (`FlowLayout`): Its row.
+        """
+        if title == "Draw":
+            self.add_vertex_name(row)
+
+    # Method `DimensionedEditor.add_vertex_name()`:
     def add_vertex_name(self, row: FlowLayout) -> None:
         """Add the chosen corner's name to a row of buttons (#795):
         shown when one corner is chosen, renamed by typing a new one
@@ -5343,7 +5086,7 @@ class OutlineEditor(QWidget):
         both.addWidget(self.vertex_name)
         row.addWidget(pair)
 
-    # Method `OutlineEditor.chosen_corner()`:
+    # Method `DimensionedEditor.chosen_corner()`:
     def chosen_corner(self) -> int:
         """Return the one corner chosen (its mirror counts), else -1.
 
@@ -5357,7 +5100,7 @@ class OutlineEditor(QWidget):
         }
         return corners.pop() if len(corners) == 1 else -1
 
-    # Method `OutlineEditor.show_vertex_name()`:
+    # Method `DimensionedEditor.show_vertex_name()`:
     def show_vertex_name(self) -> None:
         """Show the chosen corner's name, unless it is being typed
         (#795); with no corner (or several) chosen, nothing."""
@@ -5368,7 +5111,7 @@ class OutlineEditor(QWidget):
                 self.drawing.names[corner] if corner >= 0 else ""
             )
 
-    # Method `OutlineEditor.rename_vertex()`:
+    # Method `DimensionedEditor.rename_vertex()`:
     def rename_vertex(self) -> None:
         """[Enter] in the vertex name: rename the chosen corner (#795);
         a refusal is said in the status line and the name kept to be
@@ -5380,7 +5123,7 @@ class OutlineEditor(QWidget):
             self.view.setFocus()
         self.show_message()
 
-    # Method `OutlineEditor.drawing_tabs()`:
+    # Method `DimensionedEditor.drawing_tabs()`:
     def drawing_tabs(self) -> QWidget:
         """Return the drawing's tabs (`ViewTab`, #755): [Drawing] and
         [Edit] share the one view, cut out or whole; [SVG] the
@@ -5431,7 +5174,7 @@ class OutlineEditor(QWidget):
         self.tab_bar.currentChanged.connect(self.tab_changed)
         return views
 
-    # Method `OutlineEditor.tab()`:
+    # Method `DimensionedEditor.tab()`:
     def tab(self) -> ViewTab:
         """Return the drawing's tab shown.
 
@@ -5440,7 +5183,7 @@ class OutlineEditor(QWidget):
         """
         return list(ViewTab)[max(self.tab_bar.currentIndex(), 0)]
 
-    # Method `OutlineEditor.show_tab()`:
+    # Method `DimensionedEditor.show_tab()`:
     def show_tab(self, tab: ViewTab) -> None:
         """Show one of the drawing's tabs; [Edit] only when it may be
         chosen (else [Drawing]).
@@ -5456,7 +5199,7 @@ class OutlineEditor(QWidget):
         else:
             self.tab_bar.setCurrentIndex(index)
 
-    # Method `OutlineEditor.tab_changed()`:
+    # Method `DimensionedEditor.tab_changed()`:
     def tab_changed(self, _index: int) -> None:
         """Show what the tab now chosen shows: the view, cut out or
         whole, or the diagram; changes only in [Edit] (#755, #759)."""
@@ -5473,7 +5216,7 @@ class OutlineEditor(QWidget):
                 assert_never(tab)
         self.apply_read_only()
 
-    # Method `OutlineEditor.offer_outline()`:
+    # Method `DimensionedEditor.offer_outline()`:
     def offer_outline(self, kind: str, edit: Callable[[], None]) -> None:
         """For a tool: a link to its kind's outline, in place of the
         [Edit] tab (#757).
@@ -5493,7 +5236,7 @@ class OutlineEditor(QWidget):
         )
         self.outline_link.setVisible(True)
 
-    # Method `OutlineEditor.offer_users()`:
+    # Method `DimensionedEditor.offer_users()`:
     def offer_users(
         self, users: list[tuple[str, str]], open_user: Callable[[str], None]
     ) -> None:
@@ -5515,19 +5258,19 @@ class OutlineEditor(QWidget):
         )
         self.users_link.setVisible(bool(users))
 
-    # Method `OutlineEditor.follow_user_link()`:
+    # Method `DimensionedEditor.follow_user_link()`:
     def follow_user_link(self, link: str) -> None:
         """Open an assembly using this outline (its link's path)."""
         if self.open_user is not None:
             self.open_user(link)
 
-    # Method `OutlineEditor.follow_outline_link()`:
+    # Method `DimensionedEditor.follow_outline_link()`:
     def follow_outline_link(self, _link: str) -> None:
         """Open the kind's outline (the link beside the tabs)."""
         if self.edit_outline is not None:
             self.edit_outline()
 
-    # Method `OutlineEditor.show_svg()`:
+    # Method `DimensionedEditor.show_svg()`:
     def show_svg(self) -> None:
         """Draw the [SVG] tab again when it is chosen: the outline's
         diagram (`outline_sheet()`), in the theme's ink and paper."""
@@ -5544,7 +5287,7 @@ class OutlineEditor(QWidget):
             Qt.AspectRatioMode.KeepAspectRatio
         )
 
-    # Method `OutlineEditor.hook_view()`:
+    # Method `DimensionedEditor.hook_view()`:
     def hook_view(self) -> None:
         """Have the view tell the window what changed."""
         self.view.scene().changed.connect(self.show_message)
@@ -5553,14 +5296,14 @@ class OutlineEditor(QWidget):
         self.view.cleared = self.cleared
         self.view.lighted = self.values.frame_row
 
-    # Method `OutlineEditor.cleared()`:
+    # Method `DimensionedEditor.cleared()`:
     def cleared(self) -> None:
         """The drawing's selection is cleared: the table's too, and
         any armed letter (#214)."""
         self.values.table.clearSelection()
         self.arm(None)
 
-    # Method `OutlineEditor.arm()`:
+    # Method `DimensionedEditor.arm()`:
     def arm(self, letter: str | None) -> None:
         """Arm a fillet letter ("" for "No fillet"), or disarm (`None`);
         arming also fillets the corners already selected (#218).
@@ -5586,19 +5329,19 @@ class OutlineEditor(QWidget):
         self.values.light_armed()
         self.show_message()
 
-    # Method `OutlineEditor.toggle_snap()`:
+    # Method `DimensionedEditor.toggle_snap()`:
     def toggle_snap(self) -> None:
         """Turn snapping on or off, as [Snap] now shows."""
         self.view.snap_on = self.button_actions["Snap"].isChecked()
 
-    # Method `OutlineEditor.toggle_revolve()`:
+    # Method `DimensionedEditor.toggle_revolve()`:
     def toggle_revolve(self) -> None:
         """[Revolve]: revolve or not, the button showing the result
         (a refusal leaves it as it was)."""
         self.view.toggle_revolve()
         self.button_actions["Revolve"].setChecked(self.view.drawing.revolve)
 
-    # Method `OutlineEditor.show_tool()`:
+    # Method `DimensionedEditor.show_tool()`:
     def show_tool(self, tool: ToolValues) -> None:
         """Show one tool of the outline's kind: its values drawn and in
         the table beside the defaults (`T.toasl~6.8` #735, #736).
@@ -5632,7 +5375,7 @@ class OutlineEditor(QWidget):
         self.set_read_only(True)
         self.values.show_tool(tool)
 
-    # Method `OutlineEditor.solid_model()`:
+    # Method `DimensionedEditor.solid_model()`:
     def solid_model(self) -> Cacheable:
         """Return the solid this drawing makes, for the cache: a tool's
         named after it, in its material's colour; a bare outline's
@@ -5658,7 +5401,7 @@ class OutlineEditor(QWidget):
         ).color
         return outline_cacheable(self.drawing, name, color=color)
 
-    # Method `OutlineEditor.prepare_solid()`:
+    # Method `DimensionedEditor.prepare_solid()`:
     def prepare_solid(self) -> None:
         """Make the solid's `.step` in the background, so that [Solid]
         finds it made (`T.sa~6.11` #843); a failure is left for [Solid]
@@ -5682,7 +5425,7 @@ class OutlineEditor(QWidget):
 
         threading.Thread(target=make, daemon=True).start()
 
-    # Method `OutlineEditor.show_solid()`:
+    # Method `DimensionedEditor.show_solid()`:
     def show_solid(self) -> None:
         """[Solid]: show the drawing's solid in SolidCraft, started if
         need be, saying so in the message line (#819, #843)."""
@@ -5697,7 +5440,7 @@ class OutlineEditor(QWidget):
             self.view.message = ""
         self.show_message()
 
-    # Method `OutlineEditor.set_read_only()`:
+    # Method `DimensionedEditor.set_read_only()`:
     def set_read_only(self, read_only: bool) -> None:
         """Lock the outline, or let it be changed in [Edit] (#590,
         #756).
@@ -5725,7 +5468,7 @@ class OutlineEditor(QWidget):
         )
         self.apply_read_only()
 
-    # Method `OutlineEditor.apply_read_only()`:
+    # Method `DimensionedEditor.apply_read_only()`:
     def apply_read_only(self) -> None:
         """Refuse every change unless [Edit] is shown and allowed.
 
@@ -5746,9 +5489,7 @@ class OutlineEditor(QWidget):
             if self.locked
             else READ_ONLY_MESSAGE
         )
-        word: str
-        for word in CHANGE_WORDS:
-            self.button_actions[word].setEnabled(not read_only)
+        self.grey_changes(read_only)
         self.values.new_fillet.setEnabled(not read_only)
         if read_only:
             self.values.table.setCurrentCell(-1, -1)
@@ -5757,7 +5498,7 @@ class OutlineEditor(QWidget):
         self.show_file_field()
         self.show_message()
 
-    # Method `OutlineEditor.show_file_field()`:
+    # Method `DimensionedEditor.show_file_field()`:
     def show_file_field(self) -> None:
         """Show the outline's place in its shop, to move it, only in
         an [Edit] that may change it (`T.sa~6.11` #783h)."""
@@ -5767,7 +5508,7 @@ class OutlineEditor(QWidget):
         if shown:
             self.file_field.setText(place)
 
-    # Method `OutlineEditor.shop_place()`:
+    # Method `DimensionedEditor.shop_place()`:
     def shop_place(self) -> str:
         """Return the outline's place from its shop's top, without
         `.outline.toml`; "" when it has no file or is in no shop.
@@ -5787,7 +5528,7 @@ class OutlineEditor(QWidget):
         except ValueError:
             return ""
 
-    # Method `OutlineEditor.move_file()`:
+    # Method `DimensionedEditor.move_file()`:
     def move_file(self) -> None:
         """Move or rename the outline to the place typed (from the
         shop's top, without `.outline.toml`), its `.svg` and the
@@ -5834,7 +5575,7 @@ class OutlineEditor(QWidget):
         if self.moved is not None:
             self.moved(new)
 
-    # Method `OutlineEditor.save()`:
+    # Method `DimensionedEditor.save()`:
     def save(self) -> None:
         """Rewrite the file if the outline changed (not mid-drag: the
         view saves again when the mouse button comes up), and its
@@ -5869,7 +5610,7 @@ class OutlineEditor(QWidget):
                     newline="\n",
                 )
 
-    # Method `OutlineEditor.overlap_problem()`:
+    # Method `DimensionedEditor.overlap_problem()`:
     def overlap_problem(self) -> str:
         """Say which polygons overlap (`T.sa~6.11` #790), or "".
 
@@ -5892,7 +5633,7 @@ class OutlineEditor(QWidget):
             " they only touch."
         )
 
-    # Method `OutlineEditor.parent_problem()`:
+    # Method `DimensionedEditor.parent_problem()`:
     def parent_problem(self) -> str:
         """Say which polygon or circle is not wholly inside its parent
         (`T.sa~6.11` #790, #868), as drawn, or "".
@@ -5925,7 +5666,7 @@ class OutlineEditor(QWidget):
                 )
         return ""
 
-    # Method `OutlineEditor.inside()`:
+    # Method `DimensionedEditor.inside()`:
     def inside(
         self,
         child: str,
@@ -5963,14 +5704,14 @@ class OutlineEditor(QWidget):
             )
         return True
 
-    # Method `OutlineEditor.show_message()`:
+    # Method `DimensionedEditor.show_message()`:
     def show_message(self, *_regions: object) -> None:
         """Show the view's last refusal (or nothing) in the mode bar.
 
         [Undo] and [Redo] are enabled only when there is something to
         undo or redo.
         """
-        history: History = self.view.history
+        history: History[Snapshot] = self.view.history
         changes: bool = not self.read_only
         self.button_actions["Undo"].setEnabled(changes and bool(history.done))
         self.button_actions["Redo"].setEnabled(
@@ -6012,7 +5753,7 @@ class OutlineEditor(QWidget):
         )
         self.show_problems()
 
-    # Method `OutlineEditor.show_problems()`:
+    # Method `DimensionedEditor.show_problems()`:
     def show_problems(self) -> None:
         """Show the letters' problems under the table, then what keeps
         the outline from its real sizes (#445, #448), then any edges

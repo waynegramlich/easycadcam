@@ -66,7 +66,7 @@ from .shop_app import controller_templates
 
 # Only for its type: loaded by name when an outline is shown.
 if TYPE_CHECKING:
-    from .outline_editor import OutlineEditor
+    from .outline_editor import DimensionedEditor
 
 
 from .fields import (
@@ -234,7 +234,7 @@ class ShopPanel(Panel):
         * `number` (`int`): Its number (from 1), until it shows an item.
         """
         self.rows: list[Row] = []
-        self._outline: OutlineEditor | None = None
+        self._outline: DimensionedEditor | None = None
         super().__init__(number)
 
     def show_outline_of(self, node: Node) -> None:
@@ -251,14 +251,14 @@ class ShopPanel(Panel):
         if self.outline is not None:
             self.tabs.setCurrentWidget(self.outline)
 
-    def hold_editor(self, editor: "OutlineEditor", title: str) -> None:
+    def hold_editor(self, editor: "DimensionedEditor", title: str) -> None:
         """Show `editor`, on no item, as the panel's [Outline] (#595).
 
         For a tutorial: its outline is its own and never saved, so
         changes are allowed.
 
         Arguments:
-        * `editor` (`OutlineEditor`): The editor, on no file.
+        * `editor` (`DimensionedEditor`): The editor, on no file.
         * `title` (`str`): The panel's title.
         """
         self.hold_titled(title)
@@ -351,22 +351,22 @@ class ShopPanel(Panel):
         self.build_outline()
 
     @property
-    def outline(self) -> "OutlineEditor | None":
+    def outline(self) -> "DimensionedEditor | None":
         """Return the [Outline] tab's editor, built now if it waits.
 
         Returns:
-        * (`OutlineEditor | None`): The editor, `None` for none.
+        * (`DimensionedEditor | None`): The editor, `None` for none.
         """
         if self.outline_waiting is not None:
             self.build_outline()
         return self._outline
 
     @outline.setter
-    def outline(self, editor: "OutlineEditor | None") -> None:
+    def outline(self, editor: "DimensionedEditor | None") -> None:
         """Set the [Outline] tab's editor.
 
         Arguments:
-        * `editor` (`OutlineEditor | None`): The editor, or `None`.
+        * `editor` (`DimensionedEditor | None`): The editor, or `None`.
         """
         self._outline = editor
 
@@ -437,7 +437,7 @@ class ShopPanel(Panel):
         * `editing` (`bool`): True to let them be edited.
         """
         self.editing = editing
-        built: OutlineEditor | None = self._outline
+        built: DimensionedEditor | None = self._outline
         tool: ToolValues | None = None if built is None else built.values.tool
         if tool is not None and built is not None:
             # A tool's values may be typed in; its outline, never.
@@ -690,7 +690,9 @@ class ShopPanel(Panel):
             return
         # A kind's outline opens on [Drawing], [Edit] greyed in a read
         # only shop (#755, #756); a tool's has a link to it (#757).
-        editor: OutlineEditor = editors.OutlineEditor(drawing, path=path)
+        editor: DimensionedEditor = editors.DimensionedEditor(
+            drawing, path=path
+        )
         editor.shop_history = self.history
         editor.set_read_only(is_read_only(path))
         editor.show_tab(editors.ViewTab.DRAWING)
@@ -716,12 +718,12 @@ class ShopPanel(Panel):
         if opened:
             self.tabs.setCurrentWidget(editor)
 
-    def offer_users(self, editor: "OutlineEditor", path: Path) -> None:
+    def offer_users(self, editor: "DimensionedEditor", path: Path) -> None:
         """Show which of the shop's assemblies use an outline, each
         opening in this window when clicked (`T.sa~6.11` #783h).
 
         Arguments:
-        * `editor` (`OutlineEditor`): The outline's editor.
+        * `editor` (`DimensionedEditor`): The outline's editor.
         * `path` (`Path`): The outline file.
         """
         files: ModuleType = importlib.import_module(
@@ -740,11 +742,11 @@ class ShopPanel(Panel):
 
         editor.moved = moved
 
-    def show_tool_values(self, editor: "OutlineEditor") -> None:
+    def show_tool_values(self, editor: "DimensionedEditor") -> None:
         """Show this tool's values in its kind's outline (#735, #736).
 
         Arguments:
-        * `editor` (`OutlineEditor`): The kind's outline, in the
+        * `editor` (`DimensionedEditor`): The kind's outline, in the
           [Outline] tab; it shows the tool's values beside the
           defaults, and writes only the tool's file.
         """
@@ -851,7 +853,7 @@ class ShopPanel(Panel):
             self.tabs.removeTab(self.tabs.indexOf(waiting))
             waiting.deleteLater()
             self.outline_waiting = None
-        built: OutlineEditor | None = self._outline
+        built: DimensionedEditor | None = self._outline
         if built is not None:
             self.tabs.removeTab(self.tabs.indexOf(built))
             built.deleteLater()

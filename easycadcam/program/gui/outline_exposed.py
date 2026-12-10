@@ -41,8 +41,8 @@ if typing.TYPE_CHECKING:
     from .dimensions import Dimension
     from .letters import Letter
     from .outline_editor import (
+        DimensionedEditor,
         Drawing,
-        OutlineEditor,
         OutlineView,
     )
 
@@ -77,15 +77,15 @@ def _number(value: float) -> str:
     return "0" if text == "-0" else text
 
 
-def _editor(handle: str) -> OutlineEditor:
+def _editor(handle: str) -> DimensionedEditor:
     """Give the open editor named `handle`.
 
     Arguments:
     * `handle` (`str`):
-        Its handle, as `"OutlineEditor 1"`.
+        Its handle, as `"DimensionedEditor 1"`.
 
     Returns:
-    * (`OutlineEditor`): the editor.
+    * (`DimensionedEditor`): the editor.
 
     Raises:
     * `ExposedError`: when no open editor has that handle.
@@ -94,14 +94,14 @@ def _editor(handle: str) -> OutlineEditor:
     thing: object = HANDLES.find(handle)
     if thing not in EDITORS:
         raise ExposedError(f"`{handle}` is not an outline editor")
-    return typing.cast("OutlineEditor", thing)
+    return typing.cast("DimensionedEditor", thing)
 
 
 @exposed.reads
 def state(editor: str) -> str:
     """Describe what {editor} shows."""
     # The file, then the corners in drawing steps.
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     view: OutlineView = shown.view
     drawing: Drawing = view.drawing
     name: str = "(new)" if shown.path is None else shown.path.name
@@ -459,7 +459,7 @@ def button(editor: str, word: str) -> str:
     """Press [{word}] in {editor}."""
     # Clicked as a user clicks it, so a hidden or disabled one fails
     # as it would for them.
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     found: QToolButton | None = shown.buttons.get(word)
     if found is None:
         words: str = ", ".join(sorted(shown.buttons))
@@ -476,7 +476,7 @@ def rename(editor: str, name: str) -> str:
     """Type {name} into {editor}'s Vertex field and press Enter,
     renaming the one chosen corner (`T.sa~6.11` #795)."""
     # Through the field, so a greyed one fails as it would for a user.
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     if not shown.vertex_name.isEnabled():
         raise ExposedError("the Vertex field is greyed: choose one corner")
     corner: int = shown.chosen_corner()
@@ -494,7 +494,7 @@ def tab(editor: str, name: str) -> str:
     Edit (`T.toasl~6.8` #755)."""
     # Chosen as a user chooses it, so a greyed or hidden one fails as
     # it would for them.
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     names: list[str] = [
         shown.tab_bar.tabText(index) for index in range(shown.tab_bar.count())
     ]
@@ -518,7 +518,7 @@ def solid(editor: str) -> str:
     (`T.sa~6.11` #819, #848).  Returns its state, then the message,
     if any."""
     # Pressed as a user presses it, so a hidden one fails as it would.
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     if not shown.solid_button.isVisible():
         raise ExposedError("[Solid] is not shown here")
     shown.solid_button.click()
@@ -532,7 +532,7 @@ def resize(editor: str, width: int, height: int) -> str:
     """Make {editor}'s window `width` by `height` pixels, then fit
     the drawing to it (a headless window starts small, too small to
     point at a long, thin outline's parts; `T.toasl~6.8` #740)."""
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     if not 200 <= width <= 4000 or not 200 <= height <= 4000:
         raise ExposedError("width and height go from 200 to 4000 pixels")
     shown.window().resize(width, height)
@@ -546,7 +546,7 @@ def screenshot(editor: str, name: str = "") -> str:
     """Take a picture of {editor}."""
     # The whole window as drawn now, into `SHOTS`; its path comes
     # back, for Claude to look at (#567).
-    shown: OutlineEditor = _editor(editor)
+    shown: DimensionedEditor = _editor(editor)
     QTest.qWait(1)
     if not name:
         name = time.strftime("%Y-%m-%d_%H-%M-%S")

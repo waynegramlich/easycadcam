@@ -7,8 +7,8 @@ from pathlib import Path
 
 from easycadcam.program.gui import outline_exposed
 from easycadcam.program.gui.outline_editor import (
+    DimensionedEditor,
     Drawing,
-    OutlineEditor,
     ViewTab,
 )
 from easycadcam.tests import qt_app
@@ -25,7 +25,7 @@ class TestOutlineExposed(unittest.TestCase):
         """Start each test with fresh handles and one new editor."""
         outline_exposed.HANDLES.reset()
         outline_exposed.EDITORS.clear()
-        self.editor: OutlineEditor = OutlineEditor(Drawing())
+        self.editor: DimensionedEditor = DimensionedEditor(Drawing())
         outline_exposed.EDITORS.add(self.editor)
         qt_app.process_events()
 
@@ -37,12 +37,12 @@ class TestOutlineExposed(unittest.TestCase):
 
     def test_editors(self) -> None:
         """The open editor has the first handle."""
-        self.assertEqual(exposed.call("editors", {}), ["OutlineEditor 1"])
+        self.assertEqual(exposed.call("editors", {}), ["DimensionedEditor 1"])
 
     def test_state(self) -> None:
         """A new editor's state is the triangle, nothing chosen."""
         exposed.call("editors", {})
-        text: object = exposed.call("state", {"editor": "OutlineEditor 1"})
+        text: object = exposed.call("state", {"editor": "DimensionedEditor 1"})
         self.assertIsInstance(text, str)
         lines: list[str] = str(text).splitlines()
         self.assertEqual(
@@ -62,7 +62,7 @@ class TestOutlineExposed(unittest.TestCase):
     def test_tab(self) -> None:
         """[Drawing] and [Edit] are chosen as a user chooses them; a
         greyed one is refused, saying why (`T.toasl~6.8` #755)."""
-        handle: str = "OutlineEditor 1"
+        handle: str = "DimensionedEditor 1"
         exposed.call("editors", {})
         exposed.call("tab", {"editor": handle, "name": "Drawing"})
         self.assertIs(self.editor.tab(), ViewTab.DRAWING)
@@ -78,7 +78,7 @@ class TestOutlineExposed(unittest.TestCase):
     def test_not_an_editor(self) -> None:
         """A handle that is not an open editor is refused."""
         with self.assertRaisesRegex(ExposedError, "is not a handle"):
-            exposed.call("state", {"editor": "OutlineEditor 2"})
+            exposed.call("state", {"editor": "DimensionedEditor 2"})
         outline_exposed.HANDLES.handle(self)
         with self.assertRaisesRegex(ExposedError, "not an outline editor"):
             exposed.call("state", {"editor": "TestOutlineExposed 1"})
@@ -90,7 +90,7 @@ class TestOutlineExposed(unittest.TestCase):
         self.editor.show()
         self.editor.view.fit()
         qt_app.process_events()
-        handle: dict[str, object] = {"editor": "OutlineEditor 1"}
+        handle: dict[str, object] = {"editor": "DimensionedEditor 1"}
         text: object = exposed.call("click", {**handle, "target": "Vertex V1"})
         self.assertIn("chosen corners: [Vertex V1]", str(text))
         text = exposed.call(
@@ -121,7 +121,7 @@ class TestOutlineExposed(unittest.TestCase):
         self.editor.show()
         self.editor.view.fit()
         qt_app.process_events()
-        handle: dict[str, object] = {"editor": "OutlineEditor 1"}
+        handle: dict[str, object] = {"editor": "DimensionedEditor 1"}
         with self.assertRaisesRegex(ExposedError, "choose one corner"):
             exposed.call("rename", {**handle, "name": "Tip"})
         exposed.call("click", {**handle, "target": "Vertex V3"})
@@ -147,7 +147,7 @@ class TestOutlineExposed(unittest.TestCase):
         self.editor.resize(1280, 800)
         self.editor.show()
         qt_app.process_events()
-        handle: dict[str, object] = {"editor": "OutlineEditor 1"}
+        handle: dict[str, object] = {"editor": "DimensionedEditor 1"}
         kept: Path = outline_exposed.SHOTS
         with tempfile.TemporaryDirectory() as directory:
             outline_exposed.SHOTS = Path(directory)
@@ -165,7 +165,7 @@ class TestOutlineExposed(unittest.TestCase):
     def test_resize(self) -> None:
         """`resize` sizes the window and fits; silly sizes refused."""
         exposed.call("editors", {})
-        handle: dict[str, object] = {"editor": "OutlineEditor 1"}
+        handle: dict[str, object] = {"editor": "DimensionedEditor 1"}
         exposed.call("resize", {**handle, "width": 640, "height": 900})
         self.assertEqual(self.editor.window().size().height(), 900)
         with self.assertRaises(ExposedError):

@@ -828,7 +828,7 @@ class Panel(QFrame):
     * `own` (`QWidget | None`): The tab shown in place of [Fields],
       if any: [Guide] (`guide`), [Machines] (`summary`), or
       [Machine] (`header` over the machine's controls).
-    * `outline` (`OutlineEditor | None`): That outline's editor
+    * `outline` (`GeometryEditor | None`): That outline's editor
       (#578), if shown; a kind's outline is changed only in its
       [Edit] tab (`T.toasl~6.8` #755), a tool's never, and it saves
       every change (#578c).

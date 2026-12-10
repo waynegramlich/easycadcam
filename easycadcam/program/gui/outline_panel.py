@@ -31,8 +31,8 @@ from layeredtree.speech import gain_problems
 from ..shops import is_read_only
 from . import outline_exposed, tutorial
 from .outline_editor import (
+    DimensionedEditor,
     Drawing,
-    OutlineEditor,
     drawing_from,
     drawing_from_text,
 )
@@ -157,7 +157,7 @@ class OutlinePanel:
             if recording is not None or self.outline == NEW_OUTLINE
             else self.outline
         )
-        editor: OutlineEditor = OutlineEditor(drawing, path=path)
+        editor: DimensionedEditor = DimensionedEditor(drawing, path=path)
         title: str = "New outline"
         if recording is not None:
             title = f"Tutorial: {recording.title or source}"
@@ -198,12 +198,12 @@ class OutlinePanel:
         return None
 
     def start_recording(
-        self, editor: OutlineEditor, path: Path | None
+        self, editor: DimensionedEditor, path: Path | None
     ) -> OutlineRecorder:
         """Start `--record`, with the microphone unless `--no-speech`.
 
         Arguments:
-        * `editor` (`OutlineEditor`): The editor to record.
+        * `editor` (`DimensionedEditor`): The editor to record.
         * `path` (`Path | None`): The outline file edited, if any.
 
         Returns:

@@ -21,7 +21,7 @@ from . import outline_exposed
 if typing.TYPE_CHECKING:
     from PySide6.QtWidgets import QGraphicsView
 
-    from .outline_editor import OutlineEditor
+    from .outline_editor import DimensionedEditor
 
 # The names kept for the callers (tests resize to `SIZE`).
 __all__ = [
@@ -39,19 +39,21 @@ class OutlineTutorial(Tutorial):
     """A recording played in an outline editor.
 
     Attributes:
-    * `editor` (`OutlineEditor`): The editor, open on the recording's
+    * `editor` (`DimensionedEditor`): The editor, open on the recording's
       starting outline.
     """
 
-    def __init__(self, editor: OutlineEditor, recording: Recording) -> None:
+    def __init__(
+        self, editor: DimensionedEditor, recording: Recording
+    ) -> None:
         """Play `recording` in `editor`.
 
         Arguments:
-        * `editor` (`OutlineEditor`): The editor.
+        * `editor` (`DimensionedEditor`): The editor.
         * `recording` (`Recording`): The steps.
         """
         super().__init__(editor, recording)
-        self.editor: OutlineEditor = editor
+        self.editor: DimensionedEditor = editor
 
     @override
     def view(self) -> QGraphicsView:
@@ -93,11 +95,11 @@ class OutlineTutorial(Tutorial):
 
 
 # Function `start()`:
-def start(editor: OutlineEditor, recording: Recording) -> Player:
+def start(editor: DimensionedEditor, recording: Recording) -> Player:
     """Make the player of `recording`'s steps on `editor`.
 
     Arguments:
-    * `editor` (`OutlineEditor`):
+    * `editor` (`DimensionedEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.
@@ -109,11 +111,11 @@ def start(editor: OutlineEditor, recording: Recording) -> Player:
 
 
 # Function `show_panel()`:
-def show_panel(editor: OutlineEditor, recording: Recording) -> None:
+def show_panel(editor: DimensionedEditor, recording: Recording) -> None:
     """Put the narration panel at the bottom of `editor`.
 
     Arguments:
-    * `editor` (`OutlineEditor`):
+    * `editor` (`DimensionedEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.
@@ -122,11 +124,11 @@ def show_panel(editor: OutlineEditor, recording: Recording) -> None:
 
 
 # Function `mismatches()`:
-def mismatches(editor: OutlineEditor, recording: Recording) -> list[str]:
+def mismatches(editor: DimensionedEditor, recording: Recording) -> list[str]:
     """Run every step on `editor` (offscreen), checking each state.
 
     Arguments:
-    * `editor` (`OutlineEditor`):
+    * `editor` (`DimensionedEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.

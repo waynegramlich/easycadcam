@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import cast
 
 from easycadcam.program.gui import outline_exposed, shop_exposed
-from easycadcam.program.gui.outline_editor import OutlineEditor
+from easycadcam.program.gui.outline_editor import DimensionedEditor
 from easycadcam.tests import qt_app
 from layeredtree.gui import narration, window, window_exposed
 from layeredtree.gui.narration import NarrationPanel
@@ -65,7 +65,9 @@ class PlayTest(unittest.TestCase):
             self.top.panels.index(page_tab) + 1,
         )
         player: NarrationPanel = self.panel().findChildren(NarrationPanel)[0]
-        editor: OutlineEditor = self.panel().findChildren(OutlineEditor)[0]
+        editor: DimensionedEditor = self.panel().findChildren(
+            DimensionedEditor
+        )[0]
         points: list[tuple[float, float]] = list(editor.view.drawing.points)
 
         # A window far smaller than the recording's: scaled (#c97).
@@ -102,7 +104,9 @@ class PlayTest(unittest.TestCase):
         window_exposed.select(str(self.page))
         window_exposed.panel_button("▶ Play")
         player: NarrationPanel = self.panel().findChildren(NarrationPanel)[0]
-        editor: OutlineEditor = self.panel().findChildren(OutlineEditor)[0]
+        editor: DimensionedEditor = self.panel().findChildren(
+            DimensionedEditor
+        )[0]
         watcher: MouseWatcher = editor.view.findChildren(MouseWatcher)[0]
         self.assertGreater(editor.view.glide_ms, 0)
 

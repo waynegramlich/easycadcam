@@ -23,8 +23,8 @@ from easycadcam.program.gui.outline_attachments import (
 from easycadcam.program.gui.outline_convert import convert_text
 from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_editor import (
+    DimensionedEditor,
     Drawing,
-    OutlineEditor,
     drawing_from_text,
 )
 from easycadcam.program.gui.outline_file import (
@@ -193,7 +193,7 @@ class EditorTest(unittest.TestCase):
         """Two corners chosen make an attachment pointing from the
         first to the second; its name, angle and vertices are changed
         in [Attachments], a bad name or angle refused."""
-        editor: OutlineEditor = OutlineEditor(
+        editor: DimensionedEditor = DimensionedEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
         drawing: Drawing = editor.view.drawing
@@ -245,7 +245,7 @@ class LevelsTest(unittest.TestCase):
         once for every shape in it, a bad formula refused; a shape put
         in a new level keeps its height; what it stands on and its role
         are chosen there too (#916)."""
-        editor: OutlineEditor = OutlineEditor(
+        editor: DimensionedEditor = DimensionedEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
         drawing: Drawing = editor.view.drawing

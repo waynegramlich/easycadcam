@@ -14,7 +14,7 @@ python3 -m easycadcam drive call NAME [KEY=VALUE ...]
 python3 -m easycadcam drive stop
 ```
 A `VALUE` is JSON when it reads as JSON (`3`, `-1.5`, `[1, 2]`),
-else text (`editor="OutlineEditor 1"` and `word=Undo` both work).
+else text (`editor="DimensionedEditor 1"` and `word=Undo` both work).
 `start` runs the application's start module (`python3 -m easycadcam`)
 with `--headless --mcp PORT --outline [FILE]`
 (the outline editor in its first panel, #S5) and waits until it

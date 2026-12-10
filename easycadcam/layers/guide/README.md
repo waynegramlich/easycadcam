@@ -177,6 +177,10 @@ The CAD/CAM code is `easycadcam/program/`:
   `appearance.py`, colours and hatches; `hershey.py`, stroke text;
   `geometry_file.py`, the corners, polygons and circles every
   drawing's file holds (`gui/outline_file.py` extends it).
+* `layeredtree/gui/geometry_editor.py` (the base's): `GeometryView`
+  (grid, zoom, pan, fit) and `GeometryEditor` (buttons in tabs, greyed
+  while read only); `gui/outline_editor.py`'s `OutlineView` and
+  `DimensionedEditor` (the outline editor) extend them.
 * `polygon_model.py`: rounded polygons drawn into SolidCraft's
   sketches and extruded.
 * `solid.py`: parts and assemblies built in SolidCraft: `SolidStep`
