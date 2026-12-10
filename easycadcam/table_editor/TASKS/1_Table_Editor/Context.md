@@ -41,11 +41,26 @@ selection, moves, Undo; #S4 the user tries it.
   `~/.easycadcam/table_editor_example.csv` before opening.  Waiting
   for the user to try it.  The fast suite passes (585 tests).
 
-* #S5 (2026-12-10, second round): #n32a `CLAUDE.md` loads the
-  notes (`d0c0447`, the `layeredtree` clone); `formulas.renamed()`
-  and `Label` (#S2); `Table.rename_changes()`, `rename()`, and
-  `problem()` taking a label as renamed in the formulas too (#S3);
-  the model's `setData()` uses `rename()`, one Undo.
+## Second Round (2026-12-10, #n26 and #n28-#n32; 15:37-15:47)
+
+* #S1: `CLAUDE.md` loads the task's notes (#n32a, `d0c0447`, made
+  in the `layeredtree` checkout).
+* #S2: `formulas.renamed()` and `Label`: only the names change, the
+  rest kept as typed; bare when a plain word, else quoted (#n31).
+* #S3: `Table.rename_changes()`, `rename()`; `problem()` takes a
+  label as renamed in the formulas too; the model's `setData()`
+  uses `rename()`, one Undo (#n30).
+* #S4: in `view.py`, `rename_notice()`, `ask_update()` (the pop-up,
+  [Update All] or [Undo]); `CellDelegate.check()` says the count
+  (#n28); `setModelData()` asks on Enter or leaving, never for a
+  red name; `asking` stops a second pop-up (#n29).  Tests:
+  `RenameTest` (the real dialog too), mutation-checked.  Offscreen,
+  nothing commits again after [Undo], so the editor's text is not
+  reset.
+* #S5: these notes; the fast suite passes (587 tests).  Waiting
+  for the user's tour.
+* Mind: run tests with `python3 -B` when mutating (a stale `.pyc`
+  hid one), and give `unittest` module names, never paths.
 
 ## Decided by the User (2026-12-10)
 
@@ -53,8 +68,8 @@ selection, moves, Undo; #S4 the user tries it.
 * #n26: renaming a label that formulas use pops up "Rename needs NN
   additional changes to remain consistent.  [Update All] or
   [Undo]?" (wording may change).  [Update All] rewrites the
-  formulas; [Undo] puts the old label back.  Not built yet.
-* The user's defaults for #n26 (from Claude, unchanged): #n28 not red
+  formulas; [Undo] puts the old label back.  Built (#S4).
+* Claude's defaults for #n26, kept by the user: #n28 not red
   while typing such a rename, the status line saying the count;
   #n29 the pop-up on Enter or on leaving the cell, Escape reverts
   without asking; #n30 rename and rewrites are one Undo; #n31 a
