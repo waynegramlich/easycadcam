@@ -242,6 +242,39 @@ class GenerateTest(ScratchDirTest):
             ],
         )
 
+    def test_diagram(self) -> None:
+        """A diagram's `.svg` is made beside it, stale when the diagram
+        changes; one that can not be read is a problem (`T.ge~4`
+        #S4)."""
+        self.write("README.md", "# Top\n\n![Layers](layers.svg)\n")
+        label: str = (
+            'kind = "diagram"\nformat = "1.0"\n\n[[labels]]\n'
+            'text = "Tree"\nat = [0.0, 0.0]\n'
+        )
+        self.write("layers.diagram.toml", label)
+        self.write(".hidden/x.diagram.toml", "not read")
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(docs_html.main([str(self.top)]), 0)
+        self.assertIn("layers.svg", printed.getvalue())
+        drawing: str = (self.top / "layers.svg").read_text(encoding="utf-8")
+        self.assertIn("<svg", drawing)
+        self.assertEqual(docs_html.stale(docs_html.generate(self.top)), [])
+        self.write("layers.diagram.toml", label.replace("Tree", "Trees"))
+        self.assertEqual(
+            docs_html.stale(docs_html.generate(self.top)),
+            [self.top / "layers.svg"],
+        )
+        self.write("layers.diagram.toml", 'kind = "outline"\n')
+        generated: docs_html.Generated = docs_html.generate(self.top)
+        self.assertEqual(len(generated.problems), 1)
+        self.assertIn("layers.diagram.toml", generated.problems[0])
+        self.write("shop.toml", 'name = "Home"\n')
+        self.write("layers.diagram.toml", label)
+        (self.top / "layers.svg").unlink()
+        self.assertIn(
+            self.top / "layers.svg", docs_html.refresh_shop(self.top)
+        )
+
 
 class ShopHtmlTest(ScratchDirTest):
     """A shop's pages get their `.html` (#c65)."""

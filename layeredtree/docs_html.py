@@ -10,6 +10,8 @@ them (`docs/` by default) this makes:
 * In each directory's `README.md`, its table of contents
   (`doc_contents`, #c67), and in `docs/shop/`'s, its kinds' part
   generated from the software (`doc_pages`, #c49).
+* Beside each diagram (`NAME.diagram.toml`), its drawing `NAME.svg`
+  (`T.ge~4` #S4), so that a page shows it as `![label](NAME.svg)`.
 * Beside each `.md` (`SUMMARY.md` too), its `.html`: CommonMark plus
   tables (`markdown-it-py`), every heading given its anchor by
   GitHub's rule (`doc_check.anchors()`), and links to `.md` pages
@@ -44,6 +46,14 @@ from .doc_contents import (
     with_contents,
 )
 from .doc_tutorials import is_tutorial, with_box
+from .drawing.diagram_file import (
+    SUFFIX,
+    Diagram,
+    diagram_from_text,
+    drawing_path,
+)
+from .drawing.diagram_svg import diagram_svg
+from .drawing.geometry_file import GeometryError
 
 # `markdown_it` is put on `sys.path` before it is imported.
 packages.require("markdown_it")
@@ -440,11 +450,50 @@ def generate(top: Path) -> Generated:
         files[page.with_suffix(".html")] = to_html(
             markdown, title, bars.get(page, "")
         )
+
+    # And each diagram's drawing.
+    drawings: dict[Path, str] = diagram_drawings(top, problems)
+    if problems:
+        return Generated({}, tuple(problems))
+    files.update(drawings)
     return Generated(files, ())
 
 
+def diagram_drawings(top: Path, problems: list[str]) -> dict[Path, str]:
+    """Return the `.svg` of every diagram under a directory (`T.ge~4`
+    #S4), hidden directories and editors' files left out.
+
+    Arguments:
+    * `top` (`Path`):
+      The directory.
+    * `problems` (`list[str]`):
+      Given a line for each diagram that can not be read.
+
+    Returns:
+    * (`dict[Path, str]`): Each `.svg` and its text.
+    """
+    drawings: dict[Path, str] = {}
+    path: Path
+    for path in sorted(top.rglob(f"*{SUFFIX}"), key=Path.as_posix):
+        if editors_own(path) or any(
+            part.startswith(".") for part in path.relative_to(top).parts
+        ):
+            continue
+        try:
+            diagram: Diagram = diagram_from_text(
+                path.read_text(encoding="utf-8"),
+                path.relative_to(top).as_posix(),
+            )
+        except (OSError, UnicodeDecodeError, GeometryError) as error:
+            problems.append(str(error))
+            continue
+        drawings[drawing_path(path)] = diagram_svg(diagram)
+    return drawings
+
+
 def shop_html(shop: Path) -> dict[Path, str]:
-    """Return the `.html` of every page in a shop (#c65).
+    """Return the `.html` of every page in a shop (#c65), and the
+    `.svg` of every diagram (`T.ge~4` #S4).
 
     A shop's pages (items' own, and the user's copies) are not a
     tree of documents: no contents or bar, only each page's HTML
@@ -477,6 +526,10 @@ def shop_html(shop: Path) -> dict[Path, str]:
         files[page.with_suffix(".html")] = to_html(
             markdown, first_heading(page)
         )
+
+    # Each diagram's drawing; one that can not be read is the
+    # checker's to report.
+    files.update(diagram_drawings(shop, []))
     return files
 
 

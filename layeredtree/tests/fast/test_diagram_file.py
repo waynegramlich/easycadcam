@@ -1,0 +1,173 @@
+"""Tests of `layeredtree.drawing.diagram_file` and `diagram_svg`:
+overview diagrams, written, read and drawn (`T.ge~4` #S4)."""
+
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from layeredtree.drawing.diagram_file import (
+    Arrow,
+    Diagram,
+    Heads,
+    Label,
+    LineStyle,
+    Style,
+    diagram_from_text,
+    diagram_text,
+    drawing_path,
+    is_diagram,
+    next_heads,
+    next_line,
+    writable,
+)
+from layeredtree.drawing.diagram_svg import (
+    Mark,
+    arrow_marks,
+    bounds,
+    diagram_svg,
+    label_marks,
+    marks,
+)
+from layeredtree.drawing.geometry_file import Circle, GeometryError, Polygon
+
+# A box with a circle beside it, a label and an arrow between them.
+BOX: Diagram = Diagram(
+    [(0.0, 0.0), (4.0, 0.0), (4.0, 2.0), (0.0, 2.0), (8.0, 1.0)],
+    polygons=[Polygon("box", ["V1", "V2", "V3", "V4"])],
+    circles=[Circle("ring", "V5", "2")],
+    styles=[
+        Style("box", "#1f5fbf", "#dce8ff", LineStyle.DASHED, 2.0),
+    ],
+    labels=[Label("Tree", (2.0, 1.0), 0.8, "#c0392b", 1.5, 0.2)],
+    arrows=[Arrow((4.0, 1.0), (7.0, 1.0), heads=Heads.BOTH)],
+)
+
+
+class DiagramFileTest(unittest.TestCase):
+    """Diagram files."""
+
+    def test_round_trip(self) -> None:
+        """What is written reads back the same, and writes the same."""
+        text: str = diagram_text(BOX)
+        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.0"'))
+        back: Diagram = diagram_from_text(text, "box.diagram.toml")
+        self.assertEqual(back, BOX)
+        self.assertEqual(diagram_text(back), text)
+        self.assertTrue(writable(text))
+        self.assertFalse(writable(text.replace('"1.0"', '"1.9"')))
+
+    def test_only_text(self) -> None:
+        """A diagram may be only a label: no corners or polygons, and
+        none is made for it."""
+        text: str = diagram_text(Diagram(labels=[Label("Alone", (0.0, 0.0))]))
+        self.assertNotIn("[[polygons]]", text)
+        back: Diagram = diagram_from_text(text, "x")
+        self.assertEqual(back.polygons, [])
+        self.assertEqual(back.labels[0].text, "Alone")
+
+    def test_problems(self) -> None:
+        """Bad colours, styles of no shape, slants, heads and points
+        are each noted, naming the entry."""
+        text: str = diagram_text(BOX)
+        bad: dict[str, str] = {
+            'stroke = "#1f5fbf"': 'stroke = "blue"',
+            'shape = "box"': 'shape = "nothing"',
+            "slant = 0.2": "slant = 0.9",
+            'heads = "both"': 'heads = "many"',
+            "end = [7.0, 1.0]": "end = [7.0]",
+            'diameter = "2"': 'diameter = "big"',
+            'kind = "diagram"': 'kind = "outline"',
+        }
+        old: str
+        new: str
+        for old, new in bad.items():
+            with self.subTest(new=new):
+                self.assertIn(old, text)
+                with self.assertRaises(GeometryError) as caught:
+                    diagram_from_text(text.replace(old, new), "d")
+                self.assertIn("d: ", str(caught.exception))
+        with self.assertRaises(GeometryError):
+            diagram_from_text("kind = [", "d")
+
+    def test_names(self) -> None:
+        """A diagram's drawing is `NAME.svg` beside it."""
+        path: Path = Path("guide/layers.diagram.toml")
+        self.assertTrue(is_diagram(path))
+        self.assertFalse(is_diagram(Path("drill.outline.toml")))
+        self.assertEqual(drawing_path(path), Path("guide/layers.svg"))
+
+    def test_cycles(self) -> None:
+        """[Line] and [Heads] come back to the start."""
+        line: LineStyle = LineStyle.SOLID
+        heads: Heads = Heads.END
+        seen_lines: set[LineStyle] = set()
+        seen_heads: set[Heads] = set()
+        for _ in range(3):
+            seen_lines.add(line)
+            seen_heads.add(heads)
+            line = next_line(line)
+            heads = next_heads(heads)
+        self.assertEqual(line, LineStyle.SOLID)
+        self.assertEqual(heads, Heads.END)
+        self.assertEqual(seen_lines, set(LineStyle))
+        self.assertEqual(seen_heads, set(Heads))
+
+    def test_shapes_follow(self) -> None:
+        """A shape's look follows its renaming and goes with it."""
+        diagram: Diagram = diagram_from_text(diagram_text(BOX), "x")
+        diagram.rename_shape("box", "frame")
+        self.assertEqual(diagram.look_of("frame").stroke, "#1f5fbf")
+        diagram.drop_shape("frame")
+        self.assertEqual(diagram.styles, [])
+        self.assertEqual(diagram.look_of("ring").stroke, "#000000")
+        diagram.style_of("ring").fill = "#ffffff"
+        self.assertEqual(len(diagram.styles), 1)
+
+
+class DiagramSvgTest(unittest.TestCase):
+    """A diagram's marks and its `.svg`."""
+
+    def test_marks(self) -> None:
+        """The box in its look, the circle, the arrow's line and two
+        heads, then the label's strokes, in that order."""
+        found: list[Mark] = marks(BOX)
+        self.assertEqual(found[0].fill, "#dce8ff")
+        self.assertEqual(found[0].line, LineStyle.DASHED)
+        self.assertTrue(found[1].closed)
+        self.assertEqual(len(arrow_marks(BOX.arrows[0])), 3)
+        self.assertEqual(found[2:5], arrow_marks(BOX.arrows[0]))
+        self.assertEqual(found[5:], label_marks(BOX.labels[0]))
+
+    def test_slant(self) -> None:
+        """A slanted label leans right: its tops move right, its base
+        line stays."""
+        upright: Label = Label("I", (0.0, 0.0), 1.0)
+        leaning: Label = Label("I", (0.0, 0.0), 1.0, slant=0.25)
+        low: tuple[float, float]
+        high: tuple[float, float]
+        low, high = bounds(label_marks(upright))
+        lean_low: tuple[float, float]
+        lean_high: tuple[float, float]
+        lean_low, lean_high = bounds(label_marks(leaning))
+        self.assertAlmostEqual(lean_low[0], low[0])
+        self.assertAlmostEqual(lean_high[0], high[0] + 0.25)
+
+    def test_svg(self) -> None:
+        """The `.svg` is XML, on white, with the box's colours and
+        dashes, sized in millimeters."""
+        text: str = diagram_svg(BOX)
+        root: ET.Element = ET.fromstring(text)
+        self.assertTrue(root.attrib["width"].endswith("mm"))
+        paths: list[ET.Element] = root.findall(
+            "{http://www.w3.org/2000/svg}path"
+        )
+        self.assertEqual(len(paths), len(marks(BOX)))
+        self.assertEqual(paths[0].attrib["fill"], "#dce8ff")
+        self.assertEqual(paths[0].attrib["stroke"], "#1f5fbf")
+        self.assertIn("stroke-dasharray", paths[0].attrib)
+        self.assertNotIn("stroke-dasharray", paths[1].attrib)
+        self.assertEqual(diagram_svg(Diagram()).count("<path"), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

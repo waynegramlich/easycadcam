@@ -56,6 +56,16 @@ class CommandsTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("MCP server", done.stdout)
 
+    def test_diagram_usage(self) -> None:
+        """`diagram` reaches the diagram editor, which refuses a file
+        not named `NAME.diagram.toml` with its usage (`T.ge~4` #S4)."""
+        done: subprocess.CompletedProcess[str] = run(
+            "-m", "easycadcam", "diagram", "notes.txt"
+        )
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("NAME.diagram.toml", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
     def test_launchers(self) -> None:
         """`easycadcam.py` and `layeredtree.py`, run as files from
         anywhere, start `easycadcam` (`T.g~6` #m27, #m28)."""

@@ -26,8 +26,11 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import application, identity
+from ..drawing.diagram_file import is_diagram
+from ..drawing.geometry_file import GeometryError
 from ..filters import Look, shipped_kind
 from ..gui.controls import MachineControl, is_active
+from ..gui.diagram_editor import DiagramEditor, open_diagram
 from ..gui.doc_viewer import DocView, PathLabel
 from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
 from ..gui.node_pages import node_state, own_page
@@ -825,6 +828,8 @@ class Panel(QFrame):
       kind has an outline file, [Outline] (#587); or, in place of
       [Fields], its own tab (`own`).  The tab bar always shows
       (#586).
+    * `diagram` (`DiagramEditor | None`): A diagram file's editor, in
+      its [Diagram] tab (`T.ge~4` #S4), if shown.
     * `own` (`QWidget | None`): The tab shown in place of [Fields],
       if any: [Guide] (`guide`), [Machines] (`summary`), or
       [Machine] (`header` over the machine's controls).
@@ -1026,6 +1031,7 @@ class Panel(QFrame):
         self.tabs.addTab(self.split, "Fields")
         self.tabs.currentChanged.connect(self.outline_opened)
         self.own: QWidget | None = None
+        self.diagram: DiagramEditor | None = None
         self.outline_waiting: QWidget | None = None
         self.outlined: bool = False
         self.outline_path: Path | None = None
@@ -1793,6 +1799,7 @@ class Panel(QFrame):
         self.show_page_view(node)
         self.show_fields_tab(node)
         self.show_mine(node)
+        self.show_diagram(node)
 
         # Its issues, a line each, at the top (`T.d~8` #i09).
         lines: list[str] = self.issues_of(node)
@@ -1824,6 +1831,43 @@ class Panel(QFrame):
         self.show_page_copy_button()
         self.show_origin()
         self.show_comparison()
+
+    def show_diagram(self, node: Node) -> None:
+        """Show a diagram's file in a [Diagram] tab, its editor
+        (`T.ge~4` #S4): read only when its layer is not one's own.
+
+        Arguments:
+        * `node` (`Node`): The item shown.
+        """
+        # Kept while the same file is shown; else made again, or gone.
+        path: Path = node.path
+        if self.diagram is not None and self.diagram.path == path:
+            return
+        self.drop_diagram()
+        if not is_diagram(path) or not path.is_file():
+            return
+        try:
+            editor: DiagramEditor = open_diagram(
+                path,
+                read_only=bool(
+                    node.layer or application.current().read_only(path)
+                ),
+            )
+        except GeometryError as error:
+            self.say(str(error))
+            return
+        self.diagram = editor
+        self.tabs.addTab(editor, "Diagram")
+        self.tabs.setCurrentWidget(editor)
+
+    def drop_diagram(self) -> None:
+        """Close the [Diagram] tab, if open."""
+        if self.diagram is not None:
+            index: int = self.tabs.indexOf(self.diagram)
+            if index >= 0:
+                self.tabs.removeTab(index)
+            self.diagram.deleteLater()
+            self.diagram = None
 
     def drop_page_view(self) -> None:
         """Close the [Page] tab (and its [Edit]), if open."""

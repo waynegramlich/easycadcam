@@ -1,0 +1,221 @@
+kind = "diagram"
+format = "1.0"
+
+[[vertices]]
+name = "V1"
+at = [0.0, 9.0]
+
+[[vertices]]
+name = "V2"
+at = [15.0, 9.0]
+
+[[vertices]]
+name = "V3"
+at = [15.0, 11.0]
+
+[[vertices]]
+name = "V4"
+at = [0.0, 11.0]
+
+[[vertices]]
+name = "V5"
+at = [0.0, 6.0]
+
+[[vertices]]
+name = "V6"
+at = [15.0, 6.0]
+
+[[vertices]]
+name = "V7"
+at = [15.0, 8.0]
+
+[[vertices]]
+name = "V8"
+at = [0.0, 8.0]
+
+[[vertices]]
+name = "V9"
+at = [0.0, 3.0]
+
+[[vertices]]
+name = "V10"
+at = [15.0, 3.0]
+
+[[vertices]]
+name = "V11"
+at = [15.0, 5.0]
+
+[[vertices]]
+name = "V12"
+at = [0.0, 5.0]
+
+[[vertices]]
+name = "V13"
+at = [0.0, 0.0]
+
+[[vertices]]
+name = "V14"
+at = [15.0, 0.0]
+
+[[vertices]]
+name = "V15"
+at = [15.0, 2.0]
+
+[[vertices]]
+name = "V16"
+at = [0.0, 2.0]
+
+[[vertices]]
+name = "V17"
+at = [20.0, 3.0]
+
+[[vertices]]
+name = "V18"
+at = [30.0, 3.0]
+
+[[vertices]]
+name = "V19"
+at = [30.0, 8.0]
+
+[[vertices]]
+name = "V20"
+at = [20.0, 8.0]
+
+[[polygons]]
+name = "P1"
+vertices = ["V1", "V2", "V3", "V4"]
+
+[[polygons]]
+name = "P2"
+vertices = ["V5", "V6", "V7", "V8"]
+
+[[polygons]]
+name = "P3"
+vertices = ["V9", "V10", "V11", "V12"]
+
+[[polygons]]
+name = "P4"
+vertices = ["V13", "V14", "V15", "V16"]
+
+[[polygons]]
+name = "tree"
+vertices = ["V17", "V18", "V19", "V20"]
+
+[[styles]]
+shape = "P1"
+stroke = "#1f5fbf"
+fill = "#dce8ff"
+line = "solid"
+width = 1.5
+
+[[styles]]
+shape = "P2"
+stroke = "#2e8b57"
+fill = "#d8f0e2"
+line = "solid"
+width = 1.5
+
+[[styles]]
+shape = "P3"
+stroke = "#d68910"
+fill = "#fcecc9"
+line = "dashed"
+width = 1.5
+
+[[styles]]
+shape = "P4"
+stroke = "#7f8c8d"
+fill = "#eceff0"
+line = "dashed"
+width = 1.5
+
+[[styles]]
+shape = "tree"
+stroke = "#1f5fbf"
+fill = "#ffffff"
+line = "solid"
+width = 2.5
+
+[[labels]]
+text = "Your shop"
+at = [7.5, 10.0]
+height = 0.65
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Your notes"
+at = [7.5, 7.0]
+height = 0.65
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Followed shops and notes"
+at = [7.5, 4.0]
+height = 0.65
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Shipped: guide, examples"
+at = [7.5, 1.0]
+height = 0.65
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "One tree"
+at = [25.0, 6.2]
+height = 1.0
+color = "#1f5fbf"
+width = 1.8
+slant = 0.0
+
+[[labels]]
+text = "each layer its own top node"
+at = [25.0, 4.5]
+height = 0.45
+color = "#555555"
+width = 1.0
+slant = 0.2
+
+[[labels]]
+text = "Layers"
+at = [7.5, 12.6]
+height = 1.0
+color = "#000000"
+width = 1.8
+slant = 0.0
+
+[[arrows]]
+start = [15.0, 10.0]
+end = [20.0, 6.85]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [15.0, 7.0]
+end = [20.0, 5.95]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [15.0, 4.0]
+end = [20.0, 5.05]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [15.0, 1.0]
+end = [20.0, 4.15]
+color = "#555555"
+width = 1.2
+heads = "end"

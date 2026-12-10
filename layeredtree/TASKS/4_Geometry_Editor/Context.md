@@ -73,3 +73,89 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
 
 * #S1 ~15 min; #S2 ~30-45 min; #S3 ~1-2 h (in chunks: the view and
   handles, then the widget); #S4 ~1-1.5 h; the rename ~10 min.
+
+## Done
+
+* #S1 (2026-12-10, `5f3aeb9`): `geometry.py`, `diagram.py`,
+  `appearance.py`, `hershey.py` in `layeredtree/drawing/`, their
+  tests (`test_hershey`, `test_diagram`, `test_appearance`) in
+  `layeredtree/tests/fast/`.  Geometry's SolidCraft methods
+  (`RoundedPolygon.model()`, `.sketch()`, `draw_segments()`,
+  `Hole`'s circle) became functions in
+  `easycadcam/program/polygon_model.py`; `_check_root()` is now
+  `check_root()`.
+* #S2 (`4509668`): `layeredtree/drawing/geometry_file.py`:
+  `Geometry` (points, names, polygons, circles, text_height, turns;
+  loops, edges, names, `rename_vertex()`; hooks `first_polygon()`,
+  `fill_polygons()`, `rename_shape()`, `drop_shape()`), `Polygon`,
+  `Circle`, `GeometryError`, `shape_lines()` (writer),
+  `GeometryReader` (`vertices()`, `polygons()`, `circles()`; hooks
+  `reserved()`, `shape_refused()`), `toml_string()`,
+  `toml_number()`.  `Outline(Geometry)`: its constructor takes the
+  base's fields first (callers use keywords);
+  `OutlineError(GeometryError)`; `outline_file.py` quiets
+  `duplicate-code` (its reader's loops mirror the base's).  Tests
+  `test_geometry_file` (fast), `test_outline_file.
+  test_shipped_round_trip` (every shipped `.outline.toml` byte for
+  byte).
+* #S3 (`1177f53`): `layeredtree/gui/geometry_editor.py`:
+  `GeometryView` (scene, grid, zoom about the pointer, pan helpers
+  `start_pan()`/`pan_to()`/`end_pan()`, `fit()`; hooks
+  `content_box()`, `place_handles()`, `draw_axes()`,
+  `quarter_turns()`), `GeometryEditor` (button tabs from class
+  attributes `button_words`, `button_tabs_words`, `checkable_words`,
+  `checked_words`, `change_words`; hooks `button_label()`,
+  `button_does()`, `fill_tab()`; `grey_changes()`), generic
+  `History[T]`, `grid_step()`, `snap()`.  `OutlineView(GeometryView)`;
+  `OutlineEditor` renamed `DimensionedEditor(GeometryEditor)` (MCP
+  handles now `DimensionedEditor N`; no recording named it).  Only
+  what is shared today moved up: corner circles, edge handles and the
+  mouse handlers keep dimension logic in `outline_editor.py`.
+* #S4: `layeredtree/drawing/diagram_file.py` (`Diagram(Geometry)`:
+  `styles`, `labels`, `arrows`; `Style`, `Label` (Hershey text,
+  `slant` for italics, pen `width`), `Arrow` (`Heads`), `LineStyle`;
+  `diagram_text()`, `diagram_from_text()`, `drawing_path()`,
+  `is_diagram()`; a diagram needs no polygon and gets none made),
+  `diagram_svg.py` (`Mark`s, the same for the `.svg` and the editor's
+  painting; a printed grid step `STEP_MM` = 4 mm).
+  `layeredtree/gui/diagram_editor.py` (`DiagramView`,
+  `DiagramEditor`: no modes; a press chooses, a drag moves it by
+  whole grid steps, circles move a corner, a label's middle, an
+  arrow's end; New Box/Circle/Label/Arrow, Delete, Line, Heads,
+  Width +/-, Font +/-, Italic, Ink NAME, Fill NAME (six each),
+  Undo/Redo, the label field on [Draw]; every change saved with its
+  `.svg`; `python3 -m easycadcam diagram FILE`).  MCP
+  (`diagram_exposed.py`): `diagram_editors`, `diagram_state`,
+  `diagram_button`, `diagram_click`, `diagram_drag`, `diagram_type`.
+  A panel shows a `.diagram.toml` node in a [Diagram] tab
+  (`Panel.show_diagram()`), read only for another layer's.
+  `docs_html` makes every diagram's `.svg` (trees and shops), so the
+  `pre-commit` hook and `test_up_to_date` keep them fresh.  First
+  diagram: `layeredtree/guide/layers.diagram.toml`, on a new page
+  `layers.md` (Claude's draft).  Tests `test_diagram_file` (fast),
+  `easycadcam/tests/qt/test_diagram_editor.py`,
+  `test_docs_html.test_diagram`, `test_commands.test_diagram_usage`,
+  each mutation-checked.
+* Suites after each step: fast OK on both sides; Qt only the known
+  order-dependent `test_note_bar.test_new_note_shown` (passes alone).
+
+## Open (for the user, 2026-12-10)
+
+* #m42: the SolidCraft suite can not start: `solidcraft-cli` points
+  at the AppImage's old place under `projects/scraftcam/untracked/`
+  (open SolidCraft once from where it is now).
+* #m43: `T.d~3` #j70 not reproduced: a page's `.svg` shows in the
+  Preview (tried offscreen).  What was seen?
+* #m44: a new diagram is started only by `python3 -m easycadcam
+  diagram FILE` (or by making the file); a [New Diagram] in the GUI,
+  and where?
+* #m45: the user's tour of the diagram editor (a chosen dashed
+  shape's dashed outline is hard to see; handles on every point at
+  once may be busy).
+* #m46: the colours are a fixed six inks and six fills; enough?
+* #m47: `layeredtree/guide/layers.md` and its diagram are Claude's
+  draft.
+* #m48 (later): the outline editor's corner circles, edge handles and
+  mouse handling could move up into the base now that two editors
+  share the ideas.
+* #m49: the `.mechdraw.toml` rename (#m41), if wanted.

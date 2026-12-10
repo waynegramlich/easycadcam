@@ -2631,8 +2631,12 @@ def tree_drag(onto: str, window_number: int = 0) -> str:
     return f"{'dropped' if accepted else 'refused'}; {_model().latest().text}"
 
 
-# The application's own calls (`T.g~6` #j79k): imported last, since
+# The GUI's other editors' calls (the diagram editor's, `T.ge~4` #S4),
+# then the application's own (`T.g~6` #j79k): imported last, since
 # they use this module's helpers; importing registers them.
 _name: str
-for _name in application.current().exposed_modules():
+for _name in (
+    "layeredtree.gui.diagram_exposed",
+    *application.current().exposed_modules(),
+):
     importlib.import_module(_name)
