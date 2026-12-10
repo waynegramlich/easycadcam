@@ -167,8 +167,12 @@ boxes.</p>
 <ul>
 <li><code>gcode.py</code>: <code>CNC</code>, which writes the G-code (profiles, pockets,
 drilling, edge finishing).</li>
-<li><code>geometry.py</code>: outlines (<code>RoundedPolygon</code>, <code>Loop</code>) and the
-offsets that tool paths are made from.</li>
+<li><code>layeredtree/drawing/</code> (the base's, <code>T.ge~4</code>): <code>geometry.py</code>,
+outlines (<code>RoundedPolygon</code>, <code>Loop</code>) and the offsets that tool paths
+are made from; <code>diagram.py</code>, sheets of strokes written as SVG;
+<code>appearance.py</code>, colours and hatches; <code>hershey.py</code>, stroke text.</li>
+<li><code>polygon_model.py</code>: rounded polygons drawn into SolidCraft's
+sketches and extruded.</li>
 <li><code>solid.py</code>: parts and assemblies built in SolidCraft: <code>SolidStep</code>
 (a <code>.step</code> file), <code>SolidRoundedPolygon</code> (a tree of planar polygons
 extruded to absolute heights, adding or cutting), <code>SolidRevolved</code>

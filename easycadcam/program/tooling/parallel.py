@@ -22,9 +22,9 @@ import sys
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
+from layeredtree.drawing.geometry import Corner
 from layeredtree.overrides import override
 
-from ..geometry import Corner
 from ..model import Length, SolidModel, meta
 from ..pybind.scraftpybind import PyBind, connect
 from ..solid import Level, Region, RoundedPolygon, SolidRoundedPolygon

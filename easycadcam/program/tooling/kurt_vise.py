@@ -16,7 +16,8 @@ its plate, placed by the gap between the plates (#359a).
 
 from fractions import Fraction
 
-from ..geometry import Corner
+from layeredtree.drawing.geometry import Corner
+
 from ..model import Angle, Length, Placement, Rotation
 from ..solid import (
     Level,

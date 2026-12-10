@@ -28,7 +28,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from . import setup_comments
+from layeredtree.drawing.geometry import Corner, RoundedPolygon, point_at
+
+from . import polygon_model, setup_comments
 from .assembly import (
     Assembly,
     AssemblyItem,
@@ -37,7 +39,6 @@ from .assembly import (
     resolve,
 )
 from .gcode import CNC, Stage
-from .geometry import Corner, RoundedPolygon, point_at
 from .machine import Machine, ToolEntry
 from .plot import sketch_path, write_plot
 from .pybind.scraftpybind import (
@@ -482,10 +483,12 @@ def _sketch(
         },
         name=outlines[0].name,
     )
-    curves: list[str] = outlines[0].sketch(solidcraft, MM_PER_INCH)
+    curves: list[str] = polygon_model.sketch(
+        outlines[0], solidcraft, MM_PER_INCH
+    )
     outline: RoundedPolygon
     for outline in outlines[1:]:
-        outline.sketch(solidcraft, MM_PER_INCH)
+        polygon_model.sketch(outline, solidcraft, MM_PER_INCH)
     return curves
 
 

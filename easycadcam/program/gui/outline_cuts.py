@@ -11,8 +11,14 @@ import itertools
 import math
 from dataclasses import replace
 
-from ..diagram import LINE, Stroke, placed, polyline
-from ..geometry import ArcSegment, LineSegment, Point, XYSegment
+from layeredtree.drawing.diagram import LINE, Stroke, placed, polyline
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+)
+
 from .hides import HIDE_X, HIDE_Y, Hide, inside_spans, minus, strip
 from .outline_file import Outline
 

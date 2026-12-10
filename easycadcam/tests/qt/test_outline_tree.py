@@ -5,8 +5,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.appearance import STANDARD_HATCHES
-from easycadcam.program.diagram import TEXT, Stroke, Weight
 from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_editor import (
     Drawing,
@@ -44,6 +42,8 @@ from easycadcam.program.solid import (
     SolidRoundedPolygon,
 )
 from easycadcam.tests import qt_app
+from layeredtree.drawing.appearance import STANDARD_HATCHES
+from layeredtree.drawing.diagram import TEXT, Stroke, Weight
 
 # The shipped vise block: a block, a slot, two counterbored holes and
 # a cut line through them.

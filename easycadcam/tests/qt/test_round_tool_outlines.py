@@ -15,7 +15,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from easycadcam.program.geometry import Corner
 from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
 from easycadcam.program.tooling.cutter_models import (
     ARC_STEPS,
@@ -28,6 +27,7 @@ from easycadcam.tests.qt.test_drill_outline import (
     revolved_tool,
     turned,
 )
+from layeredtree.drawing.geometry import Corner
 
 # The example shop, where the kinds' outlines are.
 TOOLS: Path = Path(__file__).resolve().parents[3] / EXAMPLE_SHOP / "tools"

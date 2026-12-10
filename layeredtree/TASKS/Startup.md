@@ -9,3 +9,5 @@
 @2_MCP_Interface/Context.md
 @3_Documentation/Details.md
 @3_Documentation/Context.md
+@4_Geometry_Editor/Details.md
+@4_Geometry_Editor/Context.md

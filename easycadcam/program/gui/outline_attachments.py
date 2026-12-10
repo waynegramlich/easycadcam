@@ -11,8 +11,9 @@ outline is drawn (its values never move its corners), in drawings,
 
 import math
 
-from ..diagram import Stroke, Weight, polyline, text
-from ..geometry import ArcSegment, Point
+from layeredtree.drawing.diagram import Stroke, Weight, polyline, text
+from layeredtree.drawing.geometry import ArcSegment, Point
+
 from .outline_file import Attachment, Outline
 from .values import evaluate, letter_values
 

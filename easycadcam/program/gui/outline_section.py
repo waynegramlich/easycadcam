@@ -14,9 +14,15 @@ import itertools
 import math
 from dataclasses import dataclass, field
 
-from ..appearance import Hatch
-from ..diagram import Stroke, Weight, polyline, text
-from ..geometry import ArcSegment, LineSegment, Point, XYSegment, point_at
+from layeredtree.drawing.appearance import Hatch
+from layeredtree.drawing.diagram import Stroke, Weight, polyline, text
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+    point_at,
+)
 
 # Lines shorter than this (drawing steps) are left out.
 TINY: float = 1e-9

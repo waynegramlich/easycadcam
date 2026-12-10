@@ -9,7 +9,6 @@ from fractions import Fraction
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.geometry import ArcSegment, Corner, LineSegment
 from easycadcam.program.model import Angle, Length, Placement, Rotation
 from easycadcam.program.pybind.scraftpybind import JSON, PyBind, connect
 from easycadcam.program.solid import (
@@ -28,6 +27,7 @@ from easycadcam.program.solid import (
 from easycadcam.program.tooling.jaw_plate import JawPlate
 from easycadcam.program.tooling.kurt_vise import jaw_plate_solid
 from easycadcam.tests.solidcraft_checks import totals
+from layeredtree.drawing.geometry import ArcSegment, Corner, LineSegment
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

@@ -3,9 +3,9 @@
 import math
 import unittest
 
-from easycadcam.program.geometry import ArcSegment, Corner, XYSegment
 from easycadcam.program.path2d import Arc, Line, Path2D
 from easycadcam.program.solid import RoundedPolygon
+from layeredtree.drawing.geometry import ArcSegment, Corner, XYSegment
 
 
 # Class `ArcTest`:

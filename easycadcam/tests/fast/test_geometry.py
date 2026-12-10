@@ -7,7 +7,9 @@ import unittest
 from collections.abc import Sequence
 from typing import cast
 
-from easycadcam.program.geometry import (
+from easycadcam.program import polygon_model
+from easycadcam.program.pybind.scraftpybind import PyBind
+from layeredtree.drawing.geometry import (
     SLOP,
     ArcSegment,
     Corner,
@@ -25,7 +27,6 @@ from easycadcam.program.geometry import (
     reverse_segment,
     split_at,
 )
-from easycadcam.program.pybind.scraftpybind import PyBind
 from layeredtree.overrides import override
 
 
@@ -2194,7 +2195,7 @@ class TestChildren(unittest.TestCase):
         sketch = _Sketch()
         # A stand-in with only the `sketch` commands that are used.
         solidcraft = cast(PyBind, types.SimpleNamespace(sketch=sketch))
-        curves = plate.sketch(solidcraft, 25.4)
+        curves = polygon_model.sketch(plate, solidcraft, 25.4)
         self.assertEqual(len(curves), 4 + 1 + 4)
         self.assertEqual(len(sketch.circles), 1)
         self.assertEqual(sketch.circles[0]["diameter"], 25.4)
@@ -2318,7 +2319,7 @@ class TestHits(unittest.TestCase):
             hole.hits(LineSegment((0.0, 0.0), (1.0, 0.0)), 0.5, 0.1)
         with self.assertRaisesRegex(ValueError, "must go up"):
             # Refused before SolidCraft is used, so none is given.
-            hole.model(None)  # type: ignore[arg-type]
+            polygon_model.model(hole, None)  # type: ignore[arg-type]
 
     def test_against_height_field(self) -> None:
         """Random moves agree with walking a tool over the surface."""

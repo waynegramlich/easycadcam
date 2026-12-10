@@ -171,8 +171,12 @@ The CAD/CAM code is `easycadcam/program/`:
 
 * `gcode.py`: `CNC`, which writes the G-code (profiles, pockets,
   drilling, edge finishing).
-* `geometry.py`: outlines (`RoundedPolygon`, `Loop`) and the
-  offsets that tool paths are made from.
+* `layeredtree/drawing/` (the base's, `T.ge~4`): `geometry.py`,
+  outlines (`RoundedPolygon`, `Loop`) and the offsets that tool paths
+  are made from; `diagram.py`, sheets of strokes written as SVG;
+  `appearance.py`, colours and hatches; `hershey.py`, stroke text.
+* `polygon_model.py`: rounded polygons drawn into SolidCraft's
+  sketches and extruded.
 * `solid.py`: parts and assemblies built in SolidCraft: `SolidStep`
   (a `.step` file), `SolidRoundedPolygon` (a tree of planar polygons
   extruded to absolute heights, adding or cutting), `SolidRevolved`

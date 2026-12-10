@@ -24,8 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TypeAlias
 
-from .carousel import Plan, Swap, plan, swap_message
-from .geometry import (
+from layeredtree.drawing.geometry import (
     EPSILON,
     JOIN,
     TOUCH,
@@ -46,6 +45,8 @@ from .geometry import (
     turn_between,
     unit,
 )
+
+from .carousel import Plan, Swap, plan, swap_message
 from .machine import Machine, ToolEntry
 
 # One RS-274 command: its words, in order, keyed by letter (e.g.

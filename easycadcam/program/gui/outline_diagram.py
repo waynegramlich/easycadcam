@@ -13,8 +13,8 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 
-from ..appearance import STANDARD_HATCHES, Hatch
-from ..diagram import (
+from layeredtree.drawing.appearance import STANDARD_HATCHES, Hatch
+from layeredtree.drawing.diagram import (
     FONT_STEP,
     TEXT,
     Sheet,
@@ -33,7 +33,13 @@ from ..diagram import (
     right_angle,
     starting_height,
 )
-from ..geometry import ArcSegment, LineSegment, Point, XYSegment
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+)
+
 from ..model import Length
 from ..screws import Screw, screw
 from .dimensions import (

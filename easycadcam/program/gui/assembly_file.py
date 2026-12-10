@@ -58,10 +58,10 @@ from pathlib import Path
 from typing import TypeAlias, assert_never
 
 from layeredtree import formats
+from layeredtree.drawing import geometry
+from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.geometry import Corner
 
-from .. import geometry
-from ..appearance import Color
-from ..geometry import Corner
 from ..model import Angle, Length, Placement, Rotation
 from ..model_cache import Cacheable
 from ..shops import ASSEMBLY_SUFFIX, EXAMPLE_SHOP

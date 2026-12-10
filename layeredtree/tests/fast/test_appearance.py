@@ -1,8 +1,8 @@
-"""Tests of `easycadcam.program.appearance`: colours and hatches."""
+"""Tests of `layeredtree.drawing.appearance`: colours and hatches."""
 
 import unittest
 
-from easycadcam.program.appearance import (
+from layeredtree.drawing.appearance import (
     STANDARD_HATCHES,
     Color,
     Hatch,

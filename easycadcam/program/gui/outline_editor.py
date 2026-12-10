@@ -97,13 +97,13 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from layeredtree.drawing.appearance import Color, Hatch, material_look  # noqa: E402
+from layeredtree.drawing.diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
+from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
 from layeredtree.gui import theme  # noqa: E402
 from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 from layeredtree.history import History as ShopHistory  # noqa: E402
 
-from ..appearance import Color, Hatch, material_look  # noqa: E402
-from ..diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
-from ..geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
 from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
 from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402

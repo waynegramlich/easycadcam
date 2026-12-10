@@ -85,6 +85,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, assert_never
 
+from layeredtree.drawing.geometry import RoundedPolygon
 from layeredtree.gui import prompt
 from layeredtree.packages import require
 
@@ -92,7 +93,6 @@ from .. import shops, sim_controller
 from ..assembly import Assembly, AssemblyItem
 from ..carousel import gcode_sequence, plan, plan_text
 from ..controller import Controller, ControllerKind
-from ..geometry import RoundedPolygon
 from ..keepout import assembly_zones
 from ..lcnc.lcnc_client import BridgeError
 from ..machine import Machine

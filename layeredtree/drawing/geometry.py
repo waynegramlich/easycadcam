@@ -2,8 +2,8 @@
 
 `RoundedPolygon` is a polygon whose corners each have their own
 radius.  It computes its own outline as straight lines (`LineSegment`) and
-tangent arcs (`ArcSegment`), so the same geometry can be drawn into a
-SolidCraft sketch (`RoundedPolygon.sketch()`) and followed by a tool.
+tangent arcs (`ArcSegment`), so the same geometry can be drawn, modeled
+(by the application) and followed by a tool.
 It has a range of heights, going up (material) or down (a hole), and may
 have children that start on its surface and stay within its outline.
 `Hole` is a round one that goes down.
@@ -13,21 +13,12 @@ have children that start on its surface and stay within its outline.
 segment in, finds where the moved segments cross, drops the pieces
 that came too close to the region's edge, and joins the rest into
 loops (one region can become several).
-
-This module only uses `scraftpybind` through the `PyBind`
-that is handed to `RoundedPolygon.sketch()`, so it imports it only for
-type checking.
 """
 
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, TypeAlias, cast
-
-from layeredtree.overrides import override
-
-if TYPE_CHECKING:
-    from .pybind.scraftpybind import JSON, PyBind
+from typing import TypeAlias
 
 # A point in the XY plane, `(x, y)`.
 Point: TypeAlias = tuple[float, float]
@@ -789,11 +780,11 @@ class RoundedPolygon:
         Raises:
         * `ValueError`: If this root does not go up.
         """
-        self._check_root()
+        self.check_root()
         return self._hits(move, z, radius)
 
-    # Method `RoundedPolygon._check_root()`:
-    def _check_root(self) -> None:
+    # Method `RoundedPolygon.check_root()`:
+    def check_root(self) -> None:
         """Check that this polygon can be a root.
 
         Raises:
@@ -831,75 +822,6 @@ class RoundedPolygon:
             if any(not place.leaves(move) for place in child.shrunk(radius)):
                 return child._hits(move, z, radius)
         return True
-
-    # Method `RoundedPolygon.model()`:
-    def model(self, solidcraft: "PyBind", mm_per_unit: float = 1.0) -> str:
-        """Model this root and its descendants as one body.
-
-        Arguments:
-        * `solidcraft` (`PyBind`): Where to model it.
-        * `mm_per_unit` (`float`):
-          Scales the polygon's units to SolidCraft's millimeters.
-
-        Returns:
-        * (`str`): The name of the body, which is this polygon's name.
-
-        Raises:
-        * `ValueError`: If this root does not go up.
-        """
-        self._check_root()
-        solidcraft.sketch.create(
-            plane="XY", offset=self.z_start * mm_per_unit, name=self.name
-        )
-        self.sketch(solidcraft, mm_per_unit)
-        solidcraft.sketch.finish()
-        solidcraft.solid.extrude(
-            distance=(self.z_end - self.z_start) * mm_per_unit,
-            body_name=self.name,
-        )
-        self._model_children(solidcraft, mm_per_unit, self.name)
-        return self.name
-
-    # Method `RoundedPolygon._model_children()`:
-    def _model_children(
-        self, solidcraft: "PyBind", mm_per_unit: float, body: str
-    ) -> None:
-        """Model what this polygon's own extrude did not make.
-
-        Children that go back exactly to `z_start` were in its sketch.
-        The rest with the same heights share one sketch and one extrude.
-
-        Arguments:
-        * `solidcraft` (`PyBind`): Where to model them.
-        * `mm_per_unit` (`float`):
-          Scales the polygon's units to SolidCraft's millimeters.
-        * `body` (`str`): The body to add to or cut from.
-        """
-        # Another instance of this class, so its own private method.
-        # pylint: disable=protected-access
-        ends: dict[float, list[RoundedPolygon]] = {}
-        child: RoundedPolygon
-        for child in self.children:
-            if child.z_end != self.z_start:
-                ends.setdefault(child.z_end, []).append(child)
-        z_end: float
-        group: list[RoundedPolygon]
-        for z_end, group in ends.items():
-            solidcraft.sketch.create(
-                plane="XY",
-                offset=self.z_end * mm_per_unit,
-                name=f"{group[0].name} sketch",
-            )
-            for child in group:
-                child.sketch(solidcraft, mm_per_unit)
-            solidcraft.sketch.finish()
-            solidcraft.solid.extrude(
-                distance=(z_end - self.z_end) * mm_per_unit,
-                operation="join" if z_end > self.z_end else "cut",
-                targets=[body],
-            )
-        for child in self.children:
-            child._model_children(solidcraft, mm_per_unit, body)
 
     # Method `RoundedPolygon.is_ccw()`:
     def is_ccw(self) -> bool:
@@ -1016,111 +938,6 @@ class RoundedPolygon:
                     f"{name}: the edge from corner {index} collapses"
                 )
 
-    # Method `RoundedPolygon.sketch()`:
-    def sketch(
-        self, solidcraft: "PyBind", mm_per_unit: float = 1.0
-    ) -> list[str]:
-        """Draw the outline, and children it shares an extrude with.
-
-        A child going back exactly to `z_start` runs the whole height,
-        so one extrude of the sketch makes both.  The caller creates the
-        sketch first (`sketch.create`) and finishes it afterwards
-        (`sketch.finish`).  Each segment's ends are sent exactly as
-        computed, so SolidCraft joins them into one closed profile.
-
-        Arguments:
-        * `solidcraft` (`PyBind`): Where to draw it.
-        * `mm_per_unit` (`float`):
-          SolidCraft's sketch coordinates are millimeters, whatever the
-          design's units, so this scales the outline's units to them
-          (25.4 for inches).
-
-        Returns:
-        * (`list[str]`):
-          The ids of the curves drawn, in order: the outline's, then the
-          children's.
-        """
-        # Another instance of this class, so its own private method.
-        # pylint: disable=protected-access
-        curves: list[str] = self._draw_outline(solidcraft, mm_per_unit)
-        child: RoundedPolygon
-        for child in self.children:
-            if child.z_end == self.z_start:
-                curves += child._draw_outline(solidcraft, mm_per_unit)
-        return curves
-
-    # Method `RoundedPolygon._draw_outline()`:
-    def _draw_outline(
-        self, solidcraft: "PyBind", mm_per_unit: float
-    ) -> list[str]:
-        """Draw just the outline into the open sketch.
-
-        Arguments:
-        * `solidcraft` (`PyBind`): Where to draw it.
-        * `mm_per_unit` (`float`):
-          Scales the outline's units to SolidCraft's millimeters.
-
-        Returns:
-        * (`list[str]`): The ids of the curves drawn, in order.
-        """
-
-        # Function `mm()`:
-        def mm(point: Point) -> Point:
-            """Return a point in millimeters.
-
-            Arguments:
-            * `point` (`Point`): The point in the outline's units.
-
-            Returns:
-            * (`Point`): The point in millimeters.
-            """
-            return point[0] * mm_per_unit, point[1] * mm_per_unit
-
-        return draw_segments(solidcraft, self.segments, mm)
-
-
-# Function `draw_segments()`:
-def draw_segments(
-    solidcraft: "PyBind",
-    segments: Sequence[XYSegment],
-    place: Callable[[Point], Point],
-) -> list[str]:
-    """Draw segments, each point placed, into the open sketch.
-
-    Arguments:
-    * `solidcraft` (`PyBind`): Where to draw them.
-    * `segments` (`Sequence[XYSegment]`): The lines and arcs.
-    * `place` (`Callable[[Point], Point]`): Where each of their points
-      goes in the sketch (millimeters).
-
-    Returns:
-    * (`list[str]`): The ids of the curves drawn, in order.
-    """
-    curves: list[str] = []
-    segment: XYSegment
-    for segment in segments:
-        # SolidCraft's arcs go counter-clockwise from `start` to
-        # `end`, so a clockwise arc is drawn from its end.
-        result: JSON
-        if isinstance(segment, LineSegment):
-            # Points as tuples, which the transport sends as lists.
-            line: list[Point] = [place(segment.start), place(segment.end)]
-            result = solidcraft.sketch.line(points=cast("JSON", line))
-        else:
-            ends: tuple[Point, Point] = (segment.start, segment.end)
-            if segment.sweep < 0.0:
-                ends = (segment.end, segment.start)
-            result = solidcraft.sketch.arc_center_point(
-                center=place(segment.center),
-                start=place(ends[0]),
-                end=place(ends[1]),
-            )
-        assert isinstance(result, dict)
-        ids: JSON = result["curves"]
-        assert isinstance(ids, list)
-        curves += [str(curve) for curve in ids]
-    return curves
-
 
 # Class `Hole`:
 class Hole(RoundedPolygon):
@@ -1183,30 +1000,6 @@ class Hole(RoundedPolygon):
             z_end,
             children,
         )
-
-    # Method `Hole._draw_outline()`:
-    @override
-    def _draw_outline(
-        self, solidcraft: "PyBind", mm_per_unit: float
-    ) -> list[str]:
-        """Draw a true circle into the open sketch.
-
-        Arguments:
-        * `solidcraft` (`PyBind`): Where to draw it.
-        * `mm_per_unit` (`float`):
-          Scales the outline's units to SolidCraft's millimeters.
-
-        Returns:
-        * (`list[str]`): The ids of the curves drawn.
-        """
-        drawn: JSON = solidcraft.sketch.circle_center(
-            center=(self.x * mm_per_unit, self.y * mm_per_unit),
-            diameter=self.diameter * mm_per_unit,
-        )
-        assert isinstance(drawn, dict)
-        circle: JSON = drawn["curves"]
-        assert isinstance(circle, list)
-        return [str(curve) for curve in circle]
 
 
 # Function `_circle_corners()`:

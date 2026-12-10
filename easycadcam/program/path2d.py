@@ -17,7 +17,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TypeAlias, assert_never
 
-from .geometry import ArcSegment, LineSegment, Point, XYSegment
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+)
 
 
 # Class `Line`:

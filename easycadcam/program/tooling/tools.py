@@ -36,7 +36,9 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
-from ..geometry import Corner, Hole, RoundedPolygon
+from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
+
+from .. import polygon_model
 from ..model_cache import Cacheable, source_digest
 from ..plot import send_batch
 from ..pybind.scraftpybind import JSON, PyBind, connect
@@ -1681,7 +1683,7 @@ class ViseBlock:
         # Sketch the outline at the bottom face, and extrude it up.
         x, y, z = center
         solidcraft.sketch.create(plane="XY", offset=z, name=name)
-        self.outline(name, (x, y), notches).sketch(solidcraft)
+        polygon_model.sketch(self.outline(name, (x, y), notches), solidcraft)
         solidcraft.sketch.finish()
         made: JSON = solidcraft.solid.extrude(
             distance=self.height, body_name=name
@@ -2472,7 +2474,7 @@ class MachineVise:
         pocket: ViseBlock = ViseBlock(
             self.opening_length(), self.rail_gap, self.body.height
         )
-        pocket.outline(name, (x, y)).sketch(solidcraft)
+        polygon_model.sketch(pocket.outline(name, (x, y)), solidcraft)
         solidcraft.sketch.finish()
         solidcraft.solid.extrude(
             distance=self.body.height, operation="cut", targets=[body]
@@ -3655,7 +3657,7 @@ class GridPlate:
 
         # Sketch it all at the bottom face, and make it with one extrude.
         solidcraft.sketch.create(plane="XY", offset=z, name=self.name)
-        self.outline((x, y)).sketch(solidcraft)
+        polygon_model.sketch(self.outline((x, y)), solidcraft)
         solidcraft.sketch.finish()
         made: JSON = solidcraft.solid.extrude(
             distance=self.thickness, body_name=self.name

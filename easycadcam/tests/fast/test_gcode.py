@@ -13,7 +13,9 @@ from easycadcam.program.gcode import (
     cut_order,
     plan_pocket,
 )
-from easycadcam.program.geometry import (
+from easycadcam.program.machine import Machine, ToolEntry
+from easycadcam.tests.fast.test_geometry import dumbbell, square
+from layeredtree.drawing.geometry import (
     ArcSegment,
     Corner,
     Loop,
@@ -21,8 +23,6 @@ from easycadcam.program.geometry import (
     XYSegment,
     distance_to,
 )
-from easycadcam.program.machine import Machine, ToolEntry
-from easycadcam.tests.fast.test_geometry import dumbbell, square
 
 
 # Function `machine()`:

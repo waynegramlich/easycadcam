@@ -27,6 +27,14 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, TypeAlias
 
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    Corner,
+    LineSegment,
+    RoundedPolygon,
+    XYSegment,
+)
+
 from . import places
 from .assembly import Assembly, resolve
 from .demo import (
@@ -38,13 +46,6 @@ from .demo import (
     demo_assembly,
 )
 from .gcode import CNC, RS274
-from .geometry import (
-    ArcSegment,
-    Corner,
-    LineSegment,
-    RoundedPolygon,
-    XYSegment,
-)
 from .machine import Machine, ToolEntry
 from .setup_view import PlacedItem, keep_out_prisms, place
 from .setups import EXAMPLE, PlacedWork, Setup

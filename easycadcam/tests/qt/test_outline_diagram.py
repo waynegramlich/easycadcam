@@ -4,9 +4,6 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from easycadcam.program.appearance import STANDARD_HATCHES, Hatch
-from easycadcam.program.diagram import TEXT, Sheet, Stroke, Weight, svg
-from easycadcam.program.geometry import ArcSegment, LineSegment, Point
 from easycadcam.program.gui import outline_diagram
 from easycadcam.program.gui.dimensions import (
     ANGLE,
@@ -34,6 +31,9 @@ from easycadcam.program.gui.outline_file import (
     outline_from_text,
 )
 from easycadcam.program.shops import EXAMPLE_SHOP
+from layeredtree.drawing.appearance import STANDARD_HATCHES, Hatch
+from layeredtree.drawing.diagram import TEXT, Sheet, Stroke, Weight, svg
+from layeredtree.drawing.geometry import ArcSegment, LineSegment, Point
 
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 

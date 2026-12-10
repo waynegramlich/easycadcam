@@ -236,7 +236,7 @@ GLYPHS: dict[str, str] = {
     "~": "F^IUISJPLONOPPTSVTXTZS[Q RISJQLPNPPQTTVUXUZT[Q[O",
 }
 
-# Drawn for easycadcam in the same style, not Hershey's (#276).
+# Drawn here in the same style, not Hershey's (#276).
 GLYPHS.update(
     {
         # The plus or minus sign.

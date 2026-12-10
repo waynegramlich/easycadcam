@@ -19,9 +19,10 @@ from fractions import Fraction
 from pathlib import Path
 from typing import cast
 
+from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.geometry import Corner
+
 from .. import solid as solid_module
-from ..appearance import Color
-from ..geometry import Corner
 from ..model import MM_PER, Length
 from ..model_cache import Cacheable, source_digest
 from ..pybind.scraftpybind import JSON

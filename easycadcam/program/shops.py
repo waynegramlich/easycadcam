@@ -41,9 +41,9 @@ from pathlib import Path
 from typing import Any, TypeAlias, cast
 
 from layeredtree import application, formats
+from layeredtree.drawing.appearance import color_problem, hatch_problem
 
 from . import places
-from .appearance import color_problem, hatch_problem
 from .item_dirs import (
     INSTANCES,
     is_item_file,

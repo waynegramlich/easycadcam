@@ -7,8 +7,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.appearance import Color
-from easycadcam.program.geometry import Corner
 from easycadcam.program.gui.dimensions import RADIUS, Dimension
 from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_file import (
@@ -40,6 +38,8 @@ from easycadcam.program.solid import (
     SolidRoundedPolygon,
 )
 from easycadcam.tests.solidcraft_checks import totals
+from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.geometry import Corner
 
 # The example drill's outline file.
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"

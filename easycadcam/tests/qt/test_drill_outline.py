@@ -12,7 +12,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.appearance import Color
 from easycadcam.program.gui.outline_file import Outline, outline_from_text
 from easycadcam.program.gui.outline_polygon import (
     CUTTING_TRANSPARENCY,
@@ -35,6 +34,7 @@ from easycadcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )
+from layeredtree.drawing.appearance import Color
 
 # The kind's outline drawing.
 DRILL: Path = Path(__file__).resolve().parents[3] / (

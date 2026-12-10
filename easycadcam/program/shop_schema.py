@@ -30,8 +30,9 @@ import re
 import sys
 from pathlib import Path
 
+from layeredtree.drawing.appearance import COLOR, HATCH
+
 from . import places
-from .appearance import COLOR, HATCH
 from .shops import HEADER, KINDS, UNITS, TableField, TableKind
 
 # Where the schemas are published, and where they are in the package.

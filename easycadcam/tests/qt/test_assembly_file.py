@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from easycadcam.program.geometry import RoundedPolygon
 from easycadcam.program.gui import solid_viewer
 from easycadcam.program.gui.assembly_file import (
     Assembly,
@@ -36,6 +35,7 @@ from easycadcam.program.model_cache import Cacheable
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.program.solid import Solid, SolidAssembly
 from easycadcam.tests import qt_app
+from layeredtree.drawing.geometry import RoundedPolygon
 from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
 
 # The shipped Z setter: a block and a plunger standing on it.

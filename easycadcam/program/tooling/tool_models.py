@@ -29,8 +29,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import TypeAlias
 
+from layeredtree.drawing.geometry import ArcSegment, RoundedPolygon, XYSegment
+
 from .. import places, shops
-from ..geometry import ArcSegment, RoundedPolygon, XYSegment
 from ..pybind import scraftpybind
 from ..shop_writer import item_text
 from ..shops import (

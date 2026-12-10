@@ -21,9 +21,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from easycadcam.program.appearance import STANDARD_HATCHES
-from easycadcam.program.diagram import TEXT, Stroke, Weight
-from easycadcam.program.geometry import ArcSegment, LineSegment
 from easycadcam.program.gui import (
     outline_cuts,
     outline_editor,
@@ -71,6 +68,9 @@ from easycadcam.program.model_cache import Cacheable
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.tests import qt_app
 from easycadcam.tests.qt.shapes import HOUSE
+from layeredtree.drawing.appearance import STANDARD_HATCHES
+from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.geometry import ArcSegment, LineSegment
 from layeredtree.gui import theme
 from layeredtree.overrides import override
 

@@ -26,9 +26,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias, TypedDict
 
+from layeredtree.drawing.geometry import RoundedPolygon, point_at
+
 from . import places
 from .gcode import CNC, RS274
-from .geometry import RoundedPolygon, point_at
 
 if TYPE_CHECKING:
     from .pybind.scraftpybind import JSON, PyBind, Transport

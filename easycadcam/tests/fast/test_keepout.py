@@ -15,17 +15,17 @@ from easycadcam.program.demo import (
     demo_assembly,
 )
 from easycadcam.program.gcode import CNC
-from easycadcam.program.geometry import (
+from easycadcam.program.machine import Machine, ToolEntry
+from easycadcam.program.setups import PlacedWork
+from easycadcam.program.shops import cnc_machine, read
+from easycadcam.program.tooling.shop_registries import use_shop
+from layeredtree.drawing.geometry import (
     SLOP,
     ArcSegment,
     LineSegment,
     RoundedPolygon,
     XYSegment,
 )
-from easycadcam.program.machine import Machine, ToolEntry
-from easycadcam.program.setups import PlacedWork
-from easycadcam.program.shops import cnc_machine, read
-from easycadcam.program.tooling.shop_registries import use_shop
 
 JAWS = ("Kurt D688 fixed jaw", "Kurt D688 movable jaw")
 PARALLELS = ("Parallel 1-1/2 in A", "Parallel 1-1/2 in B")

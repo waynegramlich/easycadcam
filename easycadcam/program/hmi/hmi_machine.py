@@ -27,10 +27,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+from layeredtree.drawing.geometry import LineSegment, RoundedPolygon
+
 from .. import shops
 from ..assembly import Assembly, AssemblyItem, millimeters
 from ..controller import Controller, LinuxCNCController
-from ..geometry import LineSegment, RoundedPolygon
 from ..lcnc.lcnc_client import PORT, BridgeError, constant
 from ..plot import PathMove, command_moves, read_gcode
 from ..tooling.tools import Point

@@ -35,10 +35,11 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from layeredtree.drawing import geometry
+from layeredtree.drawing.geometry import Corner, Point, XYSegment
 from layeredtree.overrides import override
 
-from . import geometry
-from .geometry import Corner, Point, XYSegment
+from . import polygon_model
 from .model import MM_PER, Angle, Length, Placement
 from .path2d import Path2D
 
@@ -652,7 +653,7 @@ class RoundedPolygon:
             """
             return point[0] + dx, point[1] + dy
 
-        return geometry.draw_segments(solidcraft, self.segments, moved)
+        return polygon_model.draw_segments(solidcraft, self.segments, moved)
 
 
 # Class `Region`:
@@ -928,7 +929,9 @@ class SolidRoundedPolygon(Solid):
         * (`list[str]`): The name of its one body.
         """
         unit: str = self.base().polygon.unit
-        return [self.shape.model(solidcraft, float(MM_PER[unit]))]
+        return [
+            polygon_model.model(self.shape, solidcraft, float(MM_PER[unit]))
+        ]
 
 
 # How far along its slanted edge a tip on the axis is cut flat (#106,

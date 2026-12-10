@@ -10,7 +10,6 @@ drawing in progress, is left out (`IN_PROGRESS`).
 import unittest
 from pathlib import Path
 
-from easycadcam.program.diagram import svg
 from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_editor import (
     drawing_from,
@@ -19,6 +18,7 @@ from easycadcam.program.gui.outline_editor import (
 )
 from easycadcam.program.gui.tool_svgs import kind_tools, tool_values
 from easycadcam.program.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX
+from layeredtree.drawing.diagram import svg
 
 # The user's drawings in progress, whose `.svg` may be stale.
 IN_PROGRESS: tuple[str, ...] = ("shank_drill.outline.toml",)

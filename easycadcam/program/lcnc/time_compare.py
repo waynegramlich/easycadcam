@@ -30,10 +30,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from layeredtree.drawing.geometry import Corner, RoundedPolygon
+
 from .. import places
 from ..controller import Controller, LinuxCNCController
 from ..gcode import CNC
-from ..geometry import Corner, RoundedPolygon
 from ..hmi.hmi_machine import SHOP_FILE, SHOP_MACHINE, HMIMachine
 from ..plot import command_moves, read_gcode
 from ..shops import cnc_machine, machine_named, read

@@ -8,13 +8,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program.geometry import Corner, Hole, RoundedPolygon
+from easycadcam.program import polygon_model
 from easycadcam.program.pybind.scraftpybind import HeadlessTransport, PyBind
 from easycadcam.program.shops import read
 from easycadcam.program.tooling import mount, tools
 from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
 from easycadcam.tests.solidcraft_checks import assert_apart
+from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
 HERE: Path = Path(__file__).resolve().parents[3]
@@ -462,7 +463,7 @@ class TestModel(unittest.TestCase):
         program = shutil.which("solidcraft-cli") or str(CLI)
         with HeadlessTransport(program) as transport:
             solidcraft = PyBind(transport)
-            self.assertEqual(plate.model(solidcraft), "Plate")
+            self.assertEqual(polygon_model.model(plate, solidcraft), "Plate")
             mass = solidcraft.inspect.center_of_mass(bodies=["Plate"])
         assert isinstance(mass, Mapping)
         volume = mass["volume"]

@@ -1,11 +1,11 @@
-"""Tests for `easycadcam.program.diagram`: sheets of strokes and their SVG."""
+"""Tests for `layeredtree.drawing.diagram`: sheets of strokes and their SVG."""
 
 import math
 import unittest
 import xml.etree.ElementTree as ET
 
-from easycadcam.program.appearance import Hatch
-from easycadcam.program.diagram import (
+from layeredtree.drawing.appearance import Hatch
+from layeredtree.drawing.diagram import (
     MARGIN,
     TEXT,
     TEXT_FRACTION,
@@ -26,7 +26,7 @@ from easycadcam.program.diagram import (
     starting_height,
     svg,
 )
-from easycadcam.program.geometry import (
+from layeredtree.drawing.geometry import (
     ArcSegment,
     LineSegment,
     Loop,
