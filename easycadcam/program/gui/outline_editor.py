@@ -100,6 +100,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 from layeredtree.drawing.appearance import Color, Hatch, material_look  # noqa: E402
 from layeredtree.drawing.diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
 from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
+from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
 from layeredtree.gui import theme  # noqa: E402
 from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 from layeredtree.history import History as ShopHistory  # noqa: E402
@@ -166,14 +167,11 @@ from .outline_diagram import (  # noqa: E402
 from .outline_diagram import edge_arc as shared_arc  # noqa: E402
 from .outline_file import (  # noqa: E402
     ENDS,
-    VERTEX_NAME,
     Attachment,
-    Circle,
     Cut,
     Hole,
     LevelEntry,
     Outline,
-    Polygon,
     RevolvedEntry,
     letter_scope_problems,
     outline_from_text,
@@ -602,9 +600,9 @@ class Drawing(Outline):
     * `polygons` (`list[Polygon]`): The polygons (#765).
 
     Constructor:
-    * `Drawing(points, letters, dimensions, revolve, note_radius,
-      hides, text_height, turns, holes, names, polygons, circles,
-      cuts, levels, revolved, attachments)`
+    * `Drawing(points, names, polygons, circles, text_height, turns,
+      letters, dimensions, revolve, note_radius, hides, holes, cuts,
+      levels, revolved, attachments)`
     """
 
     # Remaining attributes (alphabetized):
@@ -6121,20 +6119,20 @@ def drawing_from_text(text: str, source: str = "") -> Drawing:
     """
     outline: Outline = outline_from_text(text, source)
     return Drawing(
-        outline.points,
-        outline.letters,
-        outline.dimensions,
-        outline.revolve,
-        outline.note_radius,
-        outline.hides,
-        outline.text_height,
-        outline.turns,
-        outline.holes,
-        outline.names,
-        outline.polygons,
-        outline.circles,
-        outline.cuts,
-        outline.levels,
-        outline.revolved,
-        outline.attachments,
+        points=outline.points,
+        names=outline.names,
+        polygons=outline.polygons,
+        circles=outline.circles,
+        text_height=outline.text_height,
+        turns=outline.turns,
+        letters=outline.letters,
+        dimensions=outline.dimensions,
+        revolve=outline.revolve,
+        note_radius=outline.note_radius,
+        hides=outline.hides,
+        holes=outline.holes,
+        cuts=outline.cuts,
+        levels=outline.levels,
+        revolved=outline.revolved,
+        attachments=outline.attachments,
     )

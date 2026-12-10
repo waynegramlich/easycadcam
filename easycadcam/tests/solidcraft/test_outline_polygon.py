@@ -12,7 +12,6 @@ from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_file import (
     Hole,
     Outline,
-    Polygon,
     outline_from_text,
     outline_text,
 )
@@ -40,6 +39,7 @@ from easycadcam.program.solid import (
 from easycadcam.tests.solidcraft_checks import totals
 from layeredtree.drawing.appearance import Color
 from layeredtree.drawing.geometry import Corner
+from layeredtree.drawing.geometry_file import Polygon
 
 # The example drill's outline file.
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"

@@ -59,7 +59,6 @@ from easycadcam.program.gui.outline_editor import (
 from easycadcam.program.gui.outline_file import (
     PLAIN,
     Hole,
-    Polygon,
     Role,
     outline_text,
 )
@@ -71,6 +70,7 @@ from easycadcam.tests.qt.shapes import HOUSE
 from layeredtree.drawing.appearance import STANDARD_HATCHES
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight
 from layeredtree.drawing.geometry import ArcSegment, LineSegment
+from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.gui import theme
 from layeredtree.overrides import override
 

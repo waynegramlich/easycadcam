@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
 from layeredtree.gui import theme  # noqa: E402
 
 from .dimensions import ANGLE, RADIUS, Dimension  # noqa: E402
@@ -64,12 +65,9 @@ from .letters import (  # noqa: E402
     value_problem,
 )
 from .outline_file import (  # noqa: E402
-    VERTEX_NAME,
     Attachment,
-    Circle,
     Hole,
     LevelEntry,
-    Polygon,
     RegionEntry,
     Role,
 )

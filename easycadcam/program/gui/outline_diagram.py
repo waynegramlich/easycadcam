@@ -39,6 +39,7 @@ from layeredtree.drawing.geometry import (
     Point,
     XYSegment,
 )
+from layeredtree.drawing.geometry_file import Circle
 
 from ..model import Length
 from ..screws import Screw, screw
@@ -62,7 +63,12 @@ from .dimensions import (
 from .letters import Letter
 from .outline_attachments import attachment_strokes
 from .outline_cuts import cut_strokes
-from .outline_file import COUNTERBORED, Circle, Cut, Hole, Outline
+from .outline_file import (
+    COUNTERBORED,
+    Cut,
+    Hole,
+    Outline,
+)
 from .outline_section import (
     GAP,
     Shape,

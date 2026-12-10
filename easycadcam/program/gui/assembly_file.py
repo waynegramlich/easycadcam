@@ -61,6 +61,7 @@ from layeredtree import formats
 from layeredtree.drawing import geometry
 from layeredtree.drawing.appearance import Color
 from layeredtree.drawing.geometry import Corner
+from layeredtree.drawing.geometry_file import VERTEX_NAME, toml_string
 
 from ..model import Angle, Length, Placement, Rotation
 from ..model_cache import Cacheable
@@ -77,14 +78,12 @@ from ..solid import (
 )
 from .letters import Letter
 from .outline_file import (
-    VERTEX_NAME,
     Attachment,
     Outline,
     OutlineError,
     Role,
     _letter_lines,
     _Reader,
-    _string,
     outline_from_text,
     toml_reader,
 )
@@ -444,14 +443,14 @@ def assembly_text(assembly: Assembly) -> str:
         lines += [
             "",
             "[[parts]]",
-            f"name = {_string(part.name)}",
-            f"outline = {_string(part.outline)}",
+            f"name = {toml_string(part.name)}",
+            f"outline = {toml_string(part.outline)}",
         ]
         if part.letters:
             lines.append(
                 "letters = { "
                 + ", ".join(
-                    f"{letter} = {_string(formula)}"
+                    f"{letter} = {toml_string(formula)}"
                     for letter, formula in part.letters.items()
                 )
                 + " }"
@@ -466,17 +465,17 @@ def assembly_text(assembly: Assembly) -> str:
             ("turn", part.turn),
         ):
             if value:
-                lines.append(f"{key} = {_string(value)}")
+                lines.append(f"{key} = {toml_string(value)}")
         if part.flip:
             lines.append("flip = true")
         if part.joint is not JointKind.FIXED:
             lines += [
-                f"joint = {_string(part.joint.value)}",
-                f"axis = {_string(part.axis.value)}",
-                f"value = {_string(part.value)}",
+                f"joint = {toml_string(part.joint.value)}",
+                f"axis = {toml_string(part.axis.value)}",
+                f"value = {toml_string(part.value)}",
             ]
             lines += [
-                f"{key} = {_string(value)}"
+                f"{key} = {toml_string(value)}"
                 for key, value in (
                     ("lower", part.lower),
                     ("upper", part.upper),
@@ -488,12 +487,12 @@ def assembly_text(assembly: Assembly) -> str:
         lines += [
             "",
             "[[attachments]]",
-            f"name = {_string(offered.name)}",
-            f"part = {_string(offered.part)}",
-            f"attachment = {_string(offered.attachment)}",
+            f"name = {toml_string(offered.name)}",
+            f"part = {toml_string(offered.part)}",
+            f"attachment = {toml_string(offered.attachment)}",
         ]
         if offered.face:
-            lines.append(f"face = {_string(offered.face)}")
+            lines.append(f"face = {toml_string(offered.face)}")
     return "\n".join(lines) + "\n"
 
 

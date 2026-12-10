@@ -60,13 +60,27 @@ A-A") and three `vertices`, its two ends and a point on the side the
 section looks toward; they need no dimensions.
 """
 
-import json
+# The reader's table loops (levels, attachments) follow
+# `GeometryReader`'s on purpose (`T.ge~4` #S2), so they look alike.
+# pylint: disable=duplicate-code
+
 import re
 import tomllib
 from dataclasses import dataclass, field
 from enum import StrEnum
 
 from layeredtree import formats
+from layeredtree.drawing.geometry_file import (
+    VERTEX_NAME,
+    Geometry,
+    GeometryError,
+    GeometryReader,
+    is_number,
+    shape_lines,
+    toml_number,
+    toml_string,
+)
+from layeredtree.overrides import override
 
 from .dimensions import (
     ANGLE,
@@ -127,9 +141,6 @@ def writable(text: str) -> bool:
     )
 
 
-# A vertex's name (#787): a letter, then letters, digits or `_`.
-VERTEX_NAME: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
-
 # The kinds of hole (#290): a plain one is sized by its letter, a
 # counterbored one by its screw's.
 # Closed set: a `StrEnum` with `match`/`assert_never()` would let
@@ -153,7 +164,7 @@ KINDS: tuple[str, ...] = (
 
 
 # Class `OutlineError`:
-class OutlineError(ValueError):
+class OutlineError(GeometryError):
     """An outline file that cannot be read, with every problem found."""
 
 
@@ -202,55 +213,6 @@ class Role(StrEnum):
     SUPPORT = "support"
     KEEP_OUT = "keep_out"
     OTHER = "other"
-
-
-# Class `Polygon`:
-@dataclass(slots=True)
-class Polygon:
-    """One named polygon of an outline (`T.sa~6.11` #765), drawn
-    through vertices of the outline's one pool, which polygons may
-    share (#787).  It is 2D only (#879): its height, the shape it
-    stands on and its role are its region's, in `Outline.levels`, or
-    in `Outline.revolved` (#905-#907).
-
-    A polygon has no material or colour: whatever uses the outline
-    gives one, as a tool its `material` (`T.sa~6.11` #838, #840).
-
-    Attributes:
-    * `name` (`str`): Its name, unique in its outline (#767).
-    * `vertices` (`list[str]`): Its corners' names, in order.
-
-    Constructor:
-    * `Polygon(name, vertices)`
-    """
-
-    # Constructor arguments:
-    name: str = field(init=True)
-    vertices: list[str] = field(init=True, default_factory=list)
-
-
-# Class `Circle`:
-@dataclass(slots=True)
-class Circle:
-    """A round shape of a flat outline, for a hole or a peg
-    (`T.sa~6.11` #789): a counterbore is two, nested.  It is 2D only,
-    as a `Polygon` is.
-
-    Attributes:
-    * `name` (`str`): Its name, unique among the outline's polygons
-      and circles.
-    * `center` (`str`): Its center vertex's name (placed by the
-      dimensions, as a corner is).
-    * `diameter` (`str`): Its diameter, a formula in the letters.
-
-    Constructor:
-    * `Circle(name, center, diameter)`
-    """
-
-    # Constructor arguments:
-    name: str = field(init=True)
-    center: str = field(init=True)
-    diameter: str = field(init=True)
 
 
 # Class `RegionEntry`:
@@ -376,11 +338,12 @@ FIRST_POLYGON: str = "outline"
 # One attribute per field of the file, which has sixteen; its methods
 # are the editor's and the levels' accessors (#905), each small.
 @dataclass(slots=True)
-class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
-    """What an outline file holds.
+class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-many-public-methods
+    """What an outline file holds: a `Geometry` (`points`, `names`,
+    `polygons`, `circles`, `text_height`, `turns`; `T.ge~4` #S2) and
+    what makes it a dimensioned drawing.
 
     Attributes:
-    * `points` (`list[tuple[float, float]]`): The corners, as drawn.
     * `letters` (`list[Letter]`): The letters, in table order.
     * `dimensions` (`list[Dimension]`): The dimensions.
     * `revolve` (`bool`): Whether it is revolved about the Y axis.
@@ -388,17 +351,6 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
       radius of its own ("" for none, #116).
     * `hides` (`list[Hide]`): The hide strips (#157).
     * `holes` (`list[Hole]`): The holes (#290).
-    * `text_height` (`float`): The diagram's letter height (drawing
-      steps); 0 picks one from the outline's size (`T.sfoe~6.4`
-      #280).
-    * `turns` (`int`): How many quarter turns clockwise its diagram
-      is shown turned, 0 to 3, letters upright (#300).
-    * `names` (`list[str]`): Each corner's name, beside `points`
-      (#787); missing ones are given `V1`, `V2`, ... unused.
-    * `polygons` (`list[Polygon]`): The polygons (#765); with none
-      given, one through every corner in order.
-    * `circles` (`list[Circle]`): The round polygons (`T.sa~6.11`
-      #789).
     * `cuts` (`list[Cut]`): The cut lines (#776, #861).
     * `levels` (`list[LevelEntry]`): A flat outline's heights and
       the shapes ending at each (`T.sa~6.11` #905).
@@ -408,184 +360,32 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
       attached (#889).
 
     Constructor:
-    * `Outline(points, letters, dimensions, revolve, note_radius,
-      hides, text_height, turns, holes, names, polygons, circles,
-      cuts, levels, revolved, attachments)`
+    * `Outline(points, names, polygons, circles, text_height, turns,
+      letters, dimensions, revolve, note_radius, hides, holes, cuts,
+      levels, revolved, attachments)`
     """
 
     # Constructor arguments:
-    points: list[tuple[float, float]] = field(init=True, default_factory=list)
     letters: list[Letter] = field(init=True, default_factory=list)
     dimensions: list[Dimension] = field(init=True, default_factory=list)
     revolve: bool = field(init=True, default=False)
     note_radius: str = field(init=True, default="")
     hides: list[Hide] = field(init=True, default_factory=list)
-    text_height: float = field(init=True, default=0.0)
-    turns: int = field(init=True, default=0)
     holes: list[Hole] = field(init=True, default_factory=list)
-    names: list[str] = field(init=True, default_factory=list)
-    polygons: list[Polygon] = field(init=True, default_factory=list)
-    circles: list[Circle] = field(init=True, default_factory=list)
     cuts: list[Cut] = field(init=True, default_factory=list)
     levels: list[LevelEntry] = field(init=True, default_factory=list)
     revolved: list[RevolvedEntry] = field(init=True, default_factory=list)
     attachments: list[Attachment] = field(init=True, default_factory=list)
 
-    # Method `Outline.__post_init__()`:
-    def __post_init__(self) -> None:
-        """Name the corners that have no name yet; with no polygons,
-        make one through every corner."""
-        self.fill_names()
-        self.fill_polygons()
-
-    # Method `Outline.fill_polygons()`:
-    def fill_polygons(self) -> None:
-        """With corners but no polygons, make one through them all,
-        in order (#765)."""
-        if self.points and not self.polygons:
-            self.polygons.append(Polygon(FIRST_POLYGON, list(self.names)))
-
-    # Method `Outline.fill_names()`:
-    def fill_names(self) -> None:
-        """Make `names` as long as `points`: extra names go, and each
-        corner without one gets the next `V` number above every name
-        used (#787), so a deleted corner's name is not given again.
-        """
-        del self.names[len(self.points) :]
-        while len(self.names) < len(self.points):
-            self.names.append(self.new_name())
-
-    # Method `Outline.reset_corners()`:
-    def reset_corners(self, points: list[tuple[float, float]]) -> None:
-        """Start over with new corners: fresh names and one polygon
-        through them all, in order (#765).
-
-        Arguments:
-        * `points` (`list[tuple[float, float]]`): The corners.
-        """
-        self.points[:] = points
-        self.names.clear()
-        self.polygons.clear()
-        self.fill_names()
-        self.fill_polygons()
-
-    # Method `Outline.loops()`:
-    def loops(self) -> list[list[int]]:
-        """Return each polygon's corners, as indices into `points`, in
-        its own order (#765, #799).
+    # Method `Outline.first_polygon()`:
+    @override
+    def first_polygon(self) -> str:
+        """Return the name of the polygon a new outline is given.
 
         Returns:
-        * (`list[list[int]]`): A list of corners per polygon.
+        * (`str`): `FIRST_POLYGON`.
         """
-        self.fill_polygons()
-        where: dict[str, int] = {
-            name: index for index, name in enumerate(self.names)
-        }
-        return [
-            [where[name] for name in polygon.vertices if name in where]
-            for polygon in self.polygons
-        ]
-
-    # Method `Outline.sharing()`:
-    def sharing(self, corner: int) -> list[str]:
-        """Return the names of the polygons through a corner (#777,
-        #798).
-
-        Arguments:
-        * `corner` (`int`): The corner's index.
-
-        Returns:
-        * (`list[str]`): The polygons' names, in order.
-        """
-        name: str = self.names[corner]
-        return [
-            polygon.name
-            for polygon in self.polygons
-            if name in polygon.vertices
-        ]
-
-    # Method `Outline.edges()`:
-    def edges(self) -> list[tuple[int, int]]:
-        """Return every polygon's edges, a shared one once (#797).
-
-        Returns:
-        * (`list[tuple[int, int]]`): Each edge's corners, as walked.
-        """
-        edges: list[tuple[int, int]] = []
-        seen: set[frozenset[int]] = set()
-        loop: list[int]
-        for loop in self.loops():
-            spot: int
-            corner: int
-            for spot, corner in enumerate(loop):
-                edge: tuple[int, int] = (corner, loop[(spot + 1) % len(loop)])
-                if frozenset(edge) not in seen:
-                    seen.add(frozenset(edge))
-                    edges.append(edge)
-        return edges
-
-    # Method `Outline.new_polygon_name()`:
-    def new_polygon_name(self) -> str:
-        """Return a name for a new polygon: `P2`, `P3`, ... unused.
-
-        Returns:
-        * (`str`): The name.
-        """
-        return self._new_name("P")
-
-    # Method `Outline.new_circle_name()`:
-    def new_circle_name(self) -> str:
-        """Return a name for a new circle: `C2`, `C3`, ... unused by
-        any polygon or circle.
-
-        Returns:
-        * (`str`): The name.
-        """
-        return self._new_name("C")
-
-    # Method `Outline._new_name()`:
-    def _new_name(self, prefix: str) -> str:
-        """Return `PREFIX2`, `PREFIX3`, ... the first not used by a
-        polygon or circle.
-
-        Arguments:
-        * `prefix` (`str`): The name's letter.
-
-        Returns:
-        * (`str`): The name.
-        """
-        used: set[str] = self.shape_names()
-        number: int = 2
-        while f"{prefix}{number}" in used:
-            number += 1
-        return f"{prefix}{number}"
-
-    # Method `Outline.shape_names()`:
-    def shape_names(self) -> set[str]:
-        """Return the names of every polygon and circle.
-
-        Returns:
-        * (`set[str]`): The names.
-        """
-        return {polygon.name for polygon in self.polygons} | {
-            circle.name for circle in self.circles
-        }
-
-    # Method `Outline.solid_corners()`:
-    def solid_corners(self) -> set[int]:
-        """Return the corners a solid is made from: its polygons' and
-        its circles' centers, not the cut lines' (#861).
-
-        Returns:
-        * (`set[int]`): Their indices.
-        """
-        found: set[int] = {at for loop in self.loops() for at in loop}
-        found.update(
-            self.names.index(circle.center)
-            for circle in self.circles
-            if circle.center in self.names
-        )
-        return found
+        return FIRST_POLYGON
 
     # Method `Outline.new_cut_name()`:
     def new_cut_name(self) -> str:
@@ -838,6 +638,7 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
         return f"L{number}"
 
     # Method `Outline.rename_shape()`:
+    @override
     def rename_shape(self, old: str, new: str) -> None:
         """Follow a shape's new name in the levels and revolved entries.
 
@@ -859,6 +660,7 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
                 entry.shape = new
 
     # Method `Outline.drop_shape()`:
+    @override
     def drop_shape(self, shape: str) -> None:
         """Forget a deleted shape's region: those standing on it stand
         on its parent instead.
@@ -883,6 +685,7 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
         ]
 
     # Method `Outline.rename_vertex()`:
+    @override
     def rename_vertex(self, old: str, new: str) -> None:
         """Follow a vertex's new name in the polygons, circles, cut
         lines and attachments.
@@ -891,15 +694,8 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
         * `old` (`str`): Its name before.
         * `new` (`str`): Its name now.
         """
-        polygon: Polygon
-        for polygon in self.polygons:
-            polygon.vertices[:] = [
-                new if each == old else each for each in polygon.vertices
-            ]
-        circle: Circle
-        for circle in self.circles:
-            if circle.center == old:
-                circle.center = new
+        # The polygons and circles, then the cut lines and attachments.
+        Geometry.rename_vertex(self, old, new)
         cut: Cut
         for cut in self.cuts:
             cut.vertices[:] = [
@@ -911,43 +707,6 @@ class Outline:  # pylint: disable=too-many-instance-attributes,too-many-public-m
                 attachment.at = new
             if attachment.toward == old:
                 attachment.toward = new
-
-    # Method `Outline.neighbours()`:
-    def neighbours(self, corner: int) -> tuple[int, int]:
-        """Return the corners before and after one, in the first
-        polygon through it (a fillet's corner is in only one, #798).
-
-        Arguments:
-        * `corner` (`int`): The corner's index.
-
-        Returns:
-        * (`tuple[int, int]`): The corners before and after it; the
-          neighbours in `points` when no polygon has it.
-        """
-        loop: list[int]
-        for loop in self.loops():
-            if corner in loop:
-                spot: int = loop.index(corner)
-                return loop[spot - 1], loop[(spot + 1) % len(loop)]
-        count: int = len(self.points)
-        return (corner - 1) % count, (corner + 1) % count
-
-    # Method `Outline.new_name()`:
-    def new_name(self) -> str:
-        """Return a name for a new corner (#787).
-
-        Returns:
-        * (`str`): The next `V` number above every name used.
-        """
-        number: int = max(
-            (
-                int(name[1:])
-                for name in self.names
-                if name[:1] == "V" and name[1:].isdigit()
-            ),
-            default=0,
-        )
-        return f"V{number + 1}"
 
     # Method `Outline.name()`:
     def name(self, index: int) -> str:
@@ -1065,9 +824,9 @@ def outline_text(outline: Outline) -> str:
         f"revolve = {'true' if outline.revolve else 'false'}",
     ]
     if outline.note_radius:
-        lines.append(f"note_radius = {_string(outline.note_radius)}")
+        lines.append(f"note_radius = {toml_string(outline.note_radius)}")
     if outline.text_height > 0.0:
-        lines.append(f"text_height = {_number(outline.text_height)}")
+        lines.append(f"text_height = {toml_number(outline.text_height)}")
     if outline.turns:
         lines.append(f"turns = {outline.turns}")
 
@@ -1076,49 +835,17 @@ def outline_text(outline: Outline) -> str:
     for letter in outline.letters:
         lines += _letter_lines(letter)
 
-    # The corners, named (#787), then the dimensions.
-    outline.fill_names()
-    name: str
-    x: float
-    y: float
-    for name, (x, y) in zip(outline.names, outline.points, strict=True):
-        lines += [
-            "",
-            "[[vertices]]",
-            f"name = {_string(name)}",
-            f"at = [{_number(x)}, {_number(y)}]",
-        ]
-    outline.fill_polygons()
-    polygon: Polygon
-    for polygon in outline.polygons:
-        lines += [
-            "",
-            "[[polygons]]",
-            f"name = {_string(polygon.name)}",
-        ]
-        lines.append(
-            "vertices = ["
-            + ", ".join(_string(name) for name in polygon.vertices)
-            + "]"
-        )
-    circle: Circle
-    for circle in outline.circles:
-        lines += [
-            "",
-            "[[circles]]",
-            f"name = {_string(circle.name)}",
-            f"center = {_string(circle.center)}",
-            f"diameter = {_string(circle.diameter)}",
-        ]
+    # The corners, polygons and circles (#787, #765, #789).
+    lines += shape_lines(outline)
     lines += _level_lines(outline)
     cut: Cut
     for cut in outline.cuts:
         lines += [
             "",
             "[[cuts]]",
-            f"name = {_string(cut.name)}",
+            f"name = {toml_string(cut.name)}",
             "vertices = ["
-            + ", ".join(_string(name) for name in cut.vertices)
+            + ", ".join(toml_string(name) for name in cut.vertices)
             + "]",
         ]
     attachment: Attachment
@@ -1150,13 +877,13 @@ def _attachment_lines(attachment: Attachment) -> list[str]:
     lines: list[str] = [
         "",
         "[[attachments]]",
-        f"name = {_string(attachment.name)}",
-        f"at = {_string(attachment.at)}",
+        f"name = {toml_string(attachment.name)}",
+        f"at = {toml_string(attachment.at)}",
     ]
     if attachment.toward:
-        lines.append(f"toward = {_string(attachment.toward)}")
+        lines.append(f"toward = {toml_string(attachment.toward)}")
     if attachment.angle:
-        lines.append(f"angle = {_string(attachment.angle)}")
+        lines.append(f"angle = {toml_string(attachment.angle)}")
     return lines
 
 
@@ -1178,17 +905,17 @@ def _level_lines(outline: Outline) -> list[str]:
         lines += [
             "",
             "[[levels]]",
-            f"name = {_string(level.name)}",
-            f"z = {_string(level.z)}",
+            f"name = {toml_string(level.name)}",
+            f"z = {toml_string(level.z)}",
             "regions = [",
         ]
         region: RegionEntry
         for region in level.regions:
-            parts: list[str] = [f"shape = {_string(region.shape)}"]
+            parts: list[str] = [f"shape = {toml_string(region.shape)}"]
             if region.on:
-                parts.append(f"on = {_string(region.on)}")
+                parts.append(f"on = {toml_string(region.on)}")
             if region.role is not Role.OTHER:
-                parts.append(f"role = {_string(region.role.value)}")
+                parts.append(f"role = {toml_string(region.role.value)}")
             lines.append("    { " + ", ".join(parts) + " },")
         lines.append("]")
     entry: RevolvedEntry
@@ -1196,8 +923,8 @@ def _level_lines(outline: Outline) -> list[str]:
         lines += [
             "",
             "[[revolved]]",
-            f"shape = {_string(entry.shape)}",
-            f"role = {_string(entry.role.value)}",
+            f"shape = {toml_string(entry.shape)}",
+            f"role = {toml_string(entry.role.value)}",
         ]
     return lines
 
@@ -1214,20 +941,20 @@ def _letter_lines(letter: Letter) -> list[str]:
     """
     lines: list[str] = ["", f"[letters.{letter.letter}]"]
     if letter.key:
-        lines.append(f"key = {_string(letter.key)}")
+        lines.append(f"key = {toml_string(letter.key)}")
     lines += [
-        f"name = {_string(letter.name)}",
+        f"name = {toml_string(letter.name)}",
         (
-            f"formula = {_string(letter.formula)}"
+            f"formula = {toml_string(letter.formula)}"
             if letter.formula
-            else f"default = {_string(letter.default)}"
+            else f"default = {toml_string(letter.default)}"
         ),
-        f"help = {_string(letter.help)}",
+        f"help = {toml_string(letter.help)}",
     ]
     if letter.fillet:
         lines.append("fillet = true")
     if letter.polygon:
-        lines.append(f"polygon = {_string(letter.polygon)}")
+        lines.append(f"polygon = {toml_string(letter.polygon)}")
     elif letter.internal:
         lines.append("internal = true")
     return lines
@@ -1247,12 +974,12 @@ def _dimension_lines(dimension: Dimension, outline: Outline) -> list[str]:
     lines: list[str] = [
         "",
         "[[dimensions]]",
-        f"letter = {_string(dimension.letter)}",
-        f"kind = {_string(dimension.kind)}",
-        f"from = {_string(_end_name(outline, dimension, 0))}",
-        f"to = {_string(_end_name(outline, dimension, 1))}",
-        f"offset = {_number(dimension.offset)}",
-        f"along = {_number(dimension.along)}",
+        f"letter = {toml_string(dimension.letter)}",
+        f"kind = {toml_string(dimension.kind)}",
+        f"from = {toml_string(_end_name(outline, dimension, 0))}",
+        f"to = {toml_string(_end_name(outline, dimension, 1))}",
+        f"offset = {toml_number(dimension.offset)}",
+        f"along = {toml_number(dimension.along)}",
     ]
     if dimension.kind == ANGLE:
         lines.append(f"rays = [{dimension.rays[0]}, {dimension.rays[1]}]")
@@ -1260,12 +987,13 @@ def _dimension_lines(dimension: Dimension, outline: Outline) -> list[str]:
         lines.append(f"font_step = {dimension.font_step}")
     if dimension.moved != (0.0, 0.0):
         lines.append(
-            f"moved = [{_number(dimension.moved[0])},"
-            f" {_number(dimension.moved[1])}]"
+            f"moved = [{toml_number(dimension.moved[0])},"
+            f" {toml_number(dimension.moved[1])}]"
         )
     if dimension.places:
         places: str = ", ".join(
-            f"[{_string(kind)}, {_number(offset)}, {_number(along)}]"
+            f"[{toml_string(kind)}, {toml_number(offset)},"
+            f" {toml_number(along)}]"
             for kind, offset, along in dimension.places
         )
         lines.append(f"places = [{places}]")
@@ -1308,13 +1036,13 @@ def _hide_lines(hide: Hide, outline: Outline) -> list[str]:
     return [
         "",
         "[[hides]]",
-        f"axis = {_string(AXES[hide.axis])}",
-        f"below = {_string(outline.name(hide.below))}",
-        f"above = {_string(outline.name(hide.above))}",
-        f"low = {_number(hide.low)}",
-        f"high = {_number(hide.high)}",
-        f"under = {_number(hide.under)}",
-        f"over = {_number(hide.over)}",
+        f"axis = {toml_string(AXES[hide.axis])}",
+        f"below = {toml_string(outline.name(hide.below))}",
+        f"above = {toml_string(outline.name(hide.above))}",
+        f"low = {toml_number(hide.low)}",
+        f"high = {toml_number(hide.high)}",
+        f"under = {toml_number(hide.under)}",
+        f"over = {toml_number(hide.over)}",
     ]
 
 
@@ -1331,11 +1059,11 @@ def _hole_lines(hole: Hole) -> list[str]:
     return [
         "",
         "[[holes]]",
-        f"kind = {_string(hole.kind)}",
-        f"at = [{_number(hole.at[0])}, {_number(hole.at[1])}]",
-        f"letter = {_string(hole.letter)}",
+        f"kind = {toml_string(hole.kind)}",
+        f"at = [{toml_number(hole.at[0])}, {toml_number(hole.at[1])}]",
+        f"letter = {toml_string(hole.letter)}",
     ] + [
-        f"{size} = {_string(getattr(hole, size))}"
+        f"{size} = {toml_string(getattr(hole, size))}"
         for size in HOLE_SIZES
         if getattr(hole, size)
     ]
@@ -1408,8 +1136,9 @@ def toml_reader(text: str, source: str) -> tuple[dict[str, object], "_Reader"]:
 
 # Class `_Reader`:
 @dataclass(slots=True)
-class _Reader:
-    """Reads a file's tables into an `Outline`, noting each problem.
+class _Reader(GeometryReader):
+    """Reads a file's tables into an `Outline`, noting each problem;
+    the corners, polygons and circles as `GeometryReader` does.
 
     Attributes:
     * `source` (`str`): The file's name, for messages.
@@ -1421,22 +1150,43 @@ class _Reader:
     * `_Reader(source)`
     """
 
-    # Constructor arguments:
-    source: str = field(init=True)
+    # Method `_Reader.reserved()`:
+    @override
+    def reserved(self) -> tuple[str, ...]:
+        """Return the words a vertex may not be named: the ends'.
 
-    # Remaining attributes (alphabetized):
-    corners: dict[str, int] = field(init=False, default_factory=dict)
-    problems: list[str] = field(init=False, default_factory=list)
+        Returns:
+        * (`tuple[str, ...]`): The words.
+        """
+        return tuple(ENDS.values())
 
-    # Method `_Reader.note()`:
-    def note(self, where: str, problem: str) -> None:
-        """Note one problem.
+    # Method `_Reader.shape_refused()`:
+    @override
+    def shape_refused(
+        self, kind: str, where: str, table: dict[str, object]
+    ) -> bool:
+        """Return whether a shape's table is refused, its problem
+        noted: a flat outline's entry (#905), or a polygon's material
+        or colour (#840).
 
         Arguments:
-        * `where` (`str`): The entry (`dimensions[2]`).
-        * `problem` (`str`): What is wrong with it.
+        * `kind` (`str`): `"polygons"` or `"circles"`.
+        * `where` (`str`): The entry (`polygons[2]`).
+        * `table` (`dict[str, object]`): Its table.
+
+        Returns:
+        * (`bool`): Whether it is refused.
         """
-        self.problems.append(f"{self.source}: {where}: {problem}")
+        if self.flat_only(where, table):
+            return True
+        if kind == "polygons" and ("material" in table or "color" in table):
+            self.note(
+                where,
+                "a polygon has no material or color: what uses the"
+                " outline gives one (#840)",
+            )
+            return True
+        return False
 
     # Method `_Reader.outline()`:
     def outline(self, data: dict[str, object]) -> Outline:
@@ -1463,7 +1213,7 @@ class _Reader:
             self.note("turns", "is not 0, 1, 2 or 3")
             turns = 0
         height: object = data.get("text_height", 0.0)
-        if not _is_number(height) or float(height) < 0.0:  # type: ignore[arg-type]  # Checked.
+        if not is_number(height) or float(height) < 0.0:  # type: ignore[arg-type]  # Checked.
             self.note("text_height", "is not a number, 0 or more")
             height = 0.0
         unreadable: str = formats.problem(data, FORMAT)
@@ -1475,13 +1225,12 @@ class _Reader:
         )
         outline: Outline = Outline(
             points,
-            self.letters(data.get("letters", {})),
-            [],
-            revolve,
-            note,
+            names,
             text_height=float(height),  # type: ignore[arg-type]  # Checked.
             turns=turns,
-            names=names,
+            letters=self.letters(data.get("letters", {})),
+            revolve=revolve,
+            note_radius=note,
         )
         if revolve and any(x < 0.0 for x, _ in outline.points):
             self.note("points", "a revolved outline has a corner at X < 0")
@@ -1547,7 +1296,7 @@ class _Reader:
             if (
                 below is None
                 or above is None
-                or not all(_is_number(side) for side in sides)
+                or not all(is_number(side) for side in sides)
             ):
                 self.note(where, "needs corners below, above and numbers")
                 continue
@@ -1580,58 +1329,6 @@ class _Reader:
                     dimension.start_to = -1
                 if dimension.end_to == (dimension.end + 1) % count:
                     dimension.end_to = -1
-
-    # Method `_Reader.polygons()`:
-    def polygons(self, found: object, outline: Outline) -> None:
-        """Read the polygons (#765): at least one; each a unique
-        `name` and 3 or more of the outline's vertices by name, none
-        twice.
-
-        Arguments:
-        * `found` (`object`): The file's `polygons`.
-        * `outline` (`Outline`): Given the good ones.
-        """
-        if not isinstance(found, list) or not found:
-            self.note("polygons", "needs at least one [[polygons]] table")
-            return
-        index: int
-        table: object
-        for index, table in enumerate(found):
-            where: str = f"polygons[{index}]"
-            if not isinstance(table, dict):
-                self.note(where, "is not a table")
-                continue
-            name: object = table.get("name")
-            vertices: object = table.get("vertices")
-            if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
-                self.note(
-                    where,
-                    f"name = {name!r}: not a letter, then"
-                    " letters, digits or _",
-                )
-            elif any(each.name == name for each in outline.polygons):
-                self.note(where, f"name = {name!r}: is used twice")
-            elif self.flat_only(where, table):
-                pass
-            elif "material" in table or "color" in table:
-                self.note(
-                    where,
-                    "a polygon has no material or color: what uses the"
-                    " outline gives one (#840)",
-                )
-            elif not (
-                isinstance(vertices, list)
-                and len(vertices) >= 3
-                and all(vertex in self.corners for vertex in vertices)
-                and len(set(vertices)) == len(vertices)
-            ):
-                self.note(
-                    where,
-                    "needs vertices: 3 or more of the"
-                    " vertices' names, none twice",
-                )
-            else:
-                outline.polygons.append(Polygon(name, list(vertices)))
 
     # Method `_Reader.flat_only()`:
     def flat_only(self, where: str, table: dict[str, object]) -> bool:
@@ -1817,45 +1514,6 @@ class _Reader:
             else:
                 outline.revolved.append(RevolvedEntry(shape, Role(role)))
 
-    # Method `_Reader.circles()`:
-    def circles(self, found: object, outline: Outline) -> None:
-        """Read the circles (`T.sa~6.11` #789): each a unique `name`,
-        a `center` vertex and a `diameter`.
-
-        Arguments:
-        * `found` (`object`): The file's `circles`.
-        * `outline` (`Outline`): Given the good ones.
-        """
-        if not isinstance(found, list):
-            self.note("circles", "is not a list of tables")
-            return
-        index: int
-        table: object
-        for index, table in enumerate(found):
-            where: str = f"circles[{index}]"
-            if not isinstance(table, dict):
-                self.note(where, "is not a table")
-                continue
-            name: object = table.get("name")
-            center: object = table.get("center")
-            diameter: object = table.get("diameter")
-            if not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
-                self.note(
-                    where,
-                    f"name = {name!r}: not a letter, then"
-                    " letters, digits or _",
-                )
-            elif name in outline.shape_names():
-                self.note(where, f"name = {name!r}: is used twice")
-            elif self.flat_only(where, table):
-                pass
-            elif not isinstance(center, str) or center not in self.corners:
-                self.note(where, f"center = {center!r}: is not a vertex")
-            elif not isinstance(diameter, str) or not diameter.strip():
-                self.note(where, f"diameter = {diameter!r}: is not a formula")
-            else:
-                outline.circles.append(Circle(name, center, diameter))
-
     # Method `_Reader.cuts()`:
     def cuts(self, found: object, outline: Outline) -> None:
         """Read the cut lines (#776, #861): each a unique name of
@@ -1968,7 +1626,7 @@ class _Reader:
             elif not (
                 isinstance(at, list)
                 and len(at) == 2
-                and all(_is_number(number) for number in at)
+                and all(is_number(number) for number in at)
             ):
                 self.note(where, "at is not [x, y]")
             elif not isinstance(letter, str) or not letter:
@@ -1986,57 +1644,6 @@ class _Reader:
                         *(str(size) for size in sizes),
                     )
                 )
-
-    # Method `_Reader.vertices()`:
-    def vertices(
-        self, found: object, names: list[str]
-    ) -> list[tuple[float, float]]:
-        """Read the named corners (version 5 on, #787): at least 3,
-        each `name` (unique, not an end's word) and `at = [x, y]`.
-
-        Arguments:
-        * `found` (`object`): The file's `vertices`.
-        * `names` (`list[str]`): Given the good ones' names.
-
-        Returns:
-        * (`list[tuple[float, float]]`): The good ones' places.
-        """
-        points: list[tuple[float, float]] = []
-        if not isinstance(found, list):
-            self.note("vertices", "is not a list of tables")
-            return points
-        index: int
-        table: object
-        for index, table in enumerate(found):
-            where: str = f"vertices[{index}]"
-            if not isinstance(table, dict):
-                self.note(where, "is not a table")
-                continue
-            name: object = table.get("name")
-            at: object = table.get("at")
-            if not (
-                isinstance(at, list)
-                and len(at) == 2
-                and all(_is_number(value) for value in at)
-            ):
-                self.note(where, "needs at = [x, y]")
-            elif not isinstance(name, str) or not VERTEX_NAME.fullmatch(name):
-                self.note(
-                    where,
-                    f"name = {name!r}: not a letter, then"
-                    " letters, digits or _",
-                )
-            elif name in ENDS.values():
-                self.note(where, f"name = {name!r}: is an end's word")
-            elif name in self.corners:
-                self.note(where, f"name = {name!r}: is used twice")
-            else:
-                self.corners[name] = len(points)
-                names.append(name)
-                points.append((float(at[0]), float(at[1])))
-        if len(found) < 3:
-            self.note("vertices", f"has {len(found)} corners; 3 at least")
-        return points
 
     # Method `_Reader.letters()`:
     def letters(self, found: object) -> list[Letter]:
@@ -2149,7 +1756,7 @@ class _Reader:
             for key in ("from", "to")
         ]
         numbers: list[object] = [table.get("offset"), table.get("along")]
-        if not all(_is_number(value) for value in numbers):
+        if not all(is_number(value) for value in numbers):
             self.note(where, "needs numbers for offset and along")
         rays: object = table.get("rays", [1, 1])
         if not (
@@ -2165,7 +1772,7 @@ class _Reader:
         if not (
             isinstance(moved, list)
             and len(moved) == 2
-            and all(_is_number(value) for value in moved)
+            and all(is_number(value) for value in moved)
         ):
             self.note(where, "moved must be two numbers")
             moved = [0.0, 0.0]
@@ -2238,18 +1845,6 @@ class _Reader:
         )
         return ORIGIN, -1
 
-    # Method `_Reader.corner()`:
-    def corner(self, value: object) -> int | None:
-        """Return the corner a file names, by its name (#787).
-
-        Arguments:
-        * `value` (`object`): What the file has.
-
-        Returns:
-        * (`int | None`): Its index, or `None` when it is not one.
-        """
-        return self.corners.get(value) if isinstance(value, str) else None
-
     # Method `_Reader.places()`:
     def places(
         self, where: str, found: object
@@ -2272,8 +1867,8 @@ class _Reader:
                 isinstance(place, list)
                 and len(place) == 3
                 and place[0] in KINDS
-                and _is_number(place[1])
-                and _is_number(place[2])
+                and is_number(place[1])
+                and is_number(place[2])
             ):
                 places.append((place[0], float(place[1]), float(place[2])))
             else:
@@ -2281,42 +1876,3 @@ class _Reader:
                     where, f"places: {place!r} is not [kind, offset, along]"
                 )
         return tuple(places)
-
-
-# Function `_is_number()`:
-def _is_number(value: object) -> bool:
-    """Return whether a TOML value is a number (not a flag).
-
-    Arguments:
-    * `value` (`object`): The value.
-
-    Returns:
-    * (`bool`): Whether it is an `int` or a `float`.
-    """
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-# Function `_string()`:
-def _string(text: str) -> str:
-    """Return text as a TOML basic string (JSON's escapes suit it).
-
-    Arguments:
-    * `text` (`str`): The text.
-
-    Returns:
-    * (`str`): The quoted string.
-    """
-    return json.dumps(text, ensure_ascii=False)
-
-
-# Function `_number()`:
-def _number(value: float) -> str:
-    """Return a float as TOML, the shortest that reads back the same.
-
-    Arguments:
-    * `value` (`float`): The number.
-
-    Returns:
-    * (`str`): Its text.
-    """
-    return repr(float(value))

@@ -27,13 +27,13 @@ from easycadcam.program.gui.outline_file import (
     PLAIN,
     Hole,
     Outline,
-    Polygon,
     outline_from_text,
 )
 from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.drawing.appearance import STANDARD_HATCHES, Hatch
 from layeredtree.drawing.diagram import TEXT, Sheet, Stroke, Weight, svg
 from layeredtree.drawing.geometry import ArcSegment, LineSegment, Point
+from layeredtree.drawing.geometry_file import Polygon
 
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 
@@ -553,8 +553,8 @@ class PolygonStrokesTest(unittest.TestCase):
                 (4.0, 0.0),
                 (4.0, 2.0),
             ],
-            [Letter("R", "Radius", "0.5 mm", "")],
-            [Dimension("R", RADIUS, 4, 4)],
+            letters=[Letter("R", "Radius", "0.5 mm", "")],
+            dimensions=[Dimension("R", RADIUS, 4, 4)],
             polygons=[
                 Polygon("left", ["V1", "V2", "V3", "V4"]),
                 Polygon("right", ["V4", "V3", "V6", "V5"]),

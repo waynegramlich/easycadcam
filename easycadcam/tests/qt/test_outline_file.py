@@ -2,6 +2,7 @@
 
 import re
 import unittest
+from pathlib import Path
 
 from easycadcam.program.gui.dimensions import (
     ANGLE,
@@ -19,24 +20,24 @@ from easycadcam.program.gui.outline_file import (
     Hole,
     Outline,
     OutlineError,
-    Polygon,
     Role,
     letter_scope_problems,
     outline_from_text,
     outline_text,
     writable,
 )
+from layeredtree.drawing.geometry_file import Polygon
 
 # Half a drill point, revolved: a tip angle from the Y axis and a
 # radius from the origin, one dimension that has been a length too.
 HALF_DRILL: Outline = Outline(
     [(0.0, 0.0), (2.0, 1.2), (2.0, 8.0), (0.0, 8.0)],
-    [
+    letters=[
         Letter("A", "Half point angle", "59 deg", 'The "half" angle.'),
         Letter("D", "Radius", "1/8 in", ""),
         Letter("R", "Corner radius", "1/32 in", "", fillet=True),
     ],
-    [
+    dimensions=[
         Dimension("A", ANGLE, 0, Y_AXIS, 0.6, 0.5, rays=(1, -1)),
         Dimension(
             "D",
@@ -71,12 +72,27 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(back, HALF_DRILL)
         self.assertEqual(outline_text(back), text)
 
+    def test_shipped_round_trip(self) -> None:
+        """Every shipped outline file reads and writes back byte for
+        byte, its corners, polygons and circles by the base
+        (`T.ge~4` #S2)."""
+        package: Path = Path(__file__).resolve().parents[2]
+        paths: list[Path] = sorted(package.rglob("*.outline.toml"))
+        self.assertGreater(len(paths), 5)
+        path: Path
+        for path in paths:
+            with self.subTest(path=path.name):
+                text: str = path.read_text(encoding="utf-8")
+                self.assertEqual(
+                    outline_text(outline_from_text(text, path.name)), text
+                )
+
     def test_formula_letter(self) -> None:
         """A formula letter is written as `formula`, read back with its
         value worked out (#430)."""
         drill: Outline = Outline(
             list(HALF_DRILL.points),
-            [
+            letters=[
                 Letter("PA", "Point angle", "118 deg", ""),
                 Letter("HPA", "Half point angle", "", "", formula="PA / 2"),
             ],
@@ -326,7 +342,7 @@ class OutlineFileTest(unittest.TestCase):
                 'kind = "outline"\nformat = "7.0"\n[[vertices]]\nat = [1]', "x"
             )
         lengthy: Outline = Outline(
-            [(0.0, 0.0)], [], [Dimension("L", LENGTH, 0, 0)]
+            [(0.0, 0.0)], dimensions=[Dimension("L", LENGTH, 0, 0)]
         )
         self.assertNotIn("rays", outline_text(lengthy))
         with self.assertRaises(OutlineError) as caught:
