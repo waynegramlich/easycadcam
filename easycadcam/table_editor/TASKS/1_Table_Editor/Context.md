@@ -18,7 +18,17 @@ selection, moves, Undo; #S4 the user tries it.
   label a formula uses is refused (it would break the formula);
   rewriting the formulas on a rename is for later.
 
+* #S2 (2026-12-10): `qt.py` (the scaffolding, #n23: `require()`,
+  `colors`, `override`, `application()`), `view.py` (`TableModel`:
+  row 0 and column 0 are the labels, every change saved at once,
+  `undo()`/`redo()`; `CellDelegate`: red while wrong, Enter refused,
+  leaving reverts; `TableWindow`, its status line saying the
+  problem; `open_table(path, setup)`), `__main__.py`; tests
+  `tests/test_view.py`.  `tests/__init__.py` imports `qt` so that
+  PySide6 is on the path (ruff's `--fix` reorders imports).
+
 ## Running
 
-* `python3 -m unittest easycadcam.table_editor.tests.test_table`
-  (from the top directory).
+* `python3 -m unittest easycadcam.table_editor.tests.test_table
+  easycadcam.table_editor.tests.test_view` (from the top directory).
+* `python3 -m easycadcam.table_editor FILE.csv`.
