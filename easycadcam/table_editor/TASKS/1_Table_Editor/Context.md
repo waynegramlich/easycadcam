@@ -41,6 +41,23 @@ selection, moves, Undo; #S4 the user tries it.
   `~/.easycadcam/table_editor_example.csv` before opening.  Waiting
   for the user to try it.  The fast suite passes (585 tests).
 
+## Decided by the User (2026-12-10)
+
+* #n25: text cells are notes by default (as built).
+* #n26: renaming a label that formulas use pops up "Rename needs NN
+  additional changes to remain consistent.  [Update All] or
+  [Undo]?" (wording may change).  [Update All] rewrites the
+  formulas; [Undo] puts the old label back.  Not built yet.
+* Proposed by Claude for #n26, the user's to answer: #n28 not red
+  while typing such a rename, the status line saying the count;
+  #n29 the pop-up on Enter or on leaving the cell, Escape reverts
+  without asking; #n30 rename and rewrites are one Undo; #n31 a
+  name that is not a plain word is written quoted (`"Flute
+  count"*2`).
+* #n27: 6 significant digits, agreed.  #n32a: the line
+  `@easycadcam/table_editor/TASKS/Startup.md` goes in `CLAUDE.md`,
+  from the `layeredtree` clone.  A tour after the next session.
+
 ## Running
 
 * `python3 -m unittest easycadcam.table_editor.tests.test_table

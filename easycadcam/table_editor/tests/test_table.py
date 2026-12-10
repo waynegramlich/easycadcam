@@ -6,9 +6,11 @@ from pathlib import Path
 
 from easycadcam.table_editor.formulas import (
     FormulaError,
+    Label,
     Reference,
     evaluate,
     parse,
+    renamed,
 )
 from easycadcam.table_editor.table import LABELS, History, Table, moved
 
@@ -69,6 +71,37 @@ class FormulaTest(unittest.TestCase):
         ):
             with self.subTest(bad=bad), self.assertRaises(FormulaError):
                 self.value(bad, {Reference("D", None): 1.0})
+
+    def test_renamed(self) -> None:
+        """A rename changes only the names; a name that is not a plain
+        word is quoted; quoted stays quoted; others are kept."""
+        columns: set[str] = {"D", "LOC", "pi"}
+        cases: list[tuple[str, Label, str, str, str]] = [
+            ("D/2", Label.COLUMN, "D", "Dia", "Dia/2"),
+            (
+                " LOC@small * 2 +D",
+                Label.COLUMN,
+                "D",
+                "Flute count",
+                ' LOC@small * 2 +"Flute count"',
+            ),
+            ("LOC@small*2", Label.ROW, "small", "1/4 in", 'LOC@"1/4 in"*2'),
+            ('"D" + D@"D"', Label.COLUMN, "D", "xy", '"xy" + xy@"D"'),
+            ("LOC@small", Label.ROW, "small", "if", 'LOC@"if"'),
+            ('LOC@"D" + D', Label.ROW, "D", "if", 'LOC@"if" + D'),
+            ("é + D", Label.COLUMN, "D", "ü", "é + ü"),
+            ("pi*D", Label.COLUMN, "pi", "P", "P*D"),
+            ("e*D", Label.COLUMN, "e", "E", "e*D"),
+            ("sqrt(D)", Label.COLUMN, "sqrt", "q", "sqrt(D)"),
+            ("D/2", Label.ROW, "D", "x", "D/2"),
+            ("D +", Label.COLUMN, "D", "x", "D +"),
+            ("D + 1", Label.COLUMN, "D", 'a "b"', "'a \"b\"' + 1"),
+        ]
+        for text, label, old, new, expected in cases:
+            with self.subTest(text=text, new=new):
+                self.assertEqual(
+                    renamed(text, label, old, new, columns), expected
+                )
 
 
 class TableTest(unittest.TestCase):

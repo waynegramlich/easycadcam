@@ -9,12 +9,18 @@ column and a row joined by `@` is the cell in that row
 (`=D@"1/4 in"`).  Labels are used, never places, so that moving rows
 and columns breaks no formula.  A column label wins over a function
 or constant of the same name.
+
+A label renamed is renamed in every formula naming it too
+(`renamed()`, #n26), only the name's own text changing; a name that
+is not a plain word is written quoted (#n31).
 """
 
 import ast
+import keyword
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 # The functions a formula may call, by name.
 FUNCTIONS: dict[str, Callable[..., float]] = {
@@ -53,6 +59,14 @@ UNARY: dict[type[ast.unaryop], Callable[[float], float]] = {
     ast.UAdd: lambda value: value,
     ast.USub: lambda value: -value,
 }
+
+
+# Class `Label`:
+class Label(StrEnum):
+    """What a label in a formula names: a column or a row."""
+
+    COLUMN = "column"
+    ROW = "row"
 
 
 # Class `FormulaError`:
@@ -244,3 +258,110 @@ def _label(node: ast.expr) -> str:
             return label
         case _:
             raise FormulaError('Each side of @ is a label, as D@"1/4 in"')
+
+
+# Function `renamed()`:
+def renamed(
+    text: str, label: Label, old: str, new: str, columns: set[str]
+) -> str:
+    """Rewrite a formula so that a column or row it names as `old` is
+    named `new` (#n26).  Only the names change; the rest of the text
+    is kept as typed.  A bare name stays bare when `new` is a plain
+    word, and is quoted otherwise (#n31); a quoted one stays quoted.
+
+    Arguments:
+    * `text` (`str`): The formula (without its `=`).
+    * `label` (`Label`): Whether `old` is a column's or a row's.
+    * `old` (`str`): The label's old text.
+    * `new` (`str`): Its new text.
+    * `columns` (`set[str]`): The column labels (see `evaluate()`).
+
+    Returns:
+    * (`str`): The formula rewritten; `text` itself when it does not
+      name `old`, or can not be read.
+    """
+    # Where each use of `old` is, in the UTF-8 bytes `ast` counts.
+    try:
+        body: ast.expr = parse(text)
+    except FormulaError:
+        return text
+    lead: int = len(text[: len(text) - len(text.lstrip())].encode())
+    spans: list[tuple[int, int, bool]] = [
+        (
+            lead + node.col_offset,
+            lead + (node.end_col_offset or node.col_offset),
+            isinstance(node, ast.Name),
+        )
+        for node, kind in _labels(body, columns)
+        if kind is label and _label(node) == old
+    ]
+
+    # Each replaced from the end, so the earlier places stay right.
+    data: bytes = text.encode()
+    start: int
+    end: int
+    bare: bool
+    for start, end, bare in sorted(spans, reverse=True):
+        data = data[:start] + _spelled(new, bare=bare).encode() + data[end:]
+    return data.decode()
+
+
+# Function `_labels()`:
+def _labels(
+    node: ast.expr, columns: set[str]
+) -> Iterator[tuple[ast.expr, Label]]:
+    """Yield every label a formula names, with what it names.
+
+    Arguments:
+    * `node` (`ast.expr`): The formula, or a part of it.
+    * `columns` (`set[str]`): The column labels.
+
+    Yields:
+    * (`tuple[ast.expr, Label]`): A name or string, and whether it
+      names a column or a row.
+    """
+    match node:
+        # A column: a string, or a name that is not a constant.
+        case ast.Constant(value=str()):
+            yield node, Label.COLUMN
+        case ast.Name(id=name):
+            if name in columns or name not in CONSTANTS:
+                yield node, Label.COLUMN
+
+        # `COLUMN@ROW`.
+        case ast.BinOp(left=left, op=ast.MatMult(), right=right):
+            if isinstance(left, ast.Name | ast.Constant):
+                yield left, Label.COLUMN
+            if isinstance(right, ast.Name | ast.Constant):
+                yield right, Label.ROW
+
+        # A call's arguments (its function's name is no label), and
+        # everything else's parts.
+        case ast.Call(args=arguments):
+            argument: ast.expr
+            for argument in arguments:
+                yield from _labels(argument, columns)
+        case _:
+            child: ast.AST
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, ast.expr):
+                    yield from _labels(child, columns)
+
+
+# Function `_spelled()`:
+def _spelled(label: str, *, bare: bool) -> str:
+    """Write a label in a formula.
+
+    Arguments:
+    * `label` (`str`): The label.
+    * `bare` (`bool`): True to write it as a bare name when it is a
+      plain word.
+
+    Returns:
+    * (`str`): The bare name, or the label quoted.
+    """
+    if bare and label.isidentifier() and not keyword.iskeyword(label):
+        return label
+    if '"' not in label:
+        return f'"{label}"'
+    return repr(label)
