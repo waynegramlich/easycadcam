@@ -275,6 +275,16 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
   last).  Tests `test_units` (fast), `test_diagram_file.
   test_letters_and_dimensions`; `test_letters` uses `cad_units`.
   Hatch fills in `Style` wait for #S7.
+* #S3 (21:53): `Geometry.snapshot()` (a deep copy) and `restore()`
+  (constructor fields only, lists kept); `insert()`, `new_triangle()`,
+  `new_circle()` (hooks `circle_diameter()`, `circle_placed()`),
+  `loop_with()`, `forget_vertex()`, `explicit_angles()`, `remove()`
+  moved from the outline's `Drawing`, which overrides only for
+  revolve, units, parents, cuts, attachments and hides.  The
+  outline's `Snapshot` is gone (snapshots are `Drawing`s).
+  `stroke_box()`, `stroke_path()`, `arrowhead()`, `ARC_STEPS` in
+  `geometry_editor.py`; the diagram editor uses the base snapshot.
+  Test `layeredtree/tests/fast/test_geometry_edits.py`.
 
 ## Open (for the user, 2026-12-10)
 

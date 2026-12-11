@@ -109,11 +109,9 @@ from layeredtree.drawing.dimensions import (  # noqa: E402
     Edge,
     Formula,
     Solution,
-    angle_edges,
     is_across,
     is_mark,
     mark_broken,
-    mark_edge,
     next_kind,
     placement_problem,
     snapped,
@@ -121,11 +119,11 @@ from layeredtree.drawing.dimensions import (  # noqa: E402
     tip_on_origin,
     without_marks,
 )
-from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
-from layeredtree.drawing.geometry_file import (  # noqa: E402  # noqa: E402
+from layeredtree.drawing.geometry import LineSegment, XYSegment  # noqa: E402
+from layeredtree.drawing.geometry_file import (  # noqa: E402
     ENDS,
     VERTEX_NAME,
-    Circle,
+    Geometry,
     Polygon,
     letter_scope_problems,
 )
@@ -145,12 +143,16 @@ from layeredtree.drawing.values import (  # noqa: E402
 from layeredtree.gui import theme  # noqa: E402
 from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
 from layeredtree.gui.geometry_editor import (  # noqa: E402
+    ARC_STEPS,
     SQUARE_PIXELS,
     THIN_PIXELS,
     GeometryEditor,
     GeometryView,
     History,
+    arrowhead,
     snap,
+    stroke_box,
+    stroke_path,
 )
 from layeredtree.history import History as ShopHistory  # noqa: E402
 
@@ -186,10 +188,7 @@ from .outline_diagram import edge_arc as shared_arc  # noqa: E402
 from .outline_file import (  # noqa: E402
     Attachment,
     Cut,
-    Hole,
-    LevelEntry,
     Outline,
-    RevolvedEntry,
     outline_from_text,
     outline_text,
     writable,
@@ -216,9 +215,6 @@ SNAP_PIXELS: float = 6.0
 LIT_SCALE: float = 1.8
 ARROW_PIXELS: float = 9.0
 
-
-# How many straight pieces draw an angle's arc.
-ARC_STEPS: int = 48
 
 THICK_PIXELS: float = 2.0
 CHOSEN_PIXELS: float = 2.5
@@ -434,61 +430,7 @@ def triangle() -> list[tuple[float, float]]:
     return list(TRIANGLE)
 
 
-# Class `Snapshot`:
-# A snapshot holds every part of the drawing that undo restores, so
-# it has as many attributes as the drawing has parts.
-@dataclass(frozen=True, slots=True)
-class Snapshot:  # pylint: disable=too-many-instance-attributes
-    """A drawing's corners and dimensions at one time, for undo.
-
-    Attributes:
-    * `points` (`tuple[tuple[float, float], ...]`): The corners.
-    * `dimensions` (`tuple[Dimension, ...]`): Copies of the dimensions.
-    * `letters` (`tuple[Letter, ...]`): Copies of the letters.
-    * `revolve` (`bool`): Whether it is revolved (#32).
-    * `note_radius` (`str`): The fillets' note letter (#116).
-    * `hides` (`tuple[Hide, ...]`): Copies of the hide strips.
-    * `turns` (`int`): Quarter turns clockwise it is shown (#300).
-    * `text_height` (`float`): The diagram's letter height (#273).
-    * `holes` (`tuple[Hole, ...]`): Copies of the holes (#447).
-    * `names` (`tuple[str, ...]`): The corners' names (#787).
-    * `polygons` (`tuple[Polygon, ...]`): Copies of the polygons
-      (#765).
-    * `circles` (`tuple[Circle, ...]`): Copies of the circles
-      (`T.sa~6.11` #789).
-    * `cuts` (`tuple[Cut, ...]`): Copies of the cut lines (#861).
-    * `levels` (`tuple[LevelEntry, ...]`): Copies of the levels
-      (`T.sa~6.11` #905).
-    * `revolved` (`tuple[RevolvedEntry, ...]`): Copies of the
-      revolved entries (#907).
-    * `attachments` (`tuple[Attachment, ...]`): Copies of the
-      attachments (#889).
-
-    Constructor:
-    * `Snapshot(points, dimensions, letters, revolve, note_radius,
-      hides, turns, text_height, holes, names, polygons, circles,
-      cuts, levels, revolved, attachments)`
-    """
-
-    # Constructor arguments:
-    points: tuple[tuple[float, float], ...] = field(init=True)
-    dimensions: tuple[Dimension, ...] = field(init=True)
-    letters: tuple[Letter, ...] = field(init=True)
-    revolve: bool = field(init=True, default=False)
-    note_radius: str = field(init=True, default="")
-    hides: tuple[Hide, ...] = field(init=True, default=())
-    turns: int = field(init=True, default=0)
-    text_height: float = field(init=True, default=0.0)
-    holes: tuple[Hole, ...] = field(init=True, default=())
-    names: tuple[str, ...] = field(init=True, default=())
-    polygons: tuple[Polygon, ...] = field(init=True, default=())
-    circles: tuple[Circle, ...] = field(init=True, default=())
-    cuts: tuple[Cut, ...] = field(init=True, default=())
-    levels: tuple[LevelEntry, ...] = field(init=True, default=())
-    revolved: tuple[RevolvedEntry, ...] = field(init=True, default=())
-    attachments: tuple[Attachment, ...] = field(init=True, default=())
-
-
+# Class `Drawing`:
 # Function `_reached()`:
 def _reached(edge: Edge, count: int) -> int:
     """Return the corner an angle's edge reaches, as a `Dimension`
@@ -505,34 +447,6 @@ def _reached(edge: Edge, count: int) -> int:
     if edge[0] in AXES or edge[1] == (edge[0] + 1) % count:
         return -1
     return edge[1]
-
-
-# Function `_copied()`:
-def _copied(polygon: Polygon) -> Polygon:
-    """Return a copy of a polygon, its vertex list its own.
-
-    Arguments:
-    * `polygon` (`Polygon`): The polygon.
-
-    Returns:
-    * (`Polygon`): The copy.
-    """
-    return replace(polygon, vertices=list(polygon.vertices))
-
-
-# Function `_level_copy()`:
-def _level_copy(level: LevelEntry) -> LevelEntry:
-    """Return a copy of a level, its regions its own.
-
-    Arguments:
-    * `level` (`LevelEntry`): The level.
-
-    Returns:
-    * (`LevelEntry`): The copy.
-    """
-    return replace(
-        level, regions=[replace(region) for region in level.regions]
-    )
 
 
 # Class `Drawing`:
@@ -577,59 +491,6 @@ class Drawing(Outline):
         self.fill_names()
         self.fill_polygons()
 
-    # Method `Drawing.snapshot()`:
-    def snapshot(self) -> Snapshot:
-        """Return the corners and dimensions as they are now."""
-        return Snapshot(
-            tuple(self.points),
-            tuple(replace(dimension) for dimension in self.dimensions),
-            tuple(replace(letter) for letter in self.letters),
-            self.revolve,
-            self.note_radius,
-            tuple(replace(hide) for hide in self.hides),
-            self.turns,
-            self.text_height,
-            tuple(replace(hole) for hole in self.holes),
-            tuple(self.names),
-            tuple(_copied(polygon) for polygon in self.polygons),
-            tuple(replace(circle) for circle in self.circles),
-            tuple(
-                replace(cut, vertices=list(cut.vertices)) for cut in self.cuts
-            ),
-            tuple(_level_copy(level) for level in self.levels),
-            tuple(replace(entry) for entry in self.revolved),
-            tuple(replace(each) for each in self.attachments),
-        )
-
-    # Method `Drawing.restore()`:
-    def restore(self, snapshot: Snapshot) -> None:
-        """Go back to a snapshot's corners and dimensions.
-
-        Arguments:
-        * `snapshot` (`Snapshot`): What to go back to.
-        """
-        self.points[:] = snapshot.points
-        self.dimensions[:] = [
-            replace(dimension) for dimension in snapshot.dimensions
-        ]
-        self.letters[:] = [replace(letter) for letter in snapshot.letters]
-        self.revolve = snapshot.revolve
-        self.note_radius = snapshot.note_radius
-        self.hides[:] = [replace(hide) for hide in snapshot.hides]
-        self.turns = snapshot.turns
-        self.text_height = snapshot.text_height
-        self.holes[:] = [replace(hole) for hole in snapshot.holes]
-        self.names[:] = snapshot.names
-        self.fill_names()
-        self.polygons[:] = [_copied(polygon) for polygon in snapshot.polygons]
-        self.circles[:] = [replace(circle) for circle in snapshot.circles]
-        self.cuts[:] = [
-            replace(cut, vertices=list(cut.vertices)) for cut in snapshot.cuts
-        ]
-        self.levels[:] = [_level_copy(level) for level in snapshot.levels]
-        self.revolved[:] = [replace(entry) for entry in snapshot.revolved]
-        self.attachments[:] = [replace(each) for each in snapshot.attachments]
-
     # Method `Drawing.follow_angles()`:
     def follow_angles(self) -> None:
         """Turn each angle to the side its edges are drawn on (#68):
@@ -660,115 +521,11 @@ class Drawing(Outline):
                 )
                 dimension.rays = (rays[1], rays[0])
 
-    # Method `Drawing.insert()`:
-    def insert(self, point: tuple[float, float], edge: Edge) -> int:
-        """Add a corner splitting an edge: it goes last in `points`,
-        in the order made (`T.sa~6.11` #799), so no other corner is
-        renumbered; it joins each polygon with the edge, a mark on
-        the edge goes (#233), and an angle on it reaches the new
-        corner (#797).
-
-        Arguments:
-        * `point` (`tuple[float, float]`): The new corner.
-        * `edge` (`Edge`): The edge it splits.
-
-        Returns:
-        * (`int`): The new corner's index.
-        """
-        # A mark on the split edge goes (#233).
-        self.explicit_angles()
-        loops: list[list[int]] = self.loops()
-        self.dimensions[:] = [
-            dimension
-            for dimension in self.dimensions
-            if (found := mark_edge(dimension, len(self.points), loops)) is None
-            or frozenset(found) != frozenset(edge)
-        ]
-        before: str = self.names[edge[0]]
-        after: str = self.names[edge[1]]
-        index: int = len(self.points)
-        self.points.append(point)
-        name: str = self.new_name()
-        self.names.append(name)
-
-        # Into each polygon with the split edge, between its ends.
-        polygon: Polygon
-        for polygon in self.polygons:
-            corners: list[str] = polygon.vertices
-            spot: int
-            corner: str
-            for spot, corner in enumerate(corners):
-                if {corner, corners[spot - 1]} == {before, after}:
-                    corners.insert(spot, name)
-                    break
-
-        # An angle along the split edge now reaches the new corner.
-        dimension: Dimension
-        for dimension in self.dimensions:
-            if dimension.kind != ANGLE:
-                continue
-            if {dimension.start, dimension.start_to} == set(edge):
-                dimension.start_to = index
-            if {dimension.end, dimension.end_to} == set(edge):
-                dimension.end_to = index
-        return index
-
-    # Method `Drawing.new_triangle()`:
-    def new_triangle(self, first: int, second: int) -> str:
-        """Add a polygon (`T.sa~6.11` #772): an equilateral triangle on
-        the edge between two corners, outside the one polygon that has
-        the edge, sharing the two; its third corner made last.
-
-        Arguments:
-        * `first` (`int`): One corner of the edge.
-        * `second` (`int`): The other.
-
-        Returns:
-        * (`str`): The new polygon's name; "" when the two are not an
-          edge of exactly one polygon (nothing is changed).
-        """
-        # The one polygon with the edge, and the edge as it walks it.
-        found: list[tuple[list[int], Edge]] = [
-            (loop, (corner, loop[(spot + 1) % len(loop)]))
-            for loop in self.loops()
-            for spot, corner in enumerate(loop)
-            if {corner, loop[(spot + 1) % len(loop)]} == {first, second}
-        ]
-        if len(found) != 1:
-            return ""
-        loop: list[int]
-        edge: Edge
-        loop, edge = found[0]
-
-        # Outside: right of the edge as a counterclockwise polygon walks
-        # it (left for a clockwise one), at the equilateral height.
-        ring: list[tuple[float, float]] = [self.points[at] for at in loop]
-        area: float = sum(
-            here[0] * there[1] - there[0] * here[1]
-            for here, there in zip(ring, ring[1:] + ring[:1], strict=True)
-        )
-        start: tuple[float, float] = self.points[edge[0]]
-        end: tuple[float, float] = self.points[edge[1]]
-        side: float = (1.0 if area > 0.0 else -1.0) * math.sqrt(3.0) / 2.0
-        apex: tuple[float, float] = (
-            (start[0] + end[0]) / 2.0 + side * (end[1] - start[1]),
-            (start[1] + end[1]) / 2.0 - side * (end[0] - start[0]),
-        )
-        self.points.append(apex)
-        name: str = self.new_name()
-        self.names.append(name)
-        polygon: str = self.new_polygon_name()
-        self.polygons.append(
-            Polygon(polygon, [self.names[edge[1]], self.names[edge[0]], name])
-        )
-        return polygon
-
     # Method `Drawing.new_circle()`:
+    @override
     def new_circle(self, corner: int) -> str:
-        """Add a circle (`T.sa~6.11` #789) standing on the first
-        polygon through a corner: its center a new vertex at the
-        polygon's middle, its diameter a sixth of the polygon's
-        smaller side as drawn, at the drawing's scale when known.
+        """Add a circle (`Geometry.new_circle()`), none on a revolved
+        outline.
 
         Arguments:
         * `corner` (`int`): A corner of the polygon.
@@ -779,28 +536,35 @@ class Drawing(Outline):
         """
         if self.revolve:
             return ""
-        loops: list[list[int]] = self.loops()
-        found: list[int] = [
-            index for index, loop in enumerate(loops) if corner in loop
-        ]
-        if not found:
-            return ""
-        ring: list[tuple[float, float]] = [
-            self.points[at] for at in loops[found[0]]
-        ]
-        xs: list[float] = [x for x, _ in ring]
-        ys: list[float] = [y for _, y in ring]
-        self.points.append((sum(xs) / len(xs), sum(ys) / len(ys)))
-        center: str = self.new_name()
-        self.names.append(center)
-        span: float = min(max(xs) - min(xs), max(ys) - min(ys)) / 6.0
+        return Geometry.new_circle(self, corner)
+
+    # Method `Drawing.circle_diameter()`:
+    @override
+    def circle_diameter(self, span: float) -> str:
+        """Return a new circle's diameter in the outline's unit, at the
+        drawing's scale when known.
+
+        Arguments:
+        * `span` (`float`): The diameter, in drawing steps.
+
+        Returns:
+        * (`str`): The diameter with its unit.
+        """
         unit: str = outline_unit(self)
         size: float = span / self.scale if self.scale > 0.0 else span
         per: float = float(MM_PER[unit])
-        name: str = self.new_circle_name()
-        self.circles.append(Circle(name, center, f"{size / per:.4g} {unit}"))
-        self.set_parent(name, self.polygons[found[0]].name)
-        return name
+        return f"{size / per:.4g} {unit}"
+
+    # Method `Drawing.circle_placed()`:
+    @override
+    def circle_placed(self, name: str, polygon: str) -> None:
+        """Make a new circle its polygon's child.
+
+        Arguments:
+        * `name` (`str`): The circle's name.
+        * `polygon` (`str`): The polygon's name.
+        """
+        self.set_parent(name, polygon)
 
     # Method `Drawing.new_attachment()`:
     def new_attachment(self, corner: int, toward: int = -1) -> str:
@@ -844,14 +608,11 @@ class Drawing(Outline):
         """
         if self.revolve:
             return ""
-        loops: list[list[int]] = self.loops()
-        found: list[int] = [
-            index for index, loop in enumerate(loops) if corner in loop
-        ]
-        if not found:
+        loop: list[int] = self.loop_with(corner)
+        if not loop:
             return ""
-        xs: list[float] = [self.points[at][0] for at in loops[found[0]]]
-        ys: list[float] = [self.points[at][1] for at in loops[found[0]]]
+        xs: list[float] = [self.points[at][0] for at in loop]
+        ys: list[float] = [self.points[at][1] for at in loop]
         middle: float = (min(ys) + max(ys)) / 2.0
         beyond: float = (max(xs) - min(xs)) / 8.0
         places: list[tuple[float, float]] = [
@@ -870,18 +631,16 @@ class Drawing(Outline):
         return name
 
     # Method `Drawing.forget_vertex()`:
+    @override
     def forget_vertex(self, gone: str) -> None:
-        """Take away the circles about a deleted vertex, what stood on
-        them standing on their parents, and the cut lines through it
-        (`T.sa~6.11` #861).
+        """Take away what a deleted vertex held
+        (`Geometry.forget_vertex()`), and the cut lines and
+        attachments through it (`T.sa~6.11` #861).
 
         Arguments:
         * `gone` (`str`): The vertex's name.
         """
-        circle: Circle
-        for circle in [each for each in self.circles if each.center == gone]:
-            self.circles.remove(circle)
-            self.drop_shape(circle.name)
+        Geometry.forget_vertex(self, gone)
         self.cuts[:] = [cut for cut in self.cuts if gone not in cut.vertices]
         self.attachments[:] = [
             each
@@ -889,78 +648,16 @@ class Drawing(Outline):
             if gone not in (each.at, each.toward)
         ]
 
-    # Method `Drawing.explicit_angles()`:
-    def explicit_angles(self) -> None:
-        """Give every angle's edges both their corners, so that none
-        relies on the next corner in `points` while corners come and
-        go (#799)."""
-        count: int = len(self.points)
-        dimension: Dimension
-        for dimension in self.dimensions:
-            if dimension.kind != ANGLE:
-                continue
-            first: Edge
-            second: Edge
-            first, second = angle_edges(dimension, count)
-            dimension.start_to = first[1]
-            dimension.end_to = second[1]
-
     # Method `Drawing.remove()`:
+    @override
     def remove(self, index: int) -> None:
-        """Remove a corner, with the dimensions that measure it and
-        the hide strips placed from it (#446).
+        """Remove a corner (`Geometry.remove()`), with the hide strips
+        placed from it (#446).
 
         Arguments:
         * `index` (`int`): The corner.
         """
-        # An angle's edge reaching the corner reaches on, to the
-        # corner after it in its polygon (#45, #797).
-        self.explicit_angles()
-        ahead: int = self.neighbours(index)[1]
-        dimension: Dimension
-        for dimension in self.dimensions:
-            if dimension.kind == ANGLE:
-                if dimension.start_to == index:
-                    dimension.start_to = ahead
-                if dimension.end_to == index:
-                    dimension.end_to = ahead
-        # An edge shrunk to a corner goes, as one measuring the corner.
-        self.dimensions[:] = [
-            dimension
-            for dimension in self.dimensions
-            if dimension.kind != ANGLE
-            or (
-                dimension.start != dimension.start_to
-                and dimension.end != dimension.end_to
-            )
-        ]
-        del self.points[index]
-        gone: str = self.names.pop(index)
-        polygon: Polygon
-        for polygon in self.polygons:
-            if gone in polygon.vertices:
-                polygon.vertices.remove(gone)
-        self.forget_vertex(gone)
-        self.dimensions[:] = [
-            dimension
-            for dimension in self.dimensions
-            if index
-            not in (
-                dimension.start,
-                dimension.end,
-                dimension.start_to,
-                dimension.end_to,
-            )
-        ]
-        for dimension in self.dimensions:
-            if dimension.start > index:
-                dimension.start -= 1
-            if dimension.end > index:
-                dimension.end -= 1
-            if dimension.start_to > index:
-                dimension.start_to -= 1
-            if dimension.end_to > index:
-                dimension.end_to -= 1
+        Geometry.remove(self, index)
         self.hides[:] = [
             replace(
                 hide,
@@ -989,7 +686,7 @@ class CornerCircle(QGraphicsEllipseItem):
     * `index` (`int`): Its corner's index in the drawing.
     * `mirrored` (`bool`): Whether it sits on the corner's mirror
       image across the Y axis.
-    * `before` (`Snapshot | None`):
+    * `before` (`Drawing | None`):
       The drawing when a drag began (`None` between drags).
     """
 
@@ -1010,7 +707,7 @@ class CornerCircle(QGraphicsEllipseItem):
         self.editor: OutlineView = editor
         self.index: int = index
         self.mirrored: bool = mirrored
-        self.before: Snapshot | None = None
+        self.before: Drawing | None = None
 
         # Placed before it sends its moves, so placing it never snaps
         # its corner.
@@ -1069,7 +766,7 @@ class CornerCircle(QGraphicsEllipseItem):
         #227), after this event, as it remakes the squares."""
         super().mouseReleaseEvent(event)
         moved: bool = self.before is not None and self.before.points != (
-            tuple(self.editor.drawing.points)
+            self.editor.drawing.points
         )
         if moved and self.before is not None:
             self.editor.history.remember(self.before)
@@ -1502,61 +1199,6 @@ def svg_path(path: Path) -> Path:
     return path.with_suffix(".svg")
 
 
-# Function `stroke_box()`:
-def stroke_box(strokes: list[Stroke], margin: float) -> QRectF:
-    """Return a box around some strokes' paths, grown by a margin.
-
-    Arguments:
-    * `strokes` (`list[Stroke]`): The strokes.
-    * `margin` (`float`): How far past them (drawing steps).
-
-    Returns:
-    * (`QRectF`): The box; empty for no strokes.
-    """
-    # Each stroke's path box, joined.
-    box: QRectF = QRectF()
-    stroke: Stroke
-    for stroke in strokes:
-        box = box.united(stroke_path(stroke).boundingRect())
-    if box.isNull():
-        return box
-    return box.adjusted(-margin, -margin, margin, margin)
-
-
-# Function `stroke_path()`:
-def stroke_path(stroke: Stroke) -> QPainterPath:
-    """Return a stroke's segments as a Qt path, each arc in
-    `ARC_STEPS` straight pieces.
-
-    Arguments:
-    * `stroke` (`Stroke`): Lines and arcs, in drawing steps.
-
-    Returns:
-    * (`QPainterPath`): The path, closed when the stroke is.
-    """
-    # Each segment from where the last one ended (or a jump to it).
-    path: QPainterPath = QPainterPath()
-    segment: XYSegment
-    for segment in stroke.segments:
-        if path.isEmpty() or path.currentPosition() != QPointF(*segment.start):
-            path.moveTo(*segment.start)
-        if isinstance(segment, ArcSegment):
-            first: float = math.atan2(
-                segment.start[1] - segment.center[1],
-                segment.start[0] - segment.center[0],
-            )
-            step: int
-            for step in range(1, ARC_STEPS + 1):
-                angle: float = first + segment.sweep * step / ARC_STEPS
-                path.lineTo(
-                    segment.center[0] + segment.radius * math.cos(angle),
-                    segment.center[1] + segment.radius * math.sin(angle),
-                )
-        else:
-            path.lineTo(*segment.end)
-    return path
-
-
 # Function `shift_at()`:
 def shift_at(pieces: list[tuple[float, float, float]], at: float) -> float:
     """Return how far the working view shifts a place: by its piece.
@@ -1595,35 +1237,6 @@ def has_end_circles(dimension: Dimension) -> bool:
         LENGTH,
         DIAMETER,
     )
-
-
-# Function `arrowhead()`:
-def arrowhead(start: QPointF, end: QPointF, length: float) -> QPainterPath:
-    """Return a closed arrowhead at `end` of the edge from `start`.
-
-    Arguments:
-    * `start` (`QPointF`): Where the edge starts.
-    * `end` (`QPointF`): Where it ends, the arrow's tip.
-    * `length` (`float`): The arrowhead's length, in drawing steps.
-
-    Returns:
-    * (`QPainterPath`): The arrowhead (empty for a zero length edge).
-    """
-    path: QPainterPath = QPainterPath()
-    dx: float = end.x() - start.x()
-    dy: float = end.y() - start.y()
-    edge: float = math.hypot(dx, dy)
-    if edge == 0.0:
-        return path
-    ux: float = dx / edge
-    uy: float = dy / edge
-    back: QPointF = QPointF(end.x() - ux * length, end.y() - uy * length)
-    side: QPointF = QPointF(-uy * length / 3.0, ux * length / 3.0)
-    path.moveTo(end)
-    path.lineTo(back + side)
-    path.lineTo(back - side)
-    path.closeSubpath()
-    return path
 
 
 # Function `crossing()`:
@@ -1821,7 +1434,7 @@ class EdgeHandle(QGraphicsEllipseItem):
       (`T.sa~6.11` #797).
     * `mirrored` (`bool`): Whether it sits on the edge's mirror image
       across the Y axis.
-    * `before` (`Snapshot | None`): The drawing when a drag began.
+    * `before` (`Drawing | None`): The drawing when a drag began.
     * `added` (`int`): The new corner's index during a drag (`-1`
       before the pointer moves).
     """
@@ -1847,7 +1460,7 @@ class EdgeHandle(QGraphicsEllipseItem):
         self.index: int = edge[0]
         self.end: int = edge[1]
         self.mirrored: bool = mirrored
-        self.before: Snapshot | None = None
+        self.before: Drawing | None = None
         self.added: int = -1
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
         self.setZValue(1.5)
@@ -1940,7 +1553,7 @@ class StripHandle(QGraphicsEllipseItem):
     * `index` (`int`): Its strip's index in the drawing.
     * `part` (`str`): `"low"`, `"high"` (its sides along the axis),
       `"under"`, `"over"` (across it) or `"whole"`.
-    * `before` (`Snapshot | None`): The drawing when a drag began.
+    * `before` (`Drawing | None`): The drawing when a drag began.
     * `grabbed` (`tuple[float, float]`): Where the drag began, along
       the axis and across it.
     """
@@ -1961,7 +1574,7 @@ class StripHandle(QGraphicsEllipseItem):
         # Closed set: a `StrEnum` with `match`/`assert_never()`
         # would let mypy catch a missed value (#762).
         self.part: str = part
-        self.before: Snapshot | None = None
+        self.before: Drawing | None = None
         self.grabbed: tuple[float, float] = (0.0, 0.0)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
         self.setZValue(2.5)
@@ -2087,7 +1700,7 @@ class StripHandle(QGraphicsEllipseItem):
     @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End the drag: remember it, if it changed the strip."""
-        if self.before is not None and self.before.hides != tuple(
+        if self.before is not None and self.before.hides != (
             self.editor.drawing.hides
         ):
             self.editor.history.remember(self.before)
@@ -2131,7 +1744,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
     * `index` (`int`): Its dimension's index in the drawing.
     * `part` (`str`): Where on the line it sits: `LINE_MIDDLE`,
       `LINE_START` or `LINE_END`.
-    * `before` (`Snapshot | None`): The drawing when a drag began.
+    * `before` (`Drawing | None`): The drawing when a drag began.
     * `grab` (`QPointF`): Where the pointer was from the circle's
       middle when a drag began, so the circle does not jump.
     * `pressed` (`QPointF`): Where a mark's drag began (scene).
@@ -2157,7 +1770,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
         self.editor: OutlineView = editor
         self.index: int = index
         self.part: str = part
-        self.before: Snapshot | None = None
+        self.before: Drawing | None = None
         self.grab: QPointF = QPointF()
         self.pressed: QPointF = QPointF()
         self.was: tuple[float, float] = (0.0, 0.0)
@@ -2320,7 +1933,7 @@ class DimensionHandle(  # pylint: disable=too-many-instance-attributes
             self.target = target
             QTimer.singleShot(0, self.reattach)
             return
-        if self.before is not None and self.before.dimensions != tuple(
+        if self.before is not None and self.before.dimensions != (
             self.editor.drawing.dimensions
         ):
             self.editor.history.remember(self.before)
@@ -2391,7 +2004,7 @@ class DimensionItem(QGraphicsItem):
     Attributes:
     * `editor` (`OutlineView`): The view it is drawn in.
     * `index` (`int`): Its dimension's index in the drawing.
-    * `before` (`Snapshot | None`): The drawing when a drag of its
+    * `before` (`Drawing | None`): The drawing when a drag of its
       letter began (`None` when its letter is not being dragged).
     * `grab` (`QPointF`): Where the pointer was from the letter's
       point (`at()`) when that drag began.
@@ -2411,7 +2024,7 @@ class DimensionItem(QGraphicsItem):
         super().__init__()
         self.editor: OutlineView = editor
         self.index: int = index
-        self.before: Snapshot | None = None
+        self.before: Drawing | None = None
         self.grab: QPointF = QPointF()
         self.setZValue(0.5)
 
@@ -2544,7 +2157,7 @@ class DimensionItem(QGraphicsItem):
     @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
         """End a letter's drag: remember it, if it moved the letter."""
-        if self.before is not None and self.before.dimensions != tuple(
+        if self.before is not None and self.before.dimensions != (
             self.editor.drawing.dimensions
         ):
             self.editor.history.remember(self.before)
@@ -2799,7 +2412,7 @@ class OutlineView(GeometryView):
 
     Attributes:
     * `drawing` (`Drawing`): The outline being drawn.
-    * `history` (`History[Snapshot]`): What undo and redo go back and
+    * `history` (`History[Drawing]`): What undo and redo go back and
       forth in.
     * `chosen_points` (`list[int]`):
       The selected points (`ORIGIN` or corners), in the order clicked.
@@ -2873,7 +2486,7 @@ class OutlineView(GeometryView):
         # The corner being dragged, whose own marks are left out until
         # it is dropped (#451), or -1.
         self.dragged: int = -1
-        self.history: History[Snapshot] = History()
+        self.history: History[Drawing] = History()
         self.chosen_points: list[int] = []
         self.chosen_dimensions: list[int] = []
         self.chosen_edges: list[Edge] = []
@@ -4174,11 +3787,11 @@ class OutlineView(GeometryView):
         self.show_snapshot(self.history.redo(self.drawing.snapshot()))
 
     # Method `OutlineView.show_snapshot()`:
-    def show_snapshot(self, snapshot: Snapshot | None) -> None:
+    def show_snapshot(self, snapshot: Drawing | None) -> None:
         """Show a snapshot (`None`: leave things as they are).
 
         Arguments:
-        * `snapshot` (`Snapshot | None`): The drawing to show.
+        * `snapshot` (`Drawing | None`): The drawing to show.
         """
         if snapshot is not None:
             self.drawing.restore(snapshot)
@@ -4350,7 +3963,7 @@ class OutlineView(GeometryView):
         elif len(corners) < 2:
             problem = "Choose the two corners of an edge for [New Polygon]."
         if not problem:
-            before: Snapshot = self.drawing.snapshot()
+            before: Drawing = self.drawing.snapshot()
             if self.drawing.new_triangle(corners[-2], corners[-1]):
                 self.history.remember(before)
             else:
@@ -4382,7 +3995,7 @@ class OutlineView(GeometryView):
         elif not corners:
             problem = "Choose a corner of the polygon for [New Circle]."
         if not problem:
-            before: Snapshot = self.drawing.snapshot()
+            before: Drawing = self.drawing.snapshot()
             if self.drawing.new_circle(corners[-1]):
                 self.history.remember(before)
             else:
@@ -4411,7 +4024,7 @@ class OutlineView(GeometryView):
         elif not corners:
             problem = "Choose a corner of the polygon for [Cut Line]."
         if not problem:
-            before: Snapshot = self.drawing.snapshot()
+            before: Drawing = self.drawing.snapshot()
             if self.drawing.new_cut(corners[-1]):
                 self.history.remember(before)
             else:
@@ -5717,7 +5330,7 @@ class DimensionedEditor(GeometryEditor):
         [Undo] and [Redo] are enabled only when there is something to
         undo or redo.
         """
-        history: History[Snapshot] = self.view.history
+        history: History[Drawing] = self.view.history
         changes: bool = not self.read_only
         self.button_actions["Undo"].setEnabled(changes and bool(history.done))
         self.button_actions["Redo"].setEnabled(

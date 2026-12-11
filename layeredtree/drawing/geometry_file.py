@@ -11,9 +11,12 @@ hooks overridden), keeping their own order of fields, so a `git
 diff` shows only what changed.
 """
 
+import copy
 import json
+import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import Field, dataclass, field, fields
+from typing import Self
 
 from .dimensions import (
     ANGLE,
@@ -26,6 +29,9 @@ from .dimensions import (
     X_AXIS,
     Y_AXIS,
     Dimension,
+    Edge,
+    angle_edges,
+    mark_edge,
 )
 from .letters import Letter
 from .values import formula_names, refresh_formulas
@@ -103,9 +109,10 @@ class Circle:
 
 
 # Class `Geometry`:
-# A file format's fields, one attribute each (R0902).
+# A file format's fields, one attribute each (R0902), and the edits
+# every editor makes to them (R0904).
 @dataclass(slots=True)
-class Geometry:  # pylint: disable=too-many-instance-attributes
+class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """What every geometry file holds.
 
     Attributes:
@@ -357,6 +364,292 @@ class Geometry:  # pylint: disable=too-many-instance-attributes
         * (`str`): Its name.
         """
         return ENDS[index] if index in ENDS else self.names[index]
+
+    # Method `Geometry.snapshot()`:
+    def snapshot(self) -> Self:
+        """Return a copy of everything its file holds, for undo
+        (`T.ge~4` #m48d): a deep copy, so later changes leave it be.
+
+        Returns:
+        * (`Self`): The copy.
+        """
+        return copy.deepcopy(self)
+
+    # Method `Geometry.restore()`:
+    def restore(self, saved: Self) -> None:
+        """Go back to a snapshot, in place: every field its file holds
+        (its constructor's), not an editor's own state; lists keep
+        their identity, so views holding them see the change.
+
+        Arguments:
+        * `saved` (`Self`): What to go back to.
+        """
+        each: Field[object]
+        for each in fields(self):
+            if not each.init:
+                continue
+            value: object = copy.deepcopy(getattr(saved, each.name))
+            mine: object = getattr(self, each.name)
+            if isinstance(mine, list) and isinstance(value, list):
+                mine[:] = value
+            else:
+                setattr(self, each.name, value)
+        self.fill_names()
+
+    # Method `Geometry.insert()`:
+    def insert(self, point: tuple[float, float], edge: Edge) -> int:
+        """Add a corner splitting an edge: it goes last in `points`,
+        in the order made (`T.sa~6.11` #799), so no other corner is
+        renumbered; it joins each polygon with the edge, a mark on
+        the edge goes (#233), and an angle on it reaches the new
+        corner (#797).
+
+        Arguments:
+        * `point` (`tuple[float, float]`): The new corner.
+        * `edge` (`Edge`): The edge it splits.
+
+        Returns:
+        * (`int`): The new corner's index.
+        """
+        # A mark on the split edge goes (#233).
+        self.explicit_angles()
+        loops: list[list[int]] = self.loops()
+        self.dimensions[:] = [
+            dimension
+            for dimension in self.dimensions
+            if (found := mark_edge(dimension, len(self.points), loops)) is None
+            or frozenset(found) != frozenset(edge)
+        ]
+        before: str = self.names[edge[0]]
+        after: str = self.names[edge[1]]
+        index: int = len(self.points)
+        self.points.append(point)
+        name: str = self.new_name()
+        self.names.append(name)
+
+        # Into each polygon with the split edge, between its ends.
+        polygon: Polygon
+        for polygon in self.polygons:
+            corners: list[str] = polygon.vertices
+            spot: int
+            corner: str
+            for spot, corner in enumerate(corners):
+                if {corner, corners[spot - 1]} == {before, after}:
+                    corners.insert(spot, name)
+                    break
+
+        # An angle along the split edge now reaches the new corner.
+        dimension: Dimension
+        for dimension in self.dimensions:
+            if dimension.kind != ANGLE:
+                continue
+            if {dimension.start, dimension.start_to} == set(edge):
+                dimension.start_to = index
+            if {dimension.end, dimension.end_to} == set(edge):
+                dimension.end_to = index
+        return index
+
+    # Method `Geometry.new_triangle()`:
+    def new_triangle(self, first: int, second: int) -> str:
+        """Add a polygon (`T.sa~6.11` #772): an equilateral triangle on
+        the edge between two corners, outside the one polygon that has
+        the edge, sharing the two; its third corner made last.
+
+        Arguments:
+        * `first` (`int`): One corner of the edge.
+        * `second` (`int`): The other.
+
+        Returns:
+        * (`str`): The new polygon's name; "" when the two are not an
+          edge of exactly one polygon (nothing is changed).
+        """
+        # The one polygon with the edge, and the edge as it walks it.
+        found: list[tuple[list[int], Edge]] = [
+            (loop, (corner, loop[(spot + 1) % len(loop)]))
+            for loop in self.loops()
+            for spot, corner in enumerate(loop)
+            if {corner, loop[(spot + 1) % len(loop)]} == {first, second}
+        ]
+        if len(found) != 1:
+            return ""
+        loop: list[int]
+        edge: Edge
+        loop, edge = found[0]
+
+        # Outside: right of the edge as a counterclockwise polygon walks
+        # it (left for a clockwise one), at the equilateral height.
+        ring: list[tuple[float, float]] = [self.points[at] for at in loop]
+        area: float = sum(
+            here[0] * there[1] - there[0] * here[1]
+            for here, there in zip(ring, ring[1:] + ring[:1], strict=True)
+        )
+        start: tuple[float, float] = self.points[edge[0]]
+        end: tuple[float, float] = self.points[edge[1]]
+        side: float = (1.0 if area > 0.0 else -1.0) * math.sqrt(3.0) / 2.0
+        apex: tuple[float, float] = (
+            (start[0] + end[0]) / 2.0 + side * (end[1] - start[1]),
+            (start[1] + end[1]) / 2.0 - side * (end[0] - start[0]),
+        )
+        self.points.append(apex)
+        name: str = self.new_name()
+        self.names.append(name)
+        polygon: str = self.new_polygon_name()
+        self.polygons.append(
+            Polygon(polygon, [self.names[edge[1]], self.names[edge[0]], name])
+        )
+        return polygon
+
+    # Method `Geometry.loop_with()`:
+    def loop_with(self, corner: int) -> list[int]:
+        """Return the first polygon's corners that has a corner.
+
+        Arguments:
+        * `corner` (`int`): The corner.
+
+        Returns:
+        * (`list[int]`): Its polygon's corners, in order; empty when
+          no polygon has it.
+        """
+        return next((loop for loop in self.loops() if corner in loop), [])
+
+    # Method `Geometry.new_circle()`:
+    def new_circle(self, corner: int) -> str:
+        """Add a circle (`T.sa~6.11` #789) standing on the first
+        polygon through a corner: its center a new vertex at the
+        polygon's middle, its diameter a sixth of the polygon's
+        smaller side as drawn (`circle_diameter()`).
+
+        Arguments:
+        * `corner` (`int`): A corner of the polygon.
+
+        Returns:
+        * (`str`): The new circle's name; "" when no polygon has the
+          corner (nothing changed).
+        """
+        loop: list[int] = self.loop_with(corner)
+        if not loop:
+            return ""
+        ring: list[tuple[float, float]] = [self.points[at] for at in loop]
+        xs: list[float] = [x for x, _ in ring]
+        ys: list[float] = [y for _, y in ring]
+        self.points.append((sum(xs) / len(xs), sum(ys) / len(ys)))
+        center: str = self.new_name()
+        self.names.append(center)
+        span: float = min(max(xs) - min(xs), max(ys) - min(ys)) / 6.0
+        name: str = self.new_circle_name()
+        self.circles.append(Circle(name, center, self.circle_diameter(span)))
+        self.circle_placed(name, self.polygons[self.loops().index(loop)].name)
+        return name
+
+    # Method `Geometry.circle_diameter()`:
+    def circle_diameter(self, span: float) -> str:
+        """Return a new circle's diameter as its file writes it: grid
+        steps here; an application's own units in its subclass.
+
+        Arguments:
+        * `span` (`float`): The diameter, in drawing steps.
+
+        Returns:
+        * (`str`): The diameter's text.
+        """
+        return f"{span:.4g}"
+
+    # Method `Geometry.circle_placed()`:
+    def circle_placed(self, name: str, polygon: str) -> None:
+        """Note that a new circle stands on a polygon (nothing here; an
+        application may make it the polygon's child).
+
+        Arguments:
+        * `name` (`str`): The circle's name.
+        * `polygon` (`str`): The polygon's name.
+        """
+
+    # Method `Geometry.forget_vertex()`:
+    def forget_vertex(self, gone: str) -> None:
+        """Take away the circles about a deleted vertex, what stood on
+        them standing on their parents (`T.sa~6.11` #861); an
+        application drops its own things too.
+
+        Arguments:
+        * `gone` (`str`): The vertex's name.
+        """
+        circle: Circle
+        for circle in [each for each in self.circles if each.center == gone]:
+            self.circles.remove(circle)
+            self.drop_shape(circle.name)
+
+    # Method `Geometry.explicit_angles()`:
+    def explicit_angles(self) -> None:
+        """Give every angle's edges both their corners, so that none
+        relies on the next corner in `points` while corners come and
+        go (#799)."""
+        count: int = len(self.points)
+        dimension: Dimension
+        for dimension in self.dimensions:
+            if dimension.kind != ANGLE:
+                continue
+            first: Edge
+            second: Edge
+            first, second = angle_edges(dimension, count)
+            dimension.start_to = first[1]
+            dimension.end_to = second[1]
+
+    # Method `Geometry.remove()`:
+    def remove(self, index: int) -> None:
+        """Remove a corner, with the dimensions that measure it, and
+        what `forget_vertex()` drops with it.
+
+        Arguments:
+        * `index` (`int`): The corner.
+        """
+        # An angle's edge reaching the corner reaches on, to the
+        # corner after it in its polygon (#45, #797).
+        self.explicit_angles()
+        ahead: int = self.neighbours(index)[1]
+        dimension: Dimension
+        for dimension in self.dimensions:
+            if dimension.kind == ANGLE:
+                if dimension.start_to == index:
+                    dimension.start_to = ahead
+                if dimension.end_to == index:
+                    dimension.end_to = ahead
+        # An edge shrunk to a corner goes, as one measuring the corner.
+        self.dimensions[:] = [
+            dimension
+            for dimension in self.dimensions
+            if dimension.kind != ANGLE
+            or (
+                dimension.start != dimension.start_to
+                and dimension.end != dimension.end_to
+            )
+        ]
+        del self.points[index]
+        gone: str = self.names.pop(index)
+        polygon: Polygon
+        for polygon in self.polygons:
+            if gone in polygon.vertices:
+                polygon.vertices.remove(gone)
+        self.forget_vertex(gone)
+        self.dimensions[:] = [
+            dimension
+            for dimension in self.dimensions
+            if index
+            not in (
+                dimension.start,
+                dimension.end,
+                dimension.start_to,
+                dimension.end_to,
+            )
+        ]
+        for dimension in self.dimensions:
+            if dimension.start > index:
+                dimension.start -= 1
+            if dimension.end > index:
+                dimension.end -= 1
+            if dimension.start_to > index:
+                dimension.start_to -= 1
+            if dimension.end_to > index:
+                dimension.end_to -= 1
 
     # Method `Geometry.neighbours()`:
     def neighbours(self, corner: int) -> tuple[int, int]:

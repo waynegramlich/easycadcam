@@ -34,7 +34,6 @@ from easycadcam.program.gui.outline_editor import (
     READ_ONLY_MESSAGE,
     DimensionedEditor,
     Drawing,
-    Snapshot,
     ViewTab,
     drawing_from,
     drawing_from_text,
@@ -122,10 +121,10 @@ class GridTest(unittest.TestCase):
     def test_arrowhead(self) -> None:
         """An arrowhead's tip is the edge's end; none on a dot."""
 
-        path = outline_editor.arrowhead(QPointF(0, 0), QPointF(4, 0), 1.0)
+        path = geometry_editor.arrowhead(QPointF(0, 0), QPointF(4, 0), 1.0)
         self.assertEqual(path.boundingRect().right(), 4.0)
         self.assertAlmostEqual(path.boundingRect().left(), 3.0)
-        dot = outline_editor.arrowhead(QPointF(1, 1), QPointF(1, 1), 1.0)
+        dot = geometry_editor.arrowhead(QPointF(1, 1), QPointF(1, 1), 1.0)
         self.assertTrue(dot.isEmpty())
 
     def test_stroke_path(self) -> None:
@@ -134,12 +133,12 @@ class GridTest(unittest.TestCase):
         arc: ArcSegment = ArcSegment(
             (2.0, 0.0), (3.0, 1.0), (2.0, 1.0), 1.0, math.pi / 2
         )
-        path = outline_editor.stroke_path(Stroke((line, arc), Weight.THICK))
+        path = geometry_editor.stroke_path(Stroke((line, arc), Weight.THICK))
         self.assertAlmostEqual(path.boundingRect().right(), 3.0)
         self.assertAlmostEqual(path.boundingRect().bottom(), 1.0)
         self.assertAlmostEqual(path.currentPosition().x(), 3.0)
         self.assertAlmostEqual(path.currentPosition().y(), 1.0)
-        apart = outline_editor.stroke_path(
+        apart = geometry_editor.stroke_path(
             Stroke((line, LineSegment((5.0, 5.0), (6.0, 5.0))), Weight.THIN)
         )
         self.assertEqual(apart.elementCount(), 4)
@@ -343,7 +342,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.dimension_between(-1, 1)
         measure = view.measures[-1]
         strokes: list[Stroke] = measure.strokes()
-        letter = outline_editor.stroke_box(
+        letter = geometry_editor.stroke_box(
             [stroke for stroke in strokes if stroke.role == TEXT], 0.0
         )
         self.assertFalse(letter.isNull())
@@ -365,7 +364,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(view.circles[-1].pos(), circle)
         before: float = letter.height() * view.zoom()
         view.scale(2.0, 2.0)
-        after = outline_editor.stroke_box(
+        after = geometry_editor.stroke_box(
             [stroke for stroke in measure.strokes() if stroke.role == TEXT],
             0.0,
         )
@@ -701,7 +700,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         def ratio(strokes: list[Stroke]) -> float:
             """Return the strokes' width over their height."""
-            box = outline_editor.stroke_box(strokes, 0.0)
+            box = geometry_editor.stroke_box(strokes, 0.0)
             return float(box.width() / box.height())
 
         view = self.editor.view
@@ -769,7 +768,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
                 for stroke in view.measures[0].strokes()
                 if stroke.role == TEXT
             ]
-            return float(outline_editor.stroke_box(letter, 0.0).height())
+            return float(geometry_editor.stroke_box(letter, 0.0).height())
 
         before: float = height()
         view.chosen_dimensions = [0]
@@ -894,7 +893,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertNotIn(0, arcs)
         self.assertAlmostEqual(arcs[1].arc.start[0], 5.2)
         self.assertAlmostEqual(arcs[1].arc.end[1], 0.8)
-        box = outline_editor.stroke_path(
+        box = geometry_editor.stroke_path(
             outline_strokes(view.drawing, arcs)[0]
         ).boundingRect()
         self.assertAlmostEqual(box.right(), 6.0, places=6)
@@ -1863,7 +1862,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """An undo snapshot holds the holes too (#447)."""
         drawing: Drawing = self.editor.view.drawing
         drawing.holes[:] = [Hole(PLAIN, (0.5, 0.5), "D")]
-        before: outline_editor.Snapshot = drawing.snapshot()
+        before: outline_editor.Drawing = drawing.snapshot()
         drawing.holes[0].at = (1.0, 0.25)
         drawing.holes.append(Hole(PLAIN, (0.25, 0.25), "E"))
         drawing.restore(before)
@@ -2430,7 +2429,7 @@ class PolygonsTest(unittest.TestCase):
         self.assertEqual(drawing.polygons[0].vertices, ["V1", "V2", "V3"])
         other: Polygon = Polygon("cap", ["V3", "V2", "V1"])
         drawing.polygons.append(other)
-        before: Snapshot = drawing.snapshot()
+        before: Drawing = drawing.snapshot()
         self.assertEqual(drawing.insert((2.0, 0.0), (1, 2)), 3)
         self.assertEqual(
             drawing.polygons[0].vertices, ["V1", "V2", "V4", "V3"]

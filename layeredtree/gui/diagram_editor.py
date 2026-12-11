@@ -12,13 +12,11 @@ slant.  Every change is saved at once, with its `.svg` beside it; one
 [Undo] steps back through them.
 """
 
-import copy
 import math
 import sys
 import typing
 import weakref
 from collections.abc import Callable, Sequence
-from dataclasses import fields
 from functools import partial
 from pathlib import Path
 from typing import ClassVar
@@ -132,31 +130,6 @@ END: str = "end"
 
 # What a button changes: a shape's look, a label or an arrow.
 Thing = Style | Label | Arrow
-
-
-# Function `snapshot()`:
-def snapshot(diagram: Diagram) -> Diagram:
-    """Return a copy of a diagram, for undo.
-
-    Arguments:
-    * `diagram` (`Diagram`): The diagram.
-
-    Returns:
-    * (`Diagram`): A deep copy.
-    """
-    return copy.deepcopy(diagram)
-
-
-# Function `restore()`:
-def restore(diagram: Diagram, saved: Diagram) -> None:
-    """Make a diagram what a copy of it was, in place.
-
-    Arguments:
-    * `diagram` (`Diagram`): The diagram changed.
-    * `saved` (`Diagram`): What it is to be.
-    """
-    for each in fields(Diagram):
-        setattr(diagram, each.name, copy.deepcopy(getattr(saved, each.name)))
 
 
 # Function `moved()`:
@@ -478,7 +451,7 @@ class DiagramView(GeometryView):
     # Method `DiagramView.remember()`:
     def remember(self) -> None:
         """Keep the diagram as it is now, before a change."""
-        self.history.remember(snapshot(self.diagram))
+        self.history.remember(self.diagram.snapshot())
         self.message = ""
 
     # Method `DiagramView.refresh()`:
@@ -499,18 +472,18 @@ class DiagramView(GeometryView):
     # Method `DiagramView.undo()`:
     def undo(self) -> None:
         """[Undo]: the diagram before the last change."""
-        before: Diagram | None = self.history.undo(snapshot(self.diagram))
+        before: Diagram | None = self.history.undo(self.diagram.snapshot())
         if before is not None:
-            restore(self.diagram, before)
+            self.diagram.restore(before)
             self.chosen = None
             self.refresh(handles=True)
 
     # Method `DiagramView.redo()`:
     def redo(self) -> None:
         """[Redo]: the diagram after the last undone change."""
-        after: Diagram | None = self.history.redo(snapshot(self.diagram))
+        after: Diagram | None = self.history.redo(self.diagram.snapshot())
         if after is not None:
-            restore(self.diagram, after)
+            self.diagram.restore(after)
             self.chosen = None
             self.refresh(handles=True)
 

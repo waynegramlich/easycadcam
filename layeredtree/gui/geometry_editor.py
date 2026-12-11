@@ -16,6 +16,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import ClassVar, Generic, TypeVar
 
+from layeredtree.drawing.diagram import Stroke
+from layeredtree.drawing.geometry import ArcSegment, XYSegment
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -26,6 +28,7 @@ from PySide6.QtGui import (  # noqa: E402
     QAction,
     QColor,
     QPainter,
+    QPainterPath,
     QPen,
     QTransform,
     QWheelEvent,
@@ -63,6 +66,94 @@ ZOOM_LIMITS: tuple[float, float] = (1e-3, 1e5)
 
 # What a history keeps: a subclass's snapshot of its drawing.
 T = TypeVar("T")
+
+
+# How many straight pieces draw an angle's arc.
+ARC_STEPS: int = 48
+
+
+# Function `stroke_box()`:
+def stroke_box(strokes: list[Stroke], margin: float) -> QRectF:
+    """Return a box around some strokes' paths, grown by a margin.
+
+    Arguments:
+    * `strokes` (`list[Stroke]`): The strokes.
+    * `margin` (`float`): How far past them (drawing steps).
+
+    Returns:
+    * (`QRectF`): The box; empty for no strokes.
+    """
+    # Each stroke's path box, joined.
+    box: QRectF = QRectF()
+    stroke: Stroke
+    for stroke in strokes:
+        box = box.united(stroke_path(stroke).boundingRect())
+    if box.isNull():
+        return box
+    return box.adjusted(-margin, -margin, margin, margin)
+
+
+# Function `stroke_path()`:
+def stroke_path(stroke: Stroke) -> QPainterPath:
+    """Return a stroke's segments as a Qt path, each arc in
+    `ARC_STEPS` straight pieces.
+
+    Arguments:
+    * `stroke` (`Stroke`): Lines and arcs, in drawing steps.
+
+    Returns:
+    * (`QPainterPath`): The path, closed when the stroke is.
+    """
+    # Each segment from where the last one ended (or a jump to it).
+    path: QPainterPath = QPainterPath()
+    segment: XYSegment
+    for segment in stroke.segments:
+        if path.isEmpty() or path.currentPosition() != QPointF(*segment.start):
+            path.moveTo(*segment.start)
+        if isinstance(segment, ArcSegment):
+            first: float = math.atan2(
+                segment.start[1] - segment.center[1],
+                segment.start[0] - segment.center[0],
+            )
+            step: int
+            for step in range(1, ARC_STEPS + 1):
+                angle: float = first + segment.sweep * step / ARC_STEPS
+                path.lineTo(
+                    segment.center[0] + segment.radius * math.cos(angle),
+                    segment.center[1] + segment.radius * math.sin(angle),
+                )
+        else:
+            path.lineTo(*segment.end)
+    return path
+
+
+# Function `arrowhead()`:
+def arrowhead(start: QPointF, end: QPointF, length: float) -> QPainterPath:
+    """Return a closed arrowhead at `end` of the edge from `start`.
+
+    Arguments:
+    * `start` (`QPointF`): Where the edge starts.
+    * `end` (`QPointF`): Where it ends, the arrow's tip.
+    * `length` (`float`): The arrowhead's length, in drawing steps.
+
+    Returns:
+    * (`QPainterPath`): The arrowhead (empty for a zero length edge).
+    """
+    path: QPainterPath = QPainterPath()
+    dx: float = end.x() - start.x()
+    dy: float = end.y() - start.y()
+    edge: float = math.hypot(dx, dy)
+    if edge == 0.0:
+        return path
+    ux: float = dx / edge
+    uy: float = dy / edge
+    back: QPointF = QPointF(end.x() - ux * length, end.y() - uy * length)
+    side: QPointF = QPointF(-uy * length / 3.0, ux * length / 3.0)
+    path.moveTo(end)
+    path.lineTo(back + side)
+    path.lineTo(back - side)
+    path.closeSubpath()
+    return path
 
 
 # Function `grid_step()`:
