@@ -85,6 +85,10 @@ FORMAT: formats.Format = formats.Format(1, 1)
 SUFFIX: str = ".diagram.toml"
 DRAWING_SUFFIX: str = ".svg"
 
+# A node's diagrams are in its directory's `diagrams/` (`T.ge~4` #m60,
+# #m61), pages showing them as `![text](diagrams/NAME.svg)`.
+DIAGRAMS: str = "diagrams"
+
 
 # Class `Diagram`:
 @dataclass(slots=True)

@@ -22,6 +22,8 @@ from layeredtree.gui.diagram_editor import (
     open_diagram,
 )
 from layeredtree.gui.geometry_editor import GeometryEditor, MiddleCircle
+from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
+from layeredtree.gui.views import diagrams_place, new_diagram
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
 
@@ -253,6 +255,37 @@ class DiagramEditorTest(unittest.TestCase):
         )
         with self.assertRaises(ExposedError):
             self.press("New Box")
+
+
+class DiagramsPlaceTest(unittest.TestCase):
+    """A node's diagrams in its `diagrams/` (`T.ge~4` #S9)."""
+
+    def test_new_diagrams(self) -> None:
+        """[New Diagram] makes `diagram1`, then `diagram2`, each with
+        its `.svg`, in the node's `diagrams/`; the tree shows them as
+        "Diagrams (2)"; another layer's node gets none."""
+        with tempfile.TemporaryDirectory() as scratch:
+            item: Path = Path(scratch) / "tools" / "drill"
+            item.mkdir(parents=True)
+            (item / "README.md").write_text("# Drill\n", encoding="utf-8")
+            node: Node = Node("drill", DIRECTORY, item)
+            self.assertEqual(diagrams_place(node), item)
+            first: Path = new_diagram(item)
+            second: Path = new_diagram(item)
+            self.assertEqual(first.name, "diagram1.diagram.toml")
+            self.assertEqual(second.name, "diagram2.diagram.toml")
+            self.assertTrue((item / "diagrams" / "diagram1.svg").is_file())
+            self.assertEqual(diagram_from_text(first.read_text()).points, [])
+            inside: Node = Node("diagram1", FILE, first)
+            self.assertEqual(diagrams_place(inside), item)
+            found: list[Node] = [
+                child
+                for child in shop_children(item)
+                if child.path.name == "diagrams"
+            ]
+            self.assertEqual([each.shown for each in found], ["Diagrams (2)"])
+            node.layer = "library"
+            self.assertIsNone(diagrams_place(node))
 
 
 if __name__ == "__main__":

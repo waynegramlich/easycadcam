@@ -84,13 +84,16 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(clashes[0][1], "Important")
 
     def test_missing_readme(self) -> None:
-        """A node directory with no page; `docs/` needs none."""
+        """A node directory with no page; `docs/` and `diagrams/` need
+        none (`T.ge~4` #m60)."""
         layer: Layer = self.plain()
         (layer.root / "tools").mkdir()
         (layer.root / "docs").mkdir()
+        (layer.root / "diagrams").mkdir()
         found: list[tuple[str, str, str]] = self.found([layer])
         self.assertIn(("tools", "Internal", "No page"), found)
         self.assertNotIn(("docs", "Internal", "No page"), found)
+        self.assertNotIn(("diagrams", "Internal", "No page"), found)
 
     def test_unreadable_toml(self) -> None:
         """A `.toml` that is not TOML, or of another N."""

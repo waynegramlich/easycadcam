@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from layeredtree import books, copies, docs_html, formats, notes
+from layeredtree.drawing.diagram_file import DIAGRAMS
 from layeredtree.layers import Layer, LayerKind
 from layeredtree.overlay.checks import Check, Issue, Report, walk
 from layeredtree.page_search import shown_text
@@ -364,8 +365,9 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
         if (layer.root / relative).is_dir()
     ]
     for relative in directories:
+        # A `docs/` or `diagrams/` belongs to its node (`T.ge~4` #m60).
         if relative.name in NOT_NODES or any(
-            part == "docs" for part in relative.parts
+            part in ("docs", DIAGRAMS) for part in relative.parts
         ):
             continue
         if not (layer.root / relative / item_dirs.README).is_file():

@@ -33,6 +33,7 @@ from typing import Final, assert_never
 from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
+from ..drawing.diagram_file import DIAGRAMS, is_diagram
 from ..filters import Catalog, Filter, View, places
 from ..filters import Kind as FileKind
 from ..schema import SCHEMA_FILE, Facts, facts
@@ -1276,6 +1277,8 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             item.children = shop_children(path, skip=own)
             homes[id(item)] = path
             children.append(item)
+        elif path.is_dir() and path.name == DIAGRAMS:
+            children.append(diagrams_node(path))
         elif path.is_dir():
             branch: Node = Node(path.name, DIRECTORY, path)
             branch.about = application.current().about_directory(path)
@@ -1314,6 +1317,30 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
     ]
     files: list[Node] = [child for child in rest if child.kind != DIRECTORY]
     return named + directories + sorted(files, key=node_order)
+
+
+# Function `diagrams_node()`:
+def diagrams_node(directory: Path) -> Node:
+    """Return a node's `diagrams/` directory as "Diagrams (N)", N its
+    diagrams (`T.ge~4` #m60, #m61): each `NAME.diagram.toml`, drawn in
+    the diagram editor, with its `NAME.svg` beside it.
+
+    Arguments:
+    * `directory` (`Path`): The `diagrams/` directory.
+
+    Returns:
+    * (`Node`): The node, its entries its children.
+    """
+    node: Node = Node(directory.name, DIRECTORY, directory)
+    node.children = shop_children(directory)
+    count: int = sum(1 for child in node.children if is_diagram(child.path))
+    node.shown = f"Diagrams ({count})"
+    node.about = (
+        "The diagrams of the node above: each one's [Diagram] tab draws "
+        "it; its .svg, beside it, is what pages show "
+        "(![text](diagrams/NAME.svg))."
+    )
+    return node
 
 
 # Function `give_words()`:

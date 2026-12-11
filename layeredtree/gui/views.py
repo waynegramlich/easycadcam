@@ -26,7 +26,15 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import application, identity
-from ..drawing.diagram_file import is_diagram
+from ..drawing.diagram_file import (
+    DIAGRAMS,
+    SUFFIX,
+    Diagram,
+    diagram_text,
+    drawing_path,
+    is_diagram,
+)
+from ..drawing.diagram_svg import diagram_svg
 from ..drawing.geometry_file import GeometryError
 from ..filters import Look, shipped_kind
 from ..gui.controls import MachineControl, is_active
@@ -799,6 +807,8 @@ class Panel(QFrame):
     * `name_problem` (`Callable[[str, Path | None], str]`): Why a
       shop may not be named so, "" when it may (#a64, set by the
       window).
+    * `diagram_button` (`QPushButton`): [New Diagram], on a node of
+      one's own (`T.ge~4` #S9).
     * `new_button` (`QPushButton`): [New KIND] on a kind's outline
       (#G9), greyed with why in a read only shop.
     * `new_tool_problem` (`Callable[[Path], str]`): Why [New] may not
@@ -1015,6 +1025,15 @@ class Panel(QFrame):
         self.new_button.hide()
         new_line: QHBoxLayout = QHBoxLayout()
         new_line.addWidget(self.new_button)
+        self.diagram_button: QPushButton = QPushButton("New Diagram")
+        self.diagram_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.diagram_button.clicked.connect(self._press_new_diagram)
+        self.diagram_button.setToolTip(
+            "Draw a new diagram of this node, in its diagrams/ "
+            "(`![text](diagrams/NAME.svg)` shows it in a page)"
+        )
+        self.diagram_button.hide()
+        new_line.addWidget(self.diagram_button)
         new_line.addStretch(1)
         layout.addLayout(new_line)
         layout.addWidget(self.missing)
@@ -1801,6 +1820,7 @@ class Panel(QFrame):
         self.show_fields_tab(node)
         self.show_mine(node)
         self.show_diagram(node)
+        self.diagram_button.setVisible(diagrams_place(node) is not None)
 
         # Its issues, a line each, at the top (`T.d~8` #i09).
         lines: list[str] = self.issues_of(node)
@@ -1832,6 +1852,21 @@ class Panel(QFrame):
         self.show_page_copy_button()
         self.show_origin()
         self.show_comparison()
+
+    def _press_new_diagram(self) -> None:
+        """Make a new, empty diagram of the node shown and show it
+        ([New Diagram], `T.ge~4` #S9); a problem is said."""
+        place: Path | None = (
+            None if self.node is None else diagrams_place(self.node)
+        )
+        if place is None:
+            return
+        try:
+            made: Path = new_diagram(place)
+        except OSError as error:
+            self.say(str(error))
+            return
+        self.open_path(str(made))
 
     def show_diagram(self, node: Node) -> None:
         """Show a diagram's file in a [Diagram] tab, its editor
@@ -3485,6 +3520,57 @@ class TreeView(QTreeWidget):
             if str(item.data(0, PATH_ROLE)) == str(path)
         ]
         return found[0] if found else None
+
+
+# Function `diagrams_place()`:
+def diagrams_place(node: Node) -> Path | None:
+    """Return the directory whose `diagrams/` a node's new diagram goes
+    in (`T.ge~4` #m60): its own, its item's, or the one its
+    `diagrams/` is in; `None` when it may not be written (another
+    layer's, or read only).
+
+    Arguments:
+    * `node` (`Node`): The node.
+
+    Returns:
+    * (`Path | None`): The directory, or `None`.
+    """
+    if node.layer or not node.path.is_absolute() or not node.path.exists():
+        return None
+    place: Path = node.path if node.path.is_dir() else node.path.parent
+    if place.name == DIAGRAMS:
+        place = place.parent
+    if application.current().read_only(place / DIAGRAMS):
+        return None
+    return place
+
+
+# Function `new_diagram()`:
+def new_diagram(place: Path) -> Path:
+    """Make an empty diagram, and its `.svg`, in a directory's
+    `diagrams/`: `diagram1.diagram.toml`, or the first number unused.
+
+    Arguments:
+    * `place` (`Path`): The directory.
+
+    Returns:
+    * (`Path`): The new `.diagram.toml`.
+
+    Raises:
+    * `OSError`: When it can not be written.
+    """
+    folder: Path = place / DIAGRAMS
+    folder.mkdir(parents=True, exist_ok=True)
+    number: int = 1
+    while (folder / f"diagram{number}{SUFFIX}").exists():
+        number += 1
+    made: Path = folder / f"diagram{number}{SUFFIX}"
+    empty: Diagram = Diagram()
+    made.write_text(diagram_text(empty), encoding="utf-8", newline="\n")
+    drawing_path(made).write_text(
+        diagram_svg(empty), encoding="utf-8", newline="\n"
+    )
+    return made
 
 
 # Function `open_paths()`:

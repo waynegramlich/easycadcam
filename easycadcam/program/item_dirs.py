@@ -29,6 +29,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from layeredtree.drawing.diagram_file import DIAGRAMS
 from layeredtree.schema import SCHEMA_FILE
 
 # A template's own files, never items.
@@ -284,10 +285,12 @@ def loose_items(shop: Path) -> list[Path]:
         path: Path
         for path in where.rglob("*"):
             relative: tuple[str, ...] = path.relative_to(where).parts
+            # A node's diagrams are its own, no items (`T.ge~4` #m60).
             if (
                 not path.is_file()
                 or is_own_file(path)
                 or (top == "tools" and relative[0] == "materials")
+                or DIAGRAMS in relative
             ):
                 continue
             if path.name.endswith(NOT_ITEMS):

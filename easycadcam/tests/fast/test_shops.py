@@ -10,6 +10,7 @@ from unittest import mock
 
 from easycadcam.program import shop_writer, shops
 from easycadcam.program.item_dirs import item_at, tool_at
+from layeredtree.drawing.diagram_file import Diagram, diagram_text
 from layeredtree.overrides import override
 
 # A `kind` line that does not belong in a location.
@@ -173,6 +174,26 @@ class CopiedShop(unittest.TestCase):
             shops.read(self.directory / name)
         prefix = self.directory.as_posix() + "/"
         return [p.replace(prefix, "") for p in caught.exception.problems]
+
+
+class DiagramsTest(CopiedShop):
+    """A shop with diagrams (`T.ge~4` #S9)."""
+
+    def test_diagrams_skipped(self) -> None:
+        """A node's diagrams (`T.ge~4` #m60) are no items: a shop with
+        `diagrams/` beside its machines and inside a tool's kind reads
+        as it did."""
+        before: dict[str, Any] = shops.read(self.directory / "shop.toml")
+        text: str = diagram_text(Diagram())
+        place: Path
+        for place in (
+            self.directory / "machines" / "diagrams",
+            self.directory / "tools" / "drill" / "diagrams",
+            self.directory / "tools" / "drill" / "instances" / "diagrams",
+        ):
+            place.mkdir(parents=True)
+            (place / "overview.diagram.toml").write_text(text, "utf-8")
+        self.assertEqual(shops.read(self.directory / "shop.toml"), before)
 
 
 class TestReader(CopiedShop):
