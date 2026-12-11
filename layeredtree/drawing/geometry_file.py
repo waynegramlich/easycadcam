@@ -132,10 +132,13 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
       a letter, or a letterless mark.
     * `note_radius` (`str`): The letter of every fillet without a
       radius of its own ("" for none, #116).
+    * `show_dimensions` (`bool`): Whether the dimensions are drawn in
+      the `.svg`; kept, and still constraining, either way (`T.ge~4`
+      #m58).
 
     Constructor:
     * `Geometry(points, names, polygons, circles, text_height, turns,
-      letters, dimensions, note_radius)`
+      letters, dimensions, note_radius, show_dimensions)`
     """
 
     # Constructor arguments:
@@ -148,6 +151,7 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
     letters: list[Letter] = field(init=True, default_factory=list)
     dimensions: list[Dimension] = field(init=True, default_factory=list)
     note_radius: str = field(init=True, default="")
+    show_dimensions: bool = field(init=True, default=True)
 
     # Method `Geometry.__post_init__()`:
     def __post_init__(self) -> None:
@@ -688,6 +692,17 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         )
         return f"V{number + 1}"
 
+    # Method `Geometry.mirrored()`:
+    def mirrored(self) -> bool:
+        """Return whether the drawing has a mirror half about the Y
+        axis (`T.ge~4` #S6): never in the base; a subclass that
+        revolves says so.
+
+        Returns:
+        * (`bool`): `False`.
+        """
+        return False
+
 
 # Function `shape_lines()`:
 def shape_lines(geometry: Geometry) -> list[str]:
@@ -938,6 +953,23 @@ class GeometryReader:
     # Remaining attributes (alphabetized):
     corners: dict[str, int] = field(init=False, default_factory=dict)
     problems: list[str] = field(init=False, default_factory=list)
+
+    # Method `GeometryReader.shown_dimensions()`:
+    def shown_dimensions(self, data: dict[str, object]) -> bool:
+        """Read whether the dimensions are drawn in the `.svg`
+        (`show_dimensions`, `T.ge~4` #m58; shown when not said).
+
+        Arguments:
+        * `data` (`dict[str, object]`): The file's top table.
+
+        Returns:
+        * (`bool`): Whether they are shown.
+        """
+        shown: object = data.get("show_dimensions", True)
+        if not isinstance(shown, bool):
+            self.note("show_dimensions", "is not true or false")
+            return True
+        return shown
 
     # Method `GeometryReader.note()`:
     def note(self, where: str, problem: str) -> None:

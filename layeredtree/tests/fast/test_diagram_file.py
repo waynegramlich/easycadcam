@@ -74,6 +74,19 @@ class DiagramFileTest(unittest.TestCase):
             diagram_from_text(text.replace("[letters.W]", "[letters.Q]"), "x")
         self.assertIn("letter 'W' is not in [letters]", str(caught.exception))
 
+    def test_show_dimensions(self) -> None:
+        """[Show Dimensions] off is kept in the file (`T.ge~4` #m58);
+        on, the default, writes nothing; anything else is noted."""
+        self.assertNotIn("show_dimensions", diagram_text(BOX))
+        hidden: Diagram = diagram_from_text(diagram_text(BOX), "x")
+        hidden.show_dimensions = False
+        text: str = diagram_text(hidden)
+        self.assertIn("show_dimensions = false", text)
+        self.assertFalse(diagram_from_text(text, "x").show_dimensions)
+        with self.assertRaises(GeometryError) as caught:
+            diagram_from_text(text.replace("= false", '= "no"'), "x")
+        self.assertIn("show_dimensions", str(caught.exception))
+
     def test_only_text(self) -> None:
         """A diagram may be only a label: no corners or polygons, and
         none is made for it."""

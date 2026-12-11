@@ -28,7 +28,10 @@ from easycadcam.program.gui import (
     solid_viewer,
 )
 from easycadcam.program.gui.hides import HIDE_Y, Hide, across, strip
-from easycadcam.program.gui.outline_diagram import fillet_arcs, outline_strokes
+from easycadcam.program.gui.outline_diagram import (
+    outline_sheet,
+    outline_strokes,
+)
 from easycadcam.program.gui.outline_editor import (
     LOCKED_MESSAGE,
     READ_ONLY_MESSAGE,
@@ -50,6 +53,7 @@ from easycadcam.tests import qt_app
 from easycadcam.tests.qt.shapes import HOUSE
 from layeredtree.drawing.appearance import STANDARD_HATCHES
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.dimension_diagram import fillet_arcs
 from layeredtree.drawing.dimensions import (
     ANGLE,
     DIAMETER,
@@ -70,7 +74,7 @@ from layeredtree.drawing.geometry import ArcSegment, LineSegment
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.letters import Letter
 from layeredtree.drawing.values import crossings
-from layeredtree.gui import geometry_editor, theme
+from layeredtree.gui import dimension_items, geometry_editor, theme
 from layeredtree.overrides import override
 
 
@@ -495,7 +499,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         dimension.offset = view.offset_for(LENGTH, 0, 1)
         self.assertNotEqual(dimension.offset, 0.0)
         self.assertEqual(
-            outline_editor.left_of(QPointF(0.0, 0.0)), QPointF(0.0, 0.0)
+            dimension_items.left_of(QPointF(0.0, 0.0)), QPointF(0.0, 0.0)
         )
 
     def test_select_edge(self) -> None:
@@ -544,12 +548,12 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertIn("parallel", view.message)
         self.assertFalse(view.grab().isNull())
         corners = [(0.0, 0.0), (4.0, 0.0), (0.0, 4.0)]
-        self.assertEqual(outline_editor.middle_rays(corners, 0, 2), (1, -1))
-        arc = outline_editor.edge_arc(corners, 0, 2, (1, -1))
+        self.assertEqual(dimension_items.middle_rays(corners, 0, 2), (1, -1))
+        arc = dimension_items.edge_arc(corners, 0, 2, (1, -1))
         assert arc is not None
         self.assertAlmostEqual(arc[2], 90.0)
         self.assertIsNone(
-            outline_editor.middle_rays(view.drawing.points, 0, 2)
+            dimension_items.middle_rays(view.drawing.points, 0, 2)
         )
 
     def test_angle_sector_fixed(self) -> None:
@@ -574,7 +578,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         for x in (3.0, 1.0, -3.0, -1.0):
             view.drawing.points[0] = (x, 3.0 if x > 0.0 else -3.0)
             view.follow()
-            arc = outline_editor.angle_arc(view.drawing.points, dimension)
+            arc = dimension_items.angle_arc(view.drawing.points, dimension)
             assert arc is not None
             self.assertLess(arc[2], 180.0)
             self.assertFalse(view.grab().isNull())
@@ -739,6 +743,36 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             button.click()
         self.assertEqual(view.drawing.turns, 0)
 
+    def test_show_dimensions(self) -> None:
+        """[Show Dimensions] (`T.ge~4` #m58): off, the dimensions are
+        left out of the diagram but kept, still drawn in the editor;
+        one change, the button following an undo."""
+        view = self.editor.view
+        view.add_dimension(Dimension("A", HORIZONTAL, ORIGIN, 1))
+        button = self.editor.buttons["Show Dimensions"]
+        action = self.editor.button_actions["Show Dimensions"]
+        self.assertTrue(action.isChecked())
+
+        def lettered() -> bool:
+            """Return whether the diagram draws any text."""
+            return any(
+                stroke.role == TEXT
+                for stroke in outline_sheet(view.drawing).strokes
+            )
+
+        self.assertTrue(lettered())
+        button.click()
+        self.assertFalse(view.drawing.show_dimensions)
+        self.assertFalse(action.isChecked())
+        self.assertFalse(lettered())
+        self.assertEqual(len(view.drawing.dimensions), 1)
+        self.assertTrue(view.measures[0].isVisible())
+        self.assertIn("show_dimensions = false", outline_text(view.drawing))
+        view.undo()
+        self.editor.show_message()
+        self.assertTrue(view.drawing.show_dimensions)
+        self.assertTrue(action.isChecked())
+
     def test_font_buttons(self) -> None:
         """[Font +] / [Font -]: the whole diagram with nothing
         selected, else the selected dimensions, stopping at
@@ -776,15 +810,15 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(view.drawing.dimensions[0].font_step, 1)
         self.assertAlmostEqual(height(), before * 1.25, places=6)
         self.assertEqual(view.drawing.text_height, 0.0)
-        for _press in range(outline_editor.FONT_STEPS + 2):
+        for _press in range(geometry_editor.FONT_STEPS + 2):
             bigger.click()
         self.assertEqual(
-            view.drawing.dimensions[0].font_step, outline_editor.FONT_STEPS
+            view.drawing.dimensions[0].font_step, geometry_editor.FONT_STEPS
         )
         smaller.click()
         self.assertEqual(
             view.drawing.dimensions[0].font_step,
-            outline_editor.FONT_STEPS - 1,
+            geometry_editor.FONT_STEPS - 1,
         )
 
     def test_button_tabs(self) -> None:
@@ -2119,7 +2153,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         port = view.viewport()
         left = Qt.MouseButton.LeftButton
         QTest.mouseClick(port, left, pos=view.mapFromScene(mirrors[2].pos()))
-        self.assertEqual(view.chosen_points, [outline_editor.mirror_code(2)])
+        self.assertEqual(view.chosen_points, [geometry_editor.mirror_code(2)])
         none = mirrors[2].brush().style().__class__.NoBrush
         self.assertNotEqual(mirrors[2].brush().style(), none)
         self.assertEqual(view.squares[2].brush().style(), none)
@@ -2161,7 +2195,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         )
         view.drawing.revolve = True
         view.make_squares()
-        mirror = outline_editor.mirror_code
+        mirror = geometry_editor.mirror_code
         view.dimension_codes(mirror(1), 1)
         made: Dimension = view.drawing.dimensions[-1]
         self.assertEqual((made.kind, made.start, made.end), (DIAMETER, -1, 1))
@@ -2245,7 +2279,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.drawing.dimensions[:] = [Dimension("L", LENGTH, 0, 1, 1.0)]
         view.make_squares()
         view.fit()
-        tip: outline_editor.DimensionHandle
+        tip: dimension_items.DimensionHandle
         for tip in view.tips:
             self.assertTrue(tip.isVisible())
             self.assertLess(tip.zValue(), view.measures[0].zValue())
@@ -2531,7 +2565,7 @@ class PolygonsTest(unittest.TestCase):
         self.assertIn('from = "V5-V4"', text)
         back: Drawing = drawing_from_text(text)
         self.assertEqual(back.dimensions[-1].start_to, 3)
-        arc: tuple[QPointF, float, float] | None = outline_editor.angle_arc(
+        arc: tuple[QPointF, float, float] | None = dimension_items.angle_arc(
             back.points, back.dimensions[-1]
         )
         assert arc is not None

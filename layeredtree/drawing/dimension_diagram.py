@@ -1,0 +1,1045 @@
+"""A drawing's dimensions, marks and fillets as strokes: no Qt here.
+
+Shared by every drawing's diagram and its editor (`T.ge~4` #S6): the
+dimensions with their letters, the marks, the fillets' arcs, and the
+text kept upright when the view is turned.  Moved from `easycadcam`'s
+`outline_diagram.py`; a subclass of `Geometry` that is mirrored
+(`Geometry.mirrored()`) gets its mirror half's dimensions too.
+"""
+
+import itertools
+import math
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
+
+from .diagram import (
+    TEXT,
+    Stroke,
+    Weight,
+    angle_dimension,
+    dimension_line,
+    edge_mark,
+    length_dimension,
+    mark_box,
+    placed,
+    radius_dimension,
+    right_angle,
+)
+from .dimensions import (
+    ANGLE,
+    DIAMETER,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    RADIUS,
+    VERTICAL,
+    X_AXIS,
+    Y_AXIS,
+    Dimension,
+    Edge,
+    angle_edges,
+    is_mark,
+    mark_edge,
+)
+from .geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+)
+from .geometry_file import Circle, Geometry
+from .letters import Letter
+from .values import (
+    evaluate,
+    first_scale,
+    letter_values,
+    real_coordinates,
+)
+
+# The note when fillets share the note letter (#116, #118).
+NOTE: str = "All undimensioned fillets are radius {}"
+
+# Two edges closer to parallel than this (the sine of the angle
+# between them) have no angle (#40).
+PARALLEL: float = 1e-6
+
+# A fillet with no scale yet is drawn this share of its shorter edge
+# (the editor's `FILLET_SHARE`, #121).
+FILLET_SHARE: float = 0.2
+
+
+# Class `Fillet`:
+@dataclass(frozen=True, slots=True)
+class Fillet:
+    """A rounded corner: its arc, tangent to the corner's two edges.
+
+    Attributes:
+    * `arc` (`ArcSegment`): From the edge in to the edge out.
+    * `corner` (`Point`): The sharp corner it rounds.
+
+    Constructor:
+    * `Fillet(arc, corner)`
+    """
+
+    # Constructor arguments:
+    arc: ArcSegment = field(init=True)
+    corner: Point = field(init=True)
+
+
+# Function `turned_strokes()`:
+def turned_strokes(strokes: list[Stroke]) -> list[Stroke]:
+    """Return strokes turned a quarter turn clockwise about the origin
+    (#300), each run of text moved with the drawing but kept upright.
+
+    Arguments:
+    * `strokes` (`list[Stroke]`): The diagram's strokes.
+
+    Returns:
+    * (`list[Stroke]`): Turned.
+    """
+    # Each run of text strokes (one label) moves by where its middle
+    # goes; everything else turns.
+    found: list[Stroke] = []
+    is_text: bool
+    run: Iterator[Stroke]
+    for is_text, run in itertools.groupby(strokes, _is_text):
+        group: list[Stroke] = list(run)
+        if not is_text:
+            found.extend(
+                replace(
+                    stroke,
+                    segments=tuple(_turned(seg) for seg in stroke.segments),
+                )
+                for stroke in group
+            )
+            continue
+        ends: list[Point] = [
+            end
+            for stroke in group
+            for seg in stroke.segments
+            for end in (seg.start, seg.end)
+        ]
+        middle: Point = (
+            (min(x for x, _ in ends) + max(x for x, _ in ends)) / 2.0,
+            (min(y for _, y in ends) + max(y for _, y in ends)) / 2.0,
+        )
+        there: Point = _turn(middle)
+        move: Point = (there[0] - middle[0], there[1] - middle[1])
+        found.extend(
+            replace(
+                stroke,
+                segments=tuple(placed(seg, move) for seg in stroke.segments),
+            )
+            for stroke in group
+        )
+    return found
+
+
+# Function `upright_text()`:
+def upright_text(strokes: list[Stroke], turns: int) -> list[Stroke]:
+    """Return strokes with each run of text (one label) turned
+    `turns` quarter turns counterclockwise about its middle, so that
+    it reads upright in a view turned that many quarter turns
+    clockwise (the editor's [Rotate Diagram], #300).
+
+    Arguments:
+    * `strokes` (`list[Stroke]`): The strokes, in drawing steps.
+    * `turns` (`int`): The view's quarter turns clockwise.
+
+    Returns:
+    * (`list[Stroke]`): The strokes, their labels counter-turned.
+    """
+    # Three clockwise quarter turns make one counterclockwise.
+    count: int = (-turns) % 4
+    if not count:
+        return strokes
+    found: list[Stroke] = []
+    is_text: bool
+    run: Iterator[Stroke]
+    for is_text, run in itertools.groupby(strokes, _is_text):
+        group: list[Stroke] = list(run)
+        if not is_text:
+            found.extend(group)
+            continue
+
+        # Turn about the label's middle: move it to the origin, turn,
+        # move it back.
+        ends: list[Point] = [
+            end
+            for stroke in group
+            for seg in stroke.segments
+            for end in (seg.start, seg.end)
+        ]
+        middle: Point = (
+            (min(x for x, _ in ends) + max(x for x, _ in ends)) / 2.0,
+            (min(y for _, y in ends) + max(y for _, y in ends)) / 2.0,
+        )
+        stroke: Stroke
+        for stroke in group:
+            segments: tuple[XYSegment, ...] = tuple(
+                placed(seg, (-middle[0], -middle[1]))
+                for seg in stroke.segments
+            )
+            _count: int
+            for _count in range(count):
+                segments = tuple(_turned(seg) for seg in segments)
+            found.append(
+                replace(
+                    stroke,
+                    segments=tuple(placed(seg, middle) for seg in segments),
+                )
+            )
+    return found
+
+
+# Function `_is_text()`:
+def _is_text(stroke: Stroke) -> bool:
+    """Return whether a stroke is part of a label (the grouping key).
+
+    Arguments:
+    * `stroke` (`Stroke`): The stroke.
+
+    Returns:
+    * (`bool`): Whether its role is `TEXT`.
+    """
+    # Labels keep upright when the drawing turns.
+    return stroke.role == TEXT
+
+
+# Function `_turn()`:
+def _turn(point: Point) -> Point:
+    """Return a point turned a quarter turn clockwise about the origin.
+
+    Arguments:
+    * `point` (`Point`): The point.
+
+    Returns:
+    * (`Point`): `(y, -x)`.
+    """
+    # Clockwise: +Y goes to +X.
+    return (point[1], -point[0])
+
+
+# Function `_turned()`:
+def _turned(segment: XYSegment) -> XYSegment:
+    """Return a line or arc turned a quarter turn clockwise (its sweep
+    keeps its sign: a turn keeps the way round).
+
+    Arguments:
+    * `segment` (`XYSegment`): The line or arc.
+
+    Returns:
+    * (`XYSegment`): Turned.
+    """
+    # An arc turns its ends and center.
+    if isinstance(segment, ArcSegment):
+        return ArcSegment(
+            _turn(segment.start),
+            _turn(segment.end),
+            _turn(segment.center),
+            segment.radius,
+            segment.sweep,
+        )
+    return LineSegment(_turn(segment.start), _turn(segment.end))
+
+
+# Function `letter_title()`:
+def letter_title(letter: Letter) -> str:
+    """Return what a viewer shows over a letter (#267): the letter,
+    its name and value, then its help.
+
+    Arguments:
+    * `letter` (`Letter`): The letter.
+
+    Returns:
+    * (`str`): E.g. "L: Overall length = 4 in.  From the tip ...".
+    """
+    # The parts it has, the help as its own sentence.
+    head: str = letter.letter + (f": {letter.name}" if letter.name else "")
+    if letter.formula:
+        head += f" = {letter.formula}"
+    elif letter.default:
+        head += f" = {letter.default}"
+    return f"{head}.  {letter.help}" if letter.help else head
+
+
+# A point this close to a line (drawing steps) is on it (#482).
+_ON_LINE: float = 1e-6
+
+
+# Function `dimension_strokes()`:
+def dimension_strokes(
+    outline: Geometry,
+    dimension: Dimension,
+    fillets: dict[int, Fillet],
+    height: float,
+) -> list[Stroke]:
+    """Return one dimension's or mark's strokes, shared by the SVG and
+    the editor (#S4).
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The dimension or mark.
+    * `fillets` (`dict[int, Fillet]`): From `fillet_arcs()`.
+    * `height` (`float`): The text height (drawing steps).
+
+    Returns:
+    * (`list[Stroke]`): Its strokes.
+    """
+    # A fillet's radius is drawn about its arc.
+    if dimension.kind == RADIUS:
+        return _fillet(outline, dimension, fillets, height)
+    return _dimension(outline, dimension, height)
+
+
+# The drawn radius of a circle whose size is not known (drawing
+# steps), so that it still shows.
+UNKNOWN_RADIUS: float = 1.0
+
+
+# Function `circle_radius()`:
+def circle_radius(outline: Geometry, circle: Circle, scale: float) -> float:
+    """Return a circle's radius as drawn (`T.sa~6.11` #789).
+
+    Arguments:
+    * `outline` (`Geometry`): The outline, for its letters.
+    * `circle` (`Circle`): The circle.
+    * `scale` (`float`): Drawing steps per millimeter (`drawing_scale()`).
+
+    Returns:
+    * (`float`): Its diameter's value at the scale, halved;
+      `UNKNOWN_RADIUS` when the scale or the diameter is not known.
+    """
+    try:
+        diameter: float = evaluate(
+            circle.diameter, letter_values(outline.letters)
+        )
+    except ValueError:
+        return UNKNOWN_RADIUS
+    if scale <= 0.0 or diameter <= 0.0:
+        return UNKNOWN_RADIUS
+    return diameter * scale / 2.0
+
+
+# Function `circle_stroke()`:
+def circle_stroke(center: Point, radius: float) -> Stroke:
+    """Return a thick full circle, as two half circles.
+
+    Arguments:
+    * `center` (`Point`): Its center.
+    * `radius` (`float`): Its radius.
+
+    Returns:
+    * (`Stroke`): The circle, counter-clockwise from its right.
+    """
+    # Right to left over the top, then back under the bottom.
+    right: Point = (center[0] + radius, center[1])
+    left: Point = (center[0] - radius, center[1])
+    return Stroke(
+        (
+            ArcSegment(right, left, center, radius, math.pi),
+            ArcSegment(left, right, center, radius, math.pi),
+        ),
+        Weight.THICK,
+    )
+
+
+# Function `fillet_arcs()`:
+def fillet_arcs(
+    outline: Geometry, scale: float | None = None
+) -> dict[int, Fillet]:
+    """Return each rounded corner's arc, as the editor draws it: its
+    letter's value to scale once the values fix a scale, else a share
+    of its shorter edge; never more than its edges allow.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `scale` (`float | None`):
+      Drawing steps per mm (0 for none yet, as the editor keeps it);
+      `None` picks it from the outline.
+
+    Returns:
+    * (`dict[int, Fillet]`): By corner; a corner too straight or too
+      sharp to round is left out.
+    """
+    # The scale (drawing steps per mm) and the letters' values.
+    points: list[Point] = outline.points
+    if scale is None:
+        scale = drawing_scale(outline)
+    values: dict[str, float] = letter_values(outline.letters)
+    fillets: dict[int, Fillet] = {}
+    dimension: Dimension
+    for dimension in outline.dimensions:
+        if dimension.kind != RADIUS:
+            continue
+
+        # The radius, then where it meets the edges either side.
+        corner: int = dimension.start
+        before: int
+        after: int
+        before, after = outline.neighbours(corner)
+        here: Point = points[corner]
+        back: Point = points[before]
+        ahead: Point = points[after]
+        value: float = values.get(dimension.letter, 0.0)
+        radius: float = (
+            value * scale
+            if scale > 0.0 and value > 0.0
+            else FILLET_SHARE
+            * min(math.dist(here, back), math.dist(here, ahead))
+        )
+        arc: ArcSegment | None = _tangent_arc(here, back, ahead, radius)
+        if arc is not None:
+            fillets[corner] = Fillet(arc, here)
+    return fillets
+
+
+# Function `_tangent_arc()`:
+# Type hints on every variable inflate its count of locals.
+# pylint: disable-next=too-many-locals
+def _tangent_arc(
+    here: Point, back: Point, ahead: Point, radius: float
+) -> ArcSegment | None:
+    """Return the arc rounding a corner, tangent to both its edges.
+
+    Arguments:
+    * `here` (`Point`): The corner.
+    * `back` (`Point`): The corner before.
+    * `ahead` (`Point`): The corner after.
+    * `radius` (`float`): The radius wanted.
+
+    Returns:
+    * (`ArcSegment | None`): The arc, shrunk to fit its edges; `None`
+      for a straight or folded corner, or no radius.
+    """
+    # The unit vectors along each edge from the corner, and half the
+    # angle between them.
+    into: Point = _unit(back[0] - here[0], back[1] - here[1])
+    out: Point = _unit(ahead[0] - here[0], ahead[1] - here[1])
+    cosine: float = max(-1.0, min(1.0, into[0] * out[0] + into[1] * out[1]))
+    half: float = math.acos(cosine) / 2.0
+    if radius <= 0.0 or half <= 1e-9 or half >= math.pi / 2.0 - 1e-9:
+        return None
+
+    # How far along each edge the arc meets it, at most the edge.
+    reach: float = min(
+        radius / math.tan(half),
+        math.dist(here, back),
+        math.dist(here, ahead),
+    )
+    radius = reach * math.tan(half)
+    start: Point = (here[0] + into[0] * reach, here[1] + into[1] * reach)
+    end: Point = (here[0] + out[0] * reach, here[1] + out[1] * reach)
+    middle: Point = _unit(into[0] + out[0], into[1] + out[1])
+    away: float = radius / math.sin(half)
+    center: Point = (here[0] + middle[0] * away, here[1] + middle[1] * away)
+
+    # Counter-clockwise when the arc turns left from start to end.
+    turn: float = (start[0] - center[0]) * (end[1] - center[1]) - (
+        start[1] - center[1]
+    ) * (end[0] - center[0])
+    sweep: float = math.copysign(math.pi - 2.0 * half, turn)
+    return ArcSegment(start, end, center, radius, sweep)
+
+
+# Function `rounded()`:
+def rounded(
+    points: list[Point], loop: list[int], fillets: dict[int, Fillet]
+) -> tuple[XYSegment, ...]:
+    """Return a polygon's segments: edges between fillets, and arcs.
+
+    Arguments:
+    * `points` (`list[Point]`): Every corner.
+    * `loop` (`list[int]`): The polygon's corners, in order (#765).
+    * `fillets` (`dict[int, Fillet]`): The rounded corners.
+
+    Returns:
+    * (`tuple[XYSegment, ...]`): The closed polygon, from its first
+      corner.
+    """
+    # Each edge runs from its corner's arc's end to the next one's
+    # start (or the sharp corners themselves).
+    found: list[XYSegment] = []
+    spot: int
+    corner: int
+    for spot, corner in enumerate(loop):
+        following: int = loop[(spot + 1) % len(loop)]
+        begin: Point = (
+            fillets[corner].arc.end if corner in fillets else points[corner]
+        )
+        finish: Point = (
+            fillets[following].arc.start
+            if following in fillets
+            else points[following]
+        )
+        if math.dist(begin, finish) > 1e-12:
+            found.append(LineSegment(begin, finish))
+        if following in fillets:
+            found.append(fillets[following].arc)
+    return tuple(found)
+
+
+# Function `_fillet()`:
+def _fillet(
+    outline: Geometry,
+    dimension: Dimension,
+    fillets: dict[int, Fillet],
+    height: float,
+) -> list[Stroke]:
+    """Return a fillet's marks: dashed lines to its sharp corner, and
+    its radius unless it is the note's letter.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The fillet's radius dimension.
+    * `fillets` (`dict[int, Fillet]`): The rounded corners.
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): Its strokes (none when the corner is sharp).
+    """
+    # Dashed from where the arc meets each edge to the sharp corner.
+    fillet: Fillet | None = fillets.get(dimension.start)
+    if fillet is None:
+        return []
+    arc: ArcSegment = fillet.arc
+    found: list[Stroke] = [
+        Stroke(
+            (
+                LineSegment(arc.start, fillet.corner),
+                LineSegment(fillet.corner, arc.end),
+            ),
+            Weight.THIN,
+            dashed=True,
+        )
+    ]
+
+    # Its own letter: a leader out through the arc's middle.
+    if dimension.letter != outline.note_radius:
+        middle: Point = _unit(
+            fillet.corner[0] - arc.center[0], fillet.corner[1] - arc.center[1]
+        )
+        found.extend(
+            radius_dimension(
+                arc.center,
+                arc.radius,
+                math.degrees(math.atan2(middle[1], middle[0])),
+                letter=dimension.letter,
+                height=height,
+            )
+        )
+    return found
+
+
+# Function `drawing_scale()`:
+def drawing_scale(outline: Geometry) -> float:
+    """Return drawing steps per millimeter, as the editor picks it
+    (`values.first_scale()`, #148).
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+
+    Returns:
+    * (`float`): The scale; 0 when nothing says.
+    """
+    # The ratios of the coordinates the values fix.
+    real: tuple[dict[int, float], dict[int, float]] | None = real_coordinates(
+        outline.points, outline.letters, outline.dimensions, outline.loops()
+    )
+    return 0.0 if real is None else first_scale(outline.points, real)
+
+
+# Function `_unit()`:
+def _unit(x: float, y: float) -> Point:
+    """Return a vector made one long (`(0, 0)` stays).
+
+    Arguments:
+    * `x` (`float`): Its X.
+    * `y` (`float`): Its Y.
+
+    Returns:
+    * (`Point`): The unit vector.
+    """
+    # Divide by its length.
+    size: float = math.hypot(x, y)
+    return (x / size, y / size) if size > 0.0 else (0.0, 0.0)
+
+
+# Function `_dimension()`:
+def _dimension(
+    outline: Geometry, dimension: Dimension, height: float
+) -> list[Stroke]:
+    """Return one dimension's or mark's strokes (none for a kind not
+    drawn yet).
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The dimension.
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): Its strokes.
+    """
+    # Marks first: they have no letter.
+    if is_mark(dimension):
+        return _mark(outline, dimension, height)
+
+    # A length runs parallel to its points; horizontal and vertical
+    # lines sit at their `offset` (a Y or an X).
+    first: Point = _point(outline, dimension.start)
+    second: Point = _point(outline, dimension.end)
+    if dimension.kind == LENGTH:
+        return length_dimension(
+            first,
+            second,
+            dimension.offset,
+            dimension.letter,
+            height=height,
+            along=dimension.along,
+        )
+    if dimension.kind == ANGLE:
+        return _angle(outline, dimension, height)
+    ends: tuple[Point, Point]
+    if dimension.kind == DIAMETER:
+        # From the corner's mirror image across the axis (#437), or
+        # from `start`'s, across to `end` (#479).
+        first = (
+            (-second[0], second[1])
+            if dimension.start == ORIGIN
+            else (-first[0], first[1])
+        )
+    if dimension.kind in (HORIZONTAL, DIAMETER):
+        ends = ((first[0], dimension.offset), (second[0], dimension.offset))
+    elif dimension.kind == VERTICAL:
+        if outline.mirrored() and dimension.offset < 0.0:
+            # On the mirrored side, from the points' mirror images: Y is
+            # the same, and the lines stay on its side (#481).
+            first = (-first[0], first[1])
+            second = (-second[0], second[1])
+        ends = ((dimension.offset, first[1]), (dimension.offset, second[1]))
+    else:
+        return []
+    return dimension_line(
+        (
+            clear_foot(outline, first, ends[0]),
+            clear_foot(outline, second, ends[1]),
+        ),
+        ends,
+        letter=dimension.letter,
+        height=height,
+        along=dimension.along,
+    )
+
+
+# Function `clear_foot()`:
+def clear_foot(outline: Geometry, foot: Point, end: Point) -> Point:
+    """Return where an extension line starts from (#482): its foot,
+    slid out toward the dimension line along every outline edge (and
+    on a revolved outline every mirrored edge) lying on the extension
+    line, so its gap is left where the outline leaves it, not hidden
+    in an edge.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `foot` (`Point`): The measured point.
+    * `end` (`Point`): Its end of the dimension line.
+
+    Returns:
+    * (`Point`): The point the extension line's gap is left from.
+    """
+    # The extension line's direction; nothing to slide along when
+    # the foot is on the dimension line.
+    reach: float = math.dist(foot, end)
+    if reach <= _ON_LINE:
+        return foot
+    way: Point = ((end[0] - foot[0]) / reach, (end[1] - foot[1]) / reach)
+
+    # The edges lying on it, as distances along it from the foot.
+    spans: list[tuple[float, float]] = _spans_on(outline, foot, way)
+
+    # Slide out while an edge carries on from where the foot is.
+    out: float = 0.0
+    moved: bool = True
+    while moved:
+        moved = False
+        low: float
+        high: float
+        for low, high in spans:
+            if low <= out + _ON_LINE < high < reach:
+                out = high
+                moved = True
+    return (foot[0] + way[0] * out, foot[1] + way[1] * out)
+
+
+# Function `_spans_on()`:
+def _spans_on(
+    outline: Geometry, foot: Point, way: Point
+) -> list[tuple[float, float]]:
+    """Return the outline's edges (on a revolved outline its mirrored
+    ones too) lying on a line, as their ends' distances along it.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `foot` (`Point`): A point of the line, where distances start.
+    * `way` (`Point`): The line's direction, a unit vector.
+
+    Returns:
+    * (`list[tuple[float, float]]`): Each such edge's nearer and
+      farther distance.
+    """
+    points: list[Point] = list(outline.points)
+    sides: list[list[Point]] = [points]
+    if outline.mirrored():
+        sides.append([(-x, y) for x, y in points])
+    spans: list[tuple[float, float]] = []
+    side: list[Point]
+    for side in sides:
+        index: int
+        start: Point
+        for index, start in enumerate(side):
+            near: list[float] = []
+            point: Point
+            for point in (start, side[(index + 1) % len(side)]):
+                off: Point = (point[0] - foot[0], point[1] - foot[1])
+                if abs(off[0] * way[1] - off[1] * way[0]) > _ON_LINE:
+                    break
+                near.append(off[0] * way[0] + off[1] * way[1])
+            if len(near) == 2:
+                spans.append((min(near), max(near)))
+    return spans
+
+
+# Function `_angle()`:
+def _angle(
+    outline: Geometry, dimension: Dimension, height: float
+) -> list[Stroke]:
+    """Return an angle's strokes: its arc about where its edges' lines
+    cross, from the first ray counter-clockwise to the second (as the
+    editor's `edge_arc()`).
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The angle.
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): Its strokes; none for parallel edges.
+    """
+    # The arc about where the edges' lines cross; parallel lines draw
+    # nothing.
+    points: list[Point] = outline.points
+    arc: tuple[Point, float, float] | None = dimension_arc(points, dimension)
+    if arc is None:
+        return []
+    vertex: Point = arc[0]
+    rays: tuple[float, float] = (arc[1], arc[1] + arc[2])
+    found: list[Stroke] = angle_dimension(
+        vertex,
+        rays,
+        dimension.offset,
+        letter=dimension.letter,
+        height=height,
+        along=dimension.along,
+    )
+
+    found.extend(_reaches(points, dimension, (vertex, rays), height))
+    return found
+
+
+# Function `_reaches()`:
+def _reaches(
+    points: list[Point],
+    dimension: Dimension,
+    arc: tuple[Point, tuple[float, float]],
+    height: float,
+) -> list[Stroke]:
+    """Return an angle's extension lines (#296): where its arc lies
+    past an edge's far end, the edge carried on to it, a little past;
+    none for the axes (drawn across the window already).
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+    * `dimension` (`Dimension`): The angle.
+    * `arc` (`tuple[Point, tuple[float, float]]`):
+      Its vertex and its two rays' directions (degrees).
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): The lines, thin.
+    """
+    # Each edge's far end, measured along its ray.
+    vertex: Point = arc[0]
+    found: list[Stroke] = []
+    edge: int
+    ray: float
+    for edge, ray in zip(
+        (dimension.start, dimension.end), arc[1], strict=True
+    ):
+        if edge in (X_AXIS, Y_AXIS):
+            continue
+        way: Point = (math.cos(math.radians(ray)), math.sin(math.radians(ray)))
+        reach: float = max(
+            (end[0] - vertex[0]) * way[0] + (end[1] - vertex[1]) * way[1]
+            for end in (points[edge], points[(edge + 1) % len(points)])
+        )
+        if reach < dimension.offset:
+            found.append(
+                Stroke(
+                    (
+                        LineSegment(
+                            _along(vertex, way, max(reach, 0.0)),
+                            _along(vertex, way, dimension.offset + height / 2),
+                        ),
+                    ),
+                    Weight.THIN,
+                )
+            )
+    return found
+
+
+# Function `_along()`:
+def _along(start: Point, way: Point, distance: float) -> Point:
+    """Return a point some distance from another along a unit vector.
+
+    Arguments:
+    * `start` (`Point`): Where it starts.
+    * `way` (`Point`): The unit vector.
+    * `distance` (`float`): How far.
+
+    Returns:
+    * (`Point`): The point.
+    """
+    # A step along the vector.
+    return (start[0] + way[0] * distance, start[1] + way[1] * distance)
+
+
+# Function `dimension_arc()`:
+def dimension_arc(
+    points: list[Point], dimension: Dimension
+) -> tuple[Point, float, float] | None:
+    """Return an angle dimension's arc (see `edge_arc()`), its edges
+    reaching the corners it names (#797).
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+    * `dimension` (`Dimension`): The angle.
+
+    Returns:
+    * (`tuple[Point, float, float] | None`): As `edge_arc()`.
+    """
+    return edge_arc(
+        points,
+        dimension.start,
+        dimension.end,
+        dimension.rays,
+        (dimension.start_to, dimension.end_to),
+    )
+
+
+# Function `edge_arc()`:
+def edge_arc(
+    points: list[Point],
+    first: int,
+    second: int,
+    rays: tuple[int, int],
+    reach: tuple[int, int] = (-1, -1),
+) -> tuple[Point, float, float] | None:
+    """Return an angle's arc, for the SVG and the editor alike (#295):
+    where two edges' lines cross, and the turn counterclockwise from
+    the first ray to the second.
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+    * `first` (`int`): The corner the first edge leaves, or an axis.
+    * `second` (`int`): The corner the second edge leaves, or an axis.
+    * `rays` (`tuple[int, int]`): Each ray along (`1`) or against
+      (`-1`) its edge's direction.
+    * `reach` (`tuple[int, int]`): The corner each edge reaches
+      (`T.sa~6.11` #797); -1 for the corner after the one it leaves.
+
+    Returns:
+    * (`tuple[Point, float, float] | None`): The crossing, the first
+      ray's direction and the turn to the second ray (degrees, 0 to
+      360, counterclockwise); `None` for parallel edges.
+    """
+    # Each edge's start and direction (an axis from the origin).
+    way_a: Point = _edge_way(points, first, reach[0])
+    way_b: Point = _edge_way(points, second, reach[1])
+    a0: Point = _edge_start(points, first)
+    b0: Point = _edge_start(points, second)
+
+    # Where their lines cross, unless (nearly) parallel.
+    cross: float = way_a[0] * way_b[1] - way_a[1] * way_b[0]
+    if abs(cross) <= PARALLEL * max(
+        math.hypot(*way_a) * math.hypot(*way_b), 1e-300
+    ):
+        return None
+    share: float = (
+        (b0[0] - a0[0]) * way_b[1] - (b0[1] - a0[1]) * way_b[0]
+    ) / cross
+    vertex: Point = (a0[0] + way_a[0] * share, a0[1] + way_a[1] * share)
+
+    # The rays, along or against their edges.
+    start: float = math.degrees(
+        math.atan2(way_a[1] * rays[0], way_a[0] * rays[0])
+    )
+    end: float = math.degrees(
+        math.atan2(way_b[1] * rays[1], way_b[0] * rays[1])
+    )
+    return vertex, start, (end - start) % 360.0
+
+
+# Function `_edge_start()`:
+def _edge_start(points: list[Point], edge: int) -> Point:
+    """Return the corner an edge leaves (the origin, for an axis).
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+    * `edge` (`int`): The corner the edge leaves, or an axis.
+
+    Returns:
+    * (`Point`): The point.
+    """
+    # The axes run from the origin.
+    return (0.0, 0.0) if edge in (X_AXIS, Y_AXIS) else points[edge]
+
+
+# Function `_edge_way()`:
+def _edge_way(points: list[Point], edge: int, to: int = -1) -> Point:
+    """Return an edge's direction from the corner it leaves (+X or +Y
+    for an axis).
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+    * `edge` (`int`): The corner the edge leaves, or an axis.
+    * `to` (`int`): The corner it reaches (#797); -1 for the next.
+
+    Returns:
+    * (`Point`): The corner it reaches less this one.
+    """
+    # The axes run from the origin.
+    if edge == X_AXIS:
+        return (1.0, 0.0)
+    if edge == Y_AXIS:
+        return (0.0, 1.0)
+    here: Point = points[edge]
+    there: Point = points[to if to >= 0 else (edge + 1) % len(points)]
+    return (there[0] - here[0], there[1] - here[1])
+
+
+# Function `_mark()`:
+def _mark(
+    outline: Geometry, dimension: Dimension, height: float
+) -> list[Stroke]:
+    """Return a mark's strokes: `—` or `|` by its edge or corner, or a
+    right angle's square.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The mark.
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): Its strokes.
+    """
+    # A right angle: the corner the two edges share.
+    points: list[Point] = outline.points
+    count: int = len(points)
+    if dimension.kind == ANGLE:
+        # Its edges by their corners (#797): the one they share, and
+        # each one's far end.
+        edges: tuple[Edge, Edge] = angle_edges(dimension, count)
+        shared: set[int] = set(edges[0]) & set(edges[1])
+        corner: int = shared.pop() if shared else edges[0][0]
+        ends: list[int] = [
+            edge[1] if edge[0] == corner else edge[0] for edge in edges
+        ]
+        return right_angle(
+            points[corner], points[ends[0]], points[ends[1]], height
+        )
+
+    # Across an edge: out from its middle; else out from its corner;
+    # then wherever the user dragged it (#317).
+    return [
+        replace(
+            stroke,
+            segments=tuple(
+                placed(segment, dimension.moved) for segment in stroke.segments
+            ),
+        )
+        for stroke in _mark_box(outline, dimension, height)
+    ]
+
+
+# Function `_mark_box()`:
+def _mark_box(
+    outline: Geometry, dimension: Dimension, height: float
+) -> list[Stroke]:
+    """Return a `—` or `|` mark's box where it is first drawn: out
+    from its edge's middle, or from its corner.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `dimension` (`Dimension`): The mark.
+    * `height` (`float`): The text height.
+
+    Returns:
+    * (`list[Stroke]`): Its box and line.
+    """
+    # Across an edge: out from its middle; else out from its corner.
+    points: list[Point] = outline.points
+    count: int = len(points)
+    level: bool = dimension.kind == VERTICAL
+    inside: Point = _middle(points)
+    edge: Edge | None = mark_edge(dimension, count, outline.loops())
+    if edge is not None:
+        return edge_mark(
+            points[edge[0]],
+            points[edge[1]],
+            inside,
+            level=level,
+            height=height,
+        )
+    here: Point = points[max(dimension.start, dimension.end)]
+    out: Point = (here[0] - inside[0], here[1] - inside[1])
+    size: float = max((out[0] ** 2 + out[1] ** 2) ** 0.5, 1e-12)
+    return mark_box(
+        (
+            here[0] + out[0] / size * height,
+            here[1] + out[1] / size * height,
+        ),
+        level=level,
+        height=height,
+    )
+
+
+# Function `_point()`:
+def _point(outline: Geometry, point: int) -> Point:
+    """Return a dimension's point: the origin or a corner.
+
+    Arguments:
+    * `outline` (`Geometry`): The outline.
+    * `point` (`int`): `ORIGIN` or a corner's index.
+
+    Returns:
+    * (`Point`): Where it is (drawing steps).
+    """
+    # The origin is not a corner.
+    return (0.0, 0.0) if point == ORIGIN else outline.points[point]
+
+
+# Function `_middle()`:
+def _middle(points: list[Point]) -> Point:
+    """Return the average of some points (the outline's middle).
+
+    Arguments:
+    * `points` (`list[Point]`): The corners.
+
+    Returns:
+    * (`Point`): Their average.
+    """
+    # Add up each coordinate.
+    return (
+        sum(x for x, _ in points) / len(points),
+        sum(y for _, y in points) / len(points),
+    )

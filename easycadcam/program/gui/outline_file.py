@@ -357,6 +357,17 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
         """
         return FIRST_POLYGON
 
+    # Method `Outline.mirrored()`:
+    @override
+    def mirrored(self) -> bool:
+        """Return whether the outline is revolved, so its mirror half
+        is drawn and dimensioned (`T.ge~4` #S6).
+
+        Returns:
+        * (`bool`): `revolve`.
+        """
+        return self.revolve
+
     # Method `Outline.new_cut_name()`:
     def new_cut_name(self) -> str:
         """Return a name for a new cut line: `A`, `B`, ... unused.
@@ -698,6 +709,8 @@ def outline_text(outline: Outline) -> str:
         lines.append(f"note_radius = {toml_string(outline.note_radius)}")
     if outline.text_height > 0.0:
         lines.append(f"text_height = {toml_number(outline.text_height)}")
+    if not outline.show_dimensions:
+        lines.append("show_dimensions = false")
     if outline.turns:
         lines.append(f"turns = {outline.turns}")
 
@@ -1009,6 +1022,7 @@ class _Reader(GeometryReader):
             letters=self.letters(data.get("letters", {})),
             revolve=revolve,
             note_radius=note,
+            show_dimensions=self.shown_dimensions(data),
         )
         if revolve and any(x < 0.0 for x, _ in outline.points):
             self.note("points", "a revolved outline has a corner at X < 0")

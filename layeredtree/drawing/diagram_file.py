@@ -381,6 +381,8 @@ def diagram_text(diagram: Diagram) -> str:
         lines.append(f"note_radius = {toml_string(diagram.note_radius)}")
     if diagram.text_height > 0.0:
         lines.append(f"text_height = {toml_number(diagram.text_height)}")
+    if not diagram.show_dimensions:
+        lines.append("show_dimensions = false")
     letter: Letter
     for letter in diagram.letters:
         lines += letter_lines(letter)
@@ -542,6 +544,7 @@ class _Reader(GeometryReader):
             text_height=float(height),  # type: ignore[arg-type]  # Checked.
             letters=self.letters(data.get("letters", {})),
             note_radius=note,
+            show_dimensions=self.shown_dimensions(data),
         )
         diagram.polygons.clear()
         polygons: object = data.get("polygons", [])

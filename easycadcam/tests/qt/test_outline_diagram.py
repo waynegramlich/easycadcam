@@ -5,10 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from easycadcam.program.gui import outline_diagram
-from easycadcam.program.gui.outline_diagram import (
-    dimension_strokes,
-    outline_sheet,
-)
+from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_file import (
     COUNTERBORED,
     PLAIN,
@@ -17,8 +14,10 @@ from easycadcam.program.gui.outline_file import (
     outline_from_text,
 )
 from easycadcam.program.shops import EXAMPLE_SHOP
+from layeredtree.drawing import dimension_diagram
 from layeredtree.drawing.appearance import STANDARD_HATCHES, Hatch
 from layeredtree.drawing.diagram import TEXT, Sheet, Stroke, Weight, svg
+from layeredtree.drawing.dimension_diagram import dimension_strokes
 from layeredtree.drawing.dimensions import (
     ANGLE,
     DIAMETER,
@@ -308,7 +307,7 @@ class TestOutlineDiagram(unittest.TestCase):  # pylint: disable=too-many-public-
         outline.dimensions.append(Dimension("F", RADIUS, 3, 3, 0.0, 0.5))
         # The scale is private, but the radius must follow it.
         # pylint: disable-next=protected-access
-        scale: float = outline_diagram._scale(outline)
+        scale: float = dimension_diagram.drawing_scale(outline)
         self.assertGreater(scale, 0.0)
         sheet: Sheet = outline_sheet(outline, 0.1)
         arcs: list[ArcSegment] = [
@@ -418,7 +417,7 @@ class TestOutlineDiagram(unittest.TestCase):  # pylint: disable=too-many-public-
             points=[(0, 0), (1, 0), (1, 2), (3, 2), (3, 5), (0, 5)],
             revolve=True,
         )
-        clear = outline_diagram.clear_foot
+        clear = dimension_diagram.clear_foot
         self.assertEqual(clear(outline, (0.0, 0.0), (6.0, 0.0)), (1.0, 0.0))
         self.assertEqual(clear(outline, (1.0, 2.0), (6.0, 2.0)), (3.0, 2.0))
         self.assertEqual(clear(outline, (0.0, 0.0), (-6.0, 0.0)), (-1.0, 0.0))
@@ -449,10 +448,12 @@ class TestOutlineDiagram(unittest.TestCase):  # pylint: disable=too-many-public-
         """A letter's text carries its name, value and help (#267)."""
         letter: Letter = Letter("W", "Width", "1 in", "Across the box.")
         self.assertEqual(
-            outline_diagram.letter_title(letter),
+            dimension_diagram.letter_title(letter),
             "W: Width = 1 in.  Across the box.",
         )
-        self.assertEqual(outline_diagram.letter_title(Letter("H")), "H = 1 in")
+        self.assertEqual(
+            dimension_diagram.letter_title(Letter("H")), "H = 1 in"
+        )
         outline: Outline = box()
         outline.letters.append(letter)
         strokes: list[Stroke] = drawn(
@@ -519,9 +520,9 @@ class TestOutlineDiagram(unittest.TestCase):  # pylint: disable=too-many-public-
             (LineSegment((0.0, 0.0), (2.0, 0.0)),), Weight.THICK, role=TEXT
         )
         strokes: list[Stroke] = [line, label]
-        self.assertEqual(outline_diagram.upright_text(strokes, 0), strokes)
-        self.assertEqual(outline_diagram.upright_text(strokes, 4), strokes)
-        turned: list[Stroke] = outline_diagram.upright_text(strokes, 1)
+        self.assertEqual(dimension_diagram.upright_text(strokes, 0), strokes)
+        self.assertEqual(dimension_diagram.upright_text(strokes, 4), strokes)
+        turned: list[Stroke] = dimension_diagram.upright_text(strokes, 1)
         self.assertEqual(turned[0], line)
         segment = turned[1].segments[0]
         self.assertAlmostEqual(segment.start[0], 1.0)
@@ -562,8 +563,8 @@ class PolygonStrokesTest(unittest.TestCase):
         )
         self.assertEqual(outline.loops(), [[0, 1, 2, 3], [3, 2, 5, 4]])
         self.assertEqual(outline.neighbours(4), (5, 3))
-        fillets: dict[int, outline_diagram.Fillet] = (
-            outline_diagram.fillet_arcs(outline)
+        fillets: dict[int, dimension_diagram.Fillet] = (
+            dimension_diagram.fillet_arcs(outline)
         )
         strokes: list[Stroke] = outline_diagram.outline_strokes(
             outline, fillets

@@ -14,10 +14,16 @@ here (`content_box()`, `place_handles()`, `draw_axes()`,
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import ClassVar, Generic, TypeVar
+from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 
-from layeredtree.drawing.diagram import Stroke
-from layeredtree.drawing.dimensions import Edge
+from layeredtree.drawing.diagram import FONT_STEP, TEXT_FRACTION, Stroke
+from layeredtree.drawing.dimensions import (
+    ORIGIN,
+    Dimension,
+    Edge,
+    Solution,
+    is_mark,
+)
 from layeredtree.drawing.geometry import ArcSegment, XYSegment
 from layeredtree.drawing.geometry_file import VERTEX_NAME, Geometry, Polygon
 from layeredtree.overrides import override
@@ -58,12 +64,22 @@ from PySide6.QtWidgets import (  # noqa: E402
 from . import theme  # noqa: E402
 from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 
+if TYPE_CHECKING:
+    from .dimension_items import DimensionHandle, DimensionItem
+
 # pylint: enable=wrong-import-position,wrong-import-order
 
 # Screen sizes, in pixels: a corner's circle, the thin lines' width,
 # and the least gap between minor grid lines.
 SQUARE_PIXELS: float = 9.0
 THIN_PIXELS: float = 1.0
+
+# A selected line's width (pixels).
+CHOSEN_PIXELS: float = 2.5
+
+# A dimension's end dropped this close to a corner (pixels) moves
+# there (#470).
+DROP_PIXELS: float = 12.0
 GRID_PIXELS: float = 12.0
 
 # Every `MAJOR_EVERY`th grid line is drawn darker.
@@ -90,8 +106,44 @@ NAME_POINTS: int = 11
 # A polygon has at least this many corners.
 LEAST_CORNERS: int = 3
 
+# [Font +] and [Font -] stop this many steps from a letter's start
+# (#273): 1.25**6 is about 3.8 times.
+FONT_STEPS: int = 6
+
 # How many straight pieces draw an angle's arc.
 ARC_STEPS: int = 48
+
+
+# A selected mirrored corner (#478) is `MIRRORED - index` in
+# `GeometryView.chosen_points`, below `ORIGIN` and the axes.
+MIRRORED: int = -10
+
+
+# Function `mirror_code()`:
+def mirror_code(corner: int) -> int:
+    """Return the selection code of a corner's mirror image (#478).
+
+    Arguments:
+    * `corner` (`int`): The corner's index.
+
+    Returns:
+    * (`int`): Its code in `GeometryView.chosen_points`.
+    """
+    return MIRRORED - corner
+
+
+# Function `real_point()`:
+def real_point(code: int) -> int:
+    """Return the point a selection code stands for: a mirrored
+    corner's own corner, else the code itself (#478).
+
+    Arguments:
+    * `code` (`int`): A code in `GeometryView.chosen_points`.
+
+    Returns:
+    * (`int`): `ORIGIN` or a corner's index.
+    """
+    return MIRRORED - code if code <= MIRRORED else code
 
 
 # Function `stroke_box()`:
@@ -310,6 +362,20 @@ class GeometryView(QGraphicsView):
       beside them, [Names] (#796).
     * `pan_from` (`QPoint | None`):
       Where the pointer was, while empty space is dragged.
+
+    The dimensions (`T.ge~4` #S6, `dimension_items.make_dimensions()`):
+    * `chosen_dimensions` (`list[int]`): The selected dimensions.
+    * `circles` (`list[DimensionHandle]`): Each dimension's middle
+      circle.
+    * `lit_letter` (`str`): The letter whose row is pointed at, its
+      dimensions drawn lit; "" for none.
+    * `marks_shown` (`bool`): Whether marks are shown, [Show Marks].
+    * `measures` (`list[DimensionItem]`): Each dimension's item.
+    * `solution` (`Solution`): The last solve (its `extra`
+      dimensions drawn red).
+    * `tips` (`list[DimensionHandle]`): The dimensions' end circles.
+    * `trouble` (`dict[int, str]`): The fillets too big for their
+      corners, by corner, drawn red.
     """
 
     # Method `GeometryView.__init__()`:
@@ -334,6 +400,14 @@ class GeometryView(QGraphicsView):
         self.moving: QGraphicsItem | None = None
         self.placing: bool = False
         self.names_shown: bool = False
+        self.chosen_dimensions: list[int] = []
+        self.circles: list[DimensionHandle] = []
+        self.lit_letter: str = ""
+        self.marks_shown: bool = False
+        self.measures: list[DimensionItem] = []
+        self.solution: Solution = Solution()
+        self.tips: list[DimensionHandle] = []
+        self.trouble: dict[int, str] = {}
 
         # No spatial index: a deletion changes the boxes of the items
         # it removes, so an index loses them and keeps a dangling
@@ -446,6 +520,91 @@ class GeometryView(QGraphicsView):
         """
         raise NotImplementedError
 
+    # Method `GeometryView.fillet_scale()`:
+    def fillet_scale(self) -> float | None:
+        """Return the scale a fillet's radius is drawn at (drawing
+        steps per unit), or `None` for none yet (a share of its
+        edges).
+
+        Returns:
+        * (`float | None`): `None` here.
+        """
+        return None
+
+    # Method `GeometryView.point()`:
+    def point(self, which: int) -> QPointF:
+        """Return a point of a dimension, as drawn.
+
+        Arguments:
+        * `which` (`int`): `ORIGIN` or a corner's index.
+
+        Returns:
+        * (`QPointF`): Where it is.
+        """
+        if which == ORIGIN:
+            return QPointF(0.0, 0.0)
+        return QPointF(*self.shown_drawing().points[which])
+
+    # Method `GeometryView.corner_near()`:
+    def corner_near(self, where: QPointF) -> int | None:
+        """Return the corner (or `ORIGIN`, or on a mirrored drawing a
+        corner's mirror image, as its `mirror_code()`) nearest `where`,
+        within `DROP_PIXELS` on screen: where a dimension's end circle
+        dropped there lands (#470, #479).
+
+        Arguments:
+        * `where` (`QPointF`): The drop, in the scene.
+
+        Returns:
+        * (`int | None`): The point's code, or `None` when none is
+          that close.
+        """
+        reach: float = DROP_PIXELS / max(self.zoom(), 1e-12)
+        best: int | None = None
+        drawing: Geometry = self.shown_drawing()
+        corners: list[int] = list(range(len(drawing.points)))
+        mirrors: list[int] = (
+            [mirror_code(corner) for corner in corners]
+            if drawing.mirrored()
+            else []
+        )
+        which: int
+        for which in [ORIGIN, *corners, *mirrors]:
+            spot: QPointF = self.point(real_point(which))
+            if which <= MIRRORED:
+                spot.setX(-spot.x())
+            gap: QPointF = spot - where
+            far: float = math.hypot(gap.x(), gap.y())
+            if far <= reach:
+                reach = far
+                best = which
+        return best
+
+    # Method `GeometryView.select_dimension()`:
+    def select_dimension(self, index: int) -> None:
+        """Add a dimension to the selection.
+
+        Arguments:
+        * `index` (`int`): The dimension.
+        """
+        if index not in self.chosen_dimensions:
+            self.chosen_dimensions.append(index)
+        self.message = ""
+        self.selection_changed()
+
+    # Method `GeometryView.dimension_reattached()`:
+    def dimension_reattached(self, index: int) -> None:
+        """Draw everything again after a dimension's end moved to
+        another corner (#470): each view its own way.
+
+        Arguments:
+        * `index` (`int`): The dimension, selected again.
+
+        Raises:
+        * `NotImplementedError`: when a view does not say.
+        """
+        raise NotImplementedError
+
     # Method `GeometryView.light()`:
     def light(self, corner: int) -> None:
         """Light a corner under the pointer (none for -1).
@@ -485,6 +644,7 @@ class GeometryView(QGraphicsView):
     def clear_selection(self) -> None:
         """Select nothing."""
         self.chosen_points = []
+        self.chosen_dimensions = []
         self.chosen_edges = []
         self.selection_changed()
 
@@ -736,6 +896,76 @@ class GeometryView(QGraphicsView):
     def drawing_changed(self) -> None:
         """Show a change made here (rename, rotate; nothing more
         here)."""
+
+    # Method `GeometryView.natural_text_height()`:
+    def natural_text_height(self) -> float:
+        """Return the lettering's height a diagram picks when none is
+        set (a subclass's sheet may pick its own).
+
+        Returns:
+        * (`float`): Drawing steps.
+        """
+        drawing: Geometry = self.shown_drawing()
+        if not drawing.points:
+            return 1.0
+        xs: list[float] = [x for x, _ in drawing.points]
+        ys: list[float] = [y for _, y in drawing.points]
+        side: float = max(max(xs) - min(xs), max(ys) - min(ys))
+        return TEXT_FRACTION * side if side > 0.0 else 1.0
+
+    # Method `GeometryView.step_font()`:
+    def step_font(self, way: int) -> None:
+        """[Font +] (`way` 1) or [Font -] (`way` -1) (#273): the
+        selected dimensions' letters a `FONT_STEP` bigger or smaller
+        (at most `FONT_STEPS` steps either way), or with none
+        selected, the whole diagram's; one change each press.
+
+        Arguments:
+        * `way` (`int`): 1 bigger, -1 smaller.
+        """
+        drawing: Geometry = self.shown_drawing()
+        self.remember_before(drawing.snapshot())
+        if self.chosen_dimensions:
+            index: int
+            for index in self.chosen_dimensions:
+                dimension: Dimension = drawing.dimensions[index]
+                dimension.font_step = max(
+                    -FONT_STEPS, min(FONT_STEPS, dimension.font_step + way)
+                )
+        else:
+            # The height the diagram has now, picked when never set.
+            height: float = drawing.text_height or self.natural_text_height()
+            drawing.text_height = height * FONT_STEP**way
+        self.message = ""
+        self.drawing_changed()
+        self.scene().update()
+
+    # Method `GeometryView.toggle_marks()`:
+    def toggle_marks(self) -> None:
+        """[Show Marks] (#451): draw the marks, or hide them."""
+        self.marks_shown = not self.marks_shown
+        drawing: Geometry = self.shown_drawing()
+        index: int
+        measure: QGraphicsItem
+        for index, measure in enumerate(self.measures):
+            measure.setVisible(
+                self.marks_shown or not is_mark(drawing.dimensions[index])
+            )
+        circle: DimensionHandle
+        for circle in self.circles + self.tips:
+            circle.place()
+        self.viewport().update()
+
+    # Method `GeometryView.toggle_dimensions()`:
+    def toggle_dimensions(self) -> None:
+        """[Show Dimensions] (`T.ge~4` #m58): the dimensions written in
+        the `.svg` or left out, as one change.  Either way they are
+        kept, shown here and still constrain."""
+        drawing: Geometry = self.shown_drawing()
+        self.remember_before(drawing.snapshot())
+        drawing.show_dimensions = not drawing.show_dimensions
+        self.message = ""
+        self.drawing_changed()
 
     # Method `GeometryView.fit()`:
     def fit(self) -> None:
