@@ -3,6 +3,7 @@
 # files.
 format = "1.0"
 order = [
-    "tree.md",
-    "documents",
+    "trees.md",
+    "views.md",
+    "pages.md",
 ]

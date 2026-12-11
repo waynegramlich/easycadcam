@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guide</title>
+<title>The Layered Tree</title>
 <style>
 :root { color-scheme: light dark; }
 body { max-width: 50em; margin: 0 auto; padding: 0 1em;
@@ -21,24 +21,50 @@ nav.bar .path { margin-left: 1em; }
 </style>
 </head>
 <body>
-<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="using/README.html">Next</a> <span class="path">Guide</span></nav>
+<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="using/README.html">Next</a> <span class="path">The Layered Tree</span></nav>
 <main>
-<h1 id="guide">Guide</h1>
+<h1 id="the-layered-tree">The Layered Tree</h1>
 <!-- Auto generated table of contents starts here. -->
 <ul>
-<li><a href="using/README.html">Using the Trees</a> (1 section, 3 pages)
+<li><a href="using/README.html">Using the Trees</a> (3 pages)
 <ul>
-<li><a href="using/tree.html">The Tree</a></li>
-<li><a href="using/documents/README.html">Documents</a> (1 page)</li>
-<li><a href="using/layers.html">Layers</a></li>
+<li><a href="using/trees.html">Trees</a></li>
+<li><a href="using/views.html">Views</a></li>
+<li><a href="using/pages.html">Pages</a></li>
 </ul>
 </li>
-<li><a href="building/README.html">Building Trees</a></li>
+<li><a href="building/README.html">Building Trees</a> (3 pages)
+<ul>
+<li><a href="building/trees.html">Making a Tree</a></li>
+<li><a href="building/schemas.html">Schemas</a></li>
+<li><a href="building/filters.html">Filters</a></li>
 </ul>
-<!-- Fingerprint: febfdb1a -->
+</li>
+</ul>
+<!-- Fingerprint: 8edb4a3e -->
 <!-- Auto generated table of contents ends here. -->
-<p>The ideas behind <em>easycadcam</em>'s GUI, one page each.</p>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
+<p><em>layeredtree</em> is a way of keeping, and looking at, many kinds of
+data.  Three ideas carry it:</p>
+<ol>
+<li><strong>Data is kept in separate hierarchical trees.</strong>  Each tree is a
+directory with its files: your own, ones you follow, ones a
+program ships.  Each can be under version control on its own.</li>
+<li><strong>The trees stay separate.</strong>  Nothing is merged or copied on
+disk; the GUI shows one tree-like view of selected parts of each.</li>
+<li><strong>Views change how it is shown.</strong>  A view picks what to show and
+what to leave out, without touching a file.</li>
+</ol>
+<p>The guide has two levels:</p>
+<ul>
+<li><a href="using/README.html">Using the Trees</a>: working with trees, views and
+pages that already exist.</li>
+<li><a href="building/README.html">Building Trees</a>: making and managing new
+trees and layers, with their schemas and filters.</li>
+</ul>
+<p>This guide is written with <em>layeredtree</em>'s own tools: its pages are
+Markdown, its diagrams drawn in the diagram editor.</p>
 </main>
-<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="using/README.html">Next</a> <span class="path">Guide</span></nav>
+<nav class="bar"><span class="off">Home</span> <span class="off">Up</span> <span class="off">Prev</span> <a href="using/README.html">Next</a> <span class="path">The Layered Tree</span></nav>
 </body>
 </html>

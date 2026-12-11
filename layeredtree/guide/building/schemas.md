@@ -1,0 +1,39 @@
+# Schemas
+
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
+
+A schema says what things are, never what to show.  It is a
+directory's `SCHEMA.toml`.
+
+![A schema gives a node its type, attributes, label and role](diagrams/schemas.svg)
+
+* A node has one **type** (what it is) and any number of
+  **attributes** (what it is like).  Deeper schemas add attributes;
+  a type or label is replaced.
+* A schema speaks of its own directory, and of its children by
+  pattern (a path glob, one segment each; ending `/` for directories
+  only), so one file high up describes a whole sub-tree.
+* **Labels** come from the schema, so they do not change with the
+  view.  Each file has a **role**: page, drawing, data, ...
+* `order` lists the children shown first.
+
+```toml
+# A sketch: a tree of recipes.
+format = "1.0"
+label = "recipes"
+attributes = ["documentation"]
+order = ["breakfast", "dinner"]
+
+[[child]]
+glob = "*/"
+type = "recipe"
+label = "recipe"
+
+[[child]]
+glob = "*/*.toml"
+role = "data"
+attributes = ["favourite"]
+```
+
+This guide's own `SCHEMA.toml` gives it the attribute
+`documentation`, which the Documentation view keeps.

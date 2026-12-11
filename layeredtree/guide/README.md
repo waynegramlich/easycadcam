@@ -1,14 +1,38 @@
-# Guide
+# The Layered Tree
 
 <!-- Auto generated table of contents starts here. -->
 
-* [Using the Trees](using/README.md) (1 section, 3 pages)
-  * [The Tree](using/tree.md)
-  * [Documents](using/documents/README.md) (1 page)
-  * [Layers](using/layers.md)
-* [Building Trees](building/README.md)
+* [Using the Trees](using/README.md) (3 pages)
+  * [Trees](using/trees.md)
+  * [Views](using/views.md)
+  * [Pages](using/pages.md)
+* [Building Trees](building/README.md) (3 pages)
+  * [Making a Tree](building/trees.md)
+  * [Schemas](building/schemas.md)
+  * [Filters](building/filters.md)
 
-<!-- Fingerprint: febfdb1a -->
+<!-- Fingerprint: 8edb4a3e -->
 <!-- Auto generated table of contents ends here. -->
 
-The ideas behind *easycadcam*'s GUI, one page each.
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
+
+*layeredtree* is a way of keeping, and looking at, many kinds of
+data.  Three ideas carry it:
+
+1. **Data is kept in separate hierarchical trees.**  Each tree is a
+   directory with its files: your own, ones you follow, ones a
+   program ships.  Each can be under version control on its own.
+2. **The trees stay separate.**  Nothing is merged or copied on
+   disk; the GUI shows one tree-like view of selected parts of each.
+3. **Views change how it is shown.**  A view picks what to show and
+   what to leave out, without touching a file.
+
+The guide has two levels:
+
+* [Using the Trees](using/README.md): working with trees, views and
+  pages that already exist.
+* [Building Trees](building/README.md): making and managing new
+  trees and layers, with their schemas and filters.
+
+This guide is written with *layeredtree*'s own tools: its pages are
+Markdown, its diagrams drawn in the diagram editor.

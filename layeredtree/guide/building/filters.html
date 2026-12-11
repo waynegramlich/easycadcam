@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filters</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="schemas.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Filters</span></nav>
+<main>
+<h1 id="filters">Filters</h1>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
+<p>A filter picks nodes and says one verb about them; a view is a named
+list of filters (see <a href="../using/views.html">Views</a>).</p>
+<p><img src="diagrams/filters.svg" alt="A filter: what it picks, and one verb" /></p>
+<ul>
+<li><strong>Show</strong>: what it picks is shown.</li>
+<li><strong>Hide</strong>: what it picks is hidden.</li>
+<li><strong>Keep</strong>: of what is shown so far, only what it picks stays.  A
+Keep also decides the layers that are not filtered (guides, notes):
+one whose top it does not pick is hidden whole.</li>
+</ul>
+<p>It picks by <code>attribute</code>, <code>type</code>, <code>role</code> (the schemas' words), <code>glob</code>
+(the file name; with <code>/</code>, the path's last names, <code>diagrams/*.svg</code>),
+<code>state</code> (new, changed, issues), <code>where</code> (an expression over an
+item's values), or <code>section</code> (a top section).  Every selector given
+must match; what it picks, it picks with everything under it.</p>
+<pre><code class="language-toml"># hide_diagram_drawings.filter.toml
+format = &quot;1.0&quot;
+name = &quot;Hide Diagram Drawings&quot;
+description = &quot;Each diagram's `.svg` in `diagrams/`.&quot;
+verb = &quot;hide&quot;
+glob = &quot;diagrams/*.svg&quot;
+</code></pre>
+<pre><code class="language-toml"># documentation.view.toml
+format = &quot;1.0&quot;
+name = &quot;Documentation&quot;
+description = &quot;Only the guide to the layered tree, at a first start.&quot;
+filters = [&quot;Show all&quot;, &quot;Keep Documentation&quot;, &quot;Hide Bookkeeping&quot;,
+    &quot;Hide Pages&quot;, &quot;Hide Diagram Drawings&quot;]
+</code></pre>
+<p>Your own views and filters go in your home's <code>views/</code> and
+<code>filters/</code>; one of the same name as a shipped one takes its place.</p>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="schemas.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Filters</span></nav>
+</body>
+</html>

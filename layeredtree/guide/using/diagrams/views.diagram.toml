@@ -1,0 +1,226 @@
+kind = "diagram"
+format = "1.0"
+
+[[vertices]]
+name = "V1"
+at = [0.0, 3.0]
+
+[[vertices]]
+name = "V2"
+at = [6.0, 3.0]
+
+[[vertices]]
+name = "V3"
+at = [6.0, 5.0]
+
+[[vertices]]
+name = "V4"
+at = [0.0, 5.0]
+
+[[vertices]]
+name = "V5"
+at = [8.0, 3.0]
+
+[[vertices]]
+name = "V6"
+at = [14.0, 3.0]
+
+[[vertices]]
+name = "V7"
+at = [14.0, 5.0]
+
+[[vertices]]
+name = "V8"
+at = [8.0, 5.0]
+
+[[vertices]]
+name = "V9"
+at = [16.0, 3.0]
+
+[[vertices]]
+name = "V10"
+at = [22.0, 3.0]
+
+[[vertices]]
+name = "V11"
+at = [22.0, 5.0]
+
+[[vertices]]
+name = "V12"
+at = [16.0, 5.0]
+
+[[vertices]]
+name = "V13"
+at = [24.0, 3.0]
+
+[[vertices]]
+name = "V14"
+at = [30.0, 3.0]
+
+[[vertices]]
+name = "V15"
+at = [30.0, 5.0]
+
+[[vertices]]
+name = "V16"
+at = [24.0, 5.0]
+
+[[vertices]]
+name = "V17"
+at = [32.0, 3.0]
+
+[[vertices]]
+name = "V18"
+at = [38.0, 3.0]
+
+[[vertices]]
+name = "V19"
+at = [38.0, 5.0]
+
+[[vertices]]
+name = "V20"
+at = [32.0, 5.0]
+
+[[polygons]]
+name = "P1"
+vertices = ["V1", "V2", "V3", "V4"]
+
+[[polygons]]
+name = "P2"
+vertices = ["V5", "V6", "V7", "V8"]
+
+[[polygons]]
+name = "P3"
+vertices = ["V9", "V10", "V11", "V12"]
+
+[[polygons]]
+name = "P4"
+vertices = ["V13", "V14", "V15", "V16"]
+
+[[polygons]]
+name = "P5"
+vertices = ["V17", "V18", "V19", "V20"]
+
+[[styles]]
+shape = "P1"
+stroke = "#7f8c8d"
+fill = "#eceff0"
+line = "solid"
+width = 1.5
+rounding = 0.5
+
+[[styles]]
+shape = "P2"
+stroke = "#2e8b57"
+fill = "#d8f0e2"
+line = "solid"
+width = 1.5
+rounding = 0.5
+
+[[styles]]
+shape = "P3"
+stroke = "#d68910"
+fill = "#fcecc9"
+line = "solid"
+width = 1.5
+rounding = 0.5
+
+[[styles]]
+shape = "P4"
+stroke = "#1f5fbf"
+fill = "#dce8ff"
+line = "solid"
+width = 1.5
+rounding = 0.5
+
+[[styles]]
+shape = "P5"
+stroke = "#1f5fbf"
+fill = "#ffffff"
+line = "solid"
+width = 1.5
+rounding = 0.5
+
+[[labels]]
+text = "Every node"
+at = [3.0, 4.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Show all"
+at = [11.0, 4.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Hide Pages"
+at = [19.0, 4.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "Keep ..."
+at = [27.0, 4.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "What shows"
+at = [35.0, 4.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "A view: its filters, top to bottom"
+at = [19.0, 7.0]
+height = 0.6
+color = "#000000"
+width = 1.0
+slant = 0.0
+
+[[labels]]
+text = "the last filter to speak of a node decides"
+at = [19.0, 1.5]
+height = 0.45
+color = "#555555"
+width = 1.0
+slant = 0.0
+
+[[arrows]]
+start = [6.0, 4.0]
+end = [8.0, 4.0]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [14.0, 4.0]
+end = [16.0, 4.0]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [22.0, 4.0]
+end = [24.0, 4.0]
+color = "#555555"
+width = 1.2
+heads = "end"
+
+[[arrows]]
+start = [30.0, 4.0]
+end = [32.0, 4.0]
+color = "#555555"
+width = 1.2
+heads = "end"

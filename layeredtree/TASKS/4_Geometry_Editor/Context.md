@@ -60,6 +60,14 @@ each round.
   path's last names; Hide Diagram Drawings (`diagrams/*.svg`) in
   Tidy and Documentation; tests `test_filter_globs`,
   `test_views_gui.test_diagram_drawings`).
+* Done: #S6 (the guide's pages drafted for the user to rewrite:
+  `layeredtree/guide/README.md` (the three ideas, two levels),
+  `using/` `trees.md` (Layers folded in; "Windows and Tabs" is the
+  user's old `tree.md` text, kept as written), `views.md`,
+  `pages.md` (Books folded in), `building/` `trees.md`,
+  `schemas.md`, `filters.md`; a diagram each in `diagrams/`, made
+  by a scratch script as boxes, labels and arrows; the top-level
+  README links down to the guide).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

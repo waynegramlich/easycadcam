@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making a Tree</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="schemas.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Making a Tree</span></nav>
+<main>
+<h1 id="making-a-tree">Making a Tree</h1>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
+<p>A tree is a directory: its subdirectories and files are its nodes.
+Shown in the GUI, it is a layer.</p>
+<p><img src="diagrams/trees.svg" alt="A tree is a directory, its nodes its files" /></p>
+<ul>
+<li><strong>Its nodes.</strong>  Every object is a directory, its page that
+directory's <code>README.md</code>; its data is in files beside it.</li>
+<li><strong>Its schema.</strong>  A <code>SCHEMA.toml</code> says what the nodes are (see
+<a href="schemas.html">Schemas</a>); without one, a directory reads
+&quot;(directory)&quot;.</li>
+<li><strong>Its history.</strong>  Each tree is under version control of its own
+(<code>git</code>), so that it can be followed by others, and changes undone.</li>
+<li><strong>Names</strong> follow Windows' rules, so that a tree works everywhere:
+none of <code>&lt; &gt; : &quot; / \ | ? *</code>, no reserved name (<code>CON</code>, <code>NUL</code>, ...),
+no trailing space or dot, paths well under 260 characters.  Names
+differing only in case are the same name.</li>
+<li><strong>Formats.</strong>  Every TOML file says its format, <code>format = &quot;N.M&quot;</code>: N
+changes when an older program can not read it, M when something is
+only added.</li>
+</ul>
+<p>A tree is added as a layer with [Add Source] on the tree's top line:
+a directory, or a <code>git</code> URL to follow.</p>
+<p>The checker looks over every layer and reports what it finds as
+issues on the nodes, never fixing anything: bad names, unreadable
+files, a missing page, a stale <code>.html</code>, a diagram no page shows.</p>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="schemas.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Making a Tree</span></nav>
+</body>
+</html>

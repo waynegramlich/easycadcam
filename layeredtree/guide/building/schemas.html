@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schemas</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="trees.html">Prev</a> <a href="filters.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Schemas</span></nav>
+<main>
+<h1 id="schemas">Schemas</h1>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
+<p>A schema says what things are, never what to show.  It is a
+directory's <code>SCHEMA.toml</code>.</p>
+<p><img src="diagrams/schemas.svg" alt="A schema gives a node its type, attributes, label and role" /></p>
+<ul>
+<li>A node has one <strong>type</strong> (what it is) and any number of
+<strong>attributes</strong> (what it is like).  Deeper schemas add attributes;
+a type or label is replaced.</li>
+<li>A schema speaks of its own directory, and of its children by
+pattern (a path glob, one segment each; ending <code>/</code> for directories
+only), so one file high up describes a whole sub-tree.</li>
+<li><strong>Labels</strong> come from the schema, so they do not change with the
+view.  Each file has a <strong>role</strong>: page, drawing, data, ...</li>
+<li><code>order</code> lists the children shown first.</li>
+</ul>
+<pre><code class="language-toml"># A sketch: a tree of recipes.
+format = &quot;1.0&quot;
+label = &quot;recipes&quot;
+attributes = [&quot;documentation&quot;]
+order = [&quot;breakfast&quot;, &quot;dinner&quot;]
+
+[[child]]
+glob = &quot;*/&quot;
+type = &quot;recipe&quot;
+label = &quot;recipe&quot;
+
+[[child]]
+glob = &quot;*/*.toml&quot;
+role = &quot;data&quot;
+attributes = [&quot;favourite&quot;]
+</code></pre>
+<p>This guide's own <code>SCHEMA.toml</code> gives it the attribute
+<code>documentation</code>, which the Documentation view keeps.</p>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="trees.html">Prev</a> <a href="filters.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Schemas</span></nav>
+</body>
+</html>

@@ -1,6 +1,15 @@
 # Building Trees
 
-(Drafted by Claude, 2026-12-11, `T.ge~4` #S1; the user's to revise.)
+<!-- Auto generated table of contents starts here. -->
 
-Making and managing new trees and layers: their schemas and their
-filters.
+* [Making a Tree](trees.md)
+* [Schemas](schemas.md)
+* [Filters](filters.md)
+
+<!-- Fingerprint: 2a76ee3a -->
+<!-- Auto generated table of contents ends here. -->
+
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
+
+Making and managing new trees and layers: a tree on disk, the schema
+that says what its nodes are, and the filters that views are made of.

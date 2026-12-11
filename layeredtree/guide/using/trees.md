@@ -1,4 +1,33 @@
-## The Tree
+# Trees
+
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6, from the pages "Layers"
+and "The Tree"; the user's to rewrite.  "Windows and Tabs" below is
+the user's own text, kept as written.)
+
+Data is kept in separate hierarchical trees, and the trees stay
+separate: the GUI shows one tree-like view of selected parts of each.
+
+![Separate trees, and one view of parts of each](diagrams/trees.svg)
+
+## Layers
+
+Every tree the GUI shows is a layer with the same layout: one's own
+trees and notes, the trees and notes one follows, and what the
+program ships (its guides and examples).  Nothing is merged on disk:
+each layer is its own top node of the one tree, and only one's own
+trees and notes are ever written.
+
+![Layers: one's shop and notes, those followed, and those shipped, each
+a top node of the one tree](diagrams/layers.svg)
+
+* The tree's **Layers** section has a box per layer: untick one to
+  leave it out of the tree.
+* A layer's label says its state: "off", "empty", "all hidden by the
+  view".
+* Something shipped is read only; to change it, copy it into one of
+  your own trees first.
+
+## Windows and Tabs
 
 *easycadcam* organizes everything into a hierarchical tree.  Currently, the
 tree only shows directories and files, but that could change in the future.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Tree</title>
+<title>Trees</title>
 <style>
 :root { color-scheme: light dark; }
 body { max-width: 50em; margin: 0 auto; padding: 0 1em;
@@ -21,9 +21,32 @@ nav.bar .path { margin-left: 1em; }
 </style>
 </head>
 <body>
-<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="documents/README.html">Next</a> <span class="path"><a href="../README.html">Guide</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; The Tree</span></nav>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="views.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; Trees</span></nav>
 <main>
-<h2 id="the-tree">The Tree</h2>
+<h1 id="trees">Trees</h1>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6, from the pages &quot;Layers&quot;
+and &quot;The Tree&quot;; the user's to rewrite.  &quot;Windows and Tabs&quot; below is
+the user's own text, kept as written.)</p>
+<p>Data is kept in separate hierarchical trees, and the trees stay
+separate: the GUI shows one tree-like view of selected parts of each.</p>
+<p><img src="diagrams/trees.svg" alt="Separate trees, and one view of parts of each" /></p>
+<h2 id="layers">Layers</h2>
+<p>Every tree the GUI shows is a layer with the same layout: one's own
+trees and notes, the trees and notes one follows, and what the
+program ships (its guides and examples).  Nothing is merged on disk:
+each layer is its own top node of the one tree, and only one's own
+trees and notes are ever written.</p>
+<p><img src="diagrams/layers.svg" alt="Layers: one's shop and notes, those followed, and those shipped, each
+a top node of the one tree" /></p>
+<ul>
+<li>The tree's <strong>Layers</strong> section has a box per layer: untick one to
+leave it out of the tree.</li>
+<li>A layer's label says its state: &quot;off&quot;, &quot;empty&quot;, &quot;all hidden by the
+view&quot;.</li>
+<li>Something shipped is read only; to change it, copy it into one of
+your own trees first.</li>
+</ul>
+<h2 id="windows-and-tabs">Windows and Tabs</h2>
 <p><em>easycadcam</em> organizes everything into a hierarchical tree.  Currently, the
 tree only shows directories and files, but that could change in the future.
 The <em>easycadcam</em> GUI (Graphical User Interface) basically provides access to
@@ -130,6 +153,6 @@ whatever the view hides.  Every node's tooltip says which filter
 decided it.  A shipped view, filter or mark is read only; [Copy to
 Mine] on its node makes a copy of your own. -->
 </main>
-<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="documents/README.html">Next</a> <span class="path"><a href="../README.html">Guide</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; The Tree</span></nav>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="README.html">Prev</a> <a href="views.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; Trees</span></nav>
 </body>
 </html>

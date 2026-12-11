@@ -2,15 +2,14 @@
 
 <!-- Auto generated table of contents starts here. -->
 
-* [The Tree](tree.md)
-* [Documents](documents/README.md) (1 page)
-  * [Books](documents/books.md)
-* [Layers](layers.md)
+* [Trees](trees.md)
+* [Views](views.md)
+* [Pages](pages.md)
 
-<!-- Fingerprint: 67ec26eb -->
+<!-- Fingerprint: 98fdcc92 -->
 <!-- Auto generated table of contents ends here. -->
 
-(Drafted by Claude, 2026-12-11, `T.ge~4` #S1; the user's to revise.)
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 
 Using the structure that exists: the trees, the views that show
-them, and the pages.
+them, and the pages that explain each part.

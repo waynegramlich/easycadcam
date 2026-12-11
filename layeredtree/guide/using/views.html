@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Views</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="trees.html">Prev</a> <a href="pages.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; Views</span></nav>
+<main>
+<h1 id="views">Views</h1>
+<p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
+<p>A view decides what the tree shows, in one window.  Nothing on disk
+changes: another view shows the files again.</p>
+<p><img src="diagrams/views.svg" alt="A view runs its filters top to bottom; the last to speak of a node
+decides" /></p>
+<ul>
+<li>The tree's first section, <strong>Views</strong>, lists them.  One click makes a
+view the active one; the tree's tab names it, &quot;TREE (Tidy)&quot;.</li>
+<li>A view is a named list of <strong>filters</strong>, run top to bottom.  Each
+filter shows, hides or keeps the nodes it picks, and the last one
+to speak of a node decides.</li>
+<li>Under the active view, each filter has a box: untick one to leave
+it out, or drag it onto another to run it just before that one.
+Both are kept with the window's layout.</li>
+<li><strong>Marks</strong> are switches beside the views: a sign or a colour on the
+nodes they pick, whatever the view.</li>
+<li>Every node's tooltip says which filter decided it.  A search still
+looks everywhere: a hit in a hidden node names the filter hiding
+it.</li>
+</ul>
+<p>The views every program has:</p>
+<ul>
+<li><strong>Documentation</strong>: only this guide; the view at a first start.</li>
+<li><strong>Tidy</strong>: everything but the program's own files, the pages (their
+directories show them) and the diagrams' drawings.</li>
+<li><strong>Everything</strong>: every node.</li>
+</ul>
+<p>A program may ship more (<em>easycadcam</em>: Tools, Tool Kinds, Shopping).
+The shipped views are read only; [Copy to Mine] on a view's node
+makes one of your own to change.</p>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="trees.html">Prev</a> <a href="pages.html">Next</a> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Using the Trees</a> &rsaquo; Views</span></nav>
+</body>
+</html>

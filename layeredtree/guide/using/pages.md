@@ -1,0 +1,29 @@
+# Pages
+
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
+
+Every node may have a page: its directory's `README.md`, written in
+Markdown.  The same page is read in the GUI, on GitHub, and in any
+browser (a `.html` is made beside each `.md`).
+
+![A page, the drawings it shows, and where it is read](diagrams/pages.svg)
+
+* **Reading.**  Click a node: its tab shows its page.  With
+  "Preview" ticked, a click shows it beside the tree instead.
+* **Editing.**  [Edit] opens the page in your own editor (Emacs,
+  Vim, VS Code, ...), chosen once.  Until you choose one, a plain
+  text tab is offered.  The page shown is read again at each save,
+  within a second.
+* **Diagrams.**  A node's drawings are in its `diagrams/` directory,
+  each `NAME.diagram.toml` with its drawing `NAME.svg`.  A page shows
+  one with `![text](diagrams/NAME.svg)`; a drawing no page shows is
+  reported as an issue.
+* **Links** go only to the same directory or below, so that a
+  directory copied elsewhere keeps working; going up is the tree's
+  job.
+
+## Books
+
+A book is a directory of pages listed in its `SUMMARY.md`, as mdBook
+and GitBook have them: a bulleted list of links in reading order, an
+indented item nested under the one above.
