@@ -78,8 +78,10 @@ from .letters import Letter
 
 # What the file says it is, and its format.
 KIND: str = "diagram"
-# 1.1 adds letters and dimensions (`T.ge~4` #m63).
-FORMAT: formats.Format = formats.Format(1, 1)
+# 1.1 adds letters and dimensions (`T.ge~4` #m63); 1.2 the looks
+# (`styles`, `rounding`), `labels`, `arrows` and `show_dimensions`
+# (#m78).
+FORMAT: formats.Format = formats.Format(1, 2)
 
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"

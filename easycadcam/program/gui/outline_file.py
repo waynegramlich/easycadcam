@@ -104,8 +104,10 @@ AXES: tuple[str, ...] = ("x", "y")
 # converted once (#773, `outline_convert.py`).
 VERSION: int = 7
 
-# Written as `format = "7.0"` (`T.d~8` #f73a).
-FORMAT: formats.Format = formats.Format(VERSION, 0)
+# Written as `format = "7.1"` (`T.d~8` #f73a): 7.1 adds the looks
+# (`styles`), `labels`, `arrows` and `show_dimensions` (`T.ge~4`
+# #m78).
+FORMAT: formats.Format = formats.Format(VERSION, 1)
 
 
 # Function `writable()`:

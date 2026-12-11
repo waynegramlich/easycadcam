@@ -68,6 +68,9 @@ each round.
   `schemas.md`, `filters.md`; a diagram each in `diagrams/`, made
   by a scratch script as boxes, labels and arrows; the top-level
   README links down to the guide).
+* Done: #S7 (diagram format 1.2, outline 7.1; every shipped
+  `.outline.toml` and the guide's diagrams written in the new
+  formats, so they round trip byte for byte).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

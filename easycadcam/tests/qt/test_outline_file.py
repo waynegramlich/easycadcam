@@ -62,7 +62,7 @@ class OutlineFileTest(unittest.TestCase):
         """What is written reads back the same, and writes the same."""
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(
-            text.startswith('kind = "outline"\nformat = "7.0"\nrevolve = true')
+            text.startswith('kind = "outline"\nformat = "7.1"\nrevolve = true')
         )
         self.assertIn('to = "y_axis"', text)
         self.assertIn('from = "origin"', text)
@@ -127,26 +127,33 @@ class OutlineFileTest(unittest.TestCase):
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(writable(text))
         self.assertFalse(
-            writable(text.replace('format = "7.0"', 'format = "7.1"'))
+            writable(text.replace('format = "7.1"', 'format = "7.2"'))
         )
         self.assertTrue(writable("not = = toml"))
 
     def test_old_version(self) -> None:
-        """Only format 7 is read, a newer 7.M too; older files were
+        """Only format 7 is read, an older or newer 7.M too (7.0 as
+        written before `T.ge~4` #m78); older files were
         converted once (#773, #883), and one without a format is
         refused too (`T.d~8` #f73a)."""
         text: str = outline_text(HALF_DRILL)
         self.assertEqual(outline_from_text(text), HALF_DRILL)
         self.assertEqual(
             outline_from_text(
-                text.replace('format = "7.0"', 'format = "7.1"')
+                text.replace('format = "7.1"', 'format = "7.2"')
+            ),
+            HALF_DRILL,
+        )
+        self.assertEqual(
+            outline_from_text(
+                text.replace('format = "7.1"', 'format = "7.0"')
             ),
             HALF_DRILL,
         )
         old: str
         for old in ('format = "6.0"', 'format = "8.0"', "version = 7", ""):
             with self.assertRaises(OutlineError) as caught:
-                outline_from_text(text.replace('format = "7.0"', old))
+                outline_from_text(text.replace('format = "7.1"', old))
             self.assertIn("format", str(caught.exception))
 
     def test_names(self) -> None:
