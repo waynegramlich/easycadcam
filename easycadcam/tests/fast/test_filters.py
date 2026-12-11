@@ -715,12 +715,32 @@ class ShippedTest(unittest.TestCase):
         page beside it."""
         kind: filters.Kind
         for kind in filters.Kind:
-            top: Path = filters.places(kind)[0]
-            self.assertTrue((top / "README.md").is_file(), top)
-            path: Path
-            for path in top.glob("*/*.toml"):
-                with self.subTest(str(path)):
-                    self.assertTrue((path.parent / "README.md").is_file())
+            top: Path
+            for top in filters.shipped_places(kind):
+                self.assertTrue((top / "README.md").is_file(), top)
+                path: Path
+                for path in top.glob("*/*.toml"):
+                    with self.subTest(str(path)):
+                        self.assertTrue((path.parent / "README.md").is_file())
+
+    def test_application_wins(self) -> None:
+        """`easycadcam`'s Hide Bookkeeping, hiding `.kind.toml` too,
+        takes the place of `layeredtree`'s (`T.ge~4` #m97); the views
+        `layeredtree` ships come first."""
+        catalog: filters.Catalog = filters.read_catalog()
+        hide: list[filters.Filter] = [
+            each for each in catalog.filters if each.name == "Hide Bookkeeping"
+        ]
+        self.assertEqual(len(hide), 1)
+        self.assertIn("*.kind.toml", hide[0].glob)
+        self.assertTrue(
+            hide[0].path.is_relative_to(
+                filters.places(filters.Kind.FILTERS)[1]
+            )
+        )
+        self.assertEqual(
+            [view.name for view in catalog.views][:2], ["Everything", "Tidy"]
+        )
 
 
 class CopyToMineTest(ScratchDirTest):

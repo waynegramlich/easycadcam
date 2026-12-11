@@ -34,7 +34,7 @@ from .. import application, books, identity
 from ..dir_order import first_names, ordered
 from ..doc_check import CONTENTS
 from ..drawing.diagram_file import DIAGRAMS, is_diagram
-from ..filters import Catalog, Filter, View, places
+from ..filters import Catalog, Filter, View, shipped_page
 from ..filters import Kind as FileKind
 from ..schema import SCHEMA_FILE, Facts, facts
 from ..seen import Fresh
@@ -794,7 +794,7 @@ def views_node(
     """
     node: Node = Node("Views", DIRECTORY, VIEWS_PATH)
     node.shown = f"Views ({active})"
-    node.page = places(FileKind.VIEWS)[0] / README
+    node.page = shipped_page(FileKind.VIEWS)
     node.about = (
         "Click a view to see the tree its way, in this window.  Under "
         "the active view, untick a filter to leave it out, or drag it "
@@ -819,7 +819,7 @@ def views_node(
     marks: Node = Node("Marks", DIRECTORY, MARKS_PATH)
     on_count: int = sum(each.name in marks_on for each in catalog.marks)
     marks.shown = f"Marks ({on_count} of {len(catalog.marks)} on)"
-    marks.page = places(FileKind.MARKS)[0] / README
+    marks.page = shipped_page(FileKind.MARKS)
     marks.about = "Tick a mark to see the nodes it picks, whatever the view."
     marks.children = [
         boxed(

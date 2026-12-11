@@ -28,6 +28,17 @@ each round.
   ("Raw text here, for now") last and never kept, a kept `built-in`
   asked again; tests `test_doc_viewer.test_poll`,
   `test_page_edit.ChooseEditorTest`).
+* Done: #S3 (`layeredtree/shipped/{views,filters}/`: Everything,
+  Tidy; Show all, Hide Bookkeeping (no `*.kind.toml`), Hide Pages,
+  Keep New and Changed, moved with `git mv` from
+  `easycadcam/layers/`; `easycadcam` keeps its own Hide Bookkeeping,
+  which wins.  `filters.places()` is now [base, application, user],
+  `BASE`, `shipped_places()`, `shipped_page()` (the Views and Marks
+  nodes' page, the application's when it ships one); tests
+  `layeredtree/tests/fast/test_shipped_views.py`,
+  `test_filters.test_application_wins`).  Tell the `easycadcam`
+  clone at #S12.  Mind: a mutation that writes (`mine_place()`) left
+  a copy in the package once; check `git status` after mutating.
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.
 * `layeredtree/guide/layers.md` has one trailing blank line of the

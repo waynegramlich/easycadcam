@@ -585,16 +585,23 @@ class Kind(StrEnum):
     MARKS = "marks"
 
 
+# The views and filters every application gets (`T.ge~4` #m97):
+# `layeredtree/shipped/KIND/`.
+BASE: Path = Path(__file__).resolve().parent / "shipped"
+
+
 # Function `places()`:
 def places(kind: Kind) -> list[Path]:
-    """Return where a kind's files are: the package's (read only),
-    then the user's own, whose same names win.
+    """Return where a kind's files are: `layeredtree`'s, then the
+    application's (both shipped, read only), then the user's own;
+    a later one's same names win (`T.ge~4` #m97).
 
     Arguments:
     * `kind` (`Kind`): The kind.
 
     Returns:
-    * (`list[Path]`): The directories.
+    * (`list[Path]`): The directories (the application's `Path()`
+      when it ships none).
     """
     shipped: Path
     match kind:
@@ -606,7 +613,44 @@ def places(kind: Kind) -> list[Path]:
             shipped = identity.current().marks
         case _:
             assert_never(kind)
-    return [shipped, identity.current().user_directory() / str(kind)]
+    return [
+        BASE / str(kind),
+        shipped,
+        identity.current().user_directory() / str(kind),
+    ]
+
+
+# Function `shipped_places()`:
+def shipped_places(kind: Kind) -> list[Path]:
+    """Return the shipped directories of a kind's files that exist:
+    `layeredtree`'s, then the application's.
+
+    Arguments:
+    * `kind` (`Kind`): The kind.
+
+    Returns:
+    * (`list[Path]`): The directories, perhaps none.
+    """
+    return [
+        place
+        for place in places(kind)[:-1]
+        if place != Path() and place.is_dir()
+    ]
+
+
+# Function `shipped_page()`:
+def shipped_page(kind: Kind) -> Path:
+    """Return the page about a kind's shipped files: the application's
+    `README.md` when it ships some, else `layeredtree`'s.
+
+    Arguments:
+    * `kind` (`Kind`): The kind.
+
+    Returns:
+    * (`Path`): The page (perhaps missing, when none ships any).
+    """
+    found: list[Path] = shipped_places(kind)
+    return (found[-1] if found else BASE / str(kind)) / "README.md"
 
 
 # The suffix of each kind's files.
@@ -633,13 +677,12 @@ def shipped_kind(path: Path) -> Kind | None:
     """
     kind: Kind
     for kind in Kind:
-        shipped: Path = places(kind)[0]
-        if (
-            shipped != Path()
-            and path.name.endswith(SUFFIXES[kind])
-            and path.resolve().is_relative_to(shipped.resolve())
-        ):
-            return kind
+        shipped: Path
+        for shipped in shipped_places(kind):
+            if path.name.endswith(
+                SUFFIXES[kind]
+            ) and path.resolve().is_relative_to(shipped.resolve()):
+                return kind
     return None
 
 
@@ -676,7 +719,7 @@ def mine_place(path: Path, name: str) -> Path:
     if kind is None:
         raise ValueError(f"{path.name} is not a shipped view, filter or mark")
     words: str = slug(name)
-    return places(kind)[1] / words / f"{words}{SUFFIXES[kind]}"
+    return places(kind)[-1] / words / f"{words}{SUFFIXES[kind]}"
 
 
 # Function `copy_problem()`:

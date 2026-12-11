@@ -14,7 +14,7 @@ from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.tests import qt_app
 from layeredtree.exposed import exposed
-from layeredtree.filters import Kind, places
+from layeredtree.filters import Kind, places, shipped_page
 from layeredtree.gui import measure, window, window_exposed
 from layeredtree.gui.drags import NODE_MIME
 from layeredtree.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
@@ -98,7 +98,7 @@ class PreviewTest(unittest.TestCase):
         self.show(str(VIEWS_PATH))
         self.assertEqual(
             self.top.preview_page(str(VIEWS_PATH)),
-            places(Kind.VIEWS)[0] / "README.md",
+            shipped_page(Kind.VIEWS),
         )
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 

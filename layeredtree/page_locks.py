@@ -34,10 +34,11 @@ def page_lock(path: Path) -> str:
     # A shipped view's, filter's or mark's (`T.g~6` #k58).
     kind: filters.Kind
     for kind in filters.Kind:
-        shipped: Path = filters.places(kind)[0]
-        if shipped != Path() and where.is_relative_to(shipped.resolve()):
-            return (
-                f"Read only: one of the shipped {kind}; [Copy to Mine] on its "
-                "node makes your own copy to change"
-            )
+        shipped: Path
+        for shipped in filters.shipped_places(kind):
+            if where.is_relative_to(shipped.resolve()):
+                return (
+                    f"Read only: one of the shipped {kind}; [Copy to Mine] "
+                    "on its node makes your own copy to change"
+                )
     return application.current().read_only(where)
