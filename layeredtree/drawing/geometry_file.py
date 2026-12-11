@@ -802,6 +802,8 @@ def look_lines(geometry: Geometry) -> list[str]:
             f"line = {toml_string(style.line.value)}",
             f"width = {toml_number(style.width)}",
         ]
+        if style.rounding > 0.0:
+            lines.append(f"rounding = {toml_number(style.rounding)}")
     label: Label
     for label in geometry.labels:
         lines += [
@@ -1252,6 +1254,7 @@ class GeometryReader:
                         self.color(where, table, "fill", empty=True),
                         LineStyle(line),
                         self.positive(where, table, "width"),
+                        self.rounding(where, table),
                     )
                 )
 
@@ -1330,6 +1333,24 @@ class GeometryReader:
                         self.shape(where, table, "end_on", geometry),
                     )
                 )
+
+    # Method `GeometryReader.rounding()`:
+    def rounding(self, where: str, table: dict[str, object]) -> float:
+        """Return how far a shape's corners are rounded (`T.ge~4`
+        #m55; 0 when absent), noting a bad one.
+
+        Arguments:
+        * `where` (`str`): The entry (`styles[1]`).
+        * `table` (`dict[str, object]`): Its table.
+
+        Returns:
+        * (`float`): The rounding, 0 or more (0 when bad).
+        """
+        value: object = table.get("rounding", 0.0)
+        if is_number(value) and float(value) >= 0.0:  # type: ignore[arg-type]  # Checked.
+            return float(value)  # type: ignore[arg-type]  # Checked.
+        self.note(where, f"rounding = {value!r}: is not a number, 0 or more")
+        return 0.0
 
     # Method `GeometryReader.shape()`:
     def shape(

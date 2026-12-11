@@ -305,6 +305,19 @@ class DiagramEditorTest(unittest.TestCase):
             view.mapFromScene(QPointF(x, y)),
         )
 
+    def test_rounded(self) -> None:
+        """[Rounded] (`T.ge~4` #m55) rounds a chosen box's corners more
+        each press, then sharp again; with no box chosen it says so."""
+        self.assertIn("Choose a box first.", self.press("Rounded"))
+        self.press("New Box")
+        view = self.editor.view
+        name: str = view.drawing.polygons[0].name
+        found: list[float] = []
+        for _press in range(4):
+            self.press("Rounded")
+            found.append(view.drawing.look_of(name).rounding)
+        self.assertEqual(found, [0.25, 0.5, 1.0, 0.0])
+
     def test_corner_handle(self) -> None:
         """A drag of a corner's circle moves that corner alone."""
         self.press("New Box")

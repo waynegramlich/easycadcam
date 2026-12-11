@@ -145,6 +145,9 @@ ITALIC: float = 0.2
 # A polygon's middle circle's size (pixels), bigger than a corner's.
 MIDDLE_PIXELS: float = 13.0
 
+# The roundings [Rounded] steps through (grid steps), then sharp.
+ROUNDINGS: tuple[float, ...] = (0.25, 0.5, 1.0)
+
 # How far [Duplicate] puts a copy from its original (grid steps).
 DUPLICATE_SHIFT: Point = (1.0, -1.0)
 
@@ -1408,6 +1411,31 @@ class GeometryView(QGraphicsView):
             """
             if isinstance(thing, Style):
                 thing.line = next_line(thing.line)
+
+        self.change_look(cycle)
+
+    # Method `GeometryView.cycle_rounding()`:
+    def cycle_rounding(self) -> None:
+        """[Rounded] (`T.ge~4` #m55): a chosen box's corners sharp,
+        then rounded more each press (`ROUNDINGS`), then sharp
+        again."""
+        if self.chosen is None or self.chosen[0] != POLYGON:
+            self.message = "Choose a box first."
+            self.changed()
+            return
+
+        # Function `cycle()`:
+        def cycle(thing: Thing) -> None:
+            """Give a shape's corners the next rounding.
+
+            Arguments:
+            * `thing` (`Thing`): Its `Style`.
+            """
+            if isinstance(thing, Style):
+                later: list[float] = [
+                    each for each in ROUNDINGS if each > thing.rounding
+                ]
+                thing.rounding = later[0] if later else 0.0
 
         self.change_look(cycle)
 
@@ -2919,6 +2947,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "New Label",
     "New Arrow",
     "Duplicate",
+    "Rounded",
     "Line",
     "Heads",
     "Width +",
@@ -2953,6 +2982,7 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "Delete",
             "Duplicate",
             "Line",
+            "Rounded",
             "Heads",
             "Width +",
             "Width -",
@@ -3216,6 +3246,7 @@ class GeometryEditor(QWidget):
             "New Label": self.new_label,
             "New Arrow": self.view.new_arrow,
             "Duplicate": self.view.duplicate,
+            "Rounded": self.view.cycle_rounding,
             "Line": self.view.cycle_line,
             "Heads": self.view.cycle_heads,
             "Width +": partial(self.view.grow_width, 1),

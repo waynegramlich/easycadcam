@@ -103,9 +103,11 @@ class Style:
     * `fill` (`str`): Its inside's colour; "" for none.
     * `line` (`LineStyle`): How its line is drawn.
     * `width` (`float`): Its line's width, times the thin line.
+    * `rounding` (`float`): A polygon's corners rounded this far
+      along its edges (grid steps; 0 sharp; `T.ge~4` #m55).
 
     Constructor:
-    * `Style(shape, stroke, fill, line, width)`
+    * `Style(shape, stroke, fill, line, width, rounding)`
     """
 
     # Constructor arguments:
@@ -114,6 +116,7 @@ class Style:
     fill: str = field(init=True, default="")
     line: LineStyle = field(init=True, default=LineStyle.SOLID)
     width: float = field(init=True, default=1.0)
+    rounding: float = field(init=True, default=0.0)
 
 
 # Class `Label`:

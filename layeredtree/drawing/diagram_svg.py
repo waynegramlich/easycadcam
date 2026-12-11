@@ -39,6 +39,10 @@ DASHES: dict[LineStyle, tuple[float, ...]] = {
 }
 
 
+# How many straight pieces draw a rounded corner (`T.ge~4` #m55).
+ROUND_STEPS: int = 8
+
+
 # Class `Mark`:
 @dataclass(frozen=True, slots=True)
 class Mark:
@@ -84,7 +88,10 @@ def marks(diagram: Geometry) -> list[Mark]:
             _shape_mark(
                 diagram,
                 polygon.name,
-                tuple(diagram.points[corner] for corner in loop),
+                rounded(
+                    tuple(diagram.points[corner] for corner in loop),
+                    diagram.look_of(polygon.name).rounding,
+                ),
             )
         )
     for circle in diagram.circles:
@@ -132,6 +139,58 @@ def _shape_mark(
         look.width * THIN,
         look.line,
     )
+
+
+# Function `rounded()`:
+def rounded(points: tuple[Point, ...], rounding: float) -> tuple[Point, ...]:
+    """Return a closed polygon's corners rounded (`T.ge~4` #m55): each
+    corner cut back `rounding` along both its edges (at most half of
+    either), the two cut points joined by a curve through
+    `ROUND_STEPS` points bent toward the corner.
+
+    Arguments:
+    * `points` (`tuple[Point, ...]`): The corners, in order.
+    * `rounding` (`float`): How far back (grid steps); 0 leaves them
+      sharp.
+
+    Returns:
+    * (`tuple[Point, ...]`): The outline's points.
+    """
+    count: int = len(points)
+    if rounding <= 0.0 or count < 3:
+        return points
+    found: list[Point] = []
+    at: int
+    for at in range(count):
+        corner: Point = points[at]
+        before: Point = points[at - 1]
+        after: Point = points[(at + 1) % count]
+        back: float = min(
+            rounding,
+            math.dist(corner, before) / 2.0,
+            math.dist(corner, after) / 2.0,
+        )
+        if back <= 0.0:
+            found.append(corner)
+            continue
+        start: Point = _toward(corner, before, back)
+        end: Point = _toward(corner, after, back)
+
+        # A quadratic curve from `start` to `end`, the corner its pull.
+        step: int
+        for step in range(ROUND_STEPS + 1):
+            share: float = step / ROUND_STEPS
+            found.append(
+                (
+                    (1 - share) ** 2 * start[0]
+                    + 2 * (1 - share) * share * corner[0]
+                    + share**2 * end[0],
+                    (1 - share) ** 2 * start[1]
+                    + 2 * (1 - share) * share * corner[1]
+                    + share**2 * end[1],
+                )
+            )
+    return tuple(found)
 
 
 # Function `circle_points()`:

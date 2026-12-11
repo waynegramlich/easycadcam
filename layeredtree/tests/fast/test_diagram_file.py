@@ -20,6 +20,7 @@ from layeredtree.drawing.diagram_svg import (
     diagram_svg,
     label_marks,
     marks,
+    rounded,
 )
 from layeredtree.drawing.dimensions import HORIZONTAL, Dimension
 from layeredtree.drawing.geometry_file import Circle, GeometryError, Polygon
@@ -113,6 +114,39 @@ class DiagramFileTest(unittest.TestCase):
         self.assertEqual(back.labels[0].inside, "frame")
         back.drop_shape("ring")
         self.assertEqual(back.arrows[0].end_on, "")
+
+    def test_rounded(self) -> None:
+        """A box's rounded corners (`T.ge~4` #m55) are kept, and drawn
+        cut back along its edges, inside its corners; 0 keeps them
+        sharp; a bad rounding is noted."""
+        self.assertNotIn("rounding", diagram_text(BOX))
+        sized: Diagram = diagram_from_text(diagram_text(BOX), "x")
+        sized.style_of("box").rounding = 0.5
+        text: str = diagram_text(sized)
+        self.assertIn("rounding = 0.5", text)
+        self.assertEqual(diagram_from_text(text, "x"), sized)
+        with self.assertRaises(GeometryError) as caught:
+            diagram_from_text(text.replace("rounding = 0.5", "rounding = -1"))
+        self.assertIn("rounding = -1", str(caught.exception))
+        square: tuple[tuple[float, float], ...] = (
+            (0.0, 0.0),
+            (4.0, 0.0),
+            (4.0, 2.0),
+            (0.0, 2.0),
+        )
+        self.assertEqual(rounded(square, 0.0), square)
+        outline = rounded(square, 0.5)
+        self.assertGreater(len(outline), 4)
+        self.assertIn((0.5, 0.0), outline)
+        self.assertIn((0.0, 0.5), outline)
+        self.assertNotIn((0.0, 0.0), outline)
+        self.assertTrue(
+            all(0.0 <= x <= 4.0 and 0.0 <= y <= 2.0 for x, y in outline)
+        )
+        # At most half an edge: a 2 tall box's ends meet in the middle.
+        self.assertIn((4.0, 1.0), rounded(square, 5.0))
+        self.assertNotIn((4.0, 0.0), rounded(square, 5.0))
+        self.assertGreater(len(marks(sized)[0].points), 4)
 
     def test_only_text(self) -> None:
         """A diagram may be only a label: no corners or polygons, and

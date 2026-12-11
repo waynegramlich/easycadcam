@@ -12,6 +12,9 @@ from easycadcam.program import places
 from easycadcam.program.shop_checks import CHECKS
 from layeredtree import docs_html
 from layeredtree.check_layers import main
+from layeredtree.drawing.diagram_file import Diagram, diagram_text
+from layeredtree.drawing.diagram_svg import diagram_svg
+from layeredtree.drawing.looks import Label
 from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.notes import Note, notes_text
 from layeredtree.overlay.checks import Issue, Severity, check_layers
@@ -279,6 +282,26 @@ class ChecksTest(unittest.TestCase):
         )
         found: list[tuple[str, str, str]] = self.found([layer])
         self.assertIn(("tools/README.html", "Other", "Stale"), found)
+
+        # A diagram's `.svg` too (`T.ge~4` #m56).
+        place: Path = layer.root / "tools" / "diagrams"
+        place.mkdir()
+        made: Path = place / "overview.diagram.toml"
+        made.write_text(diagram_text(Diagram()), encoding="utf-8")
+        drawing: Path = place / "overview.svg"
+        drawing.write_text(diagram_svg(Diagram()), encoding="utf-8")
+        self.assertNotIn(
+            ("tools/diagrams/overview.svg", "Other", "Stale"),
+            self.found([layer]),
+        )
+        made.write_text(
+            diagram_text(Diagram(labels=[Label("New", (0.0, 0.0))])),
+            encoding="utf-8",
+        )
+        self.assertIn(
+            ("tools/diagrams/overview.svg", "Other", "Stale"),
+            self.found([layer]),
+        )
 
     def test_package_has_no_important(self) -> None:
         """The package's own layers have no Important issue."""
