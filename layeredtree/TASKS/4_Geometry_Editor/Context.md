@@ -8,7 +8,17 @@ layeredtree/TASKS/4_Geometry_Editor/Context.md`; before that
 `layeredtree/TASKS/Issue_Counter.md` (next #m97).  Steps are #Sn, new
 each round.
 
-## Resume Here (2026-12-11, the fourth round, started 09:10)
+## Resume Here (2026-12-11 10:30, the fourth round done)
+
+* #S1-#S12 done, each committed and pushed; the full suites pass
+  but the known `test_note_bar.test_new_note_shown`.  The
+  `easycadcam` clone is told it may go on (`SHARED_NOTES.md`).
+* For the user: #m98 (the Keep rule for whole layers); the guide's
+  drafted pages (`layeredtree/guide/`) to rewrite; a tour of the
+  first start (Documentation), [Edit]'s new choice, the diagram
+  editor's clicks and letters table.
+
+## The Fourth Round (2026-12-11, 09:10-10:30)
 
 * The user's plan (09:10): a 4.5 hour limit (to ~13:45); targeted
   tests after each step, the full suites only three times (after
