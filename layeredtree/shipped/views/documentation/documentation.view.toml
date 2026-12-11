@@ -1,4 +1,4 @@
 format = "1.0"
 name = "Documentation"
 description = "Only the guide to the layered tree, at a first start."
-filters = ["Show all", "Keep Documentation", "Hide Bookkeeping", "Hide Pages"]
+filters = ["Show all", "Keep Documentation", "Hide Bookkeeping", "Hide Pages", "Hide Diagram Drawings"]

@@ -8,4 +8,4 @@ layered tree, its front page open.  Choose another view (Tidy,
 Everything) to see the rest; the choice is kept.
 
 Its filters, in order: **Show all**, **Keep Documentation**, **Hide
-Bookkeeping**, **Hide Pages**.
+Bookkeeping**, **Hide Pages**, **Hide Diagram Drawings**.

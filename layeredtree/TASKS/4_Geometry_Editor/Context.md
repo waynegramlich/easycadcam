@@ -56,6 +56,10 @@ each round.
   glob with `/` matching the last names; Hide Diagram Drawings,
   `diagrams/*.svg`, in Tidy and Documentation); `s6/diagrams.py`
   and `s6/pages/` (#S6).
+* Done: #S5 (`filters.glob_matches()`: a glob with `/` matches the
+  path's last names; Hide Diagram Drawings (`diagrams/*.svg`) in
+  Tidy and Documentation; tests `test_filter_globs`,
+  `test_views_gui.test_diagram_drawings`).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

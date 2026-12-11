@@ -21,6 +21,7 @@ class BaseShippedTest(unittest.TestCase):
             sorted(each.name for each in catalog.filters),
             [
                 "Hide Bookkeeping",
+                "Hide Diagram Drawings",
                 "Hide Pages",
                 "Keep Documentation",
                 "Keep New and Changed",

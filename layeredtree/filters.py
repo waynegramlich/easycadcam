@@ -18,7 +18,8 @@ lift = ["instances"]      # framework directories lifted away
 * **Keep**: of what is shown so far, only what it picks stays.
 
 It picks by `attribute` (a node carrying it), `type`, `role`, `glob`
-(the file name, case ignored), `state` (new, changed, important,
+(the file name, case ignored; one with `/` the path's last names,
+`diagrams/*.svg`), `state` (new, changed, important,
 issues), `where` (a read only expression over an item's values,
 `expressions`), or `section` (a top section, `designs`).  Each but
 `where` may be one name or a list (any of them); every selector given
@@ -1092,8 +1093,7 @@ class _Run:  # pylint: disable=too-many-instance-attributes
                 if not set(each.state) & states:
                     continue
             if each.glob and not any(
-                fnmatch.fnmatchcase(path.name.lower(), glob.lower())
-                for glob in each.glob
+                glob_matches(glob, path) for glob in each.glob
             ):
                 continue
             if each.attribute or each.type or each.role or each.where:
@@ -1216,6 +1216,24 @@ class _Run:  # pylint: disable=too-many-instance-attributes
         else:
             self.fates[path] = Fate.HIDDEN
         return shown or below
+
+
+# Function `glob_matches()`:
+def glob_matches(glob: str, path: Path) -> bool:
+    """Tell whether a filter's glob picks a path, case ignored: its
+    file name, or, for a glob with `/`, as many of its last names
+    (`diagrams/*.svg`, `T.ge~4` #m91).
+
+    Arguments:
+    * `glob` (`str`): The glob.
+    * `path` (`Path`): The node's file or directory.
+
+    Returns:
+    * (`bool`): Whether it matches.
+    """
+    count: int = glob.count("/") + 1
+    tail: str = "/".join(path.parts[-count:])
+    return fnmatch.fnmatchcase(tail.lower(), glob.lower())
 
 
 # Function `layer_keeper()`:

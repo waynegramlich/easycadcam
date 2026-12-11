@@ -33,8 +33,13 @@ from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
 from layeredtree.seen import Fresh
 
-# Tidy's filters, in order (`layers/views/tidy`).
-TIDY: list[str] = ["Show all", "Hide Bookkeeping", "Hide Pages"]
+# Tidy's filters, in order (`layeredtree/shipped/views/tidy`).
+TIDY: list[str] = [
+    "Show all",
+    "Hide Bookkeeping",
+    "Hide Pages",
+    "Hide Diagram Drawings",
+]
 
 
 def item(top: window.Window, path: Path) -> QTreeWidgetItem:
@@ -117,6 +122,26 @@ class ShippedViewsTest(unittest.TestCase):
     def shown(self, path: Path) -> bool:
         """Return whether the tree shows a path."""
         return str(path) in self.top.tree.nodes
+
+    def test_diagram_drawings(self) -> None:
+        """Tidy hides a diagram's drawing in `diagrams/`, not its
+        source, nor an `.svg` elsewhere; Everything shows it (`T.ge~4`
+        #m91)."""
+        place: Path = self.place / "machines" / "diagrams"
+        place.mkdir()
+        drawing: Path = place / "overview.svg"
+        drawing.write_text("<svg/>\n", encoding="utf-8")
+        source: Path = place / "overview.diagram.toml"
+        source.write_text('kind = "diagram"\nformat = "1.1"\n', "utf-8")
+        logo: Path = self.page.parent / "logo.svg"
+        logo.write_text("<svg/>\n", encoding="utf-8")
+        self.top.model.reload_tree()
+        self.top.choose_view("Tidy")
+        self.assertFalse(self.shown(drawing))
+        self.assertTrue(self.shown(source))
+        self.assertTrue(self.shown(logo))
+        self.top.choose_view("Everything")
+        self.assertTrue(self.shown(drawing))
 
     def test_at_first(self) -> None:
         """Tidy active, its filters all running, the marks on at first
@@ -235,7 +260,14 @@ class ShippedViewsTest(unittest.TestCase):
         self.assertEqual(kept["view"], "Tools")
         self.assertEqual(
             kept["view_filters"],
-            {"Tidy": ["Show all", "Hide Pages", "Hide Bookkeeping"]},
+            {
+                "Tidy": [
+                    "Show all",
+                    "Hide Pages",
+                    "Hide Bookkeeping",
+                    "Hide Diagram Drawings",
+                ]
+            },
         )
         self.assertEqual(kept["filters_off"], {"Tidy": ["Hide Pages"]})
         self.assertEqual(kept["marks"], ["New and Changed", "Small End Mills"])
@@ -252,6 +284,7 @@ class ShippedViewsTest(unittest.TestCase):
                 ("Show all", True),
                 ("Hide Pages", False),
                 ("Hide Bookkeeping", True),
+                ("Hide Diagram Drawings", True),
             ],
         )
         self.assertFalse(other.show_important)

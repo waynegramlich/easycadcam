@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Hide Diagram Drawings"
+description = "Each diagram's `.svg` in `diagrams/`: a page shows it, and its `.diagram.toml` is what is edited."
+verb = "hide"
+glob = "diagrams/*.svg"

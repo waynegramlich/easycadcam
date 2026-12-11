@@ -22,5 +22,6 @@ framework directory a filter names in `lift` is lifted
 away.
 
 The shipped ones: **Show all**, **Hide Bookkeeping**, **Hide Pages**,
-**Keep New and Changed**; an application may ship more.  They are
+**Keep New and Changed**, **Keep Documentation**, **Hide Diagram
+Drawings**; an application may ship more.  They are
 read only; copy one to make your own.
