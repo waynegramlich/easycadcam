@@ -139,6 +139,130 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
 * Suites after each step: fast OK on both sides; Qt only the known
   order-dependent `test_note_bar.test_new_note_shown` (passes alone).
 
+## The User's Answers (2026-12-10, afternoon)
+
+* #m42: asked where the AppImage lived and should live.  It was in
+  `projects/scraftcam/untracked/solidcraft/`; it moved with the
+  checkout to `projects/layeredtree/untracked/solidcraft/` (where
+  `scraftpybind.SOLIDCRAFT_DIRECTORY` looks), but
+  `~/.local/bin/solidcraft-cli` still names the old place, and the
+  `easycadcam` clone has no `untracked/`.  Proposed: one shared place,
+  `~/.easycadcam/solidcraft/`.
+* #m44: a button `[Edit Diagram]`: makes the diagram if it does not
+  exist, then edits it.  Where, and the diagram's name: asked
+  (#m44a).
+* #m45: agreed, later.  #m46: six each for now; maybe a colour
+  chooser later.  #m47: wanted the full path
+  (`layeredtree/layeredtree/guide/layers.md`).  #m48: agreed; a
+  detailed list given (#m48a-#m48m).  #m49: agreed: the rename to
+  `.mechdraw.toml` is a step.
+* Proposed enhancements #m50-#m56 (Claude's, not yet answered).
+
+## The User's Answers (2026-12-10, after 15:00)
+
+* No coding until everything is talked through.  #m48a-#m48m: do
+  them; only what is really CAD/CAM stays in `easycadcam`.
+* Dimensions to be re-evaluated: people may dimension a diagram to
+  tweak and resize it, then turn them off when it looks right.
+  Hatching (2D shading) may be in the base.  Found: `Hatch` and
+  `HatchLines` are already in `layeredtree/drawing/appearance.py`
+  (#S1); `easycadcam/program/gui/dimensions.py` (1295 lines,
+  `Dimension`, `solve()`) needs only `layeredtree.overrides`;
+  `letters.py` needs `model`'s `Length`, `Angle`, `MM_PER`.
+* #m50-#m52, #m54-#m56 agreed; #m53 agreed with a [Duplicate]
+  button (the user wrote #f3).
+* #m42: the user's: it belongs wholly on the `easycadcam` side,
+  downloaded automatically, perhaps an ignored file in the
+  `easycadcam` directory.  Proposal asked (#m62); not this task's.
+* #m44a: waits on where diagrams live: the user suggests a
+  `diagrams/` directory per node, pages linking
+  `![text](diagrams/NAME.svg)` (#m60, #m61).
+* Asked: #m57-#m62.
+
+## Decided (2026-12-10, after 15:30)
+
+* #m57 A: one base editor with every generic feature (dimensions,
+  letters, the solver, fillets, hatching, colour, text, arrows); the
+  `easycadcam` subclass adds only CAD/CAM; `DiagramEditor` folds into
+  the base.  #m58 A: [Show Dimensions] per diagram: kept in the file
+  and still constraining, only left out of the `.svg` when off.
+  #m59: the base stays `GeometryEditor`; `DimensionedEditor` becomes
+  `CADEditor`.  #m60: a node's diagrams in `NODE/diagrams/`
+  (`NAME.diagram.toml`, `NAME.svg`), pages linking
+  `![text](diagrams/NAME.svg)`; filters may hide such directories.
+  #m61 A: the tree shows "Diagrams (N)", each diagram a child.
+* #m62 A (the user): SolidCraft auto-downloaded into
+  `~/.easycadcam/solidcraft/`, the `easycadcam` side's job; told to
+  it in `~/public_html/SHARED_NOTES.md`, which the user asked for:
+  notes between the two clones' sessions, imported by `CLAUDE.md`
+  (`@~/public_html/SHARED_NOTES.md`).
+* Asked: the top 5 issues blocking coding, #m63-#m67.
+
+## Decided (2026-12-10, about 16:00)
+
+* #m62: `SHARED_NOTES.md` approved.  #m63: Claude's partition
+  agreed as a first cut (base: corners, polygons, circles, letters,
+  dimensions, solver, fillets, marks, hatching, colours, lines,
+  text, arrows, vertex names; `CADEditor`: revolve and mirror,
+  holes, levels, attachments, cuts, hides, the solid, tool values,
+  material hatches, monochrome by default).
+* #m64 (the user): a polygon gets a drag circle that moves it whole,
+  at a point well inside it: shrink the polygon (`geometry.inset()`,
+  already in `layeredtree/drawing/geometry.py`) until an obvious
+  middle is left.  Corner and edge circles as in the outline editor.
+* #m65: the base uses plain grid units; `easycadcam` enforces units.
+* #m66: the `easycadcam` clone is paused until this task reaches a
+  reasonable point.
+* Asked: #m67 expanded; #m68-#m70.
+
+## Decided (2026-12-10, about 16:15)
+
+* #m68 A: a polygon's middle circle always shown, drawn apart; a
+  [Middles] switch on [View] hides them.  #m69: a tool's drawing
+  stays in its item's directory (`drill.mechdraw.toml`); `diagrams/`
+  only for pages' drawings.  #m70: angles in degrees in the base.
+  MCP: the merged calls keep the outline editor's names (`click`,
+  `drag`, `button`, `state`); `diagram_*` go.  `.diagram.toml` goes
+  to format 1.1.  #m67: not answered; Claude takes A (a
+  `layeredtree/tests/qt/` of its own) as the first step.
+
+## Steps, Second Round (proposed 2026-12-10)
+
+* #S1 `layeredtree/tests/qt/` and its helper (#m67); ~15 min.
+* #S2 the format: letters (plain numbers), dimensions, marks,
+  fillets and hatch fills in `Geometry`; `dimensions.py` and the
+  solver to `layeredtree/drawing/`; diagram format 1.1; ~40 min.
+* #S3 the model's edits down: insert, remove, new circle, forget a
+  vertex, snapshot/restore, stroke helpers (#m48c, d, l); ~25 min.
+* #S4 the handles down: corner and edge circles, selection, deleting
+  corners (#m48a, b, f, g); ~40 min.
+* #S5 the view and editor down: mouse handling, names, the vertex
+  field, rotate and font, read only, save (#m48e, h-k); ~40 min.
+* #S6 dimensions in the base: their items and handles, the letters
+  table, [Show Dimensions] (#m58); ~60 min.
+* #S7 `DiagramEditor` folds into `GeometryEditor` (#m57): colours,
+  text, arrows, lines; the middle circle (#m64, #m68); the MCP calls
+  merged (#m48m); ~45 min.
+* #S8 `CADEditor`, `.mechdraw.toml` (the reader still takes
+  `.outline.toml`), monochrome by default (#m49, #m59, #m69);
+  ~20 min.
+* #S9 `diagrams/`: "Diagrams (N)" in the tree, [New Diagram], [Edit
+  Diagram], `layers` moved, the shop reader and schemas (#m44, #m60,
+  #m61); ~40 min.
+* #S10 connected arrows, text in a box (#m50, #m51); ~40 min.
+* #S11 several chosen, [Duplicate], keys (#m52-#m54); ~40 min.
+* #S12 rounded boxes, the checker's stale `.svg` (#m55, #m56);
+  ~20 min.
+* Each step: both sides' suites (~10 min), commit, push.
+
+## Done, Second Round
+
+* #S1 (2026-12-10 21:25): `layeredtree/tests/qt/` and
+  `layeredtree/tests/qt_app.py` (offscreen, no shop); the diagram
+  editor's tests there, its panel's in `easycadcam`'s
+  `test_diagram_panel.py`; `test_mcp_audit` searches both parts'
+  tests.  Suites: all OK but the known `test_new_note_shown`.
+
 ## Open (for the user, 2026-12-10)
 
 * #m42: the SolidCraft suite can not start: `solidcraft-cli` points

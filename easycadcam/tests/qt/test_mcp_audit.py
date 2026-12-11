@@ -39,8 +39,10 @@ RECORDING: Path = (
 )
 
 
-# The test suites, searched for each call's name.
+# The test suites of both parts, searched for each call's name
+# (`layeredtree`'s own Qt tests call the base's, `T.ge~4` #m67).
 TESTS: Path = Path(__file__).resolve().parent.parent
+BASE_TESTS: Path = TESTS.parent.parent / "layeredtree" / "tests"
 
 
 # Function `untested()`:
@@ -59,7 +61,7 @@ def untested() -> list[str]:
     # names calls without calling them.
     texts: list[str] = [
         path.read_text(encoding="utf-8")
-        for path in sorted(TESTS.rglob("*"))
+        for path in sorted([*TESTS.rglob("*"), *BASE_TESTS.rglob("*")])
         if path.is_file() and path.suffix in (".py", ".md", ".toml")
     ]
     text: str = "\n".join(texts)
