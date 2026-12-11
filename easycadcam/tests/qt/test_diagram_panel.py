@@ -8,7 +8,7 @@ from pathlib import Path
 
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.tests import qt_app
-from layeredtree.gui import diagram_exposed, window
+from layeredtree.gui import editor_exposed, window
 from layeredtree.gui.views import Panel
 
 
@@ -46,8 +46,8 @@ class DiagramPanelTest(unittest.TestCase):
             self.assertEqual(panel.tabs.currentWidget(), panel.diagram)
             self.assertFalse(panel.diagram.read_only)
             self.assertEqual(panel.diagram.drawing.labels[0].text, "Tree")
-            handle: str = diagram_exposed.HANDLES.handle(panel.diagram)
-            diagram_exposed.diagram_button(handle, "New Box")
+            handle: str = editor_exposed.HANDLES.handle(panel.diagram)
+            editor_exposed.button(handle, "New Box")
             self.assertTrue((place / "layers.svg").is_file())
 
 

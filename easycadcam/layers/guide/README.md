@@ -192,8 +192,8 @@ The CAD/CAM code is `easycadcam/program/`:
 * The diagram editor (the base's, `T.ge~4` #S4): overview diagrams in
   colour for the documents, `NAME.diagram.toml` drawn as `NAME.svg`
   (`layeredtree/drawing/diagram_file.py`, `diagram_svg.py`;
-  `layeredtree/gui/diagram_editor.py`, its MCP calls
-  `diagram_exposed.py`); a panel shows one in its [Diagram] tab, and
+  `layeredtree/gui/diagram_editor.py`; every drawing editor's MCP
+  calls, `editor_exposed.py`, `T.ge~4` #m72); a panel shows one in its [Diagram] tab, and
   `python3 -m easycadcam diagram FILE` opens one alone.
 * `polygon_model.py`: rounded polygons drawn into SolidCraft's
   sketches and extruded.

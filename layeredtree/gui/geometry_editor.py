@@ -14,6 +14,7 @@ here (`content_box()`, `place_handles()`, `draw_axes()`,
 from __future__ import annotations
 
 import math
+import re
 import weakref
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -63,6 +64,7 @@ from layeredtree.drawing.looks import (
     next_heads,
     next_line,
 )
+from layeredtree.exposed.exposed import ExposedError
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -3026,17 +3028,24 @@ CHANGE_WORDS: tuple[str, ...] = tuple(
 # The buttons that stay down while on.
 TOGGLE_WORDS: tuple[str, ...] = ("Grid", "Snap", "Names", "Middles")
 
+# A spot as a gesture names it (`T.ge~4` #m72): `(x, y)`, or
+# `background (x, y)` as the outline editor's recordings write it.
+SPOT: re.Pattern[str] = re.compile(
+    r"^(?:background )?\((?P<x>[^,()]+),(?P<y>[^,()]+)\)$"
+)
+
 # The letters table's most height, in pixels: the drawing takes the
 # rest.
 LETTERS_HEIGHT: int = 160
 
-# The open editors, for their MCP calls (`diagram_exposed.py`).
+# The open editors, for their MCP calls (`editor_exposed.py`).
 OPEN: weakref.WeakSet[GeometryEditor] = weakref.WeakSet()
 
 
 # Class `GeometryEditor`:
-# An editor holds its buttons, view, file and text field together.
-# pylint: disable-next=too-many-instance-attributes
+# An editor holds its buttons, view, file and text field together,
+# and answers MCP's calls (R0902, R0904).
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class GeometryEditor(QWidget):
     """An editor's window: its buttons in tabs over a status line,
     then what a subclass adds (the drawing, its tables).
@@ -3143,6 +3152,70 @@ class GeometryEditor(QWidget):
         self.set_read_only(read_only)
         self.resize(800, 600)
         OPEN.add(self)
+
+    # Method `GeometryEditor.exposed_state()`:
+    def exposed_state(self) -> str:
+        """Return what the editor holds, for MCP's `state` (`T.ge~4`
+        #m72): what is chosen, its status, and the drawing's file
+        text.
+
+        Returns:
+        * (`str`): The lines.
+        """
+        chosen: tuple[str, int] | None = self.view.chosen
+        return "\n".join(
+            [
+                "chosen: "
+                + (
+                    "nothing"
+                    if chosen is None
+                    else f"{chosen[0]} {chosen[1] + 1}"
+                ),
+                f"status: {self.status.text()}",
+                f"read only: {'yes' if self.read_only else 'no'}",
+                diagram_text(self.drawing),
+            ]
+        )
+
+    # Method `GeometryEditor.exposed_point()`:
+    def exposed_point(self, target: str) -> QPointF:
+        """Return where a gesture's target is, for MCP's `click` and
+        `drag` (#m72): here `(x, y)` (or `background (x, y)`), in the
+        drawing's steps; a subclass names more, and checks that what
+        is there is what is named.
+
+        Arguments:
+        * `target` (`str`): The target.
+
+        Returns:
+        * (`QPointF`): Its drawing point.
+
+        Raises:
+        * `ExposedError`: When it names nothing.
+        """
+        return self.exposed_drop(target)
+
+    # Method `GeometryEditor.exposed_drop()`:
+    def exposed_drop(self, target: str) -> QPointF:
+        """Return where a drag's drop is (#m72), as `exposed_point()`
+        reads it, but not checked against what is there.
+
+        Arguments:
+        * `target` (`str`): The drop.
+
+        Returns:
+        * (`QPointF`): Its drawing point.
+
+        Raises:
+        * `ExposedError`: When it is not `(x, y)`.
+        """
+        found: re.Match[str] | None = SPOT.match(target.strip())
+        if found is None:
+            raise ExposedError(f"`{target}` is not `(x, y)`")
+        try:
+            return QPointF(float(found.group("x")), float(found.group("y")))
+        except ValueError as error:
+            raise ExposedError(f"`{target}` has a bad number") from error
 
     # Method `GeometryEditor.letters_changed()`:
     def letters_changed(self) -> None:

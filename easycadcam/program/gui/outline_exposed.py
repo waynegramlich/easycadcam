@@ -1,4 +1,8 @@
-"""The outline editor's functions reached over MCP (#S3, #493).
+"""The outline editor's own functions reached over MCP (#S3, #493):
+`state`, `click`, `drag`, `button` and `editors` are every editor's,
+in `layeredtree.gui.editor_exposed` (`T.ge~4` #m72), and are named
+here too; `CADEditor` reads its targets and writes its state with
+`describe()`, `hit()` and `place()`.
 
 Importing this module registers them.  Every one runs on Qt's main
 thread (the server's `QtRunner` sees to that) and names live objects
@@ -15,13 +19,11 @@ from __future__ import annotations
 import re
 import time
 import typing
-import weakref
 from pathlib import Path
 
 from layeredtree.drawing.dimensions import ORIGIN
 from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.exposed.handles import Handles
 from layeredtree.packages import require
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -30,8 +32,22 @@ require("PySide6")
 from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QPixmap, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QToolButton, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
+from layeredtree.gui.editor_exposed import (  # noqa: E402
+    EDITORS,
+    GLIDE_STEPS,
+    HANDLES,
+    button,
+    click,
+    drag,
+    editors,
+    state,
+)
+from layeredtree.gui.geometry_editor import (  # noqa: E402
+    MIRRORED,
+    mirror_code,
+)
 from layeredtree.home import SCREENSHOTS  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
@@ -46,21 +62,20 @@ if typing.TYPE_CHECKING:
         OutlineView,
     )
 
-# The session's handles (reset when a replay starts).
-HANDLES: Handles = Handles()
+# Every editor's calls, named here too (`T.ge~4` #m72).
+__all__: list[str] = [
+    "EDITORS",
+    "GLIDE_STEPS",
+    "HANDLES",
+    "button",
+    "click",
+    "drag",
+    "editors",
+    "state",
+]
 
 # Where `screenshot()` writes its pictures (#567).
 SHOTS: Path = SCREENSHOTS
-
-# The open editors, added by whoever makes one (a tool's panel,
-# `outline_panel.py`, a tutorial, a test).
-EDITORS: weakref.WeakSet[object] = weakref.WeakSet()
-
-
-@exposed.reads
-def editors() -> list[str]:
-    """List the open outline editors."""
-    return sorted(HANDLES.handle(widget) for widget in EDITORS)
 
 
 def _number(value: float) -> str:
@@ -97,11 +112,18 @@ def _editor(handle: str) -> CADEditor:
     return typing.cast("CADEditor", thing)
 
 
-@exposed.reads
-def state(editor: str) -> str:
-    """Describe what {editor} shows."""
+def describe(shown: CADEditor) -> str:
+    """Describe what an outline editor shows (`state`).
+
+    Arguments:
+    * `shown` (`CADEditor`):
+        The editor.
+
+    Returns:
+    * (`str`): Its file, corners, dimensions, letters, what is
+      chosen, its problems and undo depth, a line each.
+    """
     # The file, then the corners in drawing steps.
-    shown: CADEditor = _editor(editor)
     view: OutlineView = shown.view
     drawing: Drawing = view.drawing
     name: str = "(new)" if shown.path is None else shown.path.name
@@ -214,9 +236,6 @@ def place_view(view: OutlineView, shown: tuple[float, ...]) -> None:
     view.place_handles()
 
 
-# How many moves a gliding drag makes (`OutlineView.glide_ms`).
-GLIDE_STEPS: int = 20
-
 # A target as a step names it (#550): a point by its corner's name
 # (#787, #792), or a spot.
 TARGET: re.Pattern[str] = re.compile(
@@ -267,10 +286,6 @@ def _code_name(drawing: Drawing, code: int) -> str:
     Returns:
     * (`str`): its name, as of now (#558).
     """
-    # `outline_editor` imports this module's importers: imported late.
-    # pylint: disable-next=import-outside-toplevel
-    from .outline_editor import MIRRORED
-
     if code == ORIGIN:
         return "Origin"
     if code <= MIRRORED:
@@ -303,7 +318,7 @@ def target_at(
     return _code_name(view.drawing, code), code
 
 
-def _place(view: OutlineView, target: str) -> tuple[QPointF, int | None]:
+def place(view: OutlineView, target: str) -> tuple[QPointF, int | None]:
     """Find where a named target is now.
 
     Arguments:
@@ -320,10 +335,6 @@ def _place(view: OutlineView, target: str) -> tuple[QPointF, int | None]:
     Raises:
     * `ExposedError`: when it names nothing there is.
     """
-    # `outline_editor` imports this module's importers: imported late.
-    # pylint: disable-next=import-outside-toplevel
-    from .outline_editor import mirror_code
-
     match: re.Match[str] | None = TARGET.match(target.strip())
     if match is None:
         raise ExposedError(
@@ -356,7 +367,7 @@ def _place(view: OutlineView, target: str) -> tuple[QPointF, int | None]:
         raise ExposedError(f"`{target}` has a bad number") from error
 
 
-def _hit(view: OutlineView, target: str) -> QPointF:
+def hit(view: OutlineView, target: str) -> QPointF:
     """Find a target, checking that it is what is there now, so a
     replay acts on what the recording did (#550).
 
@@ -364,7 +375,7 @@ def _hit(view: OutlineView, target: str) -> QPointF:
     * `view` (`OutlineView`):
         The editor's view.
     * `target` (`str`):
-        The target, as `_place()` reads it.
+        The target, as `place()` reads it.
 
     Returns:
     * (`QPointF`): its drawing point.
@@ -374,54 +385,13 @@ def _hit(view: OutlineView, target: str) -> QPointF:
     """
     point: QPointF
     code: int | None
-    point, code = _place(view, target)
+    point, code = place(view, target)
     found: str
-    hit: int | None
-    found, hit = target_at(view, point.x(), point.y())
-    if hit != code:
+    there: int | None
+    found, there = target_at(view, point.x(), point.y())
+    if there != code:
         raise ExposedError(f"`{target}` is not what is there: {found}")
     return point
-
-
-@exposed.changes
-def click(editor: str, target: str) -> str:
-    """Click {target} in {editor}."""
-    # A press and release at one pixel; then the events it caused.
-    view: OutlineView = _editor(editor).view
-    point: QPointF = _hit(view, target)
-    QTest.mouseClick(
-        view.viewport(),
-        Qt.MouseButton.LeftButton,
-        pos=_at(view, point.x(), point.y()),
-    )
-    QTest.qWait(1)
-    return state(editor)
-
-
-@exposed.changes
-def drag(editor: str, target: str, *, to: str) -> str:
-    """Drag {target} in {editor} to {to}."""
-    # Pressed, moved through the middle (a drag starts only once the
-    # pointer moves), then released where the drop is now.
-    view: OutlineView = _editor(editor).view
-    start_at: QPointF = _hit(view, target)
-    drop: QPointF = _place(view, to)[0]
-    start: QPoint = _at(view, start_at.x(), start_at.y())
-    end: QPoint = _at(view, drop.x(), drop.y())
-    port: QWidget = view.viewport()
-    QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
-    if view.glide_ms > 0:
-        # Seen in a shown tutorial (`T.d~8` #c98): in small steps.
-        step: int
-        for step in range(1, GLIDE_STEPS):
-            QTest.qWait(view.glide_ms // GLIDE_STEPS)
-            QTest.mouseMove(port, start + (end - start) * step / GLIDE_STEPS)
-    else:
-        QTest.mouseMove(port, (start + end) / 2)
-    QTest.mouseMove(port, end)
-    QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
-    QTest.qWait(1)
-    return state(editor)
 
 
 @exposed.changes
@@ -432,7 +402,7 @@ def wheel(editor: str, target: str, *, notches: int) -> str:
     if notches == 0:
         raise ExposedError("roll at least one notch")
     view: OutlineView = _editor(editor).view
-    spot: QPointF = _place(view, target)[0]
+    spot: QPointF = place(view, target)[0]
     pixel: QPoint = _at(view, spot.x(), spot.y())
     port: QWidget = view.viewport()
     step: int = 120 if notches > 0 else -120
@@ -451,23 +421,6 @@ def wheel(editor: str, target: str, *, notches: int) -> str:
             ),
         )
         QTest.qWait(max(view.glide_ms // GLIDE_STEPS, 1))
-    return state(editor)
-
-
-@exposed.changes
-def button(editor: str, word: str) -> str:
-    """Press [{word}] in {editor}."""
-    # Clicked as a user clicks it, so a hidden or disabled one fails
-    # as it would for them.
-    shown: CADEditor = _editor(editor)
-    found: QToolButton | None = shown.buttons.get(word)
-    if found is None:
-        words: str = ", ".join(sorted(shown.buttons))
-        raise ExposedError(f"no button [{word}]; there are: {words}")
-    if not found.isEnabled():
-        raise ExposedError(f"[{word}] is not enabled now")
-    found.click()
-    QTest.qWait(1)
     return state(editor)
 
 

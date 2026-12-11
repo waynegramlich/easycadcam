@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor
 from layeredtree.drawing.diagram_file import Diagram, diagram_from_text
 from layeredtree.drawing.dimensions import HORIZONTAL, Dimension
 from layeredtree.drawing.letters import Letter
-from layeredtree.gui import diagram_exposed, theme
+from layeredtree.gui import editor_exposed, theme
 from layeredtree.gui.diagram_editor import open_diagram
 from layeredtree.gui.geometry_editor import GeometryEditor
 from layeredtree.gui.letters_table import LettersTable
@@ -111,8 +111,8 @@ class DiagramLettersTest(unittest.TestCase):
             editor: GeometryEditor = open_diagram(path)
             editor.show()
             qt_app.process_events()
-            handle: str = diagram_exposed.HANDLES.handle(editor)
-            diagram_exposed.diagram_button(handle, "New Letter")
+            handle: str = editor_exposed.HANDLES.handle(editor)
+            editor_exposed.button(handle, "New Letter")
             self.assertEqual(editor.letters.table.rowCount(), 1)
             saved: Diagram = diagram_from_text(path.read_text("utf-8"))
             self.assertEqual([each.letter for each in saved.letters], ["A"])

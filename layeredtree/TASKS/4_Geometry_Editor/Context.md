@@ -89,6 +89,15 @@ each round.
   diagram editor shows one under its drawing, [New Letter] in a
   Letters tab; letter edits are not yet in [Undo], as before in the
   outline editor; tests `layeredtree/tests/qt/test_letters_table.py`).
+* Done: #S10 (`layeredtree/gui/editor_exposed.py`: `editors`,
+  `state`, `click`, `drag`, `button`, `label` for every drawing
+  editor, `HANDLES`, `EDITORS` (with `geometry_editor.OPEN`); the
+  editor answers through `GeometryEditor.exposed_state()`,
+  `exposed_point()`, `exposed_drop()` (base: `(x, y)`), which
+  `CADEditor` overrides with `outline_exposed.describe()`, `hit()`,
+  `place()`; `outline_exposed` keeps `wheel`, `rename`, `tab`,
+  `solid`, `resize`, `screenshot` and re-exports the rest;
+  `diagram_exposed.py` gone; tests use `click_at()`, `drag_at()`).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

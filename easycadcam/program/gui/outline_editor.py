@@ -182,6 +182,7 @@ from layeredtree.history import History as ShopHistory  # noqa: E402
 from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
 from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
+from . import outline_exposed  # noqa: E402
 from .assembly_file import move_outline, used_by  # noqa: E402
 from .cad_units import FIRST_UNIT  # noqa: E402
 from .hides import (  # noqa: E402
@@ -3545,6 +3546,45 @@ class CADEditor(GeometryEditor):
         * (`GeometryView`): It.
         """
         return self.view
+
+    # Method `CADEditor.exposed_state()`:
+    @override
+    def exposed_state(self) -> str:
+        """Return what the outline holds, for MCP's `state` (`T.ge~4`
+        #m72, `outline_exposed.describe()`).
+
+        Returns:
+        * (`str`): The lines.
+        """
+        return outline_exposed.describe(self)
+
+    # Method `CADEditor.exposed_point()`:
+    @override
+    def exposed_point(self, target: str) -> QPointF:
+        """Return where a gesture's target is, checking that it is what
+        is there (`Vertex V2`, `Mirror V2`, `Origin`, `(x, y)`;
+        `outline_exposed.hit()`).
+
+        Arguments:
+        * `target` (`str`): The target.
+
+        Returns:
+        * (`QPointF`): Its drawing point.
+        """
+        return outline_exposed.hit(self.view, target)
+
+    # Method `CADEditor.exposed_drop()`:
+    @override
+    def exposed_drop(self, target: str) -> QPointF:
+        """Return where a drag's drop is (`outline_exposed.place()`).
+
+        Arguments:
+        * `target` (`str`): The drop.
+
+        Returns:
+        * (`QPointF`): Its drawing point.
+        """
+        return outline_exposed.place(self.view, target)[0]
 
     # Method `CADEditor.button_label()`:
     @override

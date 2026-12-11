@@ -80,8 +80,12 @@ class TestOutlineExposed(unittest.TestCase):
         with self.assertRaisesRegex(ExposedError, "is not a handle"):
             exposed.call("state", {"editor": "CADEditor 2"})
         outline_exposed.HANDLES.handle(self)
-        with self.assertRaisesRegex(ExposedError, "not an outline editor"):
+        with self.assertRaisesRegex(ExposedError, "not a drawing editor"):
             exposed.call("state", {"editor": "TestOutlineExposed 1"})
+        with self.assertRaisesRegex(ExposedError, "not an outline editor"):
+            exposed.call(
+                "tab", {"editor": "TestOutlineExposed 1", "name": "x"}
+            )
 
     def test_gestures(self) -> None:
         """A click chooses a corner, a drag moves one, [Undo] undoes."""

@@ -1,5 +1,5 @@
 """Tests of `layeredtree.gui.diagram_editor`, driven through its MCP
-calls (`layeredtree.gui.diagram_exposed`, `T.ge~4` #S4); in
+calls (`layeredtree.gui.editor_exposed`, `T.ge~4` #S4); in
 `layeredtree`'s own Qt tests since #m67."""
 
 import tempfile
@@ -19,7 +19,7 @@ from layeredtree.drawing.looks import (
     LineStyle,
 )
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import diagram_exposed
+from layeredtree.gui import editor_exposed
 from layeredtree.gui.diagram_editor import (
     open_diagram,
 )
@@ -28,6 +28,21 @@ from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
 from layeredtree.gui.views import diagrams_place, new_diagram
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
+
+
+def click_at(handle: str, x: float, y: float) -> str:
+    """Click the drawing's point (`x`, `y`) over MCP (`T.ge~4` #m72)."""
+    return editor_exposed.click(handle, f"({x!r}, {y!r})")
+
+
+def drag_at(
+    handle: str, x: float, y: float, *, to_x: float, to_y: float
+) -> str:
+    """Drag the drawing's point (`x`, `y`) to (`to_x`, `to_y`) over
+    MCP (`T.ge~4` #m72)."""
+    return editor_exposed.drag(
+        handle, f"({x!r}, {y!r})", to=f"({to_x!r}, {to_y!r})"
+    )
 
 
 class DiagramEditorTest(unittest.TestCase):
@@ -47,8 +62,8 @@ class DiagramEditorTest(unittest.TestCase):
         self.editor: GeometryEditor = open_diagram(self.path)
         self.editor.show()
         qt_app.process_events()
-        self.handle: str = diagram_exposed.HANDLES.handle(self.editor)
-        self.assertIn(self.handle, diagram_exposed.diagram_editors())
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        self.assertIn(self.handle, editor_exposed.editors())
 
     def press(self, word: str) -> str:
         """Press a button.
@@ -59,7 +74,7 @@ class DiagramEditorTest(unittest.TestCase):
         Returns:
         * (`str`): The editor's state after.
         """
-        return diagram_exposed.diagram_button(self.handle, word)
+        return editor_exposed.button(self.handle, word)
 
     def test_box_saved(self) -> None:
         """[New Box] adds a chosen box, saved with its `.svg`; its ink,
@@ -87,13 +102,13 @@ class DiagramEditorTest(unittest.TestCase):
     def test_label_and_arrow(self) -> None:
         """A label takes the field's text, grows and leans; an arrow's
         heads cycle; [Fill] is refused for a label, saying why."""
-        diagram_exposed.diagram_type(self.handle, "Ignored")
+        editor_exposed.label(self.handle, "Ignored")
         self.assertIn("Choose a label first.", self.press("Fit"))
         self.editor.text.setText("Tree")
         self.press("New Label")
         self.press("Font +")
         self.press("Italic")
-        state: str = diagram_exposed.diagram_type(self.handle, "Layers")
+        state: str = editor_exposed.label(self.handle, "Layers")
         self.assertIn('text = "Layers"', state)
         self.assertIn("slant = 0.2", state)
         self.assertIn("height = 1.25", state)
@@ -109,14 +124,12 @@ class DiagramEditorTest(unittest.TestCase):
         x: float
         y: float
         x, y = self.editor.view.middle()
-        diagram_exposed.diagram_click(self.handle, x + 50.0, y + 50.0)
+        click_at(self.handle, x + 50.0, y + 50.0)
         self.assertIsNone(self.editor.view.chosen)
-        diagram_exposed.diagram_click(self.handle, x + 0.3, y + 0.2)
+        click_at(self.handle, x + 0.3, y + 0.2)
         self.assertEqual(self.editor.view.chosen, ("polygon", 0))
         before: list[tuple[float, float]] = list(self.editor.drawing.points)
-        diagram_exposed.diagram_drag(
-            self.handle, x + 0.3, y + 0.2, to_x=x + 3.3, to_y=y + 1.2
-        )
+        drag_at(self.handle, x + 0.3, y + 0.2, to_x=x + 3.3, to_y=y + 1.2)
         after: list[tuple[float, float]] = self.editor.drawing.points
         self.assertAlmostEqual(after[0][0] - before[0][0], 3.0)
         self.assertAlmostEqual(after[0][1] - before[0][1], 1.0)
@@ -142,7 +155,7 @@ class DiagramEditorTest(unittest.TestCase):
         spot: QPoint = view.mapFromScene(circle.pos())
         self.assertIsInstance(view.itemAt(spot), MiddleCircle)
         before: list[tuple[float, float]] = list(view.drawing.points)
-        diagram_exposed.diagram_drag(self.handle, x, y, to_x=x + 2.0, to_y=y)
+        drag_at(self.handle, x, y, to_x=x + 2.0, to_y=y)
         self.assertEqual(
             view.drawing.points, [(px + 2.0, py) for px, py in before]
         )
@@ -167,39 +180,29 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(label.at, (x, y))
         self.press("New Arrow")
         arrow = view.drawing.arrows[0]
-        diagram_exposed.diagram_drag(
-            self.handle, *arrow.start, to_x=x - 5.0, to_y=y
-        )
+        drag_at(self.handle, *arrow.start, to_x=x - 5.0, to_y=y)
         start: tuple[float, float] = arrow.start
         self.assertEqual(start, (x - 5.0, y))
-        diagram_exposed.diagram_drag(
-            self.handle, *arrow.end, to_x=x + 1.0, to_y=y + 0.5
-        )
+        drag_at(self.handle, *arrow.end, to_x=x + 1.0, to_y=y + 0.5)
         self.assertEqual(arrow.end_on, view.drawing.polygons[0].name)
         self.assertEqual(arrow.start_on, "")
         dropped: tuple[float, float] = arrow.end
         middle = view.middle_circles[0].pos()
-        diagram_exposed.diagram_drag(
-            self.handle, middle.x(), middle.y(), to_x=x + 3.0, to_y=y
-        )
+        drag_at(self.handle, middle.x(), middle.y(), to_x=x + 3.0, to_y=y)
         self.assertEqual(label.at, (x + 3.0, y))
         moved: tuple[float, float] = (dropped[0] + 3.0, dropped[1])
         self.assertEqual(arrow.end, moved)
         self.assertEqual(arrow.start, start)
         saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
         self.assertEqual(saved.arrows[0].end, moved)
-        diagram_exposed.diagram_drag(
-            self.handle, *moved, to_x=x + 9.0, to_y=y + 5.0
-        )
+        drag_at(self.handle, *moved, to_x=x + 9.0, to_y=y + 5.0)
         self.assertEqual(arrow.end_on, "")
 
         # The label, by the right end of its text (its middle is the
         # box's circle's), dragged out of the box lets go too.
         high: tuple[float, float] = label_box(label)[1]
         grip: tuple[float, float] = (high[0] - 0.1, label.at[1])
-        diagram_exposed.diagram_drag(
-            self.handle, *grip, to_x=grip[0] + 8.0, to_y=grip[1] + 6.0
-        )
+        drag_at(self.handle, *grip, to_x=grip[0] + 8.0, to_y=grip[1] + 6.0)
         self.assertEqual(view.chosen, ("label", 0))
         self.assertEqual(label.inside, "")
 
@@ -213,7 +216,7 @@ class DiagramEditorTest(unittest.TestCase):
         x: float
         y: float
         x, y = view.middle()
-        diagram_exposed.diagram_drag(self.handle, x, y, to_x=x - 6.0, to_y=y)
+        drag_at(self.handle, x, y, to_x=x - 6.0, to_y=y)
         self.press("New Circle")
         box: list[tuple[float, float]] = list(view.drawing.points[:4])
         self.click(x + 5.0, y + 5.0)
@@ -231,9 +234,7 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(
             view.everything_chosen(), [("polygon", 0), ("circle", 0)]
         )
-        diagram_exposed.diagram_drag(
-            self.handle, x + 0.5, y, to_x=x + 2.5, to_y=y
-        )
+        drag_at(self.handle, x + 0.5, y, to_x=x + 2.5, to_y=y)
         self.assertEqual(
             view.drawing.points[:4], [(px + 2.0, py) for px, py in box]
         )
@@ -331,7 +332,7 @@ class DiagramEditorTest(unittest.TestCase):
         self.press("New Box")
         corner: tuple[float, float] = self.editor.drawing.points[0]
         others: list[tuple[float, float]] = self.editor.drawing.points[1:]
-        diagram_exposed.diagram_drag(
+        drag_at(
             self.handle,
             corner[0],
             corner[1],
@@ -355,9 +356,9 @@ class DiagramEditorTest(unittest.TestCase):
             (first[0] + second[0]) / 2.0,
             (first[1] + second[1]) / 2.0,
         )
-        diagram_exposed.diagram_click(self.handle, *middle)
+        click_at(self.handle, *middle)
         self.assertEqual(self.editor.view.chosen_edges, [(0, 1)])
-        diagram_exposed.diagram_drag(
+        drag_at(
             self.handle,
             *middle,
             to_x=middle[0],
@@ -395,7 +396,7 @@ class DiagramEditorTest(unittest.TestCase):
         self.press("Names")
         self.assertTrue(self.editor.view.names_shown)
         corner: tuple[float, float] = self.editor.drawing.points[0]
-        diagram_exposed.diagram_click(self.handle, *corner)
+        click_at(self.handle, *corner)
         self.assertEqual(self.editor.vertex_name.text(), "V1")
         self.editor.vertex_name.setText("Top")
         self.editor.vertex_name.returnPressed.emit()
@@ -418,17 +419,13 @@ class DiagramEditorTest(unittest.TestCase):
         y: float
         x, y = self.editor.view.middle()
         before: list[tuple[float, float]] = list(self.editor.drawing.points)
-        diagram_exposed.diagram_drag(self.handle, x, y, to_x=x + 2.0, to_y=y)
+        drag_at(self.handle, x, y, to_x=x + 2.0, to_y=y)
         self.assertEqual(self.editor.drawing.points, before)
         corner: tuple[float, float] = before[0]
-        diagram_exposed.diagram_drag(
-            self.handle, *corner, to_x=corner[0] - 2.0, to_y=corner[1]
-        )
+        drag_at(self.handle, *corner, to_x=corner[0] - 2.0, to_y=corner[1])
         self.assertEqual(self.editor.drawing.points, before)
         self.assertIn("read only", self.editor.status.text())
-        self.assertIn(
-            "read only: yes", diagram_exposed.diagram_state(self.handle)
-        )
+        self.assertIn("read only: yes", editor_exposed.state(self.handle))
         with self.assertRaises(ExposedError):
             self.press("New Box")
 

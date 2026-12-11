@@ -149,7 +149,7 @@ def route(top: window.Window, control: QWidget) -> str:
             "panel_tab",
         ),
         (inside(control, CADEditor), "button"),
-        (inside(control, GeometryEditor), "diagram_button"),
+        (inside(control, GeometryEditor), "button"),
         (
             inside(control, Panel) and isinstance(control, QPushButton),
             "panel_button",
