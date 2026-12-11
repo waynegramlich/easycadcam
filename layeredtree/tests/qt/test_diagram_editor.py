@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
 
 from layeredtree.drawing.diagram_file import (
     diagram_from_text,
@@ -201,6 +202,108 @@ class DiagramEditorTest(unittest.TestCase):
         )
         self.assertEqual(view.chosen, ("label", 0))
         self.assertEqual(label.inside, "")
+
+    def test_several_chosen(self) -> None:
+        """A Shift press adds to what is chosen (`T.ge~4` #m52), and
+        again takes away; a drag moves them all, a look and [Delete]
+        act on all."""
+        self.press("New Box")
+        view = self.editor.view
+        x: float
+        y: float
+        x, y = view.middle()
+        diagram_exposed.diagram_drag(self.handle, x, y, to_x=x - 6.0, to_y=y)
+        self.press("New Circle")
+        box: list[tuple[float, float]] = list(view.drawing.points[:4])
+        self.click(x - 5.5, y + 0.5)
+        self.click(x + 0.5, y, shift=True)
+        self.assertEqual(
+            view.everything_chosen(), [("polygon", 0), ("circle", 0)]
+        )
+        self.click(x + 0.5, y, shift=True)
+        self.assertEqual(view.everything_chosen(), [("polygon", 0)])
+        self.click(x + 0.5, y, shift=True)
+        diagram_exposed.diagram_drag(
+            self.handle, x + 0.5, y, to_x=x + 2.5, to_y=y
+        )
+        self.assertEqual(
+            view.drawing.points[:4], [(px + 2.0, py) for px, py in box]
+        )
+        self.press("Ink Red")
+        self.assertEqual(
+            [style.stroke for style in view.drawing.styles], ["#c0392b"] * 2
+        )
+        self.press("Delete")
+        self.assertEqual(view.drawing.polygons, [])
+        self.assertEqual(view.drawing.circles, [])
+        self.press("Undo")
+        self.assertEqual(len(view.drawing.polygons), 1)
+
+    def test_duplicate(self) -> None:
+        """[Duplicate] (`T.ge~4` #m53) copies what is chosen a step
+        right and down, its look too, and chooses the copy; [Undo]
+        takes it back."""
+        self.press("New Box")
+        self.press("Ink Red")
+        view = self.editor.view
+        before: list[tuple[float, float]] = list(view.drawing.points)
+        self.press("Duplicate")
+        self.assertEqual(len(view.drawing.polygons), 2)
+        self.assertEqual(view.chosen, ("polygon", 1))
+        self.assertEqual(
+            view.drawing.points[4:],
+            [(px + 1.0, py - 1.0) for px, py in before],
+        )
+        self.assertEqual(
+            view.drawing.look_of(view.drawing.polygons[1].name).stroke,
+            "#c0392b",
+        )
+        self.press("Undo")
+        self.assertEqual(len(view.drawing.polygons), 1)
+
+    def test_keys(self) -> None:
+        """While the drawing has the focus (`T.ge~4` #m54): an arrow key
+        moves what is chosen a grid step, Ctrl+D duplicates, Ctrl+Z
+        undoes, Escape chooses nothing, Delete deletes."""
+        self.press("New Box")
+        view = self.editor.view
+        view.setFocus()
+        before: list[tuple[float, float]] = list(view.drawing.points)
+        step: float = view.step()
+        QTest.keyClick(view, Qt.Key.Key_Right)
+        self.assertEqual(
+            view.drawing.points, [(px + step, py) for px, py in before]
+        )
+        QTest.keyClick(view, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(len(view.drawing.polygons), 2)
+        QTest.keyClick(view, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(len(view.drawing.polygons), 1)
+        view.choose(("polygon", 0))
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        self.assertIsNone(view.chosen)
+        view.choose(("polygon", 0))
+        QTest.keyClick(view, Qt.Key.Key_Delete)
+        self.assertEqual(view.drawing.polygons, [])
+
+    def click(self, x: float, y: float, *, shift: bool = False) -> None:
+        """Click a point of the drawing, Shift held or not.
+
+        Arguments:
+        * `x` (`float`): Its X, in grid steps.
+        * `y` (`float`): Its Y.
+        * `shift` (`bool`): Whether Shift is held.
+        """
+        view = self.editor.view
+        QTest.mouseClick(
+            view.viewport(),
+            Qt.MouseButton.LeftButton,
+            (
+                Qt.KeyboardModifier.ShiftModifier
+                if shift
+                else Qt.KeyboardModifier.NoModifier
+            ),
+            view.mapFromScene(QPointF(x, y)),
+        )
 
     def test_corner_handle(self) -> None:
         """A drag of a corner's circle moves that corner alone."""

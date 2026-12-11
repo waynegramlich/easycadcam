@@ -762,6 +762,17 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertIn("#c0392b", [mark.color for mark in view.look_marks()])
         self.assertIn(view.item, view.scene().items())
 
+    def test_no_keys(self) -> None:
+        """The outline's drawing takes no keys (#589), though the base
+        view's do (`T.ge~4` #m54)."""
+        view = self.editor.view
+        before: list[tuple[float, float]] = list(view.drawing.points)
+        view.setFocus()
+        QTest.keyClick(view, Qt.Key.Key_Delete)
+        QTest.keyClick(view, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(view.message, "")
+        self.assertEqual(view.drawing.points, before)
+
     def test_show_dimensions(self) -> None:
         """[Show Dimensions] (`T.ge~4` #m58): off, the dimensions are
         left out of the diagram but kept, still drawn in the editor;

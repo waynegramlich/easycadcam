@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 import weakref
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
@@ -74,6 +74,7 @@ from PySide6.QtGui import (  # noqa: E402
     QBrush,
     QColor,
     QFont,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPainterPath,
@@ -143,6 +144,9 @@ ITALIC: float = 0.2
 
 # A polygon's middle circle's size (pixels), bigger than a corner's.
 MIDDLE_PIXELS: float = 13.0
+
+# How far [Duplicate] puts a copy from its original (grid steps).
+DUPLICATE_SHIFT: Point = (1.0, -1.0)
 
 # A press this near a line (pixels) chooses it.
 NEAR_PIXELS: float = 5.0
@@ -474,7 +478,10 @@ class GeometryView(QGraphicsView):
       that moves it (#m64, #m68).
     * `middles_shown` (`bool`): Whether they are shown, [Middles].
     * `chosen` (`tuple[str, int] | None`): What is chosen: its kind
-      (`POLYGON`, `CIRCLE`, `LABEL`, `ARROW`) and index.
+      (`POLYGON`, `CIRCLE`, `LABEL`, `ARROW`) and index; the latest
+      when several are.
+    * `also` (`list[tuple[str, int]]`): The others chosen with it, a
+      Shift press each (`T.ge~4` #m52).
     * `drag_from` (`QPointF | None`): Where a drag of what is chosen
       began, while dragging.
     * `drag_moved` (`Point`): How far that drag has moved it so far.
@@ -482,6 +489,9 @@ class GeometryView(QGraphicsView):
       (remembered for undo once).
     * `changed` (`Callable[[], None]`): Called after every change (the
       editor saves).
+
+    * `keys_taken` (`bool`): Whether the view takes keys (a class
+      attribute; `T.ge~4` #m54).
 
     The dimensions (`T.ge~4` #S6, `dimension_items.make_dimensions()`):
     * `chosen_dimensions` (`list[int]`): The selected dimensions.
@@ -497,6 +507,8 @@ class GeometryView(QGraphicsView):
     * `trouble` (`dict[int, str]`): The fillets too big for their
       corners, by corner, drawn red.
     """
+
+    keys_taken: ClassVar[bool] = True
 
     # Method `GeometryView.__init__()`:
     def __init__(
@@ -562,6 +574,7 @@ class GeometryView(QGraphicsView):
         self.middle_circles: list[MiddleCircle] = []
         self.middles_shown: bool = True
         self.chosen: tuple[str, int] | None = None
+        self.also: list[tuple[str, int]] = []
         self.drag_from: QPointF | None = None
         self.drag_moved: Point = (0.0, 0.0)
         self.dragging: bool = False
@@ -810,6 +823,7 @@ class GeometryView(QGraphicsView):
         if before is not None:
             self.drawing.restore(before)
             self.chosen = None
+            self.also = []
             self.refresh(handles=True)
 
     # Method `GeometryView.redo()`:
@@ -821,6 +835,7 @@ class GeometryView(QGraphicsView):
         if after is not None:
             self.drawing.restore(after)
             self.chosen = None
+            self.also = []
             self.refresh(handles=True)
 
     # Method `GeometryView.middle()`:
@@ -852,6 +867,7 @@ class GeometryView(QGraphicsView):
             Polygon(self.drawing.new_polygon_name(), names)
         )
         self.chosen = (POLYGON, len(self.drawing.polygons) - 1)
+        self.also = []
         self.refresh(handles=True)
 
     # Method `GeometryView.new_circle()`:
@@ -866,6 +882,7 @@ class GeometryView(QGraphicsView):
             Circle(self.drawing.new_circle_name(), self.drawing.names[-1], "2")
         )
         self.chosen = (CIRCLE, len(self.drawing.circles) - 1)
+        self.also = []
         self.refresh(handles=True)
 
     # Method `GeometryView.new_label()`:
@@ -889,6 +906,7 @@ class GeometryView(QGraphicsView):
             Label(text.strip() or "Label", at, inside=inside)
         )
         self.chosen = (LABEL, len(self.drawing.labels) - 1)
+        self.also = []
         self.refresh(handles=True)
 
     # Method `GeometryView.shape_middle()`:
@@ -921,11 +939,12 @@ class GeometryView(QGraphicsView):
         x, y = self.middle()
         self.drawing.arrows.append(Arrow((x - 2.0, y), (x + 2.0, y)))
         self.chosen = (ARROW, len(self.drawing.arrows) - 1)
+        self.also = []
         self.refresh(handles=True)
 
     # Method `GeometryView.delete_chosen()`:
     def delete_chosen(self) -> None:
-        """[Delete]: take away what is chosen, and any corners left
+        """[Delete]: take away all that is chosen, and any corners left
         used by nothing."""
         if self.chosen is None:
             self.message = "Choose something to delete."
@@ -934,22 +953,24 @@ class GeometryView(QGraphicsView):
         if self.refused():
             return
         self.remember()
+        # The last first, so that the indices still to go stay good.
         kind: str
         index: int
-        kind, index = self.chosen
-        match kind:
-            case "polygon":
-                gone: str = self.drawing.polygons.pop(index).name
-                self.drawing.drop_shape(gone)
-            case "circle":
-                gone = self.drawing.circles.pop(index).name
-                self.drawing.drop_shape(gone)
-            case "label":
-                self.drawing.labels.pop(index)
-            case _:
-                self.drawing.arrows.pop(index)
+        for kind, index in sorted(self.everything_chosen(), reverse=True):
+            match kind:
+                case "polygon":
+                    gone: str = self.drawing.polygons.pop(index).name
+                    self.drawing.drop_shape(gone)
+                case "circle":
+                    gone = self.drawing.circles.pop(index).name
+                    self.drawing.drop_shape(gone)
+                case "label":
+                    self.drawing.labels.pop(index)
+                case _:
+                    self.drawing.arrows.pop(index)
         self.prune_corners()
         self.chosen = None
+        self.also = []
         self.refresh(handles=True)
 
     # Method `GeometryView.prune_corners()`:
@@ -970,18 +991,19 @@ class GeometryView(QGraphicsView):
         self.drawing.names[:] = [name for name, _ in kept]
         self.drawing.points[:] = [point for _, point in kept]
 
-    # Method `GeometryView.chosen_path()`:
-    def chosen_path(self) -> QPainterPath | None:
-        """Return the outline of what is chosen, for its highlight.
+    # Method `GeometryView.thing_path()`:
+    def thing_path(self, thing: tuple[str, int]) -> QPainterPath:
+        """Return the outline of one thing, for its highlight.
+
+        Arguments:
+        * `thing` (`tuple[str, int]`): Its kind and index.
 
         Returns:
-        * (`QPainterPath | None`): It; `None` when nothing is.
+        * (`QPainterPath`): Its outline.
         """
-        if self.chosen is None:
-            return None
         kind: str
         index: int
-        kind, index = self.chosen
+        kind, index = thing
         path: QPainterPath = QPainterPath()
         match kind:
             case "polygon":
@@ -1010,6 +1032,21 @@ class GeometryView(QGraphicsView):
                 arrow: Arrow = self.drawing.arrows[index]
                 path.moveTo(QPointF(*arrow.start))
                 path.lineTo(QPointF(*arrow.end))
+        return path
+
+    # Method `GeometryView.chosen_path()`:
+    def chosen_path(self) -> QPainterPath | None:
+        """Return the outline of all that is chosen, for its highlight.
+
+        Returns:
+        * (`QPainterPath | None`): It; `None` when nothing is.
+        """
+        if self.chosen is None:
+            return None
+        path: QPainterPath = QPainterPath()
+        thing: tuple[str, int]
+        for thing in self.everything_chosen():
+            path.addPath(self.thing_path(thing))
         return path
 
     # Method `GeometryView.thing_at()`:
@@ -1051,50 +1088,79 @@ class GeometryView(QGraphicsView):
         return None
 
     # Method `GeometryView.choose()`:
-    def choose(self, thing: tuple[str, int] | None) -> None:
-        """Choose something (`None`: nothing).
+    def choose(
+        self, thing: tuple[str, int] | None, *, add: bool = False
+    ) -> None:
+        """Choose something (`None`: nothing); with `add` (Shift held,
+        `T.ge~4` #m52), add it to what is chosen, or take it away
+        when it was.
 
         Arguments:
         * `thing` (`tuple[str, int] | None`): Its kind and index.
+        * `add` (`bool`): Whether to keep what was chosen.
         """
-        self.chosen = thing
+        if not add or thing is None:
+            self.also = []
+            self.chosen = thing
+        elif thing in self.everything_chosen():
+            rest: list[tuple[str, int]] = [
+                each for each in self.everything_chosen() if each != thing
+            ]
+            self.chosen = rest[-1] if rest else None
+            self.also = rest[:-1]
+        else:
+            if self.chosen is not None:
+                self.also.append(self.chosen)
+            self.chosen = thing
         self.item.update()
         self.changed()
 
+    # Method `GeometryView.everything_chosen()`:
+    def everything_chosen(self) -> list[tuple[str, int]]:
+        """Return all that is chosen, the latest last.
+
+        Returns:
+        * (`list[tuple[str, int]]`): Each one's kind and index.
+        """
+        return [*self.also, *([] if self.chosen is None else [self.chosen])]
+
     # Method `GeometryView.move_chosen()`:
     def move_chosen(self, by: Point) -> None:
-        """Move what is chosen, all of it.
+        """Move all that is chosen (`T.ge~4` #m52): each shape's
+        corners once, and what is on a shape along with it.
 
         Arguments:
         * `by` (`Point`): How far.
         """
-        if self.chosen is None:
-            return
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        corners: set[str] = set()
+        shapes: list[str] = []
         kind: str
         index: int
-        kind, index = self.chosen
-        corners: set[str]
-        match kind:
-            case "polygon":
-                corners = set(self.drawing.polygons[index].vertices)
-            case "circle":
-                corners = {self.drawing.circles[index].center}
-            case "label":
-                label: Label = self.drawing.labels[index]
-                label.at = shifted(label.at, by)
-                return
-            case _:
-                arrow: Arrow = self.drawing.arrows[index]
-                arrow.start = shifted(arrow.start, by)
-                arrow.end = shifted(arrow.end, by)
-                return
+        for kind, index in chosen:
+            match kind:
+                case "polygon":
+                    corners |= set(self.drawing.polygons[index].vertices)
+                    shapes.append(self.drawing.polygons[index].name)
+                case "circle":
+                    corners.add(self.drawing.circles[index].center)
+                    shapes.append(self.drawing.circles[index].name)
+                case "label":
+                    label: Label = self.drawing.labels[index]
+                    label.at = shifted(label.at, by)
+                case _:
+                    arrow: Arrow = self.drawing.arrows[index]
+                    arrow.start = shifted(arrow.start, by)
+                    arrow.end = shifted(arrow.end, by)
         self.drawing.points[:] = [
             shifted(point, by) if name in corners else point
             for name, point in zip(
                 self.drawing.names, self.drawing.points, strict=True
             )
         ]
-        self.carry(self.shape_name(kind, index), by)
+        shape: str
+        for shape in shapes:
+            self.carry(shape, by, chosen)
 
     # Method `GeometryView.shape_name()`:
     def shape_name(self, kind: str, index: int) -> str:
@@ -1112,20 +1178,31 @@ class GeometryView(QGraphicsView):
         return self.drawing.circles[index].name
 
     # Method `GeometryView.carry()`:
-    def carry(self, shape: str, by: Point) -> None:
+    def carry(
+        self,
+        shape: str,
+        by: Point,
+        chosen: list[tuple[str, int]] | None = None,
+    ) -> None:
         """Move what is on a shape along with it: the labels in it
         (`T.ge~4` #m51) and the arrows' ends on it (#m50).
 
         Arguments:
         * `shape` (`str`): The shape moved.
         * `by` (`Point`): How far.
+        * `chosen` (`list[tuple[str, int]] | None`): What moved by
+          itself, not carried again.
         """
+        moved: list[tuple[str, int]] = chosen or []
+        index: int
         label: Label
-        for label in self.drawing.labels:
-            if label.inside == shape:
+        for index, label in enumerate(self.drawing.labels):
+            if label.inside == shape and (LABEL, index) not in moved:
                 label.at = shifted(label.at, by)
         arrow: Arrow
-        for arrow in self.drawing.arrows:
+        for index, arrow in enumerate(self.drawing.arrows):
+            if (ARROW, index) in moved:
+                continue
             if arrow.start_on == shape:
                 arrow.start = shifted(arrow.start, by)
             if arrow.end_on == shape:
@@ -1163,18 +1240,16 @@ class GeometryView(QGraphicsView):
         """Put what was just moved on the shape it was dropped on, or
         on none (`T.ge~4` #m50, #m51): a label by its middle, an arrow
         by each end."""
-        if self.chosen is None:
-            return
         kind: str
         index: int
-        kind, index = self.chosen
-        if kind == LABEL and index < len(self.drawing.labels):
-            label: Label = self.drawing.labels[index]
-            label.inside = self.shape_at(label.at)
-        elif kind == ARROW and index < len(self.drawing.arrows):
-            arrow: Arrow = self.drawing.arrows[index]
-            arrow.start_on = self.shape_at(arrow.start)
-            arrow.end_on = self.shape_at(arrow.end)
+        for kind, index in self.everything_chosen():
+            if kind == LABEL and index < len(self.drawing.labels):
+                label: Label = self.drawing.labels[index]
+                label.inside = self.shape_at(label.at)
+            elif kind == ARROW and index < len(self.drawing.arrows):
+                arrow: Arrow = self.drawing.arrows[index]
+                arrow.start_on = self.shape_at(arrow.start)
+                arrow.end_on = self.shape_at(arrow.end)
 
     # Method `GeometryView.grab_handle()`:
     def grab_handle(self, handle: LookHandle) -> None:
@@ -1186,6 +1261,7 @@ class GeometryView(QGraphicsView):
         """
         self.dragging = False
         self.chosen = (LABEL if handle.kind == MIDDLE else ARROW, handle.index)
+        self.also = []
 
     # Method `GeometryView.drag_handle()`:
     def drag_handle(
@@ -1229,7 +1305,7 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.change_look()`:
     def change_look(self, change: Callable[[Thing], None]) -> None:
-        """Change what is chosen as one change: its look for a shape,
+        """Change all that is chosen as one change: a shape's look,
         else the label or arrow itself.
 
         Arguments:
@@ -1245,18 +1321,22 @@ class GeometryView(QGraphicsView):
         self.remember()
         kind: str
         index: int
-        kind, index = self.chosen
-        match kind:
-            case "polygon":
-                change(
-                    self.drawing.style_of(self.drawing.polygons[index].name)
-                )
-            case "circle":
-                change(self.drawing.style_of(self.drawing.circles[index].name))
-            case "label":
-                change(self.drawing.labels[index])
-            case _:
-                change(self.drawing.arrows[index])
+        for kind, index in self.everything_chosen():
+            match kind:
+                case "polygon":
+                    change(
+                        self.drawing.style_of(
+                            self.drawing.polygons[index].name
+                        )
+                    )
+                case "circle":
+                    change(
+                        self.drawing.style_of(self.drawing.circles[index].name)
+                    )
+                case "label":
+                    change(self.drawing.labels[index])
+                case _:
+                    change(self.drawing.arrows[index])
         self.refresh()
 
     # Method `GeometryView.set_ink()`:
@@ -1449,6 +1529,158 @@ class GeometryView(QGraphicsView):
                 thing.text = text.strip()
 
         self.change_look(say)
+
+    # Method `GeometryView.duplicate()`:
+    def duplicate(self) -> None:
+        """[Duplicate] (`T.ge~4` #m53): a copy of all that is chosen, a
+        grid step right and down, chosen in its place; one change.
+        Copies keep their looks; a copied label or arrow is on no
+        shape until dropped on one."""
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        if not chosen:
+            self.message = "Choose something to duplicate."
+            self.changed()
+            return
+        if self.refused():
+            return
+        self.remember()
+        made: list[tuple[str, int]] = [
+            self.copy_thing(thing) for thing in chosen
+        ]
+        self.chosen = made[-1]
+        self.also = made[:-1]
+        self.refresh(handles=True)
+
+    # Method `GeometryView.copy_thing()`:
+    def copy_thing(self, thing: tuple[str, int]) -> tuple[str, int]:
+        """Add a copy of one thing, `DUPLICATE_SHIFT` away.
+
+        Arguments:
+        * `thing` (`tuple[str, int]`): Its kind and index.
+
+        Returns:
+        * (`tuple[str, int]`): The copy's kind and index.
+        """
+        drawing: Geometry = self.drawing
+        kind: str
+        index: int
+        kind, index = thing
+
+        # Function `corner()`:
+        def corner(name: str) -> str:
+            """Return a new corner copied from a corner, shifted.
+
+            Arguments:
+            * `name` (`str`): The corner's name.
+
+            Returns:
+            * (`str`): The new corner's name.
+            """
+            point: Point = drawing.points[drawing.names.index(name)]
+            drawing.points.append(shifted(point, DUPLICATE_SHIFT))
+            drawing.names.append(drawing.new_name())
+            return drawing.names[-1]
+
+        match kind:
+            case "polygon":
+                polygon: Polygon = drawing.polygons[index]
+                name: str = drawing.new_polygon_name()
+                drawing.polygons.append(
+                    Polygon(name, [corner(each) for each in polygon.vertices])
+                )
+                self.copy_style(polygon.name, name)
+                return POLYGON, len(drawing.polygons) - 1
+            case "circle":
+                circle: Circle = drawing.circles[index]
+                name = drawing.new_circle_name()
+                drawing.circles.append(
+                    Circle(name, corner(circle.center), circle.diameter)
+                )
+                self.copy_style(circle.name, name)
+                return CIRCLE, len(drawing.circles) - 1
+            case "label":
+                label: Label = drawing.labels[index]
+                drawing.labels.append(
+                    replace(
+                        label,
+                        at=shifted(label.at, DUPLICATE_SHIFT),
+                        inside="",
+                    )
+                )
+                return LABEL, len(drawing.labels) - 1
+            case _:
+                arrow: Arrow = drawing.arrows[index]
+                drawing.arrows.append(
+                    replace(
+                        arrow,
+                        start=shifted(arrow.start, DUPLICATE_SHIFT),
+                        end=shifted(arrow.end, DUPLICATE_SHIFT),
+                        start_on="",
+                        end_on="",
+                    )
+                )
+                return ARROW, len(drawing.arrows) - 1
+
+    # Method `GeometryView.copy_style()`:
+    def copy_style(self, shape: str, copy: str) -> None:
+        """Give a copied shape its original's look, if it has one.
+
+        Arguments:
+        * `shape` (`str`): The original's name.
+        * `copy` (`str`): The copy's name.
+        """
+        style: Style
+        for style in list(self.drawing.styles):
+            if style.shape == shape:
+                self.drawing.styles.append(replace(style, shape=copy))
+
+    # Method `GeometryView.keyPressEvent()`:
+    @override
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """The keys, while the drawing has the focus (`T.ge~4` #m54; a
+        key reaches only the view it is typed in, #589): Delete or
+        Backspace, Ctrl+D duplicates, Escape chooses nothing, the
+        arrows move what is chosen a grid step (Shift: a tenth),
+        Ctrl+Z undoes and Ctrl+Shift+Z redoes.  A view whose subclass
+        takes no keys (`keys_taken`) passes them on."""
+        if not self.keys_taken:
+            super().keyPressEvent(event)
+            return
+        key: int = event.key()
+        control: bool = bool(
+            event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        )
+        shift: bool = bool(
+            event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+        )
+        step: float = self.step() / (10.0 if shift else 1.0)
+        ways: dict[int, Point] = {
+            Qt.Key.Key_Left: (-step, 0.0),
+            Qt.Key.Key_Right: (step, 0.0),
+            Qt.Key.Key_Up: (0.0, step),
+            Qt.Key.Key_Down: (0.0, -step),
+        }
+        if key in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            self.delete_chosen()
+        elif key == Qt.Key.Key_Escape:
+            self.choose(None)
+        elif control and key == Qt.Key.Key_D:
+            self.duplicate()
+        elif control and key == Qt.Key.Key_Z:
+            if shift:
+                self.redo()
+            else:
+                self.undo()
+        elif key in ways and self.chosen is not None:
+            if self.refused():
+                return
+            self.remember()
+            self.move_chosen(ways[key])
+            self.refresh()
+        else:
+            super().keyPressEvent(event)
+            return
+        event.accept()
 
     # Method `GeometryView.fillet_scale()`:
     def fillet_scale(self) -> float | None:
@@ -1698,7 +1930,15 @@ class GeometryView(QGraphicsView):
         """
         at: QPointF = self.mapToScene(where)
         thing: tuple[str, int] | None = self.thing_at((at.x(), at.y()))
-        self.choose(thing)
+        shift: bool = bool(
+            QApplication.keyboardModifiers()
+            & Qt.KeyboardModifier.ShiftModifier
+        )
+        if shift and thing is None:
+            return  # A slip of a Shift press keeps what is chosen.
+        # A press on one of several chosen keeps them all, to drag.
+        if shift or thing not in self.everything_chosen():
+            self.choose(thing, add=shift)
         if thing is None:
             self.clear_selection()
             self.start_pan(where)
@@ -2678,6 +2918,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "New Circle",
     "New Label",
     "New Arrow",
+    "Duplicate",
     "Line",
     "Heads",
     "Width +",
@@ -2691,7 +2932,16 @@ BUTTON_WORDS: tuple[str, ...] = (
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "Most Common",
-        ("Undo", "Redo", "Delete", "New Box", "New Label", "New Arrow", "Fit"),
+        (
+            "Undo",
+            "Redo",
+            "Delete",
+            "Duplicate",
+            "New Box",
+            "New Label",
+            "New Arrow",
+            "Fit",
+        ),
     ),
     (
         "Draw",
@@ -2701,6 +2951,7 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "New Label",
             "New Arrow",
             "Delete",
+            "Duplicate",
             "Line",
             "Heads",
             "Width +",
@@ -2964,6 +3215,7 @@ class GeometryEditor(QWidget):
             "New Circle": self.view.new_circle,
             "New Label": self.new_label,
             "New Arrow": self.view.new_arrow,
+            "Duplicate": self.view.duplicate,
             "Line": self.view.cycle_line,
             "Heads": self.view.cycle_heads,
             "Width +": partial(self.view.grow_width, 1),

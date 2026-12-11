@@ -1459,6 +1459,8 @@ class OutlineView(GeometryView):
       amiss.
     """
 
+    keys_taken: ClassVar[bool] = False  # No keys (#589).
+
     # Method `OutlineView.__init__()`:
     # Every attribute of the view is set up here, in one place.
     # pylint: disable-next=too-many-statements
