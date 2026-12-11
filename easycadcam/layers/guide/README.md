@@ -187,7 +187,7 @@ The CAD/CAM code is `easycadcam/program/`:
   `EdgeHandle` (corners dragged, corners pulled out of edges) and
   `GeometryEditor` (buttons in tabs, greyed while read only, the
   chosen corner's name field);
-  `gui/outline_editor.py`'s `OutlineView` and `DimensionedEditor` (the
+  `gui/outline_editor.py`'s `OutlineView` and `CADEditor` (the
   outline editor) extend them.
 * The diagram editor (the base's, `T.ge~4` #S4): overview diagrams in
   colour for the documents, `NAME.diagram.toml` drawn as `NAME.svg`

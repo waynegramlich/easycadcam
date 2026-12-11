@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from easycadcam.program.gui import outline_exposed, tutorial
 from easycadcam.program.gui.outline_editor import (
-    DimensionedEditor,
+    CADEditor,
     Drawing,
     ViewTab,
 )
@@ -79,7 +79,7 @@ class OutlineTabTest(unittest.TestCase):
         qt_app.process_events()
         self.assertEqual(self.panel.tabs.count(), 2)
         self.assertEqual(self.panel.tabs.tabText(1), "Outline")
-        editor: DimensionedEditor | None = self.panel.outline
+        editor: CADEditor | None = self.panel.outline
         assert editor is not None
         self.assertIn(editor, set(outline_exposed.EDITORS))
         self.assertTrue(editor.read_only)
@@ -113,7 +113,7 @@ class OutlineTabTest(unittest.TestCase):
         self.addCleanup(own.deleteLater)
         outline: Path = self.directory / OUTLINE
         own.show_node(Node("end_mill", OUTLINE_KIND, outline, ""), "in")
-        opened: DimensionedEditor | None = own.outline
+        opened: CADEditor | None = own.outline
         assert opened is not None
 
         # It opens on [Drawing], look only; [Edit] changes it, with
@@ -146,7 +146,7 @@ class OutlineTabTest(unittest.TestCase):
         outline (`T.toasl~6.8` #757)."""
         self.panel.show_node(Node(TOOL, FILE, self.tool, ""), "in")
         self.panel.show()
-        editor: DimensionedEditor | None = self.panel.outline
+        editor: CADEditor | None = self.panel.outline
         assert editor is not None
         self.panel.tabs.setCurrentWidget(editor)
         qt_app.process_events()
@@ -166,13 +166,13 @@ class OutlineTabTest(unittest.TestCase):
         copy_item(OTHER_TOOL, self.directory)
         outline: Path = self.directory / OUTLINE
         self.panel.show_node(Node(TOOL, FILE, self.tool, ""), "in")
-        first: DimensionedEditor | None = self.panel.outline
+        first: CADEditor | None = self.panel.outline
         assert first is not None
         self.assertIsNotNone(first.values.tool)
 
         # The outline itself: no tool's values, and it may be changed.
         self.panel.show_node(Node("end_mill", OUTLINE_KIND, outline, ""), "in")
-        shape: DimensionedEditor | None = self.panel.outline
+        shape: CADEditor | None = self.panel.outline
         assert shape is not None
         shape.show_tab(ViewTab.EDIT)
         self.assertIsNot(shape, first)
@@ -182,7 +182,7 @@ class OutlineTabTest(unittest.TestCase):
         # Another tool shows its own values.
         other: Path = self.directory / OTHER_TOOL
         self.panel.show_node(Node(OTHER_TOOL, FILE, other, ""), "in")
-        second: DimensionedEditor | None = self.panel.outline
+        second: CADEditor | None = self.panel.outline
         assert second is not None
         tool: ToolValues | None = second.values.tool
         assert tool is not None
@@ -194,7 +194,7 @@ class OutlineTabTest(unittest.TestCase):
         outline: Path = self.directory / OUTLINE
         kept: str = outline.read_text(encoding="utf-8")
         self.panel.show_node(Node(TOOL, FILE, self.tool, ""), "in")
-        editor: DimensionedEditor | None = self.panel.outline
+        editor: CADEditor | None = self.panel.outline
         assert editor is not None
         table: QTableWidget = editor.values.table
 
@@ -254,7 +254,7 @@ class OutlineTabTest(unittest.TestCase):
     def test_hold_editor(self) -> None:
         """A tutorial's editor, on no file, goes when an item shows."""
 
-        held: DimensionedEditor = DimensionedEditor(Drawing())
+        held: CADEditor = CADEditor(Drawing())
         self.panel.hold_editor(held, "Tutorial: x")
         self.assertIs(self.panel.outline, held)
         self.assertFalse(held.read_only)
@@ -299,7 +299,7 @@ class ReplayInPanelTest(unittest.TestCase):
                     Node("end_mill", OUTLINE_KIND, directory / OUTLINE, ""),
                     "in",
                 )
-                editor: DimensionedEditor | None = panel.outline
+                editor: CADEditor | None = panel.outline
                 assert editor is not None
                 editor.show_tab(ViewTab.EDIT)
                 panel.tabs.setCurrentWidget(editor)

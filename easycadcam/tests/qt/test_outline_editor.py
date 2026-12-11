@@ -35,7 +35,7 @@ from easycadcam.program.gui.outline_diagram import (
 from easycadcam.program.gui.outline_editor import (
     LOCKED_MESSAGE,
     READ_ONLY_MESSAGE,
-    DimensionedEditor,
+    CADEditor,
     Drawing,
     ViewTab,
     drawing_from,
@@ -80,7 +80,7 @@ from layeredtree.overrides import override
 
 
 # Function `cell()`:
-def cell(editor: DimensionedEditor, row: int, column: int) -> QTableWidgetItem:
+def cell(editor: CADEditor, row: int, column: int) -> QTableWidgetItem:
     """Return a letter's cell (`row` counts letters, past the fixed
     "No fillet" row; it must be there)."""
     item: QTableWidgetItem | None = editor.values.table.item(
@@ -164,7 +164,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     @override
     def setUp(self) -> None:
         """Make an editor on the first triangle."""
-        self.editor: DimensionedEditor = DimensionedEditor()
+        self.editor: CADEditor = CADEditor()
         self.editor.show()
         qt_app.process_events()
 
@@ -746,14 +746,20 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
     def test_labels_drawn(self) -> None:
         """The outline's labels and arrows are painted over it, its
-        own shapes not twice (`T.ge~4` #S7)."""
+        own shapes not twice (`T.ge~4` #S7), in the ink alone while
+        monochrome, as at first (#S8)."""
         view = self.editor.view
         self.assertEqual(view.look_marks(), [])
         view.drawing.labels.append(Label("Tip", (1.0, 2.0)))
         view.drawing.arrows.append(Arrow((0.0, 0.0), (1.0, 1.0)))
+        view.drawing.labels[0].color = "#c0392b"
         found = view.look_marks()
         self.assertGreater(len(found), 2)
-        self.assertTrue(all(mark.color for mark in found))
+        ink: str = QColor(theme.colors().ink).name()
+        self.assertTrue(all(mark.color in ("", ink) for mark in found))
+        self.assertTrue(any(mark.color == ink for mark in found))
+        view.monochrome = False
+        self.assertIn("#c0392b", [mark.color for mark in view.look_marks()])
         self.assertIn(view.item, view.scene().items())
 
     def test_show_dimensions(self) -> None:
@@ -872,7 +878,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         with tempfile.TemporaryDirectory() as folder:
             path: Path = Path(folder) / "drill.outline.toml"
-            editor: DimensionedEditor = DimensionedEditor(path=path)
+            editor: CADEditor = CADEditor(path=path)
             self.assertIn("drill.outline.toml", editor.windowTitle())
             # A new file is written at once, holding the triangle.
             editor.save()
@@ -895,7 +901,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             self.assertEqual(
                 outline_editor.drawing_from(path).letters[0].default, "3 in"
             )
-            again: DimensionedEditor = DimensionedEditor(
+            again: CADEditor = CADEditor(
                 outline_editor.drawing_from(path), path=path
             )
             self.assertEqual(again.saved, path.read_text(encoding="utf-8"))
@@ -1093,7 +1099,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         with tempfile.TemporaryDirectory() as folder:
             path: Path = Path(folder) / source.name
             shutil.copy(source, path)
-            editor: DimensionedEditor = DimensionedEditor(
+            editor: CADEditor = CADEditor(
                 outline_editor.drawing_from(path), path=path
             )
             view = editor.view
@@ -1355,7 +1361,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         drawing.insert((3.0, 0.0), (0, 1))
         self.assertEqual(len(drawing.dimensions), 1)
         self.assertEqual(drawing.dimensions[0].end, 2)
-        editor = DimensionedEditor(drawing)
+        editor = CADEditor(drawing)
         editor.view.toggle_marks()
         self.assertTrue(editor.view.circles[0].isVisible())
         self.assertFalse(editor.view.measures[0].shape().isEmpty())
@@ -1644,7 +1650,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         drill: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
         drawing: Drawing = drawing_from(drill)
         self.assertTrue(drawing.hides)
-        editor: DimensionedEditor = DimensionedEditor(drawing)
+        editor: CADEditor = CADEditor(drawing)
         self.addCleanup(editor.close)
         editor.resize(900, 1500)
         editor.show()
@@ -2405,7 +2411,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         drawing: Drawing = Drawing(
             letters=[Letter("W", "Width", "6 in"), Letter("pi", "", "x")]
         )
-        editor: DimensionedEditor = DimensionedEditor(drawing)
+        editor: CADEditor = CADEditor(drawing)
         self.assertEqual(cell(editor, 0, 2).text(), "6 in")
         self.assertIn("pi: 'pi' is kept", editor.values.problems.text())
         editor.close()
@@ -2448,9 +2454,7 @@ class FitTest(unittest.TestCase):
         """Every dimension of the end mill is inside the view."""
 
         source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
-        editor: DimensionedEditor = DimensionedEditor(
-            outline_editor.drawing_from(source)
-        )
+        editor: CADEditor = CADEditor(outline_editor.drawing_from(source))
         editor.resize(1280, 800)
         editor.show()
         qt_app.process_events()
@@ -2493,7 +2497,7 @@ class PolygonsTest(unittest.TestCase):
         """A corner of two polygons is not deleted, naming them (#777);
         nor one that would leave a polygon under 3 corners."""
         # A square, and a triangle sharing three of its corners.
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             Drawing([(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])
         )
         drawing: Drawing = editor.drawing
@@ -2533,7 +2537,7 @@ class PolygonsTest(unittest.TestCase):
         a corner pulled out of an edge joins only that edge's polygons
         (#797)."""
         # A square, and a roof on its top edge V3-V4.
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             Drawing(
                 [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (2.0, 6.0)]
             )
@@ -2587,7 +2591,7 @@ class PolygonsTest(unittest.TestCase):
     def test_angle_from_handles(self) -> None:
         """An angle made from a roof edge's handle and the X axis keeps
         the edge it was given, `V5-V4` (#797)."""
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             Drawing(
                 [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (2.0, 6.0)]
             )
@@ -2632,7 +2636,7 @@ class PolygonsTest(unittest.TestCase):
         """[New Polygon] makes an equilateral triangle outside the
         chosen edge, sharing its corners (#772); two corners not an
         edge are refused, saying why; [Undo] takes it back."""
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             Drawing([(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])
         )
         view = editor.view
@@ -2671,7 +2675,7 @@ class PolygonsTest(unittest.TestCase):
         is refused, saying why (#783b)."""
         drawing: Drawing = Drawing()
         drawing.letters.append(Letter("W", "Width", "1 in", ""))
-        editor: DimensionedEditor = DimensionedEditor(drawing)
+        editor: CADEditor = CADEditor(drawing)
         scope: int = len(outline_values.COLUMNS) - 1
         self.assertEqual(cell(editor, 0, scope).text(), "outline")
         editor.values.keep(1, scope, "outline")
@@ -2701,7 +2705,7 @@ class PolygonsTest(unittest.TestCase):
             Polygon("roof", ["V4", "V3", "V5"]),
         ]
         drawing.letters.append(Letter("R", "Rise", "1 in", "", polygon="roof"))
-        editor: DimensionedEditor = DimensionedEditor(drawing)
+        editor: CADEditor = CADEditor(drawing)
         values: outline_values.ValuesTable = editor.values
         table: outline_values.PolygonsTable = values.polygon_table
         values.tabs.setCurrentIndex(outline_values.POLYGONS_TAB)
@@ -2740,9 +2744,7 @@ class PolygonsTest(unittest.TestCase):
         #846); a flat outline has one too (`T.sa~6.11` #S5), which says
         why when its corners are not dimensioned."""
         path: Path = EXAMPLE_SHOP / "tools" / "drill" / "drill.outline.toml"
-        editor: DimensionedEditor = DimensionedEditor(
-            drawing_from(path), path=path
-        )
+        editor: CADEditor = CADEditor(drawing_from(path), path=path)
         shown: list[Cacheable] = []
 
         # Function `show()`:
@@ -2763,7 +2765,7 @@ class PolygonsTest(unittest.TestCase):
         self.assertEqual(shown[0].color_of("drill_shank"), "#292b30")
         self.assertEqual(editor.view.message, "")
         self.assertTrue(editor.solid_button.isVisibleTo(editor))
-        flat: DimensionedEditor = DimensionedEditor(Drawing())
+        flat: CADEditor = CADEditor(Drawing())
         self.assertTrue(flat.solid_button.isVisibleTo(flat))
         flat.solid_button.click()
         self.assertIn("No solid", flat.view.message)
@@ -2791,7 +2793,7 @@ class PolygonsTest(unittest.TestCase):
         """A corner of two polygons is not filleted, saying why (#798);
         one of only one polygon is."""
         # A square, and a triangle sharing three of its corners.
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             Drawing([(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])
         )
         drawing: Drawing = editor.drawing

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from easycadcam.program.doc_pages import SHIPPED_SHOP
 from easycadcam.program.gui import outline_exposed
-from easycadcam.program.gui.outline_editor import DimensionedEditor
+from easycadcam.program.gui.outline_editor import CADEditor
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.hmi import hmi_exposed
 from easycadcam.program.shops import EXAMPLE_SHOP
@@ -148,7 +148,7 @@ def route(top: window.Window, control: QWidget) -> str:
             isinstance(control, QToolButton) and inside(control, QTabBar),
             "panel_tab",
         ),
-        (inside(control, DimensionedEditor), "button"),
+        (inside(control, CADEditor), "button"),
         (inside(control, GeometryEditor), "diagram_button"),
         (
             inside(control, Panel) and isinstance(control, QPushButton),

@@ -23,7 +23,7 @@ from easycadcam.program.gui.assembly_file import (
 )
 from easycadcam.program.gui.assembly_panel import AssemblyView
 from easycadcam.program.gui.outline_editor import (
-    DimensionedEditor,
+    CADEditor,
     ViewTab,
     drawing_from,
 )
@@ -224,7 +224,7 @@ class MoveTest(unittest.TestCase):
             here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
             plunger: Path = here / "z_setter_plunger.outline.toml"
-            editor: DimensionedEditor = DimensionedEditor(
+            editor: CADEditor = CADEditor(
                 drawing_from(plunger), path=plunger
             )
             moved: list[Path] = []
@@ -300,7 +300,7 @@ class PanelTest(unittest.TestCase):
         panel.open_path = opened.append
         plunger: Path = Z_SETTERS / "z_setter_plunger.outline.toml"
         panel.show_node(outline_node(plunger), "in")
-        editor: DimensionedEditor | None = panel.outline
+        editor: CADEditor | None = panel.outline
         assert editor is not None
         link: str = editor.users_link.text()
         self.assertIn("Z setter assembly", link)

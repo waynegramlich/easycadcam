@@ -705,7 +705,7 @@ class Player:
         The steps.
     * `target` (`dict[str, object]`):
         The arguments naming what each step acts on
-        (`{"editor": "DimensionedEditor 1"}`).
+        (`{"editor": "CADEditor 1"}`).
     * `depth` (`Callable[[], int]`):
         Gives the undo depth now.
     * `undo` (`Callable[[], None]`):

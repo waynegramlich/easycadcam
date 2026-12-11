@@ -1408,6 +1408,8 @@ class OutlineView(GeometryView):
     * `chosen_edges` (`list[Edge]`): The selected edges, each by the
       corners it leaves and reaches (an axis as `(X_AXIS, -1)`,
       `T.sa~6.11` #797), in the order clicked.
+    * `monochrome` (`bool`): Whether the labels and arrows are drawn
+      in the ink alone (`T.ge~4` #S8; True at first).
     * `wanted` (`bool`): Whether [Dimension] waits for points.
     * `letters_changed` (`Callable[[], None]`):
       Called after a new dimension adds a letter (the window sets it).
@@ -1473,6 +1475,7 @@ class OutlineView(GeometryView):
         # The corner being dragged, whose own marks are left out until
         # it is dropped (#451), or -1.
         self.history: History[Drawing] = History()
+        self.monochrome: bool = True
         self.wanted: bool = False
         self.letters_changed: Callable[[], None] = self.update
         self.released: Callable[[], None] = self.update
@@ -2669,8 +2672,9 @@ class OutlineView(GeometryView):
     # Method `OutlineView.look_marks()`:
     @override
     def look_marks(self) -> list[Mark]:
-        """Return the labels' and arrows' marks (`T.ge~4` #S7); the
-        outline draws its own shapes (`OutlineItem`).
+        """Return the labels' and arrows' marks (`T.ge~4` #S7), in the
+        ink alone while `monochrome` (#S8); the outline draws its own
+        shapes (`OutlineItem`).
 
         Returns:
         * (`list[Mark]`): The marks.
@@ -2682,7 +2686,19 @@ class OutlineView(GeometryView):
         arrow: Arrow
         for arrow in self.drawing.arrows:
             found += arrow_marks(arrow)
-        return found
+        if not self.monochrome:
+            return found
+
+        # Monochrome (`T.ge~4` #S8): every line and fill in the ink.
+        ink: str = QColor(theme.colors().ink).name()
+        return [
+            replace(
+                mark,
+                color=ink if mark.color else "",
+                fill=ink if mark.fill else "",
+            )
+            for mark in found
+        ]
 
     # Method `OutlineView.natural_text_height()`:
     @override
@@ -3406,11 +3422,11 @@ class OutlineView(GeometryView):
                 )
 
 
-# Class `DimensionedEditor`:
+# Class `CADEditor`:
 # A window holds its parts and the letters' state, and answers each of
 # its buttons and the table's signals with a method of its own.
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
-class DimensionedEditor(GeometryEditor):
+class CADEditor(GeometryEditor):
     """The outline editor's window: a `GeometryEditor` (its buttons
     in tabs, #319, `button_actions`, `buttons`, `button_tabs`,
     `status`; `T.ge~4` #S3) with the drawing and the letters.
@@ -3465,7 +3481,7 @@ class DimensionedEditor(GeometryEditor):
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     draws_itself: ClassVar[bool] = True
 
-    # Method `DimensionedEditor.__init__()`:
+    # Method `CADEditor.__init__()`:
     def __init__(
         self, drawing: Drawing | None = None, *, path: Path | None = None
     ) -> None:
@@ -3518,7 +3534,7 @@ class DimensionedEditor(GeometryEditor):
         self.show_tab(ViewTab.EDIT)
         self.resize(800, 600)
 
-    # Method `DimensionedEditor.view_shown()`:
+    # Method `CADEditor.view_shown()`:
     @override
     def view_shown(self) -> GeometryView:
         """Return the outline's view.
@@ -3528,7 +3544,7 @@ class DimensionedEditor(GeometryEditor):
         """
         return self.view
 
-    # Method `DimensionedEditor.button_label()`:
+    # Method `CADEditor.button_label()`:
     @override
     def button_label(self, word: str) -> str:
         """Return the text a button shows: its word, [Dim. Kind] with a
@@ -3542,7 +3558,7 @@ class DimensionedEditor(GeometryEditor):
         """
         return f"{word} \u21bb" if word == "Dim. Kind" else word
 
-    # Method `DimensionedEditor.button_does()`:
+    # Method `CADEditor.button_does()`:
     @override
     def button_does(self) -> dict[str, Callable[[], None]]:
         """Return what each button does, by its word.
@@ -3574,7 +3590,7 @@ class DimensionedEditor(GeometryEditor):
             "New Attachment": self.view.new_attachment,
         }
 
-    # Method `DimensionedEditor.fill_tab()`:
+    # Method `CADEditor.fill_tab()`:
     @override
     def fill_tab(self, title: str, row: FlowLayout) -> None:
         """Add the chosen corner's name to [Draw]'s row (#795).
@@ -3586,7 +3602,7 @@ class DimensionedEditor(GeometryEditor):
         if title == "Draw":
             self.add_vertex_name(row)
 
-    # Method `DimensionedEditor.chosen_corner()`:
+    # Method `CADEditor.chosen_corner()`:
     @override
     def chosen_corner(self) -> int:
         """Return the one corner chosen (its mirror counts), else -1.
@@ -3601,7 +3617,7 @@ class DimensionedEditor(GeometryEditor):
         }
         return corners.pop() if len(corners) == 1 else -1
 
-    # Method `DimensionedEditor.drawing_tabs()`:
+    # Method `CADEditor.drawing_tabs()`:
     def drawing_tabs(self) -> QWidget:
         """Return the drawing's tabs (`ViewTab`, #755): [Drawing] and
         [Edit] share the one view, cut out or whole; [SVG] the
@@ -3652,7 +3668,7 @@ class DimensionedEditor(GeometryEditor):
         self.tab_bar.currentChanged.connect(self.tab_changed)
         return views
 
-    # Method `DimensionedEditor.tab()`:
+    # Method `CADEditor.tab()`:
     def tab(self) -> ViewTab:
         """Return the drawing's tab shown.
 
@@ -3661,7 +3677,7 @@ class DimensionedEditor(GeometryEditor):
         """
         return list(ViewTab)[max(self.tab_bar.currentIndex(), 0)]
 
-    # Method `DimensionedEditor.show_tab()`:
+    # Method `CADEditor.show_tab()`:
     def show_tab(self, tab: ViewTab) -> None:
         """Show one of the drawing's tabs; [Edit] only when it may be
         chosen (else [Drawing]).
@@ -3677,7 +3693,7 @@ class DimensionedEditor(GeometryEditor):
         else:
             self.tab_bar.setCurrentIndex(index)
 
-    # Method `DimensionedEditor.tab_changed()`:
+    # Method `CADEditor.tab_changed()`:
     def tab_changed(self, _index: int) -> None:
         """Show what the tab now chosen shows: the view, cut out or
         whole, or the diagram; changes only in [Edit] (#755, #759)."""
@@ -3694,7 +3710,7 @@ class DimensionedEditor(GeometryEditor):
                 assert_never(tab)
         self.apply_read_only()
 
-    # Method `DimensionedEditor.offer_outline()`:
+    # Method `CADEditor.offer_outline()`:
     def offer_outline(self, kind: str, edit: Callable[[], None]) -> None:
         """For a tool: a link to its kind's outline, in place of the
         [Edit] tab (#757).
@@ -3714,7 +3730,7 @@ class DimensionedEditor(GeometryEditor):
         )
         self.outline_link.setVisible(True)
 
-    # Method `DimensionedEditor.offer_users()`:
+    # Method `CADEditor.offer_users()`:
     def offer_users(
         self, users: list[tuple[str, str]], open_user: Callable[[str], None]
     ) -> None:
@@ -3736,19 +3752,19 @@ class DimensionedEditor(GeometryEditor):
         )
         self.users_link.setVisible(bool(users))
 
-    # Method `DimensionedEditor.follow_user_link()`:
+    # Method `CADEditor.follow_user_link()`:
     def follow_user_link(self, link: str) -> None:
         """Open an assembly using this outline (its link's path)."""
         if self.open_user is not None:
             self.open_user(link)
 
-    # Method `DimensionedEditor.follow_outline_link()`:
+    # Method `CADEditor.follow_outline_link()`:
     def follow_outline_link(self, _link: str) -> None:
         """Open the kind's outline (the link beside the tabs)."""
         if self.edit_outline is not None:
             self.edit_outline()
 
-    # Method `DimensionedEditor.show_svg()`:
+    # Method `CADEditor.show_svg()`:
     def show_svg(self) -> None:
         """Draw the [SVG] tab again when it is chosen: the outline's
         diagram (`outline_sheet()`), in the theme's ink and paper."""
@@ -3765,7 +3781,7 @@ class DimensionedEditor(GeometryEditor):
             Qt.AspectRatioMode.KeepAspectRatio
         )
 
-    # Method `DimensionedEditor.hook_view()`:
+    # Method `CADEditor.hook_view()`:
     def hook_view(self) -> None:
         """Have the view tell the window what changed."""
         self.view.scene().changed.connect(self.show_message)
@@ -3774,14 +3790,14 @@ class DimensionedEditor(GeometryEditor):
         self.view.cleared = self.cleared
         self.view.lighted = self.values.frame_row
 
-    # Method `DimensionedEditor.cleared()`:
+    # Method `CADEditor.cleared()`:
     def cleared(self) -> None:
         """The drawing's selection is cleared: the table's too, and
         any armed letter (#214)."""
         self.values.table.clearSelection()
         self.arm(None)
 
-    # Method `DimensionedEditor.arm()`:
+    # Method `CADEditor.arm()`:
     def arm(self, letter: str | None) -> None:
         """Arm a fillet letter ("" for "No fillet"), or disarm (`None`);
         arming also fillets the corners already selected (#218).
@@ -3807,20 +3823,20 @@ class DimensionedEditor(GeometryEditor):
         self.values.light_armed()
         self.show_message()
 
-    # Method `DimensionedEditor.toggle_snap()`:
+    # Method `CADEditor.toggle_snap()`:
     @override
     def toggle_snap(self) -> None:
         """Turn snapping on or off, as [Snap] now shows."""
         self.view.snap_on = self.button_actions["Snap"].isChecked()
 
-    # Method `DimensionedEditor.toggle_revolve()`:
+    # Method `CADEditor.toggle_revolve()`:
     def toggle_revolve(self) -> None:
         """[Revolve]: revolve or not, the button showing the result
         (a refusal leaves it as it was)."""
         self.view.toggle_revolve()
         self.button_actions["Revolve"].setChecked(self.view.drawing.revolve)
 
-    # Method `DimensionedEditor.toggle_dimensions()`:
+    # Method `CADEditor.toggle_dimensions()`:
     def toggle_dimensions(self) -> None:
         """[Show Dimensions] (`T.ge~4` #m58): the dimensions in the
         `.svg` or not, the button showing the result."""
@@ -3829,7 +3845,7 @@ class DimensionedEditor(GeometryEditor):
             self.view.drawing.show_dimensions
         )
 
-    # Method `DimensionedEditor.show_tool()`:
+    # Method `CADEditor.show_tool()`:
     def show_tool(self, tool: ToolValues) -> None:
         """Show one tool of the outline's kind: its values drawn and in
         the table beside the defaults (`T.toasl~6.8` #735, #736).
@@ -3863,7 +3879,7 @@ class DimensionedEditor(GeometryEditor):
         self.set_read_only(True)
         self.values.show_tool(tool)
 
-    # Method `DimensionedEditor.solid_model()`:
+    # Method `CADEditor.solid_model()`:
     def solid_model(self) -> Cacheable:
         """Return the solid this drawing makes, for the cache: a tool's
         named after it, in its material's colour; a bare outline's
@@ -3889,7 +3905,7 @@ class DimensionedEditor(GeometryEditor):
         ).color
         return outline_cacheable(self.drawing, name, color=color)
 
-    # Method `DimensionedEditor.prepare_solid()`:
+    # Method `CADEditor.prepare_solid()`:
     def prepare_solid(self) -> None:
         """Make the solid's `.step` in the background, so that [Solid]
         finds it made (`T.sa~6.11` #843); a failure is left for [Solid]
@@ -3913,7 +3929,7 @@ class DimensionedEditor(GeometryEditor):
 
         threading.Thread(target=make, daemon=True).start()
 
-    # Method `DimensionedEditor.show_solid()`:
+    # Method `CADEditor.show_solid()`:
     def show_solid(self) -> None:
         """[Solid]: show the drawing's solid in SolidCraft, started if
         need be, saying so in the message line (#819, #843)."""
@@ -3928,7 +3944,7 @@ class DimensionedEditor(GeometryEditor):
             self.view.message = ""
         self.show_message()
 
-    # Method `DimensionedEditor.set_read_only()`:
+    # Method `CADEditor.set_read_only()`:
     @override
     def set_read_only(self, read_only: bool) -> None:
         """Lock the outline, or let it be changed in [Edit] (#590,
@@ -3957,7 +3973,7 @@ class DimensionedEditor(GeometryEditor):
         )
         self.apply_read_only()
 
-    # Method `DimensionedEditor.apply_read_only()`:
+    # Method `CADEditor.apply_read_only()`:
     def apply_read_only(self) -> None:
         """Refuse every change unless [Edit] is shown and allowed.
 
@@ -3985,7 +4001,7 @@ class DimensionedEditor(GeometryEditor):
         self.show_file_field()
         self.show_message()
 
-    # Method `DimensionedEditor.show_file_field()`:
+    # Method `CADEditor.show_file_field()`:
     def show_file_field(self) -> None:
         """Show the outline's place in its shop, to move it, only in
         an [Edit] that may change it (`T.sa~6.11` #783h)."""
@@ -3995,7 +4011,7 @@ class DimensionedEditor(GeometryEditor):
         if shown:
             self.file_field.setText(place)
 
-    # Method `DimensionedEditor.shop_place()`:
+    # Method `CADEditor.shop_place()`:
     def shop_place(self) -> str:
         """Return the outline's place from its shop's top, without
         `.outline.toml`; "" when it has no file or is in no shop.
@@ -4015,7 +4031,7 @@ class DimensionedEditor(GeometryEditor):
         except ValueError:
             return ""
 
-    # Method `DimensionedEditor.move_file()`:
+    # Method `CADEditor.move_file()`:
     def move_file(self) -> None:
         """Move or rename the outline to the place typed (from the
         shop's top, without `.outline.toml`), its `.svg` and the
@@ -4062,7 +4078,7 @@ class DimensionedEditor(GeometryEditor):
         if self.moved is not None:
             self.moved(new)
 
-    # Method `DimensionedEditor.save()`:
+    # Method `CADEditor.save()`:
     @override
     def save(self) -> None:
         """Rewrite the file if the outline changed (not mid-drag: the
@@ -4098,7 +4114,7 @@ class DimensionedEditor(GeometryEditor):
                     newline="\n",
                 )
 
-    # Method `DimensionedEditor.overlap_problem()`:
+    # Method `CADEditor.overlap_problem()`:
     def overlap_problem(self) -> str:
         """Say which polygons overlap (`T.sa~6.11` #790), or "".
 
@@ -4121,7 +4137,7 @@ class DimensionedEditor(GeometryEditor):
             " they only touch."
         )
 
-    # Method `DimensionedEditor.parent_problem()`:
+    # Method `CADEditor.parent_problem()`:
     def parent_problem(self) -> str:
         """Say which polygon or circle is not wholly inside its parent
         (`T.sa~6.11` #790, #868), as drawn, or "".
@@ -4154,7 +4170,7 @@ class DimensionedEditor(GeometryEditor):
                 )
         return ""
 
-    # Method `DimensionedEditor.inside()`:
+    # Method `CADEditor.inside()`:
     def inside(
         self,
         child: str,
@@ -4192,7 +4208,7 @@ class DimensionedEditor(GeometryEditor):
             )
         return True
 
-    # Method `DimensionedEditor.show_message()`:
+    # Method `CADEditor.show_message()`:
     @override
     def show_message(self, *_regions: object) -> None:
         """Show the view's last refusal (or nothing) in the mode bar.
@@ -4246,7 +4262,7 @@ class DimensionedEditor(GeometryEditor):
         )
         self.show_problems()
 
-    # Method `DimensionedEditor.show_problems()`:
+    # Method `CADEditor.show_problems()`:
     def show_problems(self) -> None:
         """Show the letters' problems under the table, then what keeps
         the outline from its real sizes (#445, #448), then any edges

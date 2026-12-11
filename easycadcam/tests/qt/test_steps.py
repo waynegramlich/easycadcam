@@ -12,7 +12,7 @@ from PySide6.QtTest import QTest
 from easycadcam import __version__
 from easycadcam.program.gui import outline_exposed, tutorial
 from easycadcam.program.gui.outline_editor import (
-    DimensionedEditor,
+    CADEditor,
     Drawing,
     drawing_from_text,
 )
@@ -30,7 +30,7 @@ RECORDINGS: Path = Path(__file__).parents[1] / "steps"
 FIRST: Path = RECORDINGS / "move_a_corner.steps.md"
 
 
-def editor_for(recording: Recording) -> DimensionedEditor:
+def editor_for(recording: Recording) -> CADEditor:
     """Make an editor on `recording`'s starting outline, with fresh
     handles."""
     outline_exposed.HANDLES.reset()
@@ -40,7 +40,7 @@ def editor_for(recording: Recording) -> DimensionedEditor:
         if recording.outline
         else Drawing()
     )
-    return DimensionedEditor(drawing)
+    return CADEditor(drawing)
 
 
 class TestRecordings(unittest.TestCase):
@@ -54,7 +54,7 @@ class TestRecordings(unittest.TestCase):
         for path in paths:
             with self.subTest(recording=path.name):
                 recording: Recording = steps.load(path)
-                editor: DimensionedEditor = editor_for(recording)
+                editor: CADEditor = editor_for(recording)
                 self.assertEqual(tutorial.mismatches(editor, recording), [])
                 editor.deleteLater()
                 qt_app.process_events()
@@ -72,7 +72,7 @@ class TestRecordings(unittest.TestCase):
         recording = dataclasses.replace(
             recording, steps=(changed, *recording.steps[1:])
         )
-        editor: DimensionedEditor = editor_for(recording)
+        editor: CADEditor = editor_for(recording)
         found: list[str] = tutorial.mismatches(editor, recording)
         self.assertEqual(len(found), 1)
         lines: list[str] = found[0].splitlines()
@@ -98,7 +98,7 @@ class TestRecordings(unittest.TestCase):
         recording = dataclasses.replace(
             recording, steps=(gone, *recording.steps[1:])
         )
-        editor: DimensionedEditor = editor_for(recording)
+        editor: CADEditor = editor_for(recording)
         found: list[str] = tutorial.mismatches(editor, recording)
         self.assertEqual(len(found), 1)
         self.assertTrue(found[0].startswith("step 1: click Vertex V9\n"))
@@ -181,7 +181,7 @@ class TestRecorder(unittest.TestCase):
         """A click, a drag and two buttons, recorded."""
 
         # The user's gestures, as Qt events on a recorded editor.
-        editor: DimensionedEditor = editor_for(Recording("", "", "", ()))
+        editor: CADEditor = editor_for(Recording("", "", "", ()))
         editor.resize(*tutorial.SIZE)
         editor.show()
         editor.view.fit()
@@ -226,7 +226,7 @@ class TestRecorder(unittest.TestCase):
         self.assertEqual(times, sorted(times))
         self.assertEqual(len(made.steps[0].view), 3)
         self.assertEqual(made.steps[0].view, made.steps[1].view)
-        again: DimensionedEditor = editor_for(made)
+        again: CADEditor = editor_for(made)
         self.assertEqual(tutorial.mismatches(again, made), [])
         again.deleteLater()
         qt_app.process_events()
@@ -237,7 +237,7 @@ class TestView(unittest.TestCase):
 
     def test_place_view(self) -> None:
         """A view placed reads back; a bad one is refused."""
-        editor: DimensionedEditor = editor_for(Recording("", "", "", ()))
+        editor: CADEditor = editor_for(Recording("", "", "", ()))
         editor.resize(*tutorial.SIZE)
         editor.show()
         editor.view.fit()
@@ -260,7 +260,7 @@ class TestView(unittest.TestCase):
         """A step recorded zoomed in is replayed zoomed in."""
         recording: Recording = steps.load(FIRST)
         first: steps.Step = recording.steps[0]
-        editor: DimensionedEditor = editor_for(recording)
+        editor: CADEditor = editor_for(recording)
         editor.resize(*tutorial.SIZE)
         editor.show()
         editor.view.fit()
@@ -279,7 +279,7 @@ class TestView(unittest.TestCase):
     def test_start_scales_view(self) -> None:
         """A recording made in a smaller view is scaled up (#c97)."""
         recording: Recording = steps.load(FIRST)
-        editor: DimensionedEditor = editor_for(recording)
+        editor: CADEditor = editor_for(recording)
         editor.resize(*tutorial.SIZE)
         editor.show()
         qt_app.process_events()
@@ -304,7 +304,7 @@ class TestPanel(unittest.TestCase):
     def test_forward_and_backward(self) -> None:
         """The drag is run, then undone back to where it started."""
         recording: Recording = steps.load(FIRST)
-        editor: DimensionedEditor = editor_for(recording)
+        editor: CADEditor = editor_for(recording)
         editor.resize(*tutorial.SIZE)
         editor.show()
         editor.view.fit()

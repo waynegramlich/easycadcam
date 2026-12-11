@@ -7,7 +7,7 @@ from typing import cast
 
 from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_editor import (
-    DimensionedEditor,
+    CADEditor,
     Drawing,
     drawing_from_text,
 )
@@ -280,7 +280,7 @@ class EditorTest(unittest.TestCase):
     def test_shipped_has_no_problems(self) -> None:
         """The shipped vise block shows no problems: no letter SolidCraft
         keeps (#917), and its cut line's vertices may float (#918)."""
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
         editor.show_problems()
@@ -289,7 +289,7 @@ class EditorTest(unittest.TestCase):
     def test_outside_parent(self) -> None:
         """A slot dragged past its block's edge, or a bore too big for
         it, is named in red until it is back inside (#868)."""
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
         drawing: Drawing = editor.view.drawing
@@ -328,7 +328,7 @@ class EditorTest(unittest.TestCase):
 
     def test_nested_do_not_overlap(self) -> None:
         """A slot inside its block is not called an overlap."""
-        editor: DimensionedEditor = DimensionedEditor(
+        editor: CADEditor = CADEditor(
             drawing_from_text(VISE_BLOCK.read_text(), "vise")
         )
         self.assertEqual(editor.overlap_problem(), "")

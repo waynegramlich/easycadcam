@@ -21,7 +21,7 @@ from . import outline_exposed
 if typing.TYPE_CHECKING:
     from PySide6.QtWidgets import QGraphicsView
 
-    from .outline_editor import DimensionedEditor
+    from .outline_editor import CADEditor
 
 # The names kept for the callers (tests resize to `SIZE`).
 __all__ = [
@@ -39,21 +39,21 @@ class OutlineTutorial(Tutorial):
     """A recording played in an outline editor.
 
     Attributes:
-    * `editor` (`DimensionedEditor`): The editor, open on the recording's
+    * `editor` (`CADEditor`): The editor, open on the recording's
       starting outline.
     """
 
     def __init__(
-        self, editor: DimensionedEditor, recording: Recording
+        self, editor: CADEditor, recording: Recording
     ) -> None:
         """Play `recording` in `editor`.
 
         Arguments:
-        * `editor` (`DimensionedEditor`): The editor.
+        * `editor` (`CADEditor`): The editor.
         * `recording` (`Recording`): The steps.
         """
         super().__init__(editor, recording)
-        self.editor: DimensionedEditor = editor
+        self.editor: CADEditor = editor
 
     @override
     def view(self) -> QGraphicsView:
@@ -95,11 +95,11 @@ class OutlineTutorial(Tutorial):
 
 
 # Function `start()`:
-def start(editor: DimensionedEditor, recording: Recording) -> Player:
+def start(editor: CADEditor, recording: Recording) -> Player:
     """Make the player of `recording`'s steps on `editor`.
 
     Arguments:
-    * `editor` (`DimensionedEditor`):
+    * `editor` (`CADEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.
@@ -111,11 +111,11 @@ def start(editor: DimensionedEditor, recording: Recording) -> Player:
 
 
 # Function `show_panel()`:
-def show_panel(editor: DimensionedEditor, recording: Recording) -> None:
+def show_panel(editor: CADEditor, recording: Recording) -> None:
     """Put the narration panel at the bottom of `editor`.
 
     Arguments:
-    * `editor` (`DimensionedEditor`):
+    * `editor` (`CADEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.
@@ -124,11 +124,11 @@ def show_panel(editor: DimensionedEditor, recording: Recording) -> None:
 
 
 # Function `mismatches()`:
-def mismatches(editor: DimensionedEditor, recording: Recording) -> list[str]:
+def mismatches(editor: CADEditor, recording: Recording) -> list[str]:
     """Run every step on `editor` (offscreen), checking each state.
 
     Arguments:
-    * `editor` (`DimensionedEditor`):
+    * `editor` (`CADEditor`):
         The editor, open on the recording's starting outline.
     * `recording` (`Recording`):
         The steps.

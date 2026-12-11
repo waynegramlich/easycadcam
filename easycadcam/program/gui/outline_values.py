@@ -8,7 +8,7 @@ corners or diameter, #801, `T.sa~6.11` #766, #789)
 over its own table, with the
 letters' problems right under it, in red (#141).  Each cell is kept
 and checked at every keystroke (#47).  It edits the editor's
-`Drawing`, and tells the editor (`DimensionedEditor`) to save and to show
+`Drawing`, and tells the editor (`CADEditor`) to save and to show
 its messages; split out of `outline_editor.py` so that a tool's panel
 can show its kind's letters too (`T.toasl~6.8` #631).
 """

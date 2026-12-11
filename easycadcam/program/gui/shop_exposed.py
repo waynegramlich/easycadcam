@@ -18,7 +18,7 @@ from layeredtree.gui.views import Panel
 from layeredtree.gui.window_exposed import _model, _panel, _window
 
 from ..item_dirs import SHOP_FILE, loose_items
-from .outline_editor import DimensionedEditor, OutlineView
+from .outline_editor import CADEditor, OutlineView
 
 
 # Function `open_shop()`:
@@ -101,7 +101,7 @@ def tutorial_state(window_number: int = 0) -> dict[str, object]:
     """
     panel: Panel = _panel(window_number)
     found: list[NarrationPanel] = panel.findChildren(NarrationPanel)
-    editors: list[DimensionedEditor] = panel.findChildren(DimensionedEditor)
+    editors: list[CADEditor] = panel.findChildren(CADEditor)
     if not found or not editors:
         raise ExposedError("no tutorial shows in the current panel")
     narration: NarrationPanel = found[0]

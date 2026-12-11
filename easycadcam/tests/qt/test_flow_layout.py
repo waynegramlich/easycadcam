@@ -5,7 +5,7 @@ import unittest
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
-from easycadcam.program.gui.outline_editor import DimensionedEditor
+from easycadcam.program.gui.outline_editor import CADEditor
 from easycadcam.tests import qt_app
 from layeredtree.gui.flow_layout import FlowLayout, ShownPageTabs
 from layeredtree.overrides import override
@@ -123,7 +123,7 @@ class EditorWidthTest(unittest.TestCase):
 
     def test_editor_shares_a_narrow_panel(self) -> None:
         """Its rows of buttons wrap, so it fits a narrow panel."""
-        editor: DimensionedEditor = DimensionedEditor()
+        editor: CADEditor = CADEditor()
         self.addCleanup(editor.deleteLater)
         self.assertLess(editor.minimumSizeHint().width(), 300)
 
