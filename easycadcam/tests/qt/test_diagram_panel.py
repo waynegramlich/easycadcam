@@ -45,7 +45,7 @@ class DiagramPanelTest(unittest.TestCase):
             assert panel.diagram is not None
             self.assertEqual(panel.tabs.currentWidget(), panel.diagram)
             self.assertFalse(panel.diagram.read_only)
-            self.assertEqual(panel.diagram.diagram.labels[0].text, "Tree")
+            self.assertEqual(panel.diagram.drawing.labels[0].text, "Tree")
             handle: str = diagram_exposed.HANDLES.handle(panel.diagram)
             diagram_exposed.diagram_button(handle, "New Box")
             self.assertTrue((place / "layers.svg").is_file())

@@ -73,6 +73,7 @@ from layeredtree.drawing.dimensions import (
 from layeredtree.drawing.geometry import ArcSegment, LineSegment
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.looks import Arrow, Label
 from layeredtree.drawing.values import crossings
 from layeredtree.gui import dimension_items, geometry_editor, theme
 from layeredtree.overrides import override
@@ -742,6 +743,18 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         for _press in range(4):
             button.click()
         self.assertEqual(view.drawing.turns, 0)
+
+    def test_labels_drawn(self) -> None:
+        """The outline's labels and arrows are painted over it, its
+        own shapes not twice (`T.ge~4` #S7)."""
+        view = self.editor.view
+        self.assertEqual(view.look_marks(), [])
+        view.drawing.labels.append(Label("Tip", (1.0, 2.0)))
+        view.drawing.arrows.append(Arrow((0.0, 0.0), (1.0, 1.0)))
+        found = view.look_marks()
+        self.assertGreater(len(found), 2)
+        self.assertTrue(all(mark.color for mark in found))
+        self.assertIn(view.item, view.scene().items())
 
     def test_show_dimensions(self) -> None:
         """[Show Dimensions] (`T.ge~4` #m58): off, the dimensions are

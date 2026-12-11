@@ -27,7 +27,7 @@ from easycadcam.tests import qt_app
 from layeredtree.exposed import exposed
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
-from layeredtree.gui.diagram_editor import DiagramEditor
+from layeredtree.gui.geometry_editor import GeometryEditor
 from layeredtree.gui.narration import NarrationPanel
 from layeredtree.gui.tab_bar import TabBar
 from layeredtree.gui.views import HELP_ARROW, Panel
@@ -149,7 +149,7 @@ def route(top: window.Window, control: QWidget) -> str:
             "panel_tab",
         ),
         (inside(control, DimensionedEditor), "button"),
-        (inside(control, DiagramEditor), "diagram_button"),
+        (inside(control, GeometryEditor), "diagram_button"),
         (
             inside(control, Panel) and isinstance(control, QPushButton),
             "panel_button",

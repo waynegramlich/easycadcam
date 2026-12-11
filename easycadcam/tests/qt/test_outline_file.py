@@ -26,6 +26,7 @@ from layeredtree.drawing.dimensions import (
 )
 from layeredtree.drawing.geometry_file import Polygon, letter_scope_problems
 from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.looks import Arrow, Label
 
 # Half a drill point, revolved: a tip angle from the Y axis and a
 # radius from the origin, one dimension that has been a length too.
@@ -69,6 +70,23 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(text.count("fillet = true"), 1)
         back: Outline = outline_from_text(text, "drill.outline.toml")
         self.assertEqual(back, HALF_DRILL)
+        self.assertEqual(outline_text(back), text)
+
+    def test_looks(self) -> None:
+        """An outline keeps labels, arrows and its shapes' looks, as a
+        diagram does (`T.ge~4` #S7); none is written when it has
+        none."""
+        self.assertNotIn("[[labels]]", outline_text(HALF_DRILL))
+        dressed: Outline = outline_from_text(outline_text(HALF_DRILL), "x")
+        dressed.labels.append(Label("Tip", (1.0, 2.0)))
+        dressed.arrows.append(Arrow((0.0, 0.0), (1.0, 1.0)))
+        dressed.style_of(dressed.polygons[0].name).fill = "#dce8ff"
+        text: str = outline_text(dressed)
+        self.assertIn("[[labels]]", text)
+        self.assertIn("[[arrows]]", text)
+        self.assertIn('fill = "#dce8ff"', text)
+        back: Outline = outline_from_text(text, "x")
+        self.assertEqual(back, dressed)
         self.assertEqual(outline_text(back), text)
 
     def test_shipped_round_trip(self) -> None:

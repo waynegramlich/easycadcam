@@ -2,7 +2,7 @@
 
 Importing this module registers them (the GUI's `window_exposed`
 does).  Every one runs on Qt's main thread and names an editor by its
-handle (`"DiagramEditor 1"`).  Gestures go through Qt's own events
+handle (`"GeometryEditor 1"`).  Gestures go through Qt's own events
 (`QTest`), at points in the diagram's own grid steps, so what they
 hit is tested too.
 """
@@ -19,7 +19,7 @@ from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..exposed.handles import Handles
 from ..packages import require
-from .diagram_editor import OPEN, DiagramEditor, DiagramView
+from .geometry_editor import OPEN, GeometryEditor, GeometryView
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
@@ -39,15 +39,15 @@ def diagram_editors() -> list[str]:
     return sorted(HANDLES.handle(editor) for editor in OPEN)
 
 
-def _editor(handle: str) -> DiagramEditor:
+def _editor(handle: str) -> GeometryEditor:
     """Give the open diagram editor named `handle`.
 
     Arguments:
     * `handle` (`str`):
-        Its handle, as `"DiagramEditor 1"`.
+        Its handle, as `"GeometryEditor 1"`.
 
     Returns:
-    * (`DiagramEditor`): the editor.
+    * (`GeometryEditor`): the editor.
 
     Raises:
     * `ExposedError`: when no open editor has that handle.
@@ -55,13 +55,13 @@ def _editor(handle: str) -> DiagramEditor:
     thing: object = HANDLES.find(handle)
     if thing not in OPEN:
         raise ExposedError(f"`{handle}` is not a diagram editor")
-    return typing.cast("DiagramEditor", thing)
+    return typing.cast("GeometryEditor", thing)
 
 
 @exposed.reads
 def diagram_state(editor: str) -> str:
     """Show what {editor} holds, what is chosen and its status."""
-    shown: DiagramEditor = _editor(editor)
+    shown: GeometryEditor = _editor(editor)
     chosen: tuple[str, int] | None = shown.view.chosen
     return "\n".join(
         [
@@ -71,16 +71,16 @@ def diagram_state(editor: str) -> str:
             ),
             f"status: {shown.status.text()}",
             f"read only: {'yes' if shown.read_only else 'no'}",
-            diagram_text(shown.diagram),
+            diagram_text(shown.drawing),
         ]
     )
 
 
-def _at(view: DiagramView, x: float, y: float) -> QPoint:
+def _at(view: GeometryView, x: float, y: float) -> QPoint:
     """Give the viewport pixel showing the diagram's point (`x`, `y`).
 
     Arguments:
-    * `view` (`DiagramView`):
+    * `view` (`GeometryView`):
         The editor's view.
     * `x` (`float`):
         Across, in grid steps.
@@ -98,7 +98,7 @@ def diagram_button(editor: str, word: str) -> str:
     """Press [{word}] in {editor}."""
     # Clicked as a user clicks it, so a disabled one fails as it would
     # for them.
-    shown: DiagramEditor = _editor(editor)
+    shown: GeometryEditor = _editor(editor)
     found: QToolButton | None = shown.buttons.get(word)
     if found is None:
         words: str = ", ".join(sorted(shown.buttons))
@@ -113,7 +113,7 @@ def diagram_button(editor: str, word: str) -> str:
 @exposed.changes
 def diagram_click(editor: str, x: float, y: float) -> str:
     """Click ({x}, {y}) in {editor}."""
-    view: DiagramView = _editor(editor).view
+    view: GeometryView = _editor(editor).view
     QTest.mouseClick(
         view.viewport(), Qt.MouseButton.LeftButton, pos=_at(view, x, y)
     )
@@ -128,7 +128,7 @@ def diagram_drag(
     """Drag ({x}, {y}) in {editor} to ({to_x}, {to_y})."""
     # Pressed, moved through the middle (a drag starts only once the
     # pointer moves), then released at the drop.
-    view: DiagramView = _editor(editor).view
+    view: GeometryView = _editor(editor).view
     start: QPoint = _at(view, x, y)
     end: QPoint = _at(view, to_x, to_y)
     port: QWidget = view.viewport()
@@ -143,7 +143,7 @@ def diagram_drag(
 @exposed.changes
 def diagram_type(editor: str, text: str) -> str:
     """Type "{text}" into {editor}'s label field and press Enter."""
-    shown: DiagramEditor = _editor(editor)
+    shown: GeometryEditor = _editor(editor)
     if not shown.text.isEnabled():
         raise ExposedError("the label field is not enabled now")
     shown.text.setText(text)

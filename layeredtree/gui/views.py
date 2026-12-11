@@ -30,9 +30,10 @@ from ..drawing.diagram_file import is_diagram
 from ..drawing.geometry_file import GeometryError
 from ..filters import Look, shipped_kind
 from ..gui.controls import MachineControl, is_active
-from ..gui.diagram_editor import DiagramEditor, open_diagram
+from ..gui.diagram_editor import open_diagram
 from ..gui.doc_viewer import DocView, PathLabel
 from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
+from ..gui.geometry_editor import GeometryEditor
 from ..gui.node_pages import node_state, own_page
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -828,7 +829,7 @@ class Panel(QFrame):
       kind has an outline file, [Outline] (#587); or, in place of
       [Fields], its own tab (`own`).  The tab bar always shows
       (#586).
-    * `diagram` (`DiagramEditor | None`): A diagram file's editor, in
+    * `diagram` (`GeometryEditor | None`): A diagram file's editor, in
       its [Diagram] tab (`T.ge~4` #S4), if shown.
     * `own` (`QWidget | None`): The tab shown in place of [Fields],
       if any: [Guide] (`guide`), [Machines] (`summary`), or
@@ -1031,7 +1032,7 @@ class Panel(QFrame):
         self.tabs.addTab(self.split, "Fields")
         self.tabs.currentChanged.connect(self.outline_opened)
         self.own: QWidget | None = None
-        self.diagram: DiagramEditor | None = None
+        self.diagram: GeometryEditor | None = None
         self.outline_waiting: QWidget | None = None
         self.outlined: bool = False
         self.outline_path: Path | None = None
@@ -1847,7 +1848,7 @@ class Panel(QFrame):
         if not is_diagram(path) or not path.is_file():
             return
         try:
-            editor: DiagramEditor = open_diagram(
+            editor: GeometryEditor = open_diagram(
                 path,
                 read_only=bool(
                     node.layer or application.current().read_only(path)

@@ -91,6 +91,11 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 from layeredtree.drawing.appearance import Color, Hatch, material_look  # noqa: E402
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight, svg  # noqa: E402
+from layeredtree.drawing.diagram_svg import (  # noqa: E402
+    Mark,
+    arrow_marks,
+    label_marks,
+)
 from layeredtree.drawing.dimension_diagram import (  # noqa: E402
     Fillet,
     circle_radius,
@@ -131,6 +136,7 @@ from layeredtree.drawing.letters import (  # noqa: E402
     Letter,
     next_letter,
 )
+from layeredtree.drawing.looks import Arrow, Label  # noqa: E402
 from layeredtree.drawing.values import (  # noqa: E402
     circle_in_loop,
     crossings,
@@ -1462,7 +1468,7 @@ class OutlineView(GeometryView):
         """
         # The drawing first: the base's view turns by its `turns`.
         self.drawing: Drawing = drawing
-        super().__init__(READ_ONLY_MESSAGE)
+        super().__init__(read_only_message=READ_ONLY_MESSAGE)
         self.names_shown: bool = False
         # The corner being dragged, whose own marks are left out until
         # it is dropped (#451), or -1.
@@ -2660,6 +2666,24 @@ class OutlineView(GeometryView):
         """
         return tuple(ENDS.values())
 
+    # Method `OutlineView.look_marks()`:
+    @override
+    def look_marks(self) -> list[Mark]:
+        """Return the labels' and arrows' marks (`T.ge~4` #S7); the
+        outline draws its own shapes (`OutlineItem`).
+
+        Returns:
+        * (`list[Mark]`): The marks.
+        """
+        found: list[Mark] = []
+        label: Label
+        for label in self.drawing.labels:
+            found += label_marks(label)
+        arrow: Arrow
+        for arrow in self.drawing.arrows:
+            found += arrow_marks(arrow)
+        return found
+
     # Method `OutlineView.natural_text_height()`:
     @override
     def natural_text_height(self) -> float:
@@ -2689,11 +2713,13 @@ class OutlineView(GeometryView):
         return self.drawing.turns
 
     # Method `OutlineView.undo()`:
+    @override
     def undo(self) -> None:
         """Go back to the corners before the last change, if any."""
         self.show_snapshot(self.history.undo(self.drawing.snapshot()))
 
     # Method `OutlineView.redo()`:
+    @override
     def redo(self) -> None:
         """Do the last undone change again, if any."""
         self.show_snapshot(self.history.redo(self.drawing.snapshot()))
@@ -2875,6 +2901,7 @@ class OutlineView(GeometryView):
         self.scene().update()
 
     # Method `OutlineView.new_circle()`:
+    @override
     def new_circle(self) -> None:
         """[New Circle] (`T.sa~6.11` #789): a circle in the middle of
         the polygon through the last corner chosen, standing on it;
@@ -3436,6 +3463,7 @@ class DimensionedEditor(GeometryEditor):
     )
     checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap")
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
+    draws_itself: ClassVar[bool] = True
 
     # Method `DimensionedEditor.__init__()`:
     def __init__(
@@ -3780,6 +3808,7 @@ class DimensionedEditor(GeometryEditor):
         self.show_message()
 
     # Method `DimensionedEditor.toggle_snap()`:
+    @override
     def toggle_snap(self) -> None:
         """Turn snapping on or off, as [Snap] now shows."""
         self.view.snap_on = self.button_actions["Snap"].isChecked()
@@ -3900,6 +3929,7 @@ class DimensionedEditor(GeometryEditor):
         self.show_message()
 
     # Method `DimensionedEditor.set_read_only()`:
+    @override
     def set_read_only(self, read_only: bool) -> None:
         """Lock the outline, or let it be changed in [Edit] (#590,
         #756).
@@ -4033,6 +4063,7 @@ class DimensionedEditor(GeometryEditor):
             self.moved(new)
 
     # Method `DimensionedEditor.save()`:
+    @override
     def save(self) -> None:
         """Rewrite the file if the outline changed (not mid-drag: the
         view saves again when the mouse button comes up), and its

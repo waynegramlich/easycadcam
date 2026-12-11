@@ -6,18 +6,22 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtCore import QPoint
+
 from layeredtree.drawing.diagram_file import (
-    Heads,
-    LineStyle,
     diagram_from_text,
 )
 from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.looks import (
+    Heads,
+    LineStyle,
+)
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import diagram_exposed
 from layeredtree.gui.diagram_editor import (
-    DiagramEditor,
     open_diagram,
 )
+from layeredtree.gui.geometry_editor import GeometryEditor, MiddleCircle
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
 
@@ -36,7 +40,7 @@ class DiagramEditorTest(unittest.TestCase):
         )
         self.addCleanup(scratch.cleanup)
         self.path: Path = Path(scratch.name) / "layers.diagram.toml"
-        self.editor: DiagramEditor = open_diagram(self.path)
+        self.editor: GeometryEditor = open_diagram(self.path)
         self.editor.show()
         qt_app.process_events()
         self.handle: str = diagram_exposed.HANDLES.handle(self.editor)
@@ -74,7 +78,7 @@ class DiagramEditorTest(unittest.TestCase):
         saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
         self.assertEqual(saved.polygons, [])
         self.press("Redo")
-        self.assertEqual(len(self.editor.diagram.polygons), 1)
+        self.assertEqual(len(self.editor.drawing.polygons), 1)
 
     def test_label_and_arrow(self) -> None:
         """A label takes the field's text, grows and leans; an arrow's
@@ -92,7 +96,7 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertIn("Only a box or circle", self.press("Fill Red"))
         self.press("New Arrow")
         self.press("Heads")
-        self.assertEqual(self.editor.diagram.arrows[0].heads, Heads.BOTH)
+        self.assertEqual(self.editor.drawing.arrows[0].heads, Heads.BOTH)
 
     def test_choose_and_drag(self) -> None:
         """A click chooses what is there; a drag of a box moves its
@@ -105,23 +109,50 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertIsNone(self.editor.view.chosen)
         diagram_exposed.diagram_click(self.handle, x + 0.3, y + 0.2)
         self.assertEqual(self.editor.view.chosen, ("polygon", 0))
-        before: list[tuple[float, float]] = list(self.editor.diagram.points)
+        before: list[tuple[float, float]] = list(self.editor.drawing.points)
         diagram_exposed.diagram_drag(
             self.handle, x + 0.3, y + 0.2, to_x=x + 3.3, to_y=y + 1.2
         )
-        after: list[tuple[float, float]] = self.editor.diagram.points
+        after: list[tuple[float, float]] = self.editor.drawing.points
         self.assertAlmostEqual(after[0][0] - before[0][0], 3.0)
         self.assertAlmostEqual(after[0][1] - before[0][1], 1.0)
         saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
         self.assertEqual(saved.points, after)
         self.press("Delete")
-        self.assertEqual(self.editor.diagram.points, [])
+        self.assertEqual(self.editor.drawing.points, [])
+
+    def test_middle_circle(self) -> None:
+        """A box's middle circle (`T.ge~4` #m64, #m68) sits in its
+        middle, on top there; a drag of it moves the whole box as one
+        change; [Middles] hides it."""
+        self.press("New Box")
+        view = self.editor.view
+        self.assertEqual(len(view.middle_circles), 1)
+        circle: MiddleCircle = view.middle_circles[0]
+        self.assertTrue(circle.isVisible())
+        x: float
+        y: float
+        x, y = view.middle()
+        self.assertAlmostEqual(circle.pos().x(), x, places=3)
+        self.assertAlmostEqual(circle.pos().y(), y, places=3)
+        spot: QPoint = view.mapFromScene(circle.pos())
+        self.assertIsInstance(view.itemAt(spot), MiddleCircle)
+        before: list[tuple[float, float]] = list(view.drawing.points)
+        diagram_exposed.diagram_drag(self.handle, x, y, to_x=x + 2.0, to_y=y)
+        self.assertEqual(
+            view.drawing.points, [(px + 2.0, py) for px, py in before]
+        )
+        self.assertAlmostEqual(circle.pos().x(), x + 2.0, places=3)
+        self.press("Undo")
+        self.assertEqual(view.drawing.points, before)
+        self.press("Middles")
+        self.assertFalse(view.middle_circles[0].isVisible())
 
     def test_corner_handle(self) -> None:
         """A drag of a corner's circle moves that corner alone."""
         self.press("New Box")
-        corner: tuple[float, float] = self.editor.diagram.points[0]
-        others: list[tuple[float, float]] = self.editor.diagram.points[1:]
+        corner: tuple[float, float] = self.editor.drawing.points[0]
+        others: list[tuple[float, float]] = self.editor.drawing.points[1:]
         diagram_exposed.diagram_drag(
             self.handle,
             corner[0],
@@ -130,18 +161,18 @@ class DiagramEditorTest(unittest.TestCase):
             to_y=corner[1] - 1.0,
         )
         self.assertEqual(
-            self.editor.diagram.points[0], (corner[0] - 1.0, corner[1] - 1.0)
+            self.editor.drawing.points[0], (corner[0] - 1.0, corner[1] - 1.0)
         )
-        self.assertEqual(self.editor.diagram.points[1:], others)
+        self.assertEqual(self.editor.drawing.points[1:], others)
         self.press("Undo")
-        self.assertEqual(self.editor.diagram.points[0], corner)
+        self.assertEqual(self.editor.drawing.points[0], corner)
 
     def test_edge_pull(self) -> None:
         """A drag of an edge's handle pulls a new corner out of it, one
         change; a click on it selects the edge (`T.ge~4` #m48b)."""
         self.press("New Box")
-        first: tuple[float, float] = self.editor.diagram.points[0]
-        second: tuple[float, float] = self.editor.diagram.points[1]
+        first: tuple[float, float] = self.editor.drawing.points[0]
+        second: tuple[float, float] = self.editor.drawing.points[1]
         middle: tuple[float, float] = (
             (first[0] + second[0]) / 2.0,
             (first[1] + second[1]) / 2.0,
@@ -154,17 +185,17 @@ class DiagramEditorTest(unittest.TestCase):
             to_x=middle[0],
             to_y=middle[1] - 1.0,
         )
-        self.assertEqual(len(self.editor.diagram.points), 5)
+        self.assertEqual(len(self.editor.drawing.points), 5)
         self.assertEqual(
-            self.editor.diagram.points[4], (middle[0], middle[1] - 1.0)
+            self.editor.drawing.points[4], (middle[0], middle[1] - 1.0)
         )
         self.assertEqual(
-            self.editor.diagram.polygons[0].vertices[1],
-            self.editor.diagram.names[4],
+            self.editor.drawing.polygons[0].vertices[1],
+            self.editor.drawing.names[4],
         )
         self.assertIn("V5", self.path.read_text(encoding="utf-8"))
         self.press("Undo")
-        self.assertEqual(len(self.editor.diagram.points), 4)
+        self.assertEqual(len(self.editor.drawing.points), 4)
 
     def test_removal_problem(self) -> None:
         """A corner two polygons share, or one leaving a polygon too
@@ -173,8 +204,8 @@ class DiagramEditorTest(unittest.TestCase):
         view = self.editor.view
         self.assertIn("needs at least 3", view.removal_problem([0, 1]))
         self.assertEqual(view.removal_problem([0]), "")
-        self.editor.diagram.polygons.append(
-            Polygon("P2", list(self.editor.diagram.names[:3]))
+        self.editor.drawing.polygons.append(
+            Polygon("P2", list(self.editor.drawing.names[:3]))
         )
         self.assertIn("shared corner", view.removal_problem([0]))
 
@@ -185,18 +216,18 @@ class DiagramEditorTest(unittest.TestCase):
         self.press("New Box")
         self.press("Names")
         self.assertTrue(self.editor.view.names_shown)
-        corner: tuple[float, float] = self.editor.diagram.points[0]
+        corner: tuple[float, float] = self.editor.drawing.points[0]
         diagram_exposed.diagram_click(self.handle, *corner)
         self.assertEqual(self.editor.vertex_name.text(), "V1")
         self.editor.vertex_name.setText("Top")
         self.editor.vertex_name.returnPressed.emit()
-        self.assertEqual(self.editor.diagram.names[0], "Top")
+        self.assertEqual(self.editor.drawing.names[0], "Top")
         self.assertIn('"Top"', self.path.read_text(encoding="utf-8"))
         self.editor.vertex_name.setText("2bad")
         self.editor.vertex_name.returnPressed.emit()
         self.assertIn("is not a vertex name", self.editor.status.text())
         self.press("Undo")
-        self.assertEqual(self.editor.diagram.names[0], "V1")
+        self.assertEqual(self.editor.drawing.names[0], "V1")
 
     def test_read_only(self) -> None:
         """Read only, the changing buttons are greyed and a drag goes
@@ -208,14 +239,14 @@ class DiagramEditorTest(unittest.TestCase):
         x: float
         y: float
         x, y = self.editor.view.middle()
-        before: list[tuple[float, float]] = list(self.editor.diagram.points)
+        before: list[tuple[float, float]] = list(self.editor.drawing.points)
         diagram_exposed.diagram_drag(self.handle, x, y, to_x=x + 2.0, to_y=y)
-        self.assertEqual(self.editor.diagram.points, before)
+        self.assertEqual(self.editor.drawing.points, before)
         corner: tuple[float, float] = before[0]
         diagram_exposed.diagram_drag(
             self.handle, *corner, to_x=corner[0] - 2.0, to_y=corner[1]
         )
-        self.assertEqual(self.editor.diagram.points, before)
+        self.assertEqual(self.editor.drawing.points, before)
         self.assertIn("read only", self.editor.status.text())
         self.assertIn(
             "read only: yes", diagram_exposed.diagram_state(self.handle)

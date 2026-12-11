@@ -1,8 +1,8 @@
 """A diagram's marks, and its drawing as SVG (`T.ge~4` #S4), no Qt.
 
-Everything a `Diagram` shows is first made into `Mark`s: polylines,
+Everything a `Geometry` shows is first made into `Mark`s: polylines,
 each with its colour, fill, width and line style.  The same marks are
-written as SVG here and painted by the `DiagramEditor`, so the two
+written as SVG here and painted by the `GeometryEditor`, so the two
 never differ.  Sizes are in grid steps; a printed step is `STEP_MM`.
 """
 
@@ -12,8 +12,14 @@ from html import escape
 from typing import assert_never
 
 from . import hershey
-from .diagram_file import Arrow, Diagram, Heads, Label, LineStyle
 from .geometry import Point
+from .geometry_file import Geometry
+from .looks import (
+    Arrow,
+    Heads,
+    Label,
+    LineStyle,
+)
 
 # A thin line's width, an arrowhead's length per unit of width, and the
 # margin around a drawing (grid steps); how long a step prints (mm).
@@ -60,12 +66,12 @@ class Mark:
 
 
 # Function `marks()`:
-def marks(diagram: Diagram) -> list[Mark]:
+def marks(diagram: Geometry) -> list[Mark]:
     """Return everything a diagram shows, in drawing order: shapes
     (filled first, so lines stay on top), arrows, then labels.
 
     Arguments:
-    * `diagram` (`Diagram`): The diagram.
+    * `diagram` (`Geometry`): The diagram.
 
     Returns:
     * (`list[Mark]`): Its marks.
@@ -105,12 +111,12 @@ def marks(diagram: Diagram) -> list[Mark]:
 
 # Function `_shape_mark()`:
 def _shape_mark(
-    diagram: Diagram, shape: str, points: tuple[Point, ...]
+    diagram: Geometry, shape: str, points: tuple[Point, ...]
 ) -> Mark:
     """Return a shape's closed mark, in its look.
 
     Arguments:
-    * `diagram` (`Diagram`): Its diagram.
+    * `diagram` (`Geometry`): Its diagram.
     * `shape` (`str`): Its name.
     * `points` (`tuple[Point, ...]`): Its corners.
 
@@ -320,11 +326,11 @@ def bounds(found: list[Mark]) -> tuple[Point, Point]:
 
 
 # Function `diagram_svg()`:
-def diagram_svg(diagram: Diagram) -> str:
+def diagram_svg(diagram: Geometry) -> str:
     """Return a diagram as SVG text, on white, sized in millimeters.
 
     Arguments:
-    * `diagram` (`Diagram`): The diagram.
+    * `diagram` (`Geometry`): The diagram.
 
     Returns:
     * (`str`): The SVG document.

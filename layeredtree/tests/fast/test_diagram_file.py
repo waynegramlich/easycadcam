@@ -6,18 +6,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from layeredtree.drawing.diagram_file import (
-    Arrow,
     Diagram,
-    Heads,
-    Label,
-    LineStyle,
-    Style,
     diagram_from_text,
     diagram_text,
     drawing_path,
     is_diagram,
-    next_heads,
-    next_line,
     writable,
 )
 from layeredtree.drawing.diagram_svg import (
@@ -31,6 +24,15 @@ from layeredtree.drawing.diagram_svg import (
 from layeredtree.drawing.dimensions import HORIZONTAL, Dimension
 from layeredtree.drawing.geometry_file import Circle, GeometryError, Polygon
 from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.looks import (
+    Arrow,
+    Heads,
+    Label,
+    LineStyle,
+    Style,
+    next_heads,
+    next_line,
+)
 
 # A box with a circle beside it, a label and an arrow between them.
 BOX: Diagram = Diagram(

@@ -34,6 +34,16 @@ from .dimensions import (
     mark_edge,
 )
 from .letters import Letter
+from .looks import (
+    BLACK,
+    COLOR,
+    MOST_SLANT,
+    Arrow,
+    Heads,
+    Label,
+    LineStyle,
+    Style,
+)
 from .values import formula_names, refresh_formulas
 
 # A vertex's name: a letter, then letters, digits or `_`.
@@ -135,10 +145,15 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
     * `show_dimensions` (`bool`): Whether the dimensions are drawn in
       the `.svg`; kept, and still constraining, either way (`T.ge~4`
       #m58).
+    * `styles` (`list[Style]`): The shapes' looks, one per shape at
+      most; a shape with none is black, unfilled (`T.ge~4` #S7).
+    * `labels` (`list[Label]`): The text.
+    * `arrows` (`list[Arrow]`): The arrows.
 
     Constructor:
     * `Geometry(points, names, polygons, circles, text_height, turns,
-      letters, dimensions, note_radius, show_dimensions)`
+      letters, dimensions, note_radius, show_dimensions, styles,
+      labels, arrows)`
     """
 
     # Constructor arguments:
@@ -152,6 +167,9 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
     dimensions: list[Dimension] = field(init=True, default_factory=list)
     note_radius: str = field(init=True, default="")
     show_dimensions: bool = field(init=True, default=True)
+    styles: list[Style] = field(init=True, default_factory=list)
+    labels: list[Label] = field(init=True, default_factory=list)
+    arrows: list[Arrow] = field(init=True, default_factory=list)
 
     # Method `Geometry.__post_init__()`:
     def __post_init__(self) -> None:
@@ -319,24 +337,61 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         )
         return found
 
+    # Method `Geometry.style_of()`:
+    def style_of(self, shape: str) -> Style:
+        """Return a shape's look, made (and kept) if it has none.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`Style`): Its look, which may be changed in place.
+        """
+        style: Style
+        for style in self.styles:
+            if style.shape == shape:
+                return style
+        style = Style(shape)
+        self.styles.append(style)
+        return style
+
+    # Method `Geometry.look_of()`:
+    def look_of(self, shape: str) -> Style:
+        """Return a shape's look without keeping a new one.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`Style`): Its look (the default when it has none).
+        """
+        style: Style
+        for style in self.styles:
+            if style.shape == shape:
+                return style
+        return Style(shape)
+
     # Method `Geometry.rename_shape()`:
     def rename_shape(self, old: str, new: str) -> None:
-        """Follow a shape's new name in what refers to it (nothing
-        here; a subclass adds its own).
+        """Follow a shape's new name in its look.
 
         Arguments:
         * `old` (`str`): Its name before.
         * `new` (`str`): Its name now.
         """
+        style: Style
+        for style in self.styles:
+            if style.shape == old:
+                style.shape = new
 
     # Method `Geometry.drop_shape()`:
     def drop_shape(self, shape: str) -> None:
-        """Forget what refers to a deleted shape (nothing here; a
-        subclass adds its own).
+        """Forget a deleted shape's look.
 
         Arguments:
         * `shape` (`str`): The polygon's or circle's name.
         """
+        self.styles = [style for style in self.styles if style.shape != shape]
 
     # Method `Geometry.rename_vertex()`:
     def rename_vertex(self, old: str, new: str) -> None:
@@ -704,6 +759,68 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         return False
 
 
+# Function `look_lines()`:
+def look_lines(geometry: Geometry) -> list[str]:
+    """Return the TOML lines of a drawing's looks, labels and arrows
+    (`T.ge~4` #S7); none when it has none.
+
+    Arguments:
+    * `geometry` (`Geometry`): The drawing.
+
+    Returns:
+    * (`list[str]`): The lines.
+    """
+    lines: list[str] = []
+    style: Style
+    for style in geometry.styles:
+        lines += [
+            "",
+            "[[styles]]",
+            f"shape = {toml_string(style.shape)}",
+            f"stroke = {toml_string(style.stroke)}",
+            f"fill = {toml_string(style.fill)}",
+            f"line = {toml_string(style.line.value)}",
+            f"width = {toml_number(style.width)}",
+        ]
+    label: Label
+    for label in geometry.labels:
+        lines += [
+            "",
+            "[[labels]]",
+            f"text = {toml_string(label.text)}",
+            f"at = {toml_pair(label.at)}",
+            f"height = {toml_number(label.height)}",
+            f"color = {toml_string(label.color)}",
+            f"width = {toml_number(label.width)}",
+            f"slant = {toml_number(label.slant)}",
+        ]
+    arrow: Arrow
+    for arrow in geometry.arrows:
+        lines += [
+            "",
+            "[[arrows]]",
+            f"start = {toml_pair(arrow.start)}",
+            f"end = {toml_pair(arrow.end)}",
+            f"color = {toml_string(arrow.color)}",
+            f"width = {toml_number(arrow.width)}",
+            f"heads = {toml_string(arrow.heads.value)}",
+        ]
+    return lines
+
+
+# Function `toml_pair()`:
+def toml_pair(point: tuple[float, float]) -> str:
+    """Return a point as a TOML array.
+
+    Arguments:
+    * `point` (`tuple[float, float]`): The point.
+
+    Returns:
+    * (`str`): `[x, y]`.
+    """
+    return f"[{toml_number(point[0])}, {toml_number(point[1])}]"
+
+
 # Function `shape_lines()`:
 def shape_lines(geometry: Geometry) -> list[str]:
     """Return the corners, polygons and circles as TOML lines, in a
@@ -970,6 +1087,214 @@ class GeometryReader:
             self.note("show_dimensions", "is not true or false")
             return True
         return shown
+
+    # Method `GeometryReader.tables()`:
+    def tables(self, found: object, name: str) -> list[dict[str, object]]:
+        """Return a list of tables, noting what is not one.
+
+        Arguments:
+        * `found` (`object`): What the file has.
+        * `name` (`str`): Its key (`labels`).
+
+        Returns:
+        * (`list[dict[str, object]]`): The tables (`{}` for a bad
+          one, so that indices still match).
+        """
+        if not isinstance(found, list):
+            self.note(name, "is not a list of tables")
+            return []
+        tables: list[dict[str, object]] = []
+        index: int
+        table: object
+        for index, table in enumerate(found):
+            if isinstance(table, dict):
+                tables.append(table)
+            else:
+                self.note(f"{name}[{index}]", "is not a table")
+                tables.append({})
+        return tables
+
+    # Method `GeometryReader.color()`:
+    def color(
+        self, where: str, table: dict[str, object], key: str, empty: bool
+    ) -> str:
+        """Return a colour from a table, noting a bad one.
+
+        Arguments:
+        * `where` (`str`): The entry (`labels[2]`).
+        * `table` (`dict[str, object]`): Its table.
+        * `key` (`str`): The colour's key.
+        * `empty` (`bool`): Whether "" (none) may be given; it is then
+          the default.
+
+        Returns:
+        * (`str`): The colour (the default when bad or absent).
+        """
+        default: str = "" if empty else BLACK
+        value: object = table.get(key, default)
+        if value == "" and empty:
+            return ""
+        if isinstance(value, str) and COLOR.fullmatch(value):
+            return value.lower()
+        self.note(where, f"{key} = {value!r}: is not #rrggbb")
+        return default
+
+    # Method `GeometryReader.positive()`:
+    def positive(
+        self, where: str, table: dict[str, object], key: str
+    ) -> float:
+        """Return a number above 0 from a table (1 when absent),
+        noting a bad one.
+
+        Arguments:
+        * `where` (`str`): The entry.
+        * `table` (`dict[str, object]`): Its table.
+        * `key` (`str`): The number's key.
+
+        Returns:
+        * (`float`): The number (1 when bad or absent).
+        """
+        value: object = table.get(key, 1.0)
+        if is_number(value) and float(value) > 0.0:  # type: ignore[arg-type]  # Checked.
+            return float(value)  # type: ignore[arg-type]  # Checked.
+        self.note(where, f"{key} = {value!r}: is not a number above 0")
+        return 1.0
+
+    # Method `GeometryReader.point()`:
+    def point(
+        self, where: str, table: dict[str, object], key: str
+    ) -> tuple[float, float] | None:
+        """Return a point from a table, noting a bad or missing one.
+
+        Arguments:
+        * `where` (`str`): The entry.
+        * `table` (`dict[str, object]`): Its table.
+        * `key` (`str`): The point's key.
+
+        Returns:
+        * (`tuple[float, float] | None`): The point; `None` when bad.
+        """
+        value: object = table.get(key)
+        if (
+            isinstance(value, list)
+            and len(value) == 2
+            and all(is_number(each) for each in value)
+        ):
+            return float(value[0]), float(value[1])
+        self.note(where, f"needs {key} = [x, y]")
+        return None
+
+    # Method `GeometryReader.styles()`:
+    def styles(self, found: object, geometry: Geometry) -> None:
+        """Read the shapes' looks: each a shape that exists, once.
+
+        Arguments:
+        * `found` (`object`): The file's `styles`.
+        * `geometry` (`Geometry`): Given the good ones.
+        """
+        index: int
+        table: dict[str, object]
+        for index, table in enumerate(self.tables(found, "styles")):
+            where: str = f"styles[{index}]"
+            shape: object = table.get("shape")
+            line: object = table.get("line", LineStyle.SOLID.value)
+            if not table:
+                continue
+            if not isinstance(shape, str) or shape not in (
+                geometry.shape_names()
+            ):
+                self.note(where, f"shape = {shape!r}: is not a shape")
+            elif any(each.shape == shape for each in geometry.styles):
+                self.note(where, f"shape = {shape!r}: is styled twice")
+            elif line not in [each.value for each in LineStyle]:
+                self.note(
+                    where,
+                    f"line = {line!r}: is not "
+                    + ", ".join(each.value for each in LineStyle),
+                )
+            else:
+                geometry.styles.append(
+                    Style(
+                        shape,
+                        self.color(where, table, "stroke", empty=False),
+                        self.color(where, table, "fill", empty=True),
+                        LineStyle(line),
+                        self.positive(where, table, "width"),
+                    )
+                )
+
+    # Method `GeometryReader.labels()`:
+    def labels(self, found: object, geometry: Geometry) -> None:
+        """Read the labels: each its `text` and `at`.
+
+        Arguments:
+        * `found` (`object`): The file's `labels`.
+        * `geometry` (`Geometry`): Given the good ones.
+        """
+        index: int
+        table: dict[str, object]
+        for index, table in enumerate(self.tables(found, "labels")):
+            where: str = f"labels[{index}]"
+            if not table:
+                continue
+            text: object = table.get("text")
+            at: tuple[float, float] | None = self.point(where, table, "at")
+            slant: object = table.get("slant", 0.0)
+            if not isinstance(text, str) or not text.strip():
+                self.note(where, "needs text")
+            elif not is_number(slant) or abs(float(slant)) > MOST_SLANT:  # type: ignore[arg-type]  # Checked.
+                self.note(
+                    where,
+                    f"slant = {slant!r}: is not a number from"
+                    f" -{MOST_SLANT} to {MOST_SLANT}",
+                )
+            elif at is not None:
+                geometry.labels.append(
+                    Label(
+                        text,
+                        at,
+                        self.positive(where, table, "height"),
+                        self.color(where, table, "color", empty=False),
+                        self.positive(where, table, "width"),
+                        float(slant),  # type: ignore[arg-type]  # Checked.
+                    )
+                )
+
+    # Method `GeometryReader.arrows()`:
+    def arrows(self, found: object, geometry: Geometry) -> None:
+        """Read the arrows: each its `start` and `end`.
+
+        Arguments:
+        * `found` (`object`): The file's `arrows`.
+        * `geometry` (`Geometry`): Given the good ones.
+        """
+        index: int
+        table: dict[str, object]
+        for index, table in enumerate(self.tables(found, "arrows")):
+            where: str = f"arrows[{index}]"
+            if not table:
+                continue
+            start: tuple[float, float] | None = self.point(
+                where, table, "start"
+            )
+            end: tuple[float, float] | None = self.point(where, table, "end")
+            heads: object = table.get("heads", Heads.END.value)
+            if heads not in [each.value for each in Heads]:
+                self.note(
+                    where,
+                    f"heads = {heads!r}: is not "
+                    + ", ".join(each.value for each in Heads),
+                )
+            elif start is not None and end is not None:
+                geometry.arrows.append(
+                    Arrow(
+                        start,
+                        end,
+                        self.color(where, table, "color", empty=False),
+                        self.positive(where, table, "width"),
+                        Heads(heads),
+                    )
+                )
 
     # Method `GeometryReader.note()`:
     def note(self, where: str, problem: str) -> None:

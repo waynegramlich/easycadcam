@@ -2356,3 +2356,71 @@ def _same_circle(first: ArcSegment, second: ArcSegment) -> bool:
         and first.sweep * second.sweep > 0.0
         and abs(first.sweep + second.sweep) < 2.0 * math.pi - ANGLE
     )
+
+
+# Function `polygon_middle()`:
+def polygon_middle(corners: Sequence[Point]) -> Point:
+    """Return a point well inside a polygon, for the circle that moves
+    it (`T.ge~4` #m64, #m68): the polygon is shrunk (`inset()`) as far
+    as it goes, and the middle of what is left is taken, so that even
+    an L or a U has its point inside, far from its edges.
+
+    Arguments:
+    * `corners` (`Sequence[Point]`): The polygon's corners, in order,
+      either way around.
+
+    Returns:
+    * (`Point`): The point; the corners' average when the polygon has
+      no inside (fewer than three corners, or all on a line).
+    """
+    # The corners' average stands in for a polygon with no inside.
+    count: int = len(corners)
+    average: Point = (
+        (
+            sum(x for x, _ in corners) / count,
+            sum(y for _, y in corners) / count,
+        )
+        if count
+        else (0.0, 0.0)
+    )
+    twice_area: float = sum(
+        corners[at][0] * corners[(at + 1) % count][1]
+        - corners[(at + 1) % count][0] * corners[at][1]
+        for at in range(count)
+    )
+    if count < 3 or abs(twice_area) < 1e-12:
+        return average
+
+    # Counterclockwise, so its inside is on the left; then the farthest
+    # in that still leaves something, found by halving.
+    ordered: list[Point] = list(corners if twice_area > 0.0 else corners[::-1])
+    loop: Loop = Loop(
+        "middle",
+        tuple(
+            LineSegment(ordered[at], ordered[(at + 1) % count])
+            for at in range(count)
+        ),
+    )
+    xs: list[float] = [x for x, _ in ordered]
+    ys: list[float] = [y for _, y in ordered]
+    low: float = 0.0
+    high: float = max(max(xs) - min(xs), max(ys) - min(ys))
+    _step: int
+    for _step in range(24):
+        middle: float = (low + high) / 2.0
+        if inset([loop], middle, "middle"):
+            low = middle
+        else:
+            high = middle
+    if low <= 0.0:
+        return average
+
+    # What is left a little short of the farthest: its middle.
+    left: list[Loop] = inset([loop], low * 0.9, "middle")
+    if not left:
+        return average
+    starts: list[Point] = [segment.start for segment in left[0].segments]
+    return (
+        sum(x for x, _ in starts) / len(starts),
+        sum(y for _, y in starts) / len(starts),
+    )

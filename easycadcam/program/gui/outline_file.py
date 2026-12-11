@@ -83,6 +83,7 @@ from layeredtree.drawing.geometry_file import (
     is_number,
     letter_lines,
     letter_scope_problems,
+    look_lines,
     shape_lines,
     toml_number,
     toml_string,
@@ -721,6 +722,7 @@ def outline_text(outline: Outline) -> str:
 
     # The corners, polygons and circles (#787, #765, #789).
     lines += shape_lines(outline)
+    lines += look_lines(outline)
     lines += _level_lines(outline)
     cut: Cut
     for cut in outline.cuts:
@@ -1033,6 +1035,9 @@ class _Reader(GeometryReader):
         outline.polygons.clear()
         self.polygons(data.get("polygons"), outline)
         self.circles(data.get("circles", []), outline)
+        self.styles(data.get("styles", []), outline)
+        self.labels(data.get("labels", []), outline)
+        self.arrows(data.get("arrows", []), outline)
         self.cuts(data.get("cuts", []), outline)
         self.levels(data.get("levels", []), outline)
         self.revolved(data.get("revolved", []), outline)
