@@ -10,8 +10,9 @@ disk: each layer is its own top node of the one tree, and only one's
 own shop and notes are ever written.
 
 ![Layers: one's shop and notes, those followed, and those shipped, each
-a top node of the one tree](layers.svg)
+a top node of the one tree](diagrams/layers.svg)
 
-The drawing is `layers.diagram.toml`, drawn in the diagram editor
-(its [Diagram] tab, or `python3 -m APPLICATION diagram
-layers.diagram.toml`); `layers.svg` is made from it.
+The drawing is `diagrams/layers.diagram.toml`, drawn in the diagram
+editor (its [Diagram] tab, or `python3 -m APPLICATION diagram
+diagrams/layers.diagram.toml`); `diagrams/layers.svg` is made from
+it.

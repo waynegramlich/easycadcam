@@ -4,7 +4,9 @@
 
 [Guide](README.md)
 
-* [The Tree](tree.md)
-* [Documents](documents/README.md)
-  * [Books](documents/books.md)
-* [Layers](layers.md)
+* [Using the Trees](using/README.md)
+  * [The Tree](using/tree.md)
+  * [Documents](using/documents/README.md)
+    * [Books](using/documents/books.md)
+  * [Layers](using/layers.md)
+* [Building Trees](building/README.md)

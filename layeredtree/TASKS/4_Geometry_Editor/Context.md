@@ -8,11 +8,19 @@ layeredtree/TASKS/4_Geometry_Editor/Context.md`; before that
 `layeredtree/TASKS/Issue_Counter.md` (next #m97).  Steps are #Sn, new
 each round.
 
-## Resume Here (2026-12-11, before the user's `/clear`)
+## Resume Here (2026-12-11, the fourth round, started 09:10)
 
-* Everything is committed and pushed.  Next: the steps below, #S1 on,
-  each committed and pushed (`BOTH=1 git commit`, `git pull --rebase`
-  when behind, push, the transcript run).
+* The user's plan (09:10): a 4.5 hour limit (to ~13:45); targeted
+  tests after each step, the full suites only three times (after
+  #S4, #S8, #S12); every step committed and pushed
+  (`BOTH=1 git commit`, `git pull --rebase`, push, the transcript
+  run).
+* Done: #S1 (`overlay/checks.py` `diagram_checks()`, generic: an
+  `.svg` in `diagrams/` that no `.md` beside `diagrams/` names is
+  Other "Unshown diagram"; the names copied, since `diagram_file`
+  needs the identity at import; `tests/fast/test_checks.py`; the
+  guide's `using/` (`tree.md`, `layers.md`, `documents/`,
+  `diagrams/layers.*`) and `building/`).
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.
 * `layeredtree/guide/layers.md` has one trailing blank line of the

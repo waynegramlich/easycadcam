@@ -222,8 +222,57 @@ def name_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     return report.issues
 
 
+# A node's diagrams' directory and a drawing's suffix: as
+# `drawing.diagram_file`'s, which needs the application at import
+# (`test_checks` keeps them the same).
+DIAGRAMS: str = "diagrams"
+DRAWING_SUFFIX: str = ".svg"
+
+
+# Function `diagram_checks()`:
+def diagram_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
+    """Check that every diagram's drawing is shown by a page: an `.svg`
+    is seen only through a `.md` referencing it (`T.ge~4` #m84), so a
+    `diagrams/NAME.svg` that no `.md` beside `diagrams/` names is Other.
+
+    Arguments:
+    * `layer` (`Layer`): The layer.
+    * `_layers` (`Sequence[Layer]`): Every layer (unused).
+
+    Returns:
+    * (`list[Issue]`): What was found.
+    """
+    report: Report = Report(layer)
+    pages: dict[PurePosixPath, str] = {}
+    relative: PurePosixPath
+    for relative in walk(layer):
+        # Only a drawing in a `diagrams/` directory.
+        if (
+            relative.parent.name != DIAGRAMS
+            or relative.suffix != DRAWING_SUFFIX
+        ):
+            continue
+
+        # The pages of the node holding `diagrams/`, read once.
+        node: PurePosixPath = relative.parent.parent
+        if node not in pages:
+            pages[node] = "\n".join(
+                page.read_text(encoding="utf-8", errors="replace")
+                for page in sorted((layer.root / node).glob("*.md"))
+                if page.is_file()
+            )
+        shown: str = f"{DIAGRAMS}/{relative.name}"
+        if shown not in pages[node]:
+            report.other(
+                relative,
+                f"Unshown diagram: no page beside `{DIAGRAMS}/` shows "
+                f"it (`![text]({shown})`).",
+            )
+    return report.issues
+
+
 # The checks every layer gets.
-GENERIC: tuple[Check, ...] = (name_checks,)
+GENERIC: tuple[Check, ...] = (name_checks, diagram_checks)
 
 
 # Function `check_layers()`:
