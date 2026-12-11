@@ -3,8 +3,10 @@ documents, in colour, with text and arrows.
 
 A `GeometryEditor` whose view draws a `Diagram`'s marks
 (`diagram_svg.marks()`, the same ones its `.svg` is made of) and lets
-them be changed with no modes: a press chooses a box, circle, label
-or arrow, a drag moves it (snapped to the grid unless Shift is held),
+them be changed with no modes: each click adds a box, circle, label
+or arrow to what is chosen (again, takes it away; empty space,
+nothing, `T.ge~4` #m80), a drag moves all of it (snapped to the grid
+unless Shift is held),
 and a drag of a circle on a corner, a label's middle or an arrow's
 end moves just that.  The buttons add shapes, colour what is chosen
 (ink and fill), and change its line, heads, width, text size and

@@ -484,7 +484,10 @@ class GeometryView(QGraphicsView):
       (`POLYGON`, `CIRCLE`, `LABEL`, `ARROW`) and index; the latest
       when several are.
     * `also` (`list[tuple[str, int]]`): The others chosen with it, a
-      Shift press each (`T.ge~4` #m52).
+      click each (`T.ge~4` #m52, #m80).
+    * `letting_go` (`tuple[str, int] | None`): What a press found
+      already chosen: let go at the release, unless it was dragged
+      (#m80).
     * `drag_from` (`QPointF | None`): Where a drag of what is chosen
       began, while dragging.
     * `drag_moved` (`Point`): How far that drag has moved it so far.
@@ -514,7 +517,8 @@ class GeometryView(QGraphicsView):
     keys_taken: ClassVar[bool] = True
 
     # Method `GeometryView.__init__()`:
-    def __init__(
+    # One statement per documented attribute, each set here (R0915).
+    def __init__(  # pylint: disable=too-many-statements
         self,
         drawing: Geometry | None = None,
         read_only_message: str = READ_ONLY_MESSAGE,
@@ -578,6 +582,7 @@ class GeometryView(QGraphicsView):
         self.middles_shown: bool = True
         self.chosen: tuple[str, int] | None = None
         self.also: list[tuple[str, int]] = []
+        self.letting_go: tuple[str, int] | None = None
         self.drag_from: QPointF | None = None
         self.drag_moved: Point = (0.0, 0.0)
         self.dragging: bool = False
@@ -1094,9 +1099,9 @@ class GeometryView(QGraphicsView):
     def choose(
         self, thing: tuple[str, int] | None, *, add: bool = False
     ) -> None:
-        """Choose something (`None`: nothing); with `add` (Shift held,
-        `T.ge~4` #m52), add it to what is chosen, or take it away
-        when it was.
+        """Choose something (`None`: nothing); with `add` (every click
+        on a thing, `T.ge~4` #m52, #m80), add it to what is chosen, or
+        take it away when it was.
 
         Arguments:
         * `thing` (`tuple[str, int] | None`): Its kind and index.
@@ -1950,8 +1955,12 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.press_empty()`:
     def press_empty(self, where: QPoint) -> None:
-        """A press no circle or handle took: choose what is there and
-        start dragging it, or pan from empty space.
+        """A press no circle or handle took: add what is there to what
+        is chosen and start dragging all of it, or, on empty space,
+        choose nothing and pan (`T.ge~4` #m80, as the outline editor:
+        every click adds; Shift is not needed).  A press on something
+        already chosen keeps it all, to drag; released without a drag,
+        that one is let go.
 
         Arguments:
         * `where` (`QPoint`): The press, in the view.
@@ -1964,9 +1973,11 @@ class GeometryView(QGraphicsView):
         )
         if shift and thing is None:
             return  # A slip of a Shift press keeps what is chosen.
-        # A press on one of several chosen keeps them all, to drag.
-        if shift or thing not in self.everything_chosen():
-            self.choose(thing, add=shift)
+        self.letting_go = None
+        if thing is not None and thing in self.everything_chosen():
+            self.letting_go = thing
+        else:
+            self.choose(thing, add=thing is not None)
         if thing is None:
             self.clear_selection()
             self.start_pan(where)
@@ -2042,8 +2053,13 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.after_release()`:
     def after_release(self) -> None:
-        """End a drag of what is chosen (saved as one change)."""
+        """End a drag of what is chosen (saved as one change); a press
+        on something already chosen, not dragged, lets it go (#m80)."""
+        letting_go: tuple[str, int] | None = self.letting_go
+        self.letting_go = None
         if self.drag_from is not None:
+            if letting_go is not None and not self.dragging:
+                self.choose(letting_go, add=True)
             self.drop()
 
     # Method `GeometryView.mouseDoubleClickEvent()`:

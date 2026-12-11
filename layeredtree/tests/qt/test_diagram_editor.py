@@ -204,9 +204,10 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(label.inside, "")
 
     def test_several_chosen(self) -> None:
-        """A Shift press adds to what is chosen (`T.ge~4` #m52), and
-        again takes away; a drag moves them all, a look and [Delete]
-        act on all."""
+        """Every click adds to what is chosen, and a click on one chosen
+        takes it away (`T.ge~4` #m52, #m80); empty space chooses
+        nothing, but a Shift slip there keeps it; a drag moves them all,
+        a look and [Delete] act on all."""
         self.press("New Box")
         view = self.editor.view
         x: float
@@ -215,14 +216,21 @@ class DiagramEditorTest(unittest.TestCase):
         diagram_exposed.diagram_drag(self.handle, x, y, to_x=x - 6.0, to_y=y)
         self.press("New Circle")
         box: list[tuple[float, float]] = list(view.drawing.points[:4])
+        self.click(x + 5.0, y + 5.0)
+        self.assertEqual(view.everything_chosen(), [])
         self.click(x - 5.5, y + 0.5)
+        self.click(x + 0.5, y)
+        self.assertEqual(
+            view.everything_chosen(), [("polygon", 0), ("circle", 0)]
+        )
+        self.click(x + 5.0, y + 5.0, shift=True)
+        self.assertEqual(len(view.everything_chosen()), 2)
+        self.click(x + 0.5, y)
+        self.assertEqual(view.everything_chosen(), [("polygon", 0)])
         self.click(x + 0.5, y, shift=True)
         self.assertEqual(
             view.everything_chosen(), [("polygon", 0), ("circle", 0)]
         )
-        self.click(x + 0.5, y, shift=True)
-        self.assertEqual(view.everything_chosen(), [("polygon", 0)])
-        self.click(x + 0.5, y, shift=True)
         diagram_exposed.diagram_drag(
             self.handle, x + 0.5, y, to_x=x + 2.5, to_y=y
         )

@@ -71,6 +71,15 @@ each round.
 * Done: #S7 (diagram format 1.2, outline 7.1; every shipped
   `.outline.toml` and the guide's diagrams written in the new
   formats, so they round trip byte for byte).
+* Done: #S8 (`GeometryView.press_empty()`: every click adds to what
+  is chosen; a press on one chosen keeps all to drag, and released
+  undragged lets it go (`letting_go`, `after_release()`); empty space
+  chooses nothing, a Shift slip there keeps it; the outline editor
+  has its own handling, unchanged).  Full suites after #S8: all pass
+  but the known `test_note_bar.test_new_note_shown`.
+* #S9 drafted: the scratchpad's `letters_table.py` (`LettersTable`,
+  hooks `light()`, `value_problem()`, `row_problems()`,
+  `carry_rename()`; `first_row`, `first_unit`, `columns`).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.
