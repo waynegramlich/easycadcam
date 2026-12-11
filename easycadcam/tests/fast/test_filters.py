@@ -694,6 +694,7 @@ class ShippedTest(unittest.TestCase):
             sorted(view.name for view in catalog.views),
             sorted(
                 [
+                    "Documentation",
                     "Everything",
                     "Tidy",
                     "Tool Kinds and Tools",
@@ -739,7 +740,8 @@ class ShippedTest(unittest.TestCase):
             )
         )
         self.assertEqual(
-            [view.name for view in catalog.views][:2], ["Everything", "Tidy"]
+            [view.name for view in catalog.views][:3],
+            ["Documentation", "Everything", "Tidy"],
         )
 
 

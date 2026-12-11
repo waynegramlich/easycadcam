@@ -1,7 +1,7 @@
 # Issue Counter
 
 Sticky issue numbers of `layeredtree`'s tasks; the next new one is
-#m97.
+#m99.
 
 The two parts give out numbers in separate series (the Split Project
 Rules, 2026-12-09): `layeredtree` takes #m, #o, #q, ..., each from 01 to 99,

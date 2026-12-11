@@ -39,6 +39,24 @@ each round.
   `test_filters.test_application_wins`).  Tell the `easycadcam`
   clone at #S12.  Mind: a mutation that writes (`mine_place()`) left
   a copy in the package once; check `git status` after mutating.
+* Done: #S4 (the Documentation view, `filters.DOCUMENTATION`, now
+  `FIRST_VIEW`: Show all, Keep Documentation (attribute
+  `documentation`, given by `layeredtree/guide/SCHEMA.toml`), Hide
+  Bookkeeping, Hide Pages; `Application.schema_top()`: a path's root,
+  else the shipped layer holding it, so guides' schemas count;
+  `filters.layer_keeper()`: a Keep (by what a node is) hides a
+  non-shop layer whole, "all hidden by the view" (#m98, asked);
+  `Window.open_start_page()` opens the guide's front page in
+  Documentation; the Qt tests keep Tidy (`easycadcam/tests/qt/
+  __init__.py`); `layeredtree.example --check` reports `view`,
+  `first`, then Everything's labels).  Full suites after #S4: all
+  pass but the known `test_note_bar.test_new_note_shown`.
+* Drafted in the scratchpad (lost on reboot; redo from these notes):
+  `s5_apply.py`, `test_filter_globs.py` (#S5: `glob_matches()`, a
+  glob with `/` matching the last names; Hide Diagram Drawings,
+  `diagrams/*.svg`, in Tidy and Documentation); `s6/diagrams.py`
+  and `s6/pages/` (#S6).
+* #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.
 * `layeredtree/guide/layers.md` has one trailing blank line of the

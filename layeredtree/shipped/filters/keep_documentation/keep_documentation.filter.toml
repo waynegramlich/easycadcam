@@ -1,0 +1,5 @@
+format = "1.0"
+name = "Keep Documentation"
+description = "Of what is shown so far, only the guides a schema marks `documentation`: `layeredtree`'s own."
+verb = "keep"
+attribute = "documentation"

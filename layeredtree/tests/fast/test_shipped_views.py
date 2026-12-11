@@ -4,7 +4,7 @@
 import unittest
 from pathlib import Path
 
-from layeredtree import filters, page_locks
+from layeredtree import GUIDE, filters, page_locks
 
 
 class BaseShippedTest(unittest.TestCase):
@@ -14,18 +14,44 @@ class BaseShippedTest(unittest.TestCase):
         """The example ships none of its own: it gets the base's."""
         catalog: filters.Catalog = filters.read_catalog()
         self.assertEqual(
-            [view.name for view in catalog.views], ["Everything", "Tidy"]
+            [view.name for view in catalog.views],
+            ["Documentation", "Everything", "Tidy"],
         )
         self.assertEqual(
             sorted(each.name for each in catalog.filters),
             [
                 "Hide Bookkeeping",
                 "Hide Pages",
+                "Keep Documentation",
                 "Keep New and Changed",
                 "Show all",
             ],
         )
         self.assertIsNotNone(catalog.view(filters.FIRST_VIEW))
+
+    def test_layer_keeper(self) -> None:
+        """A Keep picking by what a node is keeps only the layers whose
+        top it picks; one picking by state, or a Show, keeps every one
+        (`T.ge~4` #m92)."""
+        catalog: filters.Catalog = filters.read_catalog()
+        view: filters.View | None = catalog.view(filters.DOCUMENTATION)
+        assert view is not None
+        running: tuple[filters.Filter, ...] = filters.resolve(
+            view, catalog.filters
+        )
+        self.assertEqual(filters.layer_keeper(GUIDE, running), "")
+        self.assertEqual(
+            filters.layer_keeper(GUIDE.parent / "example", running),
+            "Keep Documentation",
+        )
+        others: list[filters.Filter] = [
+            each
+            for each in catalog.filters
+            if each.name in ("Keep New and Changed", "Show all")
+        ]
+        self.assertEqual(
+            filters.layer_keeper(GUIDE.parent / "example", others), ""
+        )
 
     def test_generic(self) -> None:
         """No application's own file is named in the base's filters."""

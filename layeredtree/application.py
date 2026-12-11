@@ -87,7 +87,7 @@ class Application:
         * (`str`): Its type, a name the schemas give (no type is named
           in code, `T.g~6` #k62); "" for none.
         """
-        top: Path | None = self.root_of(path)
+        top: Path | None = self.schema_top(path)
         if top is None:
             return ""
         return schema.facts(path, top).type
@@ -102,7 +102,7 @@ class Application:
         Returns:
         * (`tuple[str, ...]`): Its attributes, each once, in order.
         """
-        top: Path | None = self.root_of(path)
+        top: Path | None = self.schema_top(path)
         given: tuple[str, ...] = (
             () if top is None else schema.facts(path, top).attributes
         )
@@ -155,6 +155,27 @@ class Application:
         for directory in (path, *path.parents):
             if (directory / self.root_file()).is_file():
                 return directory
+        return None
+
+    def schema_top(self, path: Path) -> Path | None:
+        """Return where a path's schemas start: its root, else the
+        shipped layer it is in (a guide has no root file, but its
+        schema marks it, `T.ge~4` #m92).
+
+        Arguments:
+        * `path` (`Path`): A file or directory.
+
+        Returns:
+        * (`Path | None`): The top; `None` outside every root and
+          shipped layer.
+        """
+        top: Path | None = self.root_of(path)
+        if top is not None:
+            return top
+        shipped: identity.Shipped
+        for shipped in identity.current().shipped:
+            if path.is_relative_to(shipped.path):
+                return shipped.path
         return None
 
     def item_of(self, _directory: Path) -> Path | None:

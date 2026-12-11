@@ -65,6 +65,17 @@ class ExampleTreeTest(unittest.TestCase):
         self.assertEqual(report["easycadcam"], [])
         self.assertEqual(report["message"], "")
         self.assertEqual(report["launched"], [])  # #j94.
+        # A first start: only `layeredtree`'s guide (`T.ge~4` #m92).
+        self.assertEqual(report["view"], "Documentation")
+        first: object = report["first"]
+        assert isinstance(first, list)
+        self.assertIn(
+            "Example tree (layer tree, all hidden by the view)", first
+        )
+        self.assertIn("gui_guide (layer pages)", first)
+        self.assertNotIn("apple (food)", first)
+
+        # Everything.
         labels: object = report["labels"]
         assert isinstance(labels, list)
         label: str

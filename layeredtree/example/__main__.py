@@ -2,9 +2,10 @@
 ```
 python3 -m layeredtree.example [--headless | --check]
 ```
-`--check` builds the window offscreen and prints, as JSON, the tree's
-labels, the window's text (#j90), any module of `easycadcam` loaded
-(none: the GUI runs alone) and any program it tried to start (none:
+`--check` builds the window offscreen and prints, as JSON, its first
+view and the tree's labels in it, the labels in Everything, the
+window's text (#j90), any module of `easycadcam` loaded (none: the
+GUI runs alone) and any program it tried to start (none:
 `--check` blocks them, #j94); the tests run it.
 """
 
@@ -47,7 +48,14 @@ def check() -> int:
     model: App = App(TREE / "tree.toml", None)
     top: Window = Window(model)
     top.show()
+
+    # A first start's view (`T.ge~4` #m92), then everything.
+    view: str = top.view
+    first: list[str] = sorted(node.label() for node in top.tree.nodes.values())
+    top.choose_view("Everything")
     report: dict[str, object] = {
+        "view": view,
+        "first": first,
         "labels": sorted(node.label() for node in top.tree.nodes.values()),
         "easycadcam": sorted(
             name for name in sys.modules if name.split(".")[0] == "easycadcam"

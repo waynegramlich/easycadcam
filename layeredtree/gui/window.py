@@ -20,6 +20,7 @@ functions (`window_exposed.py`, #577, #585).
 """
 
 import contextlib
+import copy
 import functools
 import getpass
 import html
@@ -43,7 +44,7 @@ from typing import (
     cast,
 )
 
-from .. import application, filters, launches
+from .. import GUIDE, application, filters, launches
 from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -56,6 +57,7 @@ from ..doc_editor import (
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..filters import (
+    DOCUMENTATION,
     FIRST_VIEW,
     Catalog,
     Filter,
@@ -67,6 +69,7 @@ from ..filters import (
     apply,
     copy_to_mine,
     hidden_sections,
+    layer_keeper,
     looks,
     mine_place,
     read_catalog,
@@ -1161,8 +1164,13 @@ class Window(QWidget):
 
     def open_start_page(self) -> None:
         """Open the Guide's tab with the guide, at every start while the
-        Guide is switched on (#139, #955, `T.d~8` #i23)."""
-        if str(ROOT_PATH) in self.tree.nodes and layer_shown("guide"):
+        Guide is switched on (#139, #955, `T.d~8` #i23); in the
+        Documentation view (a first start's), the front page of
+        `layeredtree`'s guide instead (`T.ge~4` #m92)."""
+        front: str = str(GUIDE)
+        if self.view == DOCUMENTATION and front in self.tree.nodes:
+            self.click_node(front)
+        elif str(ROOT_PATH) in self.tree.nodes and layer_shown("guide"):
             self.click_node(str(ROOT_PATH))
             self.panels[0].show_guide(self.guide_text())
 
@@ -3843,6 +3851,15 @@ class Window(QWidget):
             if node is self.model.design_root:
                 designs.append(node)
             elif node.kind != SHOP:
+                # Not filtered, but kept or hidden whole (#m92).
+                keeper: str = layer_keeper(node.path, running)
+                if keeper:
+                    gone: Node = copy.copy(node)
+                    gone.children = []
+                    mark_layer(gone, LayerState.FILTERED)
+                    self.reasons[node.path] = f"hidden whole by {keeper}"
+                    layers.append(gone)
+                    continue
                 self.looks |= looks(node, marks, {}, states=states)
                 layers.append(node)
             else:

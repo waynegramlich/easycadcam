@@ -566,8 +566,9 @@ def read_marks(directories: Sequence[Path]) -> list[Mark]:
     return _read_all(directories, MARK_SUFFIX, read_mark)
 
 
-# The view a window shows at the first start (#k57).
-FIRST_VIEW: str = "Tidy"
+# The view a window shows at the first start (#k57; `T.ge~4` #m92).
+DOCUMENTATION: str = "Documentation"
+FIRST_VIEW: str = DOCUMENTATION
 
 
 class Kind(StrEnum):
@@ -936,7 +937,7 @@ def described(path: Path) -> NodeFacts:
     * (`NodeFacts`): Its facts.
     """
     hook: application.Application = application.current()
-    top: Path | None = hook.root_of(path)
+    top: Path | None = hook.schema_top(path)
     found: schema.Facts = (
         schema.NO_FACTS if top is None else schema.facts(path, top)
     )
@@ -1215,6 +1216,41 @@ class _Run:  # pylint: disable=too-many-instance-attributes
         else:
             self.fates[path] = Fate.HIDDEN
         return shown or below
+
+
+# Function `layer_keeper()`:
+def layer_keeper(
+    top: Path,
+    filters: Sequence[Filter],
+    *,
+    describe: Callable[[Path], NodeFacts] = described,
+) -> str:
+    """Return the Keep filter that hides a layer which is not a shop,
+    whole (`T.ge~4` #m92): its contents are never filtered (the Guide,
+    the notes), but a Keep picking by what a node is (its attribute,
+    type or role) keeps only the layers whose top it picks.
+
+    Arguments:
+    * `top` (`Path`): The layer's top directory.
+    * `filters` (`Sequence[Filter]`): The view's filters, in order.
+    * `describe` (`Callable[[Path], NodeFacts]`): A path's facts.
+
+    Returns:
+    * (`str`): The first such Keep not picking it; "" when it stays.
+    """
+    # (`_picks()` looks only at what a node is: a Keep by state or
+    # file name picks every top.)
+    keeps: tuple[Filter, ...] = tuple(
+        each for each in filters if each.verb == Verb.KEEP and not each.section
+    )
+    if not keeps:
+        return ""
+    facts: NodeFacts = describe(top)
+    each: Filter
+    for each in keeps:
+        if not _picks(each, top, facts):
+            return each.name
+    return ""
 
 
 # Function `idle_filters()`:

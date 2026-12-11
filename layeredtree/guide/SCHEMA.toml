@@ -2,6 +2,8 @@
 # order, these first, then the other directories, then the other
 # files (it was `_order.toml`).
 format = "1.0"
+# The Documentation view shows what is marked so (`T.ge~4` #m92).
+attributes = ["documentation"]
 order = [
     "using",
     "building",

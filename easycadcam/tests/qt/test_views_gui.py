@@ -12,7 +12,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTreeWidgetItem
 
+from easycadcam.program import places
 from easycadcam.tests import qt_app
+from layeredtree import GUIDE, filters
 from layeredtree.exposed import exposed
 from layeredtree.filters import (
     Catalog,
@@ -48,6 +50,49 @@ def item(top: window.Window, path: Path) -> QTreeWidgetItem:
     found: QTreeWidgetItem | None = top.tree.nodes_item(str(path))
     assert found is not None, path
     return found
+
+
+class DocumentationTest(unittest.TestCase):
+    """The first start's view: only `layeredtree`'s guide, its front
+    page open (`T.ge~4` #m92)."""
+
+    def test_first_start(self) -> None:
+        """The program's first view is Documentation (the Qt tests keep
+        Tidy, `tests/qt/__init__.py`): every other layer is hidden
+        whole, saying so; the guide's front page is open."""
+        self.assertEqual(filters.DOCUMENTATION, "Documentation")
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)
+        qt_app.process_events()
+        self.assertEqual(top.view, "Documentation")
+        tree: list[object] = top.tree.labels()
+        section: list[object] = next(
+            each
+            for each in tree
+            if isinstance(each, list) and str(each[0]).startswith("Tree")
+        )
+        layers: list[str] = [
+            str(each[0]) for each in section[1:] if isinstance(each, list)
+        ]
+        self.assertEqual(
+            layers,
+            [
+                "guide (layer pages, all hidden by the view)",
+                "gui_guide (layer pages)",
+                "Home shop (layer shop, all hidden by the view)",
+                "easycadcam (layer notes, all hidden by the view)",
+            ],
+        )
+        self.assertIn(str(GUIDE / "using"), top.tree.nodes)
+        self.assertEqual(
+            [panel.node.path for panel in top.panels if panel.node],
+            [GUIDE],
+        )
+
+        # Tidy, chosen: every layer whole again, the choice kept.
+        top.choose_view("Tidy")
+        self.assertIn(str(places.GUIDE / "introduction.md"), top.tree.nodes)
+        self.assertEqual(top.view, "Tidy")
 
 
 class ShippedViewsTest(unittest.TestCase):

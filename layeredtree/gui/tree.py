@@ -1356,7 +1356,7 @@ def give_words(
     * `homes` (`dict[int, Path]`): An item's node's directory, by the
       node's `id()`: the item's facts are its directory's.
     """
-    top: Path | None = application.current().root_of(directory)
+    top: Path | None = application.current().schema_top(directory)
     if top is None:
         return
     child: Node
