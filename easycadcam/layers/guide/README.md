@@ -175,8 +175,12 @@ The CAD/CAM code is `easycadcam/program/`:
   outlines (`RoundedPolygon`, `Loop`) and the offsets that tool paths
   are made from; `diagram.py`, sheets of strokes written as SVG;
   `appearance.py`, colours and hatches; `hershey.py`, stroke text;
-  `geometry_file.py`, the corners, polygons and circles every
-  drawing's file holds (`gui/outline_file.py` extends it).
+  `geometry_file.py`, the corners, polygons, circles, letters and
+  dimensions every drawing's file holds (`gui/outline_file.py`
+  extends it); `letters.py`, `values.py` (letters worked out, fillets
+  checked) and `dimensions.py` (the 2D solver); `units.py`, plain
+  numbers of grid steps and degrees, to which `gui/cad_units.py` adds
+  inches and millimeters for outlines.
 * `layeredtree/gui/geometry_editor.py` (the base's): `GeometryView`
   (grid, zoom, pan, fit) and `GeometryEditor` (buttons in tabs, greyed
   while read only); `gui/outline_editor.py`'s `OutlineView` and

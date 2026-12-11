@@ -61,7 +61,19 @@ from layeredtree import formats
 from layeredtree.drawing import geometry
 from layeredtree.drawing.appearance import Color
 from layeredtree.drawing.geometry import Corner
-from layeredtree.drawing.geometry_file import VERTEX_NAME, toml_string
+from layeredtree.drawing.geometry_file import (
+    VERTEX_NAME,
+    letter_lines,
+    toml_string,
+)
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import (
+    evaluate,
+    formula_names,
+    letter_values,
+    real_corners,
+    set_letters,
+)
 
 from ..model import Angle, Length, Placement, Rotation
 from ..model_cache import Cacheable
@@ -76,25 +88,16 @@ from ..solid import (
     SolidRoundedPolygon,
     SolidStep,
 )
-from .letters import Letter
 from .outline_file import (
     Attachment,
     Outline,
     OutlineError,
     Role,
-    _letter_lines,
     _Reader,
     outline_from_text,
     toml_reader,
 )
 from .outline_polygon import outline_solid, solid_cacheable
-from .values import (
-    evaluate,
-    formula_names,
-    letter_values,
-    real_corners,
-    set_letters,
-)
 
 # The assembly file format's version; only it is read: 2 since parts
 # are put on attachments, not vertices (`T.sa~6.11` #898).
@@ -437,7 +440,7 @@ def assembly_text(assembly: Assembly) -> str:
     ]
     letter: Letter
     for letter in assembly.letters:
-        lines += _letter_lines(letter)
+        lines += letter_lines(letter)
     part: Part
     for part in assembly.parts:
         lines += [

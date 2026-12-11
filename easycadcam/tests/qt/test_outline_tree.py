@@ -27,13 +27,6 @@ from easycadcam.program.gui.outline_section import (
     section_strokes,
     spans,
 )
-from easycadcam.program.gui.values import (
-    circle_in_loop,
-    evaluate,
-    formula_names,
-    poking_out,
-    real_corners,
-)
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.program.solid import (
     Level,
@@ -44,6 +37,13 @@ from easycadcam.program.solid import (
 from easycadcam.tests import qt_app
 from layeredtree.drawing.appearance import STANDARD_HATCHES
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.values import (
+    circle_in_loop,
+    evaluate,
+    formula_names,
+    poking_out,
+    real_corners,
+)
 
 # The shipped vise block: a block, a slot, two counterbored holes and
 # a cut line through them.

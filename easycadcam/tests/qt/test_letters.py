@@ -1,14 +1,15 @@
-"""Tests of `easycadcam.program.gui.letters`: the outline editor's letters."""
+"""Tests of `layeredtree.drawing.letters` with `easycadcam`'s units
+(`cad_units`, `T.ge~4` #m65): the outline editor's letters."""
 
 import unittest
 
-from easycadcam.program.gui.letters import (
+from easycadcam.program.gui.cad_units import FIRST_UNIT, value_problem
+from layeredtree.drawing.letters import (
     Letter,
     fillet_kind_problem,
     letter_problem,
     next_letter,
     use_problem,
-    value_problem,
 )
 
 
@@ -69,7 +70,9 @@ class LettersTest(unittest.TestCase):
 
     def test_next_letter(self) -> None:
         """The first free letter, in the last length's unit."""
-        self.assertEqual(next_letter([]), Letter("A", default="1 in"))
+        self.assertEqual(
+            next_letter([], FIRST_UNIT), Letter("A", default="1 in")
+        )
         letters: list[Letter] = [
             Letter("A", default="20 mm"),
             Letter("b", default="59 deg"),

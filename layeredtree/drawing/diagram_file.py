@@ -10,7 +10,12 @@ drawings do not: colour, text and arrows.
 
 ```toml
 kind = "diagram"
-format = "1.0"
+format = "1.1"
+
+[letters.W]                 # sizes, in grid steps (`T.ge~4` #m63)
+name = "Width"
+default = "4"
+help = "The box's width."
 
 [[vertices]]
 name = "V1"
@@ -58,19 +63,25 @@ from typing import assert_never
 from layeredtree import formats
 from layeredtree.overrides import override
 
+from .dimensions import Dimension
 from .geometry_file import (
     Geometry,
     GeometryError,
     GeometryReader,
+    dimension_lines,
     is_number,
+    letter_lines,
+    letter_scope_problems,
     shape_lines,
     toml_number,
     toml_string,
 )
+from .letters import Letter
 
 # What the file says it is, and its format.
 KIND: str = "diagram"
-FORMAT: formats.Format = formats.Format(1, 0)
+# 1.1 adds letters and dimensions (`T.ge~4` #m63).
+FORMAT: formats.Format = formats.Format(1, 1)
 
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"
@@ -237,8 +248,9 @@ class Arrow:
 @dataclass(slots=True)
 class Diagram(Geometry):
     """What a diagram file holds: a `Geometry` (`points`, `names`,
-    `polygons`, `circles`, `text_height`, `turns`) with its shapes'
-    looks, its labels and its arrows.
+    `polygons`, `circles`, `text_height`, `turns`, `letters`,
+    `dimensions`, `note_radius`) with its shapes' looks, its labels
+    and its arrows.
 
     Attributes:
     * `styles` (`list[Style]`): The shapes' looks, one per shape at
@@ -248,7 +260,7 @@ class Diagram(Geometry):
 
     Constructor:
     * `Diagram(points, names, polygons, circles, text_height, turns,
-      styles, labels, arrows)`
+      letters, dimensions, note_radius, styles, labels, arrows)`
     """
 
     # Constructor arguments:
@@ -365,8 +377,13 @@ def diagram_text(diagram: Diagram) -> str:
         f"kind = {toml_string(KIND)}",
         f'{formats.KEY} = "{FORMAT}"',
     ]
+    if diagram.note_radius:
+        lines.append(f"note_radius = {toml_string(diagram.note_radius)}")
     if diagram.text_height > 0.0:
         lines.append(f"text_height = {toml_number(diagram.text_height)}")
+    letter: Letter
+    for letter in diagram.letters:
+        lines += letter_lines(letter)
     lines += shape_lines(diagram)
 
     # The looks, the labels and the arrows.
@@ -404,6 +421,11 @@ def diagram_text(diagram: Diagram) -> str:
             f"width = {toml_number(arrow.width)}",
             f"heads = {toml_string(arrow.heads.value)}",
         ]
+
+    # The dimensions, last.
+    dimension: Dimension
+    for dimension in diagram.dimensions:
+        lines += dimension_lines(dimension, diagram)
     return "\n".join(lines) + "\n"
 
 
@@ -503,6 +525,10 @@ class _Reader(GeometryReader):
         if not is_number(height) or float(height) < 0.0:  # type: ignore[arg-type]  # Checked.
             self.note("text_height", "is not a number, 0 or more")
             height = 0.0
+        note: object = data.get("note_radius", "")
+        if not isinstance(note, str):
+            self.note("note_radius", "is not a letter")
+            note = ""
 
         # The shapes, none needed.
         names: list[str] = []
@@ -514,6 +540,8 @@ class _Reader(GeometryReader):
             points,
             names,
             text_height=float(height),  # type: ignore[arg-type]  # Checked.
+            letters=self.letters(data.get("letters", {})),
+            note_radius=note,
         )
         diagram.polygons.clear()
         polygons: object = data.get("polygons", [])
@@ -526,6 +554,13 @@ class _Reader(GeometryReader):
         self.styles(data.get("styles", []), diagram)
         self.labels(data.get("labels", []), diagram)
         self.arrows(data.get("arrows", []), diagram)
+
+        # The dimensions, after the corners and letters they name.
+        self.dimensions(data.get("dimensions", []), diagram)
+        problem: str
+        for problem in letter_scope_problems(diagram):
+            self.note("letters", problem)
+        self.angle_edges(diagram)
         return diagram
 
     # Method `_Reader.tables()`:

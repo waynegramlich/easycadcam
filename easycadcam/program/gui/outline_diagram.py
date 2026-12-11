@@ -33,17 +33,7 @@ from layeredtree.drawing.diagram import (
     right_angle,
     starting_height,
 )
-from layeredtree.drawing.geometry import (
-    ArcSegment,
-    LineSegment,
-    Point,
-    XYSegment,
-)
-from layeredtree.drawing.geometry_file import Circle
-
-from ..model import Length
-from ..screws import Screw, screw
-from .dimensions import (
+from layeredtree.drawing.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,
@@ -60,7 +50,23 @@ from .dimensions import (
     is_mark,
     mark_edge,
 )
-from .letters import Letter
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    LineSegment,
+    Point,
+    XYSegment,
+)
+from layeredtree.drawing.geometry_file import Circle
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import (
+    evaluate,
+    first_scale,
+    letter_values,
+    real_coordinates,
+)
+
+from ..model import Length
+from ..screws import Screw, screw
 from .outline_attachments import attachment_strokes
 from .outline_cuts import cut_strokes
 from .outline_file import (
@@ -75,12 +81,6 @@ from .outline_section import (
     cut_line_strokes,
     ring_of,
     section_strokes,
-)
-from .values import (
-    evaluate,
-    first_scale,
-    letter_values,
-    real_coordinates,
 )
 
 # The note when fillets share the note letter (#116, #118).

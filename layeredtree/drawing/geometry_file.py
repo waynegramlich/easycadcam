@@ -15,12 +15,45 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from .dimensions import (
+    ANGLE,
+    DIAMETER,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    RADIUS,
+    VERTICAL,
+    X_AXIS,
+    Y_AXIS,
+    Dimension,
+)
+from .letters import Letter
+from .values import formula_names, refresh_formulas
+
 # A vertex's name: a letter, then letters, digits or `_`.
 VERTEX_NAME: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 # The polygon a new drawing is given, through every corner (an
 # application may name it otherwise, `Geometry.first_polygon()`).
 FIRST_POLYGON: str = "P1"
+
+# The words a file uses for the points that are not corners.
+ENDS: dict[int, str] = {
+    ORIGIN: "origin",
+    X_AXIS: "x_axis",
+    Y_AXIS: "y_axis",
+}
+
+
+# The kinds of dimension a file may hold.
+KINDS: tuple[str, ...] = (
+    HORIZONTAL,
+    VERTICAL,
+    LENGTH,
+    ANGLE,
+    RADIUS,
+    DIAMETER,
+)
 
 
 # Class `GeometryError`:
@@ -70,8 +103,9 @@ class Circle:
 
 
 # Class `Geometry`:
+# A file format's fields, one attribute each (R0902).
 @dataclass(slots=True)
-class Geometry:
+class Geometry:  # pylint: disable=too-many-instance-attributes
     """What every geometry file holds.
 
     Attributes:
@@ -85,9 +119,16 @@ class Geometry:
       steps); 0 picks one from the drawing's size.
     * `turns` (`int`): How many quarter turns clockwise it is shown
       turned, 0 to 3, its text upright.
+    * `letters` (`list[Letter]`): The letters, in table order
+      (`T.ge~4` #m63).
+    * `dimensions` (`list[Dimension]`): The dimensions, each sized by
+      a letter, or a letterless mark.
+    * `note_radius` (`str`): The letter of every fillet without a
+      radius of its own ("" for none, #116).
 
     Constructor:
-    * `Geometry(points, names, polygons, circles, text_height, turns)`
+    * `Geometry(points, names, polygons, circles, text_height, turns,
+      letters, dimensions, note_radius)`
     """
 
     # Constructor arguments:
@@ -97,6 +138,9 @@ class Geometry:
     circles: list[Circle] = field(init=True, default_factory=list)
     text_height: float = field(init=True, default=0.0)
     turns: int = field(init=True, default=0)
+    letters: list[Letter] = field(init=True, default_factory=list)
+    dimensions: list[Dimension] = field(init=True, default_factory=list)
+    note_radius: str = field(init=True, default="")
 
     # Method `Geometry.__post_init__()`:
     def __post_init__(self) -> None:
@@ -301,6 +345,19 @@ class Geometry:
             if circle.center == old:
                 circle.center = new
 
+    # Method `Geometry.name()`:
+    def name(self, index: int) -> str:
+        """Return a dimension end's or corner's name in file form.
+
+        Arguments:
+        * `index` (`int`): A corner's index, or `ORIGIN`, `X_AXIS`,
+          `Y_AXIS`.
+
+        Returns:
+        * (`str`): Its name.
+        """
+        return ENDS[index] if index in ENDS else self.names[index]
+
     # Method `Geometry.neighbours()`:
     def neighbours(self, corner: int) -> tuple[int, int]:
         """Return the corners before and after one, in the first
@@ -386,6 +443,185 @@ def shape_lines(geometry: Geometry) -> list[str]:
             f"diameter = {toml_string(circle.diameter)}",
         ]
     return lines
+
+
+# Function `letter_scope_problems()`:
+def letter_scope_problems(geometry: Geometry) -> list[str]:
+    """Return what breaks the letters' scopes (`T.sa~6.11` #783b): a
+    polygon's letter is seen only by its own polygon's corners,
+    dimensions and letters; a drawing's own formula never uses one;
+    a tool's field (`key`) is never internal.
+
+    Arguments:
+    * `geometry` (`Geometry`): The drawing.
+
+    Returns:
+    * (`list[str]`): The problems, a line each.
+    """
+    owners: dict[str, str] = {
+        letter.letter: letter.polygon for letter in geometry.letters
+    }
+    problems: list[str] = _letter_problems(geometry.letters, owners)
+    corners: dict[str, set[int]] = {
+        polygon.name: set(loop)
+        for polygon, loop in zip(
+            geometry.polygons, geometry.loops(), strict=True
+        )
+    }
+    letter: Letter
+    for letter in geometry.letters:
+        if letter.polygon and letter.polygon not in corners:
+            problems.append(
+                f"{letter.letter}: polygon {letter.polygon!r} is not one"
+            )
+    dimension: Dimension
+    for dimension in geometry.dimensions:
+        owner: str = owners.get(dimension.letter, "")
+        if not owner or owner not in corners:
+            continue
+        ends: set[int] = {
+            end
+            for end in (
+                dimension.start,
+                dimension.end,
+                dimension.start_to,
+                dimension.end_to,
+            )
+            if end >= 0
+        }
+        if not ends <= corners[owner]:
+            problems.append(
+                f"{dimension.letter}: polygon {owner}'s letter measures"
+                " corners of another"
+            )
+    return problems
+
+
+# Function `_letter_problems()`:
+def _letter_problems(
+    letters: list[Letter], owners: dict[str, str]
+) -> list[str]:
+    """Return what breaks the letters' own scopes (#783b): a tool's
+    field never internal, a formula never using another polygon's
+    letter.
+
+    Arguments:
+    * `letters` (`list[Letter]`): The letters.
+    * `owners` (`dict[str, str]`): Each letter's polygon ("" for the
+      drawing's own).
+
+    Returns:
+    * (`list[str]`): The problems, a line each.
+    """
+    problems: list[str] = []
+    letter: Letter
+    for letter in letters:
+        if letter.key and (letter.internal or letter.polygon):
+            problems.append(
+                f"{letter.letter}: a tool's field ({letter.key}) is never"
+                " internal"
+            )
+        name: str
+        for name in formula_names(letter.formula):
+            if owners.get(name, "") not in ("", letter.polygon):
+                problems.append(
+                    f"{letter.letter}: its formula uses {name}, polygon"
+                    f" {owners[name]}'s"
+                )
+    return problems
+
+
+# Function `letter_lines()`:
+def letter_lines(letter: Letter) -> list[str]:
+    """Return a letter's table, its optional fields only when set.
+
+    Arguments:
+    * `letter` (`Letter`): The letter.
+
+    Returns:
+    * (`list[str]`): Its lines, a blank one first.
+    """
+    lines: list[str] = ["", f"[letters.{letter.letter}]"]
+    if letter.key:
+        lines.append(f"key = {toml_string(letter.key)}")
+    lines += [
+        f"name = {toml_string(letter.name)}",
+        (
+            f"formula = {toml_string(letter.formula)}"
+            if letter.formula
+            else f"default = {toml_string(letter.default)}"
+        ),
+        f"help = {toml_string(letter.help)}",
+    ]
+    if letter.fillet:
+        lines.append("fillet = true")
+    if letter.polygon:
+        lines.append(f"polygon = {toml_string(letter.polygon)}")
+    elif letter.internal:
+        lines.append("internal = true")
+    return lines
+
+
+# Function `dimension_lines()`:
+def dimension_lines(dimension: Dimension, geometry: Geometry) -> list[str]:
+    """Return a dimension's table, its optional fields only when set.
+
+    Arguments:
+    * `dimension` (`Dimension`): The dimension.
+    * `geometry` (`Geometry`): Its drawing, for the corners' names.
+
+    Returns:
+    * (`list[str]`): Its lines, a blank one first.
+    """
+    lines: list[str] = [
+        "",
+        "[[dimensions]]",
+        f"letter = {toml_string(dimension.letter)}",
+        f"kind = {toml_string(dimension.kind)}",
+        f"from = {toml_string(end_name(geometry, dimension, 0))}",
+        f"to = {toml_string(end_name(geometry, dimension, 1))}",
+        f"offset = {toml_number(dimension.offset)}",
+        f"along = {toml_number(dimension.along)}",
+    ]
+    if dimension.kind == ANGLE:
+        lines.append(f"rays = [{dimension.rays[0]}, {dimension.rays[1]}]")
+    if dimension.font_step:
+        lines.append(f"font_step = {dimension.font_step}")
+    if dimension.moved != (0.0, 0.0):
+        lines.append(
+            f"moved = [{toml_number(dimension.moved[0])},"
+            f" {toml_number(dimension.moved[1])}]"
+        )
+    if dimension.places:
+        places: str = ", ".join(
+            f"[{toml_string(kind)}, {toml_number(offset)},"
+            f" {toml_number(along)}]"
+            for kind, offset, along in dimension.places
+        )
+        lines.append(f"places = [{places}]")
+    return lines
+
+
+# Function `end_name()`:
+def end_name(geometry: Geometry, dimension: Dimension, which: int) -> str:
+    """Return a dimension's end as a file names it: a corner, or for
+    an angle an edge as `V2-V3` (#797), or a word.
+
+    Arguments:
+    * `geometry` (`Geometry`): Its drawing, for the corners' names.
+    * `dimension` (`Dimension`): The dimension.
+    * `which` (`int`): 0 for `from`, 1 for `to`.
+
+    Returns:
+    * (`str`): The name.
+    """
+    end: int = (dimension.start, dimension.end)[which]
+    if dimension.kind != ANGLE or end in ENDS:
+        return geometry.name(end)
+    reached: int = (dimension.start_to, dimension.end_to)[which]
+    if reached < 0:
+        reached = (end + 1) % len(geometry.points)
+    return f"{geometry.name(end)}-{geometry.name(reached)}"
 
 
 # Class `GeometryReader`:
@@ -580,6 +816,277 @@ class GeometryReader:
                 self.note(where, f"diameter = {diameter!r}: is not a formula")
             else:
                 geometry.circles.append(Circle(name, center, diameter))
+
+    # Method `GeometryReader.letters()`:
+    def letters(self, found: object) -> list[Letter]:
+        """Read the letters: `name`, `default` (or `formula`, #430),
+        `help`, maybe `fillet`.  Formula letters' values are worked
+        out.
+
+        Arguments:
+        * `found` (`object`): The file's `letters`.
+
+        Returns:
+        * (`list[Letter]`): The good ones, in the file's order.
+        """
+        letters: list[Letter] = []
+        if not isinstance(found, dict):
+            self.note("letters", "is not a table of tables")
+            return letters
+        name: str
+        table: object
+        for name, table in found.items():
+            # A formula letter has a `formula` in place of `default`.
+            formula: object = (
+                table.get("formula", "") if isinstance(table, dict) else ""
+            )
+            texts: list[object] = [
+                table.get(key) if isinstance(table, dict) else None
+                for key in ("name", "default", "help")
+            ]
+            if isinstance(formula, str) and formula and texts[1] is None:
+                texts[1] = ""
+            fillet: object = (
+                table.get("fillet", False)
+                if isinstance(table, dict)
+                else False
+            )
+            key: object = (
+                table.get("key", "") if isinstance(table, dict) else ""
+            )
+            polygon: object = (
+                table.get("polygon", "") if isinstance(table, dict) else ""
+            )
+            internal: object = (
+                table.get("internal", False)
+                if isinstance(table, dict)
+                else False
+            )
+            if not isinstance(polygon, str):
+                self.note(f"letters.{name}.polygon", "is not a name")
+            elif not isinstance(internal, bool):
+                self.note(f"letters.{name}.internal", "is not true or false")
+            elif not isinstance(key, str) or (
+                key and not re.fullmatch("[a-z][a-z0-9_]*", key)
+            ):
+                self.note(f"letters.{name}.key", "is not a field's name")
+            elif not isinstance(fillet, bool):
+                self.note(f"letters.{name}.fillet", "is not true or false")
+            elif not isinstance(formula, str):
+                self.note(f"letters.{name}.formula", "is not text")
+            elif all(isinstance(text, str) for text in texts):
+                letters.append(
+                    Letter(
+                        name,
+                        str(texts[0]),
+                        str(texts[1]),
+                        str(texts[2]),
+                        fillet,
+                        formula,
+                        key=key,
+                        polygon=polygon,
+                        internal=internal or bool(polygon),
+                    )
+                )
+            else:
+                self.note(
+                    f"letters.{name}",
+                    "needs name, default (or formula) and help (text)",
+                )
+        refresh_formulas(letters)
+        return letters
+
+    # Method `GeometryReader.dimension()`:
+    def dimension(
+        self, where: str, table: object, geometry: Geometry
+    ) -> Dimension | None:
+        """Read one dimension, its ends checked against the corners.
+
+        Arguments:
+        * `where` (`str`): The entry, for messages.
+        * `table` (`object`): Its table.
+        * `geometry` (`Geometry`): The corners and letters read so far.
+
+        Returns:
+        * (`Dimension | None`): It, or `None` when it is bad.
+        """
+        if not isinstance(table, dict):
+            self.note(where, "is not a table")
+            return None
+        count: int = len(self.problems)
+        kind: object = table.get("kind")
+        if kind not in KINDS:
+            self.note(where, f"kind {kind!r} is not one of {', '.join(KINDS)}")
+        letter: object = table.get("letter")
+        if letter != "" and letter not in {
+            each.letter for each in geometry.letters
+        }:
+            # A mark is letterless (#233).
+            self.note(where, f"letter {letter!r} is not in [letters]")
+        ends: list[tuple[int, int]] = [
+            self.end(where, key, table.get(key), kind == ANGLE)
+            for key in ("from", "to")
+        ]
+        numbers: list[object] = [table.get("offset"), table.get("along")]
+        if not all(is_number(value) for value in numbers):
+            self.note(where, "needs numbers for offset and along")
+        rays: object = table.get("rays", [1, 1])
+        if not (
+            isinstance(rays, list)
+            and len(rays) == 2
+            and all(ray in (1, -1) for ray in rays)
+        ):
+            self.note(where, "rays must be two of 1 and -1")
+        step: object = table.get("font_step", 0)
+        if not isinstance(step, int) or isinstance(step, bool):
+            self.note(where, "font_step is not a whole number")
+        moved: object = table.get("moved", [0.0, 0.0])
+        if not (
+            isinstance(moved, list)
+            and len(moved) == 2
+            and all(is_number(value) for value in moved)
+        ):
+            self.note(where, "moved must be two numbers")
+            moved = [0.0, 0.0]
+        places: tuple[tuple[str, float, float], ...] = self.places(
+            where, table.get("places", [])
+        )
+        if len(self.problems) > count:
+            return None
+        return Dimension(
+            str(letter),
+            str(kind),
+            ends[0][0],
+            ends[1][0],
+            float(numbers[0]),  # type: ignore[arg-type]  # Checked.
+            float(numbers[1]),  # type: ignore[arg-type]  # Checked.
+            places,
+            (int(rays[0]), int(rays[1])),  # type: ignore[index]  # Checked.
+            int(step),  # type: ignore[call-overload]  # Checked.
+            (float(moved[0]), float(moved[1])),
+            ends[0][1],
+            ends[1][1],
+        )
+
+    # Method `GeometryReader.end()`:
+    def end(
+        self,
+        where: str,
+        key: str,
+        value: object,
+        angle: bool,
+    ) -> tuple[int, int]:
+        """Read one end of a dimension: a corner by name or
+        `"origin"`; for an angle, an edge by its corners' names,
+        `"V2-V3"` (#797), or an axis.
+
+        Arguments:
+        * `where` (`str`): The entry, for messages.
+        * `key` (`str`): `from` or `to`.
+        * `value` (`object`): What the file has.
+        * `angle` (`bool`): Whether the dimension is an angle.
+
+        Returns:
+        * (`tuple[int, int]`): The end, and for an angle's edge the
+          corner it reaches (else -1); `ORIGIN` when bad (the problem
+          is noted).
+        """
+        allowed: tuple[str, ...] = (
+            ("x_axis", "y_axis") if angle else ("origin",)
+        )
+        if isinstance(value, str) and value in allowed:
+            return {word: end for end, word in ENDS.items()}[value], -1
+        if angle:
+            names: list[str] = (
+                value.split("-") if isinstance(value, str) else []
+            )
+            corners: list[int] = [
+                self.corners[name] for name in names if name in self.corners
+            ]
+            if len(names) == 2 and len(corners) == 2:
+                return corners[0], corners[1]
+        else:
+            corner: int | None = self.corner(value)
+            if corner is not None:
+                return corner, -1
+        self.note(
+            where,
+            f"{key} = {value!r}: not "
+            + ("an edge's corners, V1-V2," if angle else "a corner's name")
+            + f" or {' or '.join(allowed)}",
+        )
+        return ORIGIN, -1
+
+    # Method `GeometryReader.places()`:
+    def places(
+        self, where: str, found: object
+    ) -> tuple[tuple[str, float, float], ...]:
+        """Read a dimension's remembered places, `[kind, offset, along]`.
+
+        Arguments:
+        * `where` (`str`): The entry, for messages.
+        * `found` (`object`): What the file has.
+
+        Returns:
+        * (`tuple[tuple[str, float, float], ...]`): The places.
+        """
+        places: list[tuple[str, float, float]] = []
+        if not isinstance(found, list):
+            found = [found]
+        place: object
+        for place in found:
+            if (
+                isinstance(place, list)
+                and len(place) == 3
+                and place[0] in KINDS
+                and is_number(place[1])
+                and is_number(place[2])
+            ):
+                places.append((place[0], float(place[1]), float(place[2])))
+            else:
+                self.note(
+                    where, f"places: {place!r} is not [kind, offset, along]"
+                )
+        return tuple(places)
+
+    # Method `GeometryReader.dimensions()`:
+    def dimensions(self, found: object, geometry: Geometry) -> None:
+        """Read the dimensions, after the letters and corners, then
+        keep each angle's edge as the editor makes it.
+
+        Arguments:
+        * `found` (`object`): The file's `dimensions`.
+        * `geometry` (`Geometry`): Given them.
+        """
+        if not isinstance(found, list):
+            self.note("dimensions", "is not a list of tables")
+            found = []
+        index: int
+        table: object
+        for index, table in enumerate(found):
+            dimension: Dimension | None = self.dimension(
+                f"dimensions[{index}]", table, geometry
+            )
+            if dimension is not None:
+                geometry.dimensions.append(dimension)
+
+    # Method `GeometryReader.angle_edges()`:
+    @staticmethod
+    def angle_edges(geometry: Geometry) -> None:
+        """Keep an angle's edge to the corner after it in `points` as
+        -1, as the editor makes it and draws it (#797).
+
+        Arguments:
+        * `geometry` (`Geometry`): Its angles changed in place.
+        """
+        count: int = len(geometry.points)
+        dimension: Dimension
+        for dimension in geometry.dimensions:
+            if dimension.kind == ANGLE and count:
+                if dimension.start_to == (dimension.start + 1) % count:
+                    dimension.start_to = -1
+                if dimension.end_to == (dimension.end + 1) % count:
+                    dimension.end_to = -1
 
     # Method `GeometryReader.corner()`:
     def corner(self, value: object) -> int | None:

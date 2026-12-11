@@ -13,9 +13,9 @@ import math
 
 from layeredtree.drawing.diagram import Stroke, Weight, polyline, text
 from layeredtree.drawing.geometry import ArcSegment, Point
+from layeredtree.drawing.values import evaluate, letter_values
 
 from .outline_file import Attachment, Outline
-from .values import evaluate, letter_values
 
 # The X arrow's length and the Y arrow's, in text heights.
 X_LENGTH: float = 4.0

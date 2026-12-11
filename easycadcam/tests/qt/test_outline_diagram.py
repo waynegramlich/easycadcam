@@ -5,19 +5,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from easycadcam.program.gui import outline_diagram
-from easycadcam.program.gui.dimensions import (
-    ANGLE,
-    DIAMETER,
-    HORIZONTAL,
-    LENGTH,
-    ORIGIN,
-    RADIUS,
-    VERTICAL,
-    Y_AXIS,
-    Dimension,
-    drawn_marks,
-)
-from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_diagram import (
     dimension_strokes,
     outline_sheet,
@@ -32,8 +19,21 @@ from easycadcam.program.gui.outline_file import (
 from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree.drawing.appearance import STANDARD_HATCHES, Hatch
 from layeredtree.drawing.diagram import TEXT, Sheet, Stroke, Weight, svg
+from layeredtree.drawing.dimensions import (
+    ANGLE,
+    DIAMETER,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    RADIUS,
+    VERTICAL,
+    Y_AXIS,
+    Dimension,
+    drawn_marks,
+)
 from layeredtree.drawing.geometry import ArcSegment, LineSegment, Point
 from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.letters import Letter
 
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
 

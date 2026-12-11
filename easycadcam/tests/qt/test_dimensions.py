@@ -1,9 +1,10 @@
-"""Tests of `easycadcam.program.gui.dimensions`: chains of dimensions."""
+"""Tests of `layeredtree.drawing.dimensions`: chains of dimensions."""
 
 import unittest
 from dataclasses import replace
 
-from easycadcam.program.gui.dimensions import (
+from easycadcam.tests.qt.shapes import HOUSE
+from layeredtree.drawing.dimensions import (
     ANGLE,
     DIAMETER,
     HORIZONTAL,
@@ -29,7 +30,6 @@ from easycadcam.program.gui.dimensions import (
     tip_on_origin,
     total,
 )
-from easycadcam.tests.qt.shapes import HOUSE
 
 # An L bracket, counterclockwise from the origin: W wide, H high, its
 # leg T thick.

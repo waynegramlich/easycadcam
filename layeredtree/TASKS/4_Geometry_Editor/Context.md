@@ -262,6 +262,19 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
   editor's tests there, its panel's in `easycadcam`'s
   `test_diagram_panel.py`; `test_mcp_audit` searches both parts'
   tests.  Suites: all OK but the known `test_new_note_shown`.
+* #S2 (21:45): letters, dimensions and `note_radius` are `Geometry`'s
+  (written and read by `geometry_file.py`: `letter_lines()`,
+  `dimension_lines()`, `GeometryReader.letters()`, `.dimensions()`);
+  `dimensions.py`, `letters.py`, `values.py` moved to
+  `layeredtree/drawing/`.  New `units.py`: plain numbers are grid
+  steps, angles `deg`/`rad`; an application adds lengths with
+  `use_lengths()`; `easycadcam/program/gui/cad_units.py` adds
+  `model.MM_PER` (imported by `easycadcam/__init__.py`) and its
+  `value_problem()` insists on a unit; `next_letter(letters, unit)`.
+  `.diagram.toml` format 1.1 (letters after the header, dimensions
+  last).  Tests `test_units` (fast), `test_diagram_file.
+  test_letters_and_dimensions`; `test_letters` uses `cad_units`.
+  Hatch fills in `Style` wait for #S7.
 
 ## Open (for the user, 2026-12-10)
 

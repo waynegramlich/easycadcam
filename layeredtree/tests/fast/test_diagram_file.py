@@ -28,7 +28,9 @@ from layeredtree.drawing.diagram_svg import (
     label_marks,
     marks,
 )
+from layeredtree.drawing.dimensions import HORIZONTAL, Dimension
 from layeredtree.drawing.geometry_file import Circle, GeometryError, Polygon
+from layeredtree.drawing.letters import Letter
 
 # A box with a circle beside it, a label and an arrow between them.
 BOX: Diagram = Diagram(
@@ -49,12 +51,28 @@ class DiagramFileTest(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written reads back the same, and writes the same."""
         text: str = diagram_text(BOX)
-        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.0"'))
+        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.1"'))
         back: Diagram = diagram_from_text(text, "box.diagram.toml")
         self.assertEqual(back, BOX)
         self.assertEqual(diagram_text(back), text)
         self.assertTrue(writable(text))
-        self.assertFalse(writable(text.replace('"1.0"', '"1.9"')))
+        self.assertFalse(writable(text.replace('"1.1"', '"1.9"')))
+
+    def test_letters_and_dimensions(self) -> None:
+        """A diagram's letters and dimensions (format 1.1, `T.ge~4`
+        #m63) read back the same; a dimension's letter must exist."""
+        sized: Diagram = diagram_from_text(diagram_text(BOX), "x")
+        sized.letters.append(Letter("W", "Width", "4", "The box."))
+        sized.dimensions.append(Dimension("W", HORIZONTAL, 0, 1, 1.0, 0.5))
+        text: str = diagram_text(sized)
+        self.assertIn("[letters.W]", text)
+        self.assertIn('from = "V1"', text)
+        back: Diagram = diagram_from_text(text, "x")
+        self.assertEqual(back, sized)
+        self.assertEqual(diagram_text(back), text)
+        with self.assertRaises(GeometryError) as caught:
+            diagram_from_text(text.replace("[letters.W]", "[letters.Q]"), "x")
+        self.assertIn("letter 'W' is not in [letters]", str(caught.exception))
 
     def test_only_text(self) -> None:
         """A diagram may be only a label: no corners or polygons, and

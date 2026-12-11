@@ -16,7 +16,7 @@ import math
 import re
 from collections.abc import Callable, Collection
 
-from ..model import MM_PER, Angle, Length
+from . import units
 from .dimensions import (
     ANGLE,
     RADIUS,
@@ -28,7 +28,7 @@ from .dimensions import (
     ring_edges,
     solve,
 )
-from .letters import ANGLE_UNITS, Letter, use_problem, value_problem
+from .letters import Letter, use_problem, value_problem
 
 # The functions a formula may use, and the units it may name.
 FUNCTIONS: dict[str, Callable[..., float]] = {
@@ -88,12 +88,10 @@ def letter_values(letters: list[Letter]) -> dict[str, float]:
     for letter in letters:
         if letter.formula or value_problem(letter.default):
             continue
-        if letter.default.split()[-1] in ANGLE_UNITS:
-            values[letter.letter] = math.radians(
-                float(Angle.parse(letter.default).degrees)
-            )
+        if units.is_angle(letter.default):
+            values[letter.letter] = math.radians(units.degrees(letter.default))
         else:
-            values[letter.letter] = Length.parse(letter.default).mm()
+            values[letter.letter] = units.length(letter.default)
 
     # Then the formula letters, worked out exactly (not from the text
     # of their `default`, which is rounded).
@@ -235,16 +233,19 @@ def refresh_formulas(letters: list[Letter]) -> None:
         if letter.letter not in values or _formula_problem(letter, letters):
             letter.default = ""
             continue
-        units: list[str] = [
-            by_name[name].default.split()[-1]
-            for name in formula_names(letter.formula)
+        named: list[str] = [
+            by_name[name].default for name in formula_names(letter.formula)
         ]
         lengths: list[str] = [
-            unit for unit in units if unit not in ANGLE_UNITS
+            units.unit_of(text) for text in named if not units.is_angle(text)
         ]
         value: float = values[letter.letter]
         letter.default = (
-            f"{value / float(MM_PER[lengths[0]]):.6g} {lengths[0]}"
+            (
+                f"{value / units.per_mm(lengths[0]):.6g} {lengths[0]}"
+                if lengths[0]
+                else f"{value:.6g}"
+            )
             if lengths
             else f"{math.degrees(value):.6g} deg"
         )
@@ -427,8 +428,8 @@ def fillet_problems(
     fillets: dict[int, str]
     reach: dict[int, float]
     fillets, reach = _fillets(real, letters, dimensions, loops)
-    units: dict[str, str] = {
-        letter.letter: letter.default.split()[-1] for letter in letters
+    unit_of: dict[str, str] = {
+        letter.letter: units.unit_of(letter.default) for letter in letters
     }
     problems: dict[int, str] = {}
     corner: int
@@ -443,7 +444,7 @@ def fillet_problems(
         for end in ends:
             problems.setdefault(
                 end,
-                _too_big([fillets[one] for one in ends], need, edge, units),
+                _too_big([fillets[one] for one in ends], need, edge, unit_of),
             )
     return problems
 
@@ -482,7 +483,7 @@ def _fillets(
 
 # Function `_too_big()`:
 def _too_big(
-    names: list[str], need: float, edge: float, units: dict[str, str]
+    names: list[str], need: float, edge: float, unit_of: dict[str, str]
 ) -> str:
     """Return what is wrong, in the first fillet letter's unit.
 
@@ -490,15 +491,15 @@ def _too_big(
     * `names` (`list[str]`): The fillets' letters.
     * `need` (`float`): How much of the edge they need (mm).
     * `edge` (`float`): The edge's length (mm).
-    * `units` (`dict[str, str]`): Each letter's unit.
+    * `unit_of` (`dict[str, str]`): Each letter's unit ("" for none).
 
     Returns:
     * (`str`): The message.
     """
-    unit: str = units.get(names[0], "mm")
+    unit: str = unit_of.get(names[0], "")
     return (
-        f"{' and '.join(names)} need {Length.from_mm(need, unit)} "
-        f"of a {Length.from_mm(edge, unit)} edge."
+        f"{' and '.join(names)} need {units.length_text(need, unit)} "
+        f"of a {units.length_text(edge, unit)} edge."
     )
 
 

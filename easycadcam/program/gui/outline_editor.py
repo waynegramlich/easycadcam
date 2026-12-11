@@ -93,25 +93,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 from layeredtree.drawing.appearance import Color, Hatch, material_look  # noqa: E402
 from layeredtree.drawing.diagram import FONT_STEP, TEXT, Stroke, Weight, svg  # noqa: E402
-from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
-from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
-from layeredtree.gui import theme  # noqa: E402
-from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
-from layeredtree.gui.geometry_editor import (  # noqa: E402
-    SQUARE_PIXELS,
-    THIN_PIXELS,
-    GeometryEditor,
-    GeometryView,
-    History,
-    snap,
-)
-from layeredtree.history import History as ShopHistory  # noqa: E402
-
-from ..model import MM_PER  # noqa: E402
-from ..model_cache import Cacheable  # noqa: E402
-from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
-from .assembly_file import move_outline, used_by  # noqa: E402
-from .dimensions import (  # noqa: E402
+from layeredtree.drawing.dimensions import (  # noqa: E402
     ANGLE,
     AXES,
     DIAMETER,
@@ -139,6 +121,44 @@ from .dimensions import (  # noqa: E402
     tip_on_origin,
     without_marks,
 )
+from layeredtree.drawing.geometry import ArcSegment, LineSegment, XYSegment  # noqa: E402
+from layeredtree.drawing.geometry_file import (  # noqa: E402  # noqa: E402
+    ENDS,
+    VERTEX_NAME,
+    Circle,
+    Polygon,
+    letter_scope_problems,
+)
+from layeredtree.drawing.letters import (  # noqa: E402
+    Letter,
+    next_letter,
+)
+from layeredtree.drawing.values import (  # noqa: E402
+    circle_in_loop,
+    crossings,
+    overlaps,
+    placed_corners,
+    poking_out,
+    set_letters,
+    values_cross,
+)
+from layeredtree.gui import theme  # noqa: E402
+from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
+from layeredtree.gui.geometry_editor import (  # noqa: E402
+    SQUARE_PIXELS,
+    THIN_PIXELS,
+    GeometryEditor,
+    GeometryView,
+    History,
+    snap,
+)
+from layeredtree.history import History as ShopHistory  # noqa: E402
+
+from ..model import MM_PER  # noqa: E402
+from ..model_cache import Cacheable  # noqa: E402
+from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
+from .assembly_file import move_outline, used_by  # noqa: E402
+from .cad_units import FIRST_UNIT  # noqa: E402
 from .hides import (  # noqa: E402
     HIDE_X,
     HIDE_Y,
@@ -148,10 +168,6 @@ from .hides import (  # noqa: E402
     lay,
     minus,
     strip,
-)
-from .letters import (  # noqa: E402
-    Letter,
-    next_letter,
 )
 from .outline_attachments import attachment_strokes  # noqa: E402
 from .outline_cuts import cut_pieces  # noqa: E402
@@ -168,14 +184,12 @@ from .outline_diagram import (  # noqa: E402
 )
 from .outline_diagram import edge_arc as shared_arc  # noqa: E402
 from .outline_file import (  # noqa: E402
-    ENDS,
     Attachment,
     Cut,
     Hole,
     LevelEntry,
     Outline,
     RevolvedEntry,
-    letter_scope_problems,
     outline_from_text,
     outline_text,
     writable,
@@ -187,15 +201,6 @@ from .outline_values import (  # noqa: E402
     ValuesTable,
 )
 from .solid_viewer import VIEWER, ViewerError  # noqa: E402
-from .values import (  # noqa: E402
-    circle_in_loop,
-    crossings,
-    overlaps,
-    placed_corners,
-    poking_out,
-    set_letters,
-    values_cross,
-)
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -3114,7 +3119,7 @@ class OutlineView(GeometryView):
         up: float = abs(end.y() - start.y())
         if not kind:
             kind = HORIZONTAL if wide >= up else VERTICAL
-        letter: Letter = next_letter(self.drawing.letters)
+        letter: Letter = next_letter(self.drawing.letters, FIRST_UNIT)
         self.history.remember(self.drawing.snapshot())
         self.drawing.letters.append(letter)
         self.drawing.dimensions.append(
@@ -3649,7 +3654,8 @@ class OutlineView(GeometryView):
             )
         )
         letter: Letter = replace(
-            next_letter(self.drawing.letters), default=f"{round(turn)} deg"
+            next_letter(self.drawing.letters, FIRST_UNIT),
+            default=f"{round(turn)} deg",
         )
         self.history.remember(self.drawing.snapshot())
         self.drawing.letters.append(letter)
@@ -3862,7 +3868,7 @@ class OutlineView(GeometryView):
         if self.drawing.note_radius:
             return self.drawing.note_radius
         letter: Letter = replace(
-            next_letter(self.drawing.letters),
+            next_letter(self.drawing.letters, FIRST_UNIT),
             name="Undimensioned fillet radius",
             default="1/16 in",
             help="Every fillet without a radius of its own.",

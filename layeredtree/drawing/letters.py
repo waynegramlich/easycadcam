@@ -1,8 +1,10 @@
-"""The outline editor's letters (`T.oe~6.2` #27): no Qt here.
+"""A drawing's letters (`T.oe~6.2` #27; in `layeredtree` since
+`T.ge~4` #S2): no Qt here.
 
 Each letter names a size of the outline (`W`, `T1`, `OAL`): one to
 three letters or digits, a letter first, with a long name, a default value
-with its unit (`6 in`, `3-7/8 in`, `20 mm`, or an angle, `59 deg`),
+(a plain number of grid steps, `3`, or with an application's unit,
+`6 in`, `20 mm`; or an angle, `59 deg`, `units.py`),
 and one line of help.  The letters become SolidCraft parameters, so a
 letter may not be a name SolidCraft keeps for itself (a unit, a
 constant), and two letters may not differ only in case (`W`, `w`),
@@ -12,7 +14,7 @@ to spare the reader.
 import re
 from dataclasses import dataclass, field
 
-from ..model import MM_PER, Angle, Length
+from . import units
 
 # One to three letters or digits, a letter first (`OAL`).
 LETTER_PATTERN: re.Pattern[str] = re.compile(r"[A-Za-z][A-Za-z0-9]{0,2}")
@@ -26,7 +28,7 @@ RESERVED: frozenset[str] = frozenset(
 )
 
 # The angle units, for telling an angle from a length.
-ANGLE_UNITS: tuple[str, ...] = ("deg", "rad")
+ANGLE_UNITS: tuple[str, ...] = units.ANGLE_UNITS
 
 # An angle dimension's value must be inside these, in degrees (#58).
 ANGLE_LIMITS: tuple[float, float] = (0.1, 179.9)
@@ -81,24 +83,13 @@ def value_problem(text: str) -> str:
     """Return what is wrong with a default value ("" if nothing).
 
     Arguments:
-    * `text` (`str`): A length (`3-7/8 in`) or an angle (`59 deg`).
+    * `text` (`str`): A length (`3`, `3-7/8 in`) or an angle
+      (`59 deg`).
 
     Returns:
     * (`str`): The problem, as the user should read it.
     """
-    words: list[str] = text.split()
-    try:
-        if words and words[-1] in ANGLE_UNITS:
-            Angle.parse(text)
-        else:
-            Length.parse(text)
-    except ValueError:
-        return (
-            f"{text!r} is not a value with a unit "
-            f"(e.g. 6 in, 3-7/8 in, 20 mm, 59 deg; units: "
-            f"{', '.join([*MM_PER, *ANGLE_UNITS])})."
-        )
-    return ""
+    return units.problem(text)
 
 
 # Function `use_problem()`:
@@ -120,8 +111,7 @@ def use_problem(letter: str, text: str, kinds: set[str]) -> str:
         return ""
     if {"length", "angle"} <= kinds:
         return f"{letter} is used for both a length and an angle."
-    words: list[str] = text.split()
-    angle: bool = words[-1] in ANGLE_UNITS
+    angle: bool = units.is_angle(text)
     if "length" in kinds and angle:
         return f"{letter} measures a length: {text} is an angle."
     if "angle" in kinds and not angle:
@@ -144,8 +134,7 @@ def fillet_kind_problem(letter: Letter, kinds: set[str]) -> str:
     Returns:
     * (`str`): The problem, as the user should read it.
     """
-    words: list[str] = letter.default.split()
-    angle: bool = bool(words) and words[-1] in ANGLE_UNITS
+    angle: bool = units.is_angle(letter.default)
     if letter.fillet and (angle or "angle" in kinds):
         return f"{letter.letter} is an angle: a fillet radius is a length."
     return ""
@@ -167,13 +156,13 @@ def _range_problem(letter: str, text: str, angle: bool) -> str:
     * (`str`): The problem, as the user should read it.
     """
     if angle:
-        degrees: float = float(Angle.parse(text).degrees)
+        degrees: float = units.degrees(text)
         if not ANGLE_LIMITS[0] < degrees < ANGLE_LIMITS[1]:
             return (
                 f"{letter}: angles must be between {ANGLE_LIMITS[0]} and "
                 f"{ANGLE_LIMITS[1]} deg, not {text}."
             )
-    elif Length.parse(text).value <= 0:
+    elif units.length(text) <= 0:
         return f"{letter} must be more than 0, not {text}."
     return ""
 
@@ -210,14 +199,16 @@ def letter_problem(letters: list[Letter], index: int) -> str:
 
 
 # Function `next_letter()`:
-def next_letter(letters: list[Letter]) -> Letter:
+def next_letter(letters: list[Letter], unit: str = "") -> Letter:
     """Return a new letter, the first of `A` to `Z` not in use.
 
     Its default takes the unit of the last length default, so that a
     drawing in millimeters stays in millimeters.
 
     Arguments:
-    * `letters` (`list[Letter]`): The outline's letters.
+    * `letters` (`list[Letter]`): The drawing's letters.
+    * `unit` (`str`): The unit when no length has one: "" (a plain
+      number) in the base, `in` for `easycadcam`'s outlines.
 
     Returns:
     * (`Letter`): The new letter (`A1` and on, once `A` to `Z` are
@@ -233,11 +224,11 @@ def next_letter(letters: list[Letter]) -> Letter:
         for name in candidates
         if name.lower() not in used and name.lower() not in RESERVED
     )
-    unit: str = "in"
     letter: Letter
     for letter in reversed(letters):
-        words: list[str] = letter.default.split()
-        if words and words[-1] in MM_PER and not value_problem(letter.default):
-            unit = words[-1]
+        if not value_problem(letter.default) and not units.is_angle(
+            letter.default
+        ):
+            unit = units.unit_of(letter.default)
             break
-    return Letter(candidate, default=f"1 {unit}")
+    return Letter(candidate, default=f"1 {unit}" if unit else "1")

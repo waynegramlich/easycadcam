@@ -7,6 +7,9 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
+# `require()` must run between `layeredtree.packages` and the Qt
+# modules, which splits `layeredtree`'s imports (C0412).
+# pylint: disable=ungrouped-imports
 from layeredtree.packages import require
 
 # `PySide6` lives in `~/.easycadcam/packages/`, so it is put on
@@ -28,6 +31,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from layeredtree.drawing.letters import Letter  # noqa: E402
+from layeredtree.drawing.values import letter_values  # noqa: E402
+
 from ..model import MM_PER, Placement  # noqa: E402
 from ..shops import ASSEMBLY_SUFFIX  # noqa: E402
 from .assembly_file import (  # noqa: E402
@@ -41,10 +47,8 @@ from .assembly_file import (  # noqa: E402
     motion_letters,
 )
 from .assembly_motion import AssemblyMotion  # noqa: E402
-from .letters import Letter  # noqa: E402
 from .outline_file import OutlineError  # noqa: E402
 from .solid_viewer import VIEWER, ViewerError  # noqa: E402
-from .values import letter_values  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 

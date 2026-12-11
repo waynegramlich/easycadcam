@@ -52,31 +52,31 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from layeredtree.drawing.dimensions import ANGLE, RADIUS, Dimension  # noqa: E402
 from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
-from layeredtree.gui import theme  # noqa: E402
-
-from .dimensions import ANGLE, RADIUS, Dimension  # noqa: E402
-from .letters import (  # noqa: E402
+from layeredtree.drawing.letters import (  # noqa: E402
     Letter,
     fillet_kind_problem,
     letter_problem,
     next_letter,
     use_problem,
-    value_problem,
 )
+from layeredtree.drawing.values import (  # noqa: E402
+    evaluate,
+    fillet_problems,
+    formula_problem,
+    letter_values,
+    refresh_formulas,
+)
+from layeredtree.gui import theme  # noqa: E402
+
+from .cad_units import FIRST_UNIT, value_problem  # noqa: E402
 from .outline_file import (  # noqa: E402
     Attachment,
     Hole,
     LevelEntry,
     RegionEntry,
     Role,
-)
-from .values import (  # noqa: E402
-    evaluate,
-    fillet_problems,
-    formula_problem,
-    letter_values,
-    refresh_formulas,
 )
 
 # pylint: enable=wrong-import-position,wrong-import-order
@@ -1042,7 +1042,7 @@ class ValuesTable(QWidget):
         ready to be named (#214)."""
         self.drawing.letters.append(
             replace(
-                next_letter(self.drawing.letters),
+                next_letter(self.drawing.letters, FIRST_UNIT),
                 name="Fillet radius",
                 fillet=True,
             )
@@ -1171,7 +1171,9 @@ class ValuesTable(QWidget):
         if self.tabs.currentIndex() == FILLETS_TAB:
             self.add_fillet()
             return
-        self.drawing.letters.append(next_letter(self.drawing.letters))
+        self.drawing.letters.append(
+            next_letter(self.drawing.letters, FIRST_UNIT)
+        )
         self.fill_table()
         self.table.setCurrentCell(len(self.drawing.letters), 1)
 

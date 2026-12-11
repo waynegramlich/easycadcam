@@ -1,9 +1,10 @@
-"""Tests of `easycadcam.program.gui.values`: real sizes and fillet fits."""
+"""Tests of `layeredtree.drawing.values`: real sizes and fillet fits."""
 
 import math
 import unittest
 
-from easycadcam.program.gui.dimensions import (
+from easycadcam.tests.qt.shapes import HOUSE
+from layeredtree.drawing.dimensions import (
     HORIZONTAL,
     ORIGIN,
     RADIUS,
@@ -11,8 +12,8 @@ from easycadcam.program.gui.dimensions import (
     Dimension,
     drawn_marks,
 )
-from easycadcam.program.gui.letters import Letter
-from easycadcam.program.gui.values import (
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import (
     evaluate,
     fillet_problems,
     first_scale,
@@ -26,7 +27,6 @@ from easycadcam.program.gui.values import (
     set_letters,
     values_cross,
 )
-from easycadcam.tests.qt.shapes import HOUSE
 
 # A plate W by H from the origin, its top corners rounded.
 PLATE: list[tuple[float, float]] = [

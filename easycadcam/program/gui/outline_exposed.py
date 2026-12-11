@@ -18,12 +18,11 @@ import typing
 import weakref
 from pathlib import Path
 
+from layeredtree.drawing.dimensions import ORIGIN
 from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.exposed.handles import Handles
 from layeredtree.packages import require
-
-from .dimensions import ORIGIN
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -38,8 +37,9 @@ from layeredtree.home import SCREENSHOTS  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 if typing.TYPE_CHECKING:
-    from .dimensions import Dimension
-    from .letters import Letter
+    from layeredtree.drawing.dimensions import Dimension
+    from layeredtree.drawing.letters import Letter
+
     from .outline_editor import (
         DimensionedEditor,
         Drawing,

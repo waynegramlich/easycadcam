@@ -4,16 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.dimensions import (
-    ANGLE,
-    HORIZONTAL,
-    LENGTH,
-    ORIGIN,
-    Y_AXIS,
-    Dimension,
-)
 from easycadcam.program.gui.hides import Hide
-from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_file import (
     COUNTERBORED,
     PLAIN,
@@ -21,12 +12,20 @@ from easycadcam.program.gui.outline_file import (
     Outline,
     OutlineError,
     Role,
-    letter_scope_problems,
     outline_from_text,
     outline_text,
     writable,
 )
-from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.dimensions import (
+    ANGLE,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    Y_AXIS,
+    Dimension,
+)
+from layeredtree.drawing.geometry_file import Polygon, letter_scope_problems
+from layeredtree.drawing.letters import Letter
 
 # Half a drill point, revolved: a tip angle from the Y axis and a
 # radius from the origin, one dimension that has been a length too.

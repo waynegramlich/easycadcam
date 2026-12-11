@@ -17,7 +17,6 @@ from easycadcam.program.gui.outline_polygon import (
     CUTTING_TRANSPARENCY,
     outline_revolved,
 )
-from easycadcam.program.gui.values import set_letters
 from easycadcam.program.shops import (
     DRILL_LETTERS,
     EXAMPLE_SHOP,
@@ -35,6 +34,7 @@ from easycadcam.program.tooling.cutter_models import (
     shop_tools,
 )
 from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.values import set_letters
 
 # The kind's outline drawing.
 DRILL: Path = Path(__file__).resolve().parents[3] / (

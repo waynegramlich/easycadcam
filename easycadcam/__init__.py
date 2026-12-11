@@ -4,6 +4,7 @@ import layeredtree
 from layeredtree import identity
 
 from .program import places
+from .program.gui import cad_units  # noqa: F401  (its lengths, `T.ge~4` #m65)
 
 # The release number, written into each `.nc` file's setup comments.
 __version__: str = "0.1.0"

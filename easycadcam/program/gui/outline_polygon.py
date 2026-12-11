@@ -20,7 +20,10 @@ from pathlib import Path
 from typing import cast
 
 from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.dimensions import RADIUS, Dimension
 from layeredtree.drawing.geometry import Corner
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import evaluate, letter_values, real_corners
 
 from .. import solid as solid_module
 from ..model import MM_PER, Length
@@ -39,8 +42,6 @@ from ..solid import (
     SolidRoundedPolygon,
     SolidStep,
 )
-from .dimensions import RADIUS, Dimension
-from .letters import Letter
 from .outline_file import (
     LevelEntry,
     Outline,
@@ -48,7 +49,6 @@ from .outline_file import (
     Role,
     outline_from_text,
 )
-from .values import evaluate, letter_values, real_corners
 
 # A corner whose edges turn by less than this (the sine of the angle)
 # is on a straight edge: dropped from the solid (#434).

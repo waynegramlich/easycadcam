@@ -7,8 +7,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.gui.dimensions import RADIUS, Dimension
-from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_file import (
     Hole,
     Outline,
@@ -22,7 +20,6 @@ from easycadcam.program.gui.outline_polygon import (
     outline_unit,
     polygon_from_file,
 )
-from easycadcam.program.gui.values import letter_values, real_corners
 from easycadcam.program.model import Length
 from easycadcam.program.model_cache import Cacheable, ModelCache
 from easycadcam.program.pybind.scraftpybind import JSON, PyBind, connect
@@ -38,8 +35,11 @@ from easycadcam.program.solid import (
 )
 from easycadcam.tests.solidcraft_checks import totals
 from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.dimensions import RADIUS, Dimension
 from layeredtree.drawing.geometry import Corner
 from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import letter_values, real_corners
 
 # The example drill's outline file.
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"

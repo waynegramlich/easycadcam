@@ -171,8 +171,12 @@ drilling, edge finishing).</li>
 outlines (<code>RoundedPolygon</code>, <code>Loop</code>) and the offsets that tool paths
 are made from; <code>diagram.py</code>, sheets of strokes written as SVG;
 <code>appearance.py</code>, colours and hatches; <code>hershey.py</code>, stroke text;
-<code>geometry_file.py</code>, the corners, polygons and circles every
-drawing's file holds (<code>gui/outline_file.py</code> extends it).</li>
+<code>geometry_file.py</code>, the corners, polygons, circles, letters and
+dimensions every drawing's file holds (<code>gui/outline_file.py</code>
+extends it); <code>letters.py</code>, <code>values.py</code> (letters worked out, fillets
+checked) and <code>dimensions.py</code> (the 2D solver); <code>units.py</code>, plain
+numbers of grid steps and degrees, to which <code>gui/cad_units.py</code> adds
+inches and millimeters for outlines.</li>
 <li><code>layeredtree/gui/geometry_editor.py</code> (the base's): <code>GeometryView</code>
 (grid, zoom, pan, fit) and <code>GeometryEditor</code> (buttons in tabs, greyed
 while read only); <code>gui/outline_editor.py</code>'s <code>OutlineView</code> and

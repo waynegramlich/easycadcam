@@ -13,7 +13,6 @@ from pathlib import Path
 
 from easycadcam.program.gui.outline_file import Outline, outline_from_text
 from easycadcam.program.gui.outline_polygon import outline_revolved
-from easycadcam.program.gui.values import set_letters
 from easycadcam.program.shops import (
     END_MILL_LETTERS,
     EXAMPLE_SHOP,
@@ -26,6 +25,7 @@ from easycadcam.program.tooling.cutter_models import (
     shop_tools,
 )
 from easycadcam.tests.qt.test_drill_outline import MM, assert_same, turned
+from layeredtree.drawing.values import set_letters
 
 # The kind's outline drawing.
 END_MILL: Path = Path(__file__).resolve().parents[3] / (

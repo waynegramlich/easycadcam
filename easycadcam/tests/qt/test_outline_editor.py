@@ -27,24 +27,7 @@ from easycadcam.program.gui import (
     outline_values,
     solid_viewer,
 )
-from easycadcam.program.gui.dimensions import (
-    ANGLE,
-    DIAMETER,
-    HORIZONTAL,
-    LENGTH,
-    ORIGIN,
-    RADIUS,
-    VERTICAL,
-    X_AXIS,
-    Y_AXIS,
-    Dimension,
-    Edge,
-    drawn_marks,
-    placement_problem,
-    tip_on_origin,
-)
 from easycadcam.program.gui.hides import HIDE_Y, Hide, across, strip
-from easycadcam.program.gui.letters import Letter
 from easycadcam.program.gui.outline_diagram import fillet_arcs, outline_strokes
 from easycadcam.program.gui.outline_editor import (
     LOCKED_MESSAGE,
@@ -62,15 +45,32 @@ from easycadcam.program.gui.outline_file import (
     Role,
     outline_text,
 )
-from easycadcam.program.gui.values import crossings
 from easycadcam.program.model_cache import Cacheable
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.tests import qt_app
 from easycadcam.tests.qt.shapes import HOUSE
 from layeredtree.drawing.appearance import STANDARD_HATCHES
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.dimensions import (
+    ANGLE,
+    DIAMETER,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    RADIUS,
+    VERTICAL,
+    X_AXIS,
+    Y_AXIS,
+    Dimension,
+    Edge,
+    drawn_marks,
+    placement_problem,
+    tip_on_origin,
+)
 from layeredtree.drawing.geometry import ArcSegment, LineSegment
 from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import crossings
 from layeredtree.gui import geometry_editor, theme
 from layeredtree.overrides import override
 
