@@ -103,6 +103,11 @@ ZOOM_LIMITS: tuple[float, float] = (0.3, 5.0)
 # How long a resize must settle before the drawings are redrawn.
 SETTLE_MS: int = 150
 
+# How often the watched pages' modification times are looked at, so
+# that a save an editor made by renaming is still shown (`T.ge~4`
+# #m89): inotify alone may lose the file then.
+POLL_MS: int = 1000
+
 
 # Each attribute serves one of a browser's jobs: drawings, rereading,
 # watching, zoom, links out.
@@ -495,7 +500,14 @@ class SharedWatcher(QObject):
     (`T.d~8` #g45): each change is passed to the viewers showing that
     file, which read it again (#956).
 
+    Each file's modification time is also looked at every `POLL_MS`
+    (`T.ge~4` #m89), which catches what inotify misses.
+
     Attributes:
+    * `poll` (`QTimer`): Looks at the modification times, running
+      while any file is watched.
+    * `stamps` (`dict[str, int]`): Each file's modification time when
+      last seen, in nanoseconds (-1: missing).
     * `watcher` (`QFileSystemWatcher`): Qt's watcher.
     * `viewers` (`dict[str, dict[int, DocBrowser]]`): The viewers
       showing each file, by their `id()`.
@@ -507,6 +519,10 @@ class SharedWatcher(QObject):
         self.watcher: QFileSystemWatcher = QFileSystemWatcher(self)
         self.watcher.fileChanged.connect(self.changed)
         self.viewers: dict[str, dict[int, DocBrowser]] = {}
+        self.stamps: dict[str, int] = {}
+        self.poll: QTimer = QTimer(self)
+        self.poll.setInterval(POLL_MS)
+        self.poll.timeout.connect(self.look)
 
     def watch(self, viewer: DocBrowser, path: str) -> None:
         """Watch a file for a viewer, instead of the one it watched.
@@ -523,6 +539,9 @@ class SharedWatcher(QObject):
         if not path:
             return
         self.viewers.setdefault(path, {})[id(viewer)] = viewer
+        self.stamps.setdefault(path, stamp(path))
+        if not self.poll.isActive():
+            self.poll.start()
         if path not in self.watcher.files():
             self.watcher.addPath(path)
 
@@ -537,8 +556,13 @@ class SharedWatcher(QObject):
         showing.pop(key, None)
         if not showing:
             self.viewers.pop(path, None)
-            if self.alive() and path in self.watcher.files():
+            self.stamps.pop(path, None)
+            if not self.alive():
+                return
+            if path in self.watcher.files():
                 self.watcher.removePath(path)
+            if not self.viewers:
+                self.poll.stop()
 
     def alive(self) -> bool:
         """Tell whether Qt's watcher is still there: at quit it may be
@@ -550,6 +574,14 @@ class SharedWatcher(QObject):
         """
         # (`shiboken6` is compiled: pylint cannot see its members.)
         return bool(shiboken6.isValid(self.watcher))  # pylint: disable=no-member
+
+    def look(self) -> None:
+        """Pass on a change to every file whose modification time is
+        not the one last seen (`T.ge~4` #m89)."""
+        path: str
+        for path in list(self.viewers):
+            if stamp(path) != self.stamps.get(path):
+                self.changed(path)
 
     def drop(self, key: int) -> None:
         """Forget a viewer that is gone, wherever it was watching.
@@ -570,6 +602,9 @@ class SharedWatcher(QObject):
         Arguments:
         * `path` (`str`): The file.
         """
+        # Seen now, so that the poll does not pass it on again.
+        if path in self.viewers:
+            self.stamps[path] = stamp(path)
         viewer: DocBrowser
         for viewer in list(self.viewers.get(path, {}).values()):
             viewer.reread.start()
@@ -577,6 +612,22 @@ class SharedWatcher(QObject):
             return
         if Path(path).is_file() and path not in self.watcher.files():
             self.watcher.addPath(path)
+
+
+# Function `stamp()`:
+def stamp(path: str) -> int:
+    """Return a file's modification time, in nanoseconds.
+
+    Arguments:
+    * `path` (`str`): The file.
+
+    Returns:
+    * (`int`): Its `st_mtime_ns`; -1 when it can not be read.
+    """
+    try:
+        return Path(path).stat().st_mtime_ns
+    except OSError:
+        return -1
 
 
 # The one shared watcher, made on first use (`shared()`).

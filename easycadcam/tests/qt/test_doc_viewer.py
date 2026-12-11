@@ -248,6 +248,40 @@ class DocViewTest(unittest.TestCase):
             [id(self.view.browser)],
         )
 
+    def test_poll(self) -> None:
+        """A save inotify missed is seen by its modification time: an
+        editor's save by renaming too; seen once, not again; the poll
+        stops with the last viewer (`T.ge~4` #m89)."""
+        page: Path = self.top / "page.md"
+        watcher: doc_viewer.SharedWatcher = doc_viewer.SharedWatcher()
+        self.addCleanup(watcher.deleteLater)
+        viewer: doc_viewer.DocBrowser = doc_viewer.DocBrowser()
+        self.addCleanup(viewer.deleteLater)
+        watcher.watch(viewer, str(page))
+        self.assertTrue(watcher.poll.isActive())
+
+        # Nothing changed: nothing read again.
+        watcher.look()
+        self.assertFalse(viewer.reread.isActive())
+
+        # Saved by renaming a new file over it (as Emacs and Vim do).
+        made: Path = self.top / "page.md.new"
+        made.write_text("# Renamed\n", encoding="utf-8", newline="\n")
+        os.utime(made, ns=(1, page.stat().st_mtime_ns + 10**9))
+        os.replace(made, page)
+        watcher.look()
+        self.assertTrue(viewer.reread.isActive())
+
+        # Seen once: not passed on again.
+        viewer.reread.stop()
+        watcher.look()
+        self.assertFalse(viewer.reread.isActive())
+
+        # The last viewer gone: the poll stops.
+        watcher.drop(id(viewer))
+        self.assertFalse(watcher.poll.isActive())
+        self.assertEqual(watcher.stamps, {})
+
     def test_watcher_gone_first(self) -> None:
         """At quit Qt may delete the watcher before the viewers; a
         viewer gone after it is forgotten quietly (#g67)."""

@@ -208,15 +208,15 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(len(started), 1)
 
     def test_built_in_edit(self) -> None:
-        """Chosen once in the window and kept; a "?" then opens the
-        page's [Edit] tab, which saves as it is typed in (#c63,
-        #c64)."""
+        """Chosen in the window, not kept (`T.ge~4` #m89); a "?" then
+        opens the page's [Edit] tab, which saves as it is typed in
+        (#c63, #c64)."""
         kept: Path = self.place.parent / "settings.toml"
         prompt.ANSWERS.append(BUILT_IN_NAME)
         self.addCleanup(prompt.ANSWERS.clear)
         with mock.patch.object(self.top.model, "settings", kept):
             window_exposed.doc_page(str(self.blank))
-        self.assertIn('editor = "built-in"', kept.read_text())
+        self.assertFalse(kept.exists())
         panel: Panel = self.top.panels[self.top.current]
         edit: PageEdit | None = panel.page_edit
         assert edit is not None

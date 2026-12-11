@@ -2023,7 +2023,8 @@ class Window(QWidget):
             panel.tabs.setCurrentWidget(panel.page_view)
 
     def editor_command(self) -> str:
-        """Return the user's editor command ("" when none is chosen).
+        """Return the user's editor command ("" when none is chosen;
+        the built-in tab is never a choice kept, `T.ge~4` #m89).
 
         Returns:
         * (`str`): `Settings.editor`, `{file}` standing for the page.
@@ -2031,42 +2032,47 @@ class Window(QWidget):
         if self.model.settings is None:
             return ""
         try:
-            return read_settings(self.model.settings).editor
+            kept: str = read_settings(self.model.settings).editor
         except SettingsError:
             return ""
+        return "" if kept == BUILT_IN else kept
 
     def choose_editor(self) -> str:
         """Ask, in the tab where [Edit] was pressed, which editor
-        edits pages and files, the built-in tab first and recommended,
-        and keep the answer in the settings (#c63, #c92a, `T.d~8`
-        #e60b).
+        edits pages and files: the editors found first, the first
+        recommended, and the built-in raw text tab last, only for now
+        (`T.ge~4` #m86, #m89); keep the answer in the settings, unless
+        it is the built-in tab (#c63, #c92a, `T.d~8` #e60b).
 
         Returns:
         * (`str`): its command (`BUILT_IN` for the [Edit] tab), or ""
           when none is chosen.
         """
-        # The built-in tab first, recommended (#e60b), the editors
-        # found, then one of the user's own (#D11).
-        offered: dict[str, str] = {BUILT_IN_NAME: BUILT_IN}
-        lines: dict[str, str] = {
-            BUILT_IN_NAME: (
-                "Recommended: type Markdown beside the page as it will"
-                " look, right here."
-            )
-        }
+        # The editors found, the first recommended, then one of the
+        # user's own (#D11), then the raw text for now (#m89).
+        offered: dict[str, str] = {}
+        lines: dict[str, str] = {}
         choice: Choice
         for choice in choices(os.environ):
             offered[choice.name] = choice.command
             lines[choice.name] = f"Runs: {choice.command}"
+        if lines:
+            first: str = next(iter(lines))
+            lines[first] = f"Recommended. {lines[first]}"
         offered[OTHER_NAME] = ""
         lines[OTHER_NAME] = "Type the command of an editor of your own."
+        offered[BUILT_IN_NAME] = BUILT_IN
+        lines[BUILT_IN_NAME] = (
+            "Edit the raw text in a tab here, the page shown as it is"
+            " saved; asked again until an editor is chosen."
+        )
 
         # Asked inside the tab where [Edit] was pressed (#e60b).
         answer: str | None = prompt.ask_radio(
             self.here(),
             "Which editor?",
             "Pages and files are edited with the one chosen; it is asked"
-            " only once.",
+            " only once.  The page shown is read again at each save.",
             [(name, lines[name]) for name in offered],
         )
         command: str = offered.get(answer or "", "")
@@ -2077,7 +2083,7 @@ class Window(QWidget):
                 f"Command ({FILE} stands for the file):",
             )
             command = (typed or "").strip()
-        if command and self.model.settings is not None:
+        if command and command != BUILT_IN and self.model.settings is not None:
             try:
                 kept: Settings = read_settings(self.model.settings)
                 write_settings(

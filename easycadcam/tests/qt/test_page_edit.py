@@ -17,11 +17,12 @@ from PySide6.QtTest import QTest
 
 from easycadcam.tests import qt_app
 from layeredtree import lock_step
-from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME
+from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME, Choice
 from layeredtree.gui import prompt, window
 from layeredtree.gui.doc_viewer import SETTLE_MS
 from layeredtree.gui.page_edit import PageEdit
 from layeredtree.overrides import override
+from layeredtree.settings import Settings, read_settings, write_settings
 
 
 class PageEditTest(unittest.TestCase):
@@ -132,12 +133,15 @@ class PageEditTest(unittest.TestCase):
 class ChooseEditorTest(unittest.TestCase):
     """The editor asked for once, in the tab (#e60b)."""
 
-    def test_built_in_first(self) -> None:
-        """The built-in tab is offered first, recommended, inside the
-        focused tab's panel."""
+    def test_built_in_last(self) -> None:
+        """The editors found are offered first, the first recommended;
+        the built-in tab last, inside the focused tab's panel, and
+        never kept (`T.ge~4` #m89)."""
         top: window.Window = qt_app.example_window(self)
+        found: list[Choice] = [Choice("Vim", "vim {file}")]
         with (
             mock.patch.object(top.model, "settings", None),
+            mock.patch.object(window, "choices", return_value=found),
             mock.patch.object(
                 prompt, "ask_radio", return_value=BUILT_IN_NAME
             ) as asked,
@@ -146,8 +150,39 @@ class ChooseEditorTest(unittest.TestCase):
         host: object = asked.call_args.args[0]
         offered: list[tuple[str, str]] = asked.call_args.args[3]
         self.assertIs(host, top.here())
-        self.assertEqual(offered[0][0], BUILT_IN_NAME)
+        self.assertEqual(offered[0][0], "Vim")
         self.assertIn("Recommended", offered[0][1])
+        self.assertEqual(offered[-1][0], BUILT_IN_NAME)
+        self.assertNotIn("Recommended", offered[-1][1])
+
+    def test_built_in_not_kept(self) -> None:
+        """The built-in tab chosen is not kept, and one kept by an older
+        release is asked again; an editor chosen is kept (#m89)."""
+        top: window.Window = qt_app.example_window(self)
+        # pylint: disable-next=consider-using-with
+        scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        kept: Path = scratch / "settings.toml"
+        write_settings(Settings(editor=BUILT_IN), kept)
+        with mock.patch.object(top.model, "settings", kept):
+            self.assertEqual(top.editor_command(), "")
+            with mock.patch.object(
+                prompt, "ask_radio", return_value=BUILT_IN_NAME
+            ):
+                top.choose_editor()
+            self.assertEqual(read_settings(kept).editor, BUILT_IN)
+            write_settings(Settings(), kept)
+            with mock.patch.object(
+                prompt, "ask_radio", return_value=BUILT_IN_NAME
+            ):
+                top.choose_editor()
+            self.assertEqual(read_settings(kept).editor, "")
+            found: list[Choice] = [Choice("Vim", "vim {file}")]
+            with (
+                mock.patch.object(window, "choices", return_value=found),
+                mock.patch.object(prompt, "ask_radio", return_value="Vim"),
+            ):
+                self.assertEqual(top.choose_editor(), "vim {file}")
+            self.assertEqual(top.editor_command(), "vim {file}")
 
 
 if __name__ == "__main__":

@@ -27,9 +27,11 @@ from . import emacs_link, launches
 # Where `{file}` goes in a command.
 FILE: str = "{file}"
 
-# The plain built-in [Edit] tab, as a setting, and its name.
+# The plain built-in [Edit] tab, and its name: only until the user
+# chooses an editor of their own, so never kept (`T.ge~4` #m86,
+# #m89); one kept by an older release is asked again.
 BUILT_IN: str = "built-in"
-BUILT_IN_NAME: str = "Built-in [Edit] tab"
+BUILT_IN_NAME: str = "Raw text here, for now"
 
 # The names of known editors' programs, for the top line (#e57).
 EDITOR_NAMES: dict[str, str] = {

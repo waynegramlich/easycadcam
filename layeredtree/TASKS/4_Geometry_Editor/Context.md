@@ -21,6 +21,13 @@ each round.
   needs the identity at import; `tests/fast/test_checks.py`; the
   guide's `using/` (`tree.md`, `layers.md`, `documents/`,
   `diagrams/layers.*`) and `building/`).
+* Done: #S2 (`doc_viewer.SharedWatcher`: a 1 s `poll` of each watched
+  page's `st_mtime_ns`, `stamps`, `look()`, beside inotify, which an
+  editor's save by renaming can lose; `Window.choose_editor()`: the
+  editors found first, the first recommended, the raw text tab
+  ("Raw text here, for now") last and never kept, a kept `built-in`
+  asked again; tests `test_doc_viewer.test_poll`,
+  `test_page_edit.ChooseEditorTest`).
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.
 * `layeredtree/guide/layers.md` has one trailing blank line of the
