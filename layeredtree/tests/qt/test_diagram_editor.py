@@ -11,6 +11,7 @@ from layeredtree.drawing.diagram_file import (
     LineStyle,
     diagram_from_text,
 )
+from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import diagram_exposed
 from layeredtree.gui.diagram_editor import (
@@ -28,7 +29,9 @@ class DiagramEditorTest(unittest.TestCase):
     def setUp(self) -> None:
         """An editor on a new file in a scratch directory."""
         self.addCleanup(qt_app.close_every_window)
+        # Removed by `addCleanup()`, as `setUp()` can not use `with`.
         scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
             tempfile.TemporaryDirectory()
         )
         self.addCleanup(scratch.cleanup)
@@ -131,6 +134,48 @@ class DiagramEditorTest(unittest.TestCase):
         self.press("Undo")
         self.assertEqual(self.editor.diagram.points[0], corner)
 
+    def test_edge_pull(self) -> None:
+        """A drag of an edge's handle pulls a new corner out of it, one
+        change; a click on it selects the edge (`T.ge~4` #m48b)."""
+        self.press("New Box")
+        first: tuple[float, float] = self.editor.diagram.points[0]
+        second: tuple[float, float] = self.editor.diagram.points[1]
+        middle: tuple[float, float] = (
+            (first[0] + second[0]) / 2.0,
+            (first[1] + second[1]) / 2.0,
+        )
+        diagram_exposed.diagram_click(self.handle, *middle)
+        self.assertEqual(self.editor.view.chosen_edges, [(0, 1)])
+        diagram_exposed.diagram_drag(
+            self.handle,
+            *middle,
+            to_x=middle[0],
+            to_y=middle[1] - 1.0,
+        )
+        self.assertEqual(len(self.editor.diagram.points), 5)
+        self.assertEqual(
+            self.editor.diagram.points[4], (middle[0], middle[1] - 1.0)
+        )
+        self.assertEqual(
+            self.editor.diagram.polygons[0].vertices[1],
+            self.editor.diagram.names[4],
+        )
+        self.assertIn("V5", self.path.read_text(encoding="utf-8"))
+        self.press("Undo")
+        self.assertEqual(len(self.editor.diagram.points), 4)
+
+    def test_removal_problem(self) -> None:
+        """A corner two polygons share, or one leaving a polygon too
+        few, may not be deleted, saying why."""
+        self.press("New Box")
+        view = self.editor.view
+        self.assertIn("needs at least 3", view.removal_problem([0, 1]))
+        self.assertEqual(view.removal_problem([0]), "")
+        self.editor.diagram.polygons.append(
+            Polygon("P2", list(self.editor.diagram.names[:3]))
+        )
+        self.assertIn("shared corner", view.removal_problem([0]))
+
     def test_read_only(self) -> None:
         """Read only, the changing buttons are greyed and a drag goes
         nowhere."""
@@ -143,6 +188,11 @@ class DiagramEditorTest(unittest.TestCase):
         x, y = self.editor.view.middle()
         before: list[tuple[float, float]] = list(self.editor.diagram.points)
         diagram_exposed.diagram_drag(self.handle, x, y, to_x=x + 2.0, to_y=y)
+        self.assertEqual(self.editor.diagram.points, before)
+        corner: tuple[float, float] = before[0]
+        diagram_exposed.diagram_drag(
+            self.handle, *corner, to_x=corner[0] - 2.0, to_y=corner[1]
+        )
         self.assertEqual(self.editor.diagram.points, before)
         self.assertIn("read only", self.editor.status.text())
         self.assertIn(

@@ -17,7 +17,9 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Generic, TypeVar
 
 from layeredtree.drawing.diagram import Stroke
+from layeredtree.drawing.dimensions import Edge
 from layeredtree.drawing.geometry import ArcSegment, XYSegment
+from layeredtree.drawing.geometry_file import Geometry, Polygon
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -34,7 +36,12 @@ from PySide6.QtGui import (  # noqa: E402
     QWheelEvent,
 )
 from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QGraphicsEllipseItem,
+    QGraphicsItem,
     QGraphicsScene,
+    QGraphicsSceneHoverEvent,
+    QGraphicsSceneMouseEvent,
     QGraphicsView,
     QLabel,
     QSizePolicy,
@@ -67,6 +74,14 @@ ZOOM_LIMITS: tuple[float, float] = (1e-3, 1e5)
 # What a history keeps: a subclass's snapshot of its drawing.
 T = TypeVar("T")
 
+
+# An edge handle's size, smaller than a corner's circle (#235), and
+# the least length on screen of an edge that shows one (pixels).
+HANDLE_PIXELS: float = 7.0
+HANDLE_EDGE_PIXELS: float = 3.0 * SQUARE_PIXELS
+
+# A polygon has at least this many corners.
+LEAST_CORNERS: int = 3
 
 # How many straight pieces draw an angle's arc.
 ARC_STEPS: int = 48
@@ -255,8 +270,9 @@ class History(Generic[T]):
 
 
 # Class `GeometryView`:
-# A view keeps its zoom, pan, grid and read only states together.
-# pylint: disable-next=too-many-instance-attributes
+# A view keeps its zoom, pan, grid, read only and selection states
+# together, and the hooks every editor's view fills in.
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class GeometryView(QGraphicsView):
     """A drawing area: Y up, a grid, zoomed about the pointer by the
     wheel, panned by dragging empty space.
@@ -274,6 +290,15 @@ class GeometryView(QGraphicsView):
       presses still choose, and the view still pans.
     * `read_only_message` (`str`): What a refused change says.
     * `snap_on` (`bool`): Whether drags snap to the grid.
+    * `chosen_points` (`list[int]`): The selected corners, latest
+      last (`T.ge~4` #m48f).
+    * `chosen_edges` (`list[Edge]`): The selected edges, latest last.
+    * `dragged` (`int`): The corner being dragged, or -1.
+    * `lit` (`int`): The corner under the pointer, or -1.
+    * `moving` (`QGraphicsItem | None`): The circle whose own move is
+      moving its corner, which placing leaves be.
+    * `placing` (`bool`): True while circles are put on their corners
+      (their moves then move no corner).
     * `pan_from` (`QPoint | None`):
       Where the pointer was, while empty space is dragged.
     """
@@ -293,6 +318,12 @@ class GeometryView(QGraphicsView):
         self.read_only: bool = False
         self.read_only_message: str = read_only_message
         self.snap_on: bool = True
+        self.chosen_points: list[int] = []
+        self.chosen_edges: list[Edge] = []
+        self.dragged: int = -1
+        self.lit: int = -1
+        self.moving: QGraphicsItem | None = None
+        self.placing: bool = False
 
         # No spatial index: a deletion changes the boxes of the items
         # it removes, so an index loses them and keeps a dangling
@@ -379,6 +410,158 @@ class GeometryView(QGraphicsView):
     def place_handles(self) -> None:
         """Put the handles drawn at a fixed size on screen back in
         place after a zoom (none here)."""
+
+    # Method `GeometryView.shown_drawing()`:
+    def shown_drawing(self) -> Geometry:
+        """Return the drawing shown (each view's own).
+
+        Returns:
+        * (`Geometry`): It.
+
+        Raises:
+        * `NotImplementedError`: when a view does not say.
+        """
+        raise NotImplementedError
+
+    # Method `GeometryView.remember_before()`:
+    def remember_before(self, before: Geometry) -> None:
+        """Keep a drawing as it was before a change, for undo (each
+        view keeps its own history).
+
+        Arguments:
+        * `before` (`Geometry`): The drawing before.
+
+        Raises:
+        * `NotImplementedError`: when a view does not say.
+        """
+        raise NotImplementedError
+
+    # Method `GeometryView.light()`:
+    def light(self, corner: int) -> None:
+        """Light a corner under the pointer (none for -1).
+
+        Arguments:
+        * `corner` (`int`): The corner, or -1.
+        """
+        self.lit = corner
+
+    # Method `GeometryView.select_point()`:
+    def select_point(self, which: int) -> None:
+        """Add a corner to the selection (as the latest, if it was in).
+
+        Arguments:
+        * `which` (`int`): The corner's index (or a view's own code).
+        """
+        if which in self.chosen_points:
+            self.chosen_points.remove(which)
+        self.chosen_points.append(which)
+        self.message = ""
+        self.selection_changed()
+
+    # Method `GeometryView.select_edge()`:
+    def select_edge(self, edge: Edge) -> None:
+        """Add an edge to the selection (as the latest, if it was in).
+
+        Arguments:
+        * `edge` (`Edge`): The corners it leaves and reaches.
+        """
+        if edge in self.chosen_edges:
+            self.chosen_edges.remove(edge)
+        self.chosen_edges.append(edge)
+        self.message = ""
+        self.selection_changed()
+
+    # Method `GeometryView.clear_selection()`:
+    def clear_selection(self) -> None:
+        """Select nothing."""
+        self.chosen_points = []
+        self.chosen_edges = []
+        self.selection_changed()
+
+    # Method `GeometryView.selection_changed()`:
+    def selection_changed(self) -> None:
+        """Show the selection anew (nothing here)."""
+
+    # Method `GeometryView.removal_problem()`:
+    def removal_problem(self, corners: list[int]) -> str:
+        """Say why corners may not be deleted: one is shared by
+        polygons (`T.sa~6.11` #777), or a polygon would be left with
+        fewer than `LEAST_CORNERS`.
+
+        Arguments:
+        * `corners` (`list[int]`): The corners.
+
+        Returns:
+        * (`str`): The reason, or "" when they may go.
+        """
+        geometry: Geometry = self.shown_drawing()
+        names: list[str] = geometry.names
+        corner: int
+        for corner in corners:
+            sharing: list[str] = geometry.sharing(corner)
+            if len(sharing) > 1:
+                return (
+                    f"{names[corner]} is a corner of {' and '.join(sharing)}"
+                    ": a shared corner can not be deleted."
+                )
+        going: set[str] = {names[corner] for corner in corners}
+        polygon: Polygon
+        for polygon in geometry.polygons:
+            left: int = len(set(polygon.vertices) - going)
+            if left < LEAST_CORNERS:
+                return (
+                    f"{polygon.name} needs at least {LEAST_CORNERS} corners."
+                )
+        return ""
+
+    # Method `GeometryView.corner_moved()`:
+    def corner_moved(self, corner: int, moved: QPointF) -> None:
+        """Move a dragged corner where its circle goes (a view may
+        hold it back or snap it, changing `moved`).
+
+        Arguments:
+        * `corner` (`int`): The corner.
+        * `moved` (`QPointF`): Where the drag puts it.
+        """
+        self.shown_drawing().points[corner] = (moved.x(), moved.y())
+
+    # Method `GeometryView.corner_dropped()`:
+    def corner_dropped(self, circle: "CornerCircle") -> None:
+        """A drag of a corner's circle moved it (it is remembered for
+        undo already; nothing more here).
+
+        Arguments:
+        * `circle` (`CornerCircle`): The circle.
+        """
+
+    # Method `GeometryView.corner_clicked()`:
+    def corner_clicked(self, circle: "CornerCircle") -> None:
+        """A corner's circle was clicked, not dragged (it is selected
+        already; nothing more here).
+
+        Arguments:
+        * `circle` (`CornerCircle`): The circle.
+        """
+
+    # Method `GeometryView.pull_corner()`:
+    def pull_corner(self, corner: int, moved: QPointF) -> None:
+        """Move a corner being pulled out of an edge (as a dragged
+        corner, here; a view may snap it otherwise).
+
+        Arguments:
+        * `corner` (`int`): The new corner.
+        * `moved` (`QPointF`): Where the pull puts it.
+        """
+        self.corner_moved(corner, moved)
+
+    # Method `GeometryView.corner_added()`:
+    def corner_added(self, corner: int) -> None:
+        """A pull out of an edge ended, its new corner remembered for
+        undo (nothing more here).
+
+        Arguments:
+        * `corner` (`int`): The new corner.
+        """
 
     # Method `GeometryView.fit()`:
     def fit(self) -> None:
@@ -532,6 +715,301 @@ class GeometryView(QGraphicsView):
             painter.setPen(pen)
             y: float = line * step
             painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
+
+
+# Class `CornerCircle`:
+class CornerCircle(QGraphicsEllipseItem):
+    """A corner's circle, the same size on screen at any zoom
+    (`T.ge~4` #m48a).
+
+    Dragged, it moves its corner, snapped to the grid when [Snap] is
+    on and Shift is not held, the whole drag one change; a click
+    selects it.  A view's subclass may put it elsewhere than its
+    corner (`to_corner()`, `from_corner()`).
+
+    Attributes:
+    * `view` (`GeometryView`): The view it is drawn in.
+    * `index` (`int`): Its corner's index in the drawing.
+    * `before` (`Geometry | None`): The drawing when a drag began
+      (`None` between drags).
+    """
+
+    # Method `CornerCircle.__init__()`:
+    def __init__(self, view: GeometryView, index: int) -> None:
+        """Make the circle of one corner.
+
+        Arguments:
+        * `view` (`GeometryView`): The view it is drawn in.
+        * `index` (`int`): Its corner's index in the drawing.
+        """
+        half: float = SQUARE_PIXELS / 2.0
+        super().__init__(-half, -half, SQUARE_PIXELS, SQUARE_PIXELS)
+        self.view: GeometryView = view
+        self.index: int = index
+        self.before: Geometry | None = None
+
+        # Placed before it sends its moves, so placing it never snaps
+        # its corner.
+        self.setPos(
+            self.from_corner(QPointF(*view.shown_drawing().points[index]))
+        )
+        flags: type[QGraphicsItem.GraphicsItemFlag] = (
+            QGraphicsItem.GraphicsItemFlag
+        )
+        self.setFlag(flags.ItemIgnoresTransformations)
+        self.setFlag(flags.ItemIsMovable)
+        self.setFlag(flags.ItemSendsGeometryChanges)
+        self.setZValue(2.0)
+        self.setAcceptHoverEvents(True)
+
+    # Method `CornerCircle.code()`:
+    def code(self) -> int:
+        """Return what selecting it puts in the selection.
+
+        Returns:
+        * (`int`): Its corner (a subclass's own code).
+        """
+        return self.index
+
+    # Method `CornerCircle.to_corner()`:
+    def to_corner(self, at: QPointF) -> QPointF:
+        """Return where its corner goes when it is at a point.
+
+        Arguments:
+        * `at` (`QPointF`): Where it is.
+
+        Returns:
+        * (`QPointF`): Where its corner is (the same, here).
+        """
+        return QPointF(at)
+
+    # Method `CornerCircle.from_corner()`:
+    def from_corner(self, at: QPointF) -> QPointF:
+        """Return where it sits for its corner at a point.
+
+        Arguments:
+        * `at` (`QPointF`): Its corner.
+
+        Returns:
+        * (`QPointF`): Where it sits (the same, here).
+        """
+        return QPointF(at)
+
+    # Method `CornerCircle.shown()`:
+    def shown(self) -> bool:
+        """Tell whether it is shown (always, here).
+
+        Returns:
+        * (`bool`): True when shown.
+        """
+        return True
+
+    # Method `CornerCircle.hoverEnterEvent()`:
+    @override
+    def hoverEnterEvent(self, event: QGraphicsSceneHoverEvent) -> None:
+        """Light its corner."""
+        self.view.light(self.index)
+        super().hoverEnterEvent(event)
+
+    # Method `CornerCircle.hoverLeaveEvent()`:
+    @override
+    def hoverLeaveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
+        """Put its corner out."""
+        self.view.light(-1)
+        super().hoverLeaveEvent(event)
+
+    # Method `CornerCircle.mousePressEvent()`:
+    @override
+    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Select its corner, then start a drag."""
+        self.view.select_point(self.code())
+        self.before = self.view.shown_drawing().snapshot()
+        self.view.dragged = self.index
+        super().mousePressEvent(event)
+
+    # Method `CornerCircle.mouseReleaseEvent()`:
+    @override
+    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """End a drag: remember it, if it moved the corner; else it was
+        a click."""
+        super().mouseReleaseEvent(event)
+        before: Geometry | None = self.before
+        self.before = None
+        now: list[tuple[float, float]] = self.view.shown_drawing().points
+        if before is not None and before.points != now:
+            self.view.remember_before(before)
+            self.view.corner_dropped(self)
+            return
+        self.view.dragged = -1
+        self.view.corner_clicked(self)
+
+    # Method `CornerCircle.itemChange()`:
+    @override
+    def itemChange(
+        self, change: QGraphicsItem.GraphicsItemChange, value: object
+    ) -> object:
+        """Snap a move, and move the corner with it."""
+        if (
+            change == QGraphicsItem.GraphicsItemChange.ItemPositionChange
+            and isinstance(value, QPointF)
+            and not self.view.placing
+        ):
+            free: bool = not self.view.snap_on or bool(
+                QApplication.keyboardModifiers()
+                & Qt.KeyboardModifier.ShiftModifier
+            )
+            moved: QPointF = value if free else snap(value, self.view.step())
+            corner: QPointF = self.to_corner(moved)
+            self.view.moving = self
+            self.view.corner_moved(self.index, corner)
+            self.view.moving = None
+            return self.from_corner(corner)
+        return super().itemChange(change, value)
+
+    # Method `CornerCircle.place()`:
+    def place(self) -> None:
+        """Sit on its corner, without moving the corner."""
+        if self.view.moving is self:
+            return  # Qt puts it where its own move goes.
+        self.setVisible(self.shown())
+        at: QPointF = self.from_corner(
+            QPointF(*self.view.shown_drawing().points[self.index])
+        )
+        if self.pos() != at:
+            self.view.placing = True
+            self.setPos(at)
+            self.view.placing = False
+
+
+# Class `EdgeHandle`:
+class EdgeHandle(QGraphicsEllipseItem):
+    """A small hollow circle in the middle of an edge (#59,
+    `T.ge~4` #m48b).
+
+    Dragged, it pulls out a new corner there, snapped as corners are,
+    the whole drag one change; a click that does not move selects the
+    edge (#231).  A view's subclass may put it elsewhere
+    (`to_corner()`, `from_corner()`).
+
+    Attributes:
+    * `view` (`GeometryView`): The view it is drawn in.
+    * `index` (`int`): The corner its edge leaves.
+    * `end` (`int`): The corner its edge reaches, in its polygon
+      (`T.sa~6.11` #797).
+    * `before` (`Geometry | None`): The drawing when a drag began.
+    * `added` (`int`): The new corner's index during a drag (`-1`
+      before the pointer moves).
+    """
+
+    # Method `EdgeHandle.__init__()`:
+    def __init__(self, view: GeometryView, edge: Edge) -> None:
+        """Make the handle of one edge.
+
+        Arguments:
+        * `view` (`GeometryView`): The view it is drawn in.
+        * `edge` (`Edge`): The corners it leaves and reaches (#797).
+        """
+        half: float = HANDLE_PIXELS / 2.0
+        super().__init__(-half, -half, HANDLE_PIXELS, HANDLE_PIXELS)
+        self.view: GeometryView = view
+        self.index: int = edge[0]
+        self.end: int = edge[1]
+        self.before: Geometry | None = None
+        self.added: int = -1
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
+        self.setZValue(1.5)
+
+    # Method `EdgeHandle.to_corner()`:
+    def to_corner(self, at: QPointF) -> QPointF:
+        """Return where a new corner goes when pulled to a point.
+
+        Arguments:
+        * `at` (`QPointF`): Where it is pulled.
+
+        Returns:
+        * (`QPointF`): Where the corner is (the same, here).
+        """
+        return QPointF(at)
+
+    # Method `EdgeHandle.from_corner()`:
+    def from_corner(self, at: QPointF) -> QPointF:
+        """Return where it sits for a point of its edge.
+
+        Arguments:
+        * `at` (`QPointF`): The point.
+
+        Returns:
+        * (`QPointF`): Where it sits (the same, here).
+        """
+        return QPointF(at)
+
+    # Method `EdgeHandle.shown()`:
+    def shown(self, length: float, _middle: QPointF) -> bool:
+        """Tell whether it is shown: on an edge long enough on screen.
+
+        Arguments:
+        * `length` (`float`): The edge's length on screen (pixels).
+        * `_middle` (`QPointF`): The edge's middle.
+
+        Returns:
+        * (`bool`): True when shown.
+        """
+        return length >= HANDLE_EDGE_PIXELS
+
+    # Method `EdgeHandle.place()`:
+    def place(self) -> None:
+        """Sit in the middle of its edge, hidden when it is short."""
+        points: list[tuple[float, float]] = self.view.shown_drawing().points
+        x0: float
+        y0: float
+        x1: float
+        y1: float
+        x0, y0 = points[self.index]
+        x1, y1 = points[self.end]
+        middle: QPointF = QPointF((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+        self.setPos(self.from_corner(middle))
+        length: float = math.hypot(x1 - x0, y1 - y0) * self.view.zoom()
+        self.setVisible(self.shown(length, middle))
+
+    # Method `EdgeHandle.mousePressEvent()`:
+    @override
+    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Get ready to pull out a corner."""
+        self.before = self.view.shown_drawing().snapshot()
+        self.added = -1
+        event.accept()
+
+    # Method `EdgeHandle.mouseMoveEvent()`:
+    @override
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Pull out the new corner (made at the first move)."""
+        where: QPointF = event.scenePos()
+        free: bool = not self.view.snap_on or bool(
+            event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+        )
+        if not free:
+            where = snap(where, self.view.step())
+        corner: QPointF = self.to_corner(where)
+        if self.added < 0:
+            self.added = self.view.shown_drawing().insert(
+                (corner.x(), corner.y()), (self.index, self.end)
+            )
+        self.view.dragged = self.added
+        self.view.pull_corner(self.added, corner)
+        self.setPos(self.from_corner(corner))
+
+    # Method `EdgeHandle.mouseReleaseEvent()`:
+    @override
+    def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
+        """End the pull: remember it; or, if it never moved, select
+        the edge."""
+        before: Geometry | None = self.before
+        self.before = None
+        if before is not None and self.added >= 0:
+            self.view.remember_before(before)
+            self.view.corner_added(self.added)
+        elif before is not None:
+            self.view.select_edge((self.index, self.end))
 
 
 # Class `GeometryEditor`:

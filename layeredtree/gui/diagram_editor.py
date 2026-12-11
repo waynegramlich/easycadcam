@@ -44,7 +44,12 @@ from layeredtree.drawing.diagram_svg import (
     marks,
 )
 from layeredtree.drawing.geometry import Point
-from layeredtree.drawing.geometry_file import Circle, GeometryError, Polygon
+from layeredtree.drawing.geometry_file import (
+    Circle,
+    Geometry,
+    GeometryError,
+    Polygon,
+)
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -73,6 +78,8 @@ from PySide6.QtWidgets import (  # noqa: E402
 from .flow_layout import FlowLayout  # noqa: E402
 from .geometry_editor import (  # noqa: E402
     SQUARE_PIXELS,
+    CornerCircle,
+    EdgeHandle,
     GeometryEditor,
     GeometryView,
     History,
@@ -80,6 +87,10 @@ from .geometry_editor import (  # noqa: E402
 )
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# The circles' and handles' colours.
+HANDLE_FILL: str = "#ffd54f"
+HANDLE_LINE: str = "#5d4037"
 
 # What a refused change says, read only.
 READ_ONLY_MESSAGE: str = "This diagram is read only."
@@ -121,8 +132,8 @@ CIRCLE: str = "circle"
 LABEL: str = "label"
 ARROW: str = "arrow"
 
-# The handles' kinds: a corner, a label's middle, an arrow's ends.
-CORNER: str = "corner"
+# The handles' kinds: a label's middle, an arrow's ends (corners and
+# edges have the base's circles, `T.ge~4` #m48a).
 MIDDLE: str = "middle"
 START: str = "start"
 END: str = "end"
@@ -132,8 +143,8 @@ END: str = "end"
 Thing = Style | Label | Arrow
 
 
-# Function `moved()`:
-def moved(point: Point, by: Point) -> Point:
+# Function `shifted()`:
+def shifted(point: Point, by: Point) -> Point:
     """Return a point moved.
 
     Arguments:
@@ -276,7 +287,7 @@ class Handle(QGraphicsEllipseItem):
 
     Attributes:
     * `view` (`DiagramView`): Its view.
-    * `kind` (`str`): `CORNER`, `MIDDLE`, `START` or `END`.
+    * `kind` (`str`): `MIDDLE`, `START` or `END`.
     * `index` (`int`): Its corner's, label's or arrow's index.
     """
 
@@ -296,8 +307,8 @@ class Handle(QGraphicsEllipseItem):
         self.index: int = index
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
         self.setZValue(2.0)
-        self.setBrush(QBrush(QColor("#ffd54f")))
-        self.setPen(QPen(QColor("#5d4037"), 1.0))
+        self.setBrush(QBrush(QColor(HANDLE_FILL)))
+        self.setPen(QPen(QColor(HANDLE_LINE), 1.0))
         self.setCursor(Qt.CursorShape.SizeAllCursor)
 
     # Method `Handle.mousePressEvent()`:
@@ -334,7 +345,9 @@ class DiagramView(GeometryView):
     * `diagram` (`Diagram`): The diagram drawn.
     * `history` (`History[Diagram]`): Copies for undo and redo.
     * `item` (`DiagramItem`): What paints it.
-    * `handles` (`list[Handle]`): The points that can be dragged.
+    * `handles` (`list[Handle]`): The labels' and arrows' points.
+    * `corners` (`list[CornerCircle]`): The corners' circles.
+    * `edges` (`list[EdgeHandle]`): The edges' handles.
     * `chosen` (`tuple[str, int] | None`): What is chosen: its kind
       (`POLYGON`, `CIRCLE`, `LABEL`, `ARROW`) and index.
     * `drag_from` (`QPointF | None`): Where a drag of what is chosen
@@ -359,6 +372,8 @@ class DiagramView(GeometryView):
         self.item: DiagramItem = DiagramItem(self)
         self.scene().addItem(self.item)
         self.handles: list[Handle] = []
+        self.corners: list[CornerCircle] = []
+        self.edges: list[EdgeHandle] = []
         self.chosen: tuple[str, int] | None = None
         self.drag_from: QPointF | None = None
         self.drag_moved: Point = (0.0, 0.0)
@@ -380,16 +395,17 @@ class DiagramView(GeometryView):
 
     # Method `DiagramView.make_handles()`:
     def make_handles(self) -> None:
-        """Put a handle on every corner, label and arrow end, in place
-        of any there were."""
-        handle: Handle
-        for handle in self.handles:
-            self.scene().removeItem(handle)
+        """Put a circle on every corner, a handle on every edge, label
+        and arrow end, in place of any there were."""
+        item: QGraphicsItem
+        for item in [*self.handles, *self.corners, *self.edges]:
+            self.scene().removeItem(item)
+        self.corners = [
+            CornerCircle(self, index)
+            for index in range(len(self.diagram.points))
+        ]
+        self.edges = [EdgeHandle(self, edge) for edge in self.diagram.edges()]
         self.handles = [
-            *(
-                Handle(self, CORNER, index)
-                for index in range(len(self.diagram.points))
-            ),
             *(
                 Handle(self, MIDDLE, index)
                 for index in range(len(self.diagram.labels))
@@ -400,9 +416,72 @@ class DiagramView(GeometryView):
                 for kind in (START, END)
             ),
         ]
-        for handle in self.handles:
-            self.scene().addItem(handle)
+        circle: CornerCircle
+        for circle in self.corners:
+            circle.setBrush(QBrush(QColor(HANDLE_FILL)))
+            circle.setPen(QPen(QColor(HANDLE_LINE), 1.0))
+        edge: EdgeHandle
+        for edge in self.edges:
+            edge.setPen(QPen(QColor(HANDLE_LINE), 1.0))
+        for item in [*self.edges, *self.corners, *self.handles]:
+            self.scene().addItem(item)
         self.place_handles()
+
+    # Method `DiagramView.shown_drawing()`:
+    @override
+    def shown_drawing(self) -> Geometry:
+        """Return the diagram drawn.
+
+        Returns:
+        * (`Geometry`): It.
+        """
+        return self.diagram
+
+    # Method `DiagramView.remember_before()`:
+    @override
+    def remember_before(self, before: Geometry) -> None:
+        """Keep the diagram as it was before a change, for undo.
+
+        Arguments:
+        * `before` (`Geometry`): Its snapshot.
+        """
+        assert isinstance(before, Diagram)
+        self.history.remember(before)
+        self.message = ""
+
+    # Method `DiagramView.corner_moved()`:
+    @override
+    def corner_moved(self, corner: int, moved: QPointF) -> None:
+        """Move a dragged corner, and show it.
+
+        Arguments:
+        * `corner` (`int`): The corner.
+        * `moved` (`QPointF`): Where it goes.
+        """
+        GeometryView.corner_moved(self, corner, moved)
+        self.place_handles()
+        self.item.refresh()
+
+    # Method `DiagramView.corner_dropped()`:
+    @override
+    def corner_dropped(self, circle: CornerCircle) -> None:
+        """A corner's drag ended: saved.
+
+        Arguments:
+        * `circle` (`CornerCircle`): Its circle.
+        """
+        self.refresh()
+
+    # Method `DiagramView.corner_added()`:
+    @override
+    def corner_added(self, corner: int) -> None:
+        """A corner was pulled out of an edge: saved, with circles for
+        the new edges.
+
+        Arguments:
+        * `corner` (`int`): The new corner.
+        """
+        self.refresh(handles=True)
 
     # Method `DiagramView.handle_point()`:
     def handle_point(self, handle: Handle) -> Point:
@@ -415,8 +494,6 @@ class DiagramView(GeometryView):
         * (`Point`): Its point, in grid steps.
         """
         match handle.kind:
-            case "corner":
-                return self.diagram.points[handle.index]
             case "middle":
                 return self.diagram.labels[handle.index].at
             case "start":
@@ -427,7 +504,13 @@ class DiagramView(GeometryView):
     # Method `DiagramView.place_handles()`:
     @override
     def place_handles(self) -> None:
-        """Put each handle on its point."""
+        """Put each circle and handle on its point."""
+        circle: CornerCircle
+        for circle in self.corners:
+            circle.place()
+        edge: EdgeHandle
+        for edge in self.edges:
+            edge.place()
         handle: Handle
         for handle in self.handles:
             x: float
@@ -727,6 +810,9 @@ class DiagramView(GeometryView):
         if self.pan_to(event.position().toPoint()):
             return
         if self.drag_from is None or self.chosen is None:
+            # Read only, a circle's drag goes nowhere.
+            if self.scene().mouseGrabberItem() is not None and self.refused():
+                return
             super().mouseMoveEvent(event)
             return
         at: QPointF = self.mapToScene(event.position().toPoint())
@@ -791,15 +877,15 @@ class DiagramView(GeometryView):
                 corners = {self.diagram.circles[index].center}
             case "label":
                 label: Label = self.diagram.labels[index]
-                label.at = moved(label.at, by)
+                label.at = shifted(label.at, by)
                 return
             case _:
                 arrow: Arrow = self.diagram.arrows[index]
-                arrow.start = moved(arrow.start, by)
-                arrow.end = moved(arrow.end, by)
+                arrow.start = shifted(arrow.start, by)
+                arrow.end = shifted(arrow.end, by)
                 return
         self.diagram.points[:] = [
-            moved(point, by) if name in corners else point
+            shifted(point, by) if name in corners else point
             for name, point in zip(
                 self.diagram.names, self.diagram.points, strict=True
             )
@@ -836,8 +922,6 @@ class DiagramView(GeometryView):
             self.remember()
             self.dragging = True
         match handle.kind:
-            case "corner":
-                self.diagram.points[handle.index] = point
             case "middle":
                 self.diagram.labels[handle.index].at = point
             case "start":

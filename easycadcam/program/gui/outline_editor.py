@@ -77,7 +77,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QGraphicsItem,
     QGraphicsRectItem,
     QGraphicsScene,
-    QGraphicsSceneHoverEvent,
     QGraphicsSceneMouseEvent,
     QHBoxLayout,
     QLabel,
@@ -124,7 +123,6 @@ from layeredtree.drawing.geometry_file import (  # noqa: E402
     ENDS,
     VERTEX_NAME,
     Geometry,
-    Polygon,
     letter_scope_problems,
 )
 from layeredtree.drawing.letters import (  # noqa: E402
@@ -144,6 +142,8 @@ from layeredtree.gui import theme  # noqa: E402
 from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
 from layeredtree.gui.geometry_editor import (  # noqa: E402
     ARC_STEPS,
+    HANDLE_PIXELS,
+    LEAST_CORNERS,
     SQUARE_PIXELS,
     THIN_PIXELS,
     GeometryEditor,
@@ -154,6 +154,8 @@ from layeredtree.gui.geometry_editor import (  # noqa: E402
     stroke_box,
     stroke_path,
 )
+from layeredtree.gui.geometry_editor import CornerCircle as BaseCorner  # noqa: E402
+from layeredtree.gui.geometry_editor import EdgeHandle as BaseEdge  # noqa: E402
 from layeredtree.history import History as ShopHistory  # noqa: E402
 
 from ..model import MM_PER  # noqa: E402
@@ -354,9 +356,6 @@ FONT_STEPS: int = 6
 # lines (#316; to be tuned by eye).
 TEXT_PEN_PIXELS: float = 1.5
 
-# An edge handle's size, smaller than a corner's circle (#235), and
-# the least length on screen of an edge that shows one (pixels).
-HANDLE_PIXELS: float = 7.0
 
 # A selected mirrored corner (#478) is `MIRRORED - index` in
 # `OutlineView.chosen_points`, below `ORIGIN` and the axes.
@@ -411,10 +410,6 @@ ZIG_HIGH_PIXELS: float = 6.0
 # Half the length of the small S ending a dimension line at a cut.
 ESS_PIXELS: float = 9.0
 
-HANDLE_EDGE_PIXELS: float = 3.0 * SQUARE_PIXELS
-
-# An outline has at least this many corners.
-LEAST_CORNERS: int = 3
 
 # The first outline: a triangle around the origin, counterclockwise.
 TRIANGLE: tuple[tuple[float, float], ...] = (
@@ -670,31 +665,27 @@ class Drawing(Outline):
 
 
 # Class `CornerCircle`:
-class CornerCircle(QGraphicsEllipseItem):
-    """A corner's circle (a square until #235), the same size on
-    screen at any zoom; where it sits (on a corner, mid-edge) tells
-    it from an edge's smaller circle.
+class CornerCircle(BaseCorner):
+    """A corner's circle (`geometry_editor.CornerCircle`): where it
+    sits (on a corner, mid-edge) tells it from an edge's smaller
+    circle.
 
-    Dragged, it moves its corner, snapped to the grid when [Snap] is
-    on and Shift is not held; a click selects it, or while a fillet
-    letter is armed fillets its corner (#214).  A revolved outline's
-    mirrored half has circles too (#474): one moves its corner as the
-    mirror image of the drag, and acts on that corner (#476).
+    A click while a fillet letter is armed fillets its corner (#214).
+    A revolved outline's mirrored half has circles too (#474): one
+    moves its corner as the mirror image of the drag, and acts on
+    that corner (#476).
 
     Attributes:
     * `editor` (`OutlineView`): The view it is drawn in.
-    * `index` (`int`): Its corner's index in the drawing.
     * `mirrored` (`bool`): Whether it sits on the corner's mirror
       image across the Y axis.
-    * `before` (`Drawing | None`):
-      The drawing when a drag began (`None` between drags).
     """
 
     # Method `CornerCircle.__init__()`:
     def __init__(
         self, editor: "OutlineView", index: int, mirrored: bool = False
     ) -> None:
-        """Make the square of one corner.
+        """Make the circle of one corner.
 
         Arguments:
         * `editor` (`OutlineView`): The view it is drawn in.
@@ -702,29 +693,12 @@ class CornerCircle(QGraphicsEllipseItem):
         * `mirrored` (`bool`): Whether it sits on the corner's mirror
           image (#474).
         """
-        half: float = SQUARE_PIXELS / 2.0
-        super().__init__(-half, -half, SQUARE_PIXELS, SQUARE_PIXELS)
         self.editor: OutlineView = editor
-        self.index: int = index
         self.mirrored: bool = mirrored
-        self.before: Drawing | None = None
-
-        # Placed before it sends its moves, so placing it never snaps
-        # its corner.
-        x: float
-        y: float
-        x, y = editor.drawing.points[index]
-        self.setPos(-x if mirrored else x, y)
-        flags: type[QGraphicsItem.GraphicsItemFlag] = (
-            QGraphicsItem.GraphicsItemFlag
-        )
-        self.setFlag(flags.ItemIgnoresTransformations)
-        self.setFlag(flags.ItemIsMovable)
-        self.setFlag(flags.ItemSendsGeometryChanges)
-        self.setZValue(2.0)
-        self.setAcceptHoverEvents(True)
+        super().__init__(editor, index)
 
     # Method `CornerCircle.code()`:
+    @override
     def code(self) -> int:
         """Return what selecting it puts in the selection: its corner,
         or a mirrored one's `mirror_code()` (#478).
@@ -734,48 +708,50 @@ class CornerCircle(QGraphicsEllipseItem):
         """
         return mirror_code(self.index) if self.mirrored else self.index
 
-    # Method `CornerCircle.hoverEnterEvent()`:
+    # Method `CornerCircle.to_corner()`:
     @override
-    def hoverEnterEvent(self, event: QGraphicsSceneHoverEvent) -> None:
-        """Light its corner (and its [Fillets] row, #199)."""
-        self.editor.light(self.index)
-        super().hoverEnterEvent(event)
+    def to_corner(self, at: QPointF) -> QPointF:
+        """Return where its corner goes: a mirrored one's mirror image;
+        a revolved outline keeps to X >= 0.
 
-    # Method `CornerCircle.hoverLeaveEvent()`:
-    @override
-    def hoverLeaveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
-        """Put its corner out."""
-        self.editor.light(-1)
-        super().hoverLeaveEvent(event)
+        Arguments:
+        * `at` (`QPointF`): Where it is.
 
-    # Method `CornerCircle.mousePressEvent()`:
-    @override
-    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Select its corner (a mirrored one only its mirror image,
-        #478), then start a drag."""
-        self.editor.select_point(self.code())
-        self.before = self.editor.drawing.snapshot()
-        self.editor.dragged = self.index
-        super().mousePressEvent(event)
+        Returns:
+        * (`QPointF`): Where its corner is.
+        """
+        return _real_half(self.editor, at, self.mirrored)
 
-    # Method `CornerCircle.mouseReleaseEvent()`:
+    # Method `CornerCircle.from_corner()`:
     @override
-    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """End a drag: remember it, if it moved the corner; a plain
-        click while a letter is armed fillets the corner by it (#214,
-        #227), after this event, as it remakes the squares."""
-        super().mouseReleaseEvent(event)
-        moved: bool = self.before is not None and self.before.points != (
-            self.editor.drawing.points
+    def from_corner(self, at: QPointF) -> QPointF:
+        """Return where it sits: a mirrored one on the mirror image.
+
+        Arguments:
+        * `at` (`QPointF`): Its corner.
+
+        Returns:
+        * (`QPointF`): Where it sits.
+        """
+        return QPointF(-at.x(), at.y()) if self.mirrored else QPointF(at)
+
+    # Method `CornerCircle.shown()`:
+    @override
+    def shown(self) -> bool:
+        """Tell whether it is shown: a mirrored one only on a revolved
+        outline, and not where it would cover its corner's own circle
+        (#477).
+
+        Returns:
+        * (`bool`): True when shown.
+        """
+        if not self.mirrored:
+            return True
+        x: float = self.editor.drawing.points[self.index][0]
+        return (
+            self.editor.drawing.revolve
+            and 2.0 * abs(x) * self.editor.zoom() >= SQUARE_PIXELS
         )
-        if moved and self.before is not None:
-            self.editor.history.remember(self.before)
-            QTimer.singleShot(0, self.remark)
-        else:
-            self.editor.dragged = -1
-        self.before = None
-        if not moved and self.editor.armed is not None:
-            QTimer.singleShot(0, self.paint_fillet)
 
     # Method `CornerCircle.remark()`:
     def remark(self) -> None:
@@ -789,59 +765,25 @@ class CornerCircle(QGraphicsEllipseItem):
         if self.editor.armed is not None:
             self.editor.set_fillets([self.index], self.editor.armed)
 
-    # Method `CornerCircle.itemChange()`:
-    @override
-    def itemChange(
-        self, change: QGraphicsItem.GraphicsItemChange, value: object
-    ) -> object:
-        """Snap a move, and move the corner with it (#451); a mirrored
-        circle moves it as the mirror image (#474)."""
-        if (
-            change == QGraphicsItem.GraphicsItemChange.ItemPositionChange
-            and isinstance(value, QPointF)
-            and not self.editor.placing
-        ):
-            free: bool = not self.editor.snap_on or bool(
-                QApplication.keyboardModifiers()
-                & Qt.KeyboardModifier.ShiftModifier
-            )
-            moved: QPointF = value if free else snap(value, self.editor.step())
-            if self.mirrored:
-                moved.setX(-moved.x())
-            if self.editor.drawing.revolve and moved.x() < 0.0:
-                moved.setX(0.0)  # A revolved outline keeps to X >= 0.
-            # Nothing pins it (#457); it snaps level, upright or onto
-            # an axis (#451).
-            self.editor.drag_corner(self.index, moved)
-            self.editor.outline.refresh()
-            self.editor.moving = self
-            self.editor.follow()
-            self.editor.moving = None
-            if self.mirrored:
-                moved.setX(-moved.x())
-            return moved
-        return super().itemChange(change, value)
 
-    # Method `CornerCircle.place()`:
-    def place(self) -> None:
-        """Sit on its corner (or its mirror image), without moving the
-        corner; a mirrored one shows only on a revolved outline, and
-        not where it would cover its corner's own circle (#477)."""
-        if self.editor.moving is self:
-            return  # Qt puts it where its own move goes.
-        x: float
-        y: float
-        x, y = self.editor.drawing.points[self.index]
-        if self.mirrored:
-            self.setVisible(
-                self.editor.drawing.revolve
-                and 2.0 * abs(x) * self.editor.zoom() >= SQUARE_PIXELS
-            )
-            x = -x
-        if self.pos() != QPointF(x, y):
-            self.editor.placing = True
-            self.setPos(x, y)
-            self.editor.placing = False
+# Function `_real_half()`:
+def _real_half(editor: "OutlineView", at: QPointF, mirrored: bool) -> QPointF:
+    """Return the real half's point for a point on screen: a mirrored
+    circle's is its mirror image (#475); a revolved outline keeps to
+    X >= 0.
+
+    Arguments:
+    * `editor` (`OutlineView`): The view.
+    * `at` (`QPointF`): The point on screen.
+    * `mirrored` (`bool`): Whether it is on the mirrored half.
+
+    Returns:
+    * (`QPointF`): The real half's point.
+    """
+    real: QPointF = QPointF(-at.x(), at.y()) if mirrored else QPointF(at)
+    if editor.drawing.revolve and real.x() < 0.0:
+        real.setX(0.0)
+    return real
 
 
 # The hatch angles Qt draws, and their brushes (#810), by the set of
@@ -1418,25 +1360,15 @@ def left_of(way: QPointF) -> QPointF:
 
 
 # Class `EdgeHandle`:
-class EdgeHandle(QGraphicsEllipseItem):
-    """A small hollow circle in the middle of an edge (#59).
-
-    Dragged, it pulls out a new corner there, snapped as corners are,
-    the whole drag one change; a click that does not move selects
-    the edge (for [Dimension], #231, #234).  A revolved outline's
-    mirrored edges have them too (#475): the corner is pulled out of
-    the real edge as the mirror image of the drag.
+class EdgeHandle(BaseEdge):
+    """An edge's handle (`geometry_editor.EdgeHandle`).  A revolved
+    outline's mirrored edges have them too (#475): the corner is
+    pulled out of the real edge as the mirror image of the drag.
 
     Attributes:
     * `editor` (`OutlineView`): The view it is drawn in.
-    * `index` (`int`): The corner its edge leaves.
-    * `end` (`int`): The corner its edge reaches, in its polygon
-      (`T.sa~6.11` #797).
     * `mirrored` (`bool`): Whether it sits on the edge's mirror image
       across the Y axis.
-    * `before` (`Drawing | None`): The drawing when a drag began.
-    * `added` (`int`): The new corner's index during a drag (`-1`
-      before the pointer moves).
     """
 
     # Method `EdgeHandle.__init__()`:
@@ -1454,91 +1386,57 @@ class EdgeHandle(QGraphicsEllipseItem):
         * `mirrored` (`bool`): Whether it sits on the edge's mirror
           image (#475).
         """
-        half: float = HANDLE_PIXELS / 2.0
-        super().__init__(-half, -half, HANDLE_PIXELS, HANDLE_PIXELS)
         self.editor: OutlineView = editor
-        self.index: int = edge[0]
-        self.end: int = edge[1]
         self.mirrored: bool = mirrored
-        self.before: Drawing | None = None
-        self.added: int = -1
-        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
-        self.setZValue(1.5)
+        super().__init__(editor, edge)
 
-    # Method `EdgeHandle.place()`:
-    def place(self) -> None:
-        """Sit in the middle of its edge (or its mirror image); hidden
-        if the edge is short, and a mirrored one unless the outline is
-        revolved and the edge is off the axis (#477)."""
-        points: list[tuple[float, float]] = self.editor.drawing.points
-        x0: float
-        y0: float
-        x1: float
-        y1: float
-        x0, y0 = points[self.index]
-        x1, y1 = points[self.end]
-        middle: float = (x0 + x1) / 2.0
-        self.setPos(-middle if self.mirrored else middle, (y0 + y1) / 2.0)
-        length: float = (
-            (x1 - x0) ** 2 + (y1 - y0) ** 2
-        ) ** 0.5 * self.editor.zoom()
-        shown: bool = length >= HANDLE_EDGE_PIXELS
+    # Method `EdgeHandle.to_corner()`:
+    @override
+    def to_corner(self, at: QPointF) -> QPointF:
+        """Return the real half's corner for a pull (#475).
+
+        Arguments:
+        * `at` (`QPointF`): Where it is pulled.
+
+        Returns:
+        * (`QPointF`): Where the corner is.
+        """
+        return _real_half(self.editor, at, self.mirrored)
+
+    # Method `EdgeHandle.from_corner()`:
+    @override
+    def from_corner(self, at: QPointF) -> QPointF:
+        """Return where it sits: a mirrored one on the mirror image.
+
+        Arguments:
+        * `at` (`QPointF`): A point of its edge.
+
+        Returns:
+        * (`QPointF`): Where it sits.
+        """
+        return QPointF(-at.x(), at.y()) if self.mirrored else QPointF(at)
+
+    # Method `EdgeHandle.shown()`:
+    @override
+    def shown(self, length: float, middle: QPointF) -> bool:
+        """Tell whether it is shown: on a long enough edge; a mirrored
+        one only on a revolved outline, off the axis (#477).
+
+        Arguments:
+        * `length` (`float`): The edge's length on screen (pixels).
+        * `middle` (`QPointF`): The edge's middle.
+
+        Returns:
+        * (`bool`): True when shown.
+        """
+        shown: bool = BaseEdge.shown(self, length, middle)
         if self.mirrored:
             shown = (
                 shown
                 and self.editor.drawing.revolve
-                and 2.0 * abs(middle) * self.editor.zoom() >= SQUARE_PIXELS
+                and 2.0 * abs(middle.x()) * self.editor.zoom() >= SQUARE_PIXELS
             )
-        self.setVisible(shown)
-
-    # Method `EdgeHandle.mousePressEvent()`:
-    @override
-    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Get ready to pull out a corner."""
-        self.before = self.editor.drawing.snapshot()
-        self.added = -1
-        event.accept()
-
-    # Method `EdgeHandle.mouseMoveEvent()`:
-    @override
-    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Pull out the new corner (made at the first move)."""
-        where: QPointF = event.scenePos()
-        free: bool = not self.editor.snap_on or bool(
-            event.modifiers() & Qt.KeyboardModifier.ShiftModifier
-        )
-        if not free:
-            where = snap(where, self.editor.step())
-        if self.mirrored:
-            where.setX(-where.x())  # The real half's corner (#475).
-        if self.editor.drawing.revolve and where.x() < 0.0:
-            where.setX(0.0)  # A revolved outline keeps to X >= 0.
-        if self.added < 0:
-            self.added = self.editor.drawing.insert(
-                (where.x(), where.y()), (self.index, self.end)
-            )
-        # It snaps as a dragged corner does (#451).
-        self.editor.dragged = self.added
-        self.editor.drag_corner(self.added, where)
-        self.setPos(-where.x() if self.mirrored else where.x(), where.y())
-        self.editor.outline.refresh()
-        measure: DimensionItem
-        for measure in self.editor.measures:
-            measure.prepareGeometryChange()
-            measure.update()
-
-    # Method `EdgeHandle.mouseReleaseEvent()`:
-    @override
-    def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
-        """End the pull: remember it, and give the corner its square;
-        or, if it never moved, select the edge."""
-        if self.before is not None and self.added >= 0:
-            self.editor.history.remember(self.before)
-            self.before = None
-            self.editor.remark(self.added)  # Its marks, and its square.
-        elif self.before is not None:
-            self.editor.select_edge((self.index, self.end))
-        self.before = None
+        return shown
 
 
 # Class `StripHandle`:
@@ -2485,11 +2383,8 @@ class OutlineView(GeometryView):
         self.names_shown: bool = False
         # The corner being dragged, whose own marks are left out until
         # it is dropped (#451), or -1.
-        self.dragged: int = -1
         self.history: History[Drawing] = History()
-        self.chosen_points: list[int] = []
         self.chosen_dimensions: list[int] = []
-        self.chosen_edges: list[Edge] = []
         self.wanted: bool = False
         self.letters_changed: Callable[[], None] = self.update
         self.released: Callable[[], None] = self.update
@@ -2501,7 +2396,6 @@ class OutlineView(GeometryView):
         self.band.setZValue(3.0)
         self.cleared: Callable[[], None] = self.update
         self.restyled: Callable[[], None] = self.update
-        self.lit: int = -1
         self.armed: str | None = None
         self.lighted: Callable[[int], None] = self.lit_nothing
         self.lit_letter: str = ""
@@ -2526,8 +2420,6 @@ class OutlineView(GeometryView):
         self.handles: list[EdgeHandle] = []
         self.mirror_squares: list[CornerCircle] = []
         self.mirror_handles: list[EdgeHandle] = []
-        self.placing: bool = False
-        self.moving: CornerCircle | None = None
         self.circles: list[DimensionHandle] = []
         self.tips: list[DimensionHandle] = []
         self.grips: list[StripHandle] = []
@@ -2538,6 +2430,95 @@ class OutlineView(GeometryView):
         self.make_squares()
         self.resize(800, 600)
         self.fit()
+
+    # Method `OutlineView.shown_drawing()`:
+    @override
+    def shown_drawing(self) -> Geometry:
+        """Return the outline drawn.
+
+        Returns:
+        * (`Geometry`): It.
+        """
+        return self.drawing
+
+    # Method `OutlineView.remember_before()`:
+    @override
+    def remember_before(self, before: Geometry) -> None:
+        """Keep the outline as it was before a change, for undo.
+
+        Arguments:
+        * `before` (`Geometry`): Its snapshot.
+        """
+        assert isinstance(before, Drawing)
+        self.history.remember(before)
+
+    # Method `OutlineView.corner_moved()`:
+    @override
+    def corner_moved(self, corner: int, moved: QPointF) -> None:
+        """Move a dragged corner: it snaps level, upright or onto an
+        axis (#451), nothing pins it (#457), and the dimensions
+        follow.
+
+        Arguments:
+        * `corner` (`int`): The corner.
+        * `moved` (`QPointF`): Where the drag puts it; changed to where
+          it goes.
+        """
+        self.drag_corner(corner, moved)
+        self.outline.refresh()
+        self.follow()
+
+    # Method `OutlineView.corner_dropped()`:
+    @override
+    def corner_dropped(self, circle: BaseCorner) -> None:
+        """Remake a dropped corner's marks, after the release, as that
+        remakes the circles.
+
+        Arguments:
+        * `circle` (`BaseCorner`): The circle dropped.
+        """
+        if isinstance(circle, CornerCircle):
+            QTimer.singleShot(0, circle.remark)
+
+    # Method `OutlineView.corner_clicked()`:
+    @override
+    def corner_clicked(self, circle: BaseCorner) -> None:
+        """A click while a letter is armed fillets the corner by it
+        (#214, #227), after the click, as that remakes the circles.
+
+        Arguments:
+        * `circle` (`BaseCorner`): The circle clicked.
+        """
+        if self.armed is not None and isinstance(circle, CornerCircle):
+            QTimer.singleShot(0, circle.paint_fillet)
+
+    # Method `OutlineView.pull_corner()`:
+    @override
+    def pull_corner(self, corner: int, moved: QPointF) -> None:
+        """Move a corner pulled out of an edge: it snaps as a dragged
+        corner does (#451).
+
+        Arguments:
+        * `corner` (`int`): The new corner.
+        * `moved` (`QPointF`): Where the pull puts it; changed to
+          where it goes.
+        """
+        self.drag_corner(corner, moved)
+        self.outline.refresh()
+        measure: DimensionItem
+        for measure in self.measures:
+            measure.prepareGeometryChange()
+            measure.update()
+
+    # Method `OutlineView.corner_added()`:
+    @override
+    def corner_added(self, corner: int) -> None:
+        """Give a corner pulled out of an edge its marks and circle.
+
+        Arguments:
+        * `corner` (`int`): The new corner.
+        """
+        self.remark(corner)
 
     # Method `OutlineView.make_squares()`:
     def make_squares(self) -> None:
@@ -2658,6 +2639,7 @@ class OutlineView(GeometryView):
         return best
 
     # Method `OutlineView.select_point()`:
+    @override
     def select_point(self, which: int) -> None:
         """Add a point to the selection (as the latest, if it was in).
 
@@ -2688,6 +2670,7 @@ class OutlineView(GeometryView):
         self.restyle()
 
     # Method `OutlineView.select_edge()`:
+    @override
     def select_edge(self, edge: Edge) -> None:
         """Add an edge to the selection (as the latest, if it was in).
 
@@ -2702,6 +2685,7 @@ class OutlineView(GeometryView):
         self.restyle()
 
     # Method `OutlineView.clear_selection()`:
+    @override
     def clear_selection(self) -> None:
         """Select nothing, and stop waiting for points to dimension."""
         self.chosen_points = []
@@ -3028,37 +3012,6 @@ class OutlineView(GeometryView):
         self.message = ""
         self.make_squares()
 
-    # Method `OutlineView.removal_problem()`:
-    def removal_problem(self, corners: list[int]) -> str:
-        """Say why corners may not be deleted: one is shared by
-        polygons (`T.sa~6.11` #777), or a polygon would be left with
-        fewer than `LEAST_CORNERS`.
-
-        Arguments:
-        * `corners` (`list[int]`): The corners.
-
-        Returns:
-        * (`str`): The reason, or "" when they may go.
-        """
-        names: list[str] = self.drawing.names
-        corner: int
-        for corner in corners:
-            sharing: list[str] = self.drawing.sharing(corner)
-            if len(sharing) > 1:
-                return (
-                    f"{names[corner]} is a corner of {' and '.join(sharing)}"
-                    ": a shared corner can not be deleted."
-                )
-        going: set[str] = {names[corner] for corner in corners}
-        polygon: Polygon
-        for polygon in self.drawing.polygons:
-            left: int = len(set(polygon.vertices) - going)
-            if left < LEAST_CORNERS:
-                return (
-                    f"{polygon.name} needs at least {LEAST_CORNERS} corners."
-                )
-        return ""
-
     # Method `OutlineView.delete_selected()`:
     def delete_selected(self) -> None:
         """Delete the selected corners and dimensions, as one change.
@@ -3291,6 +3244,7 @@ class OutlineView(GeometryView):
         self.letters_changed()
 
     # Method `OutlineView.light()`:
+    @override
     def light(self, corner: int) -> None:
         """Light a corner (none for -1), here and in [Fillets] (#199).
 

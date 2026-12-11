@@ -285,6 +285,18 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
   `stroke_box()`, `stroke_path()`, `arrowhead()`, `ARC_STEPS` in
   `geometry_editor.py`; the diagram editor uses the base snapshot.
   Test `layeredtree/tests/fast/test_geometry_edits.py`.
+* #S4 (22:06): `geometry_editor.py`'s `CornerCircle` and `EdgeHandle`
+  (hooks `to_corner()`, `from_corner()`, `shown()`), the view's
+  selection (`chosen_points`, `chosen_edges`, `select_point()`,
+  `select_edge()`, `clear_selection()`, `selection_changed()`),
+  `removal_problem()`, `LEAST_CORNERS`, and hooks `shown_drawing()`,
+  `remember_before()`, `corner_moved()`, `corner_dropped()`,
+  `corner_clicked()`, `pull_corner()`, `corner_added()` (not
+  `geometry()`, a `QWidget` method).  The outline's circles subclass
+  them for the mirror half, fillet arming and marks; the diagram's
+  corners use them, and its edges gain handles (a corner pulled out
+  of an edge).  Tests `test_diagram_editor.test_edge_pull`,
+  `test_removal_problem`, a read only corner drag.
 
 ## Open (for the user, 2026-12-10)
 

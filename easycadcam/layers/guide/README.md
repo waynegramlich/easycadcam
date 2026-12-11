@@ -182,9 +182,11 @@ The CAD/CAM code is `easycadcam/program/`:
   numbers of grid steps and degrees, to which `gui/cad_units.py` adds
   inches and millimeters for outlines.
 * `layeredtree/gui/geometry_editor.py` (the base's): `GeometryView`
-  (grid, zoom, pan, fit) and `GeometryEditor` (buttons in tabs, greyed
-  while read only); `gui/outline_editor.py`'s `OutlineView` and
-  `DimensionedEditor` (the outline editor) extend them.
+  (grid, zoom, pan, fit, the selection), its `CornerCircle` and
+  `EdgeHandle` (corners dragged, corners pulled out of edges) and
+  `GeometryEditor` (buttons in tabs, greyed while read only);
+  `gui/outline_editor.py`'s `OutlineView` and `DimensionedEditor` (the
+  outline editor) extend them.
 * The diagram editor (the base's, `T.ge~4` #S4): overview diagrams in
   colour for the documents, `NAME.diagram.toml` drawn as `NAME.svg`
   (`layeredtree/drawing/diagram_file.py`, `diagram_svg.py`;
