@@ -129,9 +129,11 @@ class Label:
     * `width` (`float`): Its pen's width, times the thin line.
     * `slant` (`float`): How far it leans right, per its height
       (`-MOST_SLANT` to `MOST_SLANT`; 0 upright).
+    * `inside` (`str`): The shape it is written in, which takes it
+      along when moved (`T.ge~4` #m51); "" for none.
 
     Constructor:
-    * `Label(text, at, height, color, width, slant)`
+    * `Label(text, at, height, color, width, slant, inside)`
     """
 
     # Constructor arguments:
@@ -141,6 +143,7 @@ class Label:
     color: str = field(init=True, default=BLACK)
     width: float = field(init=True, default=1.0)
     slant: float = field(init=True, default=0.0)
+    inside: str = field(init=True, default="")
 
 
 # Class `Arrow`:
@@ -154,9 +157,12 @@ class Arrow:
     * `color` (`str`): Its colour (`#rrggbb`).
     * `width` (`float`): Its line's width, times the thin line.
     * `heads` (`Heads`): Which ends have heads.
+    * `start_on` (`str`): The shape its start is on, which takes it
+      along when moved (`T.ge~4` #m50); "" for none.
+    * `end_on` (`str`): The shape its end is on; "" for none.
 
     Constructor:
-    * `Arrow(start, end, color, width, heads)`
+    * `Arrow(start, end, color, width, heads, start_on, end_on)`
     """
 
     # Constructor arguments:
@@ -165,3 +171,5 @@ class Arrow:
     color: str = field(init=True, default=BLACK)
     width: float = field(init=True, default=1.0)
     heads: Heads = field(init=True, default=Heads.END)
+    start_on: str = field(init=True, default="")
+    end_on: str = field(init=True, default="")

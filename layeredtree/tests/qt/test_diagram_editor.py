@@ -11,6 +11,7 @@ from PySide6.QtCore import QPoint
 from layeredtree.drawing.diagram_file import (
     diagram_from_text,
 )
+from layeredtree.drawing.diagram_svg import label_box
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.looks import (
     Heads,
@@ -149,6 +150,57 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(view.drawing.points, before)
         self.press("Middles")
         self.assertFalse(view.middle_circles[0].isVisible())
+
+    def test_carried(self) -> None:
+        """[New Label] on a chosen box writes in it (`T.ge~4` #m51); an
+        arrow's end dropped on the box is on it (#m50); a drag of the
+        box takes both along, and an end dragged off lets go."""
+        self.press("New Box")
+        view = self.editor.view
+        x: float
+        y: float
+        x, y = view.middle()
+        self.press("New Label")
+        label = view.drawing.labels[0]
+        self.assertEqual(label.inside, view.drawing.polygons[0].name)
+        self.assertEqual(label.at, (x, y))
+        self.press("New Arrow")
+        arrow = view.drawing.arrows[0]
+        diagram_exposed.diagram_drag(
+            self.handle, *arrow.start, to_x=x - 5.0, to_y=y
+        )
+        start: tuple[float, float] = arrow.start
+        self.assertEqual(start, (x - 5.0, y))
+        diagram_exposed.diagram_drag(
+            self.handle, *arrow.end, to_x=x + 1.0, to_y=y + 0.5
+        )
+        self.assertEqual(arrow.end_on, view.drawing.polygons[0].name)
+        self.assertEqual(arrow.start_on, "")
+        dropped: tuple[float, float] = arrow.end
+        middle = view.middle_circles[0].pos()
+        diagram_exposed.diagram_drag(
+            self.handle, middle.x(), middle.y(), to_x=x + 3.0, to_y=y
+        )
+        self.assertEqual(label.at, (x + 3.0, y))
+        moved: tuple[float, float] = (dropped[0] + 3.0, dropped[1])
+        self.assertEqual(arrow.end, moved)
+        self.assertEqual(arrow.start, start)
+        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved.arrows[0].end, moved)
+        diagram_exposed.diagram_drag(
+            self.handle, *moved, to_x=x + 9.0, to_y=y + 5.0
+        )
+        self.assertEqual(arrow.end_on, "")
+
+        # The label, by the right end of its text (its middle is the
+        # box's circle's), dragged out of the box lets go too.
+        high: tuple[float, float] = label_box(label)[1]
+        grip: tuple[float, float] = (high[0] - 0.1, label.at[1])
+        diagram_exposed.diagram_drag(
+            self.handle, *grip, to_x=grip[0] + 8.0, to_y=grip[1] + 6.0
+        )
+        self.assertEqual(view.chosen, ("label", 0))
+        self.assertEqual(label.inside, "")
 
     def test_corner_handle(self) -> None:
         """A drag of a corner's circle moves that corner alone."""

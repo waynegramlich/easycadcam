@@ -870,7 +870,8 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.new_label()`:
     def new_label(self, text: str) -> None:
-        """[New Label]: a label in the middle, chosen.
+        """[New Label]: a label in the chosen box or circle, written in
+        it (`T.ge~4` #m51), else in the middle of the view; chosen.
 
         Arguments:
         * `text` (`str`): What it says ("Label" when blank).
@@ -878,11 +879,36 @@ class GeometryView(QGraphicsView):
         if self.refused():
             return
         self.remember()
+        # In the chosen box or circle, if any (`T.ge~4` #m51).
+        at: Point = self.middle()
+        inside: str = ""
+        if self.chosen is not None and self.chosen[0] in (POLYGON, CIRCLE):
+            inside = self.shape_name(*self.chosen)
+            at = self.shape_middle(*self.chosen)
         self.drawing.labels.append(
-            Label(text.strip() or "Label", self.middle())
+            Label(text.strip() or "Label", at, inside=inside)
         )
         self.chosen = (LABEL, len(self.drawing.labels) - 1)
         self.refresh(handles=True)
+
+    # Method `GeometryView.shape_middle()`:
+    def shape_middle(self, kind: str, index: int) -> Point:
+        """Return a polygon's middle (`polygon_middle()`) or a circle's
+        center.
+
+        Arguments:
+        * `kind` (`str`): `POLYGON` or `CIRCLE`.
+        * `index` (`int`): Which one.
+
+        Returns:
+        * (`Point`): The point.
+        """
+        if kind == POLYGON:
+            return polygon_middle(
+                [self.drawing.points[at] for at in self.drawing.loops()[index]]
+            )
+        circle: Circle = self.drawing.circles[index]
+        return self.drawing.points[self.drawing.names.index(circle.center)]
 
     # Method `GeometryView.new_arrow()`:
     def new_arrow(self) -> None:
@@ -1068,15 +1094,98 @@ class GeometryView(QGraphicsView):
                 self.drawing.names, self.drawing.points, strict=True
             )
         ]
+        self.carry(self.shape_name(kind, index), by)
 
-    # Method `GeometryView.grab_handle()`:
-    def grab_handle(self, _handle: LookHandle) -> None:
-        """A handle is pressed: its drag is remembered once it moves.
+    # Method `GeometryView.shape_name()`:
+    def shape_name(self, kind: str, index: int) -> str:
+        """Return a polygon's or circle's name.
 
         Arguments:
-        * `_handle` (`LookHandle`): The handle.
+        * `kind` (`str`): `POLYGON` or `CIRCLE`.
+        * `index` (`int`): Which one.
+
+        Returns:
+        * (`str`): Its name.
+        """
+        if kind == POLYGON:
+            return self.drawing.polygons[index].name
+        return self.drawing.circles[index].name
+
+    # Method `GeometryView.carry()`:
+    def carry(self, shape: str, by: Point) -> None:
+        """Move what is on a shape along with it: the labels in it
+        (`T.ge~4` #m51) and the arrows' ends on it (#m50).
+
+        Arguments:
+        * `shape` (`str`): The shape moved.
+        * `by` (`Point`): How far.
+        """
+        label: Label
+        for label in self.drawing.labels:
+            if label.inside == shape:
+                label.at = shifted(label.at, by)
+        arrow: Arrow
+        for arrow in self.drawing.arrows:
+            if arrow.start_on == shape:
+                arrow.start = shifted(arrow.start, by)
+            if arrow.end_on == shape:
+                arrow.end = shifted(arrow.end, by)
+
+    # Method `GeometryView.shape_at()`:
+    def shape_at(self, point: Point) -> str:
+        """Return the shape a point is on: the last drawn there.
+
+        Arguments:
+        * `point` (`Point`): The point, in grid steps.
+
+        Returns:
+        * (`str`): Its name; "" for none.
+        """
+        index: int
+        for index in reversed(range(len(self.drawing.circles))):
+            circle: Circle = self.drawing.circles[index]
+            center: Point = self.drawing.points[
+                self.drawing.names.index(circle.center)
+            ]
+            if math.dist(center, point) <= float(circle.diameter) / 2.0:
+                return circle.name
+        loops: list[list[int]] = self.drawing.loops()
+        for index in reversed(range(len(loops))):
+            outline: QPolygonF = QPolygonF(
+                [QPointF(*self.drawing.points[at]) for at in loops[index]]
+            )
+            if outline.containsPoint(QPointF(*point), Qt.FillRule.OddEvenFill):
+                return self.drawing.polygons[index].name
+        return ""
+
+    # Method `GeometryView.settle()`:
+    def settle(self) -> None:
+        """Put what was just moved on the shape it was dropped on, or
+        on none (`T.ge~4` #m50, #m51): a label by its middle, an arrow
+        by each end."""
+        if self.chosen is None:
+            return
+        kind: str
+        index: int
+        kind, index = self.chosen
+        if kind == LABEL and index < len(self.drawing.labels):
+            label: Label = self.drawing.labels[index]
+            label.inside = self.shape_at(label.at)
+        elif kind == ARROW and index < len(self.drawing.arrows):
+            arrow: Arrow = self.drawing.arrows[index]
+            arrow.start_on = self.shape_at(arrow.start)
+            arrow.end_on = self.shape_at(arrow.end)
+
+    # Method `GeometryView.grab_handle()`:
+    def grab_handle(self, handle: LookHandle) -> None:
+        """A handle is pressed: its label or arrow is chosen, and its
+        drag is remembered once it moves.
+
+        Arguments:
+        * `handle` (`LookHandle`): The handle.
         """
         self.dragging = False
+        self.chosen = (LABEL if handle.kind == MIDDLE else ARROW, handle.index)
 
     # Method `GeometryView.drag_handle()`:
     def drag_handle(
@@ -1115,6 +1224,7 @@ class GeometryView(QGraphicsView):
         self.drag_from = None
         if self.dragging:
             self.dragging = False
+            self.settle()
             self.refresh()
 
     # Method `GeometryView.change_look()`:
@@ -2218,7 +2328,9 @@ class MiddleCircle(QGraphicsEllipseItem):
         self.view: GeometryView = view
         self.index: int = index
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
-        self.setZValue(1.8)
+        # Over a label's handle: a label in a box sits in its middle
+        # (`T.ge~4` #m51), and is dragged by its text.
+        self.setZValue(2.1)
         self.setBrush(QBrush(QColor("#ffffff")))
         self.setPen(QPen(QColor(HANDLE_LINE), 2.0))
         self.setCursor(Qt.CursorShape.SizeAllCursor)

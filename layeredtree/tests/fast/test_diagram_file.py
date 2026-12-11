@@ -89,6 +89,31 @@ class DiagramFileTest(unittest.TestCase):
             diagram_from_text(text.replace("= false", '= "no"'), "x")
         self.assertIn("show_dimensions", str(caught.exception))
 
+    def test_attached(self) -> None:
+        """A label in a box and an arrow's end on it (`T.ge~4` #m50,
+        #m51) are kept, follow the box's new name, and are let go
+        when it is deleted; a shape that is not there is noted."""
+        sized: Diagram = diagram_from_text(diagram_text(BOX), "x")
+        sized.labels[0].inside = "box"
+        sized.arrows[0].end_on = "ring"
+        text: str = diagram_text(sized)
+        self.assertIn('inside = "box"', text)
+        self.assertIn('end_on = "ring"', text)
+        self.assertNotIn("start_on", text)
+        back: Diagram = diagram_from_text(text, "x")
+        self.assertEqual(back, sized)
+        with self.assertRaises(GeometryError) as caught:
+            diagram_from_text(
+                text.replace('end_on = "ring"', 'end_on = "nothing"'), "x"
+            )
+        self.assertIn(
+            "end_on = 'nothing': is not a shape", str(caught.exception)
+        )
+        back.rename_shape("box", "frame")
+        self.assertEqual(back.labels[0].inside, "frame")
+        back.drop_shape("ring")
+        self.assertEqual(back.arrows[0].end_on, "")
+
     def test_only_text(self) -> None:
         """A diagram may be only a label: no corners or polygons, and
         none is made for it."""

@@ -383,6 +383,16 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         for style in self.styles:
             if style.shape == old:
                 style.shape = new
+        label: Label
+        for label in self.labels:
+            if label.inside == old:
+                label.inside = new
+        arrow: Arrow
+        for arrow in self.arrows:
+            if arrow.start_on == old:
+                arrow.start_on = new
+            if arrow.end_on == old:
+                arrow.end_on = new
 
     # Method `Geometry.drop_shape()`:
     def drop_shape(self, shape: str) -> None:
@@ -392,6 +402,16 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         * `shape` (`str`): The polygon's or circle's name.
         """
         self.styles = [style for style in self.styles if style.shape != shape]
+        label: Label
+        for label in self.labels:
+            if label.inside == shape:
+                label.inside = ""
+        arrow: Arrow
+        for arrow in self.arrows:
+            if arrow.start_on == shape:
+                arrow.start_on = ""
+            if arrow.end_on == shape:
+                arrow.end_on = ""
 
     # Method `Geometry.rename_vertex()`:
     def rename_vertex(self, old: str, new: str) -> None:
@@ -794,6 +814,8 @@ def look_lines(geometry: Geometry) -> list[str]:
             f"width = {toml_number(label.width)}",
             f"slant = {toml_number(label.slant)}",
         ]
+        if label.inside:
+            lines.append(f"inside = {toml_string(label.inside)}")
     arrow: Arrow
     for arrow in geometry.arrows:
         lines += [
@@ -805,6 +827,14 @@ def look_lines(geometry: Geometry) -> list[str]:
             f"width = {toml_number(arrow.width)}",
             f"heads = {toml_string(arrow.heads.value)}",
         ]
+        end: str
+        shape: str
+        for end, shape in (
+            ("start_on", arrow.start_on),
+            ("end_on", arrow.end_on),
+        ):
+            if shape:
+                lines.append(f"{end} = {toml_string(shape)}")
     return lines
 
 
@@ -1051,6 +1081,8 @@ def end_name(geometry: Geometry, dimension: Dimension, which: int) -> str:
 
 # Class `GeometryReader`:
 @dataclass(slots=True)
+# A reader keeps a method per part of a file it reads.
+# pylint: disable-next=too-many-public-methods
 class GeometryReader:
     """Reads a file's corners, polygons and circles, noting each
     problem; an application's reader extends it.
@@ -1257,6 +1289,7 @@ class GeometryReader:
                         self.color(where, table, "color", empty=False),
                         self.positive(where, table, "width"),
                         float(slant),  # type: ignore[arg-type]  # Checked.
+                        self.shape(where, table, "inside", geometry),
                     )
                 )
 
@@ -1293,8 +1326,38 @@ class GeometryReader:
                         self.color(where, table, "color", empty=False),
                         self.positive(where, table, "width"),
                         Heads(heads),
+                        self.shape(where, table, "start_on", geometry),
+                        self.shape(where, table, "end_on", geometry),
                     )
                 )
+
+    # Method `GeometryReader.shape()`:
+    def shape(
+        self,
+        where: str,
+        table: dict[str, object],
+        key: str,
+        geometry: Geometry,
+    ) -> str:
+        """Return the shape a label or an arrow's end is on (`T.ge~4`
+        #m50, #m51), noting one that is not a shape.
+
+        Arguments:
+        * `where` (`str`): The entry (`arrows[2]`).
+        * `table` (`dict[str, object]`): Its table.
+        * `key` (`str`): The key (`inside`, `start_on`, `end_on`).
+        * `geometry` (`Geometry`): Its shapes, read already.
+
+        Returns:
+        * (`str`): The shape's name; "" for none, or a bad one.
+        """
+        value: object = table.get(key, "")
+        if value == "":
+            return ""
+        if isinstance(value, str) and value in geometry.shape_names():
+            return value
+        self.note(where, f"{key} = {value!r}: is not a shape")
+        return ""
 
     # Method `GeometryReader.note()`:
     def note(self, where: str, problem: str) -> None:
