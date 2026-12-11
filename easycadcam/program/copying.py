@@ -36,9 +36,10 @@ from .item_dirs import INSTANCES, item_home, template_of
 from .shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
-    OUTLINE_SUFFIX,
     SHOP_FILE,
+    is_outline,
     is_read_only,
+    outline_files,
     shop_of,
 )
 from .template_id import DEFINING, template_hash, with_kind
@@ -60,7 +61,7 @@ def base(path: Path) -> str:
       The file.
 
     Returns:
-    * (`str`): `drill` for `drill.outline.toml`.
+    * (`str`): `drill` for `drill.mechdraw.toml`.
     """
     return path.name.partition(".")[0]
 
@@ -75,9 +76,9 @@ def is_template(path: Path) -> bool:
       The file.
 
     Returns:
-    * (`bool`): True for `*.outline.toml` and `*.kind.toml`.
+    * (`bool`): True for `*.mechdraw.toml` and `*.kind.toml`.
     """
-    return path.name.endswith((OUTLINE_SUFFIX, KIND_SUFFIX))
+    return is_outline(path.name) or path.name.endswith(KIND_SUFFIX)
 
 
 # Function `companions()`:
@@ -137,8 +138,7 @@ def needs(item: Path, library: Path) -> list[Path]:
     # matched by `template_hash()` (`T.d~8` #D18).
     if path.name.endswith(ASSEMBLY_SUFFIX):
         wanted |= {
-            part.relative_to(library)
-            for part in path.parent.glob(f"*{OUTLINE_SUFFIX}")
+            part.relative_to(library) for part in outline_files(path.parent)
         }
     material: object = data.get("material")
     if isinstance(material, str) and material:

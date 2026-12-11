@@ -18,7 +18,7 @@
 
 ## The `end_mill` Kind
 
-An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.outline.toml`.
+An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

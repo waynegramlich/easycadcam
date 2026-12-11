@@ -22,7 +22,7 @@ type = "family"
 label = "tool family"
 
 [[child]]
-glob = "*/*.outline.toml"
+glob = "*/*.mechdraw.toml"
 role = "outline"
 
 [[child]]
@@ -60,8 +60,8 @@ class FactsTest(ScratchDirTest):
         (tools / "materials").mkdir()
         (tools / schema.SCHEMA_FILE).write_text(TOOLS, encoding="utf-8")
         for name in (
-            "end_mill/end_mill.outline.toml",
-            "end_mill/end_mill.outline.svg",
+            "end_mill/end_mill.mechdraw.toml",
+            "end_mill/end_mill.mechdraw.svg",
             "end_mill/README.md",
             "end_mill/instances/quarter/quarter.toml",
             "end_mill/instances/quarter/quarter.svg",
@@ -85,8 +85,8 @@ class FactsTest(ScratchDirTest):
         cases: dict[str, Facts] = {
             "tools": Facts("families", "tool families", ""),
             "tools/end_mill": Facts("family", "tool family", ""),
-            "tools/end_mill/end_mill.outline.toml": Facts("", "", "outline"),
-            "tools/end_mill/end_mill.outline.svg": Facts("", "", "drawing"),
+            "tools/end_mill/end_mill.mechdraw.toml": Facts("", "", "outline"),
+            "tools/end_mill/end_mill.mechdraw.svg": Facts("", "", "drawing"),
             "tools/end_mill/README.md": NO_FACTS,
             "tools/end_mill/instances": Facts("instances", "instances", ""),
             "tools/end_mill/instances/quarter": Facts("instance", "tool", ""),

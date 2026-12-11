@@ -14,6 +14,14 @@ type = "family"
 label = "tool kind"
 
 [[child]]
+glob = "*/*.mechdraw.toml"
+type = "template"
+role = "outline"
+attributes = ["tool_kind"]
+label = "tool kind outline"
+
+[[child]]
+# The same, as named before `T.ge~4` #m71.
 glob = "*/*.outline.toml"
 type = "template"
 role = "outline"
@@ -21,6 +29,12 @@ attributes = ["tool_kind"]
 label = "tool kind outline"
 
 [[child]]
+glob = "*/*.mechdraw.svg"
+type = "template"
+role = "drawing"
+
+[[child]]
+# The same, as named before `T.ge~4` #m71.
 glob = "*/*.outline.svg"
 type = "template"
 role = "drawing"

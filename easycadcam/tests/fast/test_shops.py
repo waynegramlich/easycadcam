@@ -253,13 +253,13 @@ class TestReader(CopiedShop):
         self.assertEqual(len(shop["tools"][0]["end_mills"]), 7)
 
         # The drills are in their kind's directory, `tools/drill/`,
-        # beside `drill.outline.toml`, which is not an item (#711).
+        # beside `drill.mechdraw.toml`, which is not an item (#711).
         self.assertEqual(
             [drill["name"] for drill in shop["tools"][0]["drills"]],
             ["15/64 in HSS jobber drill", "1/8 in cobalt jobber drill"],
         )
         self.assertTrue(
-            (EXAMPLES / "tools/drill/drill.outline.toml").is_file()
+            (EXAMPLES / "tools/drill/drill.mechdraw.toml").is_file()
         )
         self.assertEqual(
             shop["tooling"][0]["grid_plates"][0]["name"], "Grid plate"
@@ -280,7 +280,9 @@ class TestReader(CopiedShop):
         )
         self.assertTrue((EXAMPLES / "tools/drill/instances").is_dir())
         self.assertTrue(
-            (EXAMPLES / "tools/shank_drill/shank_drill.outline.toml").is_file()
+            (
+                EXAMPLES / "tools/shank_drill/shank_drill.mechdraw.toml"
+            ).is_file()
         )
         self.assertTrue(
             (EXAMPLES / item_at("stock/materials", "cutting_data")).is_file()
@@ -1044,7 +1046,7 @@ class TestOutlineLetters(CopiedShop):
     """A tool is checked against its own shop's outline (#721-#729)."""
 
     DRILL: str = tool_at("tools", "drill", "15_64_in_hss_jobber_drill")
-    OUTLINE: str = "tools/drill/drill.outline.toml"
+    OUTLINE: str = "tools/drill/drill.mechdraw.toml"
 
     def test_letters(self) -> None:
         """Missing, a formula given, a new letter, a clash."""
@@ -1130,7 +1132,7 @@ class TestOutlineKeys(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             (top / "tools" / "things").mkdir(parents=True)
-            outline: Path = top / "tools" / "things" / "thing.outline.toml"
+            outline: Path = top / "tools" / "things" / "thing.mechdraw.toml"
             text: str
             for text in (
                 '[letters.H]\nkey = "half"\nformula = "A / 2"\n',

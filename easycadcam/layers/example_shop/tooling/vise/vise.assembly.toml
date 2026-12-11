@@ -48,12 +48,12 @@ help = "Between the jaws."
 
 [[parts]]
 name = "body"
-outline = "vise_block.outline.toml"
+outline = "vise_block.mechdraw.toml"
 letters = { L = "L", W = "W", H = "H", EN = "EN", SW = "SW", SD = "SD" }
 
 [[parts]]
 name = "fixed_jaw"
-outline = "vise_jaw.outline.toml"
+outline = "vise_jaw.mechdraw.toml"
 letters = { JT = "JT", JW = "SW", JH = "JH" }
 on = "body"
 at = "slot_corner"
@@ -61,7 +61,7 @@ face = "slot"
 
 [[parts]]
 name = "moving_jaw"
-outline = "vise_jaw.outline.toml"
+outline = "vise_jaw.mechdraw.toml"
 letters = { JT = "JT", JW = "SW", JH = "JH" }
 on = "body"
 at = "slot_corner"

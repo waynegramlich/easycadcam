@@ -10,12 +10,12 @@ declaration, and `instances/`, one directory per tool (#L2, #d14):
 
 ```
 machines/shop_mill/shop_mill.toml
-tools/drill/drill.outline.toml
+tools/drill/drill.mechdraw.toml
 tools/drill/drill.kind.toml
 tools/drill/instances/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.toml
 tools/drill/instances/15_64_in_hss_jobber_drill/15_64_in_hss_jobber_drill.svg
 tooling/vise/vise.assembly.toml
-tooling/vise/vise_jaw.outline.toml
+tooling/vise/vise_jaw.mechdraw.toml
 ```
 
 `instances/` is made when its first tool is; git keeps no empty
@@ -32,11 +32,15 @@ from pathlib import Path
 from layeredtree.drawing.diagram_file import DIAGRAMS
 from layeredtree.schema import SCHEMA_FILE
 
-# A template's own files, never items.
-OUTLINE: str = ".outline.toml"
+# A template's own files, never items: an outline is
+# `NAME.mechdraw.toml`, or `NAME.outline.toml` as named before
+# `T.ge~4` #m71; its drawing `NAME.mechdraw.svg` (or `.outline.svg`).
+OUTLINE: str = ".mechdraw.toml"
+OLD_OUTLINE: str = ".outline.toml"
 ASSEMBLY: str = ".assembly.toml"
 KIND: str = ".kind.toml"
-NOT_ITEMS: tuple[str, ...] = (OUTLINE, ASSEMBLY, KIND)
+NOT_ITEMS: tuple[str, ...] = (OUTLINE, OLD_OUTLINE, ASSEMBLY, KIND)
+DRAWINGS: tuple[str, ...] = (".mechdraw.svg", ".outline.svg")
 SHOP_FILE: str = "shop.toml"
 
 # The record of copies (`copies.COPIES`).
@@ -240,7 +244,7 @@ def template_file_in_place(path: Path) -> bool:
     """
     directory: Path = path.parent
     return base(path) == directory.name or (
-        path.name.endswith((OUTLINE, ".outline.svg"))
+        path.name.endswith((OUTLINE, OLD_OUTLINE, *DRAWINGS))
         and (directory / f"{directory.name}{ASSEMBLY}").is_file()
     )
 
@@ -388,11 +392,14 @@ def _to_templates(where: Path, moved: list[tuple[Path, Path]]) -> None:
         file: Path
         for file in sorted(directory.iterdir(), key=Path.as_posix):
             if not file.is_file() or not file.name.endswith(
-                (*NOT_ITEMS, ".outline.svg")
+                (*NOT_ITEMS, *DRAWINGS)
             ):
                 continue
             target: str = (
-                owner if owner and ".outline." in file.name else base(file)
+                owner
+                if owner
+                and (".outline." in file.name or ".mechdraw." in file.name)
+                else base(file)
             )
             if target != directory.name:
                 _move(file, where / target / file.name, moved)

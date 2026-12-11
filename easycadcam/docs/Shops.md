@@ -35,7 +35,7 @@ shop/
     shop_mill.toml         (`machine`)
   tools/countersink/       a tool of a kind with no outline
   tools/drill/            a kind's directory: its tools, beside
-    drill.outline.toml     the kind's outline (#711)
+    drill.mechdraw.toml     the kind's outline (#711)
   tools/materials/carbide/ what tools are made of (`tool_material`;
                            no outline, so no tools, #745)
   tooling/grid_plate/grid_plate/  work holding (`grid_plate`)
@@ -622,7 +622,7 @@ material = "HSS"
 
 An end mill: square, ball or bull nose (a square end with rounded
 corners), and perhaps a rougher, its sizes the letters of
-`end_mill.outline.toml`.  It has a `name` even when it is not a file of
+`end_mill.mechdraw.toml`.  It has a `name` even when it is not a file of
 its own.
 
 | Key               | Value                | Required | Meaning               |
@@ -707,7 +707,7 @@ acquired = 2026-10-27
 
 ## `drill`
 
-A twist drill, its sizes the letters of `drill.outline.toml`.  It has a
+A twist drill, its sizes the letters of `drill.mechdraw.toml`.  It has a
 `name` even when it is not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
@@ -817,7 +817,7 @@ feed = "4 in/min"
 ## `chamfer_mill`
 
 A chamfer mill (a V-bit), which bevels top edges, its sizes the letters
-of `chamfer_mill.outline.toml`.  It has a `name` even when it is not a
+of `chamfer_mill.mechdraw.toml`.  It has a `name` even when it is not a
 file of its own.
 
 | Key               | Value                | Required | Meaning               |
@@ -888,7 +888,7 @@ vendor_pn = "416-3509"
 
 A corner rounding mill, which rounds top edges over to its radius.  Its
 tip (a pilot) rides along the wall below; its sizes the letters of
-`corner_rounding_mill.outline.toml`.  It has a `name` even when it is
+`corner_rounding_mill.mechdraw.toml`.  It has a `name` even when it is
 not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
@@ -957,8 +957,8 @@ vendor_pn = "417-1112"
 A pointed double angle shank cutter: a cone above and a cone below its
 widest point, on a thin neck, so it can chamfer bottom edges (back
 chamfering) as well as top ones; its sizes the letters of
-`double_angle_cutter.outline.toml`.  It has a `name` even when it is not
-a file of its own.
+`double_angle_cutter.mechdraw.toml`.  It has a `name` even when it is
+not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -1035,8 +1035,8 @@ vendor_pn = "436-4296"
 
 A combined drill and countersink on a shank: a small drill at its tip,
 joined to its body by a cone.  It can not go in a `tool_table` yet; its
-sizes the letters of `single_countersink.outline.toml`.  It has a `name`
-even when it is not a file of its own.
+sizes the letters of `single_countersink.mechdraw.toml`.  It has a
+`name` even when it is not a file of its own.
 
 | Key               | Value                | Required | Meaning               |
 | ----------------- | -------------------- | -------- | --------------------- |
@@ -1112,7 +1112,7 @@ material = "HSS"
 A combined drill and countersink, cut at both ends (a center drill).
 Its `shank` means nothing, since it is cut at both ends.  It can not go
 in a `tool_table` yet; its sizes the letters of
-`double_countersink.outline.toml`.  It has a `name` even when it is not
+`double_countersink.mechdraw.toml`.  It has a `name` even when it is not
 a file of its own.
 
 | Key               | Value                | Required | Meaning               |

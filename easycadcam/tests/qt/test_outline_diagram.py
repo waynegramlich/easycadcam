@@ -34,7 +34,7 @@ from layeredtree.drawing.geometry import ArcSegment, LineSegment, Point
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.letters import Letter
 
-DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
 
 
 # Function `plain_drill()`:

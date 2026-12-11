@@ -13,7 +13,7 @@
 
 ## The `drill` Kind
 
-A twist drill, its sizes the letters of `drill.outline.toml`.
+A twist drill, its sizes the letters of `drill.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

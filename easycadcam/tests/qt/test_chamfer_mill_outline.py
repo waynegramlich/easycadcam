@@ -1,7 +1,7 @@
 """The outline chamfer mill against the old model's (`T.tfo~6.5` #463).
 
 Each chamfer mill of the example shop is made twice: from the kind's
-outline drawing, `chamfer_mill.outline.toml`, given the mill's letters,
+outline drawing, `chamfer_mill.mechdraw.toml`, given the mill's letters,
 and from `cutter_models.profile()`, the old hand-written model.  Both
 half profiles are turned about the axis (no SolidCraft), and their
 volumes and boxes must agree.
@@ -25,7 +25,7 @@ from easycadcam.tests.qt.test_drill_outline import (
 
 # The kind's outline drawing.
 CHAMFER_MILL: Path = Path(__file__).resolve().parents[3] / (
-    EXAMPLE_SHOP / "tools/chamfer_mill/chamfer_mill.outline.toml"
+    EXAMPLE_SHOP / "tools/chamfer_mill/chamfer_mill.mechdraw.toml"
 )
 
 # A chamfer mill's shop keys and the outline's letters (the shop

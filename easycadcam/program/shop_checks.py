@@ -48,7 +48,7 @@ def own_format(relative: PurePosixPath) -> formats.Format:
     Returns:
     * (`formats.Format`): Its current format.
     """
-    if relative.name.endswith(item_dirs.OUTLINE):
+    if relative.name.endswith((item_dirs.OUTLINE, item_dirs.OLD_OUTLINE)):
         return OUTLINE_FORMAT
     if relative.name.endswith(item_dirs.ASSEMBLY):
         return ASSEMBLY_FORMAT

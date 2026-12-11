@@ -1,11 +1,11 @@
 # The double countersink kind: what its tools have besides the letters
-# of `double_countersink.outline.toml` and what every tool has
+# of `double_countersink.mechdraw.toml` and what every tool has
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726, #727).
 
 format = "1.0"
 kind = "double_countersink"
-summary = "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.outline.toml`."
+summary = "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.mechdraw.toml`."
 example = '''
 name = "#3 60 deg double end countersink"
 unique_id = 11

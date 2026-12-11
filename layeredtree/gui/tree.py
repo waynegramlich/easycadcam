@@ -465,7 +465,7 @@ def shop_relative(path: Path) -> str:
     * `path` (`Path`): A file or directory in a shop.
 
     Returns:
-    * (`str`): Such as `tools/drill/drill.outline.toml`; the whole
+    * (`str`): Such as `tools/drill/drill.mechdraw.toml`; the whole
       path when no `shop.toml` is above it.
     """
     top: Path | None = application.root_above(path)

@@ -42,7 +42,7 @@ from layeredtree.drawing.letters import Letter
 from layeredtree.drawing.values import letter_values, real_corners
 
 # The example drill's outline file.
-DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None
@@ -101,7 +101,7 @@ class TestOutlinePolygon(unittest.TestCase):
     def test_from_file(self) -> None:
         """A file is read; a revolved one is refused."""
         with tempfile.TemporaryDirectory() as directory:
-            path: Path = Path(directory) / "flat.outline.toml"
+            path: Path = Path(directory) / "flat.mechdraw.toml"
             path.write_text(
                 outline_text(flat_drill()), encoding="utf-8", newline="\n"
             )

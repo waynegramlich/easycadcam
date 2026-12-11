@@ -295,9 +295,9 @@ class ShopFilesTest(unittest.TestCase):
         place: Path = qt_app.garage(temporary)[0]
         qt_app.drill_template(place)
         drill: Path = place / "tools" / "drill"
-        svg: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.svg"
+        svg: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.svg"
         (drill / svg.name).write_bytes(svg.read_bytes())
-        self.outline: Path = drill / "drill.outline.toml"
+        self.outline: Path = drill / "drill.mechdraw.toml"
         self.drawing: Path = drill / svg.name
         self.top: window.Window = window.Window(
             ShopApp(place / "shop.toml", None)

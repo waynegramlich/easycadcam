@@ -1,11 +1,11 @@
 # The double angle cutter kind: what its tools have besides the
-# letters of `double_angle_cutter.outline.toml` and what every tool
+# letters of `double_angle_cutter.mechdraw.toml` and what every tool
 # has (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726, #727).
 
 format = "1.0"
 kind = "double_angle_cutter"
-summary = "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`."
+summary = "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.mechdraw.toml`."
 example = '''
 name = "1/4 in 90 deg double angle shank cutter"
 unique_id = 9

@@ -17,12 +17,12 @@ help = "From the base to the plunger's top."
 
 [[parts]]
 name = "block"
-outline = "z_setter_block.outline.toml"
+outline = "z_setter_block.mechdraw.toml"
 letters = { W = "W", BH = "H - PR" }
 
 [[parts]]
 name = "plunger"
-outline = "z_setter_plunger.outline.toml"
+outline = "z_setter_plunger.mechdraw.toml"
 letters = { PR = "PR" }
 on = "block"
 at = "plunger_seat"
@@ -536,7 +536,7 @@ def move_outline(old: Path, new: Path, shop: Path) -> list[Path]:
 
     Arguments:
     * `old` (`Path`): The outline file.
-    * `new` (`Path`): Where it goes (`NAME.outline.toml`).
+    * `new` (`Path`): Where it goes (`NAME.mechdraw.toml`).
     * `shop` (`Path`): The shop's directory, searched for assemblies.
 
     Returns:

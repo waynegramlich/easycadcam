@@ -181,7 +181,12 @@ from layeredtree.history import History as ShopHistory  # noqa: E402
 
 from ..model import MM_PER  # noqa: E402
 from ..model_cache import Cacheable  # noqa: E402
-from ..shops import OUTLINE_SUFFIX, material_looks, shop_of  # noqa: E402
+from ..shops import (  # noqa: E402
+    OUTLINE_SUFFIX,
+    material_looks,
+    outline_stem,
+    shop_of,
+)
 from . import outline_exposed  # noqa: E402
 from .assembly_file import move_outline, used_by  # noqa: E402
 from .cad_units import FIRST_UNIT  # noqa: E402
@@ -1057,7 +1062,7 @@ def tool_svg(outline: Path, values: dict[str, str], material: str = "") -> str:
     hatched by its material (`T.sa~6.11` #840).
 
     Arguments:
-    * `outline` (`Path`): The kind's `.outline.toml`.
+    * `outline` (`Path`): The kind's `.mechdraw.toml`.
     * `values` (`dict[str, str]`): The tool's values, by letter.
     * `material` (`str`): The tool's material ("": HSS, #821).
 
@@ -1093,7 +1098,7 @@ def tool_hatch(outline: Path | None, material: str) -> Hatch | None:
 # Function `svg_path()`:
 def svg_path(path: Path) -> Path:
     """Return where an outline file's diagram is written (#248):
-    beside it, `NAME.outline.svg` for `NAME.outline.toml`.
+    beside it, `NAME.mechdraw.svg` for `NAME.mechdraw.toml`.
 
     Arguments:
     * `path` (`Path`): The outline file.
@@ -3934,7 +3939,7 @@ class CADEditor(GeometryEditor):
         * `ValueError`: If the drawing makes no solid.
         """
         kind: str = (
-            self.path.name.removesuffix(OUTLINE_SUFFIX)
+            outline_stem(self.path.name)
             if self.path is not None
             else "outline"
         )
@@ -4056,7 +4061,7 @@ class CADEditor(GeometryEditor):
     # Method `CADEditor.shop_place()`:
     def shop_place(self) -> str:
         """Return the outline's place from its shop's top, without
-        `.outline.toml`; "" when it has no file or is in no shop.
+        `.mechdraw.toml`; "" when it has no file or is in no shop.
 
         Returns:
         * (`str`): The place, as `tooling/z_setter/z_setter_block`.
@@ -4064,11 +4069,8 @@ class CADEditor(GeometryEditor):
         if self.path is None:
             return ""
         try:
-            return (
-                self.path.resolve()
-                .relative_to(shop_of(self.path))
-                .as_posix()
-                .removesuffix(OUTLINE_SUFFIX)
+            return outline_stem(
+                self.path.resolve().relative_to(shop_of(self.path)).as_posix()
             )
         except ValueError:
             return ""
@@ -4076,7 +4078,7 @@ class CADEditor(GeometryEditor):
     # Method `CADEditor.move_file()`:
     def move_file(self) -> None:
         """Move or rename the outline to the place typed (from the
-        shop's top, without `.outline.toml`), its `.svg` and the
+        shop's top, without `.mechdraw.toml`), its `.svg` and the
         assemblies using it following; a bad place is refused."""
         if self.path is None or self.read_only or not self.shop_place():
             return

@@ -23,12 +23,12 @@ help = "How far the plunger stands above the block."
 
 [[parts]]
 name = "block"
-outline = "z_setter_block.outline.toml"
+outline = "z_setter_block.mechdraw.toml"
 letters = { W = "W", BH = "H - PR" }
 
 [[parts]]
 name = "plunger"
-outline = "z_setter_plunger.outline.toml"
+outline = "z_setter_plunger.mechdraw.toml"
 letters = { D = "PD", R = "PR" }
 on = "block"
 at = "plunger_seat"

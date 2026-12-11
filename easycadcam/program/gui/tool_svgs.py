@@ -6,7 +6,7 @@ python3 -m easycadcam.program.gui.tool_svgs [SHOP_DIR]
 ```
 
 For every kind's directory in the shop's `tools/` that holds an
-outline (`drills/drill.outline.toml`), each tool there of that kind
+outline (`drills/drill.mechdraw.toml`), each tool there of that kind
 (`kind_tools()`) gets a `.svg` beside its `.toml`: the outline drawn
 for the tool's values, in its true proportions, at the outline's own
 scale (`tool_svg()`).  The
@@ -21,7 +21,12 @@ import tomllib
 from pathlib import Path
 
 from ..item_dirs import INSTANCES, is_item_file
-from ..shops import EXAMPLE_SHOP, OUTLINE_SUFFIX, is_read_only
+from ..shops import (
+    EXAMPLE_SHOP,
+    is_read_only,
+    outline_files,
+    outline_stem,
+)
 from .outline_editor import tool_svg
 
 
@@ -67,13 +72,13 @@ def kind_tools(outline: Path) -> list[Path]:
     holds the drill's and the shank drill's (`T.toasl~6.8` #747).
 
     Arguments:
-    * `outline` (`Path`): A kind's `KIND.outline.toml`.
+    * `outline` (`Path`): A kind's `KIND.mechdraw.toml`.
 
     Returns:
     * (`list[Path]`): The tools' `.toml` files beside it whose `kind` is
       `KIND`, sorted.
     """
-    kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
+    kind: str = outline_stem(outline.name)
     tools: list[Path] = []
     tool: Path
     for tool in sorted(
@@ -106,9 +111,7 @@ def write_svgs(shop: Path) -> list[Path]:
         raise ValueError(f"{shop} is read only (no .allow_edits)")
     written: list[Path] = []
     outline: Path
-    for outline in sorted(
-        (shop / "tools").glob(f"*/*{OUTLINE_SUFFIX}"), key=Path.as_posix
-    ):
+    for outline in outline_files(shop / "tools", "*/*"):
         tool: Path
         for tool in kind_tools(outline):
             text: str = tool_svg(

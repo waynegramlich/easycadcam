@@ -888,16 +888,16 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         back the same drawing (#90, #97)."""
 
         with tempfile.TemporaryDirectory() as folder:
-            path: Path = Path(folder) / "drill.outline.toml"
+            path: Path = Path(folder) / "drill.mechdraw.toml"
             editor: CADEditor = CADEditor(path=path)
-            self.assertIn("drill.outline.toml", editor.windowTitle())
+            self.assertIn("drill.mechdraw.toml", editor.windowTitle())
             # A new file is written at once, holding the triangle.
             editor.save()
             self.assertTrue(path.exists())
 
             # Its diagram is written beside it (#248), again if lost.
             picture: Path = outline_editor.svg_path(path)
-            self.assertEqual(picture.name, "drill.outline.svg")
+            self.assertEqual(picture.name, "drill.mechdraw.svg")
             ET.fromstring(picture.read_text(encoding="utf-8"))
             picture.unlink()
             editor.save()
@@ -1106,7 +1106,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         dropped keeps its marks, and the outline its sizes; dragged
         off, the corner floats, and undo puts it back (#451)."""
 
-        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.mechdraw.toml"
         with tempfile.TemporaryDirectory() as folder:
             path: Path = Path(folder) / source.name
             shutil.copy(source, path)
@@ -1658,7 +1658,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_cut_view_upright(self) -> None:
         """An upright drill with strips across it draws in the working
         view, zoomed in (#743: the end pieces overflowed the clip)."""
-        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
         drawing: Drawing = drawing_from(drill)
         self.assertTrue(drawing.hides)
         editor: CADEditor = CADEditor(drawing)
@@ -2464,7 +2464,7 @@ class FitTest(unittest.TestCase):
     def test_fit_shows_dimensions(self) -> None:
         """Every dimension of the end mill is inside the view."""
 
-        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+        source: Path = EXAMPLE_SHOP / "tools/end_mill/end_mill.mechdraw.toml"
         editor: CADEditor = CADEditor(outline_editor.drawing_from(source))
         editor.resize(1280, 800)
         editor.show()
@@ -2754,7 +2754,7 @@ class PolygonsTest(unittest.TestCase):
         outline, or after a tool (a letter first), in HSS (#819, #827,
         #846); a flat outline has one too (`T.sa~6.11` #S5), which says
         why when its corners are not dimensioned."""
-        path: Path = EXAMPLE_SHOP / "tools" / "drill" / "drill.outline.toml"
+        path: Path = EXAMPLE_SHOP / "tools" / "drill" / "drill.mechdraw.toml"
         editor: CADEditor = CADEditor(drawing_from(path), path=path)
         shown: list[Cacheable] = []
 

@@ -13,7 +13,7 @@ from layeredtree.overrides import override
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {
     "shop.toml": 'name = "Library"\n',
-    "tools/drill/drill.outline.toml": "# outline\n",
+    "tools/drill/drill.mechdraw.toml": "# outline\n",
     "tools/drill/drill.kind.toml": "# declaration\n",
     "tools/drill/instances/a_drill/a_drill.toml": (
         'kind = "drill"\nmaterial = "HSS"\n'
@@ -22,7 +22,7 @@ FROM: dict[str, str] = {
     "tools/drill/instances/a_drill/docs/notes.md": "# Notes\n",
     "tools/materials/hss/hss.toml": 'name = "HSS"\n',
     "tooling/vise/vise.assembly.toml": "# assembly\n",
-    "tooling/vise/jaw.outline.toml": "# jaw\n",
+    "tooling/vise/jaw.mechdraw.toml": "# jaw\n",
 }
 
 # The drill and what it needs.
@@ -54,7 +54,7 @@ class CopyingTest(unittest.TestCase):
         Arguments:
         * `name` (`str`): The template's name there.
         """
-        for suffix in (".outline.toml", ".kind.toml"):
+        for suffix in (".mechdraw.toml", ".kind.toml"):
             path: Path = self.target / "tools" / name / f"{name}{suffix}"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(
@@ -94,7 +94,7 @@ class CopyingTest(unittest.TestCase):
         vise: Path = Path("tooling/vise/vise.assembly.toml")
         self.assertEqual(
             [need.as_posix() for need in copying.needs(vise, self.source)],
-            ["tooling/vise/jaw.outline.toml"],
+            ["tooling/vise/jaw.mechdraw.toml"],
         )
 
     def test_refusals(self) -> None:
@@ -212,7 +212,7 @@ class CopyingTest(unittest.TestCase):
 
         # Read as TOML: CRLF, comments, spacing, key order and its own
         # `kind =` do not count; a changed value does (#d89).
-        outline: Path = self.target / "tools/my_drill/my_drill.outline.toml"
+        outline: Path = self.target / "tools/my_drill/my_drill.mechdraw.toml"
         outline.write_bytes(
             b"# A comment.\r\n" + outline.read_bytes().replace(b"\n", b"\r\n")
         )
@@ -228,7 +228,24 @@ class CopyingTest(unittest.TestCase):
             template_id.template_hash(outline.parent),
             template_id.template_hash(self.source / "tools/drill"),
         )
-        outline.write_text("format = 99\n")
+        # The same under the outline's old name, or another format
+        # (`T.ge~4` #m71, #m78); not with other contents.
+        old: Path = outline.with_name("my_drill.outline.toml")
+        outline.rename(old)
+        lines: list[str] = [
+            line
+            for line in old.read_text(encoding="utf-8").splitlines()
+            if not line.startswith("format")
+        ]
+        old.write_text(
+            "\n".join(['format = "7.0"', *lines]) + "\n", encoding="utf-8"
+        )
+        self.assertIn('format = "7.0"', old.read_text(encoding="utf-8"))
+        self.assertEqual(
+            template_id.template_hash(outline.parent),
+            template_id.template_hash(self.source / "tools/drill"),
+        )
+        old.write_text('format = "7.1"\nrevolve = false\n')
         self.assertNotEqual(
             template_id.template_hash(outline.parent),
             template_id.template_hash(self.source / "tools/drill"),
@@ -283,14 +300,14 @@ class CopyingTest(unittest.TestCase):
 
         # Edited here: nothing copied, the first named.
         (self.target / DRILL).write_text("mine\n")
-        (self.target / "tooling/vise/jaw.outline.toml").unlink()
+        (self.target / "tooling/vise/jaw.mechdraw.toml").unlink()
         problem: str = copying.drop_problem(whole, self.source, self.target)
         self.assertIn("1 already here and edited", problem)
         self.assertIn(DRILL.as_posix(), problem)
         with self.assertRaises(ValueError):
             copying.copy_item(whole, self.source, self.target)
         self.assertFalse(
-            (self.target / "tooling/vise/jaw.outline.toml").exists()
+            (self.target / "tooling/vise/jaw.mechdraw.toml").exists()
         )
 
     def test_never_overwrites_a_need(self) -> None:

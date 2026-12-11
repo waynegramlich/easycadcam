@@ -185,7 +185,7 @@ class TestRoundToolOutlines(unittest.TestCase):
             for tool in mine:
                 with self.subTest(tool=tool["name"]):
                     path: Path = (
-                        TOOLS / kind.kind / f"{kind.kind}.outline.toml"
+                        TOOLS / kind.kind / f"{kind.kind}.mechdraw.toml"
                     )
                     new: tuple[float, float, float] = turned(
                         points(

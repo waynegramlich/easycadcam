@@ -12,7 +12,7 @@
 
 ## The `single_countersink` Kind
 
-A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone. It can not go in a `tool_table` yet; its sizes the letters of `single_countersink.outline.toml`.
+A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone. It can not go in a `tool_table` yet; its sizes the letters of `single_countersink.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

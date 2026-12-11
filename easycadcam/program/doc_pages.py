@@ -52,11 +52,12 @@ from .item_dirs import (
 from .shops import (
     EXAMPLE_SHOP,
     KINDS,
-    OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
     TableKind,
     is_read_only,
     long_keys,
+    outline_files,
+    outline_stem,
 )
 
 # The pages we ship, beside the example shop's objects (#L3), and a
@@ -572,10 +573,7 @@ def kinds_at(place: Path, shop: Path) -> list[str]:
     if place == Path("."):
         return ["shop"]
     found: list[str] = [
-        outline.name.removesuffix(OUTLINE_SUFFIX)
-        for outline in sorted(
-            (shop / place).glob(f"*{OUTLINE_SUFFIX}"), key=Path.as_posix
-        )
+        outline_stem(outline.name) for outline in outline_files(shop / place)
     ]
     if not found and place.parent.as_posix() in ("tools", "tooling"):
         found = [place.name]  # A template is named for its kind (#L2).

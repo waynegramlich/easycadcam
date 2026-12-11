@@ -362,7 +362,7 @@ def outline_defaults(outline: Path) -> dict[str, object]:
     (those with a `key`), by letter.
 
     Arguments:
-    * `outline` (`Path`): The kind's `KIND.outline.toml`.
+    * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
 
     Returns:
     * (`dict[str, object]`): Each kept letter's default.

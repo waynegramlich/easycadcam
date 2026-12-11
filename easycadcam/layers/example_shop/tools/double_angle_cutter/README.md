@@ -12,7 +12,7 @@
 
 ## The `double_angle_cutter` Kind
 
-A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`.
+A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

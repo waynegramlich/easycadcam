@@ -428,7 +428,7 @@ class CopyShopTest(unittest.TestCase):
             )
             self.assertFalse(shops.is_read_only(copied))
             self.assertTrue(
-                (copied.parent / "tools/drill/drill.outline.toml").is_file()
+                (copied.parent / "tools/drill/drill.mechdraw.toml").is_file()
             )
 
             # Remembered as the last shop.

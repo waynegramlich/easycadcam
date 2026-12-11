@@ -48,7 +48,7 @@ from layeredtree.drawing.geometry import ArcSegment, XYSegment
 
 # The shipped vise block and the Z setter's block, with attachments.
 VISES: Path = EXAMPLE_SHOP / "tooling" / "vise"
-VISE_BLOCK: Path = VISES / "vise_block.outline.toml"
+VISE_BLOCK: Path = VISES / "vise_block.mechdraw.toml"
 Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setter"
 
 
@@ -97,7 +97,7 @@ class FileTest(unittest.TestCase):
                 with self.assertRaisesRegex(OutlineError, said):
                     outline_from_text(broken)
         drill: str = (
-            EXAMPLE_SHOP / "tools" / "drill" / "drill.outline.toml"
+            EXAMPLE_SHOP / "tools" / "drill" / "drill.mechdraw.toml"
         ).read_text()
         off_axis: Outline = outline_from_text(drill)
         on_axis: str = next(
@@ -300,9 +300,9 @@ class MateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             directory: Path = Path(scratch)
             shutil.copy(VISE_BLOCK, directory)
-            jaw_path: Path = directory / "vise_jaw.outline.toml"
+            jaw_path: Path = directory / "vise_jaw.mechdraw.toml"
             jaw: Outline = outline_from_text(
-                (VISES / "vise_jaw.outline.toml").read_text()
+                (VISES / "vise_jaw.mechdraw.toml").read_text()
             )
             jaw.attachments.append(Attachment("back", jaw.names[1]))
             jaw_path.write_text(outline_text(jaw))
@@ -310,10 +310,10 @@ class MateTest(unittest.TestCase):
             cy: float
             cx, cy, _ = attachment_frame(jaw, "back")
             parts: list[Part] = [
-                Part("body", "vise_block.outline.toml"),
+                Part("body", "vise_block.mechdraw.toml"),
                 Part(
                     "jaw",
-                    "vise_jaw.outline.toml",
+                    "vise_jaw.mechdraw.toml",
                     on="body",
                     at="slot_corner",
                     face="slot",

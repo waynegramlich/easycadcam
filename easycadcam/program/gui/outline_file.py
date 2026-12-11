@@ -1,7 +1,7 @@
 """Outline files (`T.oe~6.2` #S4): an outline as TOML, no Qt.
 
 An outline drawn in the editor is kept in the shop as
-`tools/NAME.outline.toml` (#31), under version control, so each field
+`tools/NAME.mechdraw.toml` (#31), under version control, so each field
 always comes out in the same order and a `git diff` shows only what
 changed (#92).  The layout (#91):
 

@@ -12,7 +12,7 @@
 
 ## The `corner_rounding_mill` Kind
 
-A corner rounding mill, which rounds top edges over to its radius. Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.outline.toml`.
+A corner rounding mill, which rounds top edges over to its radius. Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

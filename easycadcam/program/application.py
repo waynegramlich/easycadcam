@@ -143,7 +143,7 @@ class EasycadcamApplication(Application):
         """Return the outline `--drive-editor` drives by default."""
         return {
             "drive_file": str(
-                shops.EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+                shops.EXAMPLE_SHOP / "tools/end_mill/end_mill.mechdraw.toml"
             )
         }
 

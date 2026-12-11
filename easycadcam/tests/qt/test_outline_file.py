@@ -68,7 +68,7 @@ class OutlineFileTest(unittest.TestCase):
         self.assertIn('from = "origin"', text)
         self.assertIn("rays = [1, -1]", text)
         self.assertEqual(text.count("fillet = true"), 1)
-        back: Outline = outline_from_text(text, "drill.outline.toml")
+        back: Outline = outline_from_text(text, "drill.mechdraw.toml")
         self.assertEqual(back, HALF_DRILL)
         self.assertEqual(outline_text(back), text)
 
@@ -94,7 +94,7 @@ class OutlineFileTest(unittest.TestCase):
         byte, its corners, polygons and circles by the base
         (`T.ge~4` #S2)."""
         package: Path = Path(__file__).resolve().parents[2]
-        paths: list[Path] = sorted(package.rglob("*.outline.toml"))
+        paths: list[Path] = sorted(package.rglob("*.mechdraw.toml"))
         self.assertGreater(len(paths), 5)
         path: Path
         for path in paths:
@@ -117,7 +117,7 @@ class OutlineFileTest(unittest.TestCase):
         text: str = outline_text(drill)
         self.assertIn('formula = "PA / 2"', text)
         self.assertEqual(text.count("default ="), 1)
-        back: Outline = outline_from_text(text, "drill.outline.toml")
+        back: Outline = outline_from_text(text, "drill.mechdraw.toml")
         self.assertEqual(back.letters[1].formula, "PA / 2")
         self.assertEqual(back.letters[1].default, "59 deg")
         self.assertEqual(outline_text(back), text)
@@ -401,10 +401,10 @@ class OutlineFileTest(unittest.TestCase):
             "low = 0\nhigh = 0\n"
         )
         with self.assertRaises(OutlineError) as caught:
-            outline_from_text(bad, "drill.outline.toml")
+            outline_from_text(bad, "drill.mechdraw.toml")
         lines: list[str] = str(caught.exception).splitlines()
         self.assertTrue(
-            all(line.startswith("drill.outline.toml: ") for line in lines)
+            all(line.startswith("drill.mechdraw.toml: ") for line in lines)
         )
         text: str = str(caught.exception)
         for expected in (

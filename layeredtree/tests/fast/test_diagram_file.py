@@ -186,7 +186,7 @@ class DiagramFileTest(unittest.TestCase):
         """A diagram's drawing is `NAME.svg` beside it."""
         path: Path = Path("guide/layers.diagram.toml")
         self.assertTrue(is_diagram(path))
-        self.assertFalse(is_diagram(Path("drill.outline.toml")))
+        self.assertFalse(is_diagram(Path("drill.mechdraw.toml")))
         self.assertEqual(drawing_path(path), Path("guide/layers.svg"))
 
     def test_cycles(self) -> None:

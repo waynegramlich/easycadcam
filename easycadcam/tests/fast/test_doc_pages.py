@@ -171,7 +171,7 @@ class ObjectCopyTest(ScratchDirTest):
         top: Path = shop / "tooling" / "My_Vise"
         self.assertEqual(copy, top / "README.md")
         self.assertTrue((top / "My_Vise.assembly.toml").is_file())
-        self.assertTrue((top / "vise_jaw.outline.toml").is_file())
+        self.assertTrue((top / "vise_jaw.mechdraw.toml").is_file())
         self.assertFalse((top / "vise.assembly.toml").exists())
         record: dict[str, object] = tomllib.loads(
             (shop / "_copies.toml").read_text()
@@ -236,7 +236,7 @@ class ObjectCopyTest(ScratchDirTest):
         (own / "README.md").unlink()
 
         # A changed drawing, the same letters and fields: it fits.
-        outline: Path = own / "my_drill.outline.toml"
+        outline: Path = own / "my_drill.mechdraw.toml"
         text: str = outline.read_text(encoding="utf-8")
         outline.write_text(
             text.replace('default = "1/4 in"', 'default = "3/8 in"', 1),

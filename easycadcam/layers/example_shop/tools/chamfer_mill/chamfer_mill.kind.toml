@@ -1,11 +1,11 @@
 # The chamfer mill kind: what its tools have besides the letters
-# of `chamfer_mill.outline.toml` and what every tool has
+# of `chamfer_mill.mechdraw.toml` and what every tool has
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726).
 
 format = "1.0"
 kind = "chamfer_mill"
-summary = "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.outline.toml`."
+summary = "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.mechdraw.toml`."
 example = '''
 name = "1/8 in 90 deg carbide chamfer mill"
 unique_id = 7

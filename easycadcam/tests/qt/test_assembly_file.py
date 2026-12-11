@@ -98,11 +98,11 @@ class AssemblyTest(unittest.TestCase):
             assembly: Assembly = z_setter()
             assembly.parts[
                 0
-            ].outline = "library:tooling/z_setter/z_setter_block.outline.toml"
+            ].outline = "library:tooling/z_setter/z_setter_block.mechdraw.toml"
             assembly.parts[
                 1
             ].outline = (
-                "library:tooling/z_setter/z_setter_plunger.outline.toml"
+                "library:tooling/z_setter/z_setter_plunger.mechdraw.toml"
             )
             solid: SolidAssembly = assembly_solid(assembly, "z", Path(scratch))
             self.assertAlmostEqual(solid.parts[1].placement.mm()[2], 44.45)
@@ -200,14 +200,14 @@ class MoveTest(unittest.TestCase):
             shop: Path = Path(scratch)
             here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
-            plunger: Path = here / "z_setter_plunger.outline.toml"
+            plunger: Path = here / "z_setter_plunger.mechdraw.toml"
             assembly: Path = here / "z_setter.assembly.toml"
             self.assertEqual(used_by(plunger, shop), [assembly])
-            moved: Path = shop / "parts" / "plunger.outline.toml"
+            moved: Path = shop / "parts" / "plunger.mechdraw.toml"
             self.assertEqual(move_outline(plunger, moved, shop), [assembly])
             self.assertTrue(moved.with_suffix(".svg").exists())
             self.assertIn(
-                'outline = "../../parts/plunger.outline.toml"',
+                'outline = "../../parts/plunger.mechdraw.toml"',
                 assembly.read_text(),
             )
             self.assertEqual(used_by(moved, shop), [assembly])
@@ -223,10 +223,8 @@ class MoveTest(unittest.TestCase):
             (shop / "shop.toml").write_text("", encoding="utf-8", newline="\n")
             here: Path = shop / "tooling" / "z_setter"
             shutil.copytree(Z_SETTERS, here)
-            plunger: Path = here / "z_setter_plunger.outline.toml"
-            editor: CADEditor = CADEditor(
-                drawing_from(plunger), path=plunger
-            )
+            plunger: Path = here / "z_setter_plunger.mechdraw.toml"
+            editor: CADEditor = CADEditor(drawing_from(plunger), path=plunger)
             moved: list[Path] = []
             editor.moved = moved.append
             editor.show_tab(ViewTab.EDIT)
@@ -239,11 +237,11 @@ class MoveTest(unittest.TestCase):
             self.assertIn("is not a place", editor.view.message)
             editor.file_field.setText("parts/plunger")
             editor.file_field.returnPressed.emit()
-            new: Path = shop / "parts" / "plunger.outline.toml"
+            new: Path = shop / "parts" / "plunger.mechdraw.toml"
             self.assertEqual(moved, [new])
             self.assertEqual(editor.path, new)
             self.assertIn(
-                "../../parts/plunger.outline.toml",
+                "../../parts/plunger.mechdraw.toml",
                 (here / "z_setter.assembly.toml").read_text(),
             )
 
@@ -252,7 +250,7 @@ class MoveTest(unittest.TestCase):
             self.assertTrue(plunger.is_file())
             self.assertFalse(new.exists())
             self.assertIn(
-                "z_setter_plunger.outline.toml",
+                "z_setter_plunger.mechdraw.toml",
                 (here / "z_setter.assembly.toml").read_text(),
             )
             editor.deleteLater()
@@ -298,7 +296,7 @@ class PanelTest(unittest.TestCase):
         panel: ShopPanel = ShopPanel(1)
         opened: list[str] = []
         panel.open_path = opened.append
-        plunger: Path = Z_SETTERS / "z_setter_plunger.outline.toml"
+        plunger: Path = Z_SETTERS / "z_setter_plunger.mechdraw.toml"
         panel.show_node(outline_node(plunger), "in")
         editor: CADEditor | None = panel.outline
         assert editor is not None
@@ -393,7 +391,7 @@ letters = { OPEN = "OPEN" }
 
 [[parts]]
 name = "setter"
-outline = "library:tooling/z_setter/z_setter_block.outline.toml"
+outline = "library:tooling/z_setter/z_setter_block.mechdraw.toml"
 on = "vise"
 at = "corner"
 """
@@ -413,8 +411,8 @@ class NestingTest(unittest.TestCase):
             vises: Path = EXAMPLE_SHOP / "tooling" / "vise"
             name: str
             for name in (
-                "vise_block.outline.toml",
-                "vise_jaw.outline.toml",
+                "vise_block.mechdraw.toml",
+                "vise_jaw.mechdraw.toml",
             ):
                 shutil.copy(vises / name, here)
             (here / "vise.assembly.toml").write_text(

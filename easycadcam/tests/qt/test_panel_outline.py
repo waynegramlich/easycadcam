@@ -34,7 +34,7 @@ from layeredtree.overrides import override
 TOOLS: Path = EXAMPLE_SHOP / "tools/end_mill"
 TOOL: str = item_at("instances", "1_4_in_2_flute_carbide_end_mill")
 OTHER_TOOL: str = item_at("instances", "1_2_in_2_flute_carbide_end_mill")
-OUTLINE: str = "end_mill.outline.toml"
+OUTLINE: str = "end_mill.mechdraw.toml"
 
 # The kept recordings (`tests/qt/test_steps.py` replays them alone).
 RECORDINGS: Path = Path(__file__).resolve().parents[1] / "steps"

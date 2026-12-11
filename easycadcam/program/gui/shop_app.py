@@ -43,8 +43,8 @@ from ..shops import (
     CATALOG_PAGES,
     FORMAT_VERSION,
     KIND_SUFFIX,
-    OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
+    outline_stem,
 )
 
 # Why a shop in the package is not changed (#683, #717).
@@ -640,12 +640,12 @@ class ShopApp(App):
         ("" when it may, #G9, `T.d~8` #961).
 
         Arguments:
-        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+        * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
 
         Returns:
         * (`str`): The reason, for [New]'s tooltip.
         """
-        kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
+        kind: str = outline_stem(outline.name)
         if application.current().read_only(outline):
             return (
                 "This shop is read only: copy the outline into a shop of "
@@ -662,7 +662,7 @@ class ShopApp(App):
         `unique_id`; [Undo] takes it away.
 
         Arguments:
-        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+        * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
 
         Returns:
         * (`Path`): The new tool's file.
@@ -674,7 +674,7 @@ class ShopApp(App):
         problem: str = self.new_tool_problem(outline)
         if problem:
             raise ValueError(problem)
-        kind: str = outline.name.removesuffix(OUTLINE_SUFFIX)
+        kind: str = outline_stem(outline.name)
 
         # Its letters' defaults, under the keys the shop files use.
         values: dict[str, object] = outline_defaults(outline)

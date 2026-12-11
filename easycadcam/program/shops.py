@@ -501,7 +501,7 @@ EXAMPLE_SHOP_FILE: Path = EXAMPLE_SHOP / SHOP_FILE
 def outline_keys(kind: str) -> dict[str, str]:
     """Return a kind's sizes, by key: the letters of its outline.
 
-    Each letter of the example shop's `tools/*/KIND.outline.toml`
+    Each letter of the example shop's `tools/*/KIND.mechdraw.toml`
     that names a `key` (`[letters.D] key = "diameter"`) is that field
     of a tool of the kind, written in its file by the letter
     (`T.toasl~6.8` #720, #721; `T.tfo~6.5` #435).
@@ -516,10 +516,7 @@ def outline_keys(kind: str) -> dict[str, str]:
     * `ValueError`: If there is not one such outline, or a letter
       with a `key` is a formula (#722) or names a key twice.
     """
-    found: list[Path] = sorted(
-        (EXAMPLE_SHOP / "tools").glob(f"*/{kind}{OUTLINE_SUFFIX}"),
-        key=Path.as_posix,
-    )
+    found: list[Path] = outline_files(EXAMPLE_SHOP / "tools", f"*/{kind}")
     if len(found) != 1:
         raise ValueError(f"{kind}: {len(found)} outlines, not 1")
     with found[0].open("rb") as file:
@@ -610,8 +607,84 @@ SHOP_DIRECTORIES: tuple[tuple[str, tuple[str, ...]], ...] = (
 CATALOG: str = "catalog.toml"
 
 # The outline editor's files (`T.oe~6.2` #S4), kept beside the
-# items in `tools/` and `tooling/`; not items themselves.
-OUTLINE_SUFFIX: str = ".outline.toml"
+# items in `tools/` and `tooling/`; not items themselves.  Written as
+# `NAME.mechdraw.toml`; `NAME.outline.toml`, their name before
+# `T.ge~4` #m71, is still read.
+OUTLINE_SUFFIX: str = ".mechdraw.toml"
+OLD_OUTLINE_SUFFIX: str = ".outline.toml"
+OUTLINE_SUFFIXES: tuple[str, ...] = (OUTLINE_SUFFIX, OLD_OUTLINE_SUFFIX)
+
+
+# Function `is_outline()`:
+def is_outline(name: str) -> bool:
+    """Tell whether a file's name is an outline's, new or old.
+
+    Arguments:
+    * `name` (`str`): The name.
+
+    Returns:
+    * (`bool`): Whether it ends `.mechdraw.toml` or `.outline.toml`.
+    """
+    return name.endswith(OUTLINE_SUFFIXES)
+
+
+# Function `outline_stem()`:
+def outline_stem(name: str) -> str:
+    """Return an outline file's name without its suffix, new or old.
+
+    Arguments:
+    * `name` (`str`): The name (`drill.mechdraw.toml`).
+
+    Returns:
+    * (`str`): `drill`; the name unchanged when not an outline's.
+    """
+    suffix: str
+    for suffix in OUTLINE_SUFFIXES:
+        if name.endswith(suffix):
+            return name.removesuffix(suffix)
+    return name
+
+
+# Function `outline_files()`:
+def outline_files(directory: Path, pattern: str = "*") -> list[Path]:
+    """Return the outline files in a directory matching a pattern, new
+    and old names, sorted.
+
+    Arguments:
+    * `directory` (`Path`): Where to look.
+    * `pattern` (`str`): The glob before the suffix (`*`, `*/drill`).
+
+    Returns:
+    * (`list[Path]`): The files.
+    """
+    return sorted(
+        {
+            path
+            for suffix in OUTLINE_SUFFIXES
+            for path in directory.glob(f"{pattern}{suffix}")
+        },
+        key=Path.as_posix,
+    )
+
+
+# Function `outline_in()`:
+def outline_in(directory: Path, stem: str) -> Path:
+    """Return a directory's outline named `stem`: the file there, new
+    or old name; else where a new one goes.
+
+    Arguments:
+    * `directory` (`Path`): The directory.
+    * `stem` (`str`): The name without suffix (`drill`).
+
+    Returns:
+    * (`Path`): The file.
+    """
+    suffix: str
+    for suffix in OUTLINE_SUFFIXES:
+        if (directory / f"{stem}{suffix}").is_file():
+            return directory / f"{stem}{suffix}"
+    return directory / f"{stem}{OUTLINE_SUFFIX}"
+
 
 # An assembly file's name ends so (`T.sa~6.11` #783h).
 ASSEMBLY_SUFFIX: str = ".assembly.toml"
@@ -2146,7 +2219,7 @@ shop/
     shop_mill.toml         (`machine`)
   tools/countersink/       a tool of a kind with no outline
   tools/drill/            a kind's directory: its tools, beside
-    drill.outline.toml     the kind's outline (#711)
+    drill.mechdraw.toml     the kind's outline (#711)
   tools/materials/carbide/ what tools are made of (`tool_material`;
                            no outline, so no tools, #745)
   tooling/grid_plate/grid_plate/  work holding (`grid_plate`)
@@ -2804,7 +2877,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
             )
             for path in paths:
                 if path.name.endswith(
-                    (OUTLINE_SUFFIX, ASSEMBLY_SUFFIX, KIND_SUFFIX)
+                    (*OUTLINE_SUFFIXES, ASSEMBLY_SUFFIX, KIND_SUFFIX)
                 ):
                     continue  # A drawing, assembly or declaration: no item.
                 if is_own_file(path):
@@ -2925,9 +2998,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`set[str]`): The outline's formula letters (#722).
         """
-        outline: Path = template_of(Path(source.shown)) / (
-            kind.kind + OUTLINE_SUFFIX
-        )
+        outline: Path = outline_in(template_of(Path(source.shown)), kind.kind)
         if not outline.is_file():
             return set()
         try:

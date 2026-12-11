@@ -12,7 +12,7 @@
 
 ## The `double_countersink` Kind
 
-A combined drill and countersink, cut at both ends (a center drill). Its `shank` means nothing, since it is cut at both ends. It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.outline.toml`.
+A combined drill and countersink, cut at both ends (a center drill). Its `shank` means nothing, since it is cut at both ends. It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

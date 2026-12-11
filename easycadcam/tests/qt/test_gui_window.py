@@ -383,7 +383,7 @@ class WindowTest(unittest.TestCase):
 
     def test_outline_read_only(self) -> None:
         """`--outline` on an outline in the package: read only (#683)."""
-        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+        drill: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
         locked: bool
         for locked in (True, False):
             model: App = ShopApp(None, None)
@@ -399,7 +399,7 @@ class WindowTest(unittest.TestCase):
 
             # In a tab of its own, beside the root's (#G12).
             self.assertIs(
-                window.tab_panels["(Outline: drill.outline.toml)"],
+                window.tab_panels["(Outline: drill.mechdraw.toml)"],
                 window.panels[window.current],
             )
             editor = qt_app.shop_panel_of(
@@ -418,7 +418,7 @@ class WindowTest(unittest.TestCase):
         """A kind's outline in the tree opens its editor (#730, #733)."""
         model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
         window: Window = Window(model)
-        outline: Path = EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+        outline: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
         item = window.item_at(outline)
         assert item is not None
         with mock.patch(
@@ -428,7 +428,7 @@ class WindowTest(unittest.TestCase):
             panel: Panel = window.panels[window.current]
             self.assertEqual(panel.title.text(), "Drill outline")
             self.assertEqual(
-                panel.title.toolTip(), "tools/drill/drill.outline.toml"
+                panel.title.toolTip(), "tools/drill/drill.mechdraw.toml"
             )
             editor = qt_app.shop_panel_of(panel).outline
             assert editor is not None
@@ -731,7 +731,7 @@ class NewToolTest(unittest.TestCase):
             place, model = qt_app.garage_with_drill(temporary)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            outline: Path = place / "tools" / "drill" / "drill.outline.toml"
+            outline: Path = place / "tools" / "drill" / "drill.mechdraw.toml"
             item = window.item_at(outline)
             assert item is not None
             window.select_item(item)

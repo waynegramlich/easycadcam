@@ -14,8 +14,8 @@ from layeredtree import schema
 EXPECTED: dict[str, tuple[str, tuple[str, ...]]] = {
     "tools": ("families", ()),
     "tools/end_mill": ("family", ()),
-    "tools/end_mill/end_mill.outline.toml": ("template", ("tool_kind",)),
-    "tools/end_mill/end_mill.outline.svg": ("template", ()),
+    "tools/end_mill/end_mill.mechdraw.toml": ("template", ("tool_kind",)),
+    "tools/end_mill/end_mill.mechdraw.svg": ("template", ()),
     "tools/end_mill/end_mill.kind.toml": ("template", ()),
     "tools/end_mill/README.md": ("template", ()),
     "tools/end_mill/instances": ("template", ()),
@@ -60,7 +60,7 @@ class ShopSchemasTest(unittest.TestCase):
             found = schema.facts(path, EXAMPLE_SHOP).attributes
             if not {"tool", "tooling"} & set(found):
                 missing.append(str(path.relative_to(EXAMPLE_SHOP)))
-        for path in sorted(EXAMPLE_SHOP.glob("tool*/*/*.outline.toml")):
+        for path in sorted(EXAMPLE_SHOP.glob("tool*/*/*.mechdraw.toml")):
             found = schema.facts(path, EXAMPLE_SHOP).attributes
             if not {"tool_kind", "tooling_kind"} & set(found):
                 missing.append(str(path.relative_to(EXAMPLE_SHOP)))

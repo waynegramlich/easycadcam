@@ -68,7 +68,7 @@ def tree() -> Node:
             "tools",
             directory(
                 drill,
-                file(f"{drill}/drill.outline.toml"),
+                file(f"{drill}/drill.mechdraw.toml"),
                 file(f"{drill}/drill.kind.toml"),
                 file(f"{drill}/README.md"),
                 directory(
@@ -105,7 +105,7 @@ def large() -> dict[str, object]:
 
 # The facts of the tree's nodes (the rest have none).
 FACTS: dict[str, NodeFacts] = {
-    "tools/drill/drill.outline.toml": NodeFacts(
+    "tools/drill/drill.mechdraw.toml": NodeFacts(
         "template", "outline", ("tool",)
     ),
     "tools/drill/drill.kind.toml": NodeFacts("template", "declaration"),
@@ -197,7 +197,7 @@ def shown(filtered: Filtered[Node]) -> list[str]:
 EVERYTHING: list[str] = [
     "tools",
     "tools/drill",
-    "tools/drill/drill.outline.toml",
+    "tools/drill/drill.mechdraw.toml",
     "tools/drill/drill.kind.toml",
     "tools/drill/README.md",
     "tools/drill/instances",
@@ -252,7 +252,7 @@ class ApplyTest(unittest.TestCase):
             (
                 "Show tools: the templates, with their framework",
                 [SHOW_TOOLS],
-                ["tools", drill, f"{drill}/drill.outline.toml"],
+                ["tools", drill, f"{drill}/drill.mechdraw.toml"],
             ),
             (
                 "Show instances: `instances/` lifted",
@@ -262,7 +262,7 @@ class ApplyTest(unittest.TestCase):
             (
                 "Show tools and instances",
                 [SHOW_TOOLS, SHOW_INSTANCES],
-                ["tools", drill, f"{drill}/drill.outline.toml", *instances],
+                ["tools", drill, f"{drill}/drill.mechdraw.toml", *instances],
             ),
             ("Hide alone starts from Show all", [HIDE_PAGES], no_pages),
             ("Show all, Hide Pages", [SHOW_ALL, HIDE_PAGES], no_pages),
@@ -314,7 +314,7 @@ class ApplyTest(unittest.TestCase):
             (
                 "a section's filter picks no node",
                 [SHOW_TOOLS, HIDE_DESIGNS],
-                ["tools", drill, f"{drill}/drill.outline.toml"],
+                ["tools", drill, f"{drill}/drill.mechdraw.toml"],
             ),
             (
                 "a directory a Show picks stays, though emptied",
@@ -355,14 +355,14 @@ class ApplyTest(unittest.TestCase):
             [
                 "tools",
                 "tools/drill",
-                "tools/drill/drill.outline.toml",
+                "tools/drill/drill.mechdraw.toml",
                 "machines",
                 "machines/mill.toml",
             ],
         )
         self.assertEqual(filtered.reasons[mill], "shown: its tab is focused")
         self.assertEqual(filtered.revealed_only, {mill})
-        outline: Path = TOP / "tools/drill/drill.outline.toml"
+        outline: Path = TOP / "tools/drill/drill.mechdraw.toml"
         self.assertEqual(
             apply([SHOW_TOOLS], {outline: "focused"}).revealed_only, set()
         )
@@ -430,7 +430,7 @@ class ReasonsTest(unittest.TestCase):
         )
         page: Path = TOP / "tools/drill/README.md"
         self.assertEqual(filtered.hidden_by[page], "Hide Pages")
-        outline: Path = TOP / "tools/drill/drill.outline.toml"
+        outline: Path = TOP / "tools/drill/drill.mechdraw.toml"
         self.assertEqual(filtered.hidden_by[outline], "Hide tools")
         self.assertEqual(filtered.marks_to[outline], TOP)
         filtered = apply([SHOW_INSTANCES])

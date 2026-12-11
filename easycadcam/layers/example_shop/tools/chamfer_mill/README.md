@@ -12,7 +12,7 @@
 
 ## The `chamfer_mill` Kind
 
-A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.outline.toml`.
+A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.mechdraw.toml`.
 
 | Key | Letter | Required | Meaning |
 |---|---|---|---|

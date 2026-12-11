@@ -23,8 +23,10 @@ from ..shops import (
     ASSEMBLY_SUFFIX,
     KIND_SUFFIX,
     KINDS,
-    OUTLINE_SUFFIX,
     SHOP_DIRECTORIES,
+    is_outline,
+    outline_in,
+    outline_stem,
     tool_label,
     tool_order,
 )
@@ -55,12 +57,12 @@ def outline_node(path: Path) -> Node:
     It sorts first in its directory, before the kind's tools.
 
     Arguments:
-    * `path` (`Path`): The `KIND.outline.toml`.
+    * `path` (`Path`): The `KIND.mechdraw.toml`.
 
     Returns:
     * (`Node`): Its item.
     """
-    kind: str = path.name.removesuffix(OUTLINE_SUFFIX)
+    kind: str = outline_stem(path.name)
     node: Node = Node(kind, OUTLINE, path)
     node.shown = f"{kind.replace('_', ' ').capitalize()} outline"
     node.order = ("", 0.0)
@@ -177,7 +179,7 @@ def about_directory(path: Path) -> str:
     # A template, named for its kind (`T.d~8` #L2): its outline, and
     # its tools in `instances/`.
     if path.parent.name in TEMPLATED and path.name in KINDS:
-        outline: Path = path / f"{path.name}{OUTLINE_SUFFIX}"
+        outline: Path = outline_in(path, path.name)
         made: str = f", made from {outline.name}" if outline.is_file() else ""
         return _wrapped(
             [
@@ -234,7 +236,7 @@ def shop_file_node(path: Path) -> Node | None:
       #21) and sorted by them, with its kind's tooltip (#80).
     """
     name: str = path.name
-    if name.endswith(OUTLINE_SUFFIX):
+    if is_outline(name):
         return outline_node(path)
     if name.endswith(ASSEMBLY_SUFFIX):
         return assembly_node(path)

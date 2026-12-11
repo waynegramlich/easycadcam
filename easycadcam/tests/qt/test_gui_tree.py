@@ -225,7 +225,7 @@ class ShopTreeTest(unittest.TestCase):
             child.name: child.about for child in tools.children
         }
         self.assertIn("A twist drill", under["drill"])
-        self.assertIn("drill.outline.toml", under["drill"])
+        self.assertIn("drill.mechdraw.toml", under["drill"])
         self.assertIn("instances/", under["drill"])
         self.assertIn("An end mill", under["end_mill"])
         self.assertIn("What its tools are made of", under["materials"])
@@ -308,7 +308,7 @@ class OutlineItemTest(unittest.TestCase):
                 "instances (tools)",
                 "Drill outline",
                 "drill.kind.toml (declaration)",
-                "drill.outline.svg (drawing)",
+                "drill.mechdraw.svg (drawing)",
                 "README.html (other)",
                 "README (page)",
             ],
@@ -337,7 +337,7 @@ class OutlineItemTest(unittest.TestCase):
         self.assertEqual(tree.edit_path(outline), outline.path)
         self.assertEqual(
             tree.shop_relative(outline.path),
-            "tools/drill/drill.outline.toml",
+            "tools/drill/drill.mechdraw.toml",
         )
 
 

@@ -1,11 +1,11 @@
 # The end mill kind: what its tools have besides the letters
-# of `end_mill.outline.toml` and what every tool has
+# of `end_mill.mechdraw.toml` and what every tool has
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726).
 
 format = "1.0"
 kind = "end_mill"
-summary = "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.outline.toml`."
+summary = "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.mechdraw.toml`."
 example = '''
 name = "1/2 in 2 flute carbide end mill"
 unique_id = 2

@@ -94,7 +94,7 @@ class ItemDirsTest(unittest.TestCase):
         self.assertTrue(item_dirs.is_item_file(drill))
         self.assertEqual(item_dirs.item_file(drill.parent), drill)
         self.assertEqual(item_dirs.item_home(drill), drill.parent)
-        outline: Path = self.shop / "tools/drill/drill.outline.toml"
+        outline: Path = self.shop / "tools/drill/drill.mechdraw.toml"
         self.assertFalse(item_dirs.is_item_file(outline))
         self.assertEqual(item_dirs.item_home(outline), outline)
         self.assertIsNone(item_dirs.item_file(self.shop / "tools/drill"))

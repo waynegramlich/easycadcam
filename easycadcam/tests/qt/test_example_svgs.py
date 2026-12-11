@@ -3,7 +3,7 @@
 An outline's `.svg` is rewritten only when the outline editor saves,
 so an outline file changed any other way leaves it stale (found
 2026-11-24, `T.toasl~6.8` #739); each tool's `.svg` follows its
-file and its kind's outline (#737b).  `shank_drill.outline.toml`, a
+file and its kind's outline (#737b).  `shank_drill.mechdraw.toml`, a
 drawing in progress, is left out (`IN_PROGRESS`).
 """
 
@@ -21,7 +21,7 @@ from easycadcam.program.shops import EXAMPLE_SHOP, OUTLINE_SUFFIX
 from layeredtree.drawing.diagram import svg
 
 # The user's drawings in progress, whose `.svg` may be stale.
-IN_PROGRESS: tuple[str, ...] = ("shank_drill.outline.toml",)
+IN_PROGRESS: tuple[str, ...] = ("shank_drill.mechdraw.toml",)
 
 # The kinds' outlines, in their directories.
 OUTLINES: list[Path] = sorted(

@@ -98,6 +98,22 @@ each round.
   `place()`; `outline_exposed` keeps `wheel`, `rename`, `tab`,
   `solid`, `resize`, `screenshot` and re-exports the rest;
   `diagram_exposed.py` gone; tests use `click_at()`, `drag_at()`).
+* Done: #S11 (`.outline.toml` to `.mechdraw.toml`, its drawing
+  `.mechdraw.svg`: the 24 shipped files moved with `git mv`, every
+  page, declaration, assembly, schema and test naming them rewritten;
+  `shops.OUTLINE_SUFFIX` is the new, `OLD_OUTLINE_SUFFIX`,
+  `OUTLINE_SUFFIXES`, `is_outline()`, `outline_stem()`,
+  `outline_files()`, `outline_in()` read both; `item_dirs.OLD_OUTLINE`,
+  `DRAWINGS`; both `SCHEMA.toml` have rules for both names;
+  `template_id`: an old name counts as the new, and `format =` is no
+  part of a template's identity (else #S7's bump made every copied
+  template differ from the shipped one); test `test_outline_names`,
+  `test_copying.test_into_a_renamed_template`).  The user's own
+  shops keep their `.outline.toml` files, read as before; a new
+  outline gets the new name.
+* Pre-existing checker findings seen: `layeredtree/gui/app.py`
+  too-many-locals (1414), `window.py` too-many-branches, the
+  duplicate-code pairs.
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

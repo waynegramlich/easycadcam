@@ -75,7 +75,7 @@ class TemplateIdTest(ScratchDirTest):
             template_id.template_hash(self.template),
             template_id.template_hash(EXAMPLE_SHOP / "tools" / "drill"),
         )
-        outline: Path = self.template / "drill_2.outline.toml"
+        outline: Path = self.template / "drill_2.mechdraw.toml"
         outline.write_text(
             outline.read_text(encoding="utf-8") + "\n[extra]\nx = 1\n",
             encoding="utf-8",

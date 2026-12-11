@@ -1,11 +1,11 @@
 # The corner rounding mill kind: what its tools have besides the letters
-# of `corner_rounding_mill.outline.toml` and what every tool has
+# of `corner_rounding_mill.mechdraw.toml` and what every tool has
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726, #727).
 
 format = "1.0"
 kind = "corner_rounding_mill"
-summary = "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.outline.toml`."
+summary = "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.mechdraw.toml`."
 example = '''
 name = "1/16 in radius carbide corner rounding mill"
 unique_id = 8

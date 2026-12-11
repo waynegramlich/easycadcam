@@ -3811,7 +3811,7 @@ class Window(QWidget):
         in ([New KIND], #G9); a problem is said.
 
         Arguments:
-        * `outline` (`Path`): The kind's `KIND.outline.toml`.
+        * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
         """
         try:
             path: Path = self.model.new_tool(outline)

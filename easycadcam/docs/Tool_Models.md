@@ -187,7 +187,7 @@ Attributes:
 
 An end mill: square, ball or bull nose (a square end with rounded
 corners), and perhaps a rougher, its sizes the letters of
-`end_mill.outline.toml`.
+`end_mill.mechdraw.toml`.
 
 ![End Mill sketch](../layers/guide/tool_models/end_mill.svg)
 
@@ -269,7 +269,7 @@ unique_id = 1
 
 ## Drill
 
-A twist drill, its sizes the letters of `drill.outline.toml`.
+A twist drill, its sizes the letters of `drill.mechdraw.toml`.
 
 ![Drill sketch](../layers/guide/tool_models/drill.svg)
 
@@ -351,7 +351,7 @@ unique_id = 1
 ## Chamfer Mill
 
 A chamfer mill (a V-bit), which bevels top edges, its sizes the letters
-of `chamfer_mill.outline.toml`.
+of `chamfer_mill.mechdraw.toml`.
 
 ![Chamfer Mill sketch](../layers/guide/tool_models/chamfer_mill.svg)
 

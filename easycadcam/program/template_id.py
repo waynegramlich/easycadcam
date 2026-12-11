@@ -28,7 +28,14 @@ from .item_dirs import INSTANCES
 # The suffixes of the files that define a template; `shops` has the
 # same as `KIND_SUFFIX`, `OUTLINE_SUFFIX`, `ASSEMBLY_SUFFIX`.
 KIND_FILE: str = ".kind.toml"
-DEFINING: tuple[str, ...] = (KIND_FILE, ".outline.toml", ".assembly.toml")
+NEW_OUTLINE: str = ".mechdraw.toml"
+OLD_OUTLINE: str = ".outline.toml"
+DEFINING: tuple[str, ...] = (
+    KIND_FILE,
+    NEW_OUTLINE,
+    OLD_OUTLINE,
+    ".assembly.toml",
+)
 
 # Where templates are, in a shop.
 TEMPLATE_TOPS: tuple[str, ...] = ("tools", "tooling")
@@ -43,7 +50,9 @@ KIND_LINE: re.Pattern[str] = re.compile(r'^kind = "[^"]*"$', re.MULTILINE)
 # Function `canonical()`:
 def canonical(path: Path) -> bytes:
     """Return a defining file as it counts for identity: its TOML as
-    read, keys sorted; a declaration's own `kind =` left out.
+    read, keys sorted; a declaration's own `kind =` and every file's
+    `format =` left out (a newer format of the same template is the
+    same template, `T.ge~4` #m78).
 
     Arguments:
     * `path` (`Path`): The file.
@@ -59,6 +68,7 @@ def canonical(path: Path) -> bytes:
         return raw.replace(b"\r\n", b"\n")
     if path.name.endswith(KIND_FILE):
         data.pop("kind", None)
+    data.pop("format", None)
     return json.dumps(data, sort_keys=True, default=str).encode("utf-8")
 
 
@@ -66,7 +76,8 @@ def canonical(path: Path) -> bytes:
 def template_hash(directory: Path) -> str:
     """Return a template's identity (#D18): the SHA-256 of its
     defining files (`canonical()`), each by its suffix alone when
-    named after the directory.
+    named after the directory; an outline's old suffix counts as its
+    new one (`T.ge~4` #m71).
 
     Arguments:
     * `directory` (`Path`): The template's directory.
@@ -82,6 +93,7 @@ def template_hash(directory: Path) -> str:
         if path.is_file() and path.name.endswith(DEFINING):
             stem, dot, rest = path.name.partition(".")
             name: str = dot + rest if stem == directory.name else path.name
+            name = name.replace(OLD_OUTLINE, NEW_OUTLINE)
             found.append((name, canonical(path)))
     if not found:
         return ""

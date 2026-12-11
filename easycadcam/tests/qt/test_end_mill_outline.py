@@ -2,7 +2,7 @@
 
 Each square end mill of the example shop (the roughing one too: its
 teeth are not modeled) is made twice: from the kind's outline drawing,
-`end_mill.outline.toml`, given the mill's letters, and
+`end_mill.mechdraw.toml`, given the mill's letters, and
 from `cutter_models.profile()`, the old hand-written model.  Both half
 profiles are turned about the axis (no SolidCraft), and their volumes
 and boxes must agree.  Ball end mills are drawn separately.
@@ -29,7 +29,7 @@ from layeredtree.drawing.values import set_letters
 
 # The kind's outline drawing.
 END_MILL: Path = Path(__file__).resolve().parents[3] / (
-    EXAMPLE_SHOP / "tools/end_mill/end_mill.outline.toml"
+    EXAMPLE_SHOP / "tools/end_mill/end_mill.mechdraw.toml"
 )
 
 

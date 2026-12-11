@@ -1007,7 +1007,7 @@
       "additionalProperties": false
     },
     "end_mill": {
-      "description": "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.outline.toml`.",
+      "description": "An end mill: square, ball or bull nose (a square end with rounded corners), and perhaps a rougher, its sizes the letters of `end_mill.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1190,7 +1190,7 @@
       "additionalProperties": false
     },
     "drill": {
-      "description": "A twist drill, its sizes the letters of `drill.outline.toml`.",
+      "description": "A twist drill, its sizes the letters of `drill.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1424,7 +1424,7 @@
       "additionalProperties": false
     },
     "chamfer_mill": {
-      "description": "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.outline.toml`.",
+      "description": "A chamfer mill (a V-bit), which bevels top edges, its sizes the letters of `chamfer_mill.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1575,7 +1575,7 @@
       "additionalProperties": false
     },
     "corner_rounding_mill": {
-      "description": "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.outline.toml`.",
+      "description": "A corner rounding mill, which rounds top edges over to its radius.  Its tip (a pilot) rides along the wall below; its sizes the letters of `corner_rounding_mill.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1720,7 +1720,7 @@
       "additionalProperties": false
     },
     "double_angle_cutter": {
-      "description": "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.outline.toml`.",
+      "description": "A pointed double angle shank cutter: a cone above and a cone below its widest point, on a thin neck, so it can chamfer bottom edges (back chamfering) as well as top ones; its sizes the letters of `double_angle_cutter.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -1881,7 +1881,7 @@
       "additionalProperties": false
     },
     "single_countersink": {
-      "description": "A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone.  It can not go in a `tool_table` yet; its sizes the letters of `single_countersink.outline.toml`.",
+      "description": "A combined drill and countersink on a shank: a small drill at its tip, joined to its body by a cone.  It can not go in a `tool_table` yet; its sizes the letters of `single_countersink.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {
@@ -2042,7 +2042,7 @@
       "additionalProperties": false
     },
     "double_countersink": {
-      "description": "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.outline.toml`.",
+      "description": "A combined drill and countersink, cut at both ends (a center drill).  Its `shank` means nothing, since it is cut at both ends.  It can not go in a `tool_table` yet; its sizes the letters of `double_countersink.mechdraw.toml`.",
       "type": "object",
       "properties": {
         "name": {

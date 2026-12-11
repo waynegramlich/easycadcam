@@ -53,12 +53,13 @@ from ..shops import (
     EXAMPLE_SHOP,
     KIND_SUFFIX,
     KINDS,
-    OUTLINE_SUFFIX,
     SOURCES_DIRECTORY,
     UNITS,
     is_read_only,
     measurement_problem,
     not_initialized,
+    outline_in,
+    outline_stem,
     shop_of,
     vendor_triple,
 )
@@ -191,19 +192,19 @@ def role_kind(outline: Path) -> str:
     """Return the kind an outline file draws, in words.
 
     Arguments:
-    * `outline` (`Path`): `KIND.outline.toml`.
+    * `outline` (`Path`): `KIND.mechdraw.toml`.
 
     Returns:
     * (`str`): E.g. "end mill".
     """
-    return outline.name.removesuffix(OUTLINE_SUFFIX).replace("_", " ")
+    return outline_stem(outline.name).replace("_", " ")
 
 
 # Function `outline_of()`:
 def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     """Return the outline file of an item's kind, beside the item.
 
-    A tool of kind `end_mill` has `end_mill.outline.toml` in its own
+    A tool of kind `end_mill` has `end_mill.mechdraw.toml` in its own
     directory (#584).
 
     Arguments:
@@ -216,7 +217,7 @@ def outline_of(path: Path, item: dict[str, object]) -> Path | None:
     kind: object = item.get("kind")
     if not isinstance(kind, str) or not kind:
         return None
-    outline: Path = template_of(path) / f"{kind}{OUTLINE_SUFFIX}"
+    outline: Path = outline_in(template_of(path), kind)
     return outline if outline.is_file() else None
 
 
@@ -500,11 +501,7 @@ class ShopPanel(Panel):
             if self.node is not None and self.node.kind == OUTLINE
             else None
         )
-        kind: str = (
-            ""
-            if outline is None
-            else outline.name.removesuffix(OUTLINE_SUFFIX)
-        )
+        kind: str = "" if outline is None else outline_stem(outline.name)
         declared: bool = (
             outline is not None
             and (outline.parent / f"{kind}{KIND_SUFFIX}").is_file()
@@ -690,15 +687,13 @@ class ShopPanel(Panel):
             return
         # A kind's outline opens on [Drawing], [Edit] greyed in a read
         # only shop (#755, #756); a tool's has a link to it (#757).
-        editor: CADEditor = editors.CADEditor(
-            drawing, path=path
-        )
+        editor: CADEditor = editors.CADEditor(drawing, path=path)
         editor.shop_history = self.history
         editor.set_read_only(is_read_only(path))
         editor.show_tab(editors.ViewTab.DRAWING)
         if self.node is not None and self.node.kind != OUTLINE:
             self.show_tool_values(editor)
-            kind: str = path.name.removesuffix(OUTLINE_SUFFIX)
+            kind: str = outline_stem(path.name)
 
             # Function `open_outline()`:
             def open_outline() -> None:

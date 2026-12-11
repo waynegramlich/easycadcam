@@ -1,7 +1,7 @@
 """The outline drill against the old model's drill (`T.tfo~6.5` #436).
 
 Each drill of the example shop is made twice: from the kind's outline
-drawing, `drill.outline.toml`, given the drill's letters, and from
+drawing, `drill.mechdraw.toml`, given the drill's letters, and from
 `cutter_models.profile()`, the old hand-written model.  Both half
 profiles are turned about the axis here (no SolidCraft), and their
 volumes and boxes must agree.
@@ -38,7 +38,7 @@ from layeredtree.drawing.values import set_letters
 
 # The kind's outline drawing.
 DRILL: Path = Path(__file__).resolve().parents[3] / (
-    EXAMPLE_SHOP / "tools/drill/drill.outline.toml"
+    EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
 )
 
 # Millimeters per inch: `cutter_models` works in inches.

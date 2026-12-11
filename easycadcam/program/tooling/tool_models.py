@@ -494,7 +494,7 @@ PAGES: tuple[ModelPage, ...] = (
             "kind": "end_mill",
             "material": "carbide",
             "finish": "uncoated",
-            # The letters of `end_mill.outline.toml` (`T.tfo~6.5` #452).
+            # The letters of `end_mill.mechdraw.toml` (`T.tfo~6.5` #452).
             "D": "1/2 in",
             "SD": "3/8 in",
             "LOC": "1 in",
@@ -513,7 +513,7 @@ PAGES: tuple[ModelPage, ...] = (
             "kind": "drill",
             "material": "HSS",
             "finish": "black oxide",
-            # The letters of `drill.outline.toml` (`T.tfo~6.5` #435).
+            # The letters of `drill.mechdraw.toml` (`T.tfo~6.5` #435).
             "D": "5/8 in",
             "shank": "1/2 in",
             "shank_length": "1-1/2 in",
@@ -531,7 +531,7 @@ PAGES: tuple[ModelPage, ...] = (
             "kind": "chamfer_mill",
             "material": "carbide",
             "finish": "uncoated",
-            # The letters of `chamfer_mill.outline.toml` (#720).
+            # The letters of `chamfer_mill.mechdraw.toml` (#720).
             "D": "1/2 in",
             "SD": "1/2 in",
             "TD": "1/4 in",

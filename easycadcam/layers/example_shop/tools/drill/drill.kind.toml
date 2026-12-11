@@ -1,11 +1,11 @@
 # The drill kind: what its tools have besides the letters
-# of `drill.outline.toml` and what every tool has
+# of `drill.mechdraw.toml` and what every tool has
 # (`shops._tool_fields()`), read by `shops.declared_kind()`
 # (`T.toasl~6.8` #726).
 
 format = "1.0"
 kind = "drill"
-summary = "A twist drill, its sizes the letters of `drill.outline.toml`."
+summary = "A twist drill, its sizes the letters of `drill.mechdraw.toml`."
 example = '''
 name = "1/8 in cobalt jobber drill"
 unique_id = 6

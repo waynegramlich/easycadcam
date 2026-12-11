@@ -656,7 +656,7 @@ class TabWindowTest(TabsCase):
             place, model = qt_app.garage_with_drill(temporary)
             window.WINDOWS.clear()
             top: window.Window = window.Window(model)
-            outline: Path = place / "tools" / "drill" / "drill.outline.toml"
+            outline: Path = place / "tools" / "drill" / "drill.mechdraw.toml"
             item: QTreeWidgetItem | None = top.tree.item_at_path(outline)
             assert item is not None
             top.tree.setCurrentItem(item)
@@ -1029,7 +1029,7 @@ class PanelTest(TabsCase):
         outline: str = next(
             path
             for path in top.tree.nodes
-            if path.endswith("drill/drill.outline.toml")
+            if path.endswith("drill/drill.mechdraw.toml")
         )
         top.click_node(drill)
         tool_line: str = top.tab_panels[drill].role_line.text()
