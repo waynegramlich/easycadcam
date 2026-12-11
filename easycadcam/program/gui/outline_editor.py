@@ -121,7 +121,6 @@ from layeredtree.drawing.dimensions import (  # noqa: E402
 from layeredtree.drawing.geometry import LineSegment, XYSegment  # noqa: E402
 from layeredtree.drawing.geometry_file import (  # noqa: E402
     ENDS,
-    VERTEX_NAME,
     Geometry,
     letter_scope_problems,
 )
@@ -2798,35 +2797,32 @@ class OutlineView(GeometryView):
     # Method `OutlineView.mousePressEvent()`:
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        """Select the origin or clear the selection, then pan, when
-        no corner or dimension takes the press; after [Hide], start
-        the rectangle instead."""
+        """After [Hide], start the rectangle; else as every view does
+        (`GeometryView.mousePressEvent()`)."""
         if self.hiding and event.button() == Qt.MouseButton.LeftButton:
             self.hide_from = self.mapToScene(event.position().toPoint())
             self.band.setRect(QRectF(self.hide_from, self.hide_from))
             self.band.setVisible(True)
             return
-        super().mousePressEvent(event)
+        GeometryView.mousePressEvent(self, event)
 
-        # Read only, a press on the drawing says why (#754a).
-        if (
-            self.read_only
-            and event.button() == Qt.MouseButton.LeftButton
-            and self.itemAt(event.position().toPoint()) is not None
-        ):
-            self.message = self.read_only_message
-        if (
-            event.button() == Qt.MouseButton.LeftButton
-            and self.scene().mouseGrabberItem() is None
-        ):
-            axis: int = self.axis_at(event.position().toPoint())
-            if self.origin in self.items(event.position().toPoint()):
-                self.select_point(ORIGIN)
-            elif axis in AXES:
-                self.select_edge((axis, -1))
-            else:
-                self.clear_selection()
-            self.start_pan(event.position().toPoint())
+    # Method `OutlineView.press_empty()`:
+    @override
+    def press_empty(self, where: QPoint) -> None:
+        """A press no circle took: select the origin or an axis, or
+        clear the selection; then pan.
+
+        Arguments:
+        * `where` (`QPoint`): The press, in the view.
+        """
+        axis: int = self.axis_at(where)
+        if self.origin in self.items(where):
+            self.select_point(ORIGIN)
+        elif axis in AXES:
+            self.select_edge((axis, -1))
+        else:
+            self.clear_selection()
+        self.start_pan(where)
 
     # Method `OutlineView.axis_at()`:
     def axis_at(self, where: QPoint) -> int:
@@ -2849,8 +2845,8 @@ class OutlineView(GeometryView):
     # Method `OutlineView.mouseMoveEvent()`:
     @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        """While panning, move the view with the pointer; while
-        hiding, stretch the rectangle."""
+        """While hiding, stretch the rectangle; else as every view
+        does."""
         if self.hide_from is not None:
             self.band.setRect(
                 QRectF(
@@ -2859,21 +2855,12 @@ class OutlineView(GeometryView):
                 ).normalized()
             )
             return
-        if self.pan_to(event.position().toPoint()):
-            return
-
-        # Read only, a drag of a corner, strip or dimension goes
-        # nowhere (#590b): every drag changes things only here.
-        if self.read_only and self.scene().mouseGrabberItem() is not None:
-            self.message = self.read_only_message
-            return
-        super().mouseMoveEvent(event)
+        GeometryView.mouseMoveEvent(self, event)
 
     # Method `OutlineView.mouseReleaseEvent()`:
     @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        """End a pan (the pointer an arrow again), or pass it on; then
-        tell the window (a drag may have ended)."""
+        """End the [Hide] rectangle; else as every view does."""
         if self.hide_from is not None:
             self.lay_hide(self.band.rect())
             self.hide_from = None
@@ -2881,16 +2868,13 @@ class OutlineView(GeometryView):
             self.band.setVisible(False)
             self.released()
             return
-        if self.end_pan():
-            return
-        super().mouseReleaseEvent(event)
-        self.released()
+        GeometryView.mouseReleaseEvent(self, event)
 
-    # Method `OutlineView.mouseDoubleClickEvent()`:
+    # Method `OutlineView.after_release()`:
     @override
-    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        """Take a quick second click as a click, so none is lost."""
-        self.mousePressEvent(event)
+    def after_release(self) -> None:
+        """Tell the window (a drag may have ended)."""
+        self.released()
 
     # Method `OutlineView.add_dimension()`:
     def add_dimension(self, dimension: Dimension) -> None:
@@ -3643,40 +3627,22 @@ class OutlineView(GeometryView):
         self.resetCachedContent()
         self.follow()
 
-    # Method `OutlineView.rename_corner()`:
-    def rename_corner(self, corner: int, name: str) -> bool:
-        """Rename a corner, as one change (#795); refused, saying why,
-        when read only or when the name is bad or used (#787).
-
-        Arguments:
-        * `corner` (`int`): The corner's index.
-        * `name` (`str`): Its new name.
+    # Method `OutlineView.reserved_names()`:
+    @override
+    def reserved_names(self) -> tuple[str, ...]:
+        """Return the words a corner may not be named: the dimensions'
+        ends (`origin`, the axes).
 
         Returns:
-        * (`bool`): Whether it was renamed.
+        * (`tuple[str, ...]`): The words.
         """
-        problem: str = ""
-        if self.read_only:
-            problem = self.read_only_message
-        elif not VERTEX_NAME.fullmatch(name):
-            problem = (
-                f"{name!r} is not a vertex name: a letter, then letters,"
-                " digits or _."
-            )
-        elif name in ENDS.values():
-            problem = f"{name!r} names an end; choose another name."
-        elif name in self.drawing.names and (
-            self.drawing.names.index(name) != corner
-        ):
-            problem = f"{name} is already a vertex's name."
-        self.message = problem
-        if not problem and self.drawing.names[corner] != name:
-            self.history.remember(self.drawing.snapshot())
-            old: str = self.drawing.names[corner]
-            self.drawing.names[corner] = name
-            self.drawing.rename_vertex(old, name)
-        self.scene().update()
-        return not problem
+        return tuple(ENDS.values())
+
+    # Method `OutlineView.drawing_changed()`:
+    @override
+    def drawing_changed(self) -> None:
+        """Let the dimensions follow a change made here."""
+        self.follow()
 
     # Method `OutlineView.quarter_turns()`:
     @override
@@ -3688,18 +3654,6 @@ class OutlineView(GeometryView):
         * (`int`): Its `turns`.
         """
         return self.drawing.turns
-
-    # Method `OutlineView.rotate_diagram()`:
-    def rotate_diagram(self) -> None:
-        """[Rotate Diagram]: turn the drawing a quarter turn clockwise
-        (#300), as one change; four turns come back to the start.  The
-        letters stay upright, and the file keeps the tool axis along
-        Y (only `turns` is saved)."""
-        self.history.remember(self.drawing.snapshot())
-        self.drawing.turns = (self.drawing.turns + 1) % 4
-        self.turn_view()
-        self.fit()
-        self.follow()
 
     # Method `OutlineView.step_font()`:
     def step_font(self, way: int) -> None:
@@ -4022,38 +3976,6 @@ class OutlineView(GeometryView):
             self.drawing.new_attachment(corners[0], toward)
         self.message = problem
         self.scene().update()
-
-    # Method `OutlineView.toggle_names()`:
-    def toggle_names(self) -> None:
-        """[Show Names] (#796): write each corner's name beside it in
-        [Edit], or not."""
-        self.names_shown = not self.names_shown
-        self.viewport().update()
-
-    # Method `OutlineView.draw_names()`:
-    def draw_names(self, painter: QPainter) -> None:
-        """Write each corner's name up and right of its circle (#796),
-        in screen pixels so it stays one size at every zoom.
-
-        Arguments:
-        * `painter` (`QPainter`): What draws, in scene coordinates.
-        """
-        painter.save()
-        painter.resetTransform()
-        painter.setPen(QColor(theme.colors().ink))
-        painter.setFont(QFont("sans-serif", LETTER_POINTS))
-        name: str
-        x: float
-        y: float
-        for name, (x, y) in zip(
-            self.drawing.names, self.drawing.points, strict=True
-        ):
-            spot: QPoint = self.mapFromScene(QPointF(x, y))
-            painter.drawText(
-                QPointF(spot.x() + SQUARE_PIXELS, spot.y() - SQUARE_PIXELS),
-                name,
-            )
-        painter.restore()
 
     # Method `OutlineView.drawForeground()`:
     @override
@@ -4540,7 +4462,6 @@ class DimensionedEditor(GeometryEditor):
         super().__init__()
         self.drawing: Drawing = Drawing() if drawing is None else drawing
         self.path: Path | None = path
-        self.read_only: bool = False
         self.locked: bool = False
         self.tool_values: bool = False
         self.tool_material: str = ""
@@ -4573,12 +4494,21 @@ class DimensionedEditor(GeometryEditor):
         self.splitter.addWidget(self.values)
         self.splitter.setSizes([450, 150])
         self.layout_box.addWidget(self.splitter)
-        self.vertex_name: QLineEdit = QLineEdit()
         self.make_buttons()
         self.hook_view()
         self.values.fill_table()
         self.show_tab(ViewTab.EDIT)
         self.resize(800, 600)
+
+    # Method `DimensionedEditor.view_shown()`:
+    @override
+    def view_shown(self) -> GeometryView:
+        """Return the outline's view.
+
+        Returns:
+        * (`GeometryView`): It.
+        """
+        return self.view
 
     # Method `DimensionedEditor.button_label()`:
     @override
@@ -4637,29 +4567,8 @@ class DimensionedEditor(GeometryEditor):
         if title == "Draw":
             self.add_vertex_name(row)
 
-    # Method `DimensionedEditor.add_vertex_name()`:
-    def add_vertex_name(self, row: FlowLayout) -> None:
-        """Add the chosen corner's name to a row of buttons (#795):
-        shown when one corner is chosen, renamed by typing a new one
-        and pressing Enter.
-
-        Arguments:
-        * `row` (`FlowLayout`): The [Draw] tab's row; the label and
-          the name wrap together.
-        """
-        pair: QWidget = QWidget()
-        both: QHBoxLayout = QHBoxLayout(pair)
-        both.setContentsMargins(0, 0, 0, 0)
-        both.addWidget(QLabel("Vertex:"))
-        self.vertex_name.setMaximumWidth(90)
-        self.vertex_name.setToolTip(
-            "The chosen corner's name: type a new one and press Enter."
-        )
-        self.vertex_name.returnPressed.connect(self.rename_vertex)
-        both.addWidget(self.vertex_name)
-        row.addWidget(pair)
-
     # Method `DimensionedEditor.chosen_corner()`:
+    @override
     def chosen_corner(self) -> int:
         """Return the one corner chosen (its mirror counts), else -1.
 
@@ -4672,29 +4581,6 @@ class DimensionedEditor(GeometryEditor):
             if real_point(code) >= 0
         }
         return corners.pop() if len(corners) == 1 else -1
-
-    # Method `DimensionedEditor.show_vertex_name()`:
-    def show_vertex_name(self) -> None:
-        """Show the chosen corner's name, unless it is being typed
-        (#795); with no corner (or several) chosen, nothing."""
-        corner: int = self.chosen_corner()
-        self.vertex_name.setEnabled(corner >= 0 and not self.read_only)
-        if not self.vertex_name.hasFocus() or corner < 0:
-            self.vertex_name.setText(
-                self.drawing.names[corner] if corner >= 0 else ""
-            )
-
-    # Method `DimensionedEditor.rename_vertex()`:
-    def rename_vertex(self) -> None:
-        """[Enter] in the vertex name: rename the chosen corner (#795);
-        a refusal is said in the status line and the name kept to be
-        fixed."""
-        corner: int = self.chosen_corner()
-        if corner >= 0 and self.view.rename_corner(
-            corner, self.vertex_name.text().strip()
-        ):
-            self.view.setFocus()
-        self.show_message()
 
     # Method `DimensionedEditor.drawing_tabs()`:
     def drawing_tabs(self) -> QWidget:
@@ -5053,8 +4939,6 @@ class DimensionedEditor(GeometryEditor):
         read_only: bool = (
             self.locked or self.tool_values or self.tab() is not ViewTab.EDIT
         )
-        self.read_only = read_only
-        self.view.read_only = read_only
         self.view.read_only_message = (
             TOOL_MESSAGE
             if self.tool_values
@@ -5062,7 +4946,7 @@ class DimensionedEditor(GeometryEditor):
             if self.locked
             else READ_ONLY_MESSAGE
         )
-        self.grey_changes(read_only)
+        self.lock_changes(read_only)
         self.values.new_fillet.setEnabled(not read_only)
         if read_only:
             self.values.table.setCurrentCell(-1, -1)
@@ -5278,6 +5162,7 @@ class DimensionedEditor(GeometryEditor):
         return True
 
     # Method `DimensionedEditor.show_message()`:
+    @override
     def show_message(self, *_regions: object) -> None:
         """Show the view's last refusal (or nothing) in the mode bar.
 

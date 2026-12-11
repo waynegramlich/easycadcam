@@ -19,7 +19,7 @@ from typing import ClassVar, Generic, TypeVar
 from layeredtree.drawing.diagram import Stroke
 from layeredtree.drawing.dimensions import Edge
 from layeredtree.drawing.geometry import ArcSegment, XYSegment
-from layeredtree.drawing.geometry_file import Geometry, Polygon
+from layeredtree.drawing.geometry_file import VERTEX_NAME, Geometry, Polygon
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -29,6 +29,8 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
     QAction,
     QColor,
+    QFont,
+    QMouseEvent,
     QPainter,
     QPainterPath,
     QPen,
@@ -43,7 +45,9 @@ from PySide6.QtWidgets import (  # noqa: E402
     QGraphicsSceneHoverEvent,
     QGraphicsSceneMouseEvent,
     QGraphicsView,
+    QHBoxLayout,
     QLabel,
+    QLineEdit,
     QSizePolicy,
     QTabWidget,
     QToolButton,
@@ -79,6 +83,9 @@ T = TypeVar("T")
 # the least length on screen of an edge that shows one (pixels).
 HANDLE_PIXELS: float = 7.0
 HANDLE_EDGE_PIXELS: float = 3.0 * SQUARE_PIXELS
+
+# The corners' names' size, under [Names] (points).
+NAME_POINTS: int = 11
 
 # A polygon has at least this many corners.
 LEAST_CORNERS: int = 3
@@ -299,6 +306,8 @@ class GeometryView(QGraphicsView):
       moving its corner, which placing leaves be.
     * `placing` (`bool`): True while circles are put on their corners
       (their moves then move no corner).
+    * `names_shown` (`bool`): Whether the corners' names are written
+      beside them, [Names] (#796).
     * `pan_from` (`QPoint | None`):
       Where the pointer was, while empty space is dragged.
     """
@@ -324,6 +333,7 @@ class GeometryView(QGraphicsView):
         self.lit: int = -1
         self.moving: QGraphicsItem | None = None
         self.placing: bool = False
+        self.names_shown: bool = False
 
         # No spatial index: a deletion changes the boxes of the items
         # it removes, so an index loses them and keeps a dangling
@@ -562,6 +572,170 @@ class GeometryView(QGraphicsView):
         Arguments:
         * `corner` (`int`): The new corner.
         """
+
+    # Method `GeometryView.mousePressEvent()`:
+    @override
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Let a circle or handle take the press (read only, a press on
+        one says why); else `press_empty()` (`T.ge~4` #m48e)."""
+        super().mousePressEvent(event)
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        where: QPoint = event.position().toPoint()
+        if self.read_only and self.itemAt(where) is not None:
+            self.message = self.read_only_message
+        if self.scene().mouseGrabberItem() is None:
+            self.press_empty(where)
+
+    # Method `GeometryView.press_empty()`:
+    def press_empty(self, where: QPoint) -> None:
+        """A press no circle or handle took: select nothing, and pan.
+
+        Arguments:
+        * `where` (`QPoint`): The press, in the view.
+        """
+        self.clear_selection()
+        self.start_pan(where)
+
+    # Method `GeometryView.mouseMoveEvent()`:
+    @override
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Pan with the pointer; read only, a circle's or handle's drag
+        goes nowhere (#590b), saying why."""
+        if self.pan_to(event.position().toPoint()):
+            return
+        if self.read_only and self.scene().mouseGrabberItem() is not None:
+            self.refuse()
+            return
+        super().mouseMoveEvent(event)
+
+    # Method `GeometryView.refuse()`:
+    def refuse(self) -> None:
+        """Say that a change is refused, read only."""
+        self.message = self.read_only_message
+
+    # Method `GeometryView.mouseReleaseEvent()`:
+    @override
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """End a pan (the pointer an arrow again), or pass the release
+        on; then `after_release()`."""
+        if self.end_pan():
+            return
+        super().mouseReleaseEvent(event)
+        self.after_release()
+
+    # Method `GeometryView.after_release()`:
+    def after_release(self) -> None:
+        """A press that was not a pan ended (nothing more here)."""
+
+    # Method `GeometryView.mouseDoubleClickEvent()`:
+    @override
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        """Take a quick second click as a click, so none is lost."""
+        self.mousePressEvent(event)
+
+    # Method `GeometryView.toggle_names()`:
+    def toggle_names(self) -> None:
+        """[Names] (#796): write each corner's name beside it, or not
+        (`T.ge~4` #m48h)."""
+        self.names_shown = not self.names_shown
+        self.viewport().update()
+
+    # Method `GeometryView.draw_names()`:
+    def draw_names(self, painter: QPainter) -> None:
+        """Write each corner's name up and right of its circle (#796),
+        in screen pixels so it stays one size at every zoom.
+
+        Arguments:
+        * `painter` (`QPainter`): What draws, in scene coordinates.
+        """
+        drawing: Geometry = self.shown_drawing()
+        painter.save()
+        painter.resetTransform()
+        painter.setPen(QColor(theme.colors().ink))
+        painter.setFont(QFont("sans-serif", NAME_POINTS))
+        name: str
+        x: float
+        y: float
+        for name, (x, y) in zip(drawing.names, drawing.points, strict=True):
+            spot: QPoint = self.mapFromScene(QPointF(x, y))
+            painter.drawText(
+                QPointF(spot.x() + SQUARE_PIXELS, spot.y() - SQUARE_PIXELS),
+                name,
+            )
+        painter.restore()
+
+    # Method `GeometryView.drawForeground()`:
+    @override
+    def drawForeground(
+        self, painter: QPainter, _exposed: QRectF | QRect
+    ) -> None:
+        """Write the corners' names under [Names]."""
+        if self.names_shown:
+            self.draw_names(painter)
+
+    # Method `GeometryView.reserved_names()`:
+    def reserved_names(self) -> tuple[str, ...]:
+        """Return the words a corner may not be named (none here).
+
+        Returns:
+        * (`tuple[str, ...]`): The words.
+        """
+        return ()
+
+    # Method `GeometryView.rename_corner()`:
+    def rename_corner(self, corner: int, name: str) -> bool:
+        """Rename a corner, as one change (#795, `T.ge~4` #m48i);
+        refused, saying why, when read only or when the name is bad or
+        used (#787).
+
+        Arguments:
+        * `corner` (`int`): The corner's index.
+        * `name` (`str`): Its new name.
+
+        Returns:
+        * (`bool`): Whether it was renamed.
+        """
+        drawing: Geometry = self.shown_drawing()
+        problem: str = ""
+        if self.read_only:
+            problem = self.read_only_message
+        elif not VERTEX_NAME.fullmatch(name):
+            problem = (
+                f"{name!r} is not a vertex name: a letter, then letters,"
+                " digits or _."
+            )
+        elif name in self.reserved_names():
+            problem = f"{name!r} names an end; choose another name."
+        elif name in drawing.names and drawing.names.index(name) != corner:
+            problem = f"{name} is already a vertex's name."
+        self.message = problem
+        if not problem and drawing.names[corner] != name:
+            self.remember_before(drawing.snapshot())
+            old: str = drawing.names[corner]
+            drawing.names[corner] = name
+            drawing.rename_vertex(old, name)
+            self.drawing_changed()
+        self.scene().update()
+        return not problem
+
+    # Method `GeometryView.rotate_diagram()`:
+    def rotate_diagram(self) -> None:
+        """[Rotate Diagram]: turn the drawing a quarter turn clockwise
+        (#300), as one change; four turns come back to the start.  Its
+        text stays upright, and only `turns` is saved (`T.ge~4`
+        #m48j)."""
+        drawing: Geometry = self.shown_drawing()
+        self.remember_before(drawing.snapshot())
+        drawing.turns = (drawing.turns + 1) % 4
+        self.turn_view()
+        self.fit()
+        self.drawing_changed()
+
+    # Method `GeometryView.drawing_changed()`:
+    def drawing_changed(self) -> None:
+        """Show a change made here (rename, rotate; nothing more
+        here)."""
 
     # Method `GeometryView.fit()`:
     def fit(self) -> None:
@@ -1035,6 +1209,10 @@ class GeometryEditor(QWidget):
     * `buttons` (`dict[str, QToolButton]`): Each word's first button.
     * `button_tabs` (`QTabWidget`): The buttons in tabs.
     * `status` (`QLabel`): The last refusal, under the button tabs.
+    * `vertex_name` (`QLineEdit`): The chosen corner's name, renamed
+      by typing (#795, `T.ge~4` #m48i); a subclass puts it in a row
+      (`add_vertex_name()`).
+    * `read_only` (`bool`): True while nothing may be changed.
     * `layout_box` (`QVBoxLayout`): The window's column, a subclass
       adding its parts under the status line.
     """
@@ -1050,6 +1228,8 @@ class GeometryEditor(QWidget):
         """Make the window's column: the button tabs (filled by
         `make_buttons()`) over the status line."""
         super().__init__()
+        self.vertex_name: QLineEdit = QLineEdit()
+        self.read_only: bool = False
         self.layout_box: QVBoxLayout = QVBoxLayout(self)
         self.layout_box.setContentsMargins(0, 0, 0, 0)
         self.button_tabs: QTabWidget = ShownPageTabs()
@@ -1064,6 +1244,97 @@ class GeometryEditor(QWidget):
         self.layout_box.addWidget(self.status)
         self.button_actions: dict[str, QAction] = {}
         self.buttons: dict[str, QToolButton] = {}
+
+    # Method `GeometryEditor.view_shown()`:
+    def view_shown(self) -> GeometryView:
+        """Return the editor's view (each editor's own).
+
+        Returns:
+        * (`GeometryView`): It.
+
+        Raises:
+        * `NotImplementedError`: when an editor does not say.
+        """
+        raise NotImplementedError
+
+    # Method `GeometryEditor.lock_changes()`:
+    def lock_changes(self, read_only: bool) -> None:
+        """Refuse every change, or allow them (`T.ge~4` #m48k): the
+        view refuses drags, the changing buttons and the corner's name
+        are greyed.
+
+        Arguments:
+        * `read_only` (`bool`): True to refuse.
+        """
+        self.read_only = read_only
+        self.view_shown().read_only = read_only
+        self.grey_changes(read_only)
+        self.show_vertex_name()
+
+    # Method `GeometryEditor.add_vertex_name()`:
+    def add_vertex_name(self, row: FlowLayout) -> None:
+        """Add the chosen corner's name to a row of buttons (#795):
+        shown when one corner is chosen, renamed by typing a new one
+        and pressing Enter.
+
+        Arguments:
+        * `row` (`FlowLayout`): The row; the label and the name wrap
+          together.
+        """
+        pair: QWidget = QWidget()
+        both: QHBoxLayout = QHBoxLayout(pair)
+        both.setContentsMargins(0, 0, 0, 0)
+        both.addWidget(QLabel("Vertex:"))
+        self.vertex_name.setMaximumWidth(90)
+        self.vertex_name.setToolTip(
+            "The chosen corner's name: type a new one and press Enter."
+        )
+        self.vertex_name.returnPressed.connect(self.rename_vertex)
+        both.addWidget(self.vertex_name)
+        row.addWidget(pair)
+
+    # Method `GeometryEditor.chosen_corner()`:
+    def chosen_corner(self) -> int:
+        """Return the one corner chosen, else -1.
+
+        Returns:
+        * (`int`): Its index, or -1 unless one corner is chosen.
+        """
+        count: int = len(self.view_shown().shown_drawing().points)
+        corners: set[int] = {
+            code
+            for code in self.view_shown().chosen_points
+            if 0 <= code < count
+        }
+        return corners.pop() if len(corners) == 1 else -1
+
+    # Method `GeometryEditor.show_vertex_name()`:
+    def show_vertex_name(self) -> None:
+        """Show the chosen corner's name, unless it is being typed
+        (#795); with no corner (or several) chosen, nothing."""
+        corner: int = self.chosen_corner()
+        self.vertex_name.setEnabled(corner >= 0 and not self.read_only)
+        if not self.vertex_name.hasFocus() or corner < 0:
+            names: list[str] = self.view_shown().shown_drawing().names
+            self.vertex_name.setText(names[corner] if corner >= 0 else "")
+
+    # Method `GeometryEditor.rename_vertex()`:
+    def rename_vertex(self) -> None:
+        """[Enter] in the vertex name: rename the chosen corner (#795);
+        a refusal is said in the status line and the name kept to be
+        fixed."""
+        corner: int = self.chosen_corner()
+        view: GeometryView = self.view_shown()
+        if corner >= 0 and view.rename_corner(
+            corner, self.vertex_name.text().strip()
+        ):
+            view.setFocus()
+        self.show_message()
+
+    # Method `GeometryEditor.show_message()`:
+    def show_message(self) -> None:
+        """Show the view's last refusal on the status line."""
+        self.status.setText(self.view_shown().message)
 
     # Method `GeometryEditor.button_label()`:
     def button_label(self, word: str) -> str:

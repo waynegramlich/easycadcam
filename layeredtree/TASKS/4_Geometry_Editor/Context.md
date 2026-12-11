@@ -297,6 +297,27 @@ Made 2026-12-10 (#m31-#m36).  Issue numbers: this side's counter,
   corners use them, and its edges gain handles (a corner pulled out
   of an edge).  Tests `test_diagram_editor.test_edge_pull`,
   `test_removal_problem`, a read only corner drag.
+* #S5 (22:20): the view's mouse in the base (`mousePressEvent()` with
+  hook `press_empty()`, `mouseMoveEvent()` refusing a read only drag
+  by `refuse()`, `mouseReleaseEvent()` with `after_release()`, a
+  double click as a click); [Names] (`names_shown`, `toggle_names()`,
+  `draw_names()`, the base `drawForeground()`); `rename_corner()`
+  (hook `reserved_names()`); `rotate_diagram()`; hook
+  `drawing_changed()`.  `GeometryEditor`: `vertex_name` and
+  `add_vertex_name()`, `chosen_corner()`, `show_vertex_name()`,
+  `rename_vertex()`, `show_message()`, `lock_changes()`, hook
+  `view_shown()`.  The diagram editor gained [Names] and the vertex
+  field on [Draw].  Not moved: `save()` (the outline's has the shop's
+  History and newer-file checks; to be one with #S7, where the
+  diagram editor folds into the base) and `step_font()` (it steps
+  the chosen dimensions: #S6).  Tests `test_diagram_editor.
+  test_names`, a drag saved on release.
+
+## Resume Here (2026-12-10 22:20)
+
+* #S1-#S5 of the second round done and pushed; next #S6 (dimensions
+  in the base view), then #S7-#S12 as listed.
+* The `easycadcam` clone stays paused (#m66) until about #S9.
 
 ## Open (for the user, 2026-12-10)
 

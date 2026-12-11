@@ -55,7 +55,7 @@ from layeredtree.packages import require
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
-from PySide6.QtCore import QPointF, QRectF, Qt  # noqa: E402
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
     QBrush,
     QColor,
@@ -782,22 +782,20 @@ class DiagramView(GeometryView):
         self.item.update()
         self.changed()
 
-    # Method `DiagramView.mousePressEvent()`:
+    # Method `DiagramView.press_empty()`:
     @override
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        """Let a handle take the press; else choose what is there and
-        start dragging it, or pan from empty space."""
-        super().mousePressEvent(event)
-        if (
-            event.button() != Qt.MouseButton.LeftButton
-            or self.scene().mouseGrabberItem() is not None
-        ):
-            return
-        at: QPointF = self.mapToScene(event.position().toPoint())
+    def press_empty(self, where: QPoint) -> None:
+        """A press no circle or handle took: choose what is there and
+        start dragging it, or pan from empty space.
+
+        Arguments:
+        * `where` (`QPoint`): The press, in the view.
+        """
+        at: QPointF = self.mapToScene(where)
         thing: tuple[str, int] | None = self.thing_at((at.x(), at.y()))
         self.choose(thing)
         if thing is None:
-            self.start_pan(event.position().toPoint())
+            GeometryView.press_empty(self, where)
             return
         self.drag_from = at
         self.drag_moved = (0.0, 0.0)
@@ -806,14 +804,10 @@ class DiagramView(GeometryView):
     # Method `DiagramView.mouseMoveEvent()`:
     @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        """Pan, or move what is chosen with the pointer."""
-        if self.pan_to(event.position().toPoint()):
-            return
+        """Move what is chosen with the pointer; else as every view
+        does (pan, or a circle's drag)."""
         if self.drag_from is None or self.chosen is None:
-            # Read only, a circle's drag goes nowhere.
-            if self.scene().mouseGrabberItem() is not None and self.refused():
-                return
-            super().mouseMoveEvent(event)
+            GeometryView.mouseMoveEvent(self, event)
             return
         at: QPointF = self.mapToScene(event.position().toPoint())
         free: bool = bool(
@@ -841,21 +835,30 @@ class DiagramView(GeometryView):
         self.place_handles()
         self.item.refresh()
 
-    # Method `DiagramView.mouseReleaseEvent()`:
+    # Method `DiagramView.after_release()`:
     @override
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        """End a pan or a drag (a drag saved as one change)."""
-        if self.end_pan():
-            return
-        super().mouseReleaseEvent(event)
+    def after_release(self) -> None:
+        """End a drag of what is chosen (saved as one change)."""
         if self.drag_from is not None:
             self.drop()
 
-    # Method `DiagramView.mouseDoubleClickEvent()`:
+    # Method `DiagramView.refuse()`:
     @override
-    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        """Take a quick second click as a click, so none is lost."""
-        self.mousePressEvent(event)
+    def refuse(self) -> None:
+        """Say that a change is refused, read only."""
+        self.refused()
+
+    # Method `DiagramView.drawing_changed()`:
+    @override
+    def drawing_changed(self) -> None:
+        """Show a change made by the base (a rename), and save it."""
+        self.refresh(handles=True)
+
+    # Method `DiagramView.selection_changed()`:
+    @override
+    def selection_changed(self) -> None:
+        """Show the chosen corner's name."""
+        self.changed()
 
     # Method `DiagramView.move_chosen()`:
     def move_chosen(self, by: Point) -> None:
@@ -1171,6 +1174,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Fit",
     "Grid",
     "Snap",
+    "Names",
     "New Box",
     "New Circle",
     "New Label",
@@ -1209,12 +1213,14 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     ("Ink", tuple(f"Ink {name}" for name in INKS)),
     ("Fill", tuple(f"Fill {name}" for name in FILLS)),
-    ("View", ("Grid", "Snap", "Fit")),
+    ("View", ("Grid", "Snap", "Names", "Fit")),
 )
 
 # The buttons that change the diagram, greyed while it is read only.
 CHANGE_WORDS: tuple[str, ...] = tuple(
-    word for word in BUTTON_WORDS if word not in ("Fit", "Grid", "Snap")
+    word
+    for word in BUTTON_WORDS
+    if word not in ("Fit", "Grid", "Snap", "Names")
 )
 
 
@@ -1245,7 +1251,7 @@ class DiagramEditor(GeometryEditor):
     button_tabs_words: ClassVar[tuple[tuple[str, tuple[str, ...]], ...]] = (
         BUTTON_TABS
     )
-    checkable_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap")
+    checkable_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap", "Names")
     checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap")
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
 
@@ -1279,10 +1285,19 @@ class DiagramEditor(GeometryEditor):
         self.text.returnPressed.connect(self.give_text)
         self.make_buttons()
         self.layout_box.addWidget(self.view)
-        self.read_only: bool = False
         self.set_read_only(read_only)
         self.resize(800, 600)
         OPEN.add(self)
+
+    # Method `DiagramEditor.view_shown()`:
+    @override
+    def view_shown(self) -> GeometryView:
+        """Return the diagram's view.
+
+        Returns:
+        * (`GeometryView`): It.
+        """
+        return self.view
 
     # Method `DiagramEditor.button_does()`:
     @override
@@ -1298,6 +1313,7 @@ class DiagramEditor(GeometryEditor):
             "Delete": self.view.delete,
             "Fit": self.view.fit,
             "Grid": self.view.toggle_grid,
+            "Names": self.view.toggle_names,
             "Snap": self.toggle_snap,
             "New Box": self.view.new_box,
             "New Circle": self.view.new_circle,
@@ -1330,6 +1346,7 @@ class DiagramEditor(GeometryEditor):
         """
         if title == "Draw":
             row.addWidget(self.text)
+            self.add_vertex_name(row)
 
     # Method `DiagramEditor.toggle_snap()`:
     def toggle_snap(self) -> None:
@@ -1357,13 +1374,12 @@ class DiagramEditor(GeometryEditor):
             read_only = read_only or not writable(
                 self.path.read_text(encoding="utf-8")
             )
-        self.read_only = read_only
-        self.view.read_only = read_only
-        self.grey_changes(read_only)
+        self.lock_changes(read_only)
         self.text.setEnabled(not read_only)
         self.show_message()
 
     # Method `DiagramEditor.show_message()`:
+    @override
     def show_message(self) -> None:
         """Show the view's last refusal (or what is chosen) on the
         status line; [Undo] and [Redo] only when there is something to
@@ -1381,6 +1397,7 @@ class DiagramEditor(GeometryEditor):
             if chosen[0] == LABEL:
                 self.text.setText(self.diagram.labels[chosen[1]].text)
         self.status.setText(said)
+        self.show_vertex_name()
 
     # Method `DiagramEditor.save()`:
     def save(self) -> None:

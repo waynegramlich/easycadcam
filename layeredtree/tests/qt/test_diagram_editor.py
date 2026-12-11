@@ -112,6 +112,8 @@ class DiagramEditorTest(unittest.TestCase):
         after: list[tuple[float, float]] = self.editor.diagram.points
         self.assertAlmostEqual(after[0][0] - before[0][0], 3.0)
         self.assertAlmostEqual(after[0][1] - before[0][1], 1.0)
+        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved.points, after)
         self.press("Delete")
         self.assertEqual(self.editor.diagram.points, [])
 
@@ -175,6 +177,26 @@ class DiagramEditorTest(unittest.TestCase):
             Polygon("P2", list(self.editor.diagram.names[:3]))
         )
         self.assertIn("shared corner", view.removal_problem([0]))
+
+    def test_names(self) -> None:
+        """[Names] writes the corners' names; a clicked corner's name
+        shows in the vertex field, and is renamed there (one change),
+        a bad name refused, saying why (`T.ge~4` #m48h, #m48i)."""
+        self.press("New Box")
+        self.press("Names")
+        self.assertTrue(self.editor.view.names_shown)
+        corner: tuple[float, float] = self.editor.diagram.points[0]
+        diagram_exposed.diagram_click(self.handle, *corner)
+        self.assertEqual(self.editor.vertex_name.text(), "V1")
+        self.editor.vertex_name.setText("Top")
+        self.editor.vertex_name.returnPressed.emit()
+        self.assertEqual(self.editor.diagram.names[0], "Top")
+        self.assertIn('"Top"', self.path.read_text(encoding="utf-8"))
+        self.editor.vertex_name.setText("2bad")
+        self.editor.vertex_name.returnPressed.emit()
+        self.assertIn("is not a vertex name", self.editor.status.text())
+        self.press("Undo")
+        self.assertEqual(self.editor.diagram.names[0], "V1")
 
     def test_read_only(self) -> None:
         """Read only, the changing buttons are greyed and a drag goes
