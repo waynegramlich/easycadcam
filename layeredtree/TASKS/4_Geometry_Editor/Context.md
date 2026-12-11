@@ -80,6 +80,15 @@ each round.
 * #S9 drafted: the scratchpad's `letters_table.py` (`LettersTable`,
   hooks `light()`, `value_problem()`, `row_problems()`,
   `carry_rename()`; `first_row`, `first_unit`, `columns`).
+* Done: #S9 (`layeredtree/gui/letters_table.py` `LettersTable`:
+  Letter, Name, Value (or `= formula`), Help, plain numbers; hooks
+  `light()`, `value_problem()`, `row_problems()`, `carry_rename()`,
+  class attributes `columns`, `first_row`, `first_unit`;
+  `easycadcam`'s `ValuesTable` is its subclass (units, Fillet and
+  Scope columns, "No fillet" row, tool values, the other tabs); the
+  diagram editor shows one under its drawing, [New Letter] in a
+  Letters tab; letter edits are not yet in [Undo], as before in the
+  outline editor; tests `layeredtree/tests/qt/test_letters_table.py`).
 * #m98 (asked 2026-12-11): is the Keep rule for whole layers right?
 * The `easycadcam` clone stays paused for the whole session (#m96);
   `~/public_html/SHARED_NOTES.md` says so.  Tell it there at #S12.

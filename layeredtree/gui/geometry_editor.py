@@ -104,6 +104,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 from . import theme  # noqa: E402
 from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
+from .letters_table import LettersTable  # noqa: E402
 
 if TYPE_CHECKING:
     from .dimension_items import DimensionHandle, DimensionItem
@@ -2971,6 +2972,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Font +",
     "Font -",
     "Italic",
+    "New Letter",
     *(f"Ink {name}" for name in INKS),
     *(f"Fill {name}" for name in FILLS),
 )
@@ -3010,6 +3012,7 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Ink", tuple(f"Ink {name}" for name in INKS)),
     ("Fill", tuple(f"Fill {name}" for name in FILLS)),
     ("View", ("Grid", "Snap", "Names", "Middles", "Fit")),
+    ("Letters", ("New Letter",)),
 )
 
 # The buttons that change the diagram, greyed while it is read only.
@@ -3022,6 +3025,10 @@ CHANGE_WORDS: tuple[str, ...] = tuple(
 
 # The buttons that stay down while on.
 TOGGLE_WORDS: tuple[str, ...] = ("Grid", "Snap", "Names", "Middles")
+
+# The letters table's most height, in pixels: the drawing takes the
+# rest.
+LETTERS_HEIGHT: int = 160
 
 # The open editors, for their MCP calls (`diagram_exposed.py`).
 OPEN: weakref.WeakSet[GeometryEditor] = weakref.WeakSet()
@@ -3058,6 +3065,9 @@ class GeometryEditor(QWidget):
     * `read_only` (`bool`): True while nothing may be changed.
     * `layout_box` (`QVBoxLayout`): The window's column, a subclass
       adding its parts under the status line.
+    * `letters` (`LettersTable`): The diagram's letters, under its
+      drawing (`T.ge~4` #m81; not made when a subclass `draws_itself`,
+      whose own table is a subclass of it).
     """
 
     button_words: ClassVar[tuple[str, ...]] = BUTTON_WORDS
@@ -3120,11 +3130,26 @@ class GeometryEditor(QWidget):
         self.text: QLineEdit = QLineEdit()
         self.text.setPlaceholderText("Label text")
         self.text.returnPressed.connect(self.give_text)
+
+        # Its letters, under the drawing (`T.ge~4` #m81).
+        self.letters: LettersTable = LettersTable(
+            self.drawing, save=self.letters_changed
+        )
+        self.letters.setMaximumHeight(LETTERS_HEIGHT)
+        self.letters.fill_table()
         self.make_buttons()
-        self.layout_box.addWidget(self.view)
+        self.layout_box.addWidget(self.view, 1)
+        self.layout_box.addWidget(self.letters)
         self.set_read_only(read_only)
         self.resize(800, 600)
         OPEN.add(self)
+
+    # Method `GeometryEditor.letters_changed()`:
+    def letters_changed(self) -> None:
+        """A letter changed in the table: draw its dimensions again and
+        save."""
+        self.view.refresh()
+        self.save()
 
     # Method `GeometryEditor.view_shown()`:
     def view_shown(self) -> GeometryView:
@@ -3270,6 +3295,7 @@ class GeometryEditor(QWidget):
             "Font +": partial(self.view.grow_text, 1),
             "Font -": partial(self.view.grow_text, -1),
             "Italic": self.view.toggle_italic,
+            "New Letter": self.letters.new_letter,
         }
         name: str
         color: str

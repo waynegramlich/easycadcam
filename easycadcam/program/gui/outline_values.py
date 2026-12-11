@@ -18,7 +18,6 @@ from __future__ import annotations
 # `require()` must run between `layeredtree.packages` and its
 # Qt modules, which splits the package's imports (C0412).
 # pylint: disable=ungrouped-imports
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
@@ -30,17 +29,14 @@ from layeredtree.packages import require
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
-    QEvent,
     QModelIndex,
-    QObject,
     QPersistentModelIndex,
     Qt,
 )
-from PySide6.QtGui import QColor, QFont  # noqa: E402
+from PySide6.QtGui import QFont  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QAbstractItemView,
     QComboBox,
-    QLabel,
     QLineEdit,
     QPushButton,
     QStyledItemDelegate,
@@ -52,23 +48,21 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from layeredtree.drawing.dimensions import ANGLE, RADIUS, Dimension  # noqa: E402
+from layeredtree.drawing.dimensions import ANGLE, RADIUS  # noqa: E402
 from layeredtree.drawing.geometry_file import VERTEX_NAME, Circle, Polygon  # noqa: E402
 from layeredtree.drawing.letters import (  # noqa: E402
     Letter,
     fillet_kind_problem,
-    letter_problem,
     next_letter,
     use_problem,
 )
 from layeredtree.drawing.values import (  # noqa: E402
     evaluate,
     fillet_problems,
-    formula_problem,
     letter_values,
-    refresh_formulas,
 )
 from layeredtree.gui import theme  # noqa: E402
+from layeredtree.gui.letters_table import LettersTable  # noqa: E402
 
 from .cad_units import FIRST_UNIT, value_problem  # noqa: E402
 from .outline_file import (  # noqa: E402
@@ -767,11 +761,18 @@ class LevelsTable(QTableWidget):
 # Class `ValuesTable`:
 # The table's widgets and its state, each signal answered by a method.
 # pylint: disable-next=too-many-instance-attributes
-class ValuesTable(QWidget):
-    """The Values table: the letters' and the polygons' tables, their
-    tabs, and the letters' problems.
+# The base's methods and its own, each a step of the table (R0904);
+# one attribute per part, each documented (R0902).
+# pylint: disable-next=too-many-public-methods,too-many-instance-attributes
+class ValuesTable(LettersTable):
+    """The Values table: `layeredtree`'s letters table (`T.ge~4`
+    #m81) with units, fillets, scopes and a tool's own values, and the
+    polygons', attachments' and levels' tables, their tabs, and the
+    letters' problems.
 
     Attributes:
+    * As `LettersTable`'s (`columns` are `COLUMNS`, the first row
+      "No fillet"), and:
     * `drawing` (`Drawing`): The outline whose letters it shows.
     * `view` (`OutlineView`): The drawing area, lit and told of
       changes.
@@ -801,7 +802,13 @@ class ValuesTable(QWidget):
       name its uses still carry (`T.tfo~6.5` #441).
     * `tool` (`ToolValues | None`): In a tool's panel, its own values,
       shown beside the defaults (#735); `None` for an outline.
+    * `trouble` (`dict[str, str]`): The fillets too big for their
+      edges, each letter's first problem, found at each check (#127).
     """
+
+    columns = COLUMNS
+    first_row = LETTER_ROW
+    first_unit = FIRST_UNIT
 
     # Method `ValuesTable.__init__()`:
     def __init__(
@@ -822,45 +829,25 @@ class ValuesTable(QWidget):
         * `show_message` (`Callable[[], None]`): Shows the messages.
         * `arm` (`Callable[[str | None], None]`): Arms a fillet letter.
         """
-        super().__init__()
+        super().__init__(drawing, save=save, show_message=show_message)
         self.drawing: Drawing = drawing
         self.view: OutlineView = view
-        self.save: Callable[[], None] = save
-        self.show_message: Callable[[], None] = show_message
         self.arm: Callable[[str | None], None] = arm
-        self.read_only: bool = False
         self.tool: ToolValues | None = None
-        self.table: QTableWidget = QTableWidget(0, len(COLUMNS))
-        self.problems: QLabel = QLabel("")
-        self.renaming: dict[int, str] = {}
-        self.letter_lines: list[str] = []
+        self.trouble: dict[str, str] = {}
         self.tabs: QTabBar = QTabBar()
         self.new_fillet: QPushButton = QPushButton("New Fillet Dimension")
         self.polygon_table: PolygonsTable = PolygonsTable(self)
         self.attachment_table: AttachmentsTable = AttachmentsTable(self)
         self.level_table: LevelsTable = LevelsTable(self)
 
-        # The tabs over the table, the problems under it (#141).
-        self.table.setHorizontalHeaderLabels([title for title, _ in COLUMNS])
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.verticalHeader().setVisible(False)
+        # The tabs over the table, the problems under it (#141).  One
+        # click on a cell edits it (`LettersTable`), so typing goes into
+        # the cell: a key typed onto a cell not being edited
+        # half-started an edit and could fire a button's key (`n` of
+        # `in`: [Dimension]).
         self.table.setItemDelegate(LiveDelegate(self))
-        # One click on a cell edits it, so typing goes into the cell:
-        # a key typed onto a cell not being edited half-started an edit
-        # and could fire a button's key (`n` of `in`: [Dimension]).
-        triggers: type[QAbstractItemView.EditTrigger] = (
-            QAbstractItemView.EditTrigger
-        )
-        self.table.setEditTriggers(
-            triggers.CurrentChanged
-            | triggers.SelectedClicked
-            | triggers.DoubleClicked
-            | triggers.EditKeyPressed
-        )
-        self.problems.setWordWrap(True)
-        self.problems.setStyleSheet(f"color: {theme.colors().problem}")
-        stack: QVBoxLayout = QVBoxLayout(self)
-        stack.setContentsMargins(0, 0, 0, 0)
+        stack: QVBoxLayout = self.stack
         self.tabs.addTab("Dimensions")
         self.tabs.addTab("Fillets")
         self.tabs.addTab("Polygons")
@@ -869,8 +856,7 @@ class ValuesTable(QWidget):
         self.tabs.currentChanged.connect(self.show_rows)
         self.new_fillet.clicked.connect(self.add_fillet)
         self.new_fillet.setVisible(False)
-        stack.addWidget(self.tabs)
-        stack.addWidget(self.table)
+        stack.insertWidget(0, self.tabs)
         # The other tabs' own tables, each shown in place of `table`.
         other: QTableWidget
         for other in (
@@ -883,46 +869,33 @@ class ValuesTable(QWidget):
         stack.addWidget(self.new_fillet, 0, Qt.AlignmentFlag.AlignLeft)
         stack.addWidget(self.problems)
 
-        # A click on a row arms it in [Fillets]; pointing at a row
-        # lights its letter's uses (#224), leaving the table puts
-        # them out.
-        self.table.itemChanged.connect(self.letter_edited)
+        # A click on a row arms it in [Fillets].
         self.table.cellClicked.connect(self.row_clicked)
-        self.table.setMouseTracking(True)
-        self.table.cellEntered.connect(self.hover_row)
-        self.table.viewport().installEventFilter(self)
 
-    # Method `ValuesTable.eventFilter()`:
+    # Method `ValuesTable.light()`:
     @override
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Put the lit letter out when the pointer leaves the table.
+    def light(self, letter: str) -> None:
+        """Light a letter's uses: its dimensions and the corners it
+        rounds (#224); "" for none.
 
         Arguments:
-        * `watched` (`QObject`): The table's viewport.
-        * `event` (`QEvent`): What happened to it.
+        * `letter` (`str`): The letter.
+        """
+        self.view.light_letter(letter)
+
+    # Method `ValuesTable.value_problem()`:
+    @override
+    def value_problem(self, text: str) -> str:
+        """Return what is wrong with a value: it must name a unit
+        (`cad_units`).
+
+        Arguments:
+        * `text` (`str`): The value.
 
         Returns:
-        * (`bool`): Never taken: `False`.
+        * (`str`): The problem; "" for none.
         """
-        if (
-            watched is self.table.viewport()
-            and event.type() == QEvent.Type.Leave
-        ):
-            self.view.light_letter("")
-        return False
-
-    # Method `ValuesTable.hover_row()`:
-    def hover_row(self, row: int, _column: int) -> None:
-        """Light the uses of the letter pointed at (#224).
-
-        Arguments:
-        * `row` (`int`): The table row.
-        """
-        self.view.light_letter(
-            ""
-            if row < LETTER_ROW
-            else self.drawing.letters[row - LETTER_ROW].letter
-        )
+        return value_problem(text)
 
     # Method `ValuesTable.frame_row()`:
     def frame_row(self, corner: int) -> None:
@@ -1051,6 +1024,7 @@ class ValuesTable(QWidget):
         self.table.setCurrentCell(len(self.drawing.letters), 1)
 
     # Method `ValuesTable.fill_table()`:
+    @override
     def fill_table(self) -> None:
         """Show every letter, a row each, its problems marked.
 
@@ -1060,24 +1034,14 @@ class ValuesTable(QWidget):
         if self.tool is not None:
             self.fill_tool_table(self.tool)
             return
+        self.fill_rows()
         self.table.blockSignals(True)
-        self.renaming.clear()
-        self.table.setRowCount(LETTER_ROW + len(self.drawing.letters))
         column: int
         text: str
         for column, text in enumerate(NO_FILLET):
             fixed: QTableWidgetItem = QTableWidgetItem(text)
             fixed.setFlags(Qt.ItemFlag.ItemIsEnabled)
             self.table.setItem(0, column, fixed)
-        index: int
-        letter: Letter
-        for index, letter in enumerate(self.drawing.letters):
-            attribute: str
-            for column, (_, attribute) in enumerate(COLUMNS):
-                self.table.setItem(
-                    LETTER_ROW + index, column, self.cell(letter, attribute)
-                )
-        self.table.setCurrentCell(-1, -1)
         self.table.blockSignals(False)
         self.show_rows()
         self.light_armed()
@@ -1136,11 +1100,11 @@ class ValuesTable(QWidget):
         self.show_rows()
 
     # Method `ValuesTable.cell()`:
-    @staticmethod
-    def cell(letter: Letter, attribute: str) -> QTableWidgetItem:
-        """Return a letter's cell: its text, or for "Fillet" a check
-        box that a click flips, never edited as text (#213).  A formula
-        letter's value cell shows `= ` and its formula (#430).
+    @override
+    def cell(self, letter: Letter, attribute: str) -> QTableWidgetItem:
+        """Return a letter's cell: as `LettersTable.cell()`, but its
+        scope as `scope_of()` says, and for "Fillet" a check box that a
+        click flips, never edited as text (#213).
 
         Arguments:
         * `letter` (`Letter`): The letter.
@@ -1149,12 +1113,10 @@ class ValuesTable(QWidget):
         Returns:
         * (`QTableWidgetItem`): The cell.
         """
-        if attribute == "default" and letter.formula:
-            return QTableWidgetItem(f"= {letter.formula}")
         if attribute == "scope":
             return QTableWidgetItem(scope_of(letter))
         if attribute != "fillet":
-            return QTableWidgetItem(getattr(letter, attribute))
+            return super().cell(letter, attribute)
         item: QTableWidgetItem = QTableWidgetItem()
         item.setFlags(
             Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable
@@ -1165,6 +1127,7 @@ class ValuesTable(QWidget):
         return item
 
     # Method `ValuesTable.new_letter()`:
+    @override
     def new_letter(self) -> None:
         """Add a row for the first free letter, ready to be named; in
         [Fillets], a fillet radius (#214)."""
@@ -1178,6 +1141,7 @@ class ValuesTable(QWidget):
         self.table.setCurrentCell(len(self.drawing.letters), 1)
 
     # Method `ValuesTable.letter_edited()`:
+    @override
     def letter_edited(self, item: QTableWidgetItem) -> None:
         """Keep a finished cell's text in its letter, then check them.
 
@@ -1328,12 +1292,11 @@ class ValuesTable(QWidget):
         return " and ".join(words)
 
     # Method `ValuesTable.keep()`:
+    @override
     def keep(self, row: int, column: int, text: str) -> None:
-        """Keep a cell's text in its letter, then check the letters.
-
-        A value starting `=` makes a formula letter (#430); any other
-        makes it a letter given a value.  Formula letters' values are
-        worked out again after every change.
+        """Keep a cell's text in its letter, then check the letters
+        (`LettersTable.keep()`); in a tool's panel, only check this
+        tool's value; a scope, by `keep_scope()`.
 
         Arguments:
         * `row` (`int`): The letter's table row (see `LETTER_ROW`).
@@ -1346,123 +1309,66 @@ class ValuesTable(QWidget):
             if cell is not None:
                 cell.setToolTip(self.tool.check(letter_of.letter, text))
             return
-        attribute: str = COLUMNS[column][1]
-        letter: Letter = self.drawing.letters[row - LETTER_ROW]
-        kept: str = text.strip()
-        if attribute == "scope":
-            self.keep_scope(letter, kept)
+        if COLUMNS[column][1] == "scope":
+            self.keep_scope(
+                self.drawing.letters[row - LETTER_ROW], text.strip()
+            )
             return
-        if attribute == "letter":
-            self.rename(row, kept)
-            refresh_formulas(self.drawing.letters)
-            self.check_letters()
-            self.save()
-            return
-        if attribute == "default":
-            letter.formula = kept[1:].strip() if kept.startswith("=") else ""
-            if letter.formula:
-                kept = ""
-        setattr(letter, attribute, kept)
-        refresh_formulas(self.drawing.letters)
-        self.check_letters()
-        self.save()
+        super().keep(row, column, text)
 
-    # Method `ValuesTable.rename()`:
-    def rename(self, row: int, name: str) -> None:
-        """Rename a letter, and everything that uses it with it (#441):
-        its dimensions, holes, the fillets' note letter and the
-        formulas that name it.  Its uses follow only a good name, one
-        not taken (`letter_problem()`), so that typing `OAL` through
-        `O` and `OA`, or a name half typed, never leaves them blank.
+    # Method `ValuesTable.carry_rename()`:
+    @override
+    def carry_rename(self, carried: str, name: str) -> None:
+        """Rename what uses a letter (`LettersTable.carry_rename()`),
+        its holes too.
 
         Arguments:
-        * `row` (`int`): The letter's table row (see `LETTER_ROW`).
-        * `name` (`str`): Its new name, as typed so far.
+        * `carried` (`str`): Its old name.
+        * `name` (`str`): Its new one.
         """
-        index: int = row - LETTER_ROW
-        letter: Letter = self.drawing.letters[index]
-        carried: str = self.renaming.get(row, letter.letter)
-        letter.letter = name
-        taken: bool = any(
-            other.letter.lower() == name.lower()
-            for place, other in enumerate(self.drawing.letters)
-            if place != index
-        )
-        if taken or letter_problem(self.drawing.letters, index):
-            self.renaming[row] = carried
-            return
-        self.renaming.pop(row, None)
-        if carried == name:
-            return
-        dimension: Dimension
-        for dimension in self.drawing.dimensions:
-            if dimension.letter == carried:
-                dimension.letter = name
+        super().carry_rename(carried, name)
         hole: Hole
         for hole in self.drawing.holes:
             if hole.letter == carried:
                 hole.letter = name
-        if self.drawing.note_radius == carried:
-            self.drawing.note_radius = name
-        pattern: re.Pattern[str] = re.compile(rf"\b{re.escape(carried)}\b")
-        other: Letter
-        for other in self.drawing.letters:
-            if other.formula:
-                other.formula = pattern.sub(name, other.formula)
 
     # Method `ValuesTable.check_letters()`:
+    @override
     def check_letters(self) -> None:
-        """Mark each bad letter or default, and show the first problem."""
-        self.table.blockSignals(True)
-        bad: QColor = QColor(theme.colors().bad)
-        problems: list[str] = []
-        row: int
-        letter: Letter
-        trouble: dict[str, str] = self.fillet_trouble()
-        for row, letter in enumerate(self.drawing.letters):
-            kinds: set[str] = {
-                "angle" if dimension.kind == ANGLE else "length"
-                for dimension in self.drawing.dimensions
-                if dimension.letter == letter.letter
-            }
-            found: str
-            column: int
-            for found, column in (
-                (letter_problem(self.drawing.letters, row), 0),
-                (
-                    formula_problem(self.drawing.letters, row)
-                    or value_problem(letter.default)
-                    or use_problem(letter.letter, letter.default, kinds)
-                    or trouble.get(letter.letter, ""),
-                    2,
-                ),
-                (fillet_kind_problem(letter, kinds), 3),
-            ):
-                cell: QTableWidgetItem | None = self.table.item(
-                    LETTER_ROW + row, column
-                )
-                if cell is not None:
-                    cell.setBackground(bad if found else QColor(0, 0, 0, 0))
-                    # A good formula letter's tip is its value (#430).
-                    cell.setToolTip(
-                        found
-                        or (
-                            f"= {letter.default}"
-                            if column == 2 and letter.formula
-                            else ""
-                        )
-                    )
-                if found:
-                    # A message naming its letter first is not given it
-                    # twice (#143).
-                    problems.append(
-                        found
-                        if found.startswith(f"{letter.letter} ")
-                        else f"{letter.letter}: {found}"
-                    )
-        self.table.blockSignals(False)
-        self.letter_lines = problems
-        self.show_message()
+        """Find the fillets too big for their edges, then mark each bad
+        letter or default and show the problems
+        (`LettersTable.check_letters()`)."""
+        self.trouble = self.fillet_trouble()
+        super().check_letters()
+
+    # Method `ValuesTable.row_problems()`:
+    @override
+    def row_problems(self, index: int) -> list[tuple[str, int]]:
+        """Return a letter's problems (`LettersTable.row_problems()`),
+        its value's for the dimensions using it and its fillets too,
+        and its "Fillet" box's.
+
+        Arguments:
+        * `index` (`int`): The letter's place in the drawing's.
+
+        Returns:
+        * (`list[tuple[str, int]]`): Each problem and its column.
+        """
+        letter: Letter = self.drawing.letters[index]
+        kinds: set[str] = {
+            "angle" if dimension.kind == ANGLE else "length"
+            for dimension in self.drawing.dimensions
+            if dimension.letter == letter.letter
+        }
+        found: list[tuple[str, int]] = super().row_problems(index)
+        found[1] = (
+            found[1][0]
+            or use_problem(letter.letter, letter.default, kinds)
+            or self.trouble.get(letter.letter, ""),
+            found[1][1],
+        )
+        found.append((fillet_kind_problem(letter, kinds), 3))
+        return found
 
     # Method `ValuesTable.fillet_trouble()`:
     def fillet_trouble(self) -> dict[str, str]:
