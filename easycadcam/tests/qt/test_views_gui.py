@@ -63,7 +63,8 @@ class DocumentationTest(unittest.TestCase):
 
     def test_first_start(self) -> None:
         """The program's first view is Documentation (the Qt tests keep
-        Tidy, `tests/qt/__init__.py`): every other layer is hidden
+        Tidy, `tests/qt/__init__.py`): both guides shown (each marked
+        `documentation`, `T.ge~4` #o23a), every other layer hidden
         whole, saying so; the guide's front page is open."""
         self.assertEqual(filters.DOCUMENTATION, "Documentation")
         with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
@@ -82,7 +83,7 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual(
             layers,
             [
-                "guide (layer pages, all hidden by the view)",
+                "guide (layer pages)",
                 "gui_guide (layer pages)",
                 "Home shop (layer shop, all hidden by the view)",
                 "easycadcam (layer notes, all hidden by the view)",

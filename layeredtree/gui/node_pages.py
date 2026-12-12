@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .. import application
 from ..page_states import PageState, plain_page_state
+from ..schema import front_page
 from .tree import BOOK, DIRECTORY, DOCUMENT, Node
 
 
@@ -13,8 +14,9 @@ from .tree import BOOK, DIRECTORY, DOCUMENT, Node
 def node_state(node: Node) -> PageState | None:
     """Return what a node's document icon shows (`T.d~8` #c61, #L6):
     the application's state for its node (a shop node's page); else
-    the page it is given (the root, Shops), a directory's
-    `README.md`, or a document itself.
+    the page it is given (the root, Shops), the page a directory's
+    schema names (`front_page()`), its `README.md`, or a document
+    itself.
 
     Arguments:
     * `node` (`Node`): The item.
@@ -28,7 +30,7 @@ def node_state(node: Node) -> PageState | None:
         return state
     page: Path | None = node.page
     if page is None and node.kind == DIRECTORY:
-        page = node.path / "README.md"
+        page = front_page(node.path) or node.path / "README.md"
     if page is None and node.kind == DOCUMENT:
         page = node.path
     return None if page is None else plain_page_state(page)

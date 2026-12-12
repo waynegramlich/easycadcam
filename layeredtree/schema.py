@@ -49,7 +49,7 @@ from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
-from . import formats
+from . import formats, identity
 
 # The file, in each directory that has one.
 SCHEMA_FILE: str = "SCHEMA.toml"
@@ -77,7 +77,7 @@ class Role(StrEnum):
 
 # The keys a schema and each of its rules may hold.
 SCHEMA_KEYS: frozenset[str] = frozenset(
-    {formats.KEY, "type", "label", "order", "attributes", "child"}
+    {formats.KEY, "type", "label", "order", "attributes", "child", "front"}
 )
 RULE_KEYS: frozenset[str] = frozenset(
     {"glob", "type", "label", "role", "attributes"}
@@ -139,8 +139,9 @@ class Rule:
         )
 
 
+# One attribute per key a schema may hold.
 @dataclass(frozen=True, slots=True)
-class Schema:
+class Schema:  # pylint: disable=too-many-instance-attributes
     """A directory's `SCHEMA.toml`, as read.
 
     Attributes:
@@ -153,9 +154,13 @@ class Schema:
       naming its entry; whatever is wrong is left out.
     * `attributes` (`tuple[str, ...]`): The directory's own
       attributes.
+    * `front` (`str`): The directory's page, relative to it, when it
+      is not its `README.md` ("": that one): a layer's front page
+      kept elsewhere in the repository (`T.ge~4` #o23a).
 
     Constructor:
-    * `Schema(path, type, label, order, rules, problems, attributes)`
+    * `Schema(path, type, label, order, rules, problems, attributes,
+      front)`
     """
 
     # Constructor arguments:
@@ -166,6 +171,7 @@ class Schema:
     rules: tuple[Rule, ...] = field()
     problems: tuple[str, ...] = field()
     attributes: tuple[str, ...] = field(default=())
+    front: str = field(default="")
 
 
 @dataclass(frozen=True, slots=True)
@@ -383,10 +389,13 @@ def read_schema(path: Path) -> Schema:
     problems.extend([problem] if problem else [])
     label, problem = _text(table, "label", "the file")
     problems.extend([problem] if problem else [])
+    front: str
+    front, problem = _text(table, "front", "the file")
+    problems.extend([problem] if problem else [])
     names: tuple[str, ...] = _names(table, "order", "the file", problems)
     own: tuple[str, ...] = _names(table, ATTRIBUTES, "the file", problems)
     rules: tuple[Rule, ...] = _rules(table, problems)
-    return Schema(path, kind, label, names, rules, tuple(problems), own)
+    return Schema(path, kind, label, names, rules, tuple(problems), own, front)
 
 
 @lru_cache(maxsize=1024)
@@ -420,6 +429,28 @@ def schema_of(directory: Path) -> Schema | None:
         return None
     stamp: tuple[int, int] = (found.st_mtime_ns, found.st_size)
     return _cached(path, stamp)
+
+
+def front_page(directory: Path) -> Path | None:
+    """Return the page a directory's schema names as its own, in place
+    of its `README.md` (`front`, `T.ge~4` #o23a): a file, never above
+    the repository's top (#o09a).
+
+    Arguments:
+    * `directory` (`Path`): The directory.
+
+    Returns:
+    * (`Path | None`): The page; `None` when none is named, or it is
+      not a file inside the repository.
+    """
+    found: Schema | None = schema_of(directory)
+    if found is None or not found.front:
+        return None
+    page: Path = (directory / found.front).resolve()
+    top: Path = identity.current().project.resolve()
+    if not page.is_relative_to(top) or not page.is_file():
+        return None
+    return page
 
 
 def facts(path: Path, top: Path) -> Facts:

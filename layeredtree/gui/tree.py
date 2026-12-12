@@ -36,7 +36,7 @@ from ..doc_check import CONTENTS
 from ..drawing.diagram_file import DIAGRAMS, is_diagram
 from ..filters import Catalog, Filter, View, shipped_page
 from ..filters import Kind as FileKind
-from ..schema import SCHEMA_FILE, Facts, facts
+from ..schema import SCHEMA_FILE, Facts, facts, front_page
 from ..seen import Fresh
 
 # How wide a tooltip's lines are (characters).
@@ -889,15 +889,18 @@ def guide_node(
     Arguments:
     * `root_page` (`Path | None`): The Guide's front page; `None`
       for the package's (`books.ROOT_PAGE`, read when called: tests
-      move it).
+      move it).  The page the Guide's schema names (`front`) comes
+      first (`T.ge~4` #o23a).
     * `documents` (`Path | None`): The Guide's directory; `None` for
       the package's (`books.DOCS`).
 
     Returns:
     * (`Node`): The node.
     """
-    page: Path = books.ROOT_PAGE if root_page is None else root_page
     where: Path = books.DOCS if documents is None else documents
+    page: Path = front_page(where) or (
+        books.ROOT_PAGE if root_page is None else root_page
+    )
     book: Node = Node("Guide", ROOT, ROOT_PATH)
     book.shown = "Guide"
     book.about = f"How {identity.current().name} works, and its examples."

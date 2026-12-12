@@ -62,6 +62,19 @@ each round.
   page; tests `test_docs_html.FrontCopyTest`, `test_side_guard`,
   mutation-checked.  The PyPI copy is made from the top-level copy.)
 
+* Done: #S3 (`SCHEMA.toml` key `front`, `Schema.front`;
+  `schema.front_page()`: the named page, a file inside the repository
+  (`identity.project`); `node_pages.node_state()` and
+  `tree.guide_node()` take it before `README.md`; `easycadcam`'s guide
+  names `../../README.md` and is marked `documentation`; the Guide
+  is the root node `/(easycadcam)`, so `Window` gives `layer_keeper()`
+  `identity.guide` for it.  Links: a tab's page follows a relative
+  link to any file already (Qt resolves it); the Preview has links
+  off (#g88s): asked the user (#o28).  Tests `test_front_page`,
+  `test_gui_app.test_library_root`, `test_views_gui.test_first_start`
+  updated.  A segfault (#j87) in a run of ten Qt modules together;
+  each alone passes.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

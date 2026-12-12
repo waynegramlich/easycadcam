@@ -118,7 +118,11 @@ class AppTest(unittest.TestCase):
             )
             guide: tree.Node = model.root.children[1]
             self.assertEqual(guide.children[0].label(), "Introduction")
-            self.assertEqual(guide.page, books.ROOT_PAGE)
+            # Its page is the one its schema names: the package's front
+            # page (`T.ge~4` #o23a).
+            self.assertEqual(
+                guide.page, (books.DOCS / "../../README.md").resolve()
+            )
             self.assertEqual(books.ROOT_PAGE, books.DOCS / "README.md")
             # The tree holds a copy, the library mixed in (`T.d~8` #S5).
             self.assertIn(

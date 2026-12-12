@@ -44,7 +44,7 @@ from typing import (
     cast,
 )
 
-from .. import GUIDE, application, filters, launches
+from .. import GUIDE, application, filters, identity, launches
 from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -98,6 +98,7 @@ from ..gui.tree import (
     BOOK,
     DOCUMENT,
     OUTLINE,
+    ROOT,
     ROOT_PATH,
     SHOP,
     Box,
@@ -3851,8 +3852,14 @@ class Window(QWidget):
             if node is self.model.design_root:
                 designs.append(node)
             elif node.kind != SHOP:
-                # Not filtered, but kept or hidden whole (#m92).
-                keeper: str = layer_keeper(node.path, running)
+                # Not filtered, but kept or hidden whole (#m92); the
+                # Guide's node by the Guide's directory (#o23a).
+                keeper: str = layer_keeper(
+                    identity.current().guide
+                    if node.kind == ROOT
+                    else node.path,
+                    running,
+                )
                 if keeper:
                     gone: Node = copy.copy(node)
                     gone.children = []

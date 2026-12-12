@@ -5,7 +5,7 @@ from layeredtree import identity
 
 from .program import places
 from .program.gui import cad_units  # noqa: F401  (its lengths, `T.ge~4` #m65)
-from .version import __version__
+from .version import __version__ as __version__
 
 # The generic GUI's application is `easycadcam`, before any of its
 # modules is imported (`T.g~6` #j35, #S4).
