@@ -32,6 +32,7 @@ identity.use(
             "easycadcam/layers/guide",
             "easycadcam/layers/example_shop",
         ),
+        front_page="easycadcam/README.md",
         old_name="scraftcam",
         application="easycadcam.program.application:EasycadcamApplication",
         library=places.EXAMPLE_SHOP / "shop.toml",

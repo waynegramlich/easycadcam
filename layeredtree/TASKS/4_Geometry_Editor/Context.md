@@ -54,6 +54,14 @@ each round.
   `easycadcam/program/README.md`, only its one link fixed for the new
   place; both in the identity's `documents`).
 
+* Done: #S2 (`Identity.front_page`; `docs_html.front_copy()` writes
+  the top-level `README.md` from it, links by `doc_links.from_top()`,
+  a first-line comment "edit that, not this"; `main()` with no tree
+  adds it; the side guard counts the top-level `README.md` as
+  `easycadcam`'s; `pyproject.toml`'s Documentation URL to the front
+  page; tests `test_docs_html.FrontCopyTest`, `test_side_guard`,
+  mutation-checked.  The PyPI copy is made from the top-level copy.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

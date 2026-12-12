@@ -63,6 +63,10 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     * `documents` (`tuple[str, ...]`):
       The shipped documents `doc_check` checks by default, files or
       directories, relative to `project`.
+    * `front_page` (`str`):
+      The application's front page, relative to `project` ("": none),
+      copied by `docs_html` to the top-level `README.md`, GitHub's
+      front page, its links rewritten from the top (`T.ge~4` #o08).
     * `old_name` (`str`):
       A name the application had before, whose cache and user
       directories are moved to the new ones once ("": none).
@@ -85,8 +89,8 @@ class Identity:  # pylint: disable=too-many-instance-attributes
 
     Constructor:
     * `Identity(name, guide, project, pins_file, version, main_module,
-      shipped, documents, old_name, application, library, views,
-      filters, marks)`
+      shipped, documents, front_page, old_name, application, library,
+      views, filters, marks)`
     """
 
     # Constructor arguments:
@@ -98,6 +102,7 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     main_module: str = field(init=True, default="")
     shipped: tuple[Shipped, ...] = field(init=True, default=())
     documents: tuple[str, ...] = field(init=True, default=())
+    front_page: str = field(init=True, default="")
     old_name: str = field(init=True, default="")
     application: str = field(init=True, default="")
     library: Path = field(init=True, default=Path())

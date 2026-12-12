@@ -49,7 +49,7 @@ easycadcam = "easycadcam.__main__:console"
 
 [project.urls]
 Homepage = "https://github.com/waynegramlich/easycadcam"
-Documentation = "https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/layers/README.md"
+Documentation = "https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/README.md"
 Issues = "https://github.com/waynegramlich/easycadcam/issues"
 
 # Every directory of `easycadcam/` (code, data or pages) is a package,

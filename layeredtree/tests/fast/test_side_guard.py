@@ -78,20 +78,26 @@ class SideGuardTest(unittest.TestCase):
             return "" if done.returncode == 0 else done.stderr
 
     def test_easycadcam_clone(self) -> None:
-        """The application's clone: its own directory only."""
-        self.assertEqual(self.guard("easycadcam", ["easycadcam/a.py"]), "")
+        """The application's clone: its own directory, and the
+        top-level `README.md` (its front page's copy, #o21)."""
+        self.assertEqual(
+            self.guard("easycadcam", ["easycadcam/a.py", "README.md"]), ""
+        )
         said: str = self.guard(
-            "easycadcam", ["easycadcam/a.py", "layeredtree/b.py", "README.md"]
+            "easycadcam",
+            ["easycadcam/a.py", "layeredtree/b.py", "layeredtree/README.md"],
         )
         self.assertIn("layeredtree/b.py", said)
-        self.assertIn("README.md", said)
+        self.assertIn("layeredtree/README.md", said)
         self.assertNotIn("easycadcam/a.py", said)
 
     def test_layeredtree_clone(self) -> None:
-        """The base's clone: all but `easycadcam/`, unless `BOTH=1`."""
+        """The base's clone: all but `easycadcam/` and the top-level
+        `README.md`, unless `BOTH=1`."""
         self.assertEqual(
-            self.guard("layeredtree", ["layeredtree/a.py", "README.md"]), ""
+            self.guard("layeredtree", ["layeredtree/a.py", "CLAUDE.md"]), ""
         )
+        self.assertIn("README.md", self.guard("layeredtree", ["README.md"]))
         said: str = self.guard("layeredtree", ["easycadcam/a.py"])
         self.assertIn("easycadcam/a.py", said)
         self.assertIn("BOTH=1", said)

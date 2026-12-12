@@ -4,8 +4,10 @@ import contextlib
 import io
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.tests.scratch_dir import ScratchDirTest
@@ -313,6 +315,42 @@ class ShippedTest(unittest.TestCase):
             generated: docs_html.Generated = docs_html.generate(top)
             self.assertEqual(generated.problems, ())
             self.assertEqual(docs_html.stale(generated), [])
+
+
+class FrontCopyTest(unittest.TestCase):
+    """The top-level `README.md`, GitHub's copy of the front page
+    (`T.ge~4` #o08, #S2)."""
+
+    def test_current(self) -> None:
+        """The committed copy is current, so GitHub shows the front
+        page as it is."""
+        generated: docs_html.Generated = docs_html.front_copy()
+        self.assertEqual(generated.problems, ())
+        self.assertEqual(docs_html.stale(generated), [])
+
+    def test_links_from_the_top(self) -> None:
+        """Its links are rewritten from the top; no link goes up."""
+        text: str = next(iter(docs_html.front_copy().files.values()))
+        self.assertIn("(layeredtree/guide/README.md)", text)
+        self.assertIn("(easycadcam/layers/guide/downloading.md)", text)
+        self.assertIn("(LICENSE)", text)
+        self.assertNotIn("](../", text)
+        self.assertIn("edit that, not this", text.splitlines()[0])
+
+    def test_written(self) -> None:
+        """`docs_html` with no tree named writes the copy."""
+        with tempfile.TemporaryDirectory() as scratch:
+            copy: Path = Path(scratch) / "README.md"
+            made: docs_html.Generated = docs_html.Generated(
+                {copy: "# Copy\n"}, ()
+            )
+            with (
+                mock.patch.object(docs_html, "TOPS", ()),
+                mock.patch.object(docs_html, "front_copy", return_value=made),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(docs_html.main([]), 0)
+            self.assertEqual(copy.read_text(encoding="utf-8"), "# Copy\n")
 
 
 if __name__ == "__main__":
