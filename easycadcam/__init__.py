@@ -28,6 +28,7 @@ identity.use(
             "easycadcam/docs/Tool_Models.md",
             "easycadcam/program/gui/README.md",
             "easycadcam/README.md",
+            "easycadcam/program/README.md",
             "easycadcam/layers/guide",
             "easycadcam/layers/example_shop",
         ),

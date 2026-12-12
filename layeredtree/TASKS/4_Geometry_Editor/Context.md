@@ -49,6 +49,11 @@ each round.
   `easycadcam/tests/release/test_release.py` (a new group, with the
   full suites), mutation-checked.)
 
+* Done: #S1 (`easycadcam/README.md` the front page, drafted for the
+  user; the developer's map moved with `git mv` to
+  `easycadcam/program/README.md`, only its one link fixed for the new
+  place; both in the identity's `documents`).
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass
