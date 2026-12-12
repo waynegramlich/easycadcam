@@ -10,6 +10,7 @@ python3 -m easycadcam diagram NAME.diagram.toml
 python3 -m easycadcam docs_html [...]
 python3 -m easycadcam doc_check [...]
 python3 -m easycadcam drive start --gui --shown [SHOP]
+python3 -m easycadcam release VERSION --dry-run
 ```
 """
 
@@ -24,6 +25,7 @@ COMMANDS: dict[str, str] = {
     "doc_check": "layeredtree.doc_check",
     "docs_html": "layeredtree.docs_html",
     "drive": "layeredtree.exposed.client",
+    "release": "layeredtree.release",
 }
 
 

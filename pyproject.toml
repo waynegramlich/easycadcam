@@ -5,8 +5,11 @@
 # by hash in `easycadcam/data/pins.toml`, into `~/.easycadcam/packages/` the
 # first time they are used (`layeredtree.packages.require()`).
 #
-# The front page, `README.md`, is uploaded as it is: its links are
-# absolute, to the release's tag (`T.d~8` "Releases on PyPI", #d01).
+# A release is made by `python3 -m easycadcam release VERSION` (only
+# `--dry-run` is built, `T.ge~4` #o25): one commit, never merged into
+# `main`, that sets the version and points `readme` at `PYPI.md`, the
+# front page with its links made complete URLs to the release's tag;
+# that commit is built and uploaded unchanged (`T.d~3` #d01).
 #
 # The documents are in the package itself (`T.d~8` #L3, #L4): its
 # `README.md`, `docs/`, and the example shop's pages beside its
@@ -68,4 +71,4 @@ namespaces = true
 "easycadcam.layers.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]
 
 [tool.setuptools.dynamic]
-version = { attr = "easycadcam.__version__" }
+version = { attr = "easycadcam.version.__version__" }

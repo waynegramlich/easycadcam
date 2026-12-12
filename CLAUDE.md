@@ -2,8 +2,9 @@
   is installed.  `~/.easycadcam/` holds all we write (the package is
   read only).  Tests: `python3 -m unittest PART.tests.GROUP.test_NAME`, `PART`
   being `layeredtree` or `easycadcam`, `GROUP` being `fast`, `qt`,
-  `solidcraft` or `lcnc` (what they need; `layeredtree` has
-  `fast` and `qt`).
+  `solidcraft`, `lcnc` or `release` (what they need; `layeredtree`
+  has `fast` and `qt`; `release`, the release's dry run, runs with
+  the full suites).
 * `easycadcam/layers/guide/README.md` ("The Files") maps the package;
   read it when needed.  The generic GUI is `layeredtree/`, beside
   `easycadcam/` (`layeredtree/TASKS/1_GUI/Context.md`, The Split).

@@ -43,3 +43,8 @@
 "mdurl==0.1.2" = [
     "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
 ]
+
+# PyPI's own renderer of a front page, for the release's dry run
+# (`T.ge~4` #o27a): `python3 -m easycadcam release VERSION --dry-run`.
+[readme_renderer]
+"readme-renderer[md]>=44" = []

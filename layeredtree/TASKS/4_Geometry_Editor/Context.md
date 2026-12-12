@@ -5,8 +5,49 @@ file before this squeeze, with the third round (#S6-#S12) and the
 user's four rounds of answers logged, is `hg cat -r 6cfd82b4fabe
 layeredtree/TASKS/4_Geometry_Editor/Context.md`; before that
 `e24ff45c5c62`.  Issue numbers: this side's counter,
-`layeredtree/TASKS/Issue_Counter.md` (next #m97).  Steps are #Sn, new
+`layeredtree/TASKS/Issue_Counter.md` (next #o03).  Steps are #Sn, new
 each round.
+
+## The Fifth Round (2026-12-12 15:10, a 1 hour limit for #S0-#S4)
+
+* Goal: a new person's first start.  Decided (#o06-#o27): the one
+  front page is `easycadcam/README.md` (#o08b), the guide layer's
+  front page named by its `SCHEMA.toml` (#o23a); the developer's
+  map moves unchanged to `easycadcam/program/README.md` (#o22a); the
+  top-level `README.md` is a generated copy, links rewritten from
+  the top (the guard counts it `easycadcam`'s, #o21c); no repository
+  URL in a hand-written document; links may go up, never above the
+  repository's top (shops keep "only down", #o09a); the brief
+  introduction is `layeredtree/guide/README.md` (#o10); Preview on
+  at a first start.  Stale generated files are never committed: the
+  hook remakes them and stops (#o19b).  One release system
+  (#o25): `python3 -m easycadcam release VERSION --dry-run` in a
+  scratch clone, a release commit never merged into `main`, the PyPI
+  copy with complete `/blob/vVERSION/` links, the build checked byte
+  for byte, `readme_renderer` from `pins.toml` (#o27a); its test runs
+  with the full suites; tag, push, upload not built (the design is
+  not stable: the split, the PyPI name, versions, tokens).
+* Steps: #S0 the release dry run; #S1 the front page drafted, the map
+  moved; #S2 the GitHub copy; #S3 the layer's front page, links
+  across layers; #S4 the first start (and #o07 "picks nothing here");
+  #S5 a fresh clone, the user tries; #S6 the full suites (only
+  there), notes.  Each step committed and pushed.
+
+* Done: #S0 (`layeredtree/release.py`, `python3 -m easycadcam
+  release VERSION --dry-run [--worktree] [--into DIR]`: a scratch
+  clone (or the working tree's files `git add -A` would commit),
+  `docs_html` remade there (stale: a problem), the release commit
+  (version, `PYPI.md` by `pypi_copy()`, `readme` pointed at it), every
+  link named in the commit, the wheel and sdist built by setuptools'
+  hooks (each its own process) and compared byte for byte,
+  `readme_renderer` from `pins.toml`; `layeredtree/doc_links.py`
+  (`rewrite()`, `from_top()`, refusing above the top) for #S2 too.
+  Found: building from the checkout failed since the launchers
+  (2026-12-09): setuptools took `easycadcam.py` for the version's
+  module, so the version is in `easycadcam/version.py`.  Tests
+  `layeredtree/tests/fast/test_doc_links.py`,
+  `easycadcam/tests/release/test_release.py` (a new group, with the
+  full suites), mutation-checked.)
 
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
