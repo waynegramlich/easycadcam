@@ -27,7 +27,7 @@ from layeredtree.filters import (
 from layeredtree.gui import gui_recorder, views, window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.page_find import descendants
-from layeredtree.gui.tree import VIEWS_PATH, Box, Node
+from layeredtree.gui.tree import ROOT_PATH, VIEWS_PATH, Box, Node
 from layeredtree.gui.views import UNDERLINE_ROLE
 from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
@@ -65,7 +65,7 @@ class DocumentationTest(unittest.TestCase):
         """The program's first view is Documentation (the Qt tests keep
         Tidy, `tests/qt/__init__.py`): both guides shown (each marked
         `documentation`, `T.ge~4` #o23a), every other layer hidden
-        whole, saying so; the guide's front page is open."""
+        whole, saying so; Preview ticked, the front page in it."""
         self.assertEqual(filters.DOCUMENTATION, "Documentation")
         with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
             top: window.Window = qt_app.example_window(self)
@@ -90,9 +90,30 @@ class DocumentationTest(unittest.TestCase):
             ],
         )
         self.assertIn(str(GUIDE / "using"), top.tree.nodes)
+
+        # Its Keep picks both guides, so it is not said to pick
+        # nothing (`T.ge~4` #o07).
+        section_views: list[object] = next(
+            each
+            for each in tree
+            if isinstance(each, list) and str(each[0]).startswith("Views")
+        )
+        active: object = section_views[1]
+        assert isinstance(active, list)
+        self.assertIn(["Keep Documentation"], active)
+
+        # Preview ticked, the Guide's front page (the package's own,
+        # `T.ge~4` #o08b) shown in it, no tab of its own.
+        self.assertTrue(top.preview_box.isChecked())
+        self.assertEqual(top.preview.node, str(ROOT_PATH))
+        self.assertIs(top.preview.currentWidget(), top.preview.page)
         self.assertEqual(
-            [panel.node.path for panel in top.panels if panel.node],
-            [GUIDE],
+            top.preview_page(top.preview.node),
+            (places.GUIDE / "../../README.md").resolve(),
+        )
+        top.show_root()  # As at every start (`window.run()`).
+        self.assertEqual(
+            [panel.node.path for panel in top.panels if panel.node], []
         )
 
         # Tidy, chosen: every layer whole again, the choice kept.

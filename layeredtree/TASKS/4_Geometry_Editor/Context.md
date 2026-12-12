@@ -75,6 +75,19 @@ each round.
   updated.  A segfault (#j87) in a run of ten Qt modules together;
   each alone passes.)
 
+* Done: #S4 (`Window.open_start_page()`: in Documentation, Preview
+  ticked (`tabs.set_preview()`, before the kept layout is restored,
+  which then wins) and the Guide's root `/(easycadcam)` (its page
+  the front page) shown by `preview_click()`, quiet; else
+  `layeredtree`'s guide.  `show_root()` counts the Preview's node,
+  or it opened `/(views)` beside it.  #o07: a Keep that keeps a
+  non-shop layer whole counts as used, so "Keep Documentation" is
+  no longer "(picks nothing here)".  Checked headless on a fresh
+  home: tabs `(tree)`, `(preview)`.  Test
+  `test_views_gui.DocumentationTest.test_first_start`,
+  mutation-checked.  Mind: stop a drive GUI before removing its
+  scratch home (its PID file goes with it).)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

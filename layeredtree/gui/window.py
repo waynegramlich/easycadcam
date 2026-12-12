@@ -66,6 +66,7 @@ from ..filters import (
     Mark,
     Section,
     State,
+    Verb,
     apply,
     copy_to_mine,
     hidden_sections,
@@ -1165,12 +1166,24 @@ class Window(QWidget):
 
     def open_start_page(self) -> None:
         """Open the Guide's tab with the guide, at every start while the
-        Guide is switched on (#139, #955, `T.d~8` #i23); in the
-        Documentation view (a first start's), the front page of
-        `layeredtree`'s guide instead (`T.ge~4` #m92)."""
-        front: str = str(GUIDE)
-        if self.view == DOCUMENTATION and front in self.tree.nodes:
-            self.click_node(front)
+        Guide is switched on (#139, #955, `T.d~8` #i23).  In the
+        Documentation view (a first start's), "Preview" is ticked and
+        the Guide's front page shown in it, the application's own
+        (`T.ge~4` #o08b, #o10), else `layeredtree`'s guide (#m92); a
+        layout kept for the shop, restored after, brings back the
+        user's own choice."""
+        front: str = next(
+            (
+                each
+                for each in (str(ROOT_PATH), str(GUIDE))
+                if each in self.tree.nodes
+            ),
+            "",
+        )
+        if self.view == DOCUMENTATION and front:
+            self.model.tabs.set_preview(self.tab_number(), shown=True)
+            with gui_recorder.quiet():
+                self.preview_click(front)
         elif str(ROOT_PATH) in self.tree.nodes and layer_shown("guide"):
             self.click_node(str(ROOT_PATH))
             self.panels[0].show_guide(self.guide_text())
@@ -3867,6 +3880,13 @@ class Window(QWidget):
                     self.reasons[node.path] = f"hidden whole by {keeper}"
                     layers.append(gone)
                     continue
+
+                # Kept whole: each Keep picked it (`T.ge~4` #o07).
+                used |= {
+                    each.name
+                    for each in running
+                    if each.verb == Verb.KEEP and not each.section
+                }
                 self.looks |= looks(node, marks, {}, states=states)
                 layers.append(node)
             else:
@@ -4428,9 +4448,12 @@ class Window(QWidget):
 
     def show_root(self) -> None:
         """Show the tree's root, its root page in front, when no panel
-        shows anything yet (`T.d~8` #955).
+        shows anything yet (`T.d~8` #955), nor the Preview (a first
+        start's front page, `T.ge~4` #S4).
         """
-        if any(panel.node is not None for panel in self.all_panels()):
+        if self.preview.node or any(
+            panel.node is not None for panel in self.all_panels()
+        ):
             return
         item: QTreeWidgetItem | None = self.tree.topLevelItem(0)
         if item is not None:
