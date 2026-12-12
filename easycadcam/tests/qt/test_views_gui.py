@@ -8,9 +8,10 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, QTextCursor
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QTextBrowser, QTreeWidgetItem
 
 from easycadcam.program import places
 from easycadcam.tests import qt_app
@@ -115,6 +116,40 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual(
             [panel.node.path for panel in top.panels if panel.node], []
         )
+
+        # Its link to LayeredTree's introduction, clicked with the
+        # mouse: that guide's node shown in the Preview and selected
+        # (`T.ge~4` #o28).
+        page: QTextBrowser = top.preview.page
+        found: QTextCursor = page.document().find("LayeredTree Brief")
+        self.assertFalse(found.isNull())
+        spot: QPoint = page.cursorRect(found).center()
+        QTest.mouseClick(page.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+        qt_app.process_events()
+        self.assertEqual(top.preview.node, str(GUIDE))
+        current: QTreeWidgetItem | None = top.tree.currentItem()
+        assert current is not None
+        chosen: Node | None = top.tree.node_of(current)
+        assert chosen is not None
+        self.assertEqual(chosen.path, GUIDE)
+        self.assertEqual(
+            [panel.node.path for panel in top.panels if panel.node], []
+        )
+
+        # A page of a directory the tree shows: its own node.
+        followed: dict[str, object] = window_exposed.preview_link(
+            "using/trees.md"
+        )
+        self.assertEqual(followed["node"], str(GUIDE / "using" / "trees.md"))
+
+        # A page no node shows (`SUMMARY.md` is hidden): shown, said.
+        followed = window_exposed.preview_link("../SUMMARY.md")
+        self.assertEqual(followed["page"], str(GUIDE / "SUMMARY.md"))
+        self.assertIn("in no layer", top.model.messages[-1].text)
+
+        # A web page: the browser (blocked in tests), the page kept.
+        followed = window_exposed.preview_link("https://example.com/")
+        self.assertEqual(followed["page"], str(GUIDE / "SUMMARY.md"))
 
         # Tidy, chosen: every layer whole again, the choice kept.
         top.choose_view("Tidy")

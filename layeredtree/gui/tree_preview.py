@@ -5,15 +5,16 @@ tab, shows the `README.md` of the node clicked in the tree, a `.md`
 node itself, else the node's own file as text (a `.toml`, `T.d~8`
 #j58, #j59), or "No documentation present" (#i78: a click,
 not the pointer resting, which changed the view whenever the mouse
-moved).  It is read only: the wheel
-scrolls it, and nothing else works in it (#g88s, #g88w).  A click in
-the tree, not here, opens a node's own tab (#g88q).
+moved).  It is read only: the wheel scrolls it, and a link followed
+shows what it names here (`T.ge~4` #o28), but nothing else works in
+it (#g88s, #g88w).  A click in the tree, not here, opens a node's own
+tab (#g88q).
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QFontDatabase, QWheelEvent
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import QLabel, QPlainTextEdit, QStackedWidget, QWidget
@@ -40,6 +41,14 @@ def _no_lines(_node: str) -> list[str]:
     return []
 
 
+def _no_link(_url: str) -> None:
+    """Follow no link (the default `follow_link`).
+
+    Arguments:
+    * `_url` (`str`): The link, resolved.
+    """
+
+
 def _no_page(_node: str) -> Path | None:
     """Return no page (the default `page_of`).
 
@@ -53,8 +62,9 @@ def _no_page(_node: str) -> Path | None:
 
 
 class PreviewPage(DocBrowser):
-    """A page shown read only: the wheel scrolls it, and nothing else
-    works in it, links and Ctrl+wheel zoom included (#g88s, #g88w).
+    """A page shown read only: the wheel scrolls it and a link may be
+    clicked (`T.ge~4` #o28), and nothing else works in it, text
+    selection and Ctrl+wheel zoom included (#g88s, #g88w).
 
     Attributes: those of `DocBrowser`.
     """
@@ -66,11 +76,14 @@ class PreviewPage(DocBrowser):
         * `parent` (`QWidget | None`):
           Its parent widget.
         """
-        # No text selection, no links, no focus, no menu.
+        # No text selection, no focus, no menu; a link's click is the
+        # preview's to follow (`anchorClicked`), not Qt's.
         super().__init__(parent)
         self.setOpenExternalLinks(False)
         self.setOpenLinks(False)
-        self.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+        self.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+        )
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
 
@@ -102,6 +115,9 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
       The page shown.
     * `empty` (`QLabel`):
       "No documentation present", and the node's issues.
+    * `follow_link` (`Callable[[str], None]`):
+      Follows a link clicked in the page, given as a URL resolved
+      against the page (`T.ge~4` #o28; the window's).
     * `file_of` (`Callable[[str], Path | None]`):
       Returns a node's own file, shown as text with no page; `None`
       for none (#j59).
@@ -151,6 +167,27 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
         self.page_of: Callable[[str], Path | None] = _no_page
         self.file_of: Callable[[str], Path | None] = _no_page
         self.lines_of: Callable[[str], list[str]] = _no_lines
+        self.follow_link: Callable[[str], None] = _no_link
+        self.page.anchorClicked.connect(self.link_clicked)
+
+    def link_clicked(self, url: QUrl) -> None:
+        """Follow a link clicked in the page (`T.ge~4` #o28).
+
+        Arguments:
+        * `url` (`QUrl`): The link as written, resolved here against
+          the page.
+        """
+        self.follow_link(self.page.page.resolved(url).toString())
+
+    def show_page(self, page: Path) -> None:
+        """Show a page that is no node's (a link to one the view
+        hides, or outside every layer, `T.ge~4` #o28).
+
+        Arguments:
+        * `page` (`Path`): The page.
+        """
+        self.page.show_file(page)
+        self.setCurrentWidget(self.page)
 
     def show_node(self, node: str) -> None:
         """Show a node's page, or "No documentation present"; "" shows

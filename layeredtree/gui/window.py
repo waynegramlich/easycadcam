@@ -1343,7 +1343,58 @@ class Window(QWidget):
         self.preview.page_of = self.preview_page
         self.preview.file_of = self.preview_file
         self.preview.lines_of = self.issue_lines
+        self.preview.follow_link = self.preview_link
         return pane
+
+    def preview_link(self, href: str) -> None:
+        """Follow a link clicked in the Preview (`T.ge~4` #o28): a page
+        that is a node's is shown as a click on that node would show
+        it, the node selected in the tree; one that is no node's is
+        shown all the same, the top line saying so; a web page opens
+        in the browser.
+
+        Arguments:
+        * `href` (`str`): The link, resolved against the page.
+        """
+        # A web page: the desktop's browser.
+        url: QUrl = QUrl(href)
+        if not url.isLocalFile():
+            if not launches.blocked(("open", href)):
+                QDesktopServices.openUrl(url)
+            return
+
+        # A page: its node's, shown and selected; else the page alone.
+        page: Path = Path(url.toLocalFile()).resolve()
+        node: str = self.page_node(page)
+        if not node:
+            self.preview.show_page(page)
+            self.model.say(f"{page.name} is in no layer the view shows.")
+            return
+        self.preview_click(node)
+        item: QTreeWidgetItem | None = self.tree.nodes_item(node)
+        if item is not None:
+            self.tree.setCurrentItem(item)
+            self.tree.scrollToItem(item)
+        if url.fragment():
+            self.preview.page.scrollToAnchor(url.fragment())
+
+    def page_node(self, page: Path) -> str:
+        """Return the node of this window's tree whose page is a file,
+        the first in the tree's order: a directory before its own
+        `README.md`, which it stands for (`T.ge~4` #o28).
+
+        Arguments:
+        * `page` (`Path`): The page, resolved.
+
+        Returns:
+        * (`str`): The node's path; "" for none.
+        """
+        path: str
+        for path in self.tree.nodes:
+            shown: Path | None = self.preview_page(path)
+            if shown is not None and shown.resolve() == page:
+                return path
+        return ""
 
     @recorded(Call.SELECT)
     def preview_click(self, node: str) -> None:

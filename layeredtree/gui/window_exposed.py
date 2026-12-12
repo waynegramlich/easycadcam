@@ -71,6 +71,7 @@ from PySide6.QtCore import (  # noqa: E402
     QRect,
     Qt,
     QTimer,
+    QUrl,
 )
 from PySide6.QtGui import (  # noqa: E402
     QDragMoveEvent,
@@ -594,6 +595,29 @@ def preview_toggle(
     if box.isChecked() != on:
         box.click()
     return tabs()
+
+
+# Function `preview_link()`:
+@exposed.changes
+def preview_link(href: str, window_number: int = 0) -> dict[str, object]:
+    """Click a link in the page the Preview shows (`T.ge~4` #o28): the
+    page it names is shown there, its node selected in the tree.
+
+    Arguments:
+    * `href` (`str`): The link as written in the page (relative to
+      it, or a URL).
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `node`, the node the Preview then shows
+      ("" for a page that is no node's), and `page`, the page shown.
+    """
+    top: window.Window = _window(window_number)
+    top.preview.link_clicked(QUrl(href))
+    return {
+        "node": top.preview.node,
+        "page": top.preview.page.page.toLocalFile(),
+    }
 
 
 # Function `tab_page()`:

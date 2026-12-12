@@ -242,12 +242,13 @@ class PreviewTest(unittest.TestCase):
         self.assertFalse(self.top.preview.isHidden())
 
     def test_read_only(self) -> None:
-        """Nothing works in the [Preview] but the wheel: no selection,
-        no links, no Ctrl+wheel zoom (#g88s, #g88w)."""
+        """Nothing works in the [Preview] but the wheel and links (the
+        preview follows them, not Qt, `T.ge~4` #o28): no selection, no
+        Ctrl+wheel zoom (#g88s, #g88w)."""
         page: PreviewPage = self.top.preview.page
         self.assertEqual(
             page.textInteractionFlags(),
-            Qt.TextInteractionFlag.NoTextInteraction,
+            Qt.TextInteractionFlag.LinksAccessibleByMouse,
         )
         self.assertFalse(page.openLinks())
         zoomed: QWheelEvent = QWheelEvent(

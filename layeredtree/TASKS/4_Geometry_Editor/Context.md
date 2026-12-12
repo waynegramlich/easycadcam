@@ -88,6 +88,19 @@ each round.
   mutation-checked.  Mind: stop a drive GUI before removing its
   scratch home (its PID file goes with it).)
 
+* Done: #o28 (the user agreed, 15:45; links in the Preview, replacing
+  #g88s's "no links": `PreviewPage` takes `LinksAccessibleByMouse`,
+  `TreePreview.link_clicked()` resolves against the page and calls
+  `follow_link` (`Window.preview_link()`): a page that is a node's
+  (`page_node()`, the first in the tree's order, a directory before
+  its `README.md`) is shown by `preview_click()` and selected in the
+  tree; a page no node shows is shown anyway, the top line saying
+  so; a web link opens the browser (`launches`).  MCP
+  `preview_link`.  Tests `test_views_gui.test_first_start` (a real
+  mouse click on the front page's link; selecting the link's text
+  first stops the click), `test_tree_preview.test_read_only`;
+  mutation-checked.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass
