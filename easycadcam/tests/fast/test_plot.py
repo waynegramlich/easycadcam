@@ -20,8 +20,8 @@ from easycadcam.program.plot import (
     sketch_path,
     sketch_steps,
 )
+from easycadcam.tests.fast.plates import square
 from easycadcam.tests.fast.test_gcode import milling
-from easycadcam.tests.fast.test_geometry import square
 from layeredtree.drawing.geometry import ArcSegment
 
 

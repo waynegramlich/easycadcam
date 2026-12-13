@@ -14,7 +14,7 @@ from easycadcam.program.gcode import (
     plan_pocket,
 )
 from easycadcam.program.machine import Machine, ToolEntry
-from easycadcam.tests.fast.test_geometry import dumbbell, square
+from easycadcam.tests.fast.plates import dumbbell, square
 from layeredtree.drawing.geometry import (
     ArcSegment,
     Corner,

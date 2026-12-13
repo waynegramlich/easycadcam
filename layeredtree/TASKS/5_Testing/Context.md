@@ -359,3 +359,19 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (`layeredtree/tests/qt/shapes.py`: the two sides' tests can not
   import each other).  `test_values` stays: it needs `easycadcam`'s
   units (`cad_units`).
+* Fixed (13:12): batch 4 (`f37166e`, pushed) broke three
+  `easycadcam` fast modules, `test_gcode` importing `dumbbell`,
+  `square` from the moved `test_geometry` (and `test_machine`,
+  `test_plot` through it); they are now in
+  `easycadcam/tests/fast/plates.py`.  Lesson: after every move, load
+  both sides' groups (`unittest.TestLoader().discover()` errors) and
+  run both fast groups, not only the moved modules.
+* #S7, fifth batch (13:10-13:12): fast tests needing nothing of
+  `easycadcam` moved: `test_home`, `test_inline_notes`,
+  `test_layer_label`, `test_notes_mirror`, `test_page_locks`,
+  `test_reserved_names`, `test_top_sections`.  Tried and put back
+  (they name `easycadcam`'s identity, pages or helpers):
+  `test_doc_browser`, `test_doc_check`, `test_doc_contents`,
+  `test_doc_tutorials`, `test_exposed`, `test_followed_notes`,
+  `test_note_paths`, `test_notes`, `test_schema`, `test_launches`.
+  Fast groups: `layeredtree` 379 tests OK, `easycadcam` 486 OK.

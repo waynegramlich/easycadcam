@@ -20,7 +20,7 @@ class PageLockTest(unittest.TestCase):
             self.assertEqual(page_locks.page_lock(top / "page.md"), "")
 
     def test_shipped(self) -> None:
-        """A page shipped with easycadcam: read only."""
+        """A page the application ships: read only."""
         self.assertIn(
             "Read only", page_locks.page_lock(books.DOCS / "README.md")
         )
