@@ -7,41 +7,36 @@ this side's counter, `layeredtree/TASKS/Issue_Counter.md`.  Steps are
 Claude Works Here (targeted tests per step, full suites at a round's
 end, every new test mutation-checked, fakes first on `PATH`).
 
-## Resume Here (2026-12-13 13:28)
+## Resume Here (2026-12-13 15:32)
 
-* Done and pushed this afternoon: #S1-#S5, #S8; #S7 in seven batches
-  (`943abef`..`6c6cf8c`).  `layeredtree`'s own suites: 44% -> 69%
-  (20679 statements, 6408 missed); its fast group 382 tests, Qt group
-  about 160; `easycadcam` 72%.  Worklist 4779 (most: `gui/window.py`
-  702, `gui/views.py` 343, `gui/dimension_items.py` 342,
-  `gui/window_exposed.py` 324, `drawing/dimension_diagram.py` 266).
-* The `easycadcam` clone stays paused (`SHARED_NOTES.md`, 12:00)
-  while tests still move.
-* Next, in order: `test_views_gui` (needs #o104: the generic "New and
-  Changed" mark shipped by `layeredtree`, and the guide's diagrams
-  and front page on the example); `test_doc_icons`, `test_page_find`,
-  `test_note_bar`, `test_tab_bar`, `test_tree_preview`,
-  `test_gui_tree`, `test_page_only`, `test_issue_layers`; new
-  `layeredtree` tests for the dimension code (`dimension_items`,
-  `dimension_diagram`, `values`), which only `easycadcam`'s outline
-  tests reach (CAD formats: they stay); then raise the marks.
-* #S9, the user's call (#o55), each 0% on `easycadcam`'s suites here
-  (the SolidCraft and LinuxCNC groups can not run here, so some may
-  be theirs): `tooling/tool_models.py` 839, `pybind/
-  scraftpybind_generate.py` 327, `lcnc/demo_linuxcnc.py` 159,
-  `tooling/setters.py` 112, `tooling/jaw_plate.py` 79, `lcnc/
-  sim_move.py` 74, `lcnc/stop_linuxcnc.py` 72, `tooling/parallel.py`
-  62, `tooling/kurt_vise.py` 41, `tooling/vise_setup.py` 16.
-  `layeredtree` 0% on its own: `gui/dimension_items.py`,
-  `drawing/dimension_diagram.py`, `gui/recorder.py`, `gui/tutorial.py`,
-  `example/__main__.py` (run by `easycadcam`'s `test_example_tree`).
-* Open issues found: #o102 (a note on the example's guide writes
-  nothing), #o103 (the base `App` can not make a tree), #o104 (no
-  shipped marks in `layeredtree`).  Asked earlier: #o95-#o97.
-* Mind: Qt suites need `QT_QPA_PLATFORM=offscreen`; after every move,
-  `loadcheck.sh` (scratchpad; lost on reboot: it loads both sides'
-  `fast` and `qt` groups and runs both fast groups); the scratchpad's
-  `port.py` moves a module with the usual replacements.
+* The refactor goes on (the user, 13:59: "don't pause, keep going").
+  `layeredtree`'s own suites: 44% -> 83% (3598 missed of 20679);
+  mark 82 (`layeredtree/tests/coverage.toml`).  `easycadcam`'s own:
+  72%, mark 71, every group OK (15:19).  Fast 481 / Qt 289 tests on
+  this side.  The `easycadcam` clone is paused (`SHARED_NOTES.md`,
+  12:00): un-pause it when the refactor stops.
+* How: the scratchpad's `port.py NAME [fast] [--strip]` moves a test
+  module with the usual replacements; `split.py NAME [fast]` keeps
+  the failing tests on `easycadcam`'s side; `loadcheck.sh`; then
+  `layeredtree`'s whole Qt group (offscreen, `-X faulthandler`), the
+  checkers, R0801 quieted in `easycadcam`'s half with its reason, a
+  test-less class left by a split removed by hand.  (The scratchpad
+  goes on a reboot; these notes describe the scripts.)
+* Left, all needing tests written by hand on the example: the window's
+  `run()`, `show_undone_tree`, `show_problem`, `step_new`, `edit`;
+  `views` `mark_active` (machines), `Panel.fit`, drags; `app`
+  `set_hidden`, `clear_new`, `copy_shop`, `remove_shop`;
+  `window_exposed` `panel_menu`, forms; the tutorial player
+  (`narration`, `recorder`, `tutorial*`, reached by the CAD
+  tutorials); `release.py` (`easycadcam`'s release test).
+  `easycadcam` modules that stay whole: `test_doc_icons` (shop
+  items), `test_recorded_actions`, `test_page_copy`, `test_steps`,
+  `test_play_tutorial`, `test_flow_layout`, `test_followed_layers`
+  (needs a shipped notes layer in the example), `test_commands`.
+* Open issues found: #o103 the base `App` can not make a tree (the
+  user's: units, #j89); #o105 an angle dimension at offset 0 divides
+  by zero.  #o102 closed (not a bug), #o104 done.  #S9 (#o55) is the
+  user's call.
 
 ## The Refactor Plan (2026-12-13, the user's request)
 
