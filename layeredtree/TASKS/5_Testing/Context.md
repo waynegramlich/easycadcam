@@ -351,3 +351,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   chased: `ValueError: No Designs has no filter `No Designs`` is
   printed during `test_order` (it passes).  The re-measure with
   programs counted: `easycadcam` 72% (6054 missed); worklist 7647.
+* #S7, fourth batch (13:07-13:09): measured after batch 3:
+  `layeredtree`'s own suites 65% (7315 missed), worklist 5685.
+  `test_geometry` (fast, 94 tests) moved, its two `polygon_model`
+  checks left in `easycadcam/tests/fast/test_polygon_model.py`;
+  `test_dimensions` (19) moved with a copy of `shapes.HOUSE`
+  (`layeredtree/tests/qt/shapes.py`: the two sides' tests can not
+  import each other).  `test_values` stays: it needs `easycadcam`'s
+  units (`cad_units`).

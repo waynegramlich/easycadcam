@@ -3,7 +3,6 @@
 import unittest
 from dataclasses import replace
 
-from easycadcam.tests.qt.shapes import HOUSE
 from layeredtree.drawing.dimensions import (
     ANGLE,
     DIAMETER,
@@ -30,6 +29,7 @@ from layeredtree.drawing.dimensions import (
     tip_on_origin,
     total,
 )
+from layeredtree.tests.qt.shapes import HOUSE
 
 # An L bracket, counterclockwise from the origin: W wide, H high, its
 # leg T thick.
