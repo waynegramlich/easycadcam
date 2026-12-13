@@ -298,3 +298,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   | `layeredtree/gui/narration.py` | 133 | 8 |
   | `layeredtree/gui/geometry_editor.py` | 123 | 90 |
 
+* Done: #S3 (#o57: `easycadcam/tests/coverage_from_trace.py` removed,
+  `trace` no longer used; `easycadcam/data/pins.toml`'s comment says
+  so.  #o53: the coverage command runs `easycadcam/table_editor/
+  tests/` as its own group, `table_editor` (1 s); the full suites
+  are now best run as `python3 -m layeredtree.example coverage` and
+  `python3 -m easycadcam coverage`, which run every group offscreen.)

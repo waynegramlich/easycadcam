@@ -49,7 +49,8 @@
 [readme_renderer]
 "readme-renderer[md]>=44" = []
 
-# Test coverage, an experiment beside `python3 -m trace` (`T.ge~4`
-# #o51): `coverage.py` uses `sys.monitoring`, far cheaper.
+# Test coverage (`T.t~5` #S1, #o57): `python3 -m easycadcam
+# coverage`; `coverage.py` uses `sys.monitoring`, far cheaper than
+# `trace`, which is no longer used.
 [coverage]
 "coverage>=7.10" = []
