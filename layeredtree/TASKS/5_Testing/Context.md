@@ -532,3 +532,6 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   font steps, [Show Marks], [Show Dimensions], a drop's corner, the
   wheel's zoom), sharing `HouseViewCase`; mutation-checked.  Measured
   before it: 82% (3789 missed), worklist 2215.
+* New (15:27-15:31): `test_window_tour` `test_reveal` (a copy's
+  landing shown, then put back) and `test_watched` (`TreeWatcher`
+  reads a new file once the burst ends); mutation-checked.

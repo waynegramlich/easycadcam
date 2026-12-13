@@ -11,6 +11,7 @@ from unittest import mock
 from PySide6.QtWidgets import QPushButton
 
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.views import TreeWatcher
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
 
@@ -121,6 +122,36 @@ class WindowTourTest(unittest.TestCase):
         ):
             self.top.edit_page(self.apple)
         self.assertEqual(started, [("ed {file}", self.apple)])
+
+    def test_reveal(self) -> None:
+        """A copy's landing place shown: the way to it opened and it
+        highlighted; then put back as it was."""
+        tree = self.top.tree
+        group = tree.item_at_path(self.place / "vegetables")
+        assert group is not None
+        group.setExpanded(False)
+        shown = tree.reveals.show(str(self.carrot))
+        assert shown is not None
+        self.assertTrue(group.isExpanded())
+        self.assertEqual(tree.reveals.path, str(self.carrot))
+        tree.reveals.done()
+        self.assertEqual(tree.reveals.path, "")
+        self.assertFalse(group.isExpanded())
+
+    def test_watched(self) -> None:
+        """A file added to the tree is read again, once the burst of
+        changes is over."""
+        watcher: TreeWatcher = TreeWatcher(self.top.model)
+        self.addCleanup(watcher.deleteLater)
+        self.assertIn(str(self.place / "fruit"), watcher.directories())
+        before: int = self.top.model.tree_version
+        (self.place / "fruit" / "pear.md").write_text(
+            "# Pear\n", encoding="utf-8"
+        )
+        watcher.changed(str(self.place / "fruit"))
+        self.assertTrue(watcher.timer.isActive())
+        watcher.reload()
+        self.assertGreater(self.top.model.tree_version, before)
 
 
 if __name__ == "__main__":
