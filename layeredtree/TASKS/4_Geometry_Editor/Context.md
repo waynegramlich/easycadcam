@@ -689,3 +689,30 @@ each round.
   suites only.  Mind: suites must run with `QT_QPA_PLATFORM=offscreen`
   (without it the `easycadcam` Qt group segfaulted twice, 11:29,
   11:34).
+
+## Diagram Editor Issues (the user's tour, 2026-12-13 ~11:50)
+
+The user (12:00): "a very good first release of that editor", to be
+improved over time; "basic functionality is present"; more issues
+will be added as found.
+The test suite refactor (`T.t~5`) comes first (the user, #o99
+asked); these wait, each fixed test first.
+
+* #o98a: an arrow's ends ("line vertices") do not move with a box
+  dragged around.  Seen in the guide's `layers.diagram.toml`: every
+  arrow has `end_on = "tree"` but no `start_on`, its start being on
+  (or just outside) a layer box's right edge, where `shape_at()`
+  finds no shape; carrying is by `GeometryView.carry()`
+  (`start_on`/`end_on`).  Claude's guess: snap an end lying within
+  a few pixels of a box's edge onto it, and check the ⊕ drag carries
+  too.
+* #o98b: resting on a button shows a one-line description of what it
+  does, in room kept for it (a line always there under the buttons,
+  not a tooltip).  Claude: generic, for every button bar in
+  `layeredtree`, and a line in `R.ldr`'s Buttons.
+* #o98c: the ⊕ middle circle is a drag point like the others: a click
+  adds its box to what is chosen (several at once), a drag moves all
+  that is chosen (today a press chooses its box alone and drags it).
+* Open: #o99 start `T.t~5` #S1-#S2 first (the worklist shows the
+  diagram editor's own coverage); #o100 commit and push each passing
+  step while the user is away.

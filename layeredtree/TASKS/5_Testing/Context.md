@@ -7,24 +7,90 @@ this side's counter, `layeredtree/TASKS/Issue_Counter.md`.  Steps are
 Claude Works Here (targeted tests per step, full suites at a round's
 end, every new test mutation-checked, fakes first on `PATH`).
 
-## Resume Here (2026-12-13)
+## Resume Here (2026-12-13 11:50, reopened)
 
-* Nothing built yet; the user: the migration is the long term plan,
-  "eventually (but not now)".  Open, in a likely order:
-  * #o57 (agreed): drop `trace`; remove
-    `easycadcam/tests/coverage_from_trace.py` or replace it by a
-    `coverage.py` script (Claude's default: replace, which also
-    settles #o56).  The file is `easycadcam`'s: a `BOTH=1` commit
-    from this clone, or a note to the other clone
-    (`~/public_html/SHARED_NOTES.md`).
-  * #o56: always measure with the full suites (Claude recommends;
-    not yet answered).
-  * #o53: `easycadcam/table_editor/tests/` (2 modules) is in no
-    suite group; the full suites never run it.  Its own collection
-    (`easycadcam/table_editor/TASKS/`) is `easycadcam`'s.
-  * #o54: subprocesses unseen (~10 min to set up).
-  * #o55: code never run (below).
-  * The migration itself (below), a module at a time.
+* Reopened by the user (11:45, `T.ge~4` #o94) to hold the refactor
+  plan below.  The user starts these steps when stepping away from
+  the computer: each step is small (~10-20 min), done alone, and
+  ends with its targeted tests passing, checkers clean, notes here
+  and an `hg` checkpoint.  A `git commit` waits for the user (`R.vcr`)
+  unless the user has said to commit; a step needing a decision not
+  covered below stops and asks (numbered, from the counter).
+* Asked, not yet answered; Claude's defaults used meanwhile: #o95
+  targets (>= 90% of `layeredtree` from its own suites, no line of
+  the combined coverage lost); #o96 the `easycadcam` clone paused for
+  a whole round of `BOTH=1` moves (note in `SHARED_NOTES.md`); #o97
+  the guard test runs with the full suites only.
+* Estimate (recalibrated 2026-12-13): 3-5 hours in all.
+* Mind: Qt suites need `QT_QPA_PLATFORM=offscreen` (without it the
+  `easycadcam` Qt group segfaulted twice on the user's Wayland
+  session, 2026-12-13); fakes first on `PATH` (`emacs`, `konsole`,
+  `xdg-open`, `firefox`, `vim`, `code`, `gvim`, `kate`); the two
+  parts' tests never share one process.
+
+## The Refactor Plan (2026-12-13, the user's request)
+
+Goal: `layeredtree`'s suites, run alone on `layeredtree.example`,
+cover `layeredtree`; `easycadcam`'s cover only what it adds (hooks,
+subclasses, shops, outline editor, HMI, machines).  Done when
+`layeredtree` >= 90% by its own suites (42% at `2db82a0`),
+`easycadcam` holds or raises its 69%, the combined coverage loses no
+line, and the guard test (#S8) is in.
+
+Measuring (each a `layeredtree` change unless said):
+
+* #S1 (~10 min) `python3 -m easycadcam coverage` and `python3 -m
+  layeredtree.example coverage` (a command in `layeredtree/commands.py`,
+  the code in a new `layeredtree/coverage_run.py`): runs the part's
+  own groups (`fast`, `qt`, `release` when there) offscreen under
+  `coverage.py` (`packages.require()`, pinned in
+  `easycadcam/data/pins.toml`), one data file per group, combined;
+  reports only the part's own package, least covered first, each
+  group's time; HTML to `scratch/coverage/PART/`.  Settles #o56.
+* #S2 (~10) `coverage --worklist`: both parts' data together; for
+  each `layeredtree` module, the lines only `easycadcam`'s suites
+  reach, most first.  The numbers written here as the baseline.
+* #S3 (~10, `BOTH=1`) #o57 `easycadcam/tests/coverage_from_trace.py`
+  removed; #o53 the table editor's tests
+  (`easycadcam/table_editor/tests/`) run with `easycadcam`'s groups.
+* #S4 (~15) #o54 programs a test starts measured too
+  (`COVERAGE_PROCESS_START`, a `.pth` in a scratch `site-packages`
+  put on `PYTHONPATH` by the command).
+
+The bench:
+
+* #S5 (~20) `layeredtree/tests/qt_app.py` grows `example_window()`
+  (a window on `layeredtree.example` in a scratch home, MCP, the
+  first view chosen) and `unwrapped()` (the tree's rows), the generic
+  parts of `easycadcam/tests/qt_app.py`; a test that opens it.
+* #S6 (~20) what the example lacks, from the worklist (likely notes,
+  issues, a followed source, views and filters, diagrams, pages with
+  images): the first batch added to `layeredtree/example/`, checked
+  by `python3 -m layeredtree.example --check`.
+
+Moving tests (each step: new tests on the example in
+`layeredtree/tests/qt/` or `fast/`, mutation-checked; the module's
+worklist lines re-measured; `easycadcam` tests that now add no line
+deleted, `BOTH=1`, the other clone paused for the round):
+
+* #S7a-#S7d `gui/window.py`, by feature: tabs and the Preview;
+  search and hits; layers and top sections; pages, [Edit], links.
+* #S7e-#S7g `gui/views.py`: the tree's fill and counts; panels;
+  diagrams and [New Diagram].
+* #S7h-#S7i `gui/window_exposed.py` (the MCP calls, by area).
+* #S7j-#S7k `gui/app.py`.
+* #S7l on: one step per remaining module, in the worklist's order
+  (`tabs.py`, `gui/tree.py`, `gui/doc_viewer.py`,
+  `gui/tree_preview.py`, ...), smaller ones two or three together.
+
+Closing:
+
+* #S8 (~10) the guard: a test with the full suites failing when a
+  part's own coverage falls under its mark (#o97).
+* #S9 (~15-30) #o55: code never run (`tooling/tool_models.py`,
+  `setters.py`, `jaw_plate.py`, `scraftpybind_generate.py`,
+  `demo_linuxcnc.py`): the user decides delete or test; `easycadcam`'s
+  (a note to its clone, or `BOTH=1`).
 
 ## The Experiment (2026-12-12, `T.ge~4` #o49-#o51)
 
