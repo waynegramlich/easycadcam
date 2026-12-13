@@ -528,3 +528,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * `easycadcam`'s full measured run (15:14-15:19): every group OK,
   72% (6058 missed; 6054 before the moves); its Qt group 226 s
   (404-496 s before).
+* New (15:23-15:30): `test_dimension_items.ViewActionsTest` (rotate,
+  font steps, [Show Marks], [Show Dimensions], a drop's corner, the
+  wheel's zoom), sharing `HouseViewCase`; mutation-checked.  Measured
+  before it: 82% (3789 missed), worklist 2215.
