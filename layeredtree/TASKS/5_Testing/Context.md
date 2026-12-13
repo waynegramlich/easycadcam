@@ -424,3 +424,10 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   where `filters.places()` already looked; `easycadcam/layers/marks/`
   keeps "Small End Mills" and a page of its own; test
   `test_shipped_views.test_new_and_changed`).
+* #S7, eighth batch (14:03-14:07): `test_views_gui` split: 20 tests
+  move (the base's views and marks: Everything for Tools and
+  Shopping, "New and Changed" for "Small End Mills"; the search's
+  hidden hit a plain directory `fruit/t` hidden by glob `t`, and a
+  view "Only toml" that shows none of it; links to `layeredtree`'s
+  guide `../../guide/...` from the example's); `easycadcam` keeps
+  `DocumentationTest`, its own first start and front page.
