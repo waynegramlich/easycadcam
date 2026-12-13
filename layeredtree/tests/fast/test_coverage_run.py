@@ -1,9 +1,11 @@
 """Tests of `layeredtree.coverage_run` (`T.t~5` #S1, #S2): what it
 runs and how it reads the results, without running `coverage.py`."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from layeredtree import coverage_run
 from layeredtree.coverage_run import Group
@@ -53,16 +55,43 @@ class CoverageRunTest(unittest.TestCase):
         self.assertEqual([group.name for group in chosen], ["fast", "lcnc"])
 
     def test_command(self) -> None:
-        """A group runs under `coverage.py`, measuring every part."""
+        """A group runs as `unittest` from the top."""
         group: Group = Group("fast", self.top / "alpha" / "tests" / "fast")
-        command: list[str] = coverage_run.group_command(
-            group, self.top / "fast.covdata", self.top
-        )
-        self.assertIn("--source=alpha,beta", command)
+        command: list[str] = coverage_run.group_command(group, self.top)
+        self.assertEqual(command[-6:-4], ["unittest", "discover"])
         self.assertEqual(
             command[command.index("-s") + 1], str(group.directory)
         )
         self.assertEqual(command[command.index("-t") + 1], str(self.top))
+
+    def test_measuring(self) -> None:
+        """Every process measures itself, every part, its data apart
+        (#S4): `sitecustomize.py` and the settings it reads, both on
+        the environment."""
+        # Not as this run's own (a coverage run sets it).
+        self.enterContext(mock.patch.dict(os.environ))
+        os.environ.pop("COVERAGE_PROCESS_START", None)
+        out: Path = self.top / "out"
+        site: Path
+        settings: Path
+        site, settings = coverage_run.measuring(out, self.top)
+        self.assertIn(
+            "coverage.process_startup()",
+            (site / "sitecustomize.py").read_text(encoding="utf-8"),
+        )
+        text: str = settings.read_text(encoding="utf-8")
+        self.assertIn("parallel = True", text)
+        self.assertIn("source = alpha,beta", text)
+        self.assertIn(f"data_file = {out / 'groups' / 'run.covdata'}", text)
+        environment: dict[str, str] = coverage_run.environment(
+            coverage_run.fakes(out), site, settings
+        )
+        self.assertEqual(environment["COVERAGE_PROCESS_START"], str(settings))
+        self.assertTrue(environment["PYTHONPATH"].startswith(str(site)))
+        self.assertNotIn(
+            "COVERAGE_PROCESS_START",
+            coverage_run.environment(coverage_run.fakes(out)),
+        )
 
     def test_environment(self) -> None:
         """Offscreen, the fakes first, `coverage` importable; the fakes

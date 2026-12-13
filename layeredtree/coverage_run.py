@@ -143,12 +143,64 @@ def fakes(out: Path) -> Path:
     return directory
 
 
+# The data files every process writes, each with its own suffix.
+DATA_NAME: str = "run.covdata"
+
+# Started by every Python process of a run, so that the programs a
+# test starts are measured too (`T.t~5` #S4, #o54): the `.pth` that
+# `coverage` ships is not read from `PYTHONPATH`.
+SITE_CUSTOMIZE: str = """\
+# Written by `layeredtree.coverage_run`: every process measured.
+import coverage
+
+coverage.process_startup()
+"""
+
+
+# Function `measuring()`:
+def measuring(out: Path, top: Path) -> tuple[Path, Path]:
+    """Write what makes every process of a run measure itself.
+
+    Arguments:
+    * `out` (`Path`): Where the run's files go.
+    * `top` (`Path`): The repository's top.
+
+    Returns:
+    * (`tuple[Path, Path]`): The directory holding `sitecustomize.py`,
+      and the settings (`COVERAGE_PROCESS_START`).
+    """
+    site: Path = out / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "sitecustomize.py").write_text(SITE_CUSTOMIZE, encoding="utf-8")
+    settings: Path = out / "coveragerc"
+    settings.write_text(
+        "\n".join(
+            [
+                "[run]",
+                "parallel = True",
+                f"source = {','.join(parts(top))}",
+                f"data_file = {out / 'groups' / DATA_NAME}",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return site, settings
+
+
 # Function `environment()`:
-def environment(fake_directory: Path) -> dict[str, str]:
+def environment(
+    fake_directory: Path,
+    site: Path | None = None,
+    settings: Path | None = None,
+) -> dict[str, str]:
     """Return the environment the groups run in.
 
     Arguments:
     * `fake_directory` (`Path`): The programs that do nothing.
+    * `site` (`Path | None`): The directory of `sitecustomize.py`, to
+      measure every process; `None` for the report alone.
+    * `settings` (`Path | None`): The settings it reads.
 
     Returns:
     * (`dict[str, str]`): This one, with Qt offscreen (on a desktop
@@ -163,21 +215,24 @@ def environment(fake_directory: Path) -> dict[str, str]:
     changed["PYTHONPATH"] = os.pathsep.join(
         part
         for part in [
+            "" if site is None else str(site),
             str(PACKAGES_DIRECTORY / "coverage"),
             changed.get("PYTHONPATH", ""),
         ]
         if part
     )
+    if settings is not None:
+        changed["COVERAGE_PROCESS_START"] = str(settings)
     return changed
 
 
 # Function `group_command()`:
-def group_command(group: Group, data: Path, top: Path) -> list[str]:
-    """Return the command line running one group under `coverage.py`.
+def group_command(group: Group, top: Path) -> list[str]:
+    """Return the command line running one group; `sitecustomize.py`
+    measures it (`measuring()`).
 
     Arguments:
     * `group` (`Group`): The group.
-    * `data` (`Path`): Its data file.
     * `top` (`Path`): The repository's top, where imports start.
 
     Returns:
@@ -186,11 +241,6 @@ def group_command(group: Group, data: Path, top: Path) -> list[str]:
     return [
         sys.executable,
         "-B",
-        "-m",
-        "coverage",
-        "run",
-        f"--data-file={data}",
-        f"--source={','.join(parts(top))}",
         "-m",
         "unittest",
         "discover",
@@ -234,16 +284,18 @@ def run_groups(
     data_directory: Path = out / "groups"
     data_directory.mkdir(parents=True, exist_ok=True)
     old: Path
-    for old in data_directory.glob("*.covdata"):
+    for old in data_directory.glob(f"{DATA_NAME}*"):
         old.unlink()
-    settings: dict[str, str] = environment(fakes(out))
+    site: Path
+    rc_file: Path
+    site, rc_file = measuring(out, top)
+    settings: dict[str, str] = environment(fakes(out), site, rc_file)
     lines: list[str] = []
     group: Group
     for group in groups(top / part, chosen):
-        data: Path = data_directory / f"{group.name}.covdata"
         start: float = time.monotonic()
         done: subprocess.CompletedProcess[str] = subprocess.run(
-            group_command(group, data, top),
+            group_command(group, top),
             cwd=top,
             env=settings,
             capture_output=True,
@@ -266,10 +318,12 @@ def run_groups(
             "combine",
             "--keep",
             f"--data-file={combined}",
-            *sorted(str(each) for each in data_directory.glob("*.covdata")),
+            *sorted(
+                str(each) for each in data_directory.glob(f"{DATA_NAME}.*")
+            ),
         ),
         cwd=top,
-        env=settings,
+        env=environment(fakes(out)),
         capture_output=True,
         check=False,
     )
