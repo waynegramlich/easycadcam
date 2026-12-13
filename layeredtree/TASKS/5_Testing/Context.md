@@ -375,3 +375,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `test_doc_tutorials`, `test_exposed`, `test_followed_notes`,
   `test_note_paths`, `test_notes`, `test_schema`, `test_launches`.
   Fast groups: `layeredtree` 379 tests OK, `easycadcam` 486 OK.
+* #S7, sixth batch (13:14-13:17): `test_layer_switches` split: its
+  switch tests moved onto Pat and the example; `easycadcam` keeps
+  `test_every_control_routed` (`RoutedTest`), since `test_mcp_audit`'s
+  `route()` knows its HMI and outline calls.  Each batch now ends
+  with the scratchpad's `loadcheck.sh` (both sides' groups load, both
+  fast groups pass).
