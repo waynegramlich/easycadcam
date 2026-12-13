@@ -2,7 +2,7 @@
 
 The example is an application of its own (`identity.use()`), so it
 runs in a process of its own, with a scratch home whose packages are
-easycadcam's (the same pins: nothing is fetched).
+the example's own, already fetched by these tests.
 """
 
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 TOP: Path = Path(__file__).resolve().parents[3]
 
 # The packages already fetched, shared with the example.
-PACKAGES: Path = Path.home() / ".easycadcam" / "packages"
+PACKAGES: Path = Path.home() / ".tree_example" / "packages"
 
 
 # Function `check_example()`:

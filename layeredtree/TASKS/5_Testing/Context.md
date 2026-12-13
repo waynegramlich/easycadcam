@@ -516,3 +516,6 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (6/3), `test_sources` (2/3).  Put back: `test_commands` (passes
   here, but it tests `easycadcam`'s launchers), `test_followed_notes`
   (the package's notes), `test_registry` (does not load).
+* #S7 (15:13-15:15): `test_example_tree` moved (the example's own
+  packages, `~/.tree_example/packages`); measured 81% (3956 missed),
+  worklist 2364; mark raised to 80.
