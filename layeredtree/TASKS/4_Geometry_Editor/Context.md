@@ -327,6 +327,12 @@ each round.
   out), `easycadcam` `test_checkout_edits.test_no_push`;
   mutation-checked (a survivor: `git_lines()`'s return code check,
   equivalent since a failing command prints nothing).)
+* Done: #S9 (09:29-09:38): both parts' full suites pass (1574
+  tests); the `easycadcam` clone told it may go on
+  (`SHARED_NOTES.md`); the GUI restarted for the user's tour.
+* Tour still to do: the circles, [Edit Drawing], "editable" labels,
+  and #o58-#o63 (the page bar, links, Back/Forward, [Edit], the
+  renamed buttons, clutter).
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`
