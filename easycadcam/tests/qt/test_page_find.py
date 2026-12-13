@@ -10,30 +10,9 @@ from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
-from layeredtree.gui.page_find import count_text, next_span, prev_span
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.settings import copies_home
-
-
-class CountTest(unittest.TestCase):
-    """The words after a label, and stepping through a page's hits."""
-
-    def test_count_text(self) -> None:
-        """Own hits, those under a closed node, both, or none."""
-        self.assertEqual(count_text(3, 0), "  (3)")
-        self.assertEqual(count_text(3, 5), "  (3 +5)")
-        self.assertEqual(count_text(0, 5), "  (+5)")
-        self.assertEqual(count_text(0, 0), "")
-
-    def test_next_span(self) -> None:
-        """The first hit after the one selected; none past the last."""
-        spans: list[tuple[int, int]] = [(1, 3), (7, 9)]
-        self.assertEqual(next_span(spans, -1), (1, 3))
-        self.assertEqual(next_span(spans, 1), (7, 9))
-        self.assertIsNone(next_span(spans, 7))
-        self.assertEqual(prev_span(spans, 7), (1, 3))
-        self.assertIsNone(prev_span(spans, 1))
 
 
 class SearchTest(unittest.TestCase):

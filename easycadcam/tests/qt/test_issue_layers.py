@@ -62,12 +62,6 @@ class IssueLayersTest(unittest.TestCase):
             self.assertIn("checker", page_locks.page_lock(page))
             self.assertEqual(page_locks.page_lock(shop / "README.md"), "")
 
-    def test_no_settings_no_issues(self) -> None:
-        """A test's App with no settings checks nothing."""
-        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        model.reload_tree()
-        self.assertIsNone(model.checker)
-
 
 if __name__ == "__main__":
     unittest.main()

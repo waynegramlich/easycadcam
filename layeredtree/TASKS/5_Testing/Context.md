@@ -431,3 +431,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   view "Only toml" that shows none of it; links to `layeredtree`'s
   guide `../../guide/...` from the example's); `easycadcam` keeps
   `DocumentationTest`, its own first start and front page.
+* #S7, ninth batch (14:08-14:12): split by the scratchpad's
+  `split.py` (port, run, the failing tests stay in `easycadcam`):
+  `test_page_find` (2 move, 3 stay), `test_gui_tree` (7 move; the
+  tool families' and outlines' 5 stay), `test_page_only` (the radio
+  prompt moves; the root page stays), `test_issue_layers` (1 and 1);
+  `layeredtree/tests/scratch_dir.py` back.  Stay whole:
+  `test_tree_preview` (all 12 on Garage's tools), `test_doc_icons`
+  (imports `easycadcam`).
