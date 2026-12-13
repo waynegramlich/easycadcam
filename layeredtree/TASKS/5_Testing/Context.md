@@ -266,3 +266,35 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   pins.toml`; `mypy.ini` and `.pylintrc` find it.  Test
   `layeredtree/tests/fast/test_coverage_run.py`, mutation-checked.
   Baseline: `layeredtree`'s own suites 44% (fast 8 s, qt 3 s).
+* Done: #S2 (the worklist, `python3 -m layeredtree.example coverage
+  --worklist scratch/coverage/easycadcam/easycadcam.cov`).  Baseline
+  at `0842e62`: `layeredtree`'s own suites 44% of `layeredtree`
+  (20639 statements, 11509 missed); `easycadcam`'s suites, measured
+  over `easycadcam` only, 72% (21930, 6143 missed; fast 75 s, qt
+  496 s, release 6 s, table_editor 1 s, #o53 now run).  9689
+  `layeredtree` statements are reached only by `easycadcam`'s suites
+  (77 modules); the top of the worklist:
+
+  | Module | Only the other side | Missed by both |
+  |---|---|---|
+  | `layeredtree/gui/window.py` | 1727 | 321 |
+  | `layeredtree/gui/views.py` | 1091 | 132 |
+  | `layeredtree/gui/window_exposed.py` | 786 | 65 |
+  | `layeredtree/gui/app.py` | 487 | 80 |
+  | `layeredtree/notes.py` | 361 | 28 |
+  | `layeredtree/gui/dimension_items.py` | 342 | 38 |
+  | `layeredtree/drawing/geometry.py` | 331 | 12 |
+  | `layeredtree/gui/tab_bar.py` | 320 | 22 |
+  | `layeredtree/drawing/dimensions.py` | 291 | 8 |
+  | `layeredtree/drawing/dimension_diagram.py` | 266 | 5 |
+  | `layeredtree/gui/tree.py` | 249 | 12 |
+  | `layeredtree/gui/note_bar.py` | 221 | 40 |
+  | `layeredtree/filters.py` | 199 | 27 |
+  | `layeredtree/gui/note_edit.py` | 190 | 5 |
+  | `layeredtree/exposed/steps.py` | 189 | 17 |
+  | `layeredtree/docs_html.py` | 166 | 7 |
+  | `layeredtree/gui/prompt.py` | 152 | 52 |
+  | `layeredtree/drawing/values.py` | 149 | 5 |
+  | `layeredtree/gui/narration.py` | 133 | 8 |
+  | `layeredtree/gui/geometry_editor.py` | 123 | 90 |
+
