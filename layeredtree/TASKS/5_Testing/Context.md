@@ -497,3 +497,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `split.py`'s guard now puts back only a module that fails to load.
   Measured 78% (4489 missed), worklist 2895; mark raised to 77.
   `layeredtree` Qt group 259 tests OK.
+* #S7 (14:57-15:01): `test_tree_preview` split (11 move on the
+  example guide's page; the drill drawing's stays); classes left
+  with no tests after a split are removed by hand (they kept
+  `easycadcam` helpers).  Still all failing on the example, to
+  rewrite: `test_window_calls`, `test_recorded_actions`,
+  `test_doc_icons`, `test_page_copy`.
