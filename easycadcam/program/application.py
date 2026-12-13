@@ -22,6 +22,7 @@ from .gui import tree_looks
 from .gui.fields import shop_units
 from .gui.machines import machine_item
 from .item_dirs import (
+    DRAWINGS,
     is_item_file,
     item_file,
     item_place,
@@ -95,6 +96,31 @@ class EasycadcamApplication(Application):
         if not path.resolve().is_relative_to(shops.PACKAGE.resolve()):
             return super().read_only(path)
         return ""
+
+    @override
+    def drawing_source(self, drawing: Path) -> Path | None:
+        """Return the file a page's drawing was made from (`T.ge~4`
+        #o65a): an outline's drawing, `NAME.mechdraw.svg` (or the old
+        `NAME.outline.svg`), is drawn from its outline, new name or
+        old; anything else, or one whose outline is gone, as the base
+        says (a diagram's).
+
+        Arguments:
+        * `drawing` (`Path`): The drawing a page shows.
+
+        Returns:
+        * (`Path | None`): Its source; `None` when it has none.
+        """
+        suffix: str
+        for suffix in DRAWINGS:
+            if drawing.name.endswith(suffix):
+                stem: str = drawing.name[: -len(suffix)]
+                outline: str
+                for outline in shops.OUTLINE_SUFFIXES:
+                    source: Path = drawing.with_name(stem + outline)
+                    if source.is_file():
+                        return source
+        return super().drawing_source(drawing)
 
     @override
     def item_data(self, path: Path) -> dict[str, object]:

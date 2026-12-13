@@ -297,6 +297,11 @@ each round.
   `preview_edit_drawing`.  Tests `test_doc_images.EditDrawingTest`,
   `test_drawing_source`, `test_views_gui.PreviewImagesTest`;
   mutation-checked.)
+* Done: #S6 (`EasycadcamApplication.drawing_source()`: an
+  outline's drawing (`item_dirs.DRAWINGS`, `.mechdraw.svg` or
+  `.outline.svg`) from its outline (`shops.OUTLINE_SUFFIXES`, new
+  name first), else the base's.  Test
+  `easycadcam/tests/fast/test_drawing_source.py`, mutation-checked.)
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`
