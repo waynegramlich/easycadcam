@@ -139,6 +139,12 @@ each round.
   Preview box's tooltip no longer says "the pointer rests on" (#i78
   made it a click).  `BackForwardTest` updated, mutation-checked.)
 
+* Done: #S3 (#o45: the search's [Prev Hit] [Next Hit]
+  (`window.PREV_HIT`, `NEXT_HIT`), the page bar's [Prev Page] [Up]
+  [Next Page] (`BookButtons`); `test_window_exposed`'s button list,
+  `PreviewBarTest`.  Not renamed: the generated `.html` pages' own
+  [Prev] [Next] bar (`docs_html`), read outside the GUI.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

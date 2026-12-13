@@ -237,7 +237,12 @@ class PreviewBarTest(unittest.TestCase):
         window_exposed.preview_link("../layeredtree/guide/README.md")
         self.assertEqual(pane.where.copied, str(GUIDE / "README.md"))
 
-        # [Next Page]: the book's next page, its node selected.
+        # [Next Page]: the book's next page, its node selected; each
+        # button named for what it steps through (#o45).
+        self.assertEqual(
+            [pane.book.previous.text(), pane.book.following.text()],
+            ["Prev Page", "Next Page"],
+        )
         self.assertTrue(pane.book.following.isEnabled())
         pane.book.following.click()
         shown: str = top.preview.node

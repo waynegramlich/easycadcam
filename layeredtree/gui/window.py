@@ -315,8 +315,9 @@ PREVIEW_TIP: str = (
 
 # [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
 # pauses before the pages are searched.
-NEXT_HIT: str = "Next"
-PREV_HIT: str = "Prev"
+# Named for what they step through (`T.ge~4` #o45).
+NEXT_HIT: str = "Next Hit"
+PREV_HIT: str = "Prev Hit"
 SEARCH_PAUSE_MS: int = 300
 
 
@@ -1812,7 +1813,7 @@ class Window(QWidget):
         Returns:
         * (`QTextBrowser | None`): it; `None` when no page is shown.
         """
-        # The Preview, where [Next] and [Prev] step (#j72).
+        # The Preview, where [Next Hit] and [Prev Hit] step (#j72).
         if self.tab_holder.preview_place() >= 0:
             if self.preview.currentWidget() is self.preview.page:
                 return self.preview.page
@@ -1865,11 +1866,11 @@ class Window(QWidget):
         return spans
 
     def next_hit(self) -> None:
-        """Show the next hit ([Next], Enter in the field)."""
+        """Show the next hit ([Next Hit], Enter in the field)."""
         self.step_hit(1)
 
     def prev_hit(self) -> None:
-        """Show the hit before ([Prev])."""
+        """Show the hit before ([Prev Hit])."""
         self.step_hit(-1)
 
     def hit_node(self) -> str:
@@ -1896,7 +1897,7 @@ class Window(QWidget):
         tab is opened for it (#j72, #j68; replaced #e46's tabs).
 
         Arguments:
-        * `step` (`int`): 1 for [Next], -1 for [Prev].
+        * `step` (`int`): 1 for [Next Hit], -1 for [Prev Hit].
         """
         if self.search.timer.isActive():
             self.run_search()

@@ -646,7 +646,7 @@ def shared() -> SharedWatcher:
 
 
 class BookButtons(QWidget):
-    """A book's [Prev], [Up] and [Next] buttons, shown only while the
+    """A book's [Prev Page], [Up] and [Next Page] buttons, shown only while the
     page is in a book (`T.d~8` #S9).
 
     Attributes:
@@ -674,9 +674,10 @@ class BookButtons(QWidget):
         super().__init__()
         self.browser: DocBrowser = browser
         self.book: Place | None = None
-        self.previous: QPushButton = QPushButton("Prev")
+        # Named for what they step through (`T.ge~4` #o45).
+        self.previous: QPushButton = QPushButton("Prev Page")
         self.up: QPushButton = QPushButton("Up")
-        self.following: QPushButton = QPushButton("Next")
+        self.following: QPushButton = QPushButton("Next Page")
         self.previous.clicked.connect(self.go_previous)
         self.up.clicked.connect(self.go_up)
         self.following.clicked.connect(self.go_following)
@@ -713,7 +714,7 @@ class BookButtons(QWidget):
             self.browser.setSource(QUrl.fromLocalFile(str(path)))
 
     def go_previous(self) -> None:
-        """Show the book's page before this one ([Prev])."""
+        """Show the book's page before this one ([Prev Page])."""
         self.go(None if self.book is None else self.book.previous)
 
     def go_up(self) -> None:
@@ -721,7 +722,7 @@ class BookButtons(QWidget):
         self.go(None if self.book is None else self.book.up)
 
     def go_following(self) -> None:
-        """Show the book's next page ([Next])."""
+        """Show the book's next page ([Next Page])."""
         self.go(None if self.book is None else self.book.following)
 
 
@@ -926,7 +927,7 @@ class PlayButton(QPushButton):
 # Each of its buttons is driven by the window or its tests.
 class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     """A document, its [Back], [Forward] and [Home] buttons, in a
-    book its [Prev], [Up] and [Next] buttons too (#S9), and where its
+    book its [Prev Page], [Up] and [Next Page] buttons too (#S9), and where its
     file is.
 
     Attributes:
@@ -939,7 +940,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
       The page's notes: [Note], and the box a note is written in
       (`T.d~8` #S6, #e55).
     * `book` (`BookButtons`):
-      [Prev], [Up] and [Next], shown in a book.
+      [Prev Page], [Up] and [Next Page], shown in a book.
     * `browser` (`DocBrowser`):
       The page.
     * `forward` (`QPushButton`):
