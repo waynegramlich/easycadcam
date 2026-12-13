@@ -2856,6 +2856,25 @@ class OutlineView(GeometryView):
         self.viewport().update()
         self.restyled()
 
+    # Method `OutlineView.circle_look()`:
+    # The explicit `None` is the hook's answer (R1711 wants it bare).
+    @override
+    def circle_look(  # pylint: disable=useless-return
+        self, item: QGraphicsEllipseItem
+    ) -> tuple[str, bool] | None:
+        """Leave every circle to `restyle()`, which already draws them
+        as `R.ldr` says (hollow, filled when chosen) with its own marks
+        (loose, in trouble, lit).
+
+        Arguments:
+        * `item` (`QGraphicsEllipseItem`): A circle.
+
+        Returns:
+        * (`tuple[str, bool] | None`): `None`: its own pen and brush.
+        """
+        del item
+        return None
+
     # Method `OutlineView.corner_tip()`:
     def corner_tip(self, index: int) -> str:
         """Return a corner's tooltip: its formulas, `(W - T, H)`.

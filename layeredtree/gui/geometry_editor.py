@@ -107,6 +107,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 from . import theme  # noqa: E402
 from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
 from .letters_table import LettersTable  # noqa: E402
+from .tab_bar import paint_circle  # noqa: E402
 
 if TYPE_CHECKING:
     from .dimension_items import DimensionHandle, DimensionItem
@@ -754,13 +755,6 @@ class GeometryView(QGraphicsView):
                 for kind in (START, END)
             ),
         ]
-        circle: CornerCircle
-        for circle in self.corner_circles:
-            circle.setBrush(QBrush(QColor(HANDLE_FILL)))
-            circle.setPen(QPen(QColor(HANDLE_LINE), 1.0))
-        edge: EdgeHandle
-        for edge in self.edge_handles:
-            edge.setPen(QPen(QColor(HANDLE_LINE), 1.0))
         self.middle_circles = [
             MiddleCircle(self, index)
             for index in range(len(self.drawing.loops()))
@@ -773,6 +767,7 @@ class GeometryView(QGraphicsView):
         ]:
             self.scene().addItem(item)
         self.place_handles()
+        self.show_read_only()
 
     # Method `GeometryView.handle_point()`:
     def handle_point(self, handle: LookHandle) -> Point:
@@ -1124,6 +1119,7 @@ class GeometryView(QGraphicsView):
                 self.also.append(self.chosen)
             self.chosen = thing
         self.item.update()
+        self.viewport().update()
         self.changed()
 
     # Method `GeometryView.everything_chosen()`:
@@ -1848,8 +1844,69 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.selection_changed()`:
     def selection_changed(self) -> None:
-        """Show the chosen corner's name."""
+        """Show the chosen corner's name, and the circles' fill."""
+        self.viewport().update()
         self.changed()
+
+    # Method `GeometryView.circle_look()`:
+    def circle_look(
+        self, item: QGraphicsEllipseItem
+    ) -> tuple[str, bool] | None:
+        """Return how a circle is drawn (`R.ldr`, `T.ge~4` #o81-#o93):
+        yellow, filled when what it stands for is chosen; grey and
+        hollow while the drawing is read only.  A subclass that styles
+        its own circles returns `None`.
+
+        Arguments:
+        * `item` (`QGraphicsEllipseItem`): A corner's, edge's, label's,
+          arrow's or polygon's circle.
+
+        Returns:
+        * (`tuple[str, bool] | None`): Its colour and whether it is
+          filled; `None` for the item's own pen and brush.
+        """
+        if self.read_only:
+            return theme.colors().quiet, False
+        return theme.colors().handle, self.circle_chosen(item)
+
+    # Method `GeometryView.circle_chosen()`:
+    def circle_chosen(self, item: QGraphicsEllipseItem) -> bool:
+        """Tell whether what a circle stands for is chosen.
+
+        Arguments:
+        * `item` (`QGraphicsEllipseItem`): The circle.
+
+        Returns:
+        * (`bool`): Whether it is chosen.
+        """
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        if isinstance(item, CornerCircle):
+            return item.code() in self.chosen_points
+        if isinstance(item, EdgeHandle):
+            return (item.index, item.end) in self.chosen_edges
+        if isinstance(item, LookHandle):
+            kind: str = LABEL if item.kind == MIDDLE else ARROW
+            return (kind, item.index) in chosen
+        if isinstance(item, MiddleCircle):
+            return (POLYGON, item.index) in chosen
+        return False
+
+    # Method `GeometryView.show_read_only()`:
+    def show_read_only(self) -> None:
+        """Say on each circle why it is grey while the drawing is read
+        only (`T.ge~4` #o93), and redraw them."""
+        item: QGraphicsEllipseItem
+        for item in [
+            *self.corner_circles,
+            *self.edge_handles,
+            *self.look_handles,
+            *self.middle_circles,
+        ]:
+            if self.circle_look(item) is not None:
+                item.setToolTip(
+                    self.read_only_message if self.read_only else ""
+                )
+        self.viewport().update()
 
     # Method `GeometryView.removal_problem()`:
     def removal_problem(self, corners: list[int]) -> str:
@@ -1945,13 +2002,25 @@ class GeometryView(QGraphicsView):
     # Method `GeometryView.mousePressEvent()`:
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        """Let a circle or handle take the press (read only, a press on
-        one says why); else `press_empty()` (`T.ge~4` #m48e)."""
+        """Let a circle or handle take the press; read only, a press on
+        one says why and chooses nothing (`T.ge~4` #o93); else
+        `press_empty()` (`T.ge~4` #m48e)."""
+        # A grey circle (a view styling its own circles keeps its own
+        # refusals, made as the drag goes on).
+        where: QPoint = event.position().toPoint()
+        hit: QGraphicsItem | None = self.itemAt(where)
+        if (
+            self.read_only
+            and isinstance(hit, QGraphicsEllipseItem)
+            and self.circle_look(hit) is not None
+        ):
+            self.refuse()
+            event.accept()
+            return
         super().mousePressEvent(event)
         if event.button() != Qt.MouseButton.LeftButton:
             return
-        where: QPoint = event.position().toPoint()
-        if self.read_only and self.itemAt(where) is not None:
+        if self.read_only and hit is not None:
             self.message = self.read_only_message
         if self.scene().mouseGrabberItem() is None:
             self.press_empty(where)
@@ -2535,6 +2604,30 @@ class LooksItem(QGraphicsItem):
         self.update()
 
 
+# Function `paint_handle()`:
+def paint_handle(
+    item: QGraphicsEllipseItem, view: GeometryView, painter: QPainter
+) -> bool:
+    """Draw a circle as its view says (`GeometryView.circle_look()`).
+
+    Arguments:
+    * `item` (`QGraphicsEllipseItem`): The circle.
+    * `view` (`GeometryView`): Its view.
+    * `painter` (`QPainter`): Where it is drawn.
+
+    Returns:
+    * (`bool`): Whether it was drawn; else the item draws itself.
+    """
+    look: tuple[str, bool] | None = view.circle_look(item)
+    if look is None:
+        return False
+    colour: str
+    filled: bool
+    colour, filled = look
+    paint_circle(painter, item.rect(), filled=filled, colour=colour)
+    return True
+
+
 # Class `LookHandle`:
 class LookHandle(QGraphicsEllipseItem):
     """A circle on a point that can be dragged: a corner, a label's
@@ -2562,9 +2655,19 @@ class LookHandle(QGraphicsEllipseItem):
         self.index: int = index
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
         self.setZValue(2.0)
-        self.setBrush(QBrush(QColor(HANDLE_FILL)))
-        self.setPen(QPen(QColor(HANDLE_LINE), 1.0))
         self.setCursor(Qt.CursorShape.SizeAllCursor)
+
+    # Method `LookHandle.paint()`:
+    @override
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        """Draw it as its view says (`R.ldr`)."""
+        if not paint_handle(self, self.view, painter):
+            super().paint(painter, option, widget)
 
     # Method `LookHandle.mousePressEvent()`:
     @override
@@ -2618,8 +2721,6 @@ class MiddleCircle(QGraphicsEllipseItem):
         # Over a label's handle: a label in a box sits in its middle
         # (`T.ge~4` #m51), and is dragged by its text.
         self.setZValue(2.1)
-        self.setBrush(QBrush(QColor("#ffffff")))
-        self.setPen(QPen(QColor(HANDLE_LINE), 2.0))
         self.setCursor(Qt.CursorShape.SizeAllCursor)
 
     # Method `MiddleCircle.paint()`:
@@ -2630,10 +2731,12 @@ class MiddleCircle(QGraphicsEllipseItem):
         option: QStyleOptionGraphicsItem,
         widget: QWidget | None = None,
     ) -> None:
-        """Draw the circle, then a cross in it."""
-        super().paint(painter, option, widget)
+        """Draw the circle as its view says (`R.ldr`), then a cross in
+        it."""
+        if not paint_handle(self, self.view, painter):
+            super().paint(painter, option, widget)
         quarter: float = MIDDLE_PIXELS / 4.0
-        painter.setPen(QPen(QColor(HANDLE_LINE), 1.5))
+        painter.setPen(QPen(QColor(theme.colors().ink), 1.5))
         painter.drawLine(QPointF(-quarter, 0.0), QPointF(quarter, 0.0))
         painter.drawLine(QPointF(0.0, -quarter), QPointF(0.0, quarter))
 
@@ -2700,6 +2803,18 @@ class CornerCircle(QGraphicsEllipseItem):
         self.setFlag(flags.ItemSendsGeometryChanges)
         self.setZValue(2.0)
         self.setAcceptHoverEvents(True)
+
+    # Method `CornerCircle.paint()`:
+    @override
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        """Draw it as its view says (`R.ldr`)."""
+        if not paint_handle(self, self.view, painter):
+            super().paint(painter, option, widget)
 
     # Method `CornerCircle.code()`:
     def code(self) -> int:
@@ -2857,6 +2972,18 @@ class EdgeHandle(QGraphicsEllipseItem):
         self.added: int = -1
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
         self.setZValue(1.5)
+
+    # Method `EdgeHandle.paint()`:
+    @override
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        """Draw it as its view says (`R.ldr`)."""
+        if not paint_handle(self, self.view, painter):
+            super().paint(painter, option, widget)
 
     # Method `EdgeHandle.to_corner()`:
     def to_corner(self, at: QPointF) -> QPointF:
@@ -3244,6 +3371,7 @@ class GeometryEditor(QWidget):
         """
         self.read_only = read_only
         self.view_shown().read_only = read_only
+        self.view_shown().show_read_only()
         self.grey_changes(read_only)
         self.show_vertex_name()
 

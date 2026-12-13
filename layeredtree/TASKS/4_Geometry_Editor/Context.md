@@ -644,3 +644,48 @@ each round.
   `Details.md` (the user's) still holds the old Design Rules;
   pointing it at the page is the user's call.  The circles (#S2,
   #o81-#o84) next.
+* The user (11:25): #o89 the table editor's rename prompt moves into
+  the tab holding the table; #o90 update `T.g~1`'s Details.md to
+  point at the page; #o91 the circles step, agreed.  Found: the CAD
+  editor already draws hollow/filled (`OutlineView` restyle,
+  `outline_editor.py:2792-2855`); only `GeometryView` (diagrams) and
+  grey-when-read-only remain.  Asked: #o89 follow-up (the table
+  editor is `easycadcam`'s: a note to its clone, Claude's pick);
+  #o92 keep the dashed outline too, fix the page's wording; #o93
+  read only: grey, not choosable.  Estimate ~25 min (+9 suites).
+* The user (11:18): do everything, a 40 minute limit (to 11:58), the
+  recommended answers taken: #o89 a note to the `easycadcam` clone
+  (its table editor), #o92 dashed outline kept, #o93 read only grey,
+  not choosable.  `easycadcam` paused 11:18.
+* Done: #S2 the circles (`GeometryView.circle_look()` (colour,
+  filled; `None` in a view styling its own: `OutlineView`),
+  `circle_chosen()` (corners `chosen_points`, edges `chosen_edges`,
+  label/arrow ends, a polygon's middle), `show_read_only()` (grey's
+  tooltip `read_only_message`, from `make_handles()` and
+  `lock_changes()`), `paint_handle()` drawing with
+  `tab_bar.paint_circle()` in every handle class's `paint()`; the
+  middle's cross in ink; a read only press on a base-styled circle
+  refused before it is chosen; `selection_changed()` and `choose()`
+  redraw.  The fixed `HANDLE_FILL` brushes gone.  Tests
+  `layeredtree/tests/qt/test_diagram_editor.CircleLookTest` (7),
+  mutation-checked (1 survivor given `test_redrawn`).  #o90:
+  `T.g~1`'s Details.md points at the page; #o92's wording fixed in
+  the page.
+* Full suites (11:24-11:29): all pass but the `easycadcam` Qt group,
+  which printed no result (a crash?); run again.
+* The user (11:40, while the suites ran): plan a refactor of the
+  suites so `layeredtree`'s cover `layeredtree` alone and
+  `easycadcam`'s only its own code.  Planned (in chat): #S1 a
+  `coverage.py` command per side (worklist: `layeredtree` lines only
+  `easycadcam`'s suites reach; #o53, #o54, #o57); #S2
+  `layeredtree/tests/qt_app.example_window()` on `layeredtree.example`,
+  its layers extended; #S3+ one module per step from the worklist
+  (`window.py`, `views.py`, `window_exposed.py`, `app.py`, ...),
+  `easycadcam` originals deleted once the new test covers the same
+  lines, `BOTH=1`; last #o55.  Done when `layeredtree` >= 90% by its
+  own suites, no combined loss, a guard test (#o56).  ~6-10 hours.
+  Asked: #o94 plan into `T.t~5` reopened; #o95 targets; #o96
+  `easycadcam` paused per round; #o97 guard test with the full
+  suites only.  Mind: suites must run with `QT_QPA_PLATFORM=offscreen`
+  (without it the `easycadcam` Qt group segfaulted twice, 11:29,
+  11:34).

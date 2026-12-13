@@ -5,9 +5,12 @@ calls (`layeredtree.gui.editor_exposed`, `T.ge~4` #S4); in
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QGraphicsEllipseItem
 
 from layeredtree.drawing.diagram_file import (
     diagram_from_text,
@@ -23,7 +26,15 @@ from layeredtree.gui import editor_exposed
 from layeredtree.gui.diagram_editor import (
     open_diagram,
 )
-from layeredtree.gui.geometry_editor import GeometryEditor, MiddleCircle
+from layeredtree.gui.geometry_editor import (
+    POLYGON,
+    CornerCircle,
+    EdgeHandle,
+    GeometryEditor,
+    GeometryView,
+    MiddleCircle,
+)
+from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
 from layeredtree.gui.views import diagrams_place, new_diagram
 from layeredtree.overrides import override
@@ -428,6 +439,159 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertIn("read only: yes", editor_exposed.state(self.handle))
         with self.assertRaises(ExposedError):
             self.press("New Box")
+
+
+class CircleLookTest(unittest.TestCase):
+    """The diagram editor's circles follow `R.ldr` (`T.ge~4`
+    #o81-#o93): yellow, hollow, filled when chosen; grey when the
+    drawing is read only, saying why, and never chosen."""
+
+    @override
+    def setUp(self) -> None:
+        """An editor with a new box (four corners, four edges, its
+        middle circle), nothing chosen."""
+        self.addCleanup(qt_app.close_every_window)
+        # Removed by `addCleanup()`, as `setUp()` can not use `with`.
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.editor: GeometryEditor = open_diagram(
+            Path(scratch.name) / "look.diagram.toml"
+        )
+        self.editor.show()
+        qt_app.process_events()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        editor_exposed.button(self.handle, "New Box")
+        self.view: GeometryView = self.editor.view
+        self.view.choose(None)
+        self.view.clear_selection()
+        qt_app.process_events()
+
+    def looks(self) -> list[tuple[str, bool]]:
+        """Return every circle's colour and fill, corners first.
+
+        Returns:
+        * (`list[tuple[str, bool]]`): Each one's look.
+        """
+        items: list[QGraphicsEllipseItem] = [
+            *self.view.corner_circles,
+            *self.view.edge_handles,
+            *self.view.middle_circles,
+        ]
+        found: list[tuple[str, bool]] = []
+        item: QGraphicsEllipseItem
+        for item in items:
+            look: tuple[str, bool] | None = self.view.circle_look(item)
+            assert look is not None
+            found.append(look)
+        return found
+
+    def test_hollow(self) -> None:
+        """Nothing chosen: every circle yellow and hollow."""
+        self.assertEqual(set(self.looks()), {(colors().handle, False)})
+
+    def test_corner_chosen(self) -> None:
+        """A chosen corner's circle is filled, and let go hollow."""
+        self.view.select_point(0)
+        self.assertEqual(
+            self.view.circle_look(self.view.corner_circles[0]),
+            (colors().handle, True),
+        )
+        self.assertEqual(
+            self.view.circle_look(self.view.corner_circles[1]),
+            (colors().handle, False),
+        )
+        self.view.clear_selection()
+        self.assertEqual(
+            self.view.circle_look(self.view.corner_circles[0]),
+            (colors().handle, False),
+        )
+
+    def test_edge_and_box_chosen(self) -> None:
+        """A chosen edge fills its circle; a chosen box its middle."""
+        edge: EdgeHandle = self.view.edge_handles[0]
+        self.view.select_edge((edge.index, edge.end))
+        self.assertEqual(self.view.circle_look(edge), (colors().handle, True))
+        self.view.choose((POLYGON, 0))
+        self.assertEqual(
+            self.view.circle_look(self.view.middle_circles[0]),
+            (colors().handle, True),
+        )
+
+    def test_label_and_arrow(self) -> None:
+        """A chosen label's or arrow's circles are filled."""
+        self.editor.text.setText("Tree")
+        editor_exposed.button(self.handle, "New Label")
+        editor_exposed.button(self.handle, "New Arrow")
+        chosen: list[tuple[str, bool] | None] = [
+            self.view.circle_look(handle) for handle in self.view.look_handles
+        ]
+        self.assertEqual(
+            chosen,
+            [
+                (colors().handle, False),
+                (colors().handle, True),
+                (colors().handle, True),
+            ],
+        )
+
+    def test_drawn(self) -> None:
+        """What is drawn follows: a hollow corner's middle is not
+        yellow, a chosen one's is."""
+        circle: CornerCircle = self.view.corner_circles[0]
+        middle: QPoint = self.view.mapFromScene(circle.scenePos())
+        self.assertNotEqual(self.pixel(middle), colors().handle)
+        self.view.select_point(0)
+        qt_app.process_events()
+        self.assertEqual(self.pixel(middle), colors().handle)
+
+    def test_redrawn(self) -> None:
+        """Choosing a corner or edge asks for the circles to be drawn
+        again (a grab would draw them anyway)."""
+        with mock.patch.object(self.view.viewport(), "update") as drawn:
+            self.view.select_point(1)
+        drawn.assert_called()
+
+    def pixel(self, point: QPoint) -> str:
+        """Return the colour drawn at a point of the view.
+
+        Arguments:
+        * `point` (`QPoint`): Where, in the viewport.
+
+        Returns:
+        * (`str`): Its colour, `#rrggbb`.
+        """
+        picture: QImage = self.view.viewport().grab().toImage()
+        ratio: float = picture.devicePixelRatio()
+        return picture.pixelColor(
+            round(point.x() * ratio), round(point.y() * ratio)
+        ).name()
+
+    def test_read_only(self) -> None:
+        """Read only: every circle grey, never filled, saying why; a
+        press on a corner chooses nothing."""
+        self.view.select_point(0)
+        self.editor.lock_changes(True)
+        self.assertEqual(set(self.looks()), {(colors().quiet, False)})
+        self.assertEqual(
+            self.view.corner_circles[1].toolTip(),
+            self.view.read_only_message,
+        )
+        self.view.clear_selection()
+        circle: CornerCircle = self.view.corner_circles[1]
+        QTest.mouseClick(
+            self.view.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            self.view.mapFromScene(circle.scenePos()),
+        )
+        qt_app.process_events()
+        self.assertEqual(self.view.chosen_points, [])
+        self.editor.lock_changes(False)
+        self.assertEqual(self.view.corner_circles[1].toolTip(), "")
+        self.assertEqual(set(self.looks()), {(colors().handle, False)})
 
 
 class DiagramsPlaceTest(unittest.TestCase):

@@ -37,30 +37,10 @@ drives the machines (the LinuxCNC simulator today).
 
 ## Design Rules
 
-(Drafted by Claude, 2026-11-29, from `T.d~8` #969; the user's to
-revise.)
-
-* Design from what the user sees at the moment of action, not from
-  what is easiest to build.
-* Prevent a mistake rather than refuse it afterwards: a control
-  that would be refused is greyed (or locked) where it is, with a
-  tooltip saying why.
-* When a GUI behaviour is not settled, Claude puts the options to
-  the user before building, ranked by how clear each is to the
-  user; the effort is noted only as a cost.
-* Modeless (2026-11-30, `T.d~8` #981-#986): every action is
-  available where its object is shown, with no mode to enter or
-  leave.  Occasional exceptions are allowed when they earn it.
-* No [Save]: every change is written at once, and Undo/Redo covers
-  the whole GUI, not only the outline editor.
-* The tree shows only real things.
-* Modes only for real-world states (a machine running), always
-  visible.
-* No surprises in the tree (2026-12-07, `T.d~8` #j63; drafted by
-  Claude): every node that looks or acts differently says why in
-  its label (a layer "off", "empty" or "all filtered out",
-  "Designs (none)", an orphaned note), and what to do in its
-  tooltip.  It is the first thing a user sees.
+Moved 2026-12-13 (`T.ge~4` #o85-#o90) to
+`layeredtree/guide/building/design_rules.md`, the one place for the
+rules of every application built on `layeredtree`; both sides load it
+as the rule `R.ldr`.
 
 ## Schemas, Filters and Views
 

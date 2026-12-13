@@ -25,8 +25,9 @@ here; change it here only.
   cover the whole GUI.
 * No hide and seek: a control is always shown, never only while the
   pointer rests on something.
-* A prompt appears in the panel or area that needs the answer,
-  greying only that, never in a pop-up over the whole screen.
+* A prompt appears in the panel or tab that needs the answer (a
+  table's in the tab holding the table), greying only that, never in
+  a pop-up over the whole screen.
 * Every action in the GUI can also be done over MCP.
 
 ## The Tree
@@ -52,8 +53,8 @@ table's rows and columns.
   drawing editor each click on a thing adds it to what is chosen.
 * Where several are chosen to be moved together (tabs, a table's rows
   or columns), a click toggles a circle.
-* What has no circle of its own (an edge, a box, an arrow) shows that
-  it is chosen by a dashed outline.
+* What is chosen is also outlined, dashed, so that its whole extent
+  shows (a box, an edge, an arrow), not only its circle.
 * A lesser handle (the circle in the middle of an edge) is smaller
   than a corner's, so that the two are not mistaken.
 
