@@ -1,10 +1,12 @@
 """The tree's top level (`T.d~8` #S7, #i02, #i03, #i23): one's shops,
 Private Notes, the Guide when switched on, the design; no root.
 
-Run alone with `python3 -m unittest tests.qt.test_top_level`.
+Run alone with `python3 -m unittest
+layeredtree.tests.qt.test_top_level`.
 """
 
 import re
+import shutil
 import unittest
 from pathlib import Path
 
@@ -17,9 +19,8 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 
-from easycadcam.tests import qt_app
-from layeredtree import notes
-from layeredtree.filters import Catalog, View
+from layeredtree import identity, notes
+from layeredtree.filters import Catalog, Filter, Section, Verb, View
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.tree import (
     LAYERS_PATH,
@@ -32,24 +33,25 @@ from layeredtree.gui.views import ROW_ROOM, SWITCH_ROLE
 from layeredtree.notes import Note
 from layeredtree.overlay.switches import shown as layer_shown
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 
 class TopLevelTest(unittest.TestCase):
-    """Garage, with settings and a notes tree."""
+    """The example tree, with settings and a notes tree."""
 
     @override
     def setUp(self) -> None:
-        """Garage, its settings, a note on a page and an orphan."""
+        """The example tree, its settings, a note on a page and an orphan."""
         self.place: Path
         self.top: window.Window
-        self.place, self.top, _, _ = qt_app.pat_garage(self)
-        home: Path = self.place.parent / "easycadcam"
+        self.place, self.top, _, _ = qt_app.pat_tree(self)
+        home: Path = self.place.parent / identity.current().name
         tree: Path = notes.notes_file(home)
         notes.write_notes(
             tree,
             [
                 Note(key, "", "", "", "", "Mine.", node=True)
-                for key in ("guide/basics.md", "guide/gone.md")
+                for key in ("guide/using_the_tree.md", "guide/gone.md")
             ],
         )
         self.top.model.reload_tree()
@@ -74,7 +76,7 @@ class TopLevelTest(unittest.TestCase):
             for place in range(layers.childCount())
             if (row := layers.child(place)) is not None
         ]
-        self.assertEqual(len(rows), 9)
+        self.assertEqual(len(rows), 8)
         self.assertTrue(all(row.childCount() == 0 for row in rows))
         self.assertTrue(
             all(row.data(0, SWITCH_ROLE) for row in rows), "a box each"
@@ -87,7 +89,7 @@ class TopLevelTest(unittest.TestCase):
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
         ]
-        self.assertIn("Home shop (layer shop, editable)", children)
+        self.assertIn("Example tree (layer tree)", children)
         self.assertNotIn("Important (layer notes, off)", children)
 
         # The visible count: opened and closed.
@@ -100,7 +102,7 @@ class TopLevelTest(unittest.TestCase):
             child
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
-            and child.text(0) == "Home shop (layer shop, editable)"
+            and child.text(0) == "Example tree (layer tree)"
         )
         shop.setExpanded(True)
         opened: int = visible()
@@ -119,7 +121,7 @@ class TopLevelTest(unittest.TestCase):
         self.addCleanup(window_exposed.layer_switch, "example_shop", True)
         tree = self.tree_item()
         self.assertNotIn(
-            "Home shop (layer shop, editable)",
+            "Example tree (layer tree)",
             [
                 child.text(0)
                 for place in range(tree.childCount())
@@ -151,12 +153,11 @@ class TopLevelTest(unittest.TestCase):
                 "Internal (layer notes, off)",
                 "guide (layer pages)",
                 "gui_guide (layer pages)",
-                "Home shop (layer shop, editable)",
-                "easycadcam (layer notes)",
+                "Example tree (layer tree)",
             ],
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
-        self.assertEqual(labels[0], "Garage (layer shop, editable, empty)")
+        self.assertEqual(labels[0], "Example tree (layer tree, editable)")
         # The top sections: Views, a line, Layers, a line, Designs
         # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
         # be selected; Views closed at first, naming the active view
@@ -172,7 +173,7 @@ class TopLevelTest(unittest.TestCase):
             [tops[0], tops[1], tops[3], tops[5], tops[6]],
             ["Views (Tidy)", "", "", "", "Designs (none)"],
         )
-        self.assertRegex(tops[2], r"^Layers \(\d+ of 9 enabled\)$")
+        self.assertRegex(tops[2], r"^Layers \(\d+ of 8 enabled\)$")
         self.assertRegex(
             tops[4],
             r"^Tree \(root\) \(\d+ modified; \d+ visible; \d+ total\)$",
@@ -197,7 +198,16 @@ class TopLevelTest(unittest.TestCase):
                     *catalog.views,
                     View("No Designs", "", ("Show all", "Hide Designs")),
                 ),
-                catalog.filters,
+                # An application's filter (`easycadcam` ships one).
+                (
+                    *catalog.filters,
+                    Filter(
+                        "Hide Designs",
+                        "",
+                        Verb.HIDE,
+                        section=(Section.DESIGNS,),
+                    ),
+                ),
                 catalog.marks,
             )
         )
@@ -210,7 +220,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )
-        self.assertIn("Add Shop", self.top.buttons)
+        self.assertIn("Add Tree", self.top.buttons)
         self.assertIn("Add Source", self.top.buttons)
 
     def test_private_notes(self) -> None:
@@ -220,7 +230,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual([child.label() for child in node.children], ["guide"])
         self.assertEqual(
             [child.label() for child in node.children[0].children],
-            ["basics.md", "gone.md (orphaned)"],
+            ["gone.md (orphaned)", "using_the_tree.md"],
         )
 
     def test_guide_switched(self) -> None:
@@ -277,14 +287,23 @@ class TopLevelTest(unittest.TestCase):
     def test_all_filtered_out(self) -> None:
         """A shop whose every node the view hides says so (`T.d~8`
         #j62); with the filter left out, its nodes come back."""
-        (self.place / "README.md").write_text("# G\n", encoding="utf-8")
+        # Only an editor's backup left: Hide Bookkeeping hides it.
+        for group in ("fruit", "vegetables"):
+            shutil.rmtree(self.place / group)
+        # The pages and what the program made of them.
+        for page in ("README.md", "README.html", "SUMMARY.md", "SUMMARY.html"):
+            (self.place / page).unlink(missing_ok=True)
+        (self.place / "notes.md~").write_text("x", encoding="utf-8")
         self.top.model.reload_tree()
         self.assertEqual(
-            self.top_label(), "Garage (layer shop, editable, all hidden by the view)"
+            self.top_label(),
+            "Example tree (layer tree, editable, all hidden by the view)",
         )
-        window_exposed.filter_switch("Hide Pages", False)
-        self.assertEqual(self.top_label(), "Garage (layer shop, editable)")
-        window_exposed.filter_switch("Hide Pages", True)
+        window_exposed.filter_switch("Hide Bookkeeping", False)
+        self.assertEqual(
+            self.top_label(), "Example tree (layer tree, editable)"
+        )
+        window_exposed.filter_switch("Hide Bookkeeping", True)
 
     def top_label(self) -> str:
         """Return the first layer's label, as the tree shows it.

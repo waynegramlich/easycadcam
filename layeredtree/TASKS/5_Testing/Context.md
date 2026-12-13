@@ -343,3 +343,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   Found and fixed by moving: the base `Panel._show_node()` never
   showed a document (only `ShopPanel` called `show_document()`), so
   `layeredtree.example` opened a guide page to an empty [Fields].
+* #S7, third batch (13:04-13:08): `test_top_level` moved (the
+  example's labels: its copy `Example tree (layer tree, editable)`,
+  the shipped `example_shop` layer, 8 layers, [Add Tree]; its own
+  Hide Designs filter, which `easycadcam` ships; the all-hidden case
+  is a lone editor's backup under Hide Bookkeeping).  Seen, not
+  chased: `ValueError: No Designs has no filter `No Designs`` is
+  printed during `test_order` (it passes).  The re-measure with
+  programs counted: `easycadcam` 72% (6054 missed); worklist 7647.
