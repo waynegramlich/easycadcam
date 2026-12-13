@@ -597,6 +597,63 @@ def preview_toggle(
     return tabs()
 
 
+# Function `preview_back()`:
+@exposed.changes
+def preview_back(window_number: int = 0) -> dict[str, object]:
+    """Press ◀ Back: the Preview shows what it showed before, as it
+    was (`T.ge~4` #o29).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `node`, the node then shown, and `back`
+      and `forward`, whether each may still be pressed.
+    """
+    return _history_press(window_number, window.BACK)
+
+
+# Function `preview_forward()`:
+@exposed.changes
+def preview_forward(window_number: int = 0) -> dict[str, object]:
+    """Press Forward ▶: the Preview shows what it showed after going
+    back (`T.ge~4` #o29).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): As `preview_back()`'s.
+    """
+    return _history_press(window_number, window.FORWARD)
+
+
+# Function `_history_press()`:
+def _history_press(window_number: int, label: str) -> dict[str, object]:
+    """Press ◀ Back or Forward ▶, as the mouse would.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+    * `label` (`str`): The button's label.
+
+    Returns:
+    * (`dict[str, object]`): `node`, `back` and `forward`.
+
+    Raises:
+    * `ExposedError`: If the button is greyed.
+    """
+    top: window.Window = _window(window_number)
+    button: QPushButton = top.buttons[label]
+    if not button.isEnabled():
+        raise ExposedError(f"[{label}] is greyed: {button.toolTip()}")
+    button.click()
+    return {
+        "node": top.preview.node,
+        "back": top.buttons[window.BACK].isEnabled(),
+        "forward": top.buttons[window.FORWARD].isEnabled(),
+    }
+
+
 # Function `preview_link()`:
 @exposed.changes
 def preview_link(href: str, window_number: int = 0) -> dict[str, object]:

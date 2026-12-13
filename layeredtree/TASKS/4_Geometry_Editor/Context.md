@@ -101,6 +101,21 @@ each round.
   first stops the click), `test_tree_preview.test_read_only`;
   mutation-checked.)
 
+* Done: #S4c (#o29-#o39, 16:07-16:13: ◀ Back and Forward ▶ beside
+  "Preview", view only, never data (#o33; [Undo] left as it is,
+  #o35, Claude's pick); `layeredtree/view_history.py` (`ViewStep`:
+  node, open branches, scroll spot; `ViewHistory`: `went()`, `go()`,
+  `drop()` for a gone node, `LIMIT` 100, the window's own, not
+  saved); `Window.preview_click()` adds a step unless `stepping`,
+  `preview_back()`, `preview_forward()` (recorded), `preview_step()`
+  (branches by `open_items()`, the node selected, the scroll spot),
+  `draw_history()` (greyed, saying why; drawn where the Preview box
+  follows its tab, since `tab_holder` comes later); Alt+← and Alt+→
+  (no mouse side buttons, #o39); MCP `preview_back`,
+  `preview_forward`.  Tests `test_view_history`,
+  `test_views_gui.BackForwardTest`, mutation-checked.  #o34 (tabs'
+  own Back and Forward) waits for the user's use of these.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

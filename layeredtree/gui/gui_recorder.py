@@ -74,6 +74,8 @@ class Call(StrEnum):
     OBSERVED = "observed"
     PAGE_MOUSE = "page_mouse"
     PREVIEW_TOGGLE = "preview_toggle"
+    PREVIEW_BACK = "preview_back"
+    PREVIEW_FORWARD = "preview_forward"
     PANEL_COPY_NAME = "panel_copy_name"
     PANEL_BUTTON = "panel_button"
     PANEL_TAB = "panel_tab"

@@ -154,6 +154,7 @@ from ..tabs import (
     TabWindow,
     overhangs,
 )
+from ..view_history import ViewHistory, ViewStep
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -302,6 +303,10 @@ CLEAR_NEW: str = "Clear New"
 
 # The box that opens the preview tab (`T.d~8` #i42).
 PREVIEW_BOX: str = "Preview"
+
+# ◀ Back and Forward ▶: what the Preview showed (`T.ge~4` #o29-#o38).
+BACK: str = "◀ Back"
+FORWARD: str = "Forward ▶"
 PREVIEW_TIP: str = (
     "Show the node the pointer rests on in a preview tab beside the tree."
 )
@@ -964,6 +969,10 @@ class Window(QWidget):
     * `preview` (`TreePreview`): The preview tab's view, shown while
       Preview is ticked (`T.d~8` #i42).
     * `preview_box` (`QCheckBox`): "Preview" on the tree's line.
+    * `view_history` (`ViewHistory`): What the Preview showed, for
+      ◀ Back and Forward ▶ (`T.ge~4` #o29).
+    * `stepping` (`bool`): True while Back or Forward shows a step
+      (no new step is added).
     * `undo_bar` (`UndoBar`): [Undo] [Redo] and what [Undo] would
       undo (#G1).
     * `anchor` (`str`): The path of the item last clicked, under which
@@ -1318,6 +1327,15 @@ class Window(QWidget):
         self.preview_box.setToolTip(PREVIEW_TIP)
         self.preview_box.toggled.connect(self.preview_toggle)
         line.addWidget(self.preview_box)
+
+        # ◀ Back and Forward ▶ beside it, Alt+← and Alt+→ too: what
+        # the Preview showed (`T.ge~4` #o29-#o39).
+        self.view_history: ViewHistory = ViewHistory()
+        self.stepping: bool = False
+        self.add_button(line, BACK, self.preview_back)
+        self.add_button(line, FORWARD, self.preview_forward)
+        QShortcut(QKeySequence("Alt+Left"), self, self.preview_back)
+        QShortcut(QKeySequence("Alt+Right"), self, self.preview_forward)
         layout.addLayout(line)
 
         # The search: one field, [Next Hit], the count (`T.d~8` #S4).
@@ -1345,6 +1363,99 @@ class Window(QWidget):
         self.preview.lines_of = self.issue_lines
         self.preview.follow_link = self.preview_link
         return pane
+
+    def opened_now(self) -> tuple[str, ...]:
+        """Return the tree's open branches, sorted.
+
+        Returns:
+        * (`tuple[str, ...]`): Their paths.
+        """
+        return tuple(sorted(self.tree.opened()))
+
+    def view_now(self) -> ViewStep | None:
+        """Return what the Preview shows now, as a step of its history
+        (`T.ge~4` #o36): the node, the tree's open branches, the
+        page's scroll spot.
+
+        Returns:
+        * (`ViewStep | None`): The step; `None` before any node.
+        """
+        if not self.preview.node:
+            return None
+        return ViewStep(
+            self.preview.node,
+            self.opened_now(),
+            self.preview.page.verticalScrollBar().value(),
+        )
+
+    def draw_history(self) -> None:
+        """Grey ◀ Back and Forward ▶ when they can not go, saying why
+        (`T.ge~4` #o37)."""
+        way: int
+        label: str
+        for way, label in ((-1, BACK), (1, FORWARD)):
+            button: QPushButton = self.buttons[label]
+            ticked: bool = self.tab_holder.preview_place() >= 0
+            can: bool = ticked and self.view_history.can_go(way)
+            button.setEnabled(can)
+            word: str = "back" if way < 0 else "forward"
+            button.setToolTip(
+                f"Go {word} to what the Preview showed (Alt+"
+                f"{'←' if way < 0 else '→'})"
+                if can
+                else "Tick Preview to step through what it showed"
+                if not ticked
+                else f"Nothing to go {word} to"
+            )
+
+    @recorded(Call.PREVIEW_BACK)
+    def preview_back(self) -> None:
+        """◀ Back: what the Preview showed before (`T.ge~4` #o29)."""
+        self.preview_step(-1)
+
+    @recorded(Call.PREVIEW_FORWARD)
+    def preview_forward(self) -> None:
+        """Forward ▶: what the Preview showed after (`T.ge~4` #o29)."""
+        self.preview_step(1)
+
+    def preview_step(self, way: int) -> None:
+        """Show the Preview's step back or forward as it was: its node
+        selected, the tree's branches opened as they were, the page at
+        its scroll spot (`T.ge~4` #o33, #o36).  A step whose node is
+        gone is skipped, the top line saying so.  Nothing is written:
+        this is not [Undo].
+
+        Arguments:
+        * `way` (`int`): -1 for Back, 1 for Forward.
+        """
+        # Only while Preview is ticked (#o37).
+        if self.tab_holder.preview_place() < 0:
+            return
+        step: ViewStep | None = self.view_history.go(way, self.view_now())
+        gone: list[str] = []
+        while step is not None and step.node not in self.tree.nodes:
+            gone.append(Path(step.node).name)
+            step = self.view_history.drop(way)
+        if gone:
+            self.model.say(f"Skipped, no longer shown: {', '.join(gone)}.")
+        if step is None:
+            self.draw_history()
+            return
+
+        # The view as it was.
+        self.stepping = True
+        try:
+            self.tree.open_items(list(step.opened))
+            with gui_recorder.quiet():
+                self.preview_click(step.node)
+        finally:
+            self.stepping = False
+        item: QTreeWidgetItem | None = self.tree.nodes_item(step.node)
+        if item is not None:
+            self.tree.setCurrentItem(item)
+            self.tree.scrollToItem(item)
+        self.preview.page.verticalScrollBar().setValue(step.scroll)
+        self.draw_history()
 
     def preview_link(self, href: str) -> None:
         """Follow a link clicked in the Preview (`T.ge~4` #o28): a page
@@ -1405,7 +1516,11 @@ class Window(QWidget):
         Arguments:
         * `node` (`str`): The node's path.
         """
+        left: ViewStep | None = self.view_now()
         self.preview.show_node(node)
+        if not self.stepping:
+            self.view_history.went(ViewStep(node, self.opened_now()), left)
+            self.draw_history()
         shown: Node | None = self.tree.nodes.get(node)
         if shown is not None:
             self.model.history.focus = self.focus
@@ -1432,6 +1547,7 @@ class Window(QWidget):
         if on:
             self.preview.show_node(self.preview.node)
         self.show_tabs()
+        self.draw_history()
 
     def preview_page(self, node: str) -> Path | None:
         """Return the page the preview tab shows for a node: a page
@@ -2729,6 +2845,8 @@ class Window(QWidget):
                 | Call.WINDOW_CLOSE
                 | Call.WINDOW_RESIZE
                 | Call.PREVIEW_TOGGLE
+                | Call.PREVIEW_BACK
+                | Call.PREVIEW_FORWARD
             ):
                 # A switch says which way (`T.d~8` #i70, #j15); a view
                 # its name; a filter dragged, before which (`T.g~6`
@@ -3124,6 +3242,7 @@ class Window(QWidget):
         self.preview_box.blockSignals(True)
         self.preview_box.setChecked(holder.preview_place() >= 0)
         self.preview_box.blockSignals(False)
+        self.draw_history()
 
         self.set_least_widths()
         self.show_movable_handles()

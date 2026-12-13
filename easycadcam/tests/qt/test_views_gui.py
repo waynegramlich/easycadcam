@@ -11,7 +11,7 @@ from unittest import mock
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QTextCursor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QTextBrowser, QTreeWidgetItem
+from PySide6.QtWidgets import QScrollBar, QTextBrowser, QTreeWidgetItem
 
 from easycadcam.program import places
 from easycadcam.tests import qt_app
@@ -155,6 +155,62 @@ class DocumentationTest(unittest.TestCase):
         top.choose_view("Tidy")
         self.assertIn(str(places.GUIDE / "introduction.md"), top.tree.nodes)
         self.assertEqual(top.view, "Tidy")
+
+
+class BackForwardTest(unittest.TestCase):
+    """◀ Back and Forward ▶ over what the Preview showed (`T.ge~4`
+    #o29-#o38)."""
+
+    def test_back_and_forward(self) -> None:
+        """From the first start's front page, two pages followed; Back
+        twice finds the front page at its scroll spot, Forward the
+        page after; greyed at the ends, and while Preview is off."""
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)
+        qt_app.process_events()
+        front: str = str(ROOT_PATH)
+        self.assertEqual(top.preview.node, front)
+        self.assertFalse(top.buttons[window.BACK].isEnabled())
+        self.assertEqual(
+            top.buttons[window.BACK].toolTip(), "Nothing to go back to"
+        )
+
+        # The front page scrolled a little, then two pages followed.
+        scroll: QScrollBar = top.preview.page.verticalScrollBar()
+        spot: int = scroll.maximum() // 2
+        scroll.setValue(spot)
+        branches: list[str] = sorted(top.tree.opened())
+        window_exposed.preview_link("../layeredtree/guide/README.md")
+        window_exposed.preview_link("using/trees.md")
+        trees: str = str(GUIDE / "using" / "trees.md")
+        self.assertEqual(top.preview.node, trees)
+
+        # Back, Back: the front page as it was, selected; Back greyed.
+        self.assertEqual(window_exposed.preview_back()["node"], str(GUIDE))
+        said: dict[str, object] = window_exposed.preview_back()
+        self.assertEqual(said, {"node": front, "back": False, "forward": True})
+        self.assertEqual(scroll.value(), spot)
+        self.assertEqual(sorted(top.tree.opened()), branches)
+        current: QTreeWidgetItem | None = top.tree.currentItem()
+        assert current is not None
+        self.assertEqual(current.data(0, views.PATH_ROLE), front)
+        with self.assertRaises(exposed.ExposedError):
+            window_exposed.preview_back()
+
+        # Forward: the page after; a new page drops what was forward.
+        self.assertEqual(window_exposed.preview_forward()["node"], str(GUIDE))
+        window_exposed.preview_link("building/schemas.md")
+        self.assertFalse(top.buttons[window.FORWARD].isEnabled())
+
+        # Preview off: both greyed, saying why; on again, as they were.
+        top.preview_box.click()
+        self.assertFalse(top.buttons[window.BACK].isEnabled())
+        self.assertIn("Tick Preview", top.buttons[window.BACK].toolTip())
+        place: int = top.view_history.place
+        top.preview_back()  # Alt+←, as its shortcut would.
+        self.assertEqual(top.view_history.place, place)
+        top.preview_box.click()
+        self.assertTrue(top.buttons[window.BACK].isEnabled())
 
 
 class ShippedViewsTest(unittest.TestCase):
