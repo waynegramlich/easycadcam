@@ -2049,10 +2049,13 @@ class Panel(QFrame):
         """Show the [Fields] tab (the shop panel's)."""
 
     def _show_node(self, node: Node, _units: str) -> None:
-        """Show a node: here only its name (a shop's item, the shop
-        panel's)."""
+        """Show a node: a page or book itself (`T.t~5` #S7: the base
+        GUI showed only its name, so a guide's page opened to an empty
+        [Fields]), else its name (a shop's item, the shop panel's)."""
         self.node = node
         self.title.setText(node.label())
+        if node.kind in (DOCUMENT, BOOK):
+            self.show_document(node)
 
     def show_outline(self, _path: Path | None) -> None:
         """Show a file in the [Outline] tab (the shop panel's)."""

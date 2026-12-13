@@ -18,6 +18,7 @@ from layeredtree import notes
 from layeredtree.example import TREE
 from layeredtree.gui import prompt, window
 from layeredtree.gui.app import App
+from layeredtree.tests.pat import make_pat
 
 # Offscreen, before the one `QApplication` is made; questions
 # answered from `prompt.ANSWERS`.
@@ -108,3 +109,34 @@ def unwrapped(labels: object) -> list[object]:
         else:
             roots.append(section)
     return roots
+
+
+# Function `pat_tree()`:
+def pat_tree(
+    test: unittest.TestCase,
+) -> tuple[Path, window.Window, Path, Path]:
+    """Show a scratch copy of the example tree (`example_window()`),
+    with settings and sources kept in its scratch home, and Pat's tree
+    and notes there to follow (`layeredtree.tests.pat`).
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`tuple[Path, window.Window, Path, Path]`): The copy's
+      directory, its window, Pat's tree and Pat's notes.
+    """
+    place: Path
+    top: window.Window
+    place, top = example_window(test)
+    test.addCleanup(notes.use_notes, None)
+    home: Path = place.parent
+    model: App = top.model
+    model.settings = home / ".layeredtree" / "settings.toml"
+    model.sources_directory = home / "sources"
+    tree: Path
+    kept: Path
+    tree, kept = make_pat(home / "pat")
+    model.reload_tree()
+    top.redraw()
+    return place, top, tree, kept

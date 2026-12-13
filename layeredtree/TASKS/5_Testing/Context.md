@@ -333,3 +333,13 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `layeredtree`'s Qt group: 99 tests, all pass.  Then the modules
   needing a shop's content (`pat_garage`, `garage`, drills) get
   `layeredtree` versions on the example tree, the rest stays.
+* #S7, second batch (13:00-13:04): `layeredtree/tests/pat.py` (Pat's
+  tree, a changed copy of the example's, and notes on its guide's
+  `using_the_tree.md`) and `qt_app.pat_tree()`, as `easycadcam`'s
+  `make_pat` and `pat_garage()`; `test_follow_pat`, `test_issue_marks`
+  moved (the latter's root lines are only the backup's Other: a bad
+  `.toml` and a missing `README.md` are `easycadcam`'s checks, so
+  its file is now `bad?.md`, Important by the generic name check).
+  Found and fixed by moving: the base `Panel._show_node()` never
+  showed a document (only `ShopPanel` called `show_document()`), so
+  `layeredtree.example` opened a guide page to an empty [Fields].

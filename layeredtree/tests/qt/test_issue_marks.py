@@ -10,11 +10,11 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
-from easycadcam.tests import qt_app
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.tree import DIRECTORY, FILE, Node
 from layeredtree.gui.views import MARK_MARGIN, Panel, TreeView
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 
 def node(path: str, kind: str = DIRECTORY) -> Node:
@@ -106,39 +106,33 @@ class PanelLinesTest(unittest.TestCase):
     """The app's issues on its nodes: marks, panel lines, MCP."""
 
     def test_lines_and_press(self) -> None:
-        """A backup and a bad file in Garage: Important and Other on its
-        root, a line each at its panel's top; `issue_mark` opens."""
+        """A backup (hidden: the root's) and a badly named file (its
+        own) in the example tree: Other on its root, a line at its
+        panel's top, Important on the file; `issue_mark` opens."""
         place: Path
         top: window.Window
-        place, top, _, _ = qt_app.pat_garage(self)
+        place, top, _, _ = qt_app.pat_tree(self)
         # Wide enough that the root's mark shows after its label, which
         # says "editable" (`T.ge~4` #S3; a narrower tree hides it, #o74).
         top.resize(1200, 800)
         (place / "notes.md~").write_text("x", encoding="utf-8")
-        (place / "bad.toml").write_text("= x", encoding="utf-8")
+        (place / "bad?.md").write_text("= x", encoding="utf-8")
 
         # Off at first, no marks; switched on, they show (#j48, #j49).
         top.model.reload_tree()
         top.redraw()
-        root: str = str((place / "shop.toml").resolve())
+        root: str = str((place / "tree.toml").resolve())
         self.assertEqual(top.issue_lines(root), [])
         window_exposed.layer_switch("Important", True)
         window_exposed.layer_switch("Other", True)
         lines: list[str] = top.issue_lines(root)
         self.assertEqual(
             [line.split(":")[0] for line in lines],
-            ["Important", "Other"],
+            ["Other"],
         )
 
-        # Its missing page is Internal: a line once Internal is on
-        # (`T.d~8` #j51).
-        window_exposed.layer_switch("Internal", True)
-        self.assertEqual(
-            [line.split(":")[0] for line in top.issue_lines(root)],
-            ["Important", "Other", "Internal"],
-        )
         self.assertIn("Other: An editor's backup file.", lines)
-        bad = top.tree.item_at_path((place / "bad.toml").resolve())
+        bad = top.tree.item_at_path((place / "bad?.md").resolve())
         assert bad is not None
         self.assertTrue(bad.text(0).endswith(" (Important:1)!"))
 
@@ -149,15 +143,15 @@ class PanelLinesTest(unittest.TestCase):
             return None
 
         top.preview.page_of = no_page
-        bad_path: str = str((place / "bad.toml").resolve())
+        bad_path: str = str((place / "bad?.md").resolve())
         top.preview.show_node(bad_path)
         self.assertIs(top.preview.currentWidget(), top.preview.text)
         shown: str = top.preview.text.toPlainText()
-        self.assertTrue(shown.startswith("Important: Unreadable"), shown)
+        self.assertTrue(shown.startswith("Important: Bad name"), shown)
         self.assertIn("= x", shown)
         top.preview.file_of = no_page
         top.preview.show_node(bad_path)
-        self.assertIn("Important: Unreadable", top.preview.empty.text())
+        self.assertIn("Important: Bad name", top.preview.empty.text())
         window_exposed.select(root)
         panel: Panel = top.panels[top.current]
         self.assertFalse(panel.issue_lines.isHidden())

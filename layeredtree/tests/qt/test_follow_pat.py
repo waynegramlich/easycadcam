@@ -1,17 +1,18 @@
 """Following Pat's shop and notes ([Add Source], `T.d~8` #S10).
 
-Run alone with `python3 -m unittest tests.qt.test_follow_pat`.
+Run alone with `python3 -m unittest
+layeredtree.tests.qt.test_follow_pat`.
 """
 
 import unittest
 from pathlib import Path
 
-from easycadcam.program.make_pat import NAME, ONLY_PAT
-from easycadcam.tests import qt_app
 from layeredtree import books, notes, sources
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
+from layeredtree.tests.pat import NAME, NOTED_PAGE, ONLY_PAT
 
 
 # Function `flat()`:
@@ -34,16 +35,16 @@ def flat(labels: object) -> list[str]:
 
 
 class FollowPatTest(unittest.TestCase):
-    """Garage follows Pat's shop and Pat's notes, then stops."""
+    """The example follows Pat's tree and Pat's notes, then stops."""
 
     @override
     def setUp(self) -> None:
-        """Garage, its settings and sources scratch, and Pat."""
+        """The example tree, its settings and sources scratch, and Pat."""
         self.place: Path
         self.top: window.Window
         self.shop: Path
         self.notes: Path
-        self.place, self.top, self.shop, self.notes = qt_app.pat_garage(self)
+        self.place, self.top, self.shop, self.notes = qt_app.pat_tree(self)
         self.model: App = self.top.model
 
     def test_follow_and_stop(self) -> None:
@@ -57,7 +58,7 @@ class FollowPatTest(unittest.TestCase):
         self.top.redraw()
         labels: list[str] = flat(self.top.tree.labels())
         self.assertIn(NAME, window_exposed.top_boxes(self.top.tree))
-        special: Path = next(self.shop.rglob(f"{ONLY_PAT}.toml"))
+        special: Path = next(self.shop.rglob(f"{ONLY_PAT}.md"))
         cached: list[Path] = list(
             self.model.sources_directory.rglob(special.name)
         )
@@ -68,7 +69,7 @@ class FollowPatTest(unittest.TestCase):
         self.model.add_source(None, "", str(self.notes), "directory")
         self.assertIn(NAME, [name for name, _ in notes.FOLLOWED])
         self.assertEqual(sources.read_sources(self.place), listed)
-        window_exposed.select(str(books.DOCS / "basics.md"))
+        window_exposed.select(str(books.DOCS / Path(NOTED_PAGE).name))
         shown = window_exposed.shown_notes(0)
         self.assertIn(NAME, window_exposed.top_boxes(self.top.tree))
         self.assertIn(f"Note ({NAME}):", shown.browser.toPlainText())
