@@ -7,26 +7,41 @@ this side's counter, `layeredtree/TASKS/Issue_Counter.md`.  Steps are
 Claude Works Here (targeted tests per step, full suites at a round's
 end, every new test mutation-checked, fakes first on `PATH`).
 
-## Resume Here (2026-12-13 11:50, reopened)
+## Resume Here (2026-12-13 13:28)
 
-* Reopened by the user (11:45, `T.ge~4` #o94) to hold the refactor
-  plan below.  The user starts these steps when stepping away from
-  the computer: each step is small (~10-20 min), done alone, and
-  ends with its targeted tests passing, checkers clean, notes here
-  and an `hg` checkpoint.  A `git commit` waits for the user (`R.vcr`)
-  unless the user has said to commit; a step needing a decision not
-  covered below stops and asks (numbered, from the counter).
-* Asked, not yet answered; Claude's defaults used meanwhile: #o95
-  targets (>= 90% of `layeredtree` from its own suites, no line of
-  the combined coverage lost); #o96 the `easycadcam` clone paused for
-  a whole round of `BOTH=1` moves (note in `SHARED_NOTES.md`); #o97
-  the guard test runs with the full suites only.
-* Estimate (recalibrated 2026-12-13): 3-5 hours in all.
-* Mind: Qt suites need `QT_QPA_PLATFORM=offscreen` (without it the
-  `easycadcam` Qt group segfaulted twice on the user's Wayland
-  session, 2026-12-13); fakes first on `PATH` (`emacs`, `konsole`,
-  `xdg-open`, `firefox`, `vim`, `code`, `gvim`, `kate`); the two
-  parts' tests never share one process.
+* Done and pushed this afternoon: #S1-#S5, #S8; #S7 in seven batches
+  (`943abef`..`6c6cf8c`).  `layeredtree`'s own suites: 44% -> 69%
+  (20679 statements, 6408 missed); its fast group 382 tests, Qt group
+  about 160; `easycadcam` 72%.  Worklist 4779 (most: `gui/window.py`
+  702, `gui/views.py` 343, `gui/dimension_items.py` 342,
+  `gui/window_exposed.py` 324, `drawing/dimension_diagram.py` 266).
+* The `easycadcam` clone stays paused (`SHARED_NOTES.md`, 12:00)
+  while tests still move.
+* Next, in order: `test_views_gui` (needs #o104: the generic "New and
+  Changed" mark shipped by `layeredtree`, and the guide's diagrams
+  and front page on the example); `test_doc_icons`, `test_page_find`,
+  `test_note_bar`, `test_tab_bar`, `test_tree_preview`,
+  `test_gui_tree`, `test_page_only`, `test_issue_layers`; new
+  `layeredtree` tests for the dimension code (`dimension_items`,
+  `dimension_diagram`, `values`), which only `easycadcam`'s outline
+  tests reach (CAD formats: they stay); then raise the marks.
+* #S9, the user's call (#o55), each 0% on `easycadcam`'s suites here
+  (the SolidCraft and LinuxCNC groups can not run here, so some may
+  be theirs): `tooling/tool_models.py` 839, `pybind/
+  scraftpybind_generate.py` 327, `lcnc/demo_linuxcnc.py` 159,
+  `tooling/setters.py` 112, `tooling/jaw_plate.py` 79, `lcnc/
+  sim_move.py` 74, `lcnc/stop_linuxcnc.py` 72, `tooling/parallel.py`
+  62, `tooling/kurt_vise.py` 41, `tooling/vise_setup.py` 16.
+  `layeredtree` 0% on its own: `gui/dimension_items.py`,
+  `drawing/dimension_diagram.py`, `gui/recorder.py`, `gui/tutorial.py`,
+  `example/__main__.py` (run by `easycadcam`'s `test_example_tree`).
+* Open issues found: #o102 (a note on the example's guide writes
+  nothing), #o103 (the base `App` can not make a tree), #o104 (no
+  shipped marks in `layeredtree`).  Asked earlier: #o95-#o97.
+* Mind: Qt suites need `QT_QPA_PLATFORM=offscreen`; after every move,
+  `loadcheck.sh` (scratchpad; lost on reboot: it loads both sides'
+  `fast` and `qt` groups and runs both fast groups); the scratchpad's
+  `port.py` moves a module with the usual replacements.
 
 ## The Refactor Plan (2026-12-13, the user's request)
 
