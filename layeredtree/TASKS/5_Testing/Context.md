@@ -439,3 +439,12 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `layeredtree/tests/scratch_dir.py` back.  Stay whole:
   `test_tree_preview` (all 12 on Garage's tools), `test_doc_icons`
   (imports `easycadcam`).
+* #S7, tenth batch (14:10-14:13), a sweep of the rest with
+  `split.py` (now putting back a module that does not load here):
+  only `test_note_bar` splits (4 move; its 10 making notes stay, as
+  #o102).  Do not load here (import `easycadcam`'s modules or
+  helpers): `test_gui_app`, `test_gui_window`, `test_tab_bar`,
+  `test_steps`, `test_recorded_actions`, `test_play_tutorial`,
+  `test_page_copy`, `test_flow_layout`; all fail on the example:
+  `test_window_calls`, `test_diagram_panel`.  These need rewriting
+  by hand on the example, or fixes first (#o102, #o103).

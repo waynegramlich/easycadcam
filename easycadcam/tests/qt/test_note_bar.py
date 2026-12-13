@@ -4,6 +4,11 @@ written into it (`T.d~8` #S6, #e55).
 Run alone with `python3 -m unittest tests.qt.test_note_bar`.
 """
 
+
+# Its page helpers are also in `layeredtree`'s `test_note_bar`, which
+# these tests can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import stat
 import time
 import unittest
@@ -22,29 +27,15 @@ from layeredtree import books, notes
 from layeredtree.gui import (
     gui_recorder,
     note_edit,
-    notes_manager,
     recorded_actions,
     window,
     window_exposed,
 )
 from layeredtree.gui.app import App
-from layeredtree.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
+from layeredtree.gui.note_bar import NOTE_TEXT_COLOR, NoteBar
 from layeredtree.gui.note_edit import NoteEdit
 from layeredtree.notes import Note
 from layeredtree.overrides import override
-
-
-class ShownLineTest(unittest.TestCase):
-    """The line a note shows in its page."""
-
-    def test_shown_line(self) -> None:
-        """Its text's first line; an empty note says so."""
-        note: Note = Note("a.md", "", "", "drill", "", "one two\nthree")
-        self.assertEqual(shown_line(note), "one two")
-        self.assertEqual(
-            shown_line(Note("a.md", "", "", "drill", "", "")),
-            notes.EMPTY_NOTE,
-        )
 
 
 class NoteBarTest(ScratchDirTest):
@@ -125,50 +116,6 @@ class NoteBarTest(ScratchDirTest):
         self.assertEqual(picked["matches"], 1)
         self.assertTrue(window_exposed.notes_press()["editing"])
         return window_exposed.shown_note_edit(0)
-
-    def test_attach(self) -> None:
-        """[Private Notes] is never greyed; with nothing highlighted
-        the manager opens saying what to do; words in several places,
-        or on another note, are refused there, saying why; words found
-        once get a note, the note editor open on it (#e93, #e97,
-        #e98)."""
-        button = self.notes.note_button
-        self.assertEqual(button.text(), "Private Notes")
-        self.assertTrue(button.isEnabled())
-        pressed: dict[str, object] = window_exposed.notes_press()
-        self.assertFalse(pressed["editing"])
-        manager = pressed["manager"]
-        assert isinstance(manager, dict)
-        self.assertTrue(manager["shown"])
-        self.assertEqual(manager["said"], notes_manager.HIGHLIGHT_FIRST)
-        self.assertFalse(window_exposed.notes_done()["shown"])
-
-        # A word found often: the live count says so (#e93), and the
-        # press is refused, saying so.
-        window_exposed.page_select("the")
-        self.assertFalse(self.notes.guide_row.isHidden())
-        self.assertIn("places match", self.notes.guide_row.guide.text())
-        pressed = window_exposed.notes_press()
-        self.assertFalse(pressed["editing"])
-        manager = pressed["manager"]
-        assert isinstance(manager, dict)
-        self.assertIn("places", str(manager["said"]))
-        window_exposed.notes_done()
-
-        # Words found once: a note, the editor open.
-        words: str = self.words(3, 1)
-        self.attach(words)
-        window_exposed.note_type("One.")
-        window_exposed.note_close()
-        self.notes = window_exposed.shown_notes(0)
-
-        # Words overlapping it: refused, naming its words.
-        window_exposed.page_select(words.split()[1])
-        pressed = window_exposed.notes_press()
-        manager = pressed["manager"]
-        assert isinstance(manager, dict)
-        self.assertIn("overlap", str(manager["said"]))
-        self.assertIn(words, str(manager["said"]))
 
     def test_page_never_moves(self) -> None:
         """The line under the buttons is always shown, so a highlight
@@ -433,52 +380,6 @@ class NoteBarTest(ScratchDirTest):
     def texts(self) -> list[str]:
         """Return the notes' texts in the file."""
         return [note.text for note in notes.read_notes(self.file)]
-
-    def test_undo(self) -> None:
-        """[Undo] takes back typing, one pause at a time (#f22), then
-        the note; the editor shows the file as it is then; [Redo]
-        puts them back; the file stays private."""
-        words: str = self.words()
-        window_exposed.page_select(words)
-        self.notes.new_note()  # Attached; matching is test_attach's.
-        window_exposed.note_type("one")
-        window_exposed.note_type("one two")
-        self.assertEqual(self.texts(), ["one two"])
-        self.press("undo")
-        self.assertEqual(self.texts(), ["one"])
-        edit: NoteEdit | None = self.top_window.panels[0].note_edit
-        if edit is not None:
-            self.assertIn("Note: one\n", edit.text.toPlainText())
-        self.press("undo")
-        self.press("undo")
-        self.assertEqual(self.texts(), [])
-        self._assert_private()
-        self.press("redo")
-        self.press("redo")
-        self.press("redo")
-        self.assertEqual(self.texts(), ["one two"])
-        self._assert_private()
-
-    def test_undo_steps(self) -> None:
-        """A second note is a step of its own, and so is typing in a
-        note opened again."""
-        window_exposed.page_select(self.words(1, 1))
-        self.notes.new_note()
-        window_exposed.note_type("first")
-        window_exposed.page_select(self.words(1, 0))
-        self.notes.new_note()
-        self.assertEqual(self.texts(), ["first", ""])
-        self.press("undo")
-        self.assertEqual(self.texts(), ["first"])
-        self.top_window.panels[0].drop_note_edit()
-
-        # The same note opened again: its new typing is a new step.
-        window_exposed.note_pick(0)
-        window_exposed.note_type("first, more")
-        window_exposed.note_pick(0)
-        window_exposed.note_type("first, more again")
-        self.press("undo")
-        self.assertEqual(self.texts(), ["first, more"])
 
     def kept(self) -> list[Note]:
         """Return the notes as written.
