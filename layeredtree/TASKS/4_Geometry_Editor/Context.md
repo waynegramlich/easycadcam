@@ -302,6 +302,19 @@ each round.
   `.outline.svg`) from its outline (`shops.OUTLINE_SUFFIXES`, new
   name first), else the base's.  Test
   `easycadcam/tests/fast/test_drawing_source.py`, mutation-checked.)
+* #S7 suites (09:15-09:24): all pass but
+  `test_issue_marks.PanelLinesTest.test_lines_and_press`, broken by
+  #S3: the root's label, now ", editable", pushed its issue mark
+  past the narrow test tree's right edge (x 228 in 212 px, no
+  horizontal scroll), so the press missed; the test's window
+  widened.  #o74 (new): a long label hides its issue mark in a
+  narrow tree, unseen and unpressable (Claude: elide the label, keep
+  the mark).
+* The user (09:25): #o71 a tree whose `git push` goes to a remote
+  set `no_push` is read only; #o72a the remote `git push` would use
+  for the current branch (a fork's `upstream` never pushed is
+  fine); #o73a exactly `no_push`.  #S8 now, #S9 the suites, notes,
+  un-pause, the tour.
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`

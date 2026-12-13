@@ -111,6 +111,9 @@ class PanelLinesTest(unittest.TestCase):
         place: Path
         top: window.Window
         place, top, _, _ = qt_app.pat_garage(self)
+        # Wide enough that the root's mark shows after its label, which
+        # says "editable" (`T.ge~4` #S3; a narrower tree hides it, #o74).
+        top.resize(1200, 800)
         (place / "notes.md~").write_text("x", encoding="utf-8")
         (place / "bad.toml").write_text("= x", encoding="utf-8")
 
