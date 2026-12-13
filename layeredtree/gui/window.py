@@ -1422,7 +1422,7 @@ class Window(QWidget):
         page_bar.edit.connect(self.edit_preview_page)
         page_bar.play.connect(self.play_preview_page)
         page_bar.problem.connect(self.say_problem)
-        page_bar.told.connect(self.model.say)
+        page_bar.told.connect(self.say_told)
 
     def edit_preview_page(self, page: str) -> None:
         """Edit the Preview's page ([Edit] on its bar, `T.ge~4` #o41),
@@ -2347,6 +2347,16 @@ class Window(QWidget):
             self.model.say(f"The editor did not start: {error}", problem=True)
             return
         self.model.say(said)
+
+    def say_told(self, message: str) -> None:
+        """Say a message on the top line (the Preview's bar).  A
+        `Window` method, since a signal can not hold a method of a
+        slotted `App` (no weak reference).
+
+        Arguments:
+        * `message` (`str`): What to say.
+        """
+        self.model.say(message)
 
     def say_problem(self, problem: str) -> None:
         """Say a problem on the top line (from another thread, through

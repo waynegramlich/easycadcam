@@ -173,18 +173,19 @@ class PageEdit(QWidget):  # pylint: disable=too-many-instance-attributes
             float(self.shown.verticalScrollBar().maximum()),
         )
 
-        # The bar in pixels of its own; a page step a side's.
+        # The bar in pixels of its own; a page step a side's.  The
+        # page shown goes to the Markdown's place: the Markdown may
+        # have moved before there were knots to follow (#f30).
+        u: float = lock_step.from_left(
+            self.made, float(self.text.verticalScrollBar().value())
+        )
         self.moving = True
         try:
             self.one_bar.setRange(0, round(self.made[-1].u))
             self.one_bar.setPageStep(self.text.viewport().height())
-            self.one_bar.setValue(
-                round(
-                    lock_step.from_left(
-                        self.made,
-                        float(self.text.verticalScrollBar().value()),
-                    )
-                )
+            self.one_bar.setValue(round(u))
+            self.shown.verticalScrollBar().setValue(
+                round(lock_step.to_sides(self.made, u)[1])
             )
         finally:
             self.moving = False

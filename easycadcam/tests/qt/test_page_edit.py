@@ -114,6 +114,35 @@ class PageEditTest(unittest.TestCase):
         self.assertTrue(left.strip(), "a chunk's first line at the top")
         self.assertEqual(lock_step.key_of(left), lock_step.key_of(right))
 
+    def test_knots_line_up(self) -> None:
+        """A scroll of the Markdown before the knots are made (a new
+        note's cursor, far down) is followed once they are: the knots
+        bring the page shown to the Markdown's place (#f30)."""
+        chunks: list[str] = [
+            f"## Part {number}\n\n" + "Words. " * 60 for number in range(12)
+        ]
+        self.edit.resize(600, 300)
+        self.edit.show()
+        self.edit.text.setPlainText("\n\n".join(chunks) + "\n")
+        deadline: float = time.monotonic() + 3
+        while "Part 11" not in self.edit.shown.toPlainText():
+            if time.monotonic() > deadline:
+                break
+            qt_app.process_events()
+            time.sleep(0.02)
+        self.edit.made = []  # As before the first knots.
+        self.edit.shown.verticalScrollBar().setValue(0)
+        scroll = self.edit.text.verticalScrollBar()
+        scroll.setValue(scroll.maximum())
+        self.assertEqual(self.edit.shown.verticalScrollBar().value(), 0)
+        self.edit.make_knots()
+        u: float = lock_step.from_left(self.edit.made, float(scroll.value()))
+        right: float = lock_step.to_sides(self.edit.made, u)[1]
+        self.assertGreater(right, 0)
+        self.assertEqual(
+            self.edit.shown.verticalScrollBar().value(), round(right)
+        )
+
     def test_no_notes_in_edit(self) -> None:
         """Page editing never shows private notes: no [Private Notes]
         on the [Edit] tab, none in its page as shown (`T.d~8` #f21)."""

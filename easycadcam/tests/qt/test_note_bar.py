@@ -5,6 +5,7 @@ Run alone with `python3 -m unittest tests.qt.test_note_bar`.
 """
 
 import stat
+import time
 import unittest
 from pathlib import Path
 
@@ -198,13 +199,19 @@ class NoteBarTest(ScratchDirTest):
         text: str = self.notes.browser.toPlainText()
         words: str = " ".join(text.split()[-30:-27])
         self.attach(words)
-        QTest.qWait(500)  # The sides lined up (`page_edit.KNOTS_MS`).
+        # The sides lined up once the knots are made
+        # (`page_edit.KNOTS_MS`): later when the suite has slowed.
+        edit: NoteEdit = window_exposed.shown_note_edit(0)
+        deadline: float = time.monotonic() + 3
+        while (
+            not edit.made or edit.remake.isActive()
+        ) and time.monotonic() < deadline:
+            QTest.qWait(50)
         state: dict[str, object] = window_exposed.note_editor()
         self.assertTrue(state["left_in_view"])
         self.assertTrue(state["right_in_view"])
         self.assertEqual(state["selected"], notes.placeholder(words))
         self.assertEqual(state["text"], "")
-        edit: NoteEdit = window_exposed.shown_note_edit(0)
         QTest.keyClicks(edit.text, "Mine")
         self.assertEqual(edit.note_text(), "Mine")
         window_exposed.note_type("")

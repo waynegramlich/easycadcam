@@ -145,6 +145,23 @@ each round.
   `PreviewBarTest`.  Not renamed: the generated `.html` pages' own
   [Prev] [Next] bar (`docs_html`), read outside the GUI.)
 
+* #S4 not done: the user had no time for the tour (19:55); the
+  fresh clone's GUI was stopped.  Tour still to do: the Preview's
+  bar, the links, ◀ Back and Forward ▶, [Edit], #o47 the clutter.
+* Done: #S5 (19:56-21:10; the user: run the full suites and fix
+  until clean, 2.5 hours of runs at most).  Run 1 found two bugs,
+  both fixed; run 2 clean on both sides (1554 tests): #S1's
+  `told.connect(self.model.say)` crashed `layeredtree.example`
+  (the base `App` is slotted, no weak reference; `easycadcam`'s
+  subclass hid it), now `Window.say_told()`; the long-known
+  `test_note_bar.test_new_note_shown` was a real bug:
+  `PageEdit.make_knots()` moved the bar but not the page shown, so
+  a Markdown scroll before the first knots (late on a busy event
+  loop) was never followed.  Test `test_page_edit.test_knots_line_up`
+  (failed before the fix); `test_new_note_shown` waits for the
+  knots (3 s at most) rather than 500 ms.  The `easycadcam` clone
+  told it may go on (`SHARED_NOTES.md`).
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass
