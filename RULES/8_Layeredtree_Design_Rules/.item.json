@@ -1,0 +1,20 @@
+{
+  "state": "Active",
+  "created": "2026-12-13T19:11:23Z",
+  "updated": "2026-12-13T19:11:34Z",
+  "history": [
+    {
+      "state": "InActive",
+      "time": "2026-12-13T19:11:23Z"
+    },
+    {
+      "state": "Active",
+      "time": "2026-12-13T19:11:26Z"
+    }
+  ],
+  "tag": "ldr",
+  "title": "Layeredtree Design Rules",
+  "source": "layeredtree/guide/building/design_rules.md",
+  "sha256": "e99c0dbf7479bb5e504285aaf56c8d8d38d4f7c690c86099c5b5d068ee989af2",
+  "refreshed": "2026-12-13T19:11:23Z"
+}

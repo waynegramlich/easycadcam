@@ -6,12 +6,13 @@
   * [Trees](using/trees.md)
   * [Views](using/views.md)
   * [Pages](using/pages.md)
-* [Building Trees](building/README.md) (3 pages)
+* [Building Trees](building/README.md) (4 pages)
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)
   * [Filters](building/filters.md)
+  * [Design Rules](building/design_rules.md)
 
-<!-- Fingerprint: 8edb4a3e -->
+<!-- Fingerprint: 41a0a396 -->
 <!-- Auto generated table of contents ends here. -->
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)

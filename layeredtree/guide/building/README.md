@@ -5,8 +5,9 @@
 * [Making a Tree](trees.md)
 * [Schemas](schemas.md)
 * [Filters](filters.md)
+* [Design Rules](design_rules.md)
 
-<!-- Fingerprint: 2a76ee3a -->
+<!-- Fingerprint: 59a2dabf -->
 <!-- Auto generated table of contents ends here. -->
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)

@@ -611,3 +611,36 @@ each round.
   `test_doc_icons`, `test_recorded_actions`; mutation-checked (3
   survivors, each given a test).  Targeted tests pass; the full
   suites not run.)
+* The user's tour (10:58), in the diagram editor: every corner
+  looked chosen, and a click outside did not let them go.  Found:
+  the choice did clear ("chosen: nothing"); the corners are always
+  drawn filled yellow (`GeometryView` handles, `HANDLE_FILL`), the
+  choice shown only by `LooksItem`'s dashed outline; `MiddleCircle`
+  (white, a cross) and `EdgeHandle` (hollow, `HANDLE_LINE`) read as
+  grey though movable.  Asked: #o81 one rule: yellow, hollow, filled
+  when chosen; grey only when not choosable or movable, a hover
+  saying why; #o82 the dashed outline kept for edges, boxes, arrows;
+  #o83 the CAD editor too (`BOTH=1`); #o84 edge circles stay
+  smaller.
+* The user (11:05): #o81-#o84 agreed in principle; the bigger issue
+  is one place for global rules, read by both sides, surviving the
+  split into separate repositories.  Asked: #o85 the home a page of
+  `layeredtree`'s guide (`guide/building/design_rules.md`), loaded on
+  each side as an `aic` rule whose source is that page (`aic r source
+  NUMBER FILE`; `Details.md` a copy refreshed each run); #o86 Claude
+  drafts it from `T.g~1`'s Design Rules and the scattered conventions
+  (#237, #a68, #c19, #o67, #o78, #o81); #o87 after the split,
+  `easycadcam`'s copy sourced from a sibling `layeredtree` checkout;
+  #o88 #o81-#o84 wait and land as the page's first new rule.
+  `easycadcam`'s own rules: a page and rule of its own, adding only.
+* The user (11:10): #o85-#o88 OK; add the rule, turned on for both
+  sides.  The `easycadcam` clone paused again (11:15).  Done:
+  `layeredtree/guide/building/design_rules.md` (Claude's draft: Seeing
+  and Doing, The Tree, Circles (#o81-#o84 as the rule), Buttons
+  (#o78)), in `building/SCHEMA.toml`'s order, `docs_html` run; the
+  rule `R.ldr` (Layeredtree Design Rules, `RULES/8_Layeredtree_
+  Design_Rules/`), its source that page, Active.  Both clones load
+  it through the one `RULES/Active_Rules.md`.  Not done: `T.g~1`'s
+  `Details.md` (the user's) still holds the old Design Rules;
+  pointing it at the page is the user's call.  The circles (#S2,
+  #o81-#o84) next.

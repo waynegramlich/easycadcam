@@ -6,4 +6,5 @@ order = [
     "trees.md",
     "schemas.md",
     "filters.md",
+    "design_rules.md",
 ]
