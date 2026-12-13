@@ -6,12 +6,11 @@ import unittest
 
 from PySide6.QtWidgets import QWidget
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree.gui import measure, window
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
 from layeredtree.tabs import TabWindow
+from layeredtree.tests import qt_app
 
 # The runs: how many, and how many steps each (windows are slow).
 RUNS: int = 12
@@ -98,7 +97,6 @@ class RandomGuiTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """No shop; windows closed after."""
-        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
@@ -155,7 +153,7 @@ class RandomGuiTest(unittest.TestCase):
             qt_app.close_every_window()
             window.WINDOWS.clear()
             chance: random.Random = random.Random(seed)
-            model: App = ShopApp(None, None)
+            model: App = App(None, None)
             window.Window(model).show()
             done: list[str] = []
             for _ in range(STEPS):

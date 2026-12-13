@@ -15,7 +15,6 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFontInfo, QTextCursor
 from PySide6.QtTest import QTest
 
-from easycadcam.tests import qt_app
 from layeredtree import lock_step
 from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME, Choice
 from layeredtree.gui import prompt, window
@@ -23,6 +22,7 @@ from layeredtree.gui.doc_viewer import SETTLE_MS
 from layeredtree.gui.page_edit import PageEdit
 from layeredtree.overrides import override
 from layeredtree.settings import Settings, read_settings, write_settings
+from layeredtree.tests import qt_app
 
 
 class PageEditTest(unittest.TestCase):
@@ -166,7 +166,7 @@ class ChooseEditorTest(unittest.TestCase):
         """The editors found are offered first, the first recommended;
         the built-in tab last, inside the focused tab's panel, and
         never kept (`T.ge~4` #m89)."""
-        top: window.Window = qt_app.example_window(self)
+        top: window.Window = qt_app.example_window(self)[1]
         found: list[Choice] = [Choice("Vim", "vim {file}")]
         with (
             mock.patch.object(top.model, "settings", None),
@@ -187,7 +187,7 @@ class ChooseEditorTest(unittest.TestCase):
     def test_built_in_not_kept(self) -> None:
         """The built-in tab chosen is not kept, and one kept by an older
         release is asked again; an editor chosen is kept (#m89)."""
-        top: window.Window = qt_app.example_window(self)
+        top: window.Window = qt_app.example_window(self)[1]
         # pylint: disable-next=consider-using-with
         scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
         kept: Path = scratch / "settings.toml"

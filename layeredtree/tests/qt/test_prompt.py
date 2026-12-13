@@ -2,10 +2,10 @@
 
 import unittest
 
-from easycadcam.tests import qt_app
 from layeredtree.gui import prompt
 from layeredtree.overrides import override
 from layeredtree.packages import require
+from layeredtree.tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

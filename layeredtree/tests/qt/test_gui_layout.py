@@ -7,8 +7,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree import books
 from layeredtree.gui import layout, window
 from layeredtree.gui.app import App
@@ -19,11 +17,12 @@ from layeredtree.gui.layout import (
 )
 from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 # The two real nodes every tree has.
 ROOT: str = str(ROOT_PATH)
-# A second node with a tab: a Guide page (Shops went, `T.d~8` #h70).
-SHOPS: str = str(books.DOCS / "basics.md")
+# A second node with a tab: a page of the example's guide.
+SHOPS: str = str(books.DOCS / "using_the_tree.md")
 
 
 class LayoutTest(unittest.TestCase):
@@ -34,11 +33,10 @@ class LayoutTest(unittest.TestCase):
         """A window with the root's tab and Shops' tab, Shops hidden: a
         tree click opens its tab right of the tree tab (`T.g~6`
         #g88q), so Shops' is first."""
-        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
-        self.top: window.Window = window.Window(ShopApp(None, None))
+        self.top: window.Window = window.Window(App(None, None))
         self.top.show()
         self.top.click_node(SHOPS)
         self.top.tab_eye(1)
@@ -52,7 +50,7 @@ class LayoutTest(unittest.TestCase):
         * (`window.Window`): The window, showing the root's tab.
         """
         window.WINDOWS.clear()
-        fresh: window.Window = window.Window(ShopApp(None, None))
+        fresh: window.Window = window.Window(App(None, None))
         fresh.show()
         qt_app.process_events()
         return fresh
@@ -118,7 +116,6 @@ class StartUpTest(unittest.TestCase):
         """Two windows, the tree tab moved, a machine's tab (never
         restored: no file), kept by `save_layout()` and brought back by
         `restore_layout()`."""
-        qt_app.shop_alone(self)
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         with tempfile.TemporaryDirectory() as temporary:
@@ -133,7 +130,7 @@ class StartUpTest(unittest.TestCase):
 
             # One run: two windows, the second's tree tab moved last.
             window.WINDOWS.clear()
-            first: window.Window = window.Window(ShopApp(shop, None))
+            first: window.Window = window.Window(App(shop, None))
             first.click_node(str(notes))
             first.click_node("(machine Mill)")
             second: window.Window = first.tab_to_desktop(
@@ -148,7 +145,7 @@ class StartUpTest(unittest.TestCase):
             # The next start.
             qt_app.close_every_window()
             window.WINDOWS.clear()
-            model: App = ShopApp(shop, None)
+            model: App = App(shop, None)
             model.keep_layout = True
             again: window.Window = window.Window(model)
             window.restore_layout(again)

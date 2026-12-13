@@ -5,11 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree.exposed import exposed
 from layeredtree.gui import gui_recorder, window, window_exposed
+from layeredtree.gui.app import App
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 # The module's functions are registered when it is imported.
 EXPOSED: object = window_exposed
@@ -21,7 +21,6 @@ class RecorderTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """A scratch directory for the recording; no shop."""
-        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
@@ -41,7 +40,7 @@ class RecorderTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        top: window.Window = window.Window(ShopApp(None, None), {"shop mill"})
+        top: window.Window = window.Window(App(None, None), {"shop mill"})
         top.show()
         top.resize(900, 400)
         top.click_node("tools/a.toml")

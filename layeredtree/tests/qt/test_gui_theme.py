@@ -3,8 +3,8 @@
 import unittest
 from unittest import mock
 
-from easycadcam.tests import qt_app
 from layeredtree.gui import theme
+from layeredtree.tests import qt_app
 
 # A sketch's text, in `LIGHT`'s colors.
 SKETCH: str = (

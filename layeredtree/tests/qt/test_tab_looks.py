@@ -13,13 +13,13 @@ from PySide6.QtWidgets import (
     QTabBar,
 )
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree.gui import theme, window
+from layeredtree.gui.app import App
 from layeredtree.gui.tab_bar import DragCircle, TabFrame
 from layeredtree.gui.theme import colors
 from layeredtree.gui.views import ROW_ROOM, DragCircles
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 # A picture's size for one tree row, in pixels.
 ROW_WIDTH: int = 200
@@ -107,10 +107,9 @@ class LooksTest(unittest.TestCase):
     def setUp(self) -> None:
         """A window with a tab open.  The application's theme is left
         alone: applying it here slowed every later test by half."""
-        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.top: window.Window = window.Window(ShopApp(None, None))
+        self.top: window.Window = window.Window(App(None, None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         qt_app.process_events()

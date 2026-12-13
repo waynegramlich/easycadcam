@@ -5,12 +5,12 @@ import dataclasses
 import functools
 import unittest
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree.exposed import steps
 from layeredtree.exposed.steps import Player, Recording, Step
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 # A recording made of tab steps alone.
 TAB_STEPS: str = """\
@@ -48,7 +48,6 @@ class TabRecordingTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """A window with no shop, its root tab open."""
-        qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
@@ -65,7 +64,7 @@ class TabRecordingTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        window.Window(ShopApp(None, None)).show()
+        window.Window(App(None, None)).show()
         return Player(recording, {}, functools.partial(int, 0), nothing)
 
     def test_replays(self) -> None:

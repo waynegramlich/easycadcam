@@ -320,3 +320,16 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   sections' roots); `layeredtree/tests/qt/__init__.py` sets
   `filters.FIRST_VIEW = "Tidy"` as `easycadcam`'s Qt tests do.  Test
   `layeredtree/tests/qt/test_example_window.py`, mutation-checked.)
+* #S7, first batch (12:58-13:00): rather than rewriting by feature,
+  `easycadcam`'s Qt test modules that need nothing of `easycadcam`
+  but an empty shop or its example window are moved whole with
+  `git mv` and pointed at `layeredtree.tests.qt_app`
+  (`ShopApp(None, None)` -> `App(None, None)`, `shop_alone()`
+  dropped, `example_window(self)[1]`): `test_reflow`, `test_prompt`,
+  `test_exposed_qt_runner`, `test_gui_theme`, `test_page_edit`,
+  `test_tab_looks`, `test_tabs_random_gui`, `test_doc_viewer`,
+  `test_gui_recorder`, `test_tab_recording`, `test_gui_layout` (its
+  second tab now the example guide's `using_the_tree.md`).
+  `layeredtree`'s Qt group: 99 tests, all pass.  Then the modules
+  needing a shop's content (`pat_garage`, `garage`, drills) get
+  `layeredtree` versions on the example tree, the rest stays.

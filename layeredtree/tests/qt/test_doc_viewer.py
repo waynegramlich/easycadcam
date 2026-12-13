@@ -10,10 +10,10 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from easycadcam.tests import qt_app
 from layeredtree import application, books, doc_check, notes, page_locks
 from layeredtree.gui import doc_viewer, tree
 from layeredtree.overrides import override
+from layeredtree.tests import qt_app
 
 # A drawing 1000 by 200 points: shrunk to fit any panel.
 WIDE_SVG: str = (
@@ -162,7 +162,7 @@ class DocViewTest(unittest.TestCase):
         mine.edit_button.click()
         self.assertEqual(pressed, [str(self.top / "page.md")])
 
-        # A page shipped with easycadcam: greyed, saying why.
+        # A page the application ships: greyed, saying why.
         shipped: doc_viewer.DocView = doc_viewer.DocView(
             books.DOCS / "README.md"
         )
