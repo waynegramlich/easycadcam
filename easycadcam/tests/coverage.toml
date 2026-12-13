@@ -1,0 +1,4 @@
+# What `easycadcam`'s own suites must cover of it, in percent
+# (`T.t~5` #S8): `python3 -m easycadcam coverage` fails under it.
+format = "1.0"
+mark = 71

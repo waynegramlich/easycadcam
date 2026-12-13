@@ -23,9 +23,11 @@ suites reach: what is to be tested on this side.
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
+import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -348,6 +350,19 @@ def ended(errors: str, code: int) -> str:
     return f"no result (exit {code})"
 
 
+# Function `passed()`:
+def passed(line: str) -> bool:
+    """Tell whether a group's line says it passed.
+
+    Arguments:
+    * `line` (`str`): `NAME: SECONDS s, ENDING` (`run_groups()`).
+
+    Returns:
+    * (`bool`): Whether its ending is `OK`, skips or not.
+    """
+    return line.rpartition(", ")[2].startswith("OK")
+
+
 # Function `report()`:
 def report(part: str, combined: Path, out: Path) -> str:
     """Report a part's own modules, least covered first, and write
@@ -500,6 +515,64 @@ def module_lines(
     return missed, reached
 
 
+# The file in a part's `tests/` holding the coverage its own suites
+# must keep (`T.t~5` #S8): `mark = PERCENT`, raised as tests move.
+MARK_FILE: str = "coverage.toml"
+
+
+# Function `mark_of()`:
+def mark_of(part: Path) -> float:
+    """Return the coverage a part's own suites must keep.
+
+    Arguments:
+    * `part` (`Path`): The part's directory.
+
+    Returns:
+    * (`float`): The percent; 0 when the part keeps none.
+    """
+    kept: Path = part / "tests" / MARK_FILE
+    if not kept.is_file():
+        return 0.0
+    with kept.open("rb") as file:
+        mark: object = tomllib.load(file).get("mark", 0)
+    return float(mark) if isinstance(mark, (int, float)) else 0.0
+
+
+# Function `total_percent()`:
+def total_percent(text: str) -> float:
+    """Return the total coverage a report gives.
+
+    Arguments:
+    * `text` (`str`): `coverage report`'s text.
+
+    Returns:
+    * (`float`): Its `TOTAL` line's percent; -1 when it has none.
+    """
+    found: re.Match[str] | None = re.search(
+        r"^TOTAL\s.*?(\d+(?:\.\d+)?)%\s*$", text, re.MULTILINE
+    )
+    return float(found.group(1)) if found else -1.0
+
+
+# Function `under_mark()`:
+def under_mark(text: str, mark: float) -> str:
+    """Say why a run falls short of its part's mark (`T.t~5` #S8).
+
+    Arguments:
+    * `text` (`str`): `coverage report`'s text.
+    * `mark` (`float`): The part's mark.
+
+    Returns:
+    * (`str`): Why; "" when the run keeps it.
+    """
+    total: float = total_percent(text)
+    if total < 0:
+        return "No total in the report: the run failed."
+    if total < mark:
+        return f"Coverage {total:g}% is under the mark, {mark:g}%."
+    return ""
+
+
 # Function `main()`:
 def main(arguments: Sequence[str]) -> int:
     """Run the command.
@@ -509,7 +582,8 @@ def main(arguments: Sequence[str]) -> int:
       program's name.
 
     Returns:
-    * (`int`): 0.
+    * (`int`): 0; 1 when a group failed or the part's coverage is
+      under its mark.
     """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         prog="coverage",
@@ -546,6 +620,13 @@ def main(arguments: Sequence[str]) -> int:
     print("\n".join(lines))
     print(text)
     print(f"Data {combined}; pages {out / 'html' / 'index.html'}")
+
+    # The guard: every group passed, and the mark kept (#S8).
+    failed: list[str] = [line for line in lines if not passed(line)]
+    short: str = under_mark(text, mark_of(top / part))
+    if failed or short:
+        print("\n".join([*(f"Failed: {line}" for line in failed), short]))
+        return 1
     return 0
 
 

@@ -393,3 +393,14 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   notes code is generic, cause not found); #o103 the base `App` can
   not make a tree: [Add Tree] raises `NotImplementedError: new_shop:
   only a ShopApp does this`.
+* Tried and put back (13:23): `test_views_gui` (15 of 21 fail on the
+  example: it needs shipped marks, the guide's diagrams and front
+  page, the recorder's file name); a step of its own.  Found:
+  #o104 `layeredtree` ships no marks (`easycadcam/layers/marks/`
+  holds the generic "New and Changed" beside its "Small End Mills").
+* Done: #S8 (the guard is the coverage command itself: it exits 1
+  when a group fails (`passed()`) or the part's total
+  (`total_percent()`) is under the mark in `PART/tests/coverage.toml`
+  (`mark_of()`, `under_mark()`): `layeredtree` 68 (at 69%),
+  `easycadcam` 71 (at 72%); raise them as tests move.  Tests in
+  `test_coverage_run`, mutation-checked.)

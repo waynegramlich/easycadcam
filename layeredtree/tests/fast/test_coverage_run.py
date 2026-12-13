@@ -122,6 +122,33 @@ class CoverageRunTest(unittest.TestCase):
             "no result (exit -11)",
         )
 
+    def test_mark(self) -> None:
+        """The mark a part keeps in `tests/coverage.toml`; none, 0."""
+        self.assertEqual(coverage_run.mark_of(self.top / "beta"), 0.0)
+        (self.top / "alpha" / "tests" / "coverage.toml").write_text(
+            'format = "1.0"\nmark = 68.5\n', encoding="utf-8"
+        )
+        self.assertEqual(coverage_run.mark_of(self.top / "alpha"), 68.5)
+
+    def test_under_mark(self) -> None:
+        """The report's total against the mark; no total, a failure."""
+        text: str = (
+            "Name    Stmts   Miss  Cover\n"
+            "a.py       10      3    70%\n"
+            "TOTAL      10      3    70%\n"
+        )
+        self.assertEqual(coverage_run.total_percent(text), 70.0)
+        self.assertEqual(coverage_run.under_mark(text, 70.0), "")
+        self.assertIn("under the mark", coverage_run.under_mark(text, 71.0))
+        self.assertIn("run failed", coverage_run.under_mark("", 1.0))
+
+    def test_passed(self) -> None:
+        """A group passed when its line ends `OK`, with skips or not."""
+        self.assertTrue(coverage_run.passed("fast: 8 s, OK"))
+        self.assertTrue(coverage_run.passed("qt: 9 s, OK (skipped=11)"))
+        self.assertFalse(coverage_run.passed("qt: 9 s, FAILED (errors=1)"))
+        self.assertFalse(coverage_run.passed("qt: 9 s, no result (exit -11)"))
+
     def test_gaps(self) -> None:
         """Lines missed here that the other side reaches, most first;
         a module with none left out."""
