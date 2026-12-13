@@ -12,9 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from layeredtree.gui import prompt
-
-# The one `QApplication`, made offscreen on import.
-from layeredtree.tests import qt_app  # noqa: F401  # pylint: disable=unused-import
+from layeredtree.tests import qt_app
 
 
 class RadioTest(unittest.TestCase):
@@ -23,7 +21,11 @@ class RadioTest(unittest.TestCase):
 
     def test_continue(self) -> None:
         """Greyed at first; a choice ungreys it; the choice is given."""
+        # The host and its dialog put away after, or a later test's
+        # dialog finds freed memory (a crash, `T.t~5` #S7).
         host: QWidget = QWidget()
+        self.addCleanup(qt_app.close_every_window)
+        self.addCleanup(host.deleteLater)
         seen: list[bool] = []
 
         # Choose the second, once the question is up.

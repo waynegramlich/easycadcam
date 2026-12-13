@@ -26,8 +26,11 @@ NOTED_PAGE: str = "guide/using_the_tree.md"
 
 # Pat's notes: each one's words and text.
 PAT_NOTES: tuple[tuple[str, str], ...] = (
-    ("Click a node to open its tab", "Pat: the tree comes first."),
-    ("rest the pointer on the tree", "Pat: a second note, one's own first."),
+    ("Click any node to open its tab", "Pat: the tree comes first."),
+    (
+        "Rest the pointer on something",
+        "Pat: a second note, one's own first.",
+    ),
 )
 
 

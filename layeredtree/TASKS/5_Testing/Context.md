@@ -454,3 +454,12 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   using_the_tree.md` now has three paragraphs of distinct words (#S6);
   with it `test_notes_place` moved whole and `test_note_bar` 12 of 14
   (`test_make_type_done`, `test_two_notes` stay).
+* Fixed (14:20-14:24): (1) a crash (heap corruption) in
+  `layeredtree`'s Qt group: `test_page_only.RadioTest` left its host
+  widget and dialog alive, and `test_prompt` (now right after it)
+  found freed memory; the test puts them away.  (2) `6f23153`'s
+  fuller example page broke `test_follow_pat` (Pat's notes hang on
+  words the page lost): `tests/pat.py`'s words follow the page.
+  Lesson: after a change to the example's content, run
+  `layeredtree`'s whole Qt group, not only the modules moved.
+  `layeredtree` Qt group: 189 tests OK.
