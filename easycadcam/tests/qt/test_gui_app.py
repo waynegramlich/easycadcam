@@ -95,7 +95,7 @@ class AppTest(unittest.TestCase):
             model: app.App = shop_app.ShopApp(shop, None)
             assert model.shop_root is not None
             self.assertEqual(
-                model.shop_root.label(), "Garage (layer shop, empty)"
+                model.shop_root.label(), "Garage (layer shop, editable, empty)"
             )
             assert model.root is not None
             # The Guide's pages first, its front page the root's
@@ -109,10 +109,10 @@ class AppTest(unittest.TestCase):
             self.assertEqual(
                 labels,
                 [
-                    "Garage (layer shop, empty)",
+                    "Garage (layer shop, editable, empty)",
                     "guide (layer pages)",
                     "gui_guide (layer pages)",
-                    "Home shop (layer shop)",
+                    "Home shop (layer shop, editable)",
                     "easycadcam (layer notes)",
                 ],
             )
@@ -133,7 +133,7 @@ class AppTest(unittest.TestCase):
             assert library is not None
             # A layer by its shop's name; read only is no longer in the
             # label (`T.d~8` #j46, #j50).
-            self.assertEqual(library.label(), "Home shop (layer shop)")
+            self.assertEqual(library.label(), "Home shop (layer shop, editable)")
 
             self.assertNotIn(
                 tree.BOOK, [child.kind for child in library.children]
@@ -141,7 +141,7 @@ class AppTest(unittest.TestCase):
         alone: app.App = shop_app.ShopApp(app.LIBRARY, None)
         self.assertIsNone(alone.library_root)
         assert alone.shop_root is not None
-        self.assertEqual(alone.shop_root.label(), "Home shop (layer shop)")
+        self.assertEqual(alone.shop_root.label(), "Home shop (layer shop, editable)")
         self.assertNotIn(
             tree.BOOK, [child.kind for child in alone.shop_root.children]
         )

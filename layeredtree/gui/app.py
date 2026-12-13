@@ -37,6 +37,7 @@ from ..docs_html import refresh_shop
 from ..gui.tree import (
     DESIGN_LIMIT,
     README,
+    ROOT_PATH,
     SHOP,
     Node,
     ShopRole,
@@ -76,7 +77,7 @@ from ..overlay.switches import (
     color_of,
 )
 from ..overlay.switches import shown as layer_shown
-from ..page_locks import LOCKED_TREES
+from ..page_locks import LOCKED_TREES, page_lock
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -160,6 +161,26 @@ class Message:
     # Constructor arguments:
     text: str = field(init=True)
     problem: bool = field(init=True)
+
+
+# Function `layer_editable()`:
+def layer_editable(node: Node) -> bool:
+    """Tell whether the GUI may change a layer's files, said in its
+    label (`T.ge~4` #o66a): one's own shops and notes, and a shipped
+    one in its author's checkout; never the issues, Internal or what
+    is followed.
+
+    Arguments:
+    * `node` (`Node`): The layer's top node.
+
+    Returns:
+    * (`bool`): True when its pages' [Edit] is not greyed.
+    """
+    # The Guide's node is no directory: its pages are.
+    where: Path = (
+        identity.current().guide if node.path == ROOT_PATH else node.path
+    )
+    return where.exists() and page_lock(where) == ""
 
 
 # Function `shop_name()`:
@@ -1519,6 +1540,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 title=node.name
                 if node.path.name == application.current().root_file()
                 else "",
+                editable=layer_editable(node),
             )
             for name, node in found
         ]

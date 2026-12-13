@@ -520,7 +520,7 @@ class ExposedTest(unittest.TestCase):
                 qt_app.unwrapped(exposed.call("tree", {})),
                 [
                     [
-                        "Lab (layer shop)",
+                        "Lab (layer shop, editable)",
                         ["controllers (directory)", ["LinuxCNC (file)"]],
                     ]
                 ],
@@ -529,7 +529,7 @@ class ExposedTest(unittest.TestCase):
                 "select", {"path": str(directory / "shop.toml")}
             )
             assert isinstance(shown, dict)
-            self.assertEqual(shown["label"], "Lab (layer shop)")
+            self.assertEqual(shown["label"], "Lab (layer shop, editable)")
             fields: object = shown["fields"]
             assert isinstance(fields, dict)
             self.assertEqual(fields["name"], "Lab")

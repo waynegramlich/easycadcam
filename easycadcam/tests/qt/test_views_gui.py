@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QScrollBar, QTextBrowser, QTreeWidgetItem
 
+import layeredtree.application
 from easycadcam.program import places
 from easycadcam.tests import qt_app
 from layeredtree import GUIDE, filters
@@ -93,7 +94,7 @@ class DocumentationTest(unittest.TestCase):
             [
                 "guide (layer pages)",
                 "gui_guide (layer pages)",
-                "Home shop (layer shop, all hidden by the view)",
+                "Home shop (layer shop, editable, all hidden by the view)",
                 "easycadcam (layer notes, all hidden by the view)",
             ],
         )
@@ -252,11 +253,18 @@ class PreviewBarTest(unittest.TestCase):
         self.assertEqual(current.data(0, views.PATH_ROLE), shown)
         self.assertTrue(pane.back.isEnabled())
 
-        # [Edit]: the page shown, in the editor chosen (a source
-        # checkout's guide may be edited).
-        self.assertTrue(pane.edit_button.isEnabled())
-        with mock.patch.object(top, "edit_page") as edit:
-            pane.edit_button.click()
+        # [Edit]: greyed on a shipped page, saying why; in its author's
+        # checkout (`T.ge~4` #o66a), the page shown, in the editor
+        # chosen.
+        self.assertFalse(pane.edit_button.isEnabled())
+        self.assertIn("Read only", pane.edit_button.toolTip())
+        with mock.patch.object(
+            layeredtree.application, "editable_in_checkout", return_value=True
+        ):
+            pane.show_state()
+            self.assertTrue(pane.edit_button.isEnabled())
+            with mock.patch.object(top, "edit_page") as edit:
+                pane.edit_button.click()
         edit.assert_called_once_with(top.preview.shown_file())
 
         # A node with no page (a filter's file): [Edit] and [Open in
@@ -272,7 +280,7 @@ class PreviewBarTest(unittest.TestCase):
         summary: Path = GUIDE / "SUMMARY.md"
         top.preview_link(QUrl.fromLocalFile(str(summary)).toString())
         self.assertEqual(pane.where.copied, str(summary))
-        self.assertTrue(pane.edit_button.isEnabled())
+        self.assertIn("Read only", pane.edit_button.toolTip())
 
 
 class ShippedViewsTest(unittest.TestCase):

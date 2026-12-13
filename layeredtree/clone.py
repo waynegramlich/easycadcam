@@ -14,6 +14,7 @@ that two GUIs from two clones run at once; what is large and shared
 `~/NAME/`.  With no file (an installed program), nothing changes.
 """
 
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -116,8 +117,12 @@ def state_directory(top: Path, cache: Path) -> Path:
 
 # Whether shipped files may be changed in a checkout (`T.ge~4`
 # #o66a); the test suites turn it off, so that what they see does not
-# depend on the clone they run in.
-CHECKOUT_EDITS: list[bool] = [True]
+# depend on the clone they run in.  Kept in the environment too, so
+# that the programs a test starts inherit it.
+CHECKOUT_EDITS_VARIABLE: str = "LAYEREDTREE_CHECKOUT_EDITS"
+CHECKOUT_EDITS: list[bool] = [
+    os.environ.get(CHECKOUT_EDITS_VARIABLE, "1") != "0"
+]
 
 
 # Function `allow_checkout_edits()`:
@@ -129,6 +134,7 @@ def allow_checkout_edits(allowed: bool) -> None:
       False keeps every shipped file read only (the test suites).
     """
     CHECKOUT_EDITS[0] = allowed
+    os.environ[CHECKOUT_EDITS_VARIABLE] = "1" if allowed else "0"
 
 
 # Function `editable_in_checkout()`:

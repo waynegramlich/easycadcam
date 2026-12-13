@@ -965,32 +965,35 @@ def mark_layer(node: Node, state: LayerState) -> None:
 
 
 # Function `layer_label()`:
-def layer_label(name: str, types: list[str]) -> str:
+def layer_label(name: str, types: list[str], *, editable: bool = False) -> str:
     """Return a layer's top node's label, `NAME (layer TYPE)`
     (`T.d~8` #j50): TYPE its first node's, with a `?` when its first
-    nodes are not all of one type.
+    nodes are not all of one type; `, editable` when the GUI may
+    change what it holds (`T.ge~4` #o66a).
 
     Arguments:
     * `name` (`str`): The layer's name.
     * `types` (`list[str]`): Its first nodes' types, in order.
+    * `editable` (`bool`): Whether its files may be changed.
 
     Returns:
     * (`str`): The label; `NAME (layer)` with no nodes.
     """
-    if not types:
-        return f"{name} (layer)"
     mixed: str = "?" if len(set(types)) > 1 else ""
-    return f"{name} (layer {types[0]}{mixed})"
+    kind: str = f"layer {types[0]}{mixed}" if types else "layer"
+    return f"{name} ({kind}{', editable' if editable else ''})"
 
 
 # Function `layer_node()`:
-def layer_node(
+# Its four switches are keyword-only, which pylint counts all the same.
+def layer_node(  # pylint: disable=too-many-arguments
     node: Node,
     name: str,
     types: list[str],
     *,
     switched_on: bool,
     title: str = "",
+    editable: bool = False,
 ) -> Node:
     """Make a node a layer's top node, with its box (`T.d~8` #i50,
     #i56) and its label `NAME (layer TYPE)` (#j50): switched off, a
@@ -1003,6 +1006,8 @@ def layer_node(
     * `switched_on` (`bool`): Whether the layer is switched on.
     * `title` (`str`): What the label names it, when not `name` (a
       shop's own name, from its `shop.toml`).
+    * `editable` (`bool`): Whether its files may be changed, said in
+      its label (`T.ge~4` #o66a).
 
     Returns:
     * (`Node`): The node, or its bare copy.
@@ -1012,7 +1017,7 @@ def layer_node(
         bare.about = node.about
         bare.layer = node.layer
         node = bare
-    node.shown = layer_label(title or name, types)
+    node.shown = layer_label(title or name, types, editable=editable)
     node.switch = name
 
     # Nothing under it: why (`T.d~8` #j62).

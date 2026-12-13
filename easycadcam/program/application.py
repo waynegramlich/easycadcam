@@ -89,6 +89,11 @@ class EasycadcamApplication(Application):
                 "Read only: a page shipped with easycadcam or a followed "
                 "source"
             )
+
+        # Outside the package: the base's rule (the layers other
+        # packages ship, `layeredtree`'s guide).
+        if not path.resolve().is_relative_to(shops.PACKAGE.resolve()):
+            return super().read_only(path)
         return ""
 
     @override

@@ -258,6 +258,20 @@ each round.
   own [Copy to Mine] rule (`page_locks`) left as it was.  Tests
   `layeredtree/tests/fast/test_checkout_edits.py`,
   `easycadcam/tests/fast/test_checkout_edits.py`, mutation-checked.)
+* Done: #S3 (`tree.layer_label(..., editable=)`, `layer_node(...,
+  editable=)`: `NAME (layer TYPE, editable[, STATE])`, the Layers
+  rows copying it; `app.layer_editable()`: the node's directory (the
+  Guide's `ROOT_PATH` by `identity.guide`) exists and `page_lock()`
+  is "" (so the issues, Internal, followed notes are not).  Found:
+  `EasycadcamApplication.read_only()` never asked the base, so
+  `layeredtree`'s guide (`gui_guide`) was editable in `easycadcam`;
+  outside its package it now asks `super()`.  The suites' switch is
+  also `LAYEREDTREE_CHECKOUT_EDITS=0` in the environment, for the
+  programs a test starts (`test_example_tree`).  Tests expecting
+  one's own shops' labels now say `editable`; `PreviewBarTest`: the
+  shipped guide's [Edit] greyed "Read only", enabled in a checkout.
+  Test `layeredtree/tests/fast/test_layer_editable.py`,
+  mutation-checked.)
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`

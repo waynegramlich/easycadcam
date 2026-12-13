@@ -209,7 +209,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(
                 qt_app.unwrapped(window.tree.labels()),
                 [
-                    ["Home (layer shop)", ["bad.toml (error)"]],
+                    ["Home (layer shop, editable)", ["bad.toml (error)"]],
                     ["plate (design)"],
                 ],
             )
@@ -450,14 +450,14 @@ class WindowTest(unittest.TestCase):
             # Added, then broken, then removed.
             (top / "mill.toml").write_text('name = "Mill"\n')
             self.assertTrue(
-                settle(window, ["Home (layer shop)", ["Mill (file)"]])
+                settle(window, ["Home (layer shop, editable)", ["Mill (file)"]])
             )
             (top / "mill.toml").write_text("name = \n")
             self.assertTrue(
-                settle(window, ["Home (layer shop)", ["mill.toml (error)"]])
+                settle(window, ["Home (layer shop, editable)", ["mill.toml (error)"]])
             )
             (top / "mill.toml").unlink()
-            self.assertTrue(settle(window, ["Home (layer shop, empty)"]))
+            self.assertTrue(settle(window, ["Home (layer shop, editable, empty)"]))
 
 
 class RunTest(unittest.TestCase):
@@ -947,7 +947,7 @@ class NewShopTest(unittest.TestCase):
             self.assertTrue((shop.parent / "tools" / "materials").is_dir())
             self.assertIsNotNone(model.library_root)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "garage (layer shop)")
+            self.assertEqual(model.shop_root.label(), "garage (layer shop, editable)")
 
             # A shop that is there is added, not made.
             other: Path = shops / "bench"

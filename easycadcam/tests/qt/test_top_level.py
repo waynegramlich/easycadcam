@@ -87,7 +87,7 @@ class TopLevelTest(unittest.TestCase):
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
         ]
-        self.assertIn("Home shop (layer shop)", children)
+        self.assertIn("Home shop (layer shop, editable)", children)
         self.assertNotIn("Important (layer notes, off)", children)
 
         # The visible count: opened and closed.
@@ -100,7 +100,7 @@ class TopLevelTest(unittest.TestCase):
             child
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
-            and child.text(0) == "Home shop (layer shop)"
+            and child.text(0) == "Home shop (layer shop, editable)"
         )
         shop.setExpanded(True)
         opened: int = visible()
@@ -119,7 +119,7 @@ class TopLevelTest(unittest.TestCase):
         self.addCleanup(window_exposed.layer_switch, "example_shop", True)
         tree = self.tree_item()
         self.assertNotIn(
-            "Home shop (layer shop)",
+            "Home shop (layer shop, editable)",
             [
                 child.text(0)
                 for place in range(tree.childCount())
@@ -151,12 +151,12 @@ class TopLevelTest(unittest.TestCase):
                 "Internal (layer notes, off)",
                 "guide (layer pages)",
                 "gui_guide (layer pages)",
-                "Home shop (layer shop)",
+                "Home shop (layer shop, editable)",
                 "easycadcam (layer notes)",
             ],
         )
         # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
-        self.assertEqual(labels[0], "Garage (layer shop, empty)")
+        self.assertEqual(labels[0], "Garage (layer shop, editable, empty)")
         # The top sections: Views, a line, Layers, a line, Designs
         # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
         # be selected; Views closed at first, naming the active view
@@ -280,10 +280,10 @@ class TopLevelTest(unittest.TestCase):
         (self.place / "README.md").write_text("# G\n", encoding="utf-8")
         self.top.model.reload_tree()
         self.assertEqual(
-            self.top_label(), "Garage (layer shop, all hidden by the view)"
+            self.top_label(), "Garage (layer shop, editable, all hidden by the view)"
         )
         window_exposed.filter_switch("Hide Pages", False)
-        self.assertEqual(self.top_label(), "Garage (layer shop)")
+        self.assertEqual(self.top_label(), "Garage (layer shop, editable)")
         window_exposed.filter_switch("Hide Pages", True)
 
     def top_label(self) -> str:
