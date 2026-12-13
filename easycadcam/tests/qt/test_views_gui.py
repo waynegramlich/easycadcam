@@ -18,6 +18,7 @@ from easycadcam.program import places
 from easycadcam.tests import qt_app
 from layeredtree import GUIDE, filters
 from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
 from layeredtree.filters import (
     Catalog,
     Filter,
@@ -281,6 +282,37 @@ class PreviewBarTest(unittest.TestCase):
         top.preview_link(QUrl.fromLocalFile(str(summary)).toString())
         self.assertEqual(pane.where.copied, str(summary))
         self.assertIn("Read only", pane.edit_button.toolTip())
+
+
+class PreviewImagesTest(unittest.TestCase):
+    """The yellow circles of a page's images in the Preview (`T.ge~4`
+    #o65a), over MCP."""
+
+    def test_circles(self) -> None:
+        """The guide's `trees.md`: each drawing once (#o64), each with
+        its circle; a click chooses one, another lets it go."""
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)
+        top.resize(1000, 900)
+        qt_app.process_events()
+        window_exposed.preview_link("../layeredtree/guide/using/trees.md")
+        qt_app.process_events()
+        images: list[dict[str, object]] = window_exposed.preview_images()
+        self.assertEqual(
+            [image["image"] for image in images],
+            ["diagrams/trees.svg", "diagrams/layers.svg"],
+        )
+        self.assertFalse(any(image["chosen"] for image in images))
+        chosen: list[dict[str, object]] = window_exposed.preview_image_click(1)
+        self.assertEqual([image["chosen"] for image in chosen], [False, True])
+        self.assertEqual(
+            top.preview.page.chosen_image(),
+            GUIDE / "using" / "diagrams" / "layers.svg",
+        )
+        chosen = window_exposed.preview_image_click(1)
+        self.assertFalse(any(image["chosen"] for image in chosen))
+        with self.assertRaises(ExposedError):
+            window_exposed.preview_image_click(2)
 
 
 class ShippedViewsTest(unittest.TestCase):

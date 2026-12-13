@@ -32,8 +32,10 @@ import shiboken6  # noqa: E402
 
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
+    QEvent,
     QFileSystemWatcher,
     QObject,
+    QPointF,
     QRectF,
     QSize,
     Qt,
@@ -45,8 +47,11 @@ from PySide6.QtGui import (  # noqa: E402
     QAction,
     QColor,
     QDesktopServices,
+    QHelpEvent,
     QImage,
+    QMouseEvent,
     QPainter,
+    QPaintEvent,
     QResizeEvent,
     QTextBlock,
     QTextCharFormat,
@@ -63,6 +68,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QPushButton,
     QSizePolicy,
     QTextBrowser,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -90,6 +96,7 @@ from ..overlay.switches import MINE  # noqa: E402
 from ..overlay.switches import shown as layer_shown  # noqa: E402
 from ..page_locks import page_lock  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
+from .tab_bar import CIRCLE, paint_circle  # noqa: E402
 
 # Put after a broken link (#957).
 BROKEN: str = " (broken link)"
@@ -104,18 +111,30 @@ ZOOM_LIMITS: tuple[float, float] = (0.3, 5.0)
 # How long a resize must settle before the drawings are redrawn.
 SETTLE_MS: int = 150
 
+# Each image's circle (`T.ge~4` #o65a, #o67): always shown, the
+# tabs' size, this far in from the image's top left corner, and a
+# little easier to hit than to see.
+IMAGE_INSET: float = 6.0
+IMAGE_REACH: float = 4.0
+CHOOSE_IMAGE: str = "Choose this drawing; [Edit Drawing] then opens it"
+CHOSEN_IMAGE: str = "Chosen: [Edit Drawing] opens it; click to let go"
+
 # How often the watched pages' modification times are looked at, so
 # that a save an editor made by renaming is still shown (`T.ge~4`
 # #m89): inotify alone may lose the file then.
 POLL_MS: int = 1000
 
 
-# Each attribute serves one of a browser's jobs: drawings, rereading,
-# watching, zoom, links out.
-class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
+# Each attribute and method serves one of a browser's jobs: drawings,
+# rereading, watching, zoom, links out, the images' circles.
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
+class DocBrowser(QTextBrowser):
     """A Markdown page, its `.svg` drawings and its headings' anchors.
 
     Attributes:
+    * `chosen_at` (`int`):
+      The place in the page of the image whose circle is filled
+      (`T.ge~4` #o65a), -1 for none.
     * `drawings` (`dict[str, Path]`):
       The `.svg` drawings shown, by the URL the page names them by.
     * `notes_shown` (`bool`):
@@ -141,6 +160,9 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
       (`T.g~6` #b08c); `None` to show it here.
     """
 
+    # Sent when an image is chosen, or let go.
+    image_chosen: Signal = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         """Make an empty browser.
 
@@ -152,6 +174,7 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         super().__init__(parent)
         self.setOpenExternalLinks(True)
         self.leave: Callable[[str], None] | None = None
+        self.chosen_at: int = -1
         self.drawings: dict[str, Path] = {}
         self.notes_shown: bool = True
         self.page: QUrl = QUrl()
@@ -215,6 +238,9 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
             return
         if self.rereading or url.path() != self.page.path():
             self.drawings = {}
+        if url.path() != self.page.path() and self.chosen_at >= 0:
+            self.chosen_at = -1
+            self.image_chosen.emit()
         self.page = url
         self.watch()
         super().doSetSource(url, kind)
@@ -492,6 +518,160 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         # The reverse of `larger()`.
         self.zoomOut(1)
         self.zoom_drawings(-1.0)
+
+    def image_circles(self) -> list[tuple[int, str, QRectF]]:
+        """Return each image's circle, where it is drawn now.
+
+        Returns:
+        * (`list[tuple[int, str, QRectF]]`): For each image, in page
+          order: its place in the page, its URL as the page names it,
+          and its circle's box in the viewport.
+        """
+        # Each image is one character; its line's box gives its left
+        # and top (an image alone in its paragraph fills the line).
+        circles: list[tuple[int, str, QRectF]] = []
+        block: QTextBlock = self.document().begin()
+        while block.isValid():
+            fragments: QTextBlock.iterator = block.begin()
+            while not fragments.atEnd():
+                fragment: QTextFragment = fragments.fragment()
+                found: QTextCharFormat = fragment.charFormat()
+                if found.isImageFormat():
+                    at: int
+                    for at in range(
+                        fragment.position(),
+                        fragment.position() + fragment.length(),
+                    ):
+                        cursor: QTextCursor = QTextCursor(self.document())
+                        cursor.setPosition(at)
+                        box: QRectF = QRectF(self.cursorRect(cursor))
+                        circles.append(
+                            (
+                                at,
+                                found.toImageFormat().name(),
+                                QRectF(
+                                    box.left() + IMAGE_INSET,
+                                    box.top() + IMAGE_INSET,
+                                    CIRCLE,
+                                    CIRCLE,
+                                ),
+                            )
+                        )
+                fragments += 1
+            block = block.next()
+        return circles
+
+    def circle_at(self, point: QPointF) -> int:
+        """Return the place of the image whose circle is at a point.
+
+        Arguments:
+        * `point` (`QPointF`): A point in the viewport.
+
+        Returns:
+        * (`int`): The image's place in the page, -1 for none.
+        """
+        at: int
+        box: QRectF
+        for at, _name, box in self.image_circles():
+            if box.adjusted(
+                -IMAGE_REACH, -IMAGE_REACH, IMAGE_REACH, IMAGE_REACH
+            ).contains(point):
+                return at
+        return -1
+
+    def chosen_image(self) -> Path | None:
+        """Return the file of the image chosen.
+
+        Returns:
+        * (`Path | None`): It, `None` when none is chosen (or it is
+          not a local file).
+        """
+        at: int
+        name: str
+        for at, name, _box in self.image_circles():
+            if at == self.chosen_at:
+                local: str = self.page.resolved(QUrl(name)).toLocalFile()
+                return Path(local) if local else None
+        return None
+
+    def choose_image(self, at: int) -> None:
+        """Choose an image, or let it go when it is the one chosen
+        (`T.ge~4` #o65a): a click on its circle.
+
+        Arguments:
+        * `at` (`int`): The image's place in the page.
+        """
+        self.chosen_at = -1 if at == self.chosen_at else at
+        self.viewport().update()
+        self.image_chosen.emit()
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Draw the page, then each image's circle on it (Qt's
+        override): hollow, filled when chosen (`T.ge~4` #o67: always
+        shown).
+
+        Arguments:
+        * `event` (`QPaintEvent`):
+          What to draw.
+        """
+        super().paintEvent(event)
+        painter: QPainter = QPainter(self.viewport())
+        at: int
+        box: QRectF
+        for at, _name, box in self.image_circles():
+            paint_circle(
+                painter,
+                box,
+                filled=at == self.chosen_at,
+                colour=colors().handle,
+            )
+        painter.end()
+
+    @override
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Choose an image by a click on its circle (Qt's override);
+        anywhere else, Qt's own handling.
+
+        Arguments:
+        * `event` (`QMouseEvent`):
+          The press.
+        """
+        at: int = (
+            self.circle_at(event.position())
+            if event.button() == Qt.MouseButton.LeftButton
+            else -1
+        )
+        if at < 0:
+            super().mousePressEvent(event)
+            return
+        self.choose_image(at)
+        event.accept()
+
+    @override
+    def viewportEvent(self, event: QEvent) -> bool:
+        """Say what an image's circle does, as its tooltip (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QEvent`):
+          An event of the viewport.
+
+        Returns:
+        * (`bool`): Whether it was handled.
+        """
+        if event.type() == QEvent.Type.ToolTip and isinstance(
+            event, QHelpEvent
+        ):
+            at: int = self.circle_at(QPointF(event.pos()))
+            if at >= 0:
+                QToolTip.showText(
+                    event.globalPos(),
+                    CHOSEN_IMAGE if at == self.chosen_at else CHOOSE_IMAGE,
+                    self.viewport(),
+                )
+                return True
+        return super().viewportEvent(event)
 
 
 class SharedWatcher(QObject):

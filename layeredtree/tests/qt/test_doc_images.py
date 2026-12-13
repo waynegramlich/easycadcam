@@ -7,9 +7,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtGui import QTextBlock, QTextDocument, QTextFragment
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import (
+    QColor,
+    QHelpEvent,
+    QImage,
+    QTextBlock,
+    QTextDocument,
+    QTextFragment,
+)
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QToolTip, QWidget
 
+from layeredtree.gui import doc_viewer
 from layeredtree.gui.doc_viewer import DocBrowser
+from layeredtree.gui.theme import colors
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
 
@@ -104,6 +116,146 @@ class DocImagesTest(unittest.TestCase):
             ),
             2,
         )
+
+
+class ImageCirclesTest(unittest.TestCase):
+    """Each image's yellow circle (`T.ge~4` #o65a, #o67): always shown,
+    a click chooses it, another lets it go."""
+
+    @override
+    def setUp(self) -> None:
+        """A page with two drawings, in a browser of some size."""
+        # `enterContext()` is the `with`; pylint does not know it.
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.place: Path = Path(scratch)
+        shutil.copy(DRAWING, self.place / "layers.svg")
+        shutil.copy(DRAWING, self.place / "other.svg")
+        self.page: Path = self.place / "page.md"
+        self.page.write_text(
+            "# Page\n\n![Layers](layers.svg)\n\nText.\n\n"
+            "![Other](other.svg)\n",
+            encoding="utf-8",
+        )
+        self.browser: DocBrowser = DocBrowser()
+        self.addCleanup(self.browser.deleteLater)
+        self.browser.notes_shown = False
+        self.browser.resize(700, 1400)
+        self.browser.show()
+        self.browser.show_file(self.page)
+        qt_app.process_events()
+        self.sent: list[int] = []
+        self.browser.image_chosen.connect(self.chosen)
+
+    def chosen(self) -> None:
+        """Count the browser's `image_chosen` signals."""
+        self.sent.append(self.browser.chosen_at)
+
+    def click(self, point: QPointF) -> None:
+        """Click the viewport, as the mouse does.
+
+        Arguments:
+        * `point` (`QPointF`): Where.
+        """
+        QTest.mouseClick(
+            self.browser.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            point.toPoint(),
+        )
+        qt_app.process_events()
+
+    def pixel(self, point: QPointF) -> str:
+        """Return the colour drawn at a point of the viewport.
+
+        Arguments:
+        * `point` (`QPointF`): Where.
+
+        Returns:
+        * (`str`): Its colour, `#rrggbb`.
+        """
+        picture: QImage = self.browser.viewport().grab().toImage()
+        ratio: float = picture.devicePixelRatio()
+        return picture.pixelColor(
+            round(point.x() * ratio), round(point.y() * ratio)
+        ).name()
+
+    def test_circles(self) -> None:
+        """One circle per image, at its top left corner, in order."""
+        circles: list[tuple[int, str, QRectF]] = self.browser.image_circles()
+        self.assertEqual(
+            [name for _at, name, _box in circles],
+            ["layers.svg", "other.svg"],
+        )
+        first: QRectF = circles[0][2]
+        second: QRectF = circles[1][2]
+        self.assertLess(first.bottom(), second.top())
+        self.assertLess(first.left(), 40.0)
+
+    def test_choose(self) -> None:
+        """A click on a circle chooses its image and fills the circle;
+        a click on it again lets it go; a click elsewhere does not."""
+        circles: list[tuple[int, str, QRectF]] = self.browser.image_circles()
+        middle: QPointF = circles[1][2].center()
+        self.assertNotEqual(self.pixel(middle), colors().handle)
+        self.click(middle)
+        self.assertEqual(self.browser.chosen_at, circles[1][0])
+        self.assertEqual(self.browser.chosen_image(), self.place / "other.svg")
+        self.assertEqual(self.pixel(middle), colors().handle)
+        self.click(circles[1][2].center() + QPointF(200.0, 100.0))
+        self.assertEqual(self.browser.chosen_at, circles[1][0])
+        self.click(middle)
+        self.assertEqual(self.browser.chosen_at, -1)
+        self.assertIsNone(self.browser.chosen_image())
+        self.assertEqual(self.sent, [circles[1][0], -1])
+
+    def test_hollow(self) -> None:
+        """Not chosen, the circle is drawn hollow: its ring yellow, its
+        middle not."""
+        box: QRectF = self.browser.image_circles()[0][2]
+        picture: QImage = self.browser.viewport().grab().toImage()
+        ratio: float = picture.devicePixelRatio()
+        yellow: int = 0
+        x: int
+        y: int
+        for x in range(round(box.left() * ratio), round(box.right() * ratio)):
+            for y in range(
+                round(box.top() * ratio), round(box.bottom() * ratio)
+            ):
+                colour: QColor = picture.pixelColor(x, y)
+                yellow += colour.red() > 200 and colour.blue() < 120
+        self.assertGreater(yellow, 4)
+        self.assertNotEqual(self.pixel(box.center()), colors().handle)
+
+    def test_tooltip(self) -> None:
+        """Resting on a circle says what a click does."""
+        middle: QPoint = self.browser.image_circles()[0][2].center().toPoint()
+        viewport: QWidget = self.browser.viewport()
+        QApplication.sendEvent(
+            viewport,
+            QHelpEvent(
+                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
+            ),
+        )
+        self.assertEqual(QToolTip.text(), doc_viewer.CHOOSE_IMAGE)
+        self.click(QPointF(middle))
+        QApplication.sendEvent(
+            viewport,
+            QHelpEvent(
+                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
+            ),
+        )
+        self.assertEqual(QToolTip.text(), doc_viewer.CHOSEN_IMAGE)
+        QToolTip.hideText()
+
+    def test_new_page(self) -> None:
+        """Another page lets the image go."""
+        self.click(self.browser.image_circles()[0][2].center())
+        other: Path = self.place / "other.md"
+        other.write_text("# Other\n", encoding="utf-8")
+        self.browser.show_file(other)
+        self.assertEqual(self.browser.chosen_at, -1)
+        self.assertEqual(self.sent[-1], -1)
 
 
 if __name__ == "__main__":

@@ -144,6 +144,28 @@ DRAG: str = (
 )
 
 
+# Function `paint_circle()`:
+def paint_circle(
+    painter: QPainter, rect: QRectF, *, filled: bool, colour: str
+) -> None:
+    """Draw a circle that selects or drags (#237): hollow in its
+    colour, or filled with an ink edge when selected.  The tabs' and
+    the pages' images' (`T.ge~4` #o65a) look alike.
+
+    Arguments:
+    * `painter` (`QPainter`): Where it is drawn.
+    * `rect` (`QRectF`): Its box.
+    * `filled` (`bool`): Whether it is selected.
+    * `colour` (`str`): Its colour (`colors().handle`, or `problem`).
+    """
+    # Smooth edges; the pen and brush as for every handle.
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    fill: QColor = QColor(colour)
+    painter.setPen(QPen(QColor(colors().ink) if filled else fill, 1.5))
+    painter.setBrush(QBrush(fill) if filled else Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(rect)
+
+
 # Class `DragCircle`:
 class DragCircle(QWidget):
     """The yellow circle that says a tab can be dragged (#a68): hollow
@@ -194,14 +216,12 @@ class DragCircle(QWidget):
         * `_event` (`QPaintEvent`): Unused.
         """
         painter: QPainter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        colour: QColor = QColor(
-            colors().problem if self.running else colors().handle
+        paint_circle(
+            painter,
+            QRectF(1.0, 1.0, CIRCLE, CIRCLE),
+            filled=self.selected or self.running,
+            colour=colors().problem if self.running else colors().handle,
         )
-        filled: bool = self.selected or self.running
-        painter.setPen(QPen(QColor(colors().ink) if filled else colour, 1.5))
-        painter.setBrush(QBrush(colour) if filled else Qt.BrushStyle.NoBrush)
-        painter.drawEllipse(QRectF(1.0, 1.0, CIRCLE, CIRCLE))
 
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:

@@ -272,6 +272,16 @@ each round.
   shipped guide's [Edit] greyed "Read only", enabled in a checkout.
   Test `layeredtree/tests/fast/test_layer_editable.py`,
   mutation-checked.)
+* Done: #S4 (`DocBrowser`: `image_circles()` (place, URL, circle
+  box: the image's line box from `cursorRect()`, `IMAGE_INSET` in),
+  `circle_at()` (`IMAGE_REACH` slack), `chosen_at`, `chosen_image()`,
+  `choose_image()`, `image_chosen` signal, `paintEvent()` (always
+  drawn, #o67), `mousePressEvent()`, `viewportEvent()` tooltips
+  `CHOOSE_IMAGE`/`CHOSEN_IMAGE`; a new page lets it go;
+  `tab_bar.paint_circle()` shared with the tabs' `DragCircle`.  MCP
+  `preview_images`, `preview_image_click`.  Works in page tabs too
+  (both are `DocBrowser`s).  Tests `test_doc_images.ImageCirclesTest`,
+  `test_views_gui.PreviewImagesTest`; mutation-checked.)
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`

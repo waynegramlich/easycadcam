@@ -20,7 +20,7 @@ from .. import application
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..gui import gui_recorder, measure
-from ..gui.doc_viewer import DocView
+from ..gui.doc_viewer import DocBrowser, DocView
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -70,6 +70,7 @@ from PySide6.QtCore import (  # noqa: E402
     QPoint,
     QPointF,
     QRect,
+    QRectF,
     Qt,
     QTimer,
     QUrl,
@@ -679,6 +680,70 @@ def preview_link(href: str, window_number: int = 0) -> dict[str, object]:
         "node": top.preview.node,
         "page": top.preview.page.page.toLocalFile(),
     }
+
+
+# Function `preview_images()`:
+@exposed.reads
+def preview_images(window_number: int = 0) -> list[dict[str, object]]:
+    """Return the images of the page the Preview shows, each with its
+    yellow circle (`T.ge~4` #o65a).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): For each image, in page order:
+      `image`, its URL as the page names it; `chosen`, whether its
+      circle is filled; `at`, its circle's middle in the page's
+      viewport.
+    """
+    page: DocBrowser = _window(window_number).preview.page
+    images: list[dict[str, object]] = []
+    at: int
+    name: str
+    box: QRectF
+    for at, name, box in page.image_circles():
+        images.append(
+            {
+                "image": name,
+                "chosen": at == page.chosen_at,
+                "at": [round(box.center().x()), round(box.center().y())],
+            }
+        )
+    return images
+
+
+# Function `preview_image_click()`:
+@exposed.changes
+def preview_image_click(
+    index: int, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Click an image's circle in the page the Preview shows (`T.ge~4`
+    #o65a): it is chosen, or let go when it was.
+
+    Arguments:
+    * `index` (`int`): The image, from 0, in page order.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`list[dict[str, object]]`): As `preview_images()`'s, after.
+
+    Raises:
+    * `ExposedError`: When the page has no such image.
+    """
+    page: DocBrowser = _window(window_number).preview.page
+    circles: list[tuple[int, str, QRectF]] = page.image_circles()
+    if not 0 <= index < len(circles):
+        raise ExposedError(
+            f"no image {index}: the page shows {len(circles)} images"
+        )
+    QTest.mouseClick(
+        page.viewport(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        circles[index][2].center().toPoint(),
+    )
+    return preview_images(window_number)
 
 
 # Function `tab_page()`:
