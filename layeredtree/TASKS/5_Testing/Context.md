@@ -481,3 +481,13 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `make_dimensions()`: items, circles, marks hidden, drawn, chosen):
   `dimension_items.py` 0% -> 44% from this side.  Seen: a radius
   dimension's item has an empty click shape in a base view.
+* #S7 (14:36-14:46), `test_tab_bar` split: 58 tests move, 9 stay (the
+  machines', the outline editor's, tools and templates).  `port.py
+  --strip` drops leftover `easycadcam` imports so a module loads and
+  only the tests using them fail; `split.py` fixed twice (a test's
+  block ends at a top-level `def`; no class is removed any more, as
+  that took module helpers with it).  Tried, still not loading here
+  (module-level uses of `easycadcam`): `test_gui_app`,
+  `test_gui_window`; all failing on the example: `test_tree_preview`,
+  `test_window_calls`, `test_recorded_actions`, `test_doc_icons`.
+  `layeredtree` Qt group 251 tests OK; fast 397.
