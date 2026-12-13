@@ -491,3 +491,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `test_gui_window`; all failing on the example: `test_tree_preview`,
   `test_window_calls`, `test_recorded_actions`, `test_doc_icons`.
   `layeredtree` Qt group 251 tests OK; fast 397.
+* #S7 (14:48-14:55): `test_gui_app` (5 move, 9 stay) and
+  `test_gui_window` (3 move, 22 stay) split; `qt_app.garage()` (an
+  empty tree), `port.py` maps `shop_app.ShopApp(` to `app.App(`;
+  `split.py`'s guard now puts back only a module that fails to load.
+  Measured 78% (4489 missed), worklist 2895; mark raised to 77.
+  `layeredtree` Qt group 259 tests OK.

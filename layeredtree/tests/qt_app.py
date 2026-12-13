@@ -140,3 +140,21 @@ def pat_tree(
     model.reload_tree()
     top.redraw()
     return place, top, tree, kept
+
+
+# Function `garage()`:
+def garage(temporary: str) -> tuple[Path, App]:
+    """Make an empty tree named "Garage" and open it, as
+    `easycadcam`'s tests make an empty shop.
+
+    Arguments:
+    * `temporary` (`str`): The temporary directory it goes in.
+
+    Returns:
+    * (`tuple[Path, App]`): The tree's directory and the model opened
+      on it.
+    """
+    place: Path = Path(temporary).resolve() / "garage"
+    place.mkdir()
+    (place / TREE_FILE).write_text('name = "Garage"\n', encoding="utf-8")
+    return place, App(place / TREE_FILE, None)

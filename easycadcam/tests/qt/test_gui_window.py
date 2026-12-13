@@ -1,5 +1,10 @@
 """Tests of `layeredtree.gui.window` (offscreen) and `run`."""
 
+
+# Its set-up is also in `layeredtree`'s `test_gui_window`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import functools
 import tempfile
 import time
@@ -10,7 +15,7 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
-from PySide6.QtWidgets import QPushButton, QToolButton
+from PySide6.QtWidgets import QPushButton
 
 from easycadcam.program import run
 from easycadcam.program.gui.machines import MachineTab
@@ -35,7 +40,6 @@ from layeredtree.gui.window import (
     CopyShopDialog,
     RemoveShopDialog,
     Window,
-    redraw_windows,
 )
 from layeredtree.overrides import override
 from layeredtree.seen import Seen
@@ -89,59 +93,6 @@ class WindowTest(unittest.TestCase):
         self.assertIn("bold", second.buttons["Stop All"].styleSheet())
         second.buttons["Stop All"].click()
         self.assertFalse(first.buttons["Stop All"].isEnabled())
-
-    def test_redraw_skips_closed_windows(self) -> None:
-        """A light/dark switch redraws only open windows (#b59)."""
-        model: App = ShopApp(None, None)
-        first: Window = Window(model)
-        second: Window = Window(model)
-        first.show()
-        second.show()
-        self.assertTrue(second.close())
-
-        # The closed window is still a top level widget; redrawing it
-        # failed "That window is closed.".
-        redraw_windows()
-        self.assertEqual(first.tree.version, model.tree_version)
-
-    def test_tree_and_panels(self) -> None:
-        """The tree tab's eye toggles the tree; a panel per tab (#G12)."""
-        top: Window = Window(ShopApp(None, None))
-        for gone in ("Tree", "+ Panel", "New Window"):
-            self.assertNotIn(gone, top.buttons)
-        self.assertFalse(top.tree_pane.isHidden())
-        top.click_node("tools/a.toml")
-        top.tab_eye(0)
-        self.assertTrue(top.tree_pane.isHidden())
-        top.tab_eye(0)
-        self.assertFalse(top.tree_pane.isHidden())
-        top.click_node("tools/b.toml")
-        self.assertEqual(len(top.panels), 3)
-        self.assertEqual(
-            top.splitter.indexOf(top.tab_panels["tools/b.toml"]), 1
-        )
-        closer: QToolButton | None = top.tab_bar.closers[2]
-        assert closer is not None
-        closer.click()
-        self.assertEqual(len(top.panels), 2)
-        self.assertNotIn("tools/a.toml", top.tab_panels)
-
-    def test_close_refused(self) -> None:
-        """A window controlling a running machine refuses to close."""
-        model: App = ShopApp(None, None)
-        top: Window = Window(model, {"shop mill"})
-        top.show()
-        model.start_machine("shop mill")
-
-        # [Exit] is refused, naming the machine; no question (#611).
-        top.buttons[EXIT].click()
-        self.assertTrue(top.isVisible())
-        self.assertIn("Stop first: shop mill is running", model.latest().text)
-        self.assertTrue(model.latest().problem)
-        model.stop_machine("shop mill")
-        top.buttons[EXIT].click()
-        self.assertFalse(top.isVisible())
-        self.assertNotIn(top.redraw, model.listeners)
 
     def test_machine_panel(self) -> None:
         """A machine's panel: never replaced, and busy refuses."""
@@ -450,14 +401,21 @@ class WindowTest(unittest.TestCase):
             # Added, then broken, then removed.
             (top / "mill.toml").write_text('name = "Mill"\n')
             self.assertTrue(
-                settle(window, ["Home (layer shop, editable)", ["Mill (file)"]])
+                settle(
+                    window, ["Home (layer shop, editable)", ["Mill (file)"]]
+                )
             )
             (top / "mill.toml").write_text("name = \n")
             self.assertTrue(
-                settle(window, ["Home (layer shop, editable)", ["mill.toml (error)"]])
+                settle(
+                    window,
+                    ["Home (layer shop, editable)", ["mill.toml (error)"]],
+                )
             )
             (top / "mill.toml").unlink()
-            self.assertTrue(settle(window, ["Home (layer shop, editable, empty)"]))
+            self.assertTrue(
+                settle(window, ["Home (layer shop, editable, empty)"])
+            )
 
 
 class RunTest(unittest.TestCase):
@@ -947,7 +905,9 @@ class NewShopTest(unittest.TestCase):
             self.assertTrue((shop.parent / "tools" / "materials").is_dir())
             self.assertIsNotNone(model.library_root)
             assert model.shop_root is not None
-            self.assertEqual(model.shop_root.label(), "garage (layer shop, editable)")
+            self.assertEqual(
+                model.shop_root.label(), "garage (layer shop, editable)"
+            )
 
             # A shop that is there is added, not made.
             other: Path = shops / "bench"
