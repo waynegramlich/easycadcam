@@ -162,6 +162,47 @@ each round.
   knots (3 s at most) rather than 500 ms.  The `easycadcam` clone
   told it may go on (`SHARED_NOTES.md`).
 
+## Coverage Experiment (2026-12-12 21:15-22:30, #o49-#o56)
+
+* The user asked for test coverage, `trace` (#o49) and `coverage.py`
+  (#o51) both tried on the full suites; all tests pass under both.
+* Speed: `trace` ~12x slower (`easycadcam` fast 80 s -> 930 s; Qt
+  not run, ~1.5-2 hours), `coverage.py` ~4% (Qt 517 s -> 539 s).
+  The user: `coverage.py` is the one ("significantly faster").
+* #o49: `easycadcam/tests/coverage_from_trace.py` fixed (modules
+  from the repository's top, `tests` left out, least covered
+  first).  `trace` stops writing results on PySide6's made-up file
+  `signature_bootstrap.py`; a wrapper keeping only real files in
+  the repository worked (scratchpad, lost on reboot).  `trace` only
+  reports imported modules and counts docstrings as unrun.
+* #o51: `coverage` pinned in `easycadcam/data/pins.toml` (7.18.0 via
+  `packages.require`).  Run: `PYTHONPATH=$HOME/.easycadcam/packages/
+  cpython-314/coverage python3 -m coverage run --data-file=F
+  --source=layeredtree,easycadcam -m unittest discover -s GROUP -t
+  .`, then `coverage combine --keep`, `report --omit='*/tests/*'`,
+  `html -d scratch/coverage`.  Name report files apart from the
+  data file (`F.*` is read as more data).
+* Results: all four suites, `layeredtree` 91%, `easycadcam` 69%,
+  both 79% (42067 lines).  `layeredtree`'s own tests alone cover
+  only 42% of `layeredtree`: the rest comes from `easycadcam`'s Qt
+  suite.  The user is mostly interested in `layeredtree`.
+* Open, the user's to decide (too tired, 22:30):
+  * Closing the 42% / 91% gap: generic GUI tests moved or rewritten
+    on `layeredtree.example`, a module at a time.
+  * #o53: the table editor's tests (`easycadcam/table_editor/
+    tests/`) are in no suite group, so never run by the full suites.
+  * #o54: code run in a second process is unseen (`drive_editor.py`,
+    `early.py`, `example/__main__.py` 0%, `release.py` 25%);
+    `coverage.py` can follow subprocesses (~10 min).
+  * #o55: never run: `tooling/tool_models.py` (839 lines),
+    `setters.py`, `jaw_plate.py` (old models, `T.tfo`),
+    `scraftpybind_generate.py`, `demo_linuxcnc.py`; the SolidCraft
+    and LinuxCNC suites can not run here, so dead or untested is
+    unknown.
+  * #o56: coverage always measured with the full suites (Claude
+    recommends it).
+* #S4, the user's tour, still to do.
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

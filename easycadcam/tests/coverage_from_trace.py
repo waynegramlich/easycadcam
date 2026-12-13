@@ -7,14 +7,17 @@ given, since it only counts the lines that ran.  This reads the
 the lines that ran with each module's executable lines:
 
 ```
-python3 -m trace --count --summary -C COVER_DIR \
-    --ignore-dir=/usr/lib/python3.12 \
-    --module unittest discover -s tests -t .
-./easycadcam/tests/coverage_from_trace.py COVER_DIR
+python3 -m trace --count -C COVER_DIR \
+    --ignore-dir=/usr/lib/python3.14 \
+    --ignore-dir=$HOME/.easycadcam/packages \
+    --module unittest discover -s easycadcam/tests/fast -t .
+python3 easycadcam/tests/coverage_from_trace.py COVER_DIR
 ```
 
-It prints, for each module (tests left out), its executable lines and
-the percent of them that ran, then a total.
+(run from the repository's top).  It prints, for each module (tests
+left out), its executable lines and the percent of them that ran,
+the least covered first, then a total.  A program a test starts
+(`subprocess`) is not traced, so its code counts as not run.
 """
 
 import argparse
@@ -65,20 +68,22 @@ def main() -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
+        default=Path(__file__).resolve().parents[2],
         help="where the modules' dotted names start (the repository)",
     )
     arguments: argparse.Namespace = parser.parse_args()
     cover_dir: Path = arguments.cover_dir
     root: Path = arguments.root
 
-    # Each module's line, leaving out tests and files that are gone.
+    # Each module's line, leaving out tests and files that are gone,
+    # the least covered first.
     total_lines: int = 0
     total_ran: int = 0
+    rows: list[tuple[float, int, str]] = []
     cover: Path
     for cover in sorted(cover_dir.glob("*.cover")):
         name: str = cover.stem
-        if name.split(".")[-1].startswith("test_"):
+        if "tests" in name.split("."):
             continue
         source: Path = root / (name.replace(".", "/") + ".py")
         if not source.exists():
@@ -89,7 +94,10 @@ def main() -> int:
         if lines:
             total_lines += lines
             total_ran += ran
-            print(f"{lines:6d} {100 * ran / lines:5.1f}%  {name}")
+            rows.append((100 * ran / lines, lines, name))
+    percent: float
+    for percent, lines, name in sorted(rows):
+        print(f"{lines:6d} {percent:5.1f}%  {name}")
 
     # The total.
     if not total_lines:

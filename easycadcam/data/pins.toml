@@ -48,3 +48,8 @@
 # (`T.ge~4` #o27a): `python3 -m easycadcam release VERSION --dry-run`.
 [readme_renderer]
 "readme-renderer[md]>=44" = []
+
+# Test coverage, an experiment beside `python3 -m trace` (`T.ge~4`
+# #o51): `coverage.py` uses `sys.monitoring`, far cheaper.
+[coverage]
+"coverage>=7.10" = []
