@@ -381,3 +381,15 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `route()` knows its HMI and outline calls.  Each batch now ends
   with the scratchpad's `loadcheck.sh` (both sides' groups load, both
   fast groups pass).
+* #S7, seventh batch (13:17-13:22): `test_window_exposed` split: the
+  tabs, tab drags and keys, panels, status and quit move (9 tests,
+  `ROOT` from the identity, [Add Tree]); `easycadcam` keeps its shop
+  calls ([Add Shop] forms, `open_shop`, the shop tree, the registered
+  names) and `RunTest` (its program, its tutorial).  Tried and put
+  back: `test_notes_place`, `test_followed_layers` (the example ships
+  no notes layer; a note on the example guide writes nothing: #o102).
+* Found (new issues): #o102 a note made on `layeredtree.example`'s
+  guide page writes nothing (`notes_press` after `page_select`; the
+  notes code is generic, cause not found); #o103 the base `App` can
+  not make a tree: [Add Tree] raises `NotImplementedError: new_shop:
+  only a ShopApp does this`.
