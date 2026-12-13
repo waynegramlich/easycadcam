@@ -62,6 +62,15 @@ class BaseShippedTest(unittest.TestCase):
         )
         self.assertNotIn("*.kind.toml", hide.glob)
 
+    def test_new_and_changed(self) -> None:
+        """The generic mark is the base's own (`T.t~5` #o104): read
+        from `layeredtree/shipped/marks/`, on at first."""
+        marks: list[filters.Mark] = filters.read_marks(
+            [filters.BASE / str(filters.Kind.MARKS)]
+        )
+        self.assertEqual([mark.name for mark in marks], ["New and Changed"])
+        self.assertTrue(marks[0].on_at_first)
+
     def test_read_only(self) -> None:
         """The base's are shipped: read only, copied to change; their
         pages are the base's."""

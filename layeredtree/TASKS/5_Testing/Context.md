@@ -419,3 +419,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (`mark_of()`, `under_mark()`): `layeredtree` 68 (at 69%),
   `easycadcam` 71 (at 72%); raise them as tests move.  Tests in
   `test_coverage_run`, mutation-checked.)
+* Done (14:00): #o104 (the generic mark "New and Changed" and the
+  marks' page moved with `git mv` to `layeredtree/shipped/marks/`,
+  where `filters.places()` already looked; `easycadcam/layers/marks/`
+  keeps "Small End Mills" and a page of its own; test
+  `test_shipped_views.test_new_and_changed`).
