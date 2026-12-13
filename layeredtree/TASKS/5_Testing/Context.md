@@ -463,3 +463,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   Lesson: after a change to the example's content, run
   `layeredtree`'s whole Qt group, not only the modules moved.
   `layeredtree` Qt group: 189 tests OK.
+* Done (14:28-14:40): measured 75% (5231 missed), worklist 3622;
+  `layeredtree`'s mark raised to 74.  New `layeredtree/tests/fast/
+  test_values.py` (formulas, letters, corners placed, fillets,
+  crossings on a dimensioned box in grid steps): `values.py` 0% ->
+  73% from this side; mutation-checked.
