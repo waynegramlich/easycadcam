@@ -448,3 +448,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `test_page_copy`, `test_flow_layout`; all fail on the example:
   `test_window_calls`, `test_diagram_panel`.  These need rewriting
   by hand on the example, or fixes first (#o102, #o103).
+* #o102 closed, not a bug (14:15): the words the tests highlight ("a
+  node") were in two places on the example's short guide page, so the
+  GUI rightly asked for more.  `layeredtree/example/guide/
+  using_the_tree.md` now has three paragraphs of distinct words (#S6);
+  with it `test_notes_place` moved whole and `test_note_bar` 12 of 14
+  (`test_make_type_done`, `test_two_notes` stay).
