@@ -1,0 +1,499 @@
+"""Measure how much of a part its own suites cover (`T.t~5` #S1, #S2).
+
+```
+python3 -m layeredtree.example coverage [--groups G,...] [--out DIR]
+python3 -m easycadcam coverage [--groups G,...] [--out DIR]
+python3 -m layeredtree.example coverage --worklist OTHER.cov
+```
+
+The part is the application's package (`layeredtree` for its
+example, `easycadcam`).  Each of its test groups (`PART/tests/GROUP/`,
+and any other `tests/` directory inside the part, such as
+`easycadcam/table_editor/tests/`) runs in its own process under
+`coverage.py`, offscreen, with no-op stand-ins for the editors and
+browsers first on `PATH`; the groups' data are combined into
+`DIR/PART.cov`, and the report counts only the part's own modules,
+least covered first.  The SolidCraft and LinuxCNC groups can not run
+here, so they are left out unless named.
+
+Every run measures both parts, so that `--worklist` can list, for
+each module of this part, the lines it misses that the other part's
+suites reach: what is to be tested on this side.
+"""
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import identity
+from .packages import PACKAGES_DIRECTORY, require
+
+# Groups that need what this computer may lack (SolidCraft, LinuxCNC).
+SKIPPED: tuple[str, ...] = ("solidcraft", "lcnc")
+
+# The programs the tests may start, replaced by ones doing nothing.
+FAKES: tuple[str, ...] = (
+    "code",
+    "emacs",
+    "firefox",
+    "gvim",
+    "kate",
+    "konsole",
+    "vim",
+    "xdg-open",
+)
+
+
+# Class `Group`:
+@dataclass(frozen=True, slots=True)
+class Group:
+    """A test group: a directory of test modules run as one process.
+
+    Attributes:
+    * `name` (`str`): Its name in the report (`fast`,
+      `table_editor`).
+    * `directory` (`Path`): Its directory.
+
+    Constructor:
+    * `Group(name, directory)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    directory: Path = field(init=True)
+
+
+# Function `part_name()`:
+def part_name() -> str:
+    """Return the package of the application running.
+
+    Returns:
+    * (`str`): `layeredtree` or `easycadcam`.
+    """
+    return identity.current().main_module.split(".")[0]
+
+
+# Function `parts()`:
+def parts(top: Path) -> list[str]:
+    """Return every part's package at the repository's top, each
+    measured so that the worklist can be made.
+
+    Arguments:
+    * `top` (`Path`): The repository's top.
+
+    Returns:
+    * (`list[str]`): The packages, in name order.
+    """
+    return sorted(
+        directory.name
+        for directory in top.iterdir()
+        if (directory / "__init__.py").is_file()
+    )
+
+
+# Function `groups()`:
+def groups(part: Path, chosen: Sequence[str] = ()) -> list[Group]:
+    """Return a part's test groups, in name order.
+
+    Arguments:
+    * `part` (`Path`): The part's directory.
+    * `chosen` (`Sequence[str]`): The groups to keep, by name; none
+      for all but `SKIPPED`.
+
+    Returns:
+    * (`list[Group]`): The groups holding test modules.
+    """
+    # `PART/tests/GROUP/`, then other `tests/` directories in the part.
+    found: list[Group] = []
+    top: Path = part / "tests"
+    directory: Path
+    for directory in sorted(top.iterdir()) if top.is_dir() else []:
+        if directory.is_dir() and any(directory.glob("test_*.py")):
+            found.append(Group(directory.name, directory))
+    for directory in sorted(part.glob("*/tests")):
+        if any(directory.glob("test_*.py")):
+            found.append(Group(directory.parent.name, directory))
+    if chosen:
+        return [group for group in found if group.name in chosen]
+    return [group for group in found if group.name not in SKIPPED]
+
+
+# Function `fakes()`:
+def fakes(out: Path) -> Path:
+    """Make the directory of programs that do nothing.
+
+    Arguments:
+    * `out` (`Path`): Where the run's files go.
+
+    Returns:
+    * (`Path`): The directory, to go first on `PATH`.
+    """
+    directory: Path = out / "fakebin"
+    directory.mkdir(parents=True, exist_ok=True)
+    name: str
+    for name in FAKES:
+        fake: Path = directory / name
+        fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake.chmod(0o755)
+    return directory
+
+
+# Function `environment()`:
+def environment(fake_directory: Path) -> dict[str, str]:
+    """Return the environment the groups run in.
+
+    Arguments:
+    * `fake_directory` (`Path`): The programs that do nothing.
+
+    Returns:
+    * (`dict[str, str]`): This one, with Qt offscreen (on a desktop
+      the Qt suites may crash), the fakes first, and `coverage`
+      importable.
+    """
+    changed: dict[str, str] = dict(os.environ)
+    changed["QT_QPA_PLATFORM"] = "offscreen"
+    changed["PATH"] = os.pathsep.join(
+        [str(fake_directory), changed.get("PATH", "")]
+    )
+    changed["PYTHONPATH"] = os.pathsep.join(
+        part
+        for part in [
+            str(PACKAGES_DIRECTORY / "coverage"),
+            changed.get("PYTHONPATH", ""),
+        ]
+        if part
+    )
+    return changed
+
+
+# Function `group_command()`:
+def group_command(group: Group, data: Path, top: Path) -> list[str]:
+    """Return the command line running one group under `coverage.py`.
+
+    Arguments:
+    * `group` (`Group`): The group.
+    * `data` (`Path`): Its data file.
+    * `top` (`Path`): The repository's top, where imports start.
+
+    Returns:
+    * (`list[str]`): The command.
+    """
+    return [
+        sys.executable,
+        "-B",
+        "-m",
+        "coverage",
+        "run",
+        f"--data-file={data}",
+        f"--source={','.join(parts(top))}",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        str(group.directory),
+        "-t",
+        str(top),
+    ]
+
+
+# Function `coverage_command()`:
+def coverage_command(*words: str) -> list[str]:
+    """Return a `coverage` command line.
+
+    Arguments:
+    * `words` (`str`): Its words after `coverage`.
+
+    Returns:
+    * (`list[str]`): The command.
+    """
+    return [sys.executable, "-m", "coverage", *words]
+
+
+# Function `run_groups()`:
+def run_groups(
+    part: str, chosen: Sequence[str], out: Path
+) -> tuple[Path, list[str]]:
+    """Run a part's groups, combine their data, and report.
+
+    Arguments:
+    * `part` (`str`): The part's package.
+    * `chosen` (`Sequence[str]`): The groups to run (none: all).
+    * `out` (`Path`): Where the run's files go.
+
+    Returns:
+    * (`tuple[Path, list[str]]`): The combined data file, and one line
+      per group: its name, seconds, and how it ended.
+    """
+    # Each group alone, its data apart.
+    top: Path = identity.current().project
+    data_directory: Path = out / "groups"
+    data_directory.mkdir(parents=True, exist_ok=True)
+    old: Path
+    for old in data_directory.glob("*.covdata"):
+        old.unlink()
+    settings: dict[str, str] = environment(fakes(out))
+    lines: list[str] = []
+    group: Group
+    for group in groups(top / part, chosen):
+        data: Path = data_directory / f"{group.name}.covdata"
+        start: float = time.monotonic()
+        done: subprocess.CompletedProcess[str] = subprocess.run(
+            group_command(group, data, top),
+            cwd=top,
+            env=settings,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        (out / f"{group.name}.log").write_text(
+            done.stdout + done.stderr, encoding="utf-8"
+        )
+        ending: str = ended(done.stderr, done.returncode)
+        lines.append(
+            f"{group.name}: {time.monotonic() - start:.0f} s, {ending}"
+        )
+
+    # Combined, kept apart from the groups' files.
+    combined: Path = out / f"{part}.cov"
+    combined.unlink(missing_ok=True)
+    subprocess.run(
+        coverage_command(
+            "combine",
+            "--keep",
+            f"--data-file={combined}",
+            *sorted(str(each) for each in data_directory.glob("*.covdata")),
+        ),
+        cwd=top,
+        env=settings,
+        capture_output=True,
+        check=False,
+    )
+    return combined, lines
+
+
+# Function `ended()`:
+def ended(errors: str, code: int) -> str:
+    """Say how a group's run ended.
+
+    Arguments:
+    * `errors` (`str`): What it wrote to standard error.
+    * `code` (`int`): Its exit status.
+
+    Returns:
+    * (`str`): Its last `OK` or `FAILED` line, else the status.
+    """
+    line: str
+    for line in reversed(errors.splitlines()):
+        if line.startswith(("OK", "FAILED")):
+            return line
+    return f"no result (exit {code})"
+
+
+# Function `report()`:
+def report(part: str, combined: Path, out: Path) -> str:
+    """Report a part's own modules, least covered first, and write
+    the HTML pages.
+
+    Arguments:
+    * `part` (`str`): The part's package.
+    * `combined` (`Path`): The combined data file.
+    * `out` (`Path`): Where the run's files go.
+
+    Returns:
+    * (`str`): The report's text.
+    """
+    top: Path = identity.current().project
+    settings: dict[str, str] = environment(fakes(out))
+    only: list[str] = [f"--include={part}/*", "--omit=*/tests/*"]
+    done: subprocess.CompletedProcess[str] = subprocess.run(
+        coverage_command(
+            "report", f"--data-file={combined}", "--sort=cover", *only
+        ),
+        cwd=top,
+        env=settings,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    subprocess.run(
+        coverage_command(
+            "html",
+            f"--data-file={combined}",
+            "-d",
+            str(out / "html"),
+            *only,
+        ),
+        cwd=top,
+        env=settings,
+        capture_output=True,
+        check=False,
+    )
+    return done.stdout
+
+
+# Function `gaps()`:
+def gaps(
+    missed: dict[str, set[int]], reached: dict[str, set[int]]
+) -> list[tuple[str, int, int]]:
+    """Return, for each module, the lines this part's suites miss that
+    the other part's reach, most first.
+
+    Arguments:
+    * `missed` (`dict[str, set[int]]`): Each module's statements this
+      part's suites miss.
+    * `reached` (`dict[str, set[int]]`): Each module's lines the other
+      part's suites run.
+
+    Returns:
+    * (`list[tuple[str, int, int]]`): Each module with a gap: its
+      name, the lines only the other part reaches, and those missed
+      by both.
+    """
+    rows: list[tuple[str, int, int]] = []
+    name: str
+    lines: set[int]
+    for name, lines in missed.items():
+        other: set[int] = lines & reached.get(name, set())
+        if other:
+            rows.append((name, len(other), len(lines - other)))
+    rows.sort(key=gap_order)
+    return rows
+
+
+# Function `gap_order()`:
+def gap_order(row: tuple[str, int, int]) -> tuple[int, str]:
+    """Order the worklist: the biggest gap first, then by name.
+
+    Arguments:
+    * `row` (`tuple[str, int, int]`): A module's row.
+
+    Returns:
+    * (`tuple[int, str]`): Its key.
+    """
+    return -row[1], row[0]
+
+
+# Function `worklist()`:
+def worklist(part: str, own: Path, other: Path) -> str:
+    """Return the worklist: per module of this part, the statements
+    only the other part's suites reach.
+
+    Arguments:
+    * `part` (`str`): This part's package.
+    * `own` (`Path`): This part's combined data file.
+    * `other` (`Path`): The other part's.
+
+    Returns:
+    * (`str`): A Markdown table, most first.
+    """
+    missed: dict[str, set[int]]
+    reached: dict[str, set[int]]
+    missed, reached = module_lines(part, own, other)
+    rows: list[str] = [
+        "| Module | Only the other side | Missed by both |",
+        "|---|---|---|",
+    ]
+    found: list[tuple[str, int, int]] = gaps(missed, reached)
+    name: str
+    only: int
+    both: int
+    for name, only, both in found:
+        rows.append(f"| `{name}` | {only} | {both} |")
+    rows.append(f"| **all** | {sum(row[1] for row in found)} | |")
+    return "\n".join(rows)
+
+
+# Function `module_lines()`:
+def module_lines(
+    part: str, own: Path, other: Path
+) -> tuple[dict[str, set[int]], dict[str, set[int]]]:
+    """Return, per module of this part, the statements its suites
+    miss, and the lines the other part's suites run.
+
+    Arguments:
+    * `part` (`str`): This part's package.
+    * `own` (`Path`): This part's combined data file.
+    * `other` (`Path`): The other part's.
+
+    Returns:
+    * (`tuple[dict[str, set[int]], dict[str, set[int]]]`): Both, by
+      the module's path from the repository's top.
+    """
+    # Imported here: `coverage` is installed by `require()`.
+    require("coverage")
+    # pylint: disable-next=import-outside-toplevel
+    import coverage
+
+    top: Path = identity.current().project
+    measured: coverage.Coverage = coverage.Coverage(data_file=str(own))
+    measured.load()
+    theirs: coverage.CoverageData = coverage.CoverageData(basename=str(other))
+    theirs.read()
+    missed: dict[str, set[int]] = {}
+    reached: dict[str, set[int]] = {}
+    path: Path
+    for path in sorted((top / part).rglob("*.py")):
+        if "tests" in path.relative_to(top).parts:
+            continue
+        name: str = str(path.relative_to(top))
+        missed[name] = set(measured.analysis2(str(path))[3])
+        reached[name] = set(theirs.lines(str(path)) or [])
+    return missed, reached
+
+
+# Function `main()`:
+def main(arguments: Sequence[str]) -> int:
+    """Run the command.
+
+    Arguments:
+    * `arguments` (`Sequence[str]`): Its command line, without the
+      program's name.
+
+    Returns:
+    * (`int`): 0.
+    """
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(
+        prog="coverage",
+        description="Measure how much of a part its own suites cover.",
+    )
+    parser.add_argument("--groups", default="", help="G1,G2,...")
+    parser.add_argument("--out", default="", help="where files go")
+    parser.add_argument(
+        "--worklist", default="", help="the other part's data file"
+    )
+    options: argparse.Namespace = parser.parse_args(list(arguments))
+    part: str = part_name()
+    top: Path = identity.current().project
+    out: Path = (
+        Path(options.out) if options.out else top / "scratch" / "coverage"
+    ) / part
+    out.mkdir(parents=True, exist_ok=True)
+
+    # The worklist from data already made.
+    if options.worklist:
+        print(worklist(part, out / f"{part}.cov", Path(options.worklist)))
+        return 0
+
+    # A run: the groups, then the report.
+    require("coverage")
+    chosen: list[str] = [name for name in options.groups.split(",") if name]
+    combined: Path
+    lines: list[str]
+    combined, lines = run_groups(part, chosen, out)
+    text: str = report(part, combined, out)
+    (out / "report.txt").write_text(
+        "\n".join([*lines, "", text]), encoding="utf-8"
+    )
+    print("\n".join(lines))
+    print(text)
+    print(f"Data {combined}; pages {out / 'html' / 'index.html'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

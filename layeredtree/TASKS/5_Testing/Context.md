@@ -247,3 +247,22 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   no group (#o53).
 * Run: `python3 -m unittest PART.tests.GROUP.test_NAME`; a whole
   group `python3 -m unittest discover -s PART/tests/GROUP -t .`.
+
+## Progress (2026-12-13 afternoon, the user: plow through #S1-#S9,
+## a commit between steps)
+
+* Done: #S1 (`layeredtree/coverage_run.py`, the command `coverage`
+  (`commands.COMMANDS`; `layeredtree.example`'s `main()` now runs
+  commands too): `parts()` (every package at the top, measured, so
+  no part is named in code: `test_app_name`), `groups()` (each
+  `PART/tests/GROUP/` with tests, and any other `PART/*/tests/`,
+  which runs `easycadcam/table_editor/tests/`, #o53; `SKIPPED`
+  solidcraft, lcnc unless named), `fakes()`, `environment()`
+  (offscreen, fakes first, `coverage` on `PYTHONPATH`),
+  `group_command()`, `run_groups()` (a process per group, logs and
+  data in `scratch/coverage/PART/`), `report()` (own modules, least
+  covered first; HTML), `--worklist OTHER.cov` (`gaps()`,
+  `module_lines()`).  `[coverage]` pinned in `layeredtree/data/
+  pins.toml`; `mypy.ini` and `.pylintrc` find it.  Test
+  `layeredtree/tests/fast/test_coverage_run.py`, mutation-checked.
+  Baseline: `layeredtree`'s own suites 44% (fast 8 s, qt 3 s).

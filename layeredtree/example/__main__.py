@@ -12,7 +12,7 @@ GUI runs alone) and any program it tried to start (none:
 import json
 import sys
 
-from layeredtree import launches
+from layeredtree import commands, launches
 from layeredtree.example import TREE
 
 # Only after the example is the application.
@@ -85,6 +85,9 @@ def main(arguments: list[str]) -> int:
     Returns:
     * (`int`): Qt's exit status.
     """
+    # One of the GUI's own commands, run for this application (#k79).
+    if commands.is_command(arguments):
+        return commands.run(arguments)
     if "--check" in arguments:
         return check()
     model: App = App(TREE / "tree.toml", None)

@@ -6,6 +6,7 @@ application runs them: it imports itself, which names it
 word is one of `COMMANDS`:
 ```
 python3 -m easycadcam check_layers [DIR...]
+python3 -m easycadcam coverage [--groups G,...] [--worklist OTHER.cov]
 python3 -m easycadcam diagram NAME.diagram.toml
 python3 -m easycadcam docs_html [...]
 python3 -m easycadcam doc_check [...]
@@ -21,6 +22,7 @@ from collections.abc import Sequence
 # Each command's word, and the module it runs as `__main__`.
 COMMANDS: dict[str, str] = {
     "check_layers": "layeredtree.check_layers",
+    "coverage": "layeredtree.coverage_run",
     "diagram": "layeredtree.gui.diagram_editor",
     "doc_check": "layeredtree.doc_check",
     "docs_html": "layeredtree.docs_html",

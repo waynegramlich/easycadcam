@@ -1,0 +1,109 @@
+"""Tests of `layeredtree.coverage_run` (`T.t~5` #S1, #S2): what it
+runs and how it reads the results, without running `coverage.py`."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from layeredtree import coverage_run
+from layeredtree.coverage_run import Group
+from layeredtree.overrides import override
+
+
+class CoverageRunTest(unittest.TestCase):
+    """A scratch repository with two parts and their tests."""
+
+    @override
+    def setUp(self) -> None:
+        """Two parts; one with `fast`, `qt`, `lcnc` groups, a group
+        with no tests, and a sub-package's own `tests/`."""
+        # `enterContext()` is the `with`; pylint does not know it.
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.top: Path = Path(scratch)
+        name: str
+        for name in ("alpha", "beta"):
+            (self.top / name).mkdir()
+            (self.top / name / "__init__.py").write_text("", encoding="utf-8")
+        (self.top / "docs").mkdir()
+        tests: Path = self.top / "alpha" / "tests"
+        for name in ("fast", "qt", "lcnc", "empty"):
+            (tests / name).mkdir(parents=True)
+            if name != "empty":
+                (tests / name / "test_one.py").write_text("", encoding="utf-8")
+        (self.top / "alpha" / "table" / "tests").mkdir(parents=True)
+        (self.top / "alpha" / "table" / "tests" / "test_t.py").write_text(
+            "", encoding="utf-8"
+        )
+
+    def test_parts(self) -> None:
+        """Every package at the top, nothing else."""
+        self.assertEqual(coverage_run.parts(self.top), ["alpha", "beta"])
+
+    def test_groups(self) -> None:
+        """The groups with tests, a sub-package's `tests/` too, the
+        ones this computer can not run left out unless named."""
+        names: list[str] = [
+            group.name for group in coverage_run.groups(self.top / "alpha")
+        ]
+        self.assertEqual(names, ["fast", "qt", "table"])
+        chosen: list[Group] = coverage_run.groups(
+            self.top / "alpha", ["lcnc", "fast"]
+        )
+        self.assertEqual([group.name for group in chosen], ["fast", "lcnc"])
+
+    def test_command(self) -> None:
+        """A group runs under `coverage.py`, measuring every part."""
+        group: Group = Group("fast", self.top / "alpha" / "tests" / "fast")
+        command: list[str] = coverage_run.group_command(
+            group, self.top / "fast.covdata", self.top
+        )
+        self.assertIn("--source=alpha,beta", command)
+        self.assertEqual(
+            command[command.index("-s") + 1], str(group.directory)
+        )
+        self.assertEqual(command[command.index("-t") + 1], str(self.top))
+
+    def test_environment(self) -> None:
+        """Offscreen, the fakes first, `coverage` importable; the fakes
+        do nothing."""
+        fakes: Path = coverage_run.fakes(self.top)
+        settings: dict[str, str] = coverage_run.environment(fakes)
+        self.assertEqual(settings["QT_QPA_PLATFORM"], "offscreen")
+        self.assertTrue(settings["PATH"].startswith(str(fakes)))
+        self.assertIn("coverage", settings["PYTHONPATH"])
+        self.assertEqual(
+            (fakes / "emacs").read_text(encoding="utf-8"),
+            "#!/bin/sh\nexit 0\n",
+        )
+        self.assertTrue((fakes / "xdg-open").stat().st_mode & 0o100)
+
+    def test_ended(self) -> None:
+        """The last result line, else the exit status."""
+        self.assertEqual(
+            coverage_run.ended("..\nRan 3 tests\n\nOK (skipped=1)\n", 0),
+            "OK (skipped=1)",
+        )
+        self.assertEqual(
+            coverage_run.ended("FAILED (failures=2)\nmore\n", 1),
+            "FAILED (failures=2)",
+        )
+        self.assertEqual(
+            coverage_run.ended("Segmentation fault\n", -11),
+            "no result (exit -11)",
+        )
+
+    def test_gaps(self) -> None:
+        """Lines missed here that the other side reaches, most first;
+        a module with none left out."""
+        rows: list[tuple[str, int, int]] = coverage_run.gaps(
+            {"a.py": {1, 2, 3}, "b.py": {4, 5}, "c.py": {6}, "d.py": {7}},
+            {"a.py": {1}, "b.py": {4, 5, 9}, "c.py": {6}},
+        )
+        self.assertEqual(
+            rows, [("b.py", 2, 0), ("a.py", 1, 2), ("c.py", 1, 0)]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -31,3 +31,9 @@
 
 # The documents' HTML copies (`T.d~8` #c58), `python3 -m
 # layeredtree.docs_html`.
+
+# Test coverage (`T.t~5` #S1): `python3 -m layeredtree.example
+# coverage`; `coverage.py` uses `sys.monitoring`, far cheaper than
+# `trace`.
+[coverage]
+"coverage>=7.10" = []
