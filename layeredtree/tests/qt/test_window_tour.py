@@ -11,8 +11,10 @@ from unittest import mock
 from PySide6.QtWidgets import QPushButton
 
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
 from layeredtree.overrides import override
+from layeredtree.seen import Fresh
 from layeredtree.tests import qt_app
 
 
@@ -152,6 +154,32 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(watcher.timer.isActive())
         watcher.reload()
         self.assertGreater(self.top.model.tree_version, before)
+
+    def test_clear_new(self) -> None:
+        """With a place for what was seen, the first sight is the
+        baseline; a page changed after is Changed; [Clear New] on the
+        tree marks it seen, kept in a file; [Undo] brings the mark
+        back."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        root: Node | None = model.shop_root
+        assert root is not None
+        model.flag_fresh(root)
+        self.apple.write_text("# Apple\n\nRed.\n", encoding="utf-8")
+
+        def state() -> Fresh:
+            """Return the apple's mark, as the seen record says."""
+            return model.seen_of(self.place).fresh(self.apple)
+
+        self.assertEqual(state(), Fresh.CHANGED)
+        root = model.shop_root
+        assert root is not None
+        model.flag_fresh(root)
+        model.clear_new(root)
+        self.assertEqual(state(), Fresh.SEEN)
+        self.assertTrue(any(model.seen_directory.rglob("*")))
+        model.history.undo()
+        self.assertEqual(state(), Fresh.CHANGED)
 
 
 if __name__ == "__main__":

@@ -530,3 +530,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * New (15:27-15:31): `test_window_tour` `test_reveal` (a copy's
   landing shown, then put back) and `test_watched` (`TreeWatcher`
   reads a new file once the burst ends); mutation-checked.
+* New (15:32-15:37): `test_window_tour.test_clear_new` (the first
+  sight a baseline, a change Changed, [Clear New] kept in the seen
+  file, [Undo] back; through `flag_fresh()`, which the model applies
+  to followed shops only), mutation-checked.
