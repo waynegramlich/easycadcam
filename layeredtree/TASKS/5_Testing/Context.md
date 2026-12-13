@@ -546,3 +546,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   the file away) left the cached record saying "hidden"; it now reads
   again whenever the record has a file.  Test
   `test_window_tour.test_hide_library_item` (failed before).
+* New (15:55-16:03): `layeredtree/tests/qt/test_narration.py` (a
+  three-step recording on a diagram editor played in the
+  `NarrationPanel`: lines, forward, back, to the end and start, play
+  and pace); stepping back over an [Undo] step can not redo it (the
+  player's way).  Mutation-checked.  The scratchpad's new `mut.py
+  TEST FILE OLD NEW ...` mutation-checks any file.
