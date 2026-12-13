@@ -76,7 +76,7 @@ from ..filters import (
     read_catalog,
     resolve,
 )
-from ..gui import gui_recorder, measure, prompt, tab_bar, theme
+from ..gui import gui_recorder, measure, prompt, tab_bar, theme, tree_preview
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocView
 from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
@@ -114,7 +114,7 @@ from ..gui.tree import (
     tree_node,
     views_node,
 )
-from ..gui.tree_preview import TreePreview
+from ..gui.tree_preview import PreviewPane, TreePreview
 from ..gui.undo_bar import ShortLabel, UndoBar
 from ..history import Entry, Focus
 from ..notes import (
@@ -304,9 +304,10 @@ CLEAR_NEW: str = "Clear New"
 # The box that opens the preview tab (`T.d~8` #i42).
 PREVIEW_BOX: str = "Preview"
 
-# ◀ Back and Forward ▶: what the Preview showed (`T.ge~4` #o29-#o38).
-BACK: str = "◀ Back"
-FORWARD: str = "Forward ▶"
+# ◀ Back and Forward ▶, on the Preview's page bar: what it showed
+# (`T.ge~4` #o29-#o40).
+BACK: str = tree_preview.BACK
+FORWARD: str = tree_preview.FORWARD
 PREVIEW_TIP: str = (
     "Show the node the pointer rests on in a preview tab beside the tree."
 )
@@ -966,6 +967,8 @@ class Window(QWidget):
     * `tree` (`TreeView`): The shop's and the design's files.
     * `tree_pane` (`QWidget`): The tree, shown by its tab's eye
       (#G12).
+    * `preview_pane` (`PreviewPane`): The preview tab: its page bar
+      above `preview` (`T.ge~4` #o43a).
     * `preview` (`TreePreview`): The preview tab's view, shown while
       Preview is ticked (`T.d~8` #i42).
     * `preview_box` (`QCheckBox`): "Preview" on the tree's line.
@@ -1117,6 +1120,7 @@ class Window(QWidget):
         self.walking: bool = False
         self.tree: TreeView = TreeView()
         self.preview: TreePreview = TreePreview()
+        self.preview_pane: PreviewPane = PreviewPane(self.preview)
         # [Undo] [Redo] on the top line, after [Stop All], so that
         # hiding the tree never hides them (#b16).
         self.undo_bar: UndoBar = UndoBar(
@@ -1328,14 +1332,7 @@ class Window(QWidget):
         self.preview_box.toggled.connect(self.preview_toggle)
         line.addWidget(self.preview_box)
 
-        # ◀ Back and Forward ▶ beside it, Alt+← and Alt+→ too: what
-        # the Preview showed (`T.ge~4` #o29-#o39).
-        self.view_history: ViewHistory = ViewHistory()
-        self.stepping: bool = False
-        self.add_button(line, BACK, self.preview_back)
-        self.add_button(line, FORWARD, self.preview_forward)
-        QShortcut(QKeySequence("Alt+Left"), self, self.preview_back)
-        QShortcut(QKeySequence("Alt+Right"), self, self.preview_forward)
+        self.wire_preview_bar()
         layout.addLayout(line)
 
         # The search: one field, [Next Hit], the count (`T.d~8` #S4).
@@ -1392,9 +1389,11 @@ class Window(QWidget):
         """Grey ◀ Back and Forward ▶ when they can not go, saying why
         (`T.ge~4` #o37)."""
         way: int
-        label: str
-        for way, label in ((-1, BACK), (1, FORWARD)):
-            button: QPushButton = self.buttons[label]
+        button: QPushButton
+        for way, button in (
+            (-1, self.preview_pane.back),
+            (1, self.preview_pane.forward),
+        ):
             ticked: bool = self.tab_holder.preview_place() >= 0
             can: bool = ticked and self.view_history.can_go(way)
             button.setEnabled(can)
@@ -1407,6 +1406,40 @@ class Window(QWidget):
                 if not ticked
                 else f"Nothing to go {word} to"
             )
+
+    def wire_preview_bar(self) -> None:
+        """Wire the Preview's page bar: ◀ Back and Forward ▶, Alt+←
+        and Alt+→ too, over what the Preview showed (`T.ge~4`
+        #o29-#o40); its [Edit], [▶ Play] and messages as a page
+        tab's."""
+        self.view_history: ViewHistory = ViewHistory()
+        self.stepping: bool = False
+        page_bar: PreviewPane = self.preview_pane
+        page_bar.back.clicked.connect(self.preview_back)
+        page_bar.forward.clicked.connect(self.preview_forward)
+        QShortcut(QKeySequence("Alt+Left"), self, self.preview_back)
+        QShortcut(QKeySequence("Alt+Right"), self, self.preview_forward)
+        page_bar.edit.connect(self.edit_preview_page)
+        page_bar.play.connect(self.play_preview_page)
+        page_bar.problem.connect(self.say_problem)
+        page_bar.told.connect(self.model.say)
+
+    def edit_preview_page(self, page: str) -> None:
+        """Edit the Preview's page ([Edit] on its bar, `T.ge~4` #o41),
+        as a page tab's [Edit] does.
+
+        Arguments:
+        * `page` (`str`): The page's path.
+        """
+        self.edit_page(Path(page))
+
+    def play_preview_page(self, page: str) -> None:
+        """Play the Preview's tutorial page ([▶ Play] on its bar).
+
+        Arguments:
+        * `page` (`str`): The page's path.
+        """
+        self.play_tutorial(Path(page))
 
     @recorded(Call.PREVIEW_BACK)
     def preview_back(self) -> None:
@@ -2960,7 +2993,7 @@ class Window(QWidget):
             self.splitter.insertWidget(place, widget)
             widget.setVisible(tab.eye)
             self.watch_pane(widget)
-        self.preview.setVisible(holder.preview_place() >= 0)
+        self.preview_pane.setVisible(holder.preview_place() >= 0)
         # Only the neighbours of what closed or opened change width;
         # every other view keeps the width its user gave it (`T.g~6`
         # #g39, #g41).
@@ -2994,7 +3027,7 @@ class Window(QWidget):
         if tab.is_tree():
             return self.tree_pane
         if tab.is_preview():
-            return self.preview
+            return self.preview_pane
         return self.tab_panels[tab.node]
 
     def shown_widths(self) -> list[tuple[QWidget, int]]:
@@ -3330,7 +3363,7 @@ class Window(QWidget):
                 if not tab.eye
                 else self.tree_pane
                 if tab.is_tree()
-                else self.preview
+                else self.preview_pane
                 if tab.is_preview()
                 else self.tab_panels.get(tab.node)
             )

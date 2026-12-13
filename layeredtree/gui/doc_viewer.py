@@ -18,7 +18,7 @@ A `DocView` puts [Back], [Forward], [Home] and [Edit] above one.
 # Qt modules, which splits the package's imports (C0412).
 # pylint: disable=ungrouped-imports
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from ..overrides import override
@@ -725,6 +725,43 @@ class BookButtons(QWidget):
         self.go(None if self.book is None else self.book.following)
 
 
+# Function `button_row()`:
+def button_row(widgets: Sequence[QWidget]) -> QWidget:
+    """Return a page bar's row of buttons, wrapping onto more lines
+    when the view is narrow, so that the page reflows at any width
+    (`T.d~8` #e48): a page tab's and the Preview's (`T.ge~4` #o43a).
+
+    Arguments:
+    * `widgets` (`Sequence[QWidget]`): The buttons, in order.
+
+    Returns:
+    * (`QWidget`): The row.
+    """
+    row: QWidget = QWidget()
+    buttons: FlowLayout = FlowLayout(row)
+    buttons.setContentsMargins(0, 0, 0, 0)
+    widget: QWidget
+    for widget in widgets:
+        buttons.addWidget(widget)
+    return row
+
+
+# Function `home_shown()`:
+def home_shown(path: Path) -> str:
+    """Return a path as shown, the home directory as `~`, so that it
+    pastes into a shell (#970).
+
+    Arguments:
+    * `path` (`Path`): The path.
+
+    Returns:
+    * (`str`): It as shown.
+    """
+    if path.is_relative_to(Path.home()):
+        return str(Path("~") / path.relative_to(Path.home()))
+    return str(path)
+
+
 class PathLabel(QLabel):
     """A path that never sets how wide its panel is (`T.d~8` #970):
     shortened in the middle with "…" to the room it is given, the
@@ -974,21 +1011,18 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         # The buttons above the page, wrapping onto more lines when the
         # view is narrow, so that the page reflows at any width
         # (`T.d~8` #e48); the file's path on its own line, shortened.
-        row: QWidget = QWidget()
-        buttons: FlowLayout = FlowLayout(row)
-        buttons.setContentsMargins(0, 0, 0, 0)
-        button: QWidget
-        for button in (
-            self.back,
-            self.forward,
-            self.home,
-            self.book,
-            player,
-            self.edit_button,
-            self.notes.note_button,
-            browse,
-        ):
-            buttons.addWidget(button)
+        row: QWidget = button_row(
+            (
+                self.back,
+                self.forward,
+                self.home,
+                self.book,
+                player,
+                self.edit_button,
+                self.notes.note_button,
+                browse,
+            )
+        )
         layout: QVBoxLayout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(row)
@@ -1002,12 +1036,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     def show_where(self) -> None:
         """Show where the page's file is, and its book's buttons."""
         path: Path = Path(self.browser.page.toLocalFile())
-        shown: Path = (
-            Path("~") / path.relative_to(Path.home())
-            if path.is_relative_to(Path.home())
-            else path
-        )
-        self.where.set_path(str(shown), str(path))
+        self.where.set_path(home_shown(path), str(path))
         self.book.show_book(path)
 
         # [Edit] greyed, saying why, on a read only page (#j46).

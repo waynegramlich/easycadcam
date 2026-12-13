@@ -30,6 +30,7 @@ from ..gui.page_find import Found
 from ..gui.prompt import FloatingBox
 from ..gui.tab_bar import TabBar
 from ..gui.tree import Box, Node
+from ..gui.tree_preview import PreviewPane
 from ..history import Source
 from ..home import SCREENSHOTS as SHOTS
 from ..notes import (
@@ -643,14 +644,17 @@ def _history_press(window_number: int, label: str) -> dict[str, object]:
     * `ExposedError`: If the button is greyed.
     """
     top: window.Window = _window(window_number)
-    button: QPushButton = top.buttons[label]
-    if not button.isEnabled():
+    page_bar: PreviewPane = top.preview_pane
+    button: QPushButton = (
+        page_bar.back if label == window.BACK else page_bar.forward
+    )
+    if not button.isVisible() or not button.isEnabled():
         raise ExposedError(f"[{label}] is greyed: {button.toolTip()}")
     button.click()
     return {
         "node": top.preview.node,
-        "back": top.buttons[window.BACK].isEnabled(),
-        "forward": top.buttons[window.FORWARD].isEnabled(),
+        "back": page_bar.back.isEnabled(),
+        "forward": page_bar.forward.isEnabled(),
     }
 
 

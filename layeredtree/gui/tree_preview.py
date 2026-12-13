@@ -14,13 +14,36 @@ tab (#g88q).
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QFontDatabase, QWheelEvent
 from PySide6.QtSvgWidgets import QSvgWidget
-from PySide6.QtWidgets import QLabel, QPlainTextEdit, QStackedWidget, QWidget
+from PySide6.QtWidgets import (
+    QLabel,
+    QPlainTextEdit,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..overrides import override
-from .doc_viewer import DocBrowser
+from ..page_locks import page_lock
+from .doc_viewer import (
+    BookButtons,
+    BrowseButton,
+    DocBrowser,
+    PathLabel,
+    PlayButton,
+    button_row,
+    home_shown,
+)
+
+# The Preview's page bar's history buttons (`T.ge~4` #o29, #o40).
+BACK: str = "◀ Back"
+FORWARD: str = "Forward ▶"
+
+# [Edit]'s tooltip when the Preview shows no page (#o48).
+NO_PAGE_TO_EDIT: str = "Not a page: nothing to edit here"
 
 # Shown for a node with no page (#g88r).
 NO_PAGE: str = "No documentation present"
@@ -39,6 +62,10 @@ def _no_lines(_node: str) -> list[str]:
     * (`list[str]`): None.
     """
     return []
+
+
+def _nothing() -> None:
+    """Do nothing (the default `shown`)."""
 
 
 def _no_link(_url: str) -> None:
@@ -115,6 +142,11 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
       The page shown.
     * `empty` (`QLabel`):
       "No documentation present", and the node's issues.
+    * `shown` (`Callable[[], None]`):
+      Called after each change of what is shown (the page bar's,
+      `T.ge~4` #o43a).
+    * `file` (`Path | None`): The file shown as text or drawn; `None`
+      for a page or nothing.
     * `follow_link` (`Callable[[str], None]`):
       Follows a link clicked in the page, given as a URL resolved
       against the page (`T.ge~4` #o28; the window's).
@@ -168,7 +200,20 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
         self.file_of: Callable[[str], Path | None] = _no_page
         self.lines_of: Callable[[str], list[str]] = _no_lines
         self.follow_link: Callable[[str], None] = _no_link
+        self.shown: Callable[[], None] = _nothing
+        self.file: Path | None = None
         self.page.anchorClicked.connect(self.link_clicked)
+
+    def shown_file(self) -> Path | None:
+        """Return the file shown: the page, or the file shown as text
+        or drawn.
+
+        Returns:
+        * (`Path | None`): The file; `None` for none.
+        """
+        if self.currentWidget() is self.page:
+            return Path(self.page.page.toLocalFile())
+        return self.file
 
     def link_clicked(self, url: QUrl) -> None:
         """Follow a link clicked in the page (`T.ge~4` #o28).
@@ -188,10 +233,22 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
         """
         self.page.show_file(page)
         self.setCurrentWidget(self.page)
+        self.shown()
 
     def show_node(self, node: str) -> None:
         """Show a node's page, or "No documentation present"; "" shows
-        no node (a new preview, after Keep, `T.d~8` #i62).
+        no node (a new preview, after Keep, `T.d~8` #i62); then tell
+        the page bar (`shown`).
+
+        Arguments:
+        * `node` (`str`): The node's path.
+        """
+        self.file = self.file_of(node) if node else None
+        self._show_node(node)
+        self.shown()
+
+    def _show_node(self, node: str) -> None:
+        """Show a node's page, or what stands for it (`show_node()`).
 
         Arguments:
         * `node` (`str`): The node's path.
@@ -248,3 +305,139 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
             return file.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return ""
+
+
+class PreviewBook(BookButtons):
+    """[Prev Page] [Up] [Next Page] in the Preview: a page reached is
+    shown as a link to it would be, its node selected, the step in the
+    history (`T.ge~4` #o46).
+
+    Attributes: those of `BookButtons`, and
+    * `follow` (`Callable[[str], None]`):
+      Follows a link (the Preview's `follow_link`).
+    """
+
+    def __init__(self, view: TreePreview) -> None:
+        """Make the buttons for the Preview's page.
+
+        Arguments:
+        * `view` (`TreePreview`):
+          The Preview.
+        """
+        super().__init__(view.page)
+        self.view: TreePreview = view
+
+    @override
+    def go(self, path: Path | None) -> None:
+        """Show a page of the book as a link to it would.
+
+        Arguments:
+        * `path` (`Path | None`):
+          The page, or `None` (nothing is done).
+        """
+        if path is not None:
+            self.view.follow_link(QUrl.fromLocalFile(str(path)).toString())
+
+
+# The bar's buttons, one each: no fewer will do.
+class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
+    """The preview tab: the page bar above the Preview, the same as a
+    page tab's (`T.ge~4` #o43a, #o44): ◀ Back and Forward ▶ (#o40),
+    [Prev Page] [Up] [Next Page] in a book, [▶ Play] on a tutorial,
+    [Edit] (#o41), [Open in Browser], and where the page is.
+
+    Attributes:
+    * `back` (`QPushButton`): ◀ Back (the window's to wire).
+    * `book` (`PreviewBook`): [Prev Page] [Up] [Next Page].
+    * `browse` (`BrowseButton`): [Open in Browser].
+    * `browser` (`DocBrowser`): The page (as a `DocView`'s, for
+      [Open in Browser] and [▶ Play]).
+    * `edit_button` (`QPushButton`): [Edit], greyed with why.
+    * `forward` (`QPushButton`): Forward ▶ (the window's to wire).
+    * `view` (`TreePreview`): The Preview.
+    * `where` (`PathLabel`): The file shown, shortened to fit.
+    * `edit` (`Signal`): Asks for a page to be edited (`str`).
+    * `play` (`Signal`): Asks for a tutorial to be played (`str`).
+    * `problem` (`Signal`): What went wrong, for the top line.
+    * `told` (`Signal`): What was done, for the top line.
+    """
+
+    # As a `DocView`'s.
+    problem: Signal = Signal(str)
+    told: Signal = Signal(str)
+    play: Signal = Signal(str)
+    edit: Signal = Signal(str)
+
+    def __init__(self, view: TreePreview) -> None:
+        """Put the bar above the Preview.
+
+        Arguments:
+        * `view` (`TreePreview`):
+          The Preview.
+        """
+        super().__init__()
+        self.view: TreePreview = view
+        self.browser: DocBrowser = view.page
+        self.back: QPushButton = QPushButton(BACK)
+        self.forward: QPushButton = QPushButton(FORWARD)
+        self.book: PreviewBook = PreviewBook(view)
+        # [▶ Play] and [Open in Browser] need only a `DocView`'s
+        # `browser` and signals, which this pane has too.
+        player: PlayButton = PlayButton(self)  # type: ignore[arg-type]
+        self.edit_button: QPushButton = QPushButton("Edit")
+        self.edit_button.clicked.connect(self._edit)
+        self.browse: BrowseButton = BrowseButton(self)  # type: ignore[arg-type]
+        self.where: PathLabel = PathLabel()
+
+        # The buttons wrap onto more lines when the tab is narrow, as
+        # a page tab's (`T.d~8` #e48); the path on its own line.
+        widgets: tuple[QWidget, ...] = (
+            self.back,
+            self.forward,
+            self.book,
+            player,
+            self.edit_button,
+            self.browse,
+        )
+        widget: QWidget
+        for widget in widgets:
+            widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        row: QWidget = button_row(widgets)
+        layout: QVBoxLayout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(row)
+        layout.addWidget(self.where)
+        layout.addWidget(view, 1)
+        view.shown = self.show_state
+        self.show_state()
+
+    def show_state(self) -> None:
+        """Show what the Preview shows: a page's path, its book's
+        buttons and [Edit] (greyed on a read only page, saying why);
+        for no page, [Edit] greyed (#o48) and the book's buttons
+        hidden."""
+        file: Path | None = self.view.shown_file()
+        page: bool = self.view.currentWidget() is self.view.page
+        self.where.set_path(
+            "" if file is None else home_shown(file),
+            "" if file is None else str(file),
+        )
+        if page and file is not None:
+            self.book.show_book(file)
+            self.browse.show_state()
+            why: str = page_lock(file)
+        else:
+            self.book.show_book(Path())
+            self.browse.setEnabled(False)
+            self.browse.setToolTip("Not a page: no HTML copy to open")
+            why = NO_PAGE_TO_EDIT
+        self.edit_button.setEnabled(not why)
+        self.edit_button.setToolTip(
+            why or "Edit this page, in the editor chosen"
+        )
+
+    def _edit(self) -> None:
+        """Ask for the page shown to be edited ([Edit])."""
+        file: Path | None = self.view.shown_file()
+        if file is not None:
+            self.edit.emit(str(file))

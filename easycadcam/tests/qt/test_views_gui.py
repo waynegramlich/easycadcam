@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtGui import QColor, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QScrollBar, QTextBrowser, QTreeWidgetItem
@@ -25,10 +25,17 @@ from layeredtree.filters import (
     View,
     read_catalog,
 )
-from layeredtree.gui import gui_recorder, views, window, window_exposed
+from layeredtree.gui import (
+    gui_recorder,
+    tree_preview,
+    views,
+    window,
+    window_exposed,
+)
 from layeredtree.gui.app import App
 from layeredtree.gui.page_find import descendants
 from layeredtree.gui.tree import ROOT_PATH, VIEWS_PATH, Box, Node
+from layeredtree.gui.tree_preview import PreviewPane
 from layeredtree.gui.views import UNDERLINE_ROLE
 from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
@@ -170,9 +177,9 @@ class BackForwardTest(unittest.TestCase):
         qt_app.process_events()
         front: str = str(ROOT_PATH)
         self.assertEqual(top.preview.node, front)
-        self.assertFalse(top.buttons[window.BACK].isEnabled())
+        self.assertFalse(top.preview_pane.back.isEnabled())
         self.assertEqual(
-            top.buttons[window.BACK].toolTip(), "Nothing to go back to"
+            top.preview_pane.back.toolTip(), "Nothing to go back to"
         )
 
         # The front page scrolled a little, then two pages followed.
@@ -200,17 +207,65 @@ class BackForwardTest(unittest.TestCase):
         # Forward: the page after; a new page drops what was forward.
         self.assertEqual(window_exposed.preview_forward()["node"], str(GUIDE))
         window_exposed.preview_link("building/schemas.md")
-        self.assertFalse(top.buttons[window.FORWARD].isEnabled())
+        self.assertFalse(top.preview_pane.forward.isEnabled())
 
         # Preview off: both greyed, saying why; on again, as they were.
         top.preview_box.click()
-        self.assertFalse(top.buttons[window.BACK].isEnabled())
-        self.assertIn("Tick Preview", top.buttons[window.BACK].toolTip())
+        self.assertFalse(top.preview_pane.back.isEnabled())
+        self.assertIn("Tick Preview", top.preview_pane.back.toolTip())
         place: int = top.view_history.place
         top.preview_back()  # Alt+←, as its shortcut would.
         self.assertEqual(top.view_history.place, place)
         top.preview_box.click()
-        self.assertTrue(top.buttons[window.BACK].isEnabled())
+        self.assertTrue(top.preview_pane.back.isEnabled())
+
+
+class PreviewBarTest(unittest.TestCase):
+    """The Preview's page bar, as a page tab's (`T.ge~4` #o40-#o48)."""
+
+    def test_bar(self) -> None:
+        """[Next Page] and [Up] move as links do (the node selected,
+        the step in the history); [Edit] edits the page shown, greyed
+        on a page that is no file of a page; [Open in Browser] greyed
+        off a page."""
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)
+        qt_app.process_events()
+        pane: PreviewPane = top.preview_pane
+        window_exposed.preview_link("../layeredtree/guide/README.md")
+        self.assertEqual(pane.where.copied, str(GUIDE / "README.md"))
+
+        # [Next Page]: the book's next page, its node selected.
+        self.assertTrue(pane.book.following.isEnabled())
+        pane.book.following.click()
+        shown: str = top.preview.node
+        self.assertNotEqual(shown, str(GUIDE))
+        current: QTreeWidgetItem | None = top.tree.currentItem()
+        assert current is not None
+        self.assertEqual(current.data(0, views.PATH_ROLE), shown)
+        self.assertTrue(pane.back.isEnabled())
+
+        # [Edit]: the page shown, in the editor chosen (a source
+        # checkout's guide may be edited).
+        self.assertTrue(pane.edit_button.isEnabled())
+        with mock.patch.object(top, "edit_page") as edit:
+            pane.edit_button.click()
+        edit.assert_called_once_with(top.preview.shown_file())
+
+        # A node with no page (a filter's file): [Edit] and [Open in
+        # Browser] greyed, saying why (#o48).
+        top.preview_click(str(GUIDE / "SCHEMA.toml"))
+        self.assertFalse(pane.edit_button.isEnabled())
+        self.assertEqual(
+            pane.edit_button.toolTip(), tree_preview.NO_PAGE_TO_EDIT
+        )
+        self.assertFalse(pane.browse.isEnabled())
+
+        # A page no node shows (`SUMMARY.md`): the bar follows it.
+        summary: Path = GUIDE / "SUMMARY.md"
+        top.preview_link(QUrl.fromLocalFile(str(summary)).toString())
+        self.assertEqual(pane.where.copied, str(summary))
+        self.assertTrue(pane.edit_button.isEnabled())
 
 
 class ShippedViewsTest(unittest.TestCase):

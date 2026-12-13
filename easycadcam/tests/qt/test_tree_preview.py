@@ -73,11 +73,11 @@ class PreviewTest(unittest.TestCase):
         `T.d~8` #i42)."""
         root: str = str(ROOT_PATH)
         self.assertIsNotNone(self.top.preview_page(root))
-        self.assertTrue(self.top.preview.isHidden())
+        self.assertTrue(self.top.preview_pane.isHidden())
         self.top.preview_box.click()
         qt_app.process_events()
         self.assertEqual(self.nodes()[:2], ["(tree)", "(preview)"])
-        self.assertFalse(self.top.preview.isHidden())
+        self.assertFalse(self.top.preview_pane.isHidden())
         self.assertEqual(measure.problems(self.top), [])
         self.assertEqual(self.top.tab_bar.names[1].text(), "Preview")
         self.show(root)
@@ -229,7 +229,7 @@ class PreviewTest(unittest.TestCase):
         closer.click()
         self.assertNotIn("(preview)", self.nodes())
         self.assertFalse(self.top.preview_box.isChecked())
-        self.assertTrue(self.top.preview.isHidden())
+        self.assertTrue(self.top.preview_pane.isHidden())
 
     def test_leaving_keeps(self) -> None:
         """Dragging from the tree keeps the node shown (`T.d~8`
@@ -239,7 +239,7 @@ class PreviewTest(unittest.TestCase):
         with mock.patch("layeredtree.gui.tab_bar.run_drag"):
             self.top.drag_nodes(QMimeData())
         self.assertEqual(self.top.preview.node, str(ROOT_PATH))
-        self.assertFalse(self.top.preview.isHidden())
+        self.assertFalse(self.top.preview_pane.isHidden())
 
     def test_read_only(self) -> None:
         """Nothing works in the [Preview] but the wheel and links (the

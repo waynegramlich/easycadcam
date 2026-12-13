@@ -116,6 +116,23 @@ each round.
   `test_views_gui.BackForwardTest`, mutation-checked.  #o34 (tabs'
   own Back and Forward) waits for the user's use of these.)
 
+* The sixth round (2026-12-12 16:40, 1.5 hours for #S1-#S5,
+  #o40-#o48): #S1 one page bar; #S2 the tree's line cleaned up;
+  #S3 the labels renamed (#o45: [Prev Hit] [Next Hit], [Prev Page]
+  [Up] [Next Page]); #S4 a fresh clone for the user's tour; #S5 the
+  full suites and notes, `easycadcam` un-paused.
+* Done: #S1 (`tree_preview.PreviewPane`: the page bar above the
+  Preview, the tab's widget now (`Window.preview_pane`; `tab_widget()`
+  and the splitter use it): ◀ Back, Forward ▶, `PreviewBook`
+  ([Prev] [Up] [Next] routed through `follow_link`, #o46), [▶ Play],
+  [Edit] (`Window.edit_preview_page()`, greyed with `page_lock()`,
+  or `NO_PAGE_TO_EDIT` off a page, #o48), [Open in Browser] (greyed
+  off a page), the path; `TreePreview.shown` called after each
+  change, `file`, `shown_file()`; `doc_viewer.button_row()`,
+  `home_shown()` shared with `DocView`; `Window.wire_preview_bar()`.
+  Tests `test_views_gui.PreviewBarTest`, others moved to the pane;
+  mutation-checked.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass
