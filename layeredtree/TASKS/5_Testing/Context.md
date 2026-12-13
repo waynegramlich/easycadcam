@@ -463,12 +463,12 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   Lesson: after a change to the example's content, run
   `layeredtree`'s whole Qt group, not only the modules moved.
   `layeredtree` Qt group: 189 tests OK.
-* Done (14:28-14:40): measured 75% (5231 missed), worklist 3622;
+* Done (14:20-14:30): measured 75% (5231 missed), worklist 3622;
   `layeredtree`'s mark raised to 74.  New `layeredtree/tests/fast/
   test_values.py` (formulas, letters, corners placed, fillets,
   crossings on a dimensioned box in grid steps): `values.py` 0% ->
   73% from this side; mutation-checked.
-* Done (14:40-14:45): new `layeredtree/tests/fast/
+* Done (14:30-14:31): new `layeredtree/tests/fast/
   test_dimension_diagram.py` (a dimensioned house: each kind's
   strokes, the scale, fillets and the rounded polygon, a turn, letter
   titles): `dimension_diagram.py` 0% -> 81% from this side.  Found:
@@ -476,3 +476,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   by zero drawing its arc (`diagram._arc_half()` via
   `dimension_diagram._angle()`); the editor always sets an offset,
   but a file may not.
+* Done (14:32-14:35): new `layeredtree/tests/qt/test_dimension_items.py`
+  (the house's dimensions in a base `GeometryView` with
+  `make_dimensions()`: items, circles, marks hidden, drawn, chosen):
+  `dimension_items.py` 0% -> 44% from this side.  Seen: a radius
+  dimension's item has an empty click shape in a base view.
