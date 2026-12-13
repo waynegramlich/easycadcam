@@ -315,6 +315,18 @@ each round.
   for the current branch (a fork's `upstream` never pushed is
   fine); #o73a exactly `no_push`.  #S8 now, #S9 the suites, notes,
   un-pause, the tour.
+* Done: #S8 (`layeredtree/push_lock.py`: `repository_top()`,
+  `push_remote()` (`branch.B.pushRemote`, `remote.pushDefault`,
+  `branch.B.remote`, `origin`; the last value of a key wins),
+  `push_lock(top)` (`git config --list`, `git symbolic-ref`; both
+  cached), `path_lock(path)`, `forget()` (called by
+  `App.reload_tree()`); asked by both `read_only()`s before the
+  checkout rule: "Read only: `git push` goes to `R`, set never to
+  push (`no_push`)".  Test `layeredtree/tests/fast/test_push_lock.py`
+  (scratch repositories, `GIT_CONFIG_GLOBAL` and the system's left
+  out), `easycadcam` `test_checkout_edits.test_no_push`;
+  mutation-checked (a survivor: `git_lines()`'s return code check,
+  equivalent since a failing command prints nothing).)
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`

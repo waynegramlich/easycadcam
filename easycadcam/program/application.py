@@ -16,6 +16,7 @@ from layeredtree.gui.tree import Node, shop_relative
 from layeredtree.overlay.checks import Check
 from layeredtree.overrides import override
 from layeredtree.page_states import PageState
+from layeredtree.push_lock import path_lock
 
 from . import copying, doc_pages, shop_checks, shops
 from .gui import tree_looks
@@ -79,10 +80,14 @@ class EasycadcamApplication(Application):
         * `path` (`Path`): The file or directory.
 
         Returns:
-        * (`str`): The reason, from `shops.is_read_only()`; "" for a
+        * (`str`): The reason: a tree whose `git push` goes nowhere
+          (`T.ge~4` #o71), else `shops.is_read_only()`'s; "" for a
           file of the package in a git checkout, on the clone's own
           side (`T.ge~4` #o66a).
         """
+        pushless: str = path_lock(path)
+        if pushless:
+            return pushless
         if editable_in_checkout(path, identity.current().project):
             return ""
         if shops.is_read_only(path):

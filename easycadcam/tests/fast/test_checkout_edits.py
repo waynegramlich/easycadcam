@@ -59,6 +59,17 @@ class CheckoutEditsTest(unittest.TestCase):
         self.assertEqual(hooks.read_only(self.ours), "")
         self.assertIn("Read only", hooks.read_only(self.theirs))
 
+    def test_no_push(self) -> None:
+        """A checkout whose `git push` goes nowhere is read only, its
+        own side too (`T.ge~4` #o71)."""
+        hooks: application.EasycadcamApplication = (
+            application.EasycadcamApplication()
+        )
+        with mock.patch.object(
+            application, "path_lock", return_value="Read only: no_push"
+        ):
+            self.assertEqual(hooks.read_only(self.ours), "Read only: no_push")
+
     def test_turned_off(self) -> None:
         """With checkout edits off, the package is read only."""
         clone.allow_checkout_edits(False)

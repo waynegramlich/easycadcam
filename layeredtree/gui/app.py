@@ -78,6 +78,7 @@ from ..overlay.switches import (
 )
 from ..overlay.switches import shown as layer_shown
 from ..page_locks import LOCKED_TREES, page_lock
+from ..push_lock import forget as forget_pushes
 from ..seen import Fresh, Seen, seen_path
 from ..settings import (
     Settings,
@@ -776,6 +777,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     def reload_tree(self) -> None:
         """Read the shop's and the design's trees again."""
+        # Their repositories asked again whether they push (`T.ge~4`
+        # #o71).
+        forget_pushes()
         # The shop shown is gone (an [Undo]): the next listed, else
         # the library (#G2).
         if self.shop is not None and not self.shop.is_file():
