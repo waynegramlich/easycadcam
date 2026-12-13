@@ -309,7 +309,8 @@ PREVIEW_BOX: str = "Preview"
 BACK: str = tree_preview.BACK
 FORWARD: str = tree_preview.FORWARD
 PREVIEW_TIP: str = (
-    "Show the node the pointer rests on in a preview tab beside the tree."
+    "Show the node clicked in a preview tab beside the tree, with ◀ Back "
+    "and Forward ▶"
 )
 
 # [Next Hit], the search's next hit (`T.d~8` #S4), and how long typing
@@ -1386,24 +1387,22 @@ class Window(QWidget):
         )
 
     def draw_history(self) -> None:
-        """Grey ◀ Back and Forward ▶ when they can not go, saying why
-        (`T.ge~4` #o37)."""
+        """Grey ◀ Back and Forward ▶ when there is nowhere to go,
+        saying so (`T.ge~4` #o37); they leave with the Preview's tab
+        (#o40), so need no word for it being off."""
         way: int
         button: QPushButton
         for way, button in (
             (-1, self.preview_pane.back),
             (1, self.preview_pane.forward),
         ):
-            ticked: bool = self.tab_holder.preview_place() >= 0
-            can: bool = ticked and self.view_history.can_go(way)
+            can: bool = self.view_history.can_go(way)
             button.setEnabled(can)
             word: str = "back" if way < 0 else "forward"
+            key: str = "←" if way < 0 else "→"
             button.setToolTip(
-                f"Go {word} to what the Preview showed (Alt+"
-                f"{'←' if way < 0 else '→'})"
+                f"Go {word} to what the Preview showed (Alt+{key})"
                 if can
-                else "Tick Preview to step through what it showed"
-                if not ticked
                 else f"Nothing to go {word} to"
             )
 

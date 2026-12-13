@@ -133,6 +133,12 @@ each round.
   Tests `test_views_gui.PreviewBarTest`, others moved to the pane;
   mutation-checked.)
 
+* Done: #S2 (`draw_history()`: greyed only at the ends, "Nothing
+  to go back to"; no "Tick Preview" word, the buttons leave with the
+  Preview's tab; MCP `preview_back` refuses while hidden; the
+  Preview box's tooltip no longer says "the pointer rests on" (#i78
+  made it a click).  `BackForwardTest` updated, mutation-checked.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

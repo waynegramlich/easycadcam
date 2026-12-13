@@ -209,13 +209,15 @@ class BackForwardTest(unittest.TestCase):
         window_exposed.preview_link("building/schemas.md")
         self.assertFalse(top.preview_pane.forward.isEnabled())
 
-        # Preview off: both greyed, saying why; on again, as they were.
+        # Preview off: the buttons leave with its tab, Alt+← does
+        # nothing; on again, the history as it was (#o37, #o40).
         top.preview_box.click()
-        self.assertFalse(top.preview_pane.back.isEnabled())
-        self.assertIn("Tick Preview", top.preview_pane.back.toolTip())
+        self.assertTrue(top.preview_pane.isHidden())
         place: int = top.view_history.place
         top.preview_back()  # Alt+←, as its shortcut would.
         self.assertEqual(top.view_history.place, place)
+        with self.assertRaises(exposed.ExposedError):
+            window_exposed.preview_back()
         top.preview_box.click()
         self.assertTrue(top.preview_pane.back.isEnabled())
 
