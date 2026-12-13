@@ -534,3 +534,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   sight a baseline, a change Changed, [Clear New] kept in the seen
   file, [Undo] back; through `flag_fresh()`, which the model applies
   to followed shops only), mutation-checked.
+* Stopped (15:40, usage limit): a test hiding a library item
+  (`App.set_hidden()` on `TREE/fruit/apple.md`, `seen_directory`
+  scratch) found [Undo] does not unhide it (`is_hidden` stays True):
+  not kept; look into it next (#o106?).  The `easycadcam` clone
+  un-paused.
