@@ -1354,8 +1354,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.say(f"Updated {place.name} from {url}.")
 
     def seen_of(self, place: Path) -> Seen:
-        """Return what was seen of a shop, read again when kept in a
-        file (an [Undo] may have changed it).
+        """Return what was seen of a shop, read again whenever it is
+        kept in a file: an [Undo] may have changed the file, or taken
+        it away (#o106: the record cached before then stayed).
 
         Arguments:
         * `place` (`Path`): The shop's directory.
@@ -1370,11 +1371,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             else seen_path(key, self.seen_directory)
         )
         kept: Seen | None = self.seen.get(key)
-        if (
-            kept is None
-            or kept.file != file
-            or (file is not None and file.is_file())
-        ):
+        if kept is None or kept.file != file or file is not None:
             self.seen[key] = Seen(key, file)
         return self.seen[key]
 

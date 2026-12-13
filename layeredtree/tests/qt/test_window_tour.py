@@ -10,6 +10,7 @@ from unittest import mock
 
 from PySide6.QtWidgets import QPushButton
 
+from layeredtree.example import TREE
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
@@ -180,6 +181,20 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(any(model.seen_directory.rglob("*")))
         model.history.undo()
         self.assertEqual(state(), Fresh.CHANGED)
+
+    def test_hide_library_item(self) -> None:
+        """An item of the library (the shipped example) hidden, kept
+        with what was seen; [Undo], which takes the seen file away
+        again, shows it (#o106: the record cached before stayed)."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        shipped: Path = TREE / "fruit" / "apple.md"
+        self.assertTrue(model.can_hide(shipped))
+        model.set_hidden(shipped, True)
+        self.assertTrue(model.is_hidden(shipped))
+        self.assertTrue(any(model.seen_directory.rglob("*")))
+        model.history.undo()
+        self.assertFalse(model.is_hidden(shipped))
 
 
 if __name__ == "__main__":

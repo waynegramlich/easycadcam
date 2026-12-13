@@ -539,3 +539,10 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   scratch) found [Undo] does not unhide it (`is_hidden` stays True):
   not kept; look into it next (#o106?).  The `easycadcam` clone
   un-paused.
+* The user (15:45): push on, a 2 hour limit (to ~17:45), then pause.
+  Only new `layeredtree` tests: the `easycadcam` clone not paused.
+* Fixed (15:47-15:55): #o106 `App.seen_of()` read the seen file
+  again only while it existed, so [Undo] of a first hide (which takes
+  the file away) left the cached record saying "hidden"; it now reads
+  again whenever the record has a file.  Test
+  `test_window_tour.test_hide_library_item` (failed before).
