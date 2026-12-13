@@ -36,6 +36,19 @@ class DrawingSourceTest(unittest.TestCase):
         self.assertIsNone(self.hooks.drawing_source(self.place / "plain.svg"))
         self.assertIsNone(self.hooks.drawing_source(self.place / "layers.png"))
 
+    def test_kind(self) -> None:
+        """[Edit: WHAT]'s word (`T.ge~4` #o78): a diagram's source is a
+        Diagram, any other a Drawing, both among the words."""
+        self.assertEqual(
+            self.hooks.drawing_kind(self.place / "layers.diagram.toml"),
+            "Diagram",
+        )
+        self.assertEqual(
+            self.hooks.drawing_kind(self.place / "layers.other.toml"),
+            "Drawing",
+        )
+        self.assertEqual(self.hooks.edit_words(), ("Diagram", "Drawing"))
+
 
 if __name__ == "__main__":
     unittest.main()

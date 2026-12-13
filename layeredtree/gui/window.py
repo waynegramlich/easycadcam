@@ -1412,7 +1412,8 @@ class Window(QWidget):
         """Wire the Preview's page bar: ◀ Back and Forward ▶, Alt+←
         and Alt+→ too, over what the Preview showed (`T.ge~4`
         #o29-#o40); its [Edit], [▶ Play] and messages as a page
-        tab's; [Edit Drawing] opens a tab beside it (#o65a)."""
+        tab's; [Edit: KIND] opens a drawing's source in a tab beside
+        it (#o65a, #o78)."""
         self.view_history: ViewHistory = ViewHistory()
         self.stepping: bool = False
         page_bar: PreviewPane = self.preview_pane

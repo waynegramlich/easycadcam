@@ -35,7 +35,7 @@ from layeredtree.gui import (
     window_exposed,
 )
 from layeredtree.gui.app import App
-from layeredtree.gui.doc_viewer import DrawingButton
+from layeredtree.gui.doc_viewer import EditButton
 from layeredtree.gui.page_find import descendants
 from layeredtree.gui.tree import ROOT_PATH, VIEWS_PATH, Box, Node
 from layeredtree.gui.tree_preview import PreviewPane
@@ -278,6 +278,13 @@ class PreviewBarTest(unittest.TestCase):
         )
         self.assertFalse(pane.browse.isEnabled())
 
+        # A file shown as text is no page either, though it is a file.
+        top.preview.file = GUIDE / "SCHEMA.toml"
+        pane.show_state()
+        self.assertEqual(
+            pane.edit_button.toolTip(), tree_preview.NO_PAGE_TO_EDIT
+        )
+
         # A page no node shows (`SUMMARY.md`): the bar follows it.
         summary: Path = GUIDE / "SUMMARY.md"
         top.preview_link(QUrl.fromLocalFile(str(summary)).toString())
@@ -311,14 +318,15 @@ class PreviewImagesTest(unittest.TestCase):
             GUIDE / "using" / "diagrams" / "layers.svg",
         )
 
-        # [Edit Drawing]: greyed on the shipped guide, saying why; in
+        # [Edit: Diagram]: greyed on the shipped guide, saying why; in
         # its author's checkout, the diagram's editor in a tab beside
         # the Preview.
-        button: DrawingButton = top.preview_pane.drawing_button
+        button: EditButton = top.preview_pane.edit_button
+        self.assertEqual(button.text(), "Edit: Diagram")
         self.assertFalse(button.isEnabled())
         self.assertIn("Read only", button.toolTip())
         with self.assertRaisesRegex(ExposedError, "Read only"):
-            window_exposed.preview_edit_drawing()
+            window_exposed.preview_edit()
         source: Path = GUIDE / "using" / "diagrams" / "layers.diagram.toml"
         with mock.patch.object(
             layeredtree.application, "editable_in_checkout", return_value=True
@@ -326,7 +334,8 @@ class PreviewImagesTest(unittest.TestCase):
             button.show_state()
             self.assertTrue(button.isEnabled())
             self.assertEqual(
-                window_exposed.preview_edit_drawing()["opened"], str(source)
+                window_exposed.preview_edit(),
+                {"what": "Diagram", "opened": str(source)},
             )
             qt_app.process_events()
             self.assertIsNotNone(top.model.tabs.find(str(source)))
@@ -341,10 +350,23 @@ class PreviewImagesTest(unittest.TestCase):
         self.assertIs(top.model_node(some), top.tree.nodes[some])
         self.assertIsNone(top.model_node(str(source.with_name("none"))))
 
-        # Clicked again, the circle lets the image go.
+        # Clicked again, the circle keeps the image (#o80); a click
+        # anywhere else on the page lets it go: [Edit: Markdown].
         chosen = window_exposed.preview_image_click(1)
-        self.assertFalse(any(image["chosen"] for image in chosen))
-        self.assertFalse(button.isEnabled())
+        self.assertEqual([image["chosen"] for image in chosen], [False, True])
+        spot: object = chosen[1]["at"]
+        assert isinstance(spot, list)
+        QTest.mouseClick(
+            top.preview.page.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(spot[0] + 300, spot[1] + 40),
+        )
+        qt_app.process_events()
+        self.assertFalse(
+            any(image["chosen"] for image in window_exposed.preview_images())
+        )
+        self.assertEqual(button.text(), "Edit: Markdown")
         with self.assertRaises(ExposedError):
             window_exposed.preview_image_click(2)
 

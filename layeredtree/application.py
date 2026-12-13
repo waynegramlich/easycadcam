@@ -127,8 +127,8 @@ class Application:
 
     def drawing_source(self, drawing: Path) -> Path | None:
         """Return the file a page's drawing was made from, which its
-        editor opens ([Edit Drawing], `T.ge~4` #o65a): by default a
-        diagram's, `NAME.diagram.toml` beside `NAME.svg`.
+        editor opens ([Edit: WHAT], `T.ge~4` #o65a, #o78): by default
+        a diagram's, `NAME.diagram.toml` beside `NAME.svg`.
 
         Arguments:
         * `drawing` (`Path`): The drawing a page shows.
@@ -141,6 +141,28 @@ class Application:
             return None
         source: Path = drawing.with_name(drawing.stem + DIAGRAM_SUFFIX)
         return source if source.is_file() else None
+
+    def drawing_kind(self, source: Path) -> str:
+        """Return the word [Edit: WHAT] says for a drawing's source
+        (`T.ge~4` #o78): "Diagram" for a diagram's, else "Drawing".
+
+        Arguments:
+        * `source` (`Path`): A source `drawing_source()` gave.
+
+        Returns:
+        * (`str`): One of `edit_words()`.
+        """
+        return "Diagram" if source.name.endswith(DIAGRAM_SUFFIX) else "Drawing"
+
+    def edit_words(self) -> tuple[str, ...]:
+        """Return every word `drawing_kind()` may give, so that [Edit:
+        WHAT] is as wide for each and the bar never jumps (`T.ge~4`
+        #o78).
+
+        Returns:
+        * (`tuple[str, ...]`): The words.
+        """
+        return ("Diagram", "Drawing")
 
     def item_data(self, _path: Path) -> dict[str, object]:
         """Return an item's values by name, for a view's `where`

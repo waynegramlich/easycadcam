@@ -577,3 +577,37 @@ each round.
 * #m77, #m82: views turning features on and off; [Create diagram]
   for a page's missing diagram (#m44); talk more.
 * #m43, #m45-#m47, #m67 (earlier, unanswered or later).
+
+## After the Reboot (2026-12-13 10:30)
+
+* The user's tour: a diagram chosen by its circle in
+  `layeredtree/guide/using/README.md`, then [Edit], edited the
+  `README.md`, not the diagram (as built in #S5: [Edit] is always the
+  page, [Edit Drawing] the chosen image's source).  Asked, one to
+  choose: #o75 leave it as is; #o76 [Edit] follows a chosen image and
+  [Edit Drawing] goes; #o77 both kept, [Edit]'s tooltip points to
+  [Edit Drawing] while an image is chosen.  (Given out before the
+  reboot, their text lost; the counter, #o78, was right.)
+* The user (10:45): one [Edit], never two; its label says what a
+  press opens, `[Edit: WHAT]`, Markdown by default (#o78 agreed);
+  an image with no source has a grey circle, never chosen, its
+  tooltip saying why (#o79); a click anywhere off the chosen circle
+  lets it go (#o80).  The `easycadcam` clone paused (10:40).
+* Done: #S1 (`doc_viewer.EditButton` replaces `DrawingButton` on
+  both bars: `target()` -> `EditTarget(what, file, why, drawing)`,
+  `page` and `drawing` signals, as wide as its widest word
+  (`MARKDOWN`, `Application.edit_words()`); `page_file()` on
+  `DocView` and `PreviewPane` (none off a page, #o48).
+  `DocBrowser.has_source()` (cached per page, `sources`),
+  `choose_image()` (no toggle, never a sourceless one), `let_go()`,
+  `mousePressEvent()` lets go on any click off the chosen circle,
+  grey circles (`colors().quiet`), tooltip `NO_SOURCE`.  Hooks
+  `Application.drawing_kind()`, `edit_words()` ("Diagram",
+  "Drawing"; `easycadcam` adds `MECHDRAW`), in `Split_Hooks.md`.
+  MCP `preview_edit_drawing` -> `preview_edit` (`what`, `opened`);
+  `preview_images` gives `source`.  Tests
+  `test_doc_images.EditButtonTest`, `ImageCirclesTest`,
+  `test_drawing_source` (both), `test_views_gui`, the labels in
+  `test_doc_icons`, `test_recorded_actions`; mutation-checked (3
+  survivors, each given a test).  Targeted tests pass; the full
+  suites not run.)

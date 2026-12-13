@@ -20,7 +20,7 @@ from .. import application
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..gui import gui_recorder, measure
-from ..gui.doc_viewer import DocBrowser, DocView, DrawingButton
+from ..gui.doc_viewer import DocBrowser, DocView, EditButton, EditTarget
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -707,6 +707,7 @@ def preview_images(window_number: int = 0) -> list[dict[str, object]]:
             {
                 "image": name,
                 "chosen": at == page.chosen_at,
+                "source": page.has_source(name),
                 "at": [round(box.center().x()), round(box.center().y())],
             }
         )
@@ -746,31 +747,29 @@ def preview_image_click(
     return preview_images(window_number)
 
 
-# Function `preview_edit_drawing()`:
+# Function `preview_edit()`:
 @exposed.changes
-def preview_edit_drawing(window_number: int = 0) -> dict[str, object]:
-    """Press [Edit Drawing] on the Preview's bar (`T.ge~4` #o65a): the
-    chosen image's source opens in its editor, in a tab beside the
-    Preview.
+def preview_edit(window_number: int = 0) -> dict[str, object]:
+    """Press [Edit: WHAT] on the Preview's bar (`T.ge~4` #o75-#o80):
+    the page opens in the editor chosen, or the chosen image's source
+    in its editor, in a tab beside the Preview.
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): `opened`, the source opened ("" for
-      none), and `why`, why the button is greyed ("" when it is not).
+    * (`dict[str, object]`): `what`, the button's word; `opened`, the
+      file opened.
 
     Raises:
     * `ExposedError`: When the button is greyed (its reason).
     """
-    button: DrawingButton = _window(window_number).preview_pane.drawing_button
-    source: Path | None
-    why: str
-    source, why = button.source()
-    if source is None or why:
-        raise ExposedError(why)
+    button: EditButton = _window(window_number).preview_pane.edit_button
+    target: EditTarget = button.target()
+    if target.file is None or target.why:
+        raise ExposedError(target.why)
     button.click()
-    return {"opened": str(source), "why": ""}
+    return {"what": target.what, "opened": str(target.file)}
 
 
 # Function `tab_page()`:

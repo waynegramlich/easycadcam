@@ -143,7 +143,7 @@ class DocIconTest(unittest.TestCase):
             ),
             mock.patch.object(window, "edit", edit),
         ):
-            window_exposed.panel_button("Edit")
+            window_exposed.panel_button("Edit: Markdown")
         self.assertEqual(started, [("ed {file}", page)])
         self.assertIsNone(panel.page_edit)
 
@@ -151,7 +151,7 @@ class DocIconTest(unittest.TestCase):
         with mock.patch.object(
             self.top, "editor_command", return_value=BUILT_IN
         ):
-            window_exposed.panel_button("Edit")
+            window_exposed.panel_button("Edit: Markdown")
         assert panel.page_edit is not None
         self.assertEqual(panel.page_edit.path, page)
         self.assertIs(panel.tabs.currentWidget(), panel.page_edit)

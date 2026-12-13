@@ -76,6 +76,21 @@ class DrawingSourceTest(unittest.TestCase):
             self.source("layers.svg"), self.place / "layers.diagram.toml"
         )
 
+    def test_kind(self) -> None:
+        """[Edit: WHAT]'s word (`T.ge~4` #o78): an outline, new name or
+        old, is a Mechdraw; a diagram as the base says."""
+        name: str
+        for name in ("drill.mechdraw.toml", "old.outline.toml"):
+            self.assertEqual(
+                self.hooks.drawing_kind(self.place / name), "Mechdraw"
+            )
+        self.assertEqual(
+            self.hooks.drawing_kind(self.place / "layers.diagram.toml"),
+            "Diagram",
+        )
+        self.assertIn("Mechdraw", self.hooks.edit_words())
+        self.assertIn("Diagram", self.hooks.edit_words())
+
 
 if __name__ == "__main__":
     unittest.main()

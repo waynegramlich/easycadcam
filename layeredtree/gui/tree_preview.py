@@ -32,7 +32,7 @@ from .doc_viewer import (
     BookButtons,
     BrowseButton,
     DocBrowser,
-    DrawingButton,
+    EditButton,
     PathLabel,
     PlayButton,
     button_row,
@@ -345,8 +345,8 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     """The preview tab: the page bar above the Preview, the same as a
     page tab's (`T.ge~4` #o43a, #o44): ◀ Back and Forward ▶ (#o40),
     [Prev Page] [Up] [Next Page] in a book, [▶ Play] on a tutorial,
-    [Edit] (#o41), [Edit Drawing] (#o65a), [Open in Browser], and
-    where the page is.
+    [Edit: WHAT] (#o41, #o75-#o80), [Open in Browser], and where the
+    page is.
 
     Attributes:
     * `back` (`QPushButton`): ◀ Back (the window's to wire).
@@ -354,9 +354,8 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     * `browse` (`BrowseButton`): [Open in Browser].
     * `browser` (`DocBrowser`): The page (as a `DocView`'s, for
       [Open in Browser] and [▶ Play]).
-    * `edit_button` (`QPushButton`): [Edit], greyed with why.
-    * `drawing_button` (`DrawingButton`): [Edit Drawing] (`T.ge~4`
-      #o65a).
+    * `edit_button` (`EditButton`): [Edit: WHAT], the page or the
+      chosen image's source, greyed with why.
     * `forward` (`QPushButton`): Forward ▶ (the window's to wire).
     * `view` (`TreePreview`): The Preview.
     * `where` (`PathLabel`): The file shown, shortened to fit.
@@ -391,10 +390,9 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         # [▶ Play] and [Open in Browser] need only a `DocView`'s
         # `browser` and signals, which this pane has too.
         player: PlayButton = PlayButton(self)  # type: ignore[arg-type]
-        self.edit_button: QPushButton = QPushButton("Edit")
-        self.edit_button.clicked.connect(self._edit)
-        self.drawing_button: DrawingButton = DrawingButton(self.browser)
-        self.drawing_button.asked.connect(self.drawing)
+        self.edit_button: EditButton = EditButton(self.browser, self.page_file)
+        self.edit_button.page.connect(self.edit)
+        self.edit_button.drawing.connect(self.drawing)
         self.browse: BrowseButton = BrowseButton(self)  # type: ignore[arg-type]
         self.where: PathLabel = PathLabel()
 
@@ -406,7 +404,6 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
             self.book,
             player,
             self.edit_button,
-            self.drawing_button,
             self.browse,
         )
         widget: QWidget
@@ -435,19 +432,21 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         if page and file is not None:
             self.book.show_book(file)
             self.browse.show_state()
-            why: str = page_lock(file)
         else:
             self.book.show_book(Path())
             self.browse.setEnabled(False)
             self.browse.setToolTip("Not a page: no HTML copy to open")
-            why = NO_PAGE_TO_EDIT
-        self.edit_button.setEnabled(not why)
-        self.edit_button.setToolTip(
-            why or "Edit this page, in the editor chosen"
-        )
+        self.edit_button.show_state()
 
-    def _edit(self) -> None:
-        """Ask for the page shown to be edited ([Edit])."""
+    def page_file(self) -> tuple[Path | None, str]:
+        """Return the page shown, for [Edit: Markdown].
+
+        Returns:
+        * (`tuple[Path | None, str]`): Its file, and why it may not be
+          edited ("" when it may); `None` and why when no page is
+          shown (#o48).
+        """
         file: Path | None = self.view.shown_file()
-        if file is not None:
-            self.edit.emit(str(file))
+        if file is None or self.view.currentWidget() is not self.view.page:
+            return None, NO_PAGE_TO_EDIT
+        return file, page_lock(file)

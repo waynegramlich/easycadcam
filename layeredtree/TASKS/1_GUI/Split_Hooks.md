@@ -65,9 +65,13 @@ today.
   the GUI's calls stay, the machines' and outlines' go with
   easycadcam).
 * `drawing_source(drawing) -> Path | None` (`T.ge~4` #o65a): the
-  file a page's drawing was made from, for [Edit Drawing]; default
+  file a page's drawing was made from, for [Edit: WHAT]; default
   `NAME.svg` -> `NAME.diagram.toml`; `easycadcam` adds
   `NAME.mechdraw.svg` -> `NAME.mechdraw.toml`.  `gui.doc_viewer`.
+* `drawing_kind(source) -> str`, `edit_words() -> tuple[str, ...]`
+  (`T.ge~4` #o78): the word [Edit: WHAT] says for a source
+  ("Diagram", "Drawing"; `easycadcam` adds "Mechdraw"), and every
+  such word, so the button is as wide for each.
 
 ## #j80: Tutorials (#j73, the user's answer)
 

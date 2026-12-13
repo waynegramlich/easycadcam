@@ -19,6 +19,7 @@ A `DocView` puts [Back], [Forward], [Home] and [Edit] above one.
 # pylint: disable=ungrouped-imports
 import functools
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..overrides import override
@@ -116,8 +117,14 @@ SETTLE_MS: int = 150
 # little easier to hit than to see.
 IMAGE_INSET: float = 6.0
 IMAGE_REACH: float = 4.0
-CHOOSE_IMAGE: str = "Choose this drawing; [Edit Drawing] then opens it"
-CHOSEN_IMAGE: str = "Chosen: [Edit Drawing] opens it; click to let go"
+CHOOSE_IMAGE: str = "Choose this drawing: [Edit] then opens its source"
+CHOSEN_IMAGE: str = (
+    "Chosen: [Edit] opens its source; a click anywhere else lets it go"
+)
+
+# A drawing with no source has a grey circle, never chosen, saying
+# why (`T.ge~4` #o79).
+NO_SOURCE: str = "No source to edit: {name} was not made by a drawing editor"
 
 # How often the watched pages' modification times are looked at, so
 # that a save an editor made by renaming is still shown (`T.ge~4`
@@ -176,6 +183,7 @@ class DocBrowser(QTextBrowser):
         self.leave: Callable[[str], None] | None = None
         self.chosen_at: int = -1
         self.drawings: dict[str, Path] = {}
+        self.sources: dict[str, bool] = {}
         self.notes_shown: bool = True
         self.page: QUrl = QUrl()
         self.rereading: bool = False
@@ -238,6 +246,7 @@ class DocBrowser(QTextBrowser):
             return
         if self.rereading or url.path() != self.page.path():
             self.drawings = {}
+            self.sources = {}
         if url.path() != self.page.path() and self.chosen_at >= 0:
             self.chosen_at = -1
             self.image_chosen.emit()
@@ -594,16 +603,49 @@ class DocBrowser(QTextBrowser):
                 return Path(local) if local else None
         return None
 
+    def has_source(self, name: str) -> bool:
+        """Tell whether an image has a source its editor opens
+        (`T.ge~4` #o79), as the application says.
+
+        Arguments:
+        * `name` (`str`): Its URL, as the page names it.
+
+        Returns:
+        * (`bool`): Whether it has one; else its circle is grey.
+        """
+        known: bool | None = self.sources.get(name)
+        if known is None:
+            local: str = self.page.resolved(QUrl(name)).toLocalFile()
+            known = bool(local) and (
+                application.current().drawing_source(Path(local)) is not None
+            )
+            self.sources[name] = known
+        return known
+
     def choose_image(self, at: int) -> None:
-        """Choose an image, or let it go when it is the one chosen
-        (`T.ge~4` #o65a): a click on its circle.
+        """Choose an image, by a click on its circle (`T.ge~4` #o65a,
+        #o80): one at a time, never one with no source (#o79).
 
         Arguments:
         * `at` (`int`): The image's place in the page.
         """
-        self.chosen_at = -1 if at == self.chosen_at else at
-        self.viewport().update()
-        self.image_chosen.emit()
+        at_name: str
+        spot: int
+        for spot, at_name, _box in self.image_circles():
+            if spot == at and self.has_source(at_name):
+                if at != self.chosen_at:
+                    self.chosen_at = at
+                    self.viewport().update()
+                    self.image_chosen.emit()
+                return
+
+    def let_go(self) -> None:
+        """Let the chosen image go (`T.ge~4` #o80): a click anywhere
+        but on its circle."""
+        if self.chosen_at >= 0:
+            self.chosen_at = -1
+            self.viewport().update()
+            self.image_chosen.emit()
 
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -619,19 +661,25 @@ class DocBrowser(QTextBrowser):
         painter: QPainter = QPainter(self.viewport())
         at: int
         box: QRectF
-        for at, _name, box in self.image_circles():
+        name: str
+        for at, name, box in self.image_circles():
             paint_circle(
                 painter,
                 box,
                 filled=at == self.chosen_at,
-                colour=colors().handle,
+                colour=(
+                    colors().handle
+                    if self.has_source(name)
+                    else colors().quiet
+                ),
             )
         painter.end()
 
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         """Choose an image by a click on its circle (Qt's override);
-        anywhere else, Qt's own handling.
+        anywhere else, the image chosen is let go (`T.ge~4` #o80), then
+        Qt's own handling (a link, text).
 
         Arguments:
         * `event` (`QMouseEvent`):
@@ -642,10 +690,12 @@ class DocBrowser(QTextBrowser):
             if event.button() == Qt.MouseButton.LeftButton
             else -1
         )
-        if at < 0:
+        if at >= 0:
+            self.choose_image(at)
+        if self.chosen_at < 0 or at != self.chosen_at:
+            self.let_go()
             super().mousePressEvent(event)
             return
-        self.choose_image(at)
         event.accept()
 
     @override
@@ -664,13 +714,22 @@ class DocBrowser(QTextBrowser):
             event, QHelpEvent
         ):
             at: int = self.circle_at(QPointF(event.pos()))
-            if at >= 0:
-                QToolTip.showText(
-                    event.globalPos(),
-                    CHOSEN_IMAGE if at == self.chosen_at else CHOOSE_IMAGE,
-                    self.viewport(),
-                )
-                return True
+            spot: int
+            name: str
+            for spot, name, _box in self.image_circles():
+                if spot == at:
+                    QToolTip.showText(
+                        event.globalPos(),
+                        (
+                            CHOSEN_IMAGE
+                            if at == self.chosen_at
+                            else CHOOSE_IMAGE
+                            if self.has_source(name)
+                            else NO_SOURCE.format(name=Path(name).name)
+                        ),
+                        self.viewport(),
+                    )
+                    return True
         return super().viewportEvent(event)
 
 
@@ -1104,77 +1163,131 @@ class PlayButton(QPushButton):
         self.view.play.emit(str(self.page()))
 
 
-# Each of its buttons is driven by the window or its tests.
-# Why [Edit Drawing] is greyed with no image chosen.
-NO_DRAWING_CHOSEN: str = (
-    "Choose a drawing first: click the yellow circle at its top left"
-)
+# What [Edit] opens when no drawing is chosen (`T.ge~4` #o78).
+MARKDOWN: str = "Markdown"
 
 
-class DrawingButton(QPushButton):
-    """[Edit Drawing] (`T.ge~4` #o65a): opens the source of the image
-    chosen in a page in its editor's tab; greyed, saying why, when no
-    image is chosen, it has no source, or its source may not be
-    changed.
+# Class `EditTarget`:
+@dataclass(frozen=True, slots=True)
+class EditTarget:
+    """What [Edit: WHAT] opens now (`T.ge~4` #o75-#o80).
+
+    Attributes:
+    * `what` (`str`): The word on the button: `MARKDOWN`, or the
+      drawing's kind.
+    * `file` (`Path | None`): The file opened; `None` for none.
+    * `why` (`str`): Why it may not be opened ("" when it may).
+    * `drawing` (`bool`): Whether it is a drawing's source (opened in
+      its editor's tab), not the page (opened in the editor chosen).
+
+    Constructor:
+    * `EditTarget(what, file, why, drawing)`
+    """
+
+    # Constructor arguments:
+    what: str = field(init=True)
+    file: Path | None = field(init=True)
+    why: str = field(init=True)
+    drawing: bool = field(init=True)
+
+
+# Class `EditButton`:
+class EditButton(QPushButton):
+    """The one [Edit] on a page's bar (`T.ge~4` #o75-#o80), saying
+    what a press opens: [Edit: Markdown], the page, in the editor
+    chosen; with an image chosen, [Edit: KIND], its source, in its
+    editor's tab.  Greyed, saying why, when it may not be changed.
+    As wide for every word, so that the bar never jumps.
 
     Attributes:
     * `browser` (`DocBrowser`): The page.
-    * `asked` (`Signal`): Asks for a source to be opened (`str`, its
-      path).
+    * `page_file` (`Callable[[], tuple[Path | None, str]]`): The page
+      shown, and why it may not be edited ("" when it may).
+    * `page` (`Signal`): Asks for the page to be edited (`str`).
+    * `drawing` (`Signal`): Asks for a drawing's source to be opened
+      in its tab (`str`).
     """
 
-    # A drawing's source to open in its editor.
-    asked: Signal = Signal(str)
+    # The page to edit, and a drawing's source to open.
+    page: Signal = Signal(str)
+    drawing: Signal = Signal(str)
 
-    def __init__(self, browser: DocBrowser) -> None:
-        """Make the button, following the page's chosen image.
+    def __init__(
+        self,
+        browser: DocBrowser,
+        page_file: Callable[[], tuple[Path | None, str]],
+    ) -> None:
+        """Make the button, following the page and its chosen image.
 
         Arguments:
         * `browser` (`DocBrowser`): The page.
+        * `page_file` (`Callable[[], tuple[Path | None, str]]`): The
+          page shown, and why it may not be edited.
         """
-        super().__init__("Edit Drawing")
+        # As wide as its widest word.
+        super().__init__()
         self.browser: DocBrowser = browser
+        self.page_file: Callable[[], tuple[Path | None, str]] = page_file
+        widest: int = 0
+        word: str
+        for word in (MARKDOWN, *application.current().edit_words()):
+            self.setText(f"Edit: {word}")
+            widest = max(widest, self.sizeHint().width())
+        self.setMinimumWidth(widest)
         browser.image_chosen.connect(self.show_state)
         self.clicked.connect(self.ask)
         self.show_state()
 
-    def source(self) -> tuple[Path | None, str]:
-        """Return the chosen image's source, and why it may not be
-        opened.
+    def target(self) -> EditTarget:
+        """Return what a press opens now.
 
         Returns:
-        * (`tuple[Path | None, str]`): The source, and "" when it may
-          be opened; else `None` or the source, and why not.
+        * (`EditTarget`): The chosen image's source, else the page.
         """
-        image: Path | None = self.browser.chosen_image()
-        if image is None:
-            return None, NO_DRAWING_CHOSEN
-        source: Path | None = application.current().drawing_source(image)
-        if source is None:
-            return None, (
-                f"No source to edit: {image.name} was not made by a "
-                "drawing editor"
+        # No page shown: nothing, whatever was chosen.
+        file: Path | None
+        why: str
+        file, why = self.page_file()
+        if file is not None:
+            image: Path | None = self.browser.chosen_image()
+            source: Path | None = (
+                None
+                if image is None
+                else application.current().drawing_source(image)
             )
-        return source, page_lock(source)
+            if source is not None:
+                return EditTarget(
+                    application.current().drawing_kind(source),
+                    source,
+                    page_lock(source),
+                    True,
+                )
+        return EditTarget(MARKDOWN, file, why, False)
 
     def show_state(self) -> None:
-        """Grey the button, saying why, or say what it opens."""
-        source: Path | None
-        why: str
-        source, why = self.source()
-        self.setEnabled(source is not None and not why)
+        """Say what a press opens, greyed with why when it may not."""
+        target: EditTarget = self.target()
+        self.setText(f"Edit: {target.what}")
+        self.setEnabled(target.file is not None and not target.why)
+        name: str = "" if target.file is None else target.file.name
         self.setToolTip(
-            why
-            or f"Open {source.name if source else ''} in its editor, in a tab"
+            target.why
+            or (
+                f"Open {name} in its editor, in a tab"
+                if target.drawing
+                else f"Edit {name} in the editor chosen"
+            )
         )
 
     def ask(self) -> None:
-        """Ask for the chosen image's source to be opened."""
-        source: Path | None
-        why: str
-        source, why = self.source()
-        if source is not None and not why:
-            self.asked.emit(str(source))
+        """Ask for what the button says to be opened."""
+        target: EditTarget = self.target()
+        if target.file is None or target.why:
+            return
+        if target.drawing:
+            self.drawing.emit(str(target.file))
+        else:
+            self.page.emit(str(target.file))
 
 
 class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
@@ -1185,11 +1298,10 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     Attributes:
     * `back` (`QPushButton`):
       Goes back a page.
-    * `edit_button` (`QPushButton`):
-      [Edit], greyed with why on a page the GUI does not change
-      (`T.d~8` #L7, #j46).
-    * `drawing_button` (`DrawingButton`):
-      [Edit Drawing], for the image chosen (`T.ge~4` #o65a).
+    * `edit_button` (`EditButton`):
+      [Edit: WHAT], the page or the image chosen's source, greyed
+      with why where the GUI does not change it (`T.d~8` #L7, #j46;
+      `T.ge~4` #o75-#o80).
     * `notes` (`NoteBar`):
       The page's notes: [Note], and the box a note is written in
       (`T.d~8` #S6, #e55).
@@ -1253,11 +1365,9 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         self.where: PathLabel = PathLabel()
         browse: BrowseButton = BrowseButton(self)
         player: PlayButton = PlayButton(self)
-        self.edit_button: QPushButton = QPushButton("Edit")
-        self.edit_button.setToolTip("Edit this page, in the editor chosen")
-        self.edit_button.clicked.connect(self._edit)
-        self.drawing_button: DrawingButton = DrawingButton(self.browser)
-        self.drawing_button.asked.connect(self._open_drawing)
+        self.edit_button: EditButton = EditButton(self.browser, self.page_file)
+        self.edit_button.page.connect(self.edit)
+        self.edit_button.drawing.connect(self._open_drawing)
         self.browser.sourceChanged.connect(self.show_where)
 
         # The page's notes (`T.d~8` #S6).
@@ -1276,7 +1386,6 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
                 self.book,
                 player,
                 self.edit_button,
-                self.drawing_button,
                 self.notes.note_button,
                 browse,
             )
@@ -1298,23 +1407,25 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         self.book.show_book(path)
 
         # [Edit] greyed, saying why, on a read only page (#j46).
-        why: str = page_lock(path)
-        self.edit_button.setEnabled(not why)
-        self.edit_button.setToolTip(
-            why or "Edit this page, in the editor chosen"
-        )
+        self.edit_button.show_state()
+
+    def page_file(self) -> tuple[Path, str]:
+        """Return the page shown, for [Edit: Markdown].
+
+        Returns:
+        * (`tuple[Path, str]`): Its file, and why it may not be edited
+          ("" when it may, #j46).
+        """
+        path: Path = Path(self.browser.page.toLocalFile())
+        return path, page_lock(path)
 
     def _page_noted(self, _source: QUrl) -> None:
         """Show the notes of the page moved to (`T.d~8` #S6)."""
         self.notes.page_changed()
 
-    def _edit(self) -> None:
-        """Ask for the page shown to be edited ([Edit])."""
-        self.edit.emit(self.browser.page.toLocalFile())
-
     def _open_drawing(self, source: str) -> None:
         """Open a drawing's source in its tab, as a link to it does
-        ([Edit Drawing]).
+        ([Edit: KIND]).
 
         Arguments:
         * `source` (`str`): Its path.

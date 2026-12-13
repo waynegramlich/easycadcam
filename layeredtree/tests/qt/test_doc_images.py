@@ -17,7 +17,12 @@ from PySide6.QtGui import (
     QTextFragment,
 )
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QToolTip, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QPushButton,
+    QToolTip,
+    QWidget,
+)
 
 from layeredtree import page_locks
 from layeredtree.gui import doc_viewer
@@ -130,12 +135,20 @@ class ImageCirclesTest(unittest.TestCase):
         # pylint: disable-next=consider-using-with
         scratch: str = self.enterContext(tempfile.TemporaryDirectory())
         self.place: Path = Path(scratch)
-        shutil.copy(DRAWING, self.place / "layers.svg")
-        shutil.copy(DRAWING, self.place / "other.svg")
+        # Two diagrams with their sources, and a drawing made
+        # elsewhere (no source: its circle grey, #o79).
+        name: str
+        for name in ("layers", "other"):
+            shutil.copy(DRAWING, self.place / f"{name}.svg")
+            shutil.copy(
+                DRAWING.with_name("layers.diagram.toml"),
+                self.place / f"{name}.diagram.toml",
+            )
+        shutil.copy(DRAWING, self.place / "plain.svg")
         self.page: Path = self.place / "page.md"
         self.page.write_text(
             "# Page\n\n![Layers](layers.svg)\n\nText.\n\n"
-            "![Other](other.svg)\n",
+            "![Other](other.svg)\n\n![Plain](plain.svg)\n",
             encoding="utf-8",
         )
         self.browser: DocBrowser = DocBrowser()
@@ -186,7 +199,7 @@ class ImageCirclesTest(unittest.TestCase):
         circles: list[tuple[int, str, QRectF]] = self.browser.image_circles()
         self.assertEqual(
             [name for _at, name, _box in circles],
-            ["layers.svg", "other.svg"],
+            ["layers.svg", "other.svg", "plain.svg"],
         )
         first: QRectF = circles[0][2]
         second: QRectF = circles[1][2]
@@ -195,7 +208,8 @@ class ImageCirclesTest(unittest.TestCase):
 
     def test_choose(self) -> None:
         """A click on a circle chooses its image and fills the circle;
-        a click on it again lets it go; a click elsewhere does not."""
+        a click on it again keeps it; a click anywhere else lets it go
+        (`T.ge~4` #o80)."""
         circles: list[tuple[int, str, QRectF]] = self.browser.image_circles()
         middle: QPointF = circles[1][2].center()
         self.assertNotEqual(self.pixel(middle), colors().handle)
@@ -203,12 +217,79 @@ class ImageCirclesTest(unittest.TestCase):
         self.assertEqual(self.browser.chosen_at, circles[1][0])
         self.assertEqual(self.browser.chosen_image(), self.place / "other.svg")
         self.assertEqual(self.pixel(middle), colors().handle)
-        self.click(circles[1][2].center() + QPointF(200.0, 100.0))
-        self.assertEqual(self.browser.chosen_at, circles[1][0])
         self.click(middle)
+        self.assertEqual(self.browser.chosen_at, circles[1][0])
+        self.click(circles[1][2].center() + QPointF(200.0, 100.0))
         self.assertEqual(self.browser.chosen_at, -1)
         self.assertIsNone(self.browser.chosen_image())
+        self.assertNotEqual(self.pixel(middle), colors().handle)
         self.assertEqual(self.sent, [circles[1][0], -1])
+
+        # Another's circle chooses it instead.
+        self.click(middle)
+        self.click(circles[0][2].center())
+        self.assertEqual(self.browser.chosen_at, circles[0][0])
+
+    def test_no_source(self) -> None:
+        """A drawing with no source (`T.ge~4` #o79): its circle grey,
+        never chosen, saying why; a click on it lets another go."""
+        circles: list[tuple[int, str, QRectF]] = self.browser.image_circles()
+        grey: QRectF = circles[2][2]
+        self.assertFalse(self.browser.has_source("plain.svg"))
+        self.assertTrue(self.browser.has_source("layers.svg"))
+        self.assertGreater(self.ring(grey, colors().quiet), 4)
+        self.assertEqual(self.ring(grey, colors().handle), 0)
+        self.click(circles[0][2].center())
+        self.click(grey.center())
+        self.assertEqual(self.browser.chosen_at, -1)
+        self.assertEqual(self.sent, [circles[0][0], -1])
+        middle: QPoint = grey.center().toPoint()
+        viewport: QWidget = self.browser.viewport()
+        QApplication.sendEvent(
+            viewport,
+            QHelpEvent(
+                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
+            ),
+        )
+        self.assertEqual(
+            QToolTip.text(), doc_viewer.NO_SOURCE.format(name="plain.svg")
+        )
+        QToolTip.hideText()
+
+    def test_source_made(self) -> None:
+        """A source made later counts once the page is shown again."""
+        self.assertFalse(self.browser.has_source("plain.svg"))
+        shutil.copy(
+            DRAWING.with_name("layers.diagram.toml"),
+            self.place / "plain.diagram.toml",
+        )
+        other: Path = self.place / "other.md"
+        other.write_text("# Other\n", encoding="utf-8")
+        self.browser.show_file(other)
+        self.browser.show_file(self.page)
+        self.assertTrue(self.browser.has_source("plain.svg"))
+
+    def ring(self, box: QRectF, colour: str) -> int:
+        """Count the pixels of a colour drawn in a circle's box.
+
+        Arguments:
+        * `box` (`QRectF`): The circle's box.
+        * `colour` (`str`): The colour, `#rrggbb`.
+
+        Returns:
+        * (`int`): How many pixels have it.
+        """
+        picture: QImage = self.browser.viewport().grab().toImage()
+        ratio: float = picture.devicePixelRatio()
+        count: int = 0
+        x: int
+        y: int
+        for x in range(round(box.left() * ratio), round(box.right() * ratio)):
+            for y in range(
+                round(box.top() * ratio), round(box.bottom() * ratio)
+            ):
+                count += picture.pixelColor(x, y).name() == colour
+        return count
 
     def test_hollow(self) -> None:
         """Not chosen, the circle is drawn hollow: its ring yellow, its
@@ -259,14 +340,15 @@ class ImageCirclesTest(unittest.TestCase):
         self.assertEqual(self.sent[-1], -1)
 
 
-class EditDrawingTest(unittest.TestCase):
-    """[Edit Drawing] (`T.ge~4` #o65a): the chosen image's source,
-    greyed with why."""
+class EditButtonTest(unittest.TestCase):
+    """The one [Edit: WHAT] (`T.ge~4` #o75-#o80): the page's Markdown,
+    or the chosen image's source, saying which; greyed with why."""
 
     @override
     def setUp(self) -> None:
         """A page with a diagram (its source beside it) and a drawing
-        with none, in a page tab whose links out are recorded."""
+        with none, in a page tab whose edits and links out are
+        recorded."""
         # `enterContext()` is the `with`; pylint does not know it.
         # pylint: disable-next=consider-using-with
         scratch: str = self.enterContext(tempfile.TemporaryDirectory())
@@ -277,60 +359,113 @@ class EditDrawingTest(unittest.TestCase):
             self.place / "layers.diagram.toml",
         )
         shutil.copy(DRAWING, self.place / "plain.svg")
-        page: Path = self.place / "page.md"
-        page.write_text(
+        self.page: Path = self.place / "page.md"
+        self.page.write_text(
             "# Page\n\n![Layers](layers.svg)\n\n![Plain](plain.svg)\n",
             encoding="utf-8",
         )
-        self.view: doc_viewer.DocView = doc_viewer.DocView(page)
+        self.view: doc_viewer.DocView = doc_viewer.DocView(self.page)
         self.addCleanup(self.view.deleteLater)
         self.view.resize(700, 1400)
         self.view.show()
         qt_app.process_events()
         self.opened: list[str] = []
+        self.edited: list[str] = []
         self.view.browser.leave = self.opened.append
-        self.button: doc_viewer.DrawingButton = self.view.drawing_button
+        self.view.edit.connect(self.edited.append)
+        self.button: doc_viewer.EditButton = self.view.edit_button
         self.places: list[int] = [
             at for at, _name, _box in self.view.browser.image_circles()
         ]
 
-    def test_none_chosen(self) -> None:
-        """No image chosen: greyed, saying how to choose one."""
-        self.assertFalse(self.button.isEnabled())
-        self.assertEqual(self.button.toolTip(), doc_viewer.NO_DRAWING_CHOSEN)
+    def test_markdown(self) -> None:
+        """No image chosen: [Edit: Markdown], the page."""
+        self.assertEqual(self.button.text(), "Edit: Markdown")
+        self.assertTrue(self.button.isEnabled())
+        self.assertIn("page.md", self.button.toolTip())
+        self.button.click()
+        self.assertEqual(self.edited, [str(self.page.resolve())])
+        self.assertEqual(self.opened, [])
+
+    def test_no_drawing_button(self) -> None:
+        """[Edit Drawing] is gone: one [Edit] on the bar."""
+        labels: list[str] = [
+            button.text()
+            for button in self.view.findChildren(QPushButton)
+            if button.text().startswith("Edit")
+        ]
+        self.assertEqual(labels, ["Edit: Markdown"])
 
     def test_no_source(self) -> None:
-        """A drawing made elsewhere: greyed, saying so."""
+        """A drawing made elsewhere is never chosen: still Markdown."""
         self.view.browser.choose_image(self.places[1])
-        self.assertFalse(self.button.isEnabled())
-        self.assertIn("No source to edit: plain.svg", self.button.toolTip())
+        self.assertEqual(self.view.browser.chosen_at, -1)
+        self.assertEqual(self.button.text(), "Edit: Markdown")
 
     def test_opens(self) -> None:
-        """A diagram chosen: its source opened, as a link out is."""
+        """A diagram chosen: [Edit: Diagram], its source opened as a
+        link out is."""
         self.view.browser.choose_image(self.places[0])
+        self.assertEqual(self.button.text(), "Edit: Diagram")
         self.assertTrue(self.button.isEnabled())
         self.assertIn("layers.diagram.toml", self.button.toolTip())
         self.button.click()
         self.assertEqual(
             self.opened, [str(self.place / "layers.diagram.toml")]
         )
+        self.assertEqual(self.edited, [])
 
     def test_read_only(self) -> None:
-        """A source that may not be changed: greyed, saying why."""
+        """A source that may not be changed: still saying what,
+        greyed, saying why."""
         page_locks.LOCKED_TREES[self.place] = "Read only: test"
         self.addCleanup(page_locks.LOCKED_TREES.pop, self.place)
         self.view.browser.choose_image(self.places[0])
+        self.assertEqual(self.button.text(), "Edit: Diagram")
         self.assertFalse(self.button.isEnabled())
         self.assertEqual(self.button.toolTip(), "Read only: test")
         self.button.click()
         self.button.ask()  # Even asked, it opens nothing.
         self.assertEqual(self.opened, [])
 
+    def test_no_page(self) -> None:
+        """No page shown: nothing to edit, an image chosen or not."""
+        self.view.browser.choose_image(self.places[0])
+        why: str = "No page here"
+
+        def no_page() -> tuple[Path | None, str]:
+            """Show no page."""
+            return None, why
+
+        button: doc_viewer.EditButton = doc_viewer.EditButton(
+            self.view.browser, no_page
+        )
+        self.addCleanup(button.deleteLater)
+        self.assertEqual(button.text(), "Edit: Markdown")
+        self.assertFalse(button.isEnabled())
+        self.assertEqual(button.toolTip(), why)
+
     def test_let_go(self) -> None:
-        """Letting the image go greys it again."""
+        """Letting the image go is Markdown again."""
         self.view.browser.choose_image(self.places[0])
+        self.view.browser.let_go()
+        self.assertEqual(self.button.text(), "Edit: Markdown")
+
+    def test_width(self) -> None:
+        """The button is as wide for every word, so the bar never
+        jumps."""
+        wide: int = self.button.width()
         self.view.browser.choose_image(self.places[0])
-        self.assertFalse(self.button.isEnabled())
+        qt_app.process_events()
+        self.assertEqual(self.button.width(), wide)
+        self.button.setText("Edit: Markdown")
+        self.assertGreaterEqual(
+            self.button.minimumWidth(), self.button.sizeHint().width()
+        )
+        self.button.setText("Edit: Drawing")
+        self.assertGreaterEqual(
+            self.button.minimumWidth(), self.button.sizeHint().width()
+        )
 
 
 if __name__ == "__main__":

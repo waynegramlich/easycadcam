@@ -30,6 +30,9 @@ from .item_dirs import (
 )
 from .model import Length
 
+# What [Edit: WHAT] says for an outline's drawing (`T.ge~4` #o78).
+MECHDRAW: str = "Mechdraw"
+
 
 # Class `EasycadcamApplication`:
 # One method per hook, by design (`Split_Hooks.md`).
@@ -126,6 +129,32 @@ class EasycadcamApplication(Application):
                     if source.is_file():
                         return source
         return super().drawing_source(drawing)
+
+    @override
+    def drawing_kind(self, source: Path) -> str:
+        """Return the word [Edit: WHAT] says for a drawing's source
+        (`T.ge~4` #o78): "Mechdraw" for an outline, else as the base
+        says.
+
+        Arguments:
+        * `source` (`Path`): A source `drawing_source()` gave.
+
+        Returns:
+        * (`str`): One of `edit_words()`.
+        """
+        if shops.is_outline(source.name):
+            return MECHDRAW
+        return super().drawing_kind(source)
+
+    @override
+    def edit_words(self) -> tuple[str, ...]:
+        """Return every word `drawing_kind()` may give (`T.ge~4` #o78):
+        the base's and "Mechdraw".
+
+        Returns:
+        * (`tuple[str, ...]`): The words.
+        """
+        return (*super().edit_words(), MECHDRAW)
 
     @override
     def item_data(self, path: Path) -> dict[str, object]:
