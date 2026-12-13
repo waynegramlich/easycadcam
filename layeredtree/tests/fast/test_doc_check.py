@@ -3,8 +3,8 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import doc_check
+from layeredtree.tests.scratch_dir import ScratchDirTest
 
 
 class TestAnchors(unittest.TestCase):

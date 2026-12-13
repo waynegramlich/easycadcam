@@ -1,5 +1,10 @@
 """Tests of the issues layers (`T.d~8` #S3, `issues.py`)."""
 
+
+# Its set-up is also in `layeredtree`'s `test_issues`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import shutil
 import tempfile
 import time
@@ -10,8 +15,6 @@ from easycadcam.program.shop_checks import CHECKS
 from layeredtree import books, notes
 from layeredtree.issues import (
     Checker,
-    broken,
-    issue_notes,
     node_page,
     write_issues,
 )
@@ -70,49 +73,6 @@ class IssuesTest(unittest.TestCase):
             ("guide/basics.md", ""),
         )
 
-    def test_layer_named(self) -> None:
-        """An issue in a layer not the user's names it."""
-        other: Layer = Layer("Pat", self.shop.root, LayerKind.SHOP, False)
-        issue: Issue = Issue("Pat", PurePosixPath("."), Severity.OTHER, "X.")
-        found: dict[Severity, dict[str, list[notes.Note]]] = issue_notes(
-            [issue], [other]
-        )
-        self.assertEqual(
-            [note.text for note in found[Severity.OTHER]["garage/README.md"]],
-            ["In Pat: X."],
-        )
-        self.assertTrue(found[Severity.OTHER]["garage/README.md"][0].node)
-
-    def test_write(self) -> None:
-        """Written by severity; unchanged files left alone; gone ones
-        and empty directories removed."""
-        one: Issue = Issue(
-            "garage", PurePosixPath("tools/drill"), Severity.IMPORTANT, "A."
-        )
-        two: Issue = Issue(
-            "garage", PurePosixPath("tools"), Severity.OTHER, "B."
-        )
-        written: list[Path] = write_issues(self.home, [one, two], [self.shop])
-        important: Path = (
-            self.home / "issues/important/garage/tools/drill/README.md"
-        )
-        other: Path = self.home / "issues/other/garage/tools/README.md"
-        self.assertEqual(sorted(written), sorted([important, other]))
-        self.assertEqual(
-            notes.read_notes(important),
-            [
-                notes.Note(
-                    "garage/tools/drill/README.md", "", "", "", "", "A.", True
-                )
-            ],
-        )
-        self.assertEqual(write_issues(self.home, [one, two], [self.shop]), [])
-        self.assertEqual(
-            write_issues(self.home, [two], [self.shop]), [important]
-        )
-        self.assertFalse((self.home / "issues/important/shop").exists())
-        self.assertTrue(other.is_file())
-
     def test_followed_first(self) -> None:
         """The issues layers are read first: Important, Other, then
         Internal."""
@@ -126,14 +86,6 @@ class IssuesTest(unittest.TestCase):
         )
         self.assertEqual(found[0][0], "Other")
         self.assertEqual(found[0][1].text, "In guide: Look.")
-
-    def test_broken(self) -> None:
-        """An issues file that does not read is said."""
-        self.assertEqual(broken(self.home), "")
-        bad: Path = self.home / "issues/other/guide/basics.md"
-        bad.parent.mkdir(parents=True)
-        bad.write_bytes(b"\xff\xfe\xfa")
-        self.assertIn("The Other issues can not be read", broken(self.home))
 
     def test_checker_caches_read_only(self) -> None:
         """A read only layer is checked once (until forgotten); a

@@ -5,11 +5,11 @@ import sys
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import notes
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.page_search import Glob, shown_text
+from layeredtree.tests.scratch_dir import ScratchDirTest
 
 # A page with the same words twice, under different headings.
 PAGE: str = """\

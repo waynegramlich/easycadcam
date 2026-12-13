@@ -1,6 +1,11 @@
 """Tests of `layeredtree.doc_browser`: a page in the user's browser
 (`T.d~8` #D13, #c78)."""
 
+
+# Its set-up is also in `layeredtree`'s `test_doc_browser`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,16 +60,6 @@ class BrowserFileTest(unittest.TestCase):
                 "garage/tools/drill/plain.svg",
             ],
         )
-
-    def test_visible_page_opened_in_place(self) -> None:
-        """A page whose path is not hidden is opened where it is."""
-        page: Path = self.docs / "shop" / "README.md"
-        page.with_suffix(".html").write_text("<p>Shop</p>")
-        self.assertEqual(
-            doc_browser.browser_file(page, self.docs, visible=self.visible),
-            page.with_suffix(".html"),
-        )
-        self.assertFalse(self.visible.exists())
 
     def test_tree_and_problem(self) -> None:
         """A page's tree is `docs/`, its shop, or its directory; a page

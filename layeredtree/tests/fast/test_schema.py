@@ -4,10 +4,10 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import schema
 from layeredtree.overrides import override
 from layeredtree.schema import NO_FACTS, Facts
+from layeredtree.tests.scratch_dir import ScratchDirTest
 
 # A shop's tools, as the example shop lays them out.
 TOOLS: str = """\

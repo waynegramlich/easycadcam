@@ -507,3 +507,12 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   [Copy to] stays).  Stay whole: `test_recorded_actions`,
   `test_page_copy` (tools, the shipped shop), `test_doc_icons` (all
   eight fail on the example: to rewrite by hand).
+* #S7 (15:08-15:12), a sweep of `easycadcam`'s fast modules: moved
+  whole `test_doc_check`, `test_doc_contents`, `test_notes`,
+  `test_schema`; split `test_doc_browser` (1/2), `test_doc_tutorials`
+  (2/1), `test_docs_html` (12/4), `test_exposed` (6/1),
+  `test_filters` (16/5), `test_issues` (3/4), `test_layers` (3/1),
+  `test_node_notes` (5/1), `test_note_paths` (1/2), `test_settings`
+  (6/3), `test_sources` (2/3).  Put back: `test_commands` (passes
+  here, but it tests `easycadcam`'s launchers), `test_followed_notes`
+  (the package's notes), `test_registry` (does not load).

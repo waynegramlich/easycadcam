@@ -1,5 +1,10 @@
 """Tests for `layeredtree.sources`: followed shops, fetched locally."""
 
+
+# Its set-up is also in `layeredtree`'s `test_sources`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import tempfile
 import unittest
 import zipfile
@@ -28,18 +33,6 @@ class SourcesTest(unittest.TestCase):
         (place / "shop.toml").write_text('name = "Theirs"\n')
         (place / "tools" / "a.toml").write_text(text)
 
-    def test_sources_file(self) -> None:
-        """Written, then read back in order."""
-        shop: Path = self.top / "mine"
-        shop.mkdir()
-        listed: list[sources.Source] = [
-            sources.Source("One", "https://example.com/one.git"),
-            sources.Source("Two", "/tmp/two.zip"),
-        ]
-        (shop / sources.SOURCES_FILE).write_text(sources.sources_text(listed))
-        self.assertEqual(sources.read_sources(shop), listed)
-        self.assertEqual(sources.read_sources(self.top), [])
-
     def test_directory(self) -> None:
         """A directory is copied, and copied afresh on [Update]."""
         origin: Path = self.top / "origin"
@@ -49,23 +42,6 @@ class SourcesTest(unittest.TestCase):
         (origin / "tools" / "a.toml").write_text("x = 2\n")
         sources.fetch(str(origin), self.cache)
         self.assertEqual((shop / "tools" / "a.toml").read_text(), "x = 2\n")
-
-    def test_github_archive_url(self) -> None:
-        """A GitHub repository is fetched as its archive; other URLs
-        as they are."""
-        for given in (
-            "https://github.com/someone/shop",
-            "https://github.com/someone/shop.git",
-            "https://github.com/someone/shop/",
-        ):
-            self.assertEqual(
-                sources.archive_url(given),
-                "https://github.com/someone/shop/archive/HEAD.tar.gz",
-            )
-        self.assertEqual(
-            sources.archive_url("https://example.com/a.zip"),
-            "https://example.com/a.zip",
-        )
 
     def test_archive(self) -> None:
         """A `.zip` with its own top directory is unpacked; a member

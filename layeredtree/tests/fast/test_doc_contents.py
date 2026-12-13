@@ -3,9 +3,9 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import doc_contents
 from layeredtree.overrides import override
+from layeredtree.tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
 END: str = doc_contents.END

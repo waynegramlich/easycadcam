@@ -1,13 +1,12 @@
 """Tests for `layeredtree.docs_html`: `SUMMARY.md` and HTML (#c58)."""
 
-import contextlib
-import io
-import shutil
-import subprocess
-import tempfile
+
+# Its set-up is also in `layeredtree`'s `test_docs_html`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.tests.scratch_dir import ScratchDirTest
@@ -19,130 +18,6 @@ END: str = doc_contents.END
 
 class GenerateTest(ScratchDirTest):
     """A scratch tree of pages, generated."""
-
-    def test_summary(self) -> None:
-        """Pages in order, a directory's pages under its README; by
-        mdBook's rules, the top page a prefix chapter (`T.d~8` #S7)."""
-        self.write("README.md", "# *Top*\n")
-        self.write("b.md", "Text\n\n## B `Page`\n")
-        self.write("a.md", "# A\n")
-        self.write("guide/README.md", "# Guide\n")
-        self.write("guide/one.md", "# One\n")
-        self.write("pictures/x.svg", "<svg/>\n")
-        self.write("_order.toml", 'first = ["b.md"]\n')
-        generated: docs_html.Generated = docs_html.generate(self.top)
-        self.assertEqual(generated.problems, ())
-        text: str = generated.files[self.top / "SUMMARY.md"]
-        self.assertEqual(
-            text.splitlines()[0:1] + text.splitlines()[4:],
-            [
-                "# Top",
-                "[Top](README.md)",
-                "",
-                "* [B Page](b.md)",
-                "* [Guide](guide/README.md)",
-                "  * [One](guide/one.md)",
-                "* [A](a.md)",
-            ],
-        )
-
-    def test_shop_summary(self) -> None:
-        """A shop with its own page gets its `SUMMARY.md`, a directory
-        without pages left out; one without a page gets none."""
-        self.write("README.md", "# My Shop\n")
-        self.write("shop.toml", 'name = "Mine"\n')
-        self.write("tools/README.md", "# Tools\n")
-        self.write("tools/drill/README.md", "# Drills\n")
-        self.write("stock/x.toml", "a = 1\n")
-        files: dict[Path, str] = docs_html.shop_html(self.top)
-        self.assertEqual(
-            files[self.top / "SUMMARY.md"].splitlines()[4:],
-            [
-                "[My Shop](README.md)",
-                "",
-                "* [Tools](tools/README.md)",
-                "  * [Drills](tools/drill/README.md)",
-            ],
-        )
-        self.assertIn(self.top / "SUMMARY.html", files)
-        (self.top / "README.md").unlink()
-        self.assertNotIn(
-            self.top / "SUMMARY.md", docs_html.shop_html(self.top)
-        )
-
-    def test_mdbook(self) -> None:
-        """`mdbook build` takes the package's `SUMMARY.md`, when
-        installed (`T.d~8` #S7)."""
-        mdbook: str | None = shutil.which("mdbook")
-        if mdbook is None:
-            self.skipTest("mdbook is not installed")
-        source: Path = Path(docs_html.DOCS)
-        book: Path = self.top / "book"
-        shutil.copytree(
-            source,
-            book / "src",
-            ignore=shutil.ignore_patterns("*.py", "__pycache__", "*.html"),
-        )
-        (book / "book.toml").write_text(
-            '[book]\ntitle = "easycadcam"\n',
-            encoding="utf-8",
-            newline="\n",
-        )
-        done: subprocess.CompletedProcess[str] = subprocess.run(
-            [mdbook, "build", str(book)],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=120,
-        )
-        self.assertEqual(done.returncode, 0, done.stderr)
-
-    def test_navigation(self) -> None:
-        """[Home] [Up] [Prev] [Next] and the path, top and bottom;
-        reading order is directories first (`dir_order`)."""
-        self.write("README.md", "# Top\n")
-        self.write("a.md", "# A\n")
-        self.write("guide/README.md", "# Guide\n")
-        self.write("guide/one.md", "# One\n")
-        self.write("guide/deep/README.md", "# Deep\n")
-        self.write("guide/deep/two.md", "# Two\n")
-        self.write("_order.toml", 'first = ["guide"]\n')
-        files: dict[Path, str] = docs_html.generate(self.top).files
-
-        def nav_bar(name: str) -> str:
-            """Return a page's bar, checked to be there twice."""
-            page: str = files[self.top / name]
-            start: int = page.index('<nav class="bar">')
-            found: str = page[start : page.index("</nav>", start) + 6]
-            self.assertEqual(page.count(found), 2, name)
-            return found
-
-        self.assertEqual(
-            nav_bar("guide/deep/two.html"),
-            '<nav class="bar"><a href="../../README.html">Home</a> '
-            '<a href="README.html">Up</a> '
-            '<a href="README.html">Prev</a> '
-            '<a href="../one.html">Next</a> '
-            '<span class="path"><a href="../../README.html">Top</a>'
-            ' &rsaquo; <a href="../README.html">Guide</a>'
-            ' &rsaquo; <a href="README.html">Deep</a>'
-            " &rsaquo; Two</span></nav>",
-        )
-        self.assertEqual(
-            nav_bar("README.html"),
-            '<nav class="bar"><span class="off">Home</span> '
-            '<span class="off">Up</span> '
-            '<span class="off">Prev</span> '
-            '<a href="guide/README.html">Next</a> '
-            '<span class="path">Top</span></nav>',
-        )
-        self.assertIn('<a href="README.html">Up</a>', nav_bar("a.html"))
-        self.assertIn('<a href="guide/one.html">Prev</a>', nav_bar("a.html"))
-        self.assertIn('<span class="off">Next</span>', nav_bar("a.html"))
-        self.assertIn(
-            '<a href="README.html">Up</a>', nav_bar("guide/one.html")
-        )
-        self.assertIn("Contents</span>", nav_bar("SUMMARY.html"))
 
     def test_kind_pages(self) -> None:
         """A `shop/` page gets its kinds' part (`doc_pages`, #c49)."""
@@ -158,141 +33,9 @@ class GenerateTest(ScratchDirTest):
         )
         self.assertNotIn("Kind", files[self.top / "README.md"])
 
-    def test_missing_readme(self) -> None:
-        """A directory of pages needs its `README.md`; nothing is made."""
-        self.write("README.md", "# Top\n")
-        self.write("guide/one.md", "# One\n")
-        generated: docs_html.Generated = docs_html.generate(self.top)
-        self.assertEqual(
-            generated.problems, ("guide: pages but no `README.md`",)
-        )
-        self.assertEqual(generated.files, {})
-
-    def test_hand_edited_contents(self) -> None:
-        """A hand-edited table of contents stops everything."""
-        self.write("README.md", "# Top\n\n" + START + "\nMine.\n" + END + "\n")
-        generated: docs_html.Generated = docs_html.generate(self.top)
-        self.assertEqual(len(generated.problems), 1)
-        self.assertIn("edited by hand", generated.problems[0])
-        self.assertEqual(generated.files, {})
-
-    def test_html(self) -> None:
-        """Headings get GitHub's anchors; `.md` links become `.html`."""
-        page: str = docs_html.to_html(
-            "# Notes\n"
-            "## Notes\n"
-            "## Speeds & `Feeds`\n"
-            "[a](other.md#x) [b](sub/README.md) [c](#notes-1) "
-            "[d](https://example.com/x.md) ![e](x.svg)\n"
-            "\n"
-            "| A | B |\n"
-            "|---|---|\n"
-            "| 1 | 2 |\n",
-            "Notes & More",
-        )
-        for wanted in (
-            '<h1 id="notes">',
-            '<h2 id="notes-1">',
-            '<h2 id="speeds--feeds">',
-            'href="other.html#x"',
-            'href="sub/README.html"',
-            'href="#notes-1"',
-            'href="https://example.com/x.md"',
-            'src="x.svg"',
-            "<td>2</td>",
-            "<title>Notes &amp; More</title>",
-        ):
-            self.assertIn(wanted, page)
-
-    def test_stale(self) -> None:
-        """Generated files are stale until written, then current; a
-        title changed changes the lists that show it."""
-        self.write("README.md", "# Top\n")
-        self.write("one.md", "# One\n")
-        with contextlib.redirect_stdout(io.StringIO()) as printed:
-            self.assertEqual(docs_html.main([str(self.top)]), 0)
-        self.assertIn("SUMMARY.html", printed.getvalue())
-        generated: docs_html.Generated = docs_html.generate(self.top)
-        self.assertEqual(docs_html.stale(generated), [])
-        self.write("two.md", "# Two\n")
-        self.write("one.md", "# One, changed\n")
-        self.assertEqual(
-            docs_html.stale(docs_html.generate(self.top)),
-            [
-                self.top / "README.html",
-                self.top / "README.md",
-                self.top / "SUMMARY.html",
-                self.top / "SUMMARY.md",
-                self.top / "one.html",
-                self.top / "two.html",
-            ],
-        )
-
-        # A new order changes the lists and bars, not the pages.
-        with contextlib.redirect_stdout(io.StringIO()):
-            docs_html.main([str(self.top)])
-        self.write("_order.toml", 'first = ["two.md"]\n')
-        self.assertEqual(
-            docs_html.stale(docs_html.generate(self.top)),
-            [
-                self.top / "README.html",
-                self.top / "README.md",
-                self.top / "SUMMARY.html",
-                self.top / "SUMMARY.md",
-                self.top / "one.html",
-                self.top / "two.html",
-            ],
-        )
-
-    def test_diagram(self) -> None:
-        """A diagram's `.svg` is made beside it, stale when the diagram
-        changes; one that can not be read is a problem (`T.ge~4`
-        #S4)."""
-        self.write("README.md", "# Top\n\n![Layers](layers.svg)\n")
-        label: str = (
-            'kind = "diagram"\nformat = "1.0"\n\n[[labels]]\n'
-            'text = "Tree"\nat = [0.0, 0.0]\n'
-        )
-        self.write("layers.diagram.toml", label)
-        self.write(".hidden/x.diagram.toml", "not read")
-        with contextlib.redirect_stdout(io.StringIO()) as printed:
-            self.assertEqual(docs_html.main([str(self.top)]), 0)
-        self.assertIn("layers.svg", printed.getvalue())
-        drawing: str = (self.top / "layers.svg").read_text(encoding="utf-8")
-        self.assertIn("<svg", drawing)
-        self.assertEqual(docs_html.stale(docs_html.generate(self.top)), [])
-        self.write("layers.diagram.toml", label.replace("Tree", "Trees"))
-        self.assertEqual(
-            docs_html.stale(docs_html.generate(self.top)),
-            [self.top / "layers.svg"],
-        )
-        self.write("layers.diagram.toml", 'kind = "outline"\n')
-        generated: docs_html.Generated = docs_html.generate(self.top)
-        self.assertEqual(len(generated.problems), 1)
-        self.assertIn("layers.diagram.toml", generated.problems[0])
-        self.write("shop.toml", 'name = "Home"\n')
-        self.write("layers.diagram.toml", label)
-        (self.top / "layers.svg").unlink()
-        self.assertIn(
-            self.top / "layers.svg", docs_html.refresh_shop(self.top)
-        )
-
 
 class ShopHtmlTest(ScratchDirTest):
     """A shop's pages get their `.html` (#c65)."""
-
-    def test_refresh(self) -> None:
-        """Written when out of date; hidden and editors' files left."""
-        self.write("shop.toml", 'name = "Home"\n')
-        self.write("tools/a.md", "# A\n\n[b](b.md)\n")
-        self.write("tools/a.md~", "# Old\n")
-        self.write(".git/x.md", "# X\n")
-        self.assertEqual(
-            docs_html.refresh_shop(self.top), [self.top / "tools/a.html"]
-        )
-        html: str = (self.top / "tools/a.html").read_text(encoding="utf-8")
-        self.assertIn('href="b.html"', html)
-        self.assertEqual(docs_html.refresh_shop(self.top), [])
 
     def test_example_shop_left_alone(self) -> None:
         """The example shop's pages are the package's, with bars: a
@@ -321,13 +64,6 @@ class FrontCopyTest(unittest.TestCase):
     """The top-level `README.md`, GitHub's copy of the front page
     (`T.ge~4` #o08, #S2)."""
 
-    def test_current(self) -> None:
-        """The committed copy is current, so GitHub shows the front
-        page as it is."""
-        generated: docs_html.Generated = docs_html.front_copy()
-        self.assertEqual(generated.problems, ())
-        self.assertEqual(docs_html.stale(generated), [])
-
     def test_links_from_the_top(self) -> None:
         """Its links are rewritten from the top; no link goes up."""
         text: str = next(iter(docs_html.front_copy().files.values()))
@@ -336,21 +72,6 @@ class FrontCopyTest(unittest.TestCase):
         self.assertIn("(LICENSE)", text)
         self.assertNotIn("](../", text)
         self.assertIn("edit that, not this", text.splitlines()[0])
-
-    def test_written(self) -> None:
-        """`docs_html` with no tree named writes the copy."""
-        with tempfile.TemporaryDirectory() as scratch:
-            copy: Path = Path(scratch) / "README.md"
-            made: docs_html.Generated = docs_html.Generated(
-                {copy: "# Copy\n"}, ()
-            )
-            with (
-                mock.patch.object(docs_html, "TOPS", ()),
-                mock.patch.object(docs_html, "front_copy", return_value=made),
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(docs_html.main([]), 0)
-            self.assertEqual(copy.read_text(encoding="utf-8"), "# Copy\n")
 
 
 if __name__ == "__main__":

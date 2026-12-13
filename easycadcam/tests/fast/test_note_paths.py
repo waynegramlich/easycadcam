@@ -6,6 +6,11 @@ the Guide's pages and `shop/...` for a shop's, relative to the
 shop's root, so that every shop holding the page shares its notes.
 """
 
+
+# Its set-up is also in `layeredtree`'s `test_note_paths`, which these tests
+# can not import (R0801, `T.t~5` #S7).
+# pylint: disable=duplicate-code
+
 import unittest
 from pathlib import Path
 
@@ -85,21 +90,6 @@ class NotePathsTest(ScratchDirTest):
         text: str = notes.notes_text([note])
         self.assertIn("## [a [b\\] c](guide/basics.md)", text)
         self.assertEqual(notes.parse_notes(text), [note])
-
-    def test_tree(self) -> None:
-        """Each page's notes in the file at its key; emptied files go."""
-        tree: Path = notes.notes_file(self.home)
-        kept: list[Note] = [
-            Note("guide/basics.md", "B", "", "B", "", "One."),
-            Note("shop/tools/README.md", "Tools", "", "Tools", "", "Two."),
-        ]
-        notes.write_notes(tree, kept)
-        self.assertTrue((tree / "guide/basics.md").is_file())
-        self.assertTrue((tree / "shop/tools/README.md").is_file())
-        self.assertEqual(notes.read_notes(tree), kept)
-        notes.write_notes(tree, kept[:1])
-        self.assertFalse((tree / "shop").exists())
-        self.assertEqual(notes.read_notes(tree), kept[:1])
 
 
 if __name__ == "__main__":
