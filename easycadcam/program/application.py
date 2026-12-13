@@ -9,7 +9,9 @@ import tomllib
 from functools import partial
 from pathlib import Path
 
+from layeredtree import identity
 from layeredtree.application import Application
+from layeredtree.clone import editable_in_checkout
 from layeredtree.gui.tree import Node, shop_relative
 from layeredtree.overlay.checks import Check
 from layeredtree.overrides import override
@@ -76,8 +78,12 @@ class EasycadcamApplication(Application):
         * `path` (`Path`): The file or directory.
 
         Returns:
-        * (`str`): The reason, from `shops.is_read_only()`.
+        * (`str`): The reason, from `shops.is_read_only()`; "" for a
+          file of the package in a git checkout, on the clone's own
+          side (`T.ge~4` #o66a).
         """
+        if editable_in_checkout(path, identity.current().project):
+            return ""
         if shops.is_read_only(path):
             return (
                 "Read only: a page shipped with easycadcam or a followed "

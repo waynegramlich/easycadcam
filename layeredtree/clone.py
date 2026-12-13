@@ -112,3 +112,53 @@ def state_directory(top: Path, cache: Path) -> Path:
     """
     found: Clone | None = read(top)
     return cache if found is None else top / found.state
+
+
+# Whether shipped files may be changed in a checkout (`T.ge~4`
+# #o66a); the test suites turn it off, so that what they see does not
+# depend on the clone they run in.
+CHECKOUT_EDITS: list[bool] = [True]
+
+
+# Function `allow_checkout_edits()`:
+def allow_checkout_edits(allowed: bool) -> None:
+    """Allow, or stop, changing shipped files in a checkout.
+
+    Arguments:
+    * `allowed` (`bool`):
+      False keeps every shipped file read only (the test suites).
+    """
+    CHECKOUT_EDITS[0] = allowed
+
+
+# Function `editable_in_checkout()`:
+def editable_in_checkout(path: Path, project: Path) -> bool:
+    """Tell whether a file of the package may be changed because the
+    program runs from a git checkout (`T.ge~4` #o66a): its author's
+    copy, not an installed package.  In a clone of a split project
+    only the clone's own side may be (#o68a), as its `pre-commit`
+    guard allows; with no clone file, all of the checkout.
+
+    Arguments:
+    * `path` (`Path`):
+      The file or directory.
+    * `project` (`Path`):
+      The checkout's top (`Identity.project`).
+
+    Returns:
+    * (`bool`): True when it may be changed for that reason.
+    """
+    # Only inside a git checkout, and only while allowed.
+    if not CHECKOUT_EDITS[0]:
+        return False
+    top: Path = project.resolve()
+    where: Path = path.resolve()
+    if not (top / ".git").exists() or not where.is_relative_to(top):
+        return False
+
+    # A bad clone file allows nothing.
+    try:
+        found: Clone | None = read(top)
+    except (TypeError, ValueError):
+        return False
+    return found is None or where.is_relative_to(top / found.side)

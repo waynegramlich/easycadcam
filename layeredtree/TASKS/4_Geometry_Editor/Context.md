@@ -246,6 +246,23 @@ each round.
   not.  Tests `layeredtree/tests/qt/test_doc_images.py` (failed 3
   and 4 images before), `test_doc_links.OneLineImagesTest`;
   mutation-checked.)
+* Done: #S2 (`clone.editable_in_checkout(path, project)`: a git
+  checkout (`.git` at `Identity.project`), the path inside it, and
+  on the clone's side (`.clone.toml`; none: all; a bad one: none);
+  `clone.allow_checkout_edits(False)` in both `tests/__init__.py`, so
+  the suites never depend on the clone.  Asked first by
+  `Application.read_only()` (after the followed sources) and
+  `EasycadcamApplication.read_only()` (before `shops.is_read_only()`);
+  the diagram tab: `node.layer` still read only (a shop followed
+  from a directory) unless editable in the checkout.  Shipped views'
+  own [Copy to Mine] rule (`page_locks`) left as it was.  Tests
+  `layeredtree/tests/fast/test_checkout_edits.py`,
+  `easycadcam/tests/fast/test_checkout_edits.py`, mutation-checked.)
+* #o70 (found in #S2, there before it): `test_diagram_panel`,
+  `test_gui_app`, `test_outline_exposed` run together: `editors`
+  lists a `GeometryEditor 1` left open by `test_diagram_panel`
+  (fails at `2f710ee` too; the full suites pass, other modules
+  between close it).
 
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 

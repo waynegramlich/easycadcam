@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import identity, schema
+from .clone import editable_in_checkout
 from .home import HOME_DIRECTORY
 from .overlay.checks import Check
 
@@ -54,7 +55,8 @@ class Application:
         """Return why a file (or directory) may not be changed (#j79b).
 
         The default: a fetched source, or a layer the application
-        ships, is read only.
+        ships, is read only; but a shipped file in a git checkout, on
+        the clone's own side, may be changed (`T.ge~4` #o66a).
 
         Arguments:
         * `path` (`Path`): The file or directory.
@@ -67,6 +69,8 @@ class Application:
         # A fetched source, then the shipped layers.
         if where.is_relative_to(SOURCES_DIRECTORY.resolve()):
             return "Read only: a followed source"
+        if editable_in_checkout(where, identity.current().project):
+            return ""
         shipped: identity.Shipped
         for shipped in identity.current().shipped:
             if where.is_relative_to(shipped.path.resolve()):

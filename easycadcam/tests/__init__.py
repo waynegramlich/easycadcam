@@ -7,10 +7,14 @@ names itself as the GUI's application (`layeredtree.identity`).
 """
 
 import easycadcam  # noqa: F401  (names the application)
-from layeredtree import launches
+from layeredtree import clone, launches
 from layeredtree.packages import require
 
 # No test puts an editor, Emacs or a browser on the screen (#j92).
 launches.block()
+
+# Shipped files stay read only in the tests, whichever clone they run
+# in (`T.ge~4` #o66a).
+clone.allow_checkout_edits(False)
 
 require("PySide6")

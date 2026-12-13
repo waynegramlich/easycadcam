@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import application, identity
+from ..clone import editable_in_checkout
 from ..drawing.diagram_file import (
     DIAGRAMS,
     SUFFIX,
@@ -1886,7 +1887,13 @@ class Panel(QFrame):
             editor: GeometryEditor = open_diagram(
                 path,
                 read_only=bool(
-                    node.layer or application.current().read_only(path)
+                    (
+                        node.layer
+                        and not editable_in_checkout(
+                            path, identity.current().project
+                        )
+                    )
+                    or application.current().read_only(path)
                 ),
             )
         except GeometryError as error:
