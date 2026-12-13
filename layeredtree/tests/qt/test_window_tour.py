@@ -1,0 +1,127 @@
+"""A tour of the window on the example tree, over MCP (`T.t~5` #S7):
+search and its hits, the tree's icons, a node's page, choosing
+several and dragging them, What's New, a page to edit.  Before, only
+`easycadcam`'s shop tests reached these."""
+
+import unittest
+from collections.abc import Callable
+from pathlib import Path
+from unittest import mock
+
+from PySide6.QtWidgets import QPushButton
+
+from layeredtree.gui import window, window_exposed
+from layeredtree.overrides import override
+from layeredtree.tests import qt_app
+
+
+class WindowTourTest(unittest.TestCase):
+    """A window on a scratch copy of the example tree."""
+
+    @override
+    def setUp(self) -> None:
+        """The copy, in a wide window."""
+        self.place: Path
+        self.top: window.Window
+        self.place, self.top = qt_app.example_window(self)
+        self.top.resize(1200, 800)
+        qt_app.process_events()
+        self.apple: Path = self.place / "fruit" / "apple.md"
+        self.carrot: Path = self.place / "vegetables" / "carrot.md"
+
+    def test_search_and_hits(self) -> None:
+        """A word in two pages, twice in one: both counted, stepped to
+        in turn, back again within a page; a glob matching nothing
+        finds nothing."""
+        (self.place / "fruit" / "pear.md").write_text(
+            "# Pear\n\nA crisp zebra of a fruit.\n", encoding="utf-8"
+        )
+        self.apple.write_text(
+            "# Apple\n\nZebra stripes, zebra spots.\n", encoding="utf-8"
+        )
+        self.top.model.reload_tree()
+        self.top.redraw()
+        found: dict[str, object] = window_exposed.search("zebra")
+        counts: object = found["counts"]
+        assert isinstance(counts, dict)
+        self.assertEqual(len(counts), 2)
+        window_exposed.top_button("Next Hit")
+        first: dict[str, object] = window_exposed.search_hit()
+        self.assertIn(str(first["node"]), counts)
+        window_exposed.top_button("Next Hit")
+        second: dict[str, object] = window_exposed.search_hit()
+        self.assertNotEqual(
+            (first["node"], first["start"]), (second["node"], second["start"])
+        )
+        window_exposed.top_button("Prev Hit")
+        back: dict[str, object] = window_exposed.search_hit()
+        self.assertEqual(
+            (back["node"], back["start"]), (first["node"], first["start"])
+        )
+        nothing: dict[str, object] = window_exposed.search("quokka")
+        self.assertEqual(nothing["counts"], {})
+
+    def test_icons(self) -> None:
+        """The tree's rows with their icons, as many as without."""
+        plain: list[object] = window_exposed.tree()
+        with_icons: list[object] = window_exposed.tree(icons=True)
+        self.assertEqual(len(with_icons), len(plain))
+        self.assertNotEqual(with_icons, plain)
+
+    def test_doc_page(self) -> None:
+        """A group's page opened as its icon did: written, the user's."""
+        shown: dict[str, object] = window_exposed.doc_page(
+            str(self.place / "fruit")
+        )
+        self.assertTrue(shown["written"])
+        self.assertEqual(
+            Path(str(shown["page"])), self.place / "fruit" / "README.md"
+        )
+
+    def test_choose_and_drag(self) -> None:
+        """Two foods chosen together, dragged onto the other group:
+        the drop says what it did, and [Undo] puts back what it
+        changed."""
+        said: str = window_exposed.select_many(
+            [str(self.apple), str(self.carrot)]
+        )
+        self.assertEqual(said, "selected 2")
+        before: set[Path] = set(self.place.rglob("*.md"))
+        dropped: str = window_exposed.tree_drag(str(self.place / "fruit"))
+        self.assertTrue(dropped.startswith(("dropped", "refused")), dropped)
+        if dropped.startswith("dropped"):
+            self.top.model.history.undo()
+            self.assertEqual(set(self.place.rglob("*.md")), before)
+
+    def test_whats_new(self) -> None:
+        """Nothing New: [Prev New], [Next New] and [Clear New] greyed,
+        each saying why."""
+        self.top.show_new_buttons()
+        label: str
+        for label in ("Prev New", "Next New", "Clear New"):
+            button: QPushButton = self.top.buttons[label]
+            self.assertFalse(button.isEnabled(), label)
+            self.assertIn("othing new", button.toolTip())
+
+    def test_edit_page(self) -> None:
+        """A page edited in the editor chosen: started on that page."""
+        started: list[tuple[str, Path]] = []
+
+        def edit(command: str, page: Path, said: Callable[[str], None]) -> str:
+            """Note what the editor would be started on."""
+            del said
+            started.append((command, page))
+            return f"Opened {page.name}."
+
+        with (
+            mock.patch.object(
+                self.top, "editor_command", return_value="ed {file}"
+            ),
+            mock.patch.object(window, "edit", edit),
+        ):
+            self.top.edit_page(self.apple)
+        self.assertEqual(started, [("ed {file}", self.apple)])
+
+
+if __name__ == "__main__":
+    unittest.main()

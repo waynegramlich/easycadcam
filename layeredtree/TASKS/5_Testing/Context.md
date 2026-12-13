@@ -519,3 +519,12 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * #S7 (15:13-15:15): `test_example_tree` moved (the example's own
   packages, `~/.tree_example/packages`); measured 81% (3956 missed),
   worklist 2364; mark raised to 80.
+* New (15:14-15:17): `layeredtree/tests/qt/test_window_tour.py`
+  (search and its hits within and across pages, the tree's icons, a
+  node's page, several chosen and dragged, What's New greyed, a page
+  to edit), mutation-checked.  Mind: mutating `layeredtree` source
+  while `easycadcam`'s suites run can reach a program a test starts;
+  check that run's result before trusting it.
+* `easycadcam`'s full measured run (15:14-15:19): every group OK,
+  72% (6058 missed; 6054 before the moves); its Qt group 226 s
+  (404-496 s before).
