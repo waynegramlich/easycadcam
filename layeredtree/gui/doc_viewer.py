@@ -75,6 +75,7 @@ from ..doc_browser import (  # noqa: E402
     tree_of,
 )
 from ..doc_check import SCHEME, anchors, broken  # noqa: E402
+from ..doc_links import one_line_images  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
 from ..gui.flow_layout import FlowLayout  # noqa: E402
@@ -359,22 +360,21 @@ class DocBrowser(QTextBrowser):  # pylint: disable=too-many-instance-attributes
         * (`object`): a page with its notes (`notes.with_notes()`), a
           `QImage`, or what Qt gives.
         """
-        # A page shows its notes, never written into it (#e55).
+        # A page shows its notes, never written into it (#e55), and
+        # each image once (`T.ge~4` #o64).
         wanted: QUrl = QUrl(name)
-        if (
-            kind == QTextDocument.ResourceType.MarkdownResource.value
-            and self.notes_shown
-        ):
+        if kind == QTextDocument.ResourceType.MarkdownResource.value:
             page: Path = Path(self.page.resolved(wanted).toLocalFile())
-            found: list[Note] = notes_on(page) if layer_shown(MINE) else []
-            followed: list[tuple[str, Note]] = shown_followed(page)
-            if found or followed:
-                try:
-                    return with_notes(
-                        page.read_text(encoding="utf-8"), found, followed
-                    )
-                except (OSError, UnicodeDecodeError):
-                    pass
+            try:
+                text: str = page.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                return super().loadResource(kind, wanted)
+            if self.notes_shown:
+                found: list[Note] = notes_on(page) if layer_shown(MINE) else []
+                followed: list[tuple[str, Note]] = shown_followed(page)
+                if found or followed:
+                    text = with_notes(text, found, followed)
+            return one_line_images(text)
 
         # Relative URLs are taken from the page's own directory.
         if kind != QTextDocument.ResourceType.ImageResource.value or not (

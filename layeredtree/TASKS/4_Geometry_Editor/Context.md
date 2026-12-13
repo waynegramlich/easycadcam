@@ -210,6 +210,43 @@ each round.
     recommends it).
 * #S4, the user's tour, still to do.
 
+## The Tour and the Seventh Round (2026-12-13 08:07-)
+
+* The GUI up on the user's screen (port 8766, their own state);
+  tour items #o58-#o63 (page bar, links, Back/Forward, [Edit], the
+  renamed buttons, clutter).
+* Found: `using/trees.md` shows `diagrams/layers.svg` three times.
+  Qt's Markdown reader inserts an image once per piece of its alt
+  text (a soft break, `code`, emphasis): one line 1, two lines 3,
+  "a `code` b" 3 (a headless `QTextDocument.setMarkdown()` check).
+* Decided: #o64 fix it (flatten every image's alt text to one plain
+  line before Qt reads the page, `doc_viewer` `loadResource()`).
+  #o65a a hollow yellow circle on each image in the Preview and page
+  tabs, a click fills it (chosen), then [Edit Drawing] on the page
+  bar opens the drawing's source (`diagrams/NAME.svg` ->
+  `NAME.diagram.toml`; an application hook for `.mechdraw.svg`).
+  #o66a a package's shipped files are editable when it runs from a
+  git checkout (not installed); the Layers section marks editable
+  trees in the label's `(...)`; [Edit] greyed where not editable,
+  its tooltip saying why.  #o67 the circles always shown, no hover
+  (the user: "I hate GUI's that make play hide and seek").
+* Asked (blocking): #o68 which shipped trees are editable in a
+  checkout (Claude: only the clone's own side, as the `pre-commit`
+  guard allows); #o69 the `easycadcam` clone paused (clean, at
+  `673790a`).
+* The user (08:40): #o68a, #o69 already paused (the pause note left
+  in `SHARED_NOTES.md`).  Steps: #S1 #o64; #S2 #o66a editable in a
+  checkout (`read_only()` both sides, the diagram tab's rule); #S3
+  "editable" in the layer label; #S4 the image circles; #S5 [Edit
+  Drawing] and the hook; #S6 `easycadcam`'s `.mechdraw.svg` hook;
+  #S7 suites, notes, un-pause, the tour.
+* Done: #S1 (`doc_links.one_line_images()`: each image's text one
+  plain line, fenced code kept; `DocBrowser.loadResource()` reads
+  every Markdown page itself and returns it flattened, notes or
+  not.  Tests `layeredtree/tests/qt/test_doc_images.py` (failed 3
+  and 4 images before), `test_doc_links.OneLineImagesTest`;
+  mutation-checked.)
+
 ## Resume Here (2026-12-11 10:30, the fourth round done)
 
 * #S1-#S12 done, each committed and pushed; the full suites pass

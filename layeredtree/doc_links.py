@@ -93,3 +93,59 @@ def rewrite(
         return f"{match['bang']}{match['text']}({new}{match['title'] or ''})"
 
     return LINK.sub(replace, text), found
+
+
+# An image's text, `![text](`, perhaps over several lines; and the
+# marks of a code span or emphasis in it.
+IMAGE_TEXT: re.Pattern[str] = re.compile(r"!\[(?P<text>[^\[\]]*)\]\(")
+TEXT_MARKS: re.Pattern[str] = re.compile(r"`+|\*+|(?<!\w)_+|_+(?!\w)")
+
+# A line opening or closing a fenced code block.
+FENCE: re.Pattern[str] = re.compile(r"^ {0,3}(```|~~~)")
+
+
+# Function `one_line_images()`:
+def one_line_images(text: str) -> str:
+    """Make every image's text one plain line (`T.ge~4` #o64).
+
+    Qt's Markdown reader puts an image in once per piece of its text
+    (a line break, a code span, emphasis), so a page broken there
+    showed its drawing several times.  The text is only the image's
+    description, so nothing shown is lost.  Fenced code is left as
+    written.
+
+    Arguments:
+    * `text` (`str`):
+      The page.
+
+    Returns:
+    * (`str`): The page, each image's text on one line, unmarked.
+    """
+
+    # One image's text: marks gone, white space one space.
+    def flat(match: re.Match[str]) -> str:
+        plain: str = TEXT_MARKS.sub("", match["text"])
+        return "![" + " ".join(plain.split()) + "]("
+
+    # The page in runs of prose and fenced code, each prose run
+    # rewritten whole (an image's text may span its lines).
+    pieces: list[str] = []
+    run: list[str] = []
+    fenced: bool = False
+
+    # A run ends at a fence line, and at the page's end.
+    def end_run() -> None:
+        joined: str = "".join(run)
+        pieces.append(joined if fenced else IMAGE_TEXT.sub(flat, joined))
+        run.clear()
+
+    line: str
+    for line in text.splitlines(keepends=True):
+        if FENCE.match(line):
+            end_run()
+            fenced = not fenced
+            pieces.append(line)
+        else:
+            run.append(line)
+    end_run()
+    return "".join(pieces)

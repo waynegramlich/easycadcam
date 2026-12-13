@@ -79,5 +79,40 @@ class PypiCopyTest(unittest.TestCase):
         self.assertNotIn("](../", copy)
 
 
+class OneLineImagesTest(unittest.TestCase):
+    """Each image's text one plain line (`T.ge~4` #o64)."""
+
+    def test_flattened(self) -> None:
+        """Broken lines, code spans and emphasis go; the rest stays."""
+        self.assertEqual(
+            doc_links.one_line_images(
+                "Text *kept*.\n\n![Layers, each\na `top` _node_ **here**]"
+                "(diagrams/layers.svg)\n"
+            ),
+            "Text *kept*.\n\n![Layers, each a top node here]"
+            "(diagrams/layers.svg)\n",
+        )
+
+    def test_words_kept(self) -> None:
+        """An underscore inside a word is no emphasis."""
+        self.assertEqual(
+            doc_links.one_line_images("![my_shop.svg](my_shop.svg)"),
+            "![my_shop.svg](my_shop.svg)",
+        )
+
+    def test_fenced_code(self) -> None:
+        """An image written inside fenced code is left as written."""
+        page: str = "```\n![a\n`b`](x.svg)\n```\n\n![c\nd](y.svg)\n"
+        self.assertEqual(
+            doc_links.one_line_images(page),
+            "```\n![a\n`b`](x.svg)\n```\n\n![c d](y.svg)\n",
+        )
+
+    def test_plain_page(self) -> None:
+        """A page with nothing to change comes back the same."""
+        page: str = "# Title\n\n![One line](a.svg) and [a link](b.md).\n"
+        self.assertEqual(doc_links.one_line_images(page), page)
+
+
 if __name__ == "__main__":
     unittest.main()
