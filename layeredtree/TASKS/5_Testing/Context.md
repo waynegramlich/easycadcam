@@ -304,3 +304,19 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   tests/` as its own group, `table_editor` (1 s); the full suites
   are now best run as `python3 -m layeredtree.example coverage` and
   `python3 -m easycadcam coverage`, which run every group offscreen.)
+* Done: #S4 (#o54: every Python process of a run measures itself:
+  `coverage_run.measuring()` writes `scratch/coverage/PART/site/
+  sitecustomize.py` (`coverage.process_startup()`) and `coveragerc`
+  (`parallel`, every part as `source`, `data_file` in `groups/`),
+  put on the environment (`PYTHONPATH`, `COVERAGE_PROCESS_START`);
+  the groups run as plain `unittest`; `coverage`'s own `.pth` is not
+  read from `PYTHONPATH`, hence `sitecustomize`.  `layeredtree`'s
+  own suites: 44% -> 55% (their `git` and Python children now
+  counted).  Test `test_coverage_run.test_measuring`,
+  mutation-checked.)
+* Done: #S5 (`layeredtree/tests/qt_app.py`: `example_window(test)` (a
+  window on a scratch copy of `layeredtree.example`'s tree, returns
+  the copy and the window), `unwrapped(labels)` (the Tree and Designs
+  sections' roots); `layeredtree/tests/qt/__init__.py` sets
+  `filters.FIRST_VIEW = "Tidy"` as `easycadcam`'s Qt tests do.  Test
+  `layeredtree/tests/qt/test_example_window.py`, mutation-checked.)

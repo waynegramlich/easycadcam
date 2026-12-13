@@ -7,11 +7,17 @@ own: `easycadcam`'s tests have their own, with shops and the HMI
 """
 
 import atexit
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
 from layeredtree import notes
+from layeredtree.example import TREE
 from layeredtree.gui import prompt, window
+from layeredtree.gui.app import App
 
 # Offscreen, before the one `QApplication` is made; questions
 # answered from `prompt.ANSWERS`.
@@ -40,3 +46,65 @@ def close_every_window() -> None:
     process_events()
     notes.use_notes(None)
     window.SELECTION.clear()
+
+
+# Function `example_window()`:
+def example_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
+    """Show a window on a scratch copy of the example tree, which the
+    test may change, all put away after the test (`T.t~5` #S5).
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`tuple[Path, window.Window]`): The copy's directory and the
+      window on it.
+    """
+    window.WINDOWS.clear()
+    test.addCleanup(window.WINDOWS.clear)
+    test.addCleanup(close_every_window)
+    # `enterContext()` is the `with`; pylint does not know it.
+    # pylint: disable-next=consider-using-with
+    scratch: str = test.enterContext(tempfile.TemporaryDirectory())
+    place: Path = Path(scratch).resolve() / "tree"
+    shutil.copytree(TREE, place)
+    top: window.Window = window.Window(App(place / TREE_FILE, None))
+    top.show()
+    process_events()
+    return place, top
+
+
+# The file at the example tree's root.
+TREE_FILE: str = "tree.toml"
+
+# The top sections that are not the tree (`T.g~6` #m06-#m11).
+OTHER_SECTIONS: tuple[str, ...] = ("Views", "Layers (")
+
+
+# Function `unwrapped()`:
+def unwrapped(labels: object) -> list[object]:
+    """Return the tree section's roots, from `TreeView.labels()` or
+    MCP's `tree`: the other sections (Views, Layers) and the lines
+    between them left out, so that a test of a tree's rows need not
+    change as the sections do.
+
+    Arguments:
+    * `labels` (`object`): The rows, nested lists.
+
+    Returns:
+    * (`list[object]`): The roots under "Tree (...)" and "Designs
+      (...)", each with its children.
+    """
+    roots: list[object] = []
+    section: object
+    for section in labels if isinstance(labels, list) else []:
+        if not isinstance(section, list) or not section or not section[0]:
+            continue
+        head: str = str(section[0])
+        if head.startswith(OTHER_SECTIONS):
+            continue
+        if head.startswith(("Tree (", "Designs (")):
+            roots.extend(section[1:])
+        else:
+            roots.append(section)
+    return roots
