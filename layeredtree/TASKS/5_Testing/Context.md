@@ -503,3 +503,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `easycadcam` helpers).  Still all failing on the example, to
   rewrite: `test_window_calls`, `test_recorded_actions`,
   `test_doc_icons`, `test_page_copy`.
+* #S7 (15:01-15:05): `test_window_calls` split (5 move, the drill's
+  [Copy to] stays).  Stay whole: `test_recorded_actions`,
+  `test_page_copy` (tools, the shipped shop), `test_doc_icons` (all
+  eight fail on the example: to rewrite by hand).
