@@ -468,3 +468,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   test_values.py` (formulas, letters, corners placed, fillets,
   crossings on a dimensioned box in grid steps): `values.py` 0% ->
   73% from this side; mutation-checked.
+* Done (14:40-14:45): new `layeredtree/tests/fast/
+  test_dimension_diagram.py` (a dimensioned house: each kind's
+  strokes, the scale, fillets and the rounded polygon, a turn, letter
+  titles): `dimension_diagram.py` 0% -> 81% from this side.  Found:
+  #o105 an angle dimension at offset 0 (the field's default) divides
+  by zero drawing its arc (`diagram._arc_half()` via
+  `dimension_diagram._angle()`); the editor always sets an offset,
+  but a file may not.
