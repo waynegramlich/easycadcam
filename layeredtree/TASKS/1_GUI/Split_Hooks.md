@@ -64,6 +64,10 @@ today.
   `@exposed` calls the port serves.  `gui.window_exposed` (split:
   the GUI's calls stay, the machines' and outlines' go with
   easycadcam).
+* `drawing_source(drawing) -> Path | None` (`T.ge~4` #o65a): the
+  file a page's drawing was made from, for [Edit Drawing]; default
+  `NAME.svg` -> `NAME.diagram.toml`; `easycadcam` adds
+  `NAME.mechdraw.svg` -> `NAME.mechdraw.toml`.  `gui.doc_viewer`.
 
 ## #j80: Tutorials (#j73, the user's answer)
 

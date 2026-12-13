@@ -32,6 +32,7 @@ from .doc_viewer import (
     BookButtons,
     BrowseButton,
     DocBrowser,
+    DrawingButton,
     PathLabel,
     PlayButton,
     button_row,
@@ -344,7 +345,8 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     """The preview tab: the page bar above the Preview, the same as a
     page tab's (`T.ge~4` #o43a, #o44): ◀ Back and Forward ▶ (#o40),
     [Prev Page] [Up] [Next Page] in a book, [▶ Play] on a tutorial,
-    [Edit] (#o41), [Open in Browser], and where the page is.
+    [Edit] (#o41), [Edit Drawing] (#o65a), [Open in Browser], and
+    where the page is.
 
     Attributes:
     * `back` (`QPushButton`): ◀ Back (the window's to wire).
@@ -353,10 +355,14 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     * `browser` (`DocBrowser`): The page (as a `DocView`'s, for
       [Open in Browser] and [▶ Play]).
     * `edit_button` (`QPushButton`): [Edit], greyed with why.
+    * `drawing_button` (`DrawingButton`): [Edit Drawing] (`T.ge~4`
+      #o65a).
     * `forward` (`QPushButton`): Forward ▶ (the window's to wire).
     * `view` (`TreePreview`): The Preview.
     * `where` (`PathLabel`): The file shown, shortened to fit.
     * `edit` (`Signal`): Asks for a page to be edited (`str`).
+    * `drawing` (`Signal`): Asks for a drawing's source to be opened
+      in its tab (`str`).
     * `play` (`Signal`): Asks for a tutorial to be played (`str`).
     * `problem` (`Signal`): What went wrong, for the top line.
     * `told` (`Signal`): What was done, for the top line.
@@ -367,6 +373,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     told: Signal = Signal(str)
     play: Signal = Signal(str)
     edit: Signal = Signal(str)
+    drawing: Signal = Signal(str)
 
     def __init__(self, view: TreePreview) -> None:
         """Put the bar above the Preview.
@@ -386,6 +393,8 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         player: PlayButton = PlayButton(self)  # type: ignore[arg-type]
         self.edit_button: QPushButton = QPushButton("Edit")
         self.edit_button.clicked.connect(self._edit)
+        self.drawing_button: DrawingButton = DrawingButton(self.browser)
+        self.drawing_button.asked.connect(self.drawing)
         self.browse: BrowseButton = BrowseButton(self)  # type: ignore[arg-type]
         self.where: PathLabel = PathLabel()
 
@@ -397,6 +406,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
             self.book,
             player,
             self.edit_button,
+            self.drawing_button,
             self.browse,
         )
         widget: QWidget

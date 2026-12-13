@@ -20,7 +20,7 @@ from .. import application
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..gui import gui_recorder, measure
-from ..gui.doc_viewer import DocBrowser, DocView
+from ..gui.doc_viewer import DocBrowser, DocView, DrawingButton
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -744,6 +744,33 @@ def preview_image_click(
         circles[index][2].center().toPoint(),
     )
     return preview_images(window_number)
+
+
+# Function `preview_edit_drawing()`:
+@exposed.changes
+def preview_edit_drawing(window_number: int = 0) -> dict[str, object]:
+    """Press [Edit Drawing] on the Preview's bar (`T.ge~4` #o65a): the
+    chosen image's source opens in its editor, in a tab beside the
+    Preview.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `opened`, the source opened ("" for
+      none), and `why`, why the button is greyed ("" when it is not).
+
+    Raises:
+    * `ExposedError`: When the button is greyed (its reason).
+    """
+    button: DrawingButton = _window(window_number).preview_pane.drawing_button
+    source: Path | None
+    why: str
+    source, why = button.source()
+    if source is None or why:
+        raise ExposedError(why)
+    button.click()
+    return {"opened": str(source), "why": ""}
 
 
 # Function `tab_page()`:

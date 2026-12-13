@@ -103,6 +103,7 @@ from ..gui.tree import (
     ROOT_PATH,
     SHOP,
     Box,
+    Kind,
     LayerState,
     Node,
     carry_fresh,
@@ -1411,7 +1412,7 @@ class Window(QWidget):
         """Wire the Preview's page bar: ◀ Back and Forward ▶, Alt+←
         and Alt+→ too, over what the Preview showed (`T.ge~4`
         #o29-#o40); its [Edit], [▶ Play] and messages as a page
-        tab's."""
+        tab's; [Edit Drawing] opens a tab beside it (#o65a)."""
         self.view_history: ViewHistory = ViewHistory()
         self.stepping: bool = False
         page_bar: PreviewPane = self.preview_pane
@@ -1420,6 +1421,7 @@ class Window(QWidget):
         QShortcut(QKeySequence("Alt+Left"), self, self.preview_back)
         QShortcut(QKeySequence("Alt+Right"), self, self.preview_forward)
         page_bar.edit.connect(self.edit_preview_page)
+        page_bar.drawing.connect(self.open_after_focus)
         page_bar.play.connect(self.play_preview_page)
         page_bar.problem.connect(self.say_problem)
         page_bar.told.connect(self.say_told)
@@ -3408,12 +3410,37 @@ class Window(QWidget):
         panel: Panel = new_panel(len(self.tab_panels) + 1)
         self.adopt(panel)
         self.tab_panels[node] = panel
-        shown: Node | None = self.tree.nodes.get(node)
+        # A node the view hides (a drawing's source opened by [Edit
+        # Drawing], `T.ge~4` #o65a) is found in the whole tree.
+        shown: Node | None = self.tree.nodes.get(node) or self.model_node(node)
         if shown is not None:
             panel.show_node(
                 shown, application.current().units(self.model.shop)
             )
         return panel
+
+    def model_node(self, node: str) -> Node | None:
+        """Return a node of the whole tree, shown or not; for a file
+        no layer's tree holds (a guide's diagram, its tree only of
+        pages), a node of its own.
+
+        Arguments:
+        * `node` (`str`): Its path.
+
+        Returns:
+        * (`Node | None`): It, `None` for no such file.
+        """
+        found: Node
+        if self.model.root is not None:
+            for found in descendants(self.model.root):
+                if str(found.path) == node:
+                    return found
+        path: Path = Path(node)
+        if not path.is_file():
+            return None
+        found = Node(path.name, Kind.FILE, path)
+        found.shown = path.name
+        return found
 
     def drop_panel(self, panel: Panel) -> None:
         """Take away a closed tab's panel.

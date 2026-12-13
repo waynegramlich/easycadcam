@@ -282,6 +282,21 @@ each round.
   `preview_images`, `preview_image_click`.  Works in page tabs too
   (both are `DocBrowser`s).  Tests `test_doc_images.ImageCirclesTest`,
   `test_views_gui.PreviewImagesTest`; mutation-checked.)
+* Done: #S5 (`Application.drawing_source(drawing)`: `NAME.svg` ->
+  `NAME.diagram.toml` beside it, else `None` (`Split_Hooks.md`);
+  `doc_viewer.DrawingButton` [Edit Drawing] in both bars: greyed
+  `NO_DRAWING_CHOSEN`, "No source to edit", or `page_lock()`'s why;
+  `asked` -> a page tab's `browser.leave`, the Preview's
+  `PreviewPane.drawing` -> `Window.open_after_focus()` (a tab beside
+  the Preview).  `Window.tab_panel()` finds a node the view hides in
+  the whole tree (`model_node()`), else makes a file's own node (the
+  guide's tree holds only pages, so its diagrams are in no tree).
+  Found: `ShopApp.copy_comparison()` raised `ValueError` on a file
+  in no shop (`copying.item_state()`), stopping the panel before its
+  [Diagram] tab: guarded (likely #h19).  MCP
+  `preview_edit_drawing`.  Tests `test_doc_images.EditDrawingTest`,
+  `test_drawing_source`, `test_views_gui.PreviewImagesTest`;
+  mutation-checked.)
 * #o70 (found in #S2, there before it): `test_diagram_panel`,
   `test_gui_app`, `test_outline_exposed` run together: `editors`
   lists a `GeometryEditor 1` left open by `test_diagram_panel`

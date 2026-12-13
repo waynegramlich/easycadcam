@@ -35,6 +35,7 @@ from layeredtree.gui import (
     window_exposed,
 )
 from layeredtree.gui.app import App
+from layeredtree.gui.doc_viewer import DrawingButton
 from layeredtree.gui.page_find import descendants
 from layeredtree.gui.tree import ROOT_PATH, VIEWS_PATH, Box, Node
 from layeredtree.gui.tree_preview import PreviewPane
@@ -309,8 +310,41 @@ class PreviewImagesTest(unittest.TestCase):
             top.preview.page.chosen_image(),
             GUIDE / "using" / "diagrams" / "layers.svg",
         )
+
+        # [Edit Drawing]: greyed on the shipped guide, saying why; in
+        # its author's checkout, the diagram's editor in a tab beside
+        # the Preview.
+        button: DrawingButton = top.preview_pane.drawing_button
+        self.assertFalse(button.isEnabled())
+        self.assertIn("Read only", button.toolTip())
+        with self.assertRaisesRegex(ExposedError, "Read only"):
+            window_exposed.preview_edit_drawing()
+        source: Path = GUIDE / "using" / "diagrams" / "layers.diagram.toml"
+        with mock.patch.object(
+            layeredtree.application, "editable_in_checkout", return_value=True
+        ):
+            button.show_state()
+            self.assertTrue(button.isEnabled())
+            self.assertEqual(
+                window_exposed.preview_edit_drawing()["opened"], str(source)
+            )
+            qt_app.process_events()
+            self.assertIsNotNone(top.model.tabs.find(str(source)))
+            panel: views.Panel = top.tab_panel(str(source))
+            self.assertIsNotNone(panel.diagram)
+            assert panel.diagram is not None
+            self.assertFalse(panel.diagram.read_only)
+
+        # A node of the whole tree is found as it is there; a file no
+        # tree holds gets its own; nothing for no file.
+        some: str = str(GUIDE / "using" / "trees.md")
+        self.assertIs(top.model_node(some), top.tree.nodes[some])
+        self.assertIsNone(top.model_node(str(source.with_name("none"))))
+
+        # Clicked again, the circle lets the image go.
         chosen = window_exposed.preview_image_click(1)
         self.assertFalse(any(image["chosen"] for image in chosen))
+        self.assertFalse(button.isEnabled())
         with self.assertRaises(ExposedError):
             window_exposed.preview_image_click(2)
 

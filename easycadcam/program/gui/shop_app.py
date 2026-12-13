@@ -273,7 +273,11 @@ class ShopApp(App):
           when there is nothing to compare), and True when it changed
           here too ([Take Theirs], [Keep Mine]).
         """
+        # A file in no shop (a guide's diagram, `T.ge~4` #o65a; #h19)
+        # was never copied.
         place: Path = application.root_of(path)
+        if not path.resolve().is_relative_to(place.resolve()):
+            return [], False
         state: copies.CopyState = copying.item_state(path, place)[0]
         if state not in (copies.CopyState.UPDATE, copies.CopyState.BOTH):
             return [], False

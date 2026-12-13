@@ -19,6 +19,7 @@ from PySide6.QtGui import (
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolTip, QWidget
 
+from layeredtree import page_locks
 from layeredtree.gui import doc_viewer
 from layeredtree.gui.doc_viewer import DocBrowser
 from layeredtree.gui.theme import colors
@@ -256,6 +257,80 @@ class ImageCirclesTest(unittest.TestCase):
         self.browser.show_file(other)
         self.assertEqual(self.browser.chosen_at, -1)
         self.assertEqual(self.sent[-1], -1)
+
+
+class EditDrawingTest(unittest.TestCase):
+    """[Edit Drawing] (`T.ge~4` #o65a): the chosen image's source,
+    greyed with why."""
+
+    @override
+    def setUp(self) -> None:
+        """A page with a diagram (its source beside it) and a drawing
+        with none, in a page tab whose links out are recorded."""
+        # `enterContext()` is the `with`; pylint does not know it.
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.place: Path = Path(scratch)
+        shutil.copy(DRAWING, self.place / "layers.svg")
+        shutil.copy(
+            DRAWING.with_name("layers.diagram.toml"),
+            self.place / "layers.diagram.toml",
+        )
+        shutil.copy(DRAWING, self.place / "plain.svg")
+        page: Path = self.place / "page.md"
+        page.write_text(
+            "# Page\n\n![Layers](layers.svg)\n\n![Plain](plain.svg)\n",
+            encoding="utf-8",
+        )
+        self.view: doc_viewer.DocView = doc_viewer.DocView(page)
+        self.addCleanup(self.view.deleteLater)
+        self.view.resize(700, 1400)
+        self.view.show()
+        qt_app.process_events()
+        self.opened: list[str] = []
+        self.view.browser.leave = self.opened.append
+        self.button: doc_viewer.DrawingButton = self.view.drawing_button
+        self.places: list[int] = [
+            at for at, _name, _box in self.view.browser.image_circles()
+        ]
+
+    def test_none_chosen(self) -> None:
+        """No image chosen: greyed, saying how to choose one."""
+        self.assertFalse(self.button.isEnabled())
+        self.assertEqual(self.button.toolTip(), doc_viewer.NO_DRAWING_CHOSEN)
+
+    def test_no_source(self) -> None:
+        """A drawing made elsewhere: greyed, saying so."""
+        self.view.browser.choose_image(self.places[1])
+        self.assertFalse(self.button.isEnabled())
+        self.assertIn("No source to edit: plain.svg", self.button.toolTip())
+
+    def test_opens(self) -> None:
+        """A diagram chosen: its source opened, as a link out is."""
+        self.view.browser.choose_image(self.places[0])
+        self.assertTrue(self.button.isEnabled())
+        self.assertIn("layers.diagram.toml", self.button.toolTip())
+        self.button.click()
+        self.assertEqual(
+            self.opened, [str(self.place / "layers.diagram.toml")]
+        )
+
+    def test_read_only(self) -> None:
+        """A source that may not be changed: greyed, saying why."""
+        page_locks.LOCKED_TREES[self.place] = "Read only: test"
+        self.addCleanup(page_locks.LOCKED_TREES.pop, self.place)
+        self.view.browser.choose_image(self.places[0])
+        self.assertFalse(self.button.isEnabled())
+        self.assertEqual(self.button.toolTip(), "Read only: test")
+        self.button.click()
+        self.button.ask()  # Even asked, it opens nothing.
+        self.assertEqual(self.opened, [])
+
+    def test_let_go(self) -> None:
+        """Letting the image go greys it again."""
+        self.view.browser.choose_image(self.places[0])
+        self.view.browser.choose_image(self.places[0])
+        self.assertFalse(self.button.isEnabled())
 
 
 if __name__ == "__main__":

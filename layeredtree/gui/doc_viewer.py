@@ -1105,6 +1105,78 @@ class PlayButton(QPushButton):
 
 
 # Each of its buttons is driven by the window or its tests.
+# Why [Edit Drawing] is greyed with no image chosen.
+NO_DRAWING_CHOSEN: str = (
+    "Choose a drawing first: click the yellow circle at its top left"
+)
+
+
+class DrawingButton(QPushButton):
+    """[Edit Drawing] (`T.ge~4` #o65a): opens the source of the image
+    chosen in a page in its editor's tab; greyed, saying why, when no
+    image is chosen, it has no source, or its source may not be
+    changed.
+
+    Attributes:
+    * `browser` (`DocBrowser`): The page.
+    * `asked` (`Signal`): Asks for a source to be opened (`str`, its
+      path).
+    """
+
+    # A drawing's source to open in its editor.
+    asked: Signal = Signal(str)
+
+    def __init__(self, browser: DocBrowser) -> None:
+        """Make the button, following the page's chosen image.
+
+        Arguments:
+        * `browser` (`DocBrowser`): The page.
+        """
+        super().__init__("Edit Drawing")
+        self.browser: DocBrowser = browser
+        browser.image_chosen.connect(self.show_state)
+        self.clicked.connect(self.ask)
+        self.show_state()
+
+    def source(self) -> tuple[Path | None, str]:
+        """Return the chosen image's source, and why it may not be
+        opened.
+
+        Returns:
+        * (`tuple[Path | None, str]`): The source, and "" when it may
+          be opened; else `None` or the source, and why not.
+        """
+        image: Path | None = self.browser.chosen_image()
+        if image is None:
+            return None, NO_DRAWING_CHOSEN
+        source: Path | None = application.current().drawing_source(image)
+        if source is None:
+            return None, (
+                f"No source to edit: {image.name} was not made by a "
+                "drawing editor"
+            )
+        return source, page_lock(source)
+
+    def show_state(self) -> None:
+        """Grey the button, saying why, or say what it opens."""
+        source: Path | None
+        why: str
+        source, why = self.source()
+        self.setEnabled(source is not None and not why)
+        self.setToolTip(
+            why
+            or f"Open {source.name if source else ''} in its editor, in a tab"
+        )
+
+    def ask(self) -> None:
+        """Ask for the chosen image's source to be opened."""
+        source: Path | None
+        why: str
+        source, why = self.source()
+        if source is not None and not why:
+            self.asked.emit(str(source))
+
+
 class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     """A document, its [Back], [Forward] and [Home] buttons, in a
     book its [Prev Page], [Up] and [Next Page] buttons too (#S9), and where its
@@ -1116,6 +1188,8 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     * `edit_button` (`QPushButton`):
       [Edit], greyed with why on a page the GUI does not change
       (`T.d~8` #L7, #j46).
+    * `drawing_button` (`DrawingButton`):
+      [Edit Drawing], for the image chosen (`T.ge~4` #o65a).
     * `notes` (`NoteBar`):
       The page's notes: [Note], and the box a note is written in
       (`T.d~8` #S6, #e55).
@@ -1182,6 +1256,8 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         self.edit_button: QPushButton = QPushButton("Edit")
         self.edit_button.setToolTip("Edit this page, in the editor chosen")
         self.edit_button.clicked.connect(self._edit)
+        self.drawing_button: DrawingButton = DrawingButton(self.browser)
+        self.drawing_button.asked.connect(self._open_drawing)
         self.browser.sourceChanged.connect(self.show_where)
 
         # The page's notes (`T.d~8` #S6).
@@ -1200,6 +1276,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
                 self.book,
                 player,
                 self.edit_button,
+                self.drawing_button,
                 self.notes.note_button,
                 browse,
             )
@@ -1234,3 +1311,14 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     def _edit(self) -> None:
         """Ask for the page shown to be edited ([Edit])."""
         self.edit.emit(self.browser.page.toLocalFile())
+
+    def _open_drawing(self, source: str) -> None:
+        """Open a drawing's source in its tab, as a link to it does
+        ([Edit Drawing]).
+
+        Arguments:
+        * `source` (`str`): Its path.
+        """
+        out: Callable[[str], None] | None = self.browser.leave
+        if out is not None:
+            out(source)

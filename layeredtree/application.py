@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from . import identity, schema
 from .clone import editable_in_checkout
+from .drawing.diagram_file import SUFFIX as DIAGRAM_SUFFIX
 from .home import HOME_DIRECTORY
 from .overlay.checks import Check
 
@@ -115,6 +116,23 @@ class Application:
         if own_file is not None:
             own = schema.own_attributes(self.item_data(own_file))[0]
         return tuple(dict.fromkeys((*given, *own)))
+
+    def drawing_source(self, drawing: Path) -> Path | None:
+        """Return the file a page's drawing was made from, which its
+        editor opens ([Edit Drawing], `T.ge~4` #o65a): by default a
+        diagram's, `NAME.diagram.toml` beside `NAME.svg`.
+
+        Arguments:
+        * `drawing` (`Path`): The drawing a page shows.
+
+        Returns:
+        * (`Path | None`): Its source; `None` when it has none (a
+          drawing made elsewhere).
+        """
+        if drawing.suffix != ".svg":
+            return None
+        source: Path = drawing.with_name(drawing.stem + DIAGRAM_SUFFIX)
+        return source if source.is_file() else None
 
     def item_data(self, _path: Path) -> dict[str, object]:
         """Return an item's values by name, for a view's `where`
