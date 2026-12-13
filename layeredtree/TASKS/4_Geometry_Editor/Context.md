@@ -186,9 +186,16 @@ each round.
   both 79% (42067 lines).  `layeredtree`'s own tests alone cover
   only 42% of `layeredtree`: the rest comes from `easycadcam`'s Qt
   suite.  The user is mostly interested in `layeredtree`.
+* Moved 2026-12-13 to `T.t~5` (Testing), which carries them on;
+  kept here as they were:
 * Open, the user's to decide (too tired, 22:30):
-  * Closing the 42% / 91% gap: generic GUI tests moved or rewritten
-    on `layeredtree.example`, a module at a time.
+  * Closing the 42% / 91% gap (2026-12-13, the user: the long term
+    plan, not now): generic GUI tests rewritten on
+    `layeredtree.example`, a module at a time, least covered first;
+    `easycadcam` keeps tests of its hooks and subclasses.
+  * #o57 (agreed 2026-12-13): `trace` dropped; `coverage.py` only.
+    `easycadcam/tests/coverage_from_trace.py` to be removed or
+    replaced by a script running `coverage.py` over the suites.
   * #o53: the table editor's tests (`easycadcam/table_editor/
     tests/`) are in no suite group, so never run by the full suites.
   * #o54: code run in a second process is unseen (`drive_editor.py`,
