@@ -716,3 +716,55 @@ asked); these wait, each fixed test first.
 * Open: #o99 start `T.t~5` #S1-#S2 first (the worklist shows the
   diagram editor's own coverage); #q01 commit and push each passing
   step while the user is away.
+
+## The Top-Down Editor (2026-12-14, #q50-#q74)
+
+* The user's tour list: #q50 an arrow's ends rubber-band with a moved
+  box (#o98a); #q51 a middle drag circle on arrows; #q52 several
+  circles chosen, dragged together (#o98c); #q53 the drawing as its
+  `.svg`; #q54 less room above the drawing; #q55 tabs with their own
+  controls.
+* Decided (the user, 08:00-08:40): the editor is reached by the page
+  bar's [Edit: Diagram] (built, #o78); read top down: a tab bar as
+  the window's (same colours and circles, drag to reorder, one tab
+  always open, no eye), the focused tab's controls, one message line
+  (red errors; place to settle, #q61/#q71), the drawing.  #q57 the
+  order is the user's to find, then shipped; #q58 one tab open;
+  #q59 a tab IS a mode (buttons, maybe a text field); #q62 a
+  `TabPolicy` module, one policy per way tabs behave, tweaked over
+  time; #q63 order and last tab kept per user, one Undo; #q64 what a
+  mode changes: only a press on empty space and the controls shown;
+  circles, pan, zoom, messages the same in every tab; #q65 MCP
+  `editor_tab`, `state` says the mode; #q60 both editors one code
+  (`BOTH=1`; `easycadcam` paused, `SHARED_NOTES.md`).
+* Audit (08:45): the diagram editor's `button_tabs` is a
+  `QTabWidget` (`ShownPageTabs`) of `BUTTON_TABS` (Most Common, Draw,
+  Ink, Fill, View, Letters; words repeated across tabs), `status`
+  under it (never red), the letters table under the drawing.  The
+  CAD editor has the same button tabs (Most Common, Draw, View) AND
+  a second row, `ViewTab` ([Drawing] look only, [SVG], [Edit]) with
+  the file field and links; its `status` is red on a problem.  A
+  press on empty space today lets go and pans (`press_empty()`).
+  The window's `TabBar` is tied to `tabs.TabWindow` (eyes, glued
+  tree tab, drags between windows).  27 test lines use
+  `button_tabs`/`ViewTab`; MCP `outline_exposed.tab()` and the
+  recordings name CAD's tabs.
+* Asked (#q67-#q74): #q67 panning when an empty press draws (A the
+  wheel held, B a [Choose] tab, C Space; Claude: A with B); #q68
+  Undo, Redo, Delete, Fit at the tab bar line's right end; #q69 the
+  CAD editor's two rows one; #q70 the letters table stays under the
+  drawing, [New Letter] in a [Letters] tab; #q71 the message line
+  under the focused tab's controls; #q72 the panels' inner tabs
+  later; #q73 an order kept per editor kind; #q74 the window's rules
+  stay in `tabs.py` this round.  Not yet answered: #S1-#S4 go on
+  Claude's recommendations (#q68, #q71, #q73, #q74), the user's to
+  overrule.
+* The plan: #S1 `layeredtree/tab_policy.py` (no Qt); #S2 the
+  editors' tab bar widget; #S3 the diagram editor on it; #S4 the
+  message line, full suites; #S5 the CAD editor on it; #S6 [SVG] in
+  the diagram editor; #S7 the modes, panning; #S8 several chosen,
+  full suites; #S9 the arrow's middle circle; #S10 rubber bands;
+  #S11 the room above the drawing, the tour; #S12 `design_rules.md`,
+  full suites.
+* The user (08:49): a pull, commit and push before each step and at
+  each pause; first chunk #S1-#S4, 2 hours (08:49-10:49).
