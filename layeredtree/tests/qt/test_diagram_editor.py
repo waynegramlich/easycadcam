@@ -33,6 +33,7 @@ from layeredtree.gui.geometry_editor import (
     EDGE_REACH,
     LOOK_ONLY_MESSAGE,
     POLYGON,
+    SQUARE_PIXELS,
     CornerCircle,
     EdgeHandle,
     GeometryEditor,
@@ -681,6 +682,50 @@ class RubberBandTest(unittest.TestCase):
         self.drag_box(0.0, 2.0)
         self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
 
+    def line_handle(self) -> LookHandle:
+        """Return the arrow's middle circle, checked to be on top."""
+        handle: LookHandle = next(
+            item for item in self.view.look_handles if item.kind == "line"
+        )
+        self.assertIs(
+            self.view.itemAt(self.view.mapFromScene(handle.pos())), handle
+        )
+        return handle
+
+    def test_arrow_middle(self) -> None:
+        """The arrow's middle circle, smaller, grabs the whole arrow:
+        its ends leave the box and land where dropped (`T.ge~4` #q51);
+        a click chooses it, a second lets it go."""
+        box: str = self.view.drawing.polygons[0].name
+        self.arrow.start_on = box
+        handle: LookHandle = self.line_handle()
+        self.assertLess(handle.rect().width(), SQUARE_PIXELS)
+        start: tuple[float, float] = self.arrow.start
+        end: tuple[float, float] = self.arrow.end
+        self.assertEqual(
+            (handle.pos().x(), handle.pos().y()),
+            ((start[0] + end[0]) / 2.0, start[1]),
+        )
+        at: QPointF = handle.pos()
+        drag_at(self.handle, at.x(), at.y(), to_x=at.x() + 3.0, to_y=at.y())
+        self.assertEqual(self.arrow.start, (start[0] + 3.0, start[1]))
+        self.assertEqual(self.arrow.end, (end[0] + 3.0, end[1]))
+        self.assertEqual(self.arrow.start_on, "")
+        self.assertEqual(self.view.everything_chosen(), [("arrow", 0)])
+        at = self.line_handle().pos()
+        drag_at(self.handle, at.x(), at.y(), to_x=at.x() - 3.0, to_y=at.y())
+        self.assertEqual(self.arrow.start_on, box)
+        self.assertEqual(self.arrow.end_on, "")
+        at = self.line_handle().pos()
+        click_at(self.handle, at.x(), at.y())
+        self.assertEqual(self.view.everything_chosen(), [])
+        click_at(self.handle, at.x(), at.y())
+        self.assertEqual(self.view.everything_chosen(), [("arrow", 0)])
+        self.assertEqual(
+            self.view.circle_look(self.line_handle()),
+            (colors().handle, True),
+        )
+
     def test_segment_distance(self) -> None:
         """The distance to a segment: across it, or to its nearer end."""
         cases: list[tuple[tuple[float, float], float]] = [
@@ -963,6 +1008,7 @@ class CircleLookTest(unittest.TestCase):
             chosen,
             [
                 (colors().handle, False),
+                (colors().handle, True),
                 (colors().handle, True),
                 (colors().handle, True),
             ],

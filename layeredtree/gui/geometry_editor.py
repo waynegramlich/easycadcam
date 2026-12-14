@@ -184,11 +184,13 @@ CIRCLE: str = "circle"
 LABEL: str = "label"
 ARROW: str = "arrow"
 
-# The handles' kinds: a label's middle, an arrow's ends (corners and
-# edges have the base's circles, `T.ge~4` #m48a).
+# The handles' kinds: a label's middle, an arrow's ends and its
+# middle (`T.ge~4` #q51; corners and edges have the base's circles,
+# #m48a).
 MIDDLE: str = "middle"
 START: str = "start"
 END: str = "end"
+LINE: str = "line"
 
 
 # What a button changes: a shape's look, a label or an arrow.
@@ -771,7 +773,7 @@ class GeometryView(QGraphicsView):
             *(
                 LookHandle(self, kind, index)
                 for index in range(len(self.drawing.arrows))
-                for kind in (START, END)
+                for kind in (START, END, LINE)
             ),
         ]
         self.middle_circles = [
@@ -811,6 +813,12 @@ class GeometryView(QGraphicsView):
                 return self.drawing.labels[handle.index].at
             case "start":
                 return self.drawing.arrows[handle.index].start
+            case "line":
+                arrow: Arrow = self.drawing.arrows[handle.index]
+                return (
+                    (arrow.start[0] + arrow.end[0]) / 2.0,
+                    (arrow.start[1] + arrow.end[1]) / 2.0,
+                )
             case _:
                 return self.drawing.arrows[handle.index].end
 
@@ -1381,6 +1389,11 @@ class GeometryView(QGraphicsView):
         """
         if handle.kind == MIDDLE:
             self.press_thing((LABEL, handle.index), at)
+            return
+        if handle.kind == LINE:
+            # The whole arrow, as a shape by its ⊕: its ends leave
+            # their shapes and land where dropped (`settle()`, #q51).
+            self.press_thing((ARROW, handle.index), at)
             return
         arrow: tuple[str, int] = (ARROW, handle.index)
         self.dragging = False
@@ -2771,12 +2784,14 @@ def paint_handle(
 
 # Class `LookHandle`:
 class LookHandle(QGraphicsEllipseItem):
-    """A circle on a point that can be dragged: a corner, a label's
-    middle, an arrow's end.  The same size on screen at any zoom.
+    """A circle on a point that can be dragged: a label's middle, an
+    arrow's end, or an arrow's middle (`LINE`, smaller, as an edge's:
+    it grabs the whole arrow, `T.ge~4` #q51).  The same size on screen
+    at any zoom.
 
     Attributes:
     * `view` (`GeometryView`): Its view.
-    * `kind` (`str`): `MIDDLE`, `START` or `END`.
+    * `kind` (`str`): `MIDDLE`, `START`, `END` or `LINE`.
     * `index` (`int`): Its corner's, label's or arrow's index.
     """
 
@@ -2789,8 +2804,8 @@ class LookHandle(QGraphicsEllipseItem):
         * `kind` (`str`): What it moves.
         * `index` (`int`): Which one.
         """
-        half: float = SQUARE_PIXELS / 2.0
-        super().__init__(-half, -half, SQUARE_PIXELS, SQUARE_PIXELS)
+        size: float = HANDLE_PIXELS if kind == LINE else SQUARE_PIXELS
+        super().__init__(-size / 2.0, -size / 2.0, size, size)
         self.view: GeometryView = view
         self.kind: str = kind
         self.index: int = index
@@ -2820,8 +2835,8 @@ class LookHandle(QGraphicsEllipseItem):
     # Method `LookHandle.mouseMoveEvent()`:
     @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Move an arrow's end with the pointer (a label never gets
-        here: the view drags what is chosen first)."""
+        """Move an arrow's end with the pointer (a label or an arrow's
+        middle never gets here: the view drags what is chosen first)."""
         free: bool = bool(
             event.modifiers() & Qt.KeyboardModifier.ShiftModifier
         )
