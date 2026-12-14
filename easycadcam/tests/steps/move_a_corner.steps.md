@@ -32,6 +32,7 @@ letters:
 chosen corners: [Vertex V1]
 chosen dimensions: []
 chosen edges: []
+chosen shapes: []
 problems:
   Every corner floats: nothing ties the outline to the origin (drag a corner onto it, or dimension one from it).
 undo depth: 0
@@ -44,7 +45,7 @@ state = '''
 file: (new)
 revolve: False
 corners:
-  V1: (-4, -3)
+  V1: (-3, -1)
   V2: (4, -3)
   V3: (1, 6)
 dimensions:
@@ -52,6 +53,7 @@ letters:
 chosen corners: [Vertex V1, Vertex V3]
 chosen dimensions: []
 chosen edges: []
+chosen shapes: []
 problems:
   Every corner floats: nothing ties the outline to the origin (drag a corner onto it, or dimension one from it).
 undo depth: 1
@@ -72,6 +74,7 @@ letters:
 chosen corners: []
 chosen dimensions: []
 chosen edges: []
+chosen shapes: []
 problems:
   Every corner floats: nothing ties the outline to the origin (drag a corner onto it, or dimension one from it).
 undo depth: 0

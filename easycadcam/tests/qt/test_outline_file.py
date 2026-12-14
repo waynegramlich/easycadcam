@@ -62,7 +62,7 @@ class OutlineFileTest(unittest.TestCase):
         """What is written reads back the same, and writes the same."""
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(
-            text.startswith('kind = "outline"\nformat = "7.2"\nrevolve = true')
+            text.startswith('kind = "outline"\nformat = "7.3"\nrevolve = true')
         )
         self.assertIn('to = "y_axis"', text)
         self.assertIn('from = "origin"', text)
@@ -127,7 +127,7 @@ class OutlineFileTest(unittest.TestCase):
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(writable(text))
         self.assertFalse(
-            writable(text.replace('format = "7.2"', 'format = "7.3"'))
+            writable(text.replace('format = "7.3"', 'format = "7.4"'))
         )
         self.assertTrue(writable("not = = toml"))
 
@@ -140,20 +140,20 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(outline_from_text(text), HALF_DRILL)
         self.assertEqual(
             outline_from_text(
-                text.replace('format = "7.2"', 'format = "7.3"')
+                text.replace('format = "7.3"', 'format = "7.4"')
             ),
             HALF_DRILL,
         )
         self.assertEqual(
             outline_from_text(
-                text.replace('format = "7.2"', 'format = "7.0"')
+                text.replace('format = "7.3"', 'format = "7.0"')
             ),
             HALF_DRILL,
         )
         old: str
         for old in ('format = "6.0"', 'format = "8.0"', "version = 7", ""):
             with self.assertRaises(OutlineError) as caught:
-                outline_from_text(text.replace('format = "7.2"', old))
+                outline_from_text(text.replace('format = "7.3"', old))
             self.assertIn("format", str(caught.exception))
 
     def test_names(self) -> None:
@@ -339,6 +339,27 @@ class OutlineFileTest(unittest.TestCase):
                 outline_from_text(
                     head + "[[holes]]" + holes.replace(good, bad, 1)
                 )
+
+    def test_hole_on(self) -> None:
+        """A hole says what it rides with (`on`, `T.ge~4` #s04): a
+        corner, an edge or a shape, written only when set; one naming
+        nothing in the outline is refused."""
+        holed: Outline = outline_from_text(outline_text(HALF_DRILL))
+        corner: str = holed.names[0]
+        shape: str = holed.polygons[0].name
+        holed.holes = [
+            Hole(PLAIN, (0.5, 1.0), "D", on=f"corner {corner}"),
+            Hole(PLAIN, (0.6, 1.0), "D", on=shape),
+            Hole(PLAIN, (0.7, 1.0), "D"),
+        ]
+        text: str = outline_text(holed)
+        self.assertIn(f'on = "corner {corner}"', text)
+        self.assertEqual(text.count("\non = "), 2)
+        self.assertEqual(outline_from_text(text), holed)
+        with self.assertRaises(OutlineError):
+            outline_from_text(
+                text.replace(f'on = "{shape}"', 'on = "nowhere"')
+            )
 
     def test_order_fixed(self) -> None:
         """One moved corner changes one line (#92)."""

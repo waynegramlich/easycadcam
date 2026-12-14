@@ -85,7 +85,14 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
+from layeredtree.drawing.anchors import Anchor  # noqa: E402
 from layeredtree.drawing.appearance import Color, Hatch, material_look  # noqa: E402
+from layeredtree.drawing.bindings import (  # noqa: E402
+    Moves,
+    Point,
+    locate,
+    rider_shift,
+)
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight, svg  # noqa: E402
 from layeredtree.drawing.diagram_svg import (  # noqa: E402
     Mark,
@@ -125,6 +132,7 @@ from layeredtree.drawing.dimensions import (  # noqa: E402
 from layeredtree.drawing.geometry import LineSegment, XYSegment  # noqa: E402
 from layeredtree.drawing.geometry_file import (  # noqa: E402
     ENDS,
+    Circle,
     Geometry,
     letter_scope_problems,
 )
@@ -159,13 +167,16 @@ from layeredtree.gui.dimension_items import (  # noqa: E402
 from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
 from layeredtree.gui.geometry_editor import (  # noqa: E402
     BUTTON_HELP,
+    CIRCLE,
     LEAST_CORNERS,
     MIRRORED,
+    POLYGON,
     SQUARE_PIXELS,
     THIN_PIXELS,
     GeometryEditor,
     GeometryView,
     History,
+    MiddleCircle,
     arrowhead,
     mirror_code,
     real_point,
@@ -207,6 +218,7 @@ from .outline_diagram import (  # noqa: E402
 from .outline_file import (  # noqa: E402
     Attachment,
     Cut,
+    Hole,
     Outline,
     outline_from_text,
     outline_text,
@@ -1495,9 +1507,17 @@ class OutlineView(GeometryView):
     * `grips` (`list[StripHandle]`): The hide strips' circles.
     * `solution` (`Solution`): The corners' formulas, and what is
       amiss.
+
+    Shapes are chosen and dragged as in every view (`T.ge~4` #S15):
+    a press inside one, or on a polygon's ⊕ (`middle_circles`), adds
+    it to `chosen` and `also`; a drag moves all that is chosen and
+    what is bound to it (the holes too, #s04), and a dropped shape
+    stands on the smallest shape holding it (`settle()`).
     """
 
     keys_taken: ClassVar[bool] = False  # No keys (#589).
+    # Labels and arrows are only drawn here (`T.ge~4` #s06, #m76).
+    looks_chosen: ClassVar[bool] = False
 
     # Method `OutlineView.__init__()`:
     # Every attribute of the view is set up here, in one place.
@@ -1556,6 +1576,77 @@ class OutlineView(GeometryView):
         self.make_squares()
         self.resize(800, 600)
         self.fit()
+        self.bind_holes()
+
+    # Method `OutlineView.bind_holes()`:
+    def bind_holes(self) -> None:
+        """Bind each hole bound to nothing to where it is (`T.ge~4`
+        #s04): files written before holes said what they ride with."""
+        hole: Hole
+        for hole in self.drawing.holes:
+            if not hole.on:
+                hole.on = locate(
+                    self.shape_layout(), hole.at, self.bind_reach()
+                ).text()
+
+    # Method `OutlineView.circle_radius()`:
+    @override
+    def circle_radius(self, circle: Circle) -> float:
+        """Return a circle's radius as drawn: its diameter's formula
+        at the drawing's scale (`T.ge~4` #S15).
+
+        Arguments:
+        * `circle` (`Circle`): The circle.
+
+        Returns:
+        * (`float`): Its radius, in drawing steps.
+        """
+        return circle_radius(self.drawing, circle, self.drawing.scale)
+
+    # Method `OutlineView.choose()`:
+    @override
+    def choose(
+        self, thing: tuple[str, int] | None, *, add: bool = False
+    ) -> None:
+        """Choose a shape as every view does, then draw the circles
+        anew (`restyle()` fills the chosen ones' ⊕).
+
+        Arguments:
+        * `thing` (`tuple[str, int] | None`): Its kind and index.
+        * `add` (`bool`): Whether to keep what was chosen.
+        """
+        super().choose(thing, add=add)
+        self.restyle()
+
+    # Method `OutlineView.move_chosen()`:
+    @override
+    def move_chosen(self, by: Point) -> None:
+        """Move all that is chosen as every view does; then the outline
+        and its dimensions follow (#q93 A: a shape sharing a corner
+        stretches).
+
+        Arguments:
+        * `by` (`Point`): How far.
+        """
+        super().move_chosen(by)
+        self.outline.refresh()
+        self.follow()
+
+    # Method `OutlineView.move_riders()`:
+    @override
+    def move_riders(self, moved: Moves, by: Point) -> None:
+        """Move the labels and arrows, then each hole with what it is
+        bound to (`T.ge~4` #s04).
+
+        Arguments:
+        * `moved` (`Moves`): What moves.
+        * `by` (`Point`): How far the moving corners move.
+        """
+        super().move_riders(moved, by)
+        hole: Hole
+        for hole in self.drawing.holes:
+            shift: Point = rider_shift(Anchor.parse(hole.on), moved, by)
+            hole.at = (hole.at[0] + shift[0], hole.at[1] + shift[1])
 
     # Method `OutlineView.shown_drawing()`:
     @override
@@ -1585,14 +1676,26 @@ class OutlineView(GeometryView):
         axis (#451), nothing pins it (#457), and the dimensions
         follow.
 
+        A chosen corner takes all that is chosen with it, as in every
+        view (`T.ge~4` #s01): it snaps first, the rest by as much.
+
         Arguments:
         * `corner` (`int`): The corner.
         * `moved` (`QPointF`): Where the drag puts it; changed to where
           it goes.
         """
-        self.drag_corner(corner, moved)
-        self.outline.refresh()
-        self.follow()
+        if corner not in self.chosen_points:
+            self.drag_corner(corner, moved)
+            self.outline.refresh()
+            self.follow()
+            return
+        x: float
+        y: float
+        x, y = self.drawing.points[corner]
+        here: Point = self.snapped_corner(corner, moved)
+        moved.setX(here[0])
+        moved.setY(here[1])
+        self.move_chosen((here[0] - x, here[1] - y))
 
     # Method `OutlineView.corner_dropped()`:
     @override
@@ -1676,6 +1779,7 @@ class OutlineView(GeometryView):
         ]
         for handle in self.handles + self.mirror_handles:
             self.scene().addItem(handle)
+        self.make_middles()
         make_dimensions(self)
         grip: StripHandle
         for grip in self.grips:
@@ -1689,6 +1793,33 @@ class OutlineView(GeometryView):
             self.scene().addItem(grip)
         self.outline.refresh()
         self.follow()
+
+    # Method `OutlineView.make_middles()`:
+    def make_middles(self) -> None:
+        """Put a ⊕ in each polygon, which drags it whole (`T.ge~4`
+        #s08), in place of any there were; a chosen shape gone is let
+        go."""
+        middle: MiddleCircle
+        for middle in self.middle_circles:
+            self.scene().removeItem(middle)
+        self.middle_circles = [
+            MiddleCircle(self, index)
+            for index in range(len(self.drawing.polygons))
+        ]
+        for middle in self.middle_circles:
+            self.scene().addItem(middle)
+        counts: dict[str, int] = {
+            POLYGON: len(self.drawing.polygons),
+            CIRCLE: len(self.drawing.circles),
+        }
+        kept: list[tuple[str, int]] = [
+            (kind, index)
+            for kind, index in self.everything_chosen()
+            if index < counts.get(kind, 0)
+        ]
+        self.chosen = kept[-1] if kept else None
+        self.also = kept[:-1]
+        self.place_middles()
 
     # Method `OutlineView.select_point()`:
     @override
@@ -1761,6 +1892,8 @@ class OutlineView(GeometryView):
         self.chosen_points = []
         self.chosen_dimensions = []
         self.chosen_edges = []
+        self.chosen = None
+        self.also = []
         self.wanted = False
         self.cleared()
         self.restyle()
@@ -1880,8 +2013,11 @@ class OutlineView(GeometryView):
     # Method `OutlineView.press_empty()`:
     @override
     def press_empty(self, where: QPoint) -> None:
-        """A press no circle took: select the origin or an axis, or
-        clear the selection; then pan.
+        """A press no circle took: select the origin or an axis, and
+        pan; else as every view does (`T.ge~4` #S15): a shape there is
+        added to what is chosen, to drag, and empty space lets all go
+        and pans.  The working view with cuts only pans: its shapes are
+        not where they are drawn (#171).
 
         Arguments:
         * `where` (`QPoint`): The press, in the view.
@@ -1891,6 +2027,9 @@ class OutlineView(GeometryView):
             self.select_point(ORIGIN)
         elif axis in AXES:
             self.select_edge((axis, -1))
+        elif self.isInteractive():
+            GeometryView.press_empty(self, where)
+            return
         else:
             self.clear_selection()
         self.start_pan(where)
@@ -1944,7 +2083,9 @@ class OutlineView(GeometryView):
     # Method `OutlineView.after_release()`:
     @override
     def after_release(self) -> None:
-        """Tell the window (a drag may have ended)."""
+        """End a drag of what is chosen as every view does, then tell
+        the window (`T.ge~4` #S15)."""
+        GeometryView.after_release(self)
         self.released()
 
     # Method `OutlineView.add_dimension()`:
@@ -2025,6 +2166,7 @@ class OutlineView(GeometryView):
         grip: StripHandle
         for grip in self.grips:
             grip.place()
+        self.place_middles()
 
     # Method `OutlineView.add_after()`:
     def add_after(self, index: int) -> None:
@@ -2440,8 +2582,24 @@ class OutlineView(GeometryView):
         * `moved` (`QPointF`): Where the drag puts it; changed to where
           it may go.
         """
-        points: list[tuple[float, float]] = self.drawing.points
-        trial: list[tuple[float, float]] = list(points)
+        here: Point = self.snapped_corner(corner, moved)
+        moved.setX(here[0])
+        moved.setY(here[1])
+        self.drawing.points[corner] = here
+
+    # Method `OutlineView.snapped_corner()`:
+    def snapped_corner(self, corner: int, moved: QPointF) -> Point:
+        """Return where a dragged corner goes (#451): snapped to its
+        neighbors' X or Y, or onto an axis, within `SNAP_PIXELS`.
+
+        Arguments:
+        * `corner` (`int`): The corner dragged.
+        * `moved` (`QPointF`): Where the drag puts it.
+
+        Returns:
+        * (`Point`): Where it goes.
+        """
+        trial: list[tuple[float, float]] = list(self.drawing.points)
         trial[corner] = (moved.x(), moved.y())
         here: tuple[float, float]
         here, _ = snapped(
@@ -2451,9 +2609,7 @@ class OutlineView(GeometryView):
             SNAP_PIXELS / max(self.zoom(), 1e-9),
             self.drawing.loops(),
         )
-        moved.setX(here[0])
-        moved.setY(here[1])
-        points[corner] = here
+        return here
 
     # Method `OutlineView.remark()`:
     def remark(self, corner: int) -> None:
@@ -2882,11 +3038,32 @@ class OutlineView(GeometryView):
             circle.setBrush(
                 chosen if circle.index in self.chosen_dimensions else hollow
             )
+        self.style_middles(ring, chosen, hollow)
         # The working view with cuts: look and pan only (#171), since
         # its items are not where they are drawn.
         self.setInteractive(self.overview or not self.drawing.hides)
         self.viewport().update()
         self.restyled()
+
+    # Method `OutlineView.style_middles()`:
+    def style_middles(
+        self, ring: QPen, chosen: QBrush, hollow: QBrush
+    ) -> None:
+        """Draw each polygon's ⊕ as every circle here: filled when its
+        polygon is chosen.
+
+        Arguments:
+        * `ring` (`QPen`): The circles' ring.
+        * `chosen` (`QBrush`): A chosen one's inside.
+        * `hollow` (`QBrush`): Any other's.
+        """
+        shapes: list[tuple[str, int]] = self.everything_chosen()
+        middle: MiddleCircle
+        for middle in self.middle_circles:
+            middle.setPen(ring)
+            middle.setBrush(
+                chosen if (POLYGON, middle.index) in shapes else hollow
+            )
 
     # Method `OutlineView.circle_look()`:
     # The explicit `None` is the hook's answer (R1711 wants it bare).

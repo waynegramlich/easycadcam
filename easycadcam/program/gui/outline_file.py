@@ -104,12 +104,13 @@ AXES: tuple[str, ...] = ("x", "y")
 # converted once (#773, `outline_convert.py`).
 VERSION: int = 7
 
-# Written as `format = "7.2"` (`T.d~8` #f73a): 7.1 adds the looks
+# Written as `format = "7.3"` (`T.d~8` #f73a): 7.1 adds the looks
 # (`styles`), `labels`, `arrows` and `show_dimensions` (`T.ge~4`
 # #m78); 7.2 moves what a shape stands on from its region (`on`) to
 # the shape itself, as every drawing's (`T.ge~4` #q97, #s03); a 7.1
-# region's `on` is still read.
-FORMAT: formats.Format = formats.Format(VERSION, 2)
+# region's `on` is still read; 7.3 adds a hole's `on`, what it rides
+# with (#s04).
+FORMAT: formats.Format = formats.Format(VERSION, 3)
 
 
 # Function `writable()`:
@@ -165,9 +166,12 @@ class Hole:
       screw's.
     * `depth` (`str`): The counterbore's depth; "" takes the screw's
       head height.
+    * `on` (`str`): What it is bound to, as an anchor's text
+      (`anchors.Anchor`: a corner, an edge, a shape; "" for nothing):
+      it rides with it, as a label does (`T.ge~4` #s04).
 
     Constructor:
-    * `Hole(kind, at, letter, clearance, counterbore, depth)`
+    * `Hole(kind, at, letter, clearance, counterbore, depth, on)`
     """
 
     # Constructor arguments:
@@ -177,6 +181,7 @@ class Hole:
     clearance: str = field(init=True, default="")
     counterbore: str = field(init=True, default="")
     depth: str = field(init=True, default="")
+    on: str = field(init=True, default="")
 
 
 # Class `Role`:
@@ -832,7 +837,7 @@ def _hole_lines(hole: Hole) -> list[str]:
         f"letter = {toml_string(hole.letter)}",
     ] + [
         f"{size} = {toml_string(getattr(hole, size))}"
-        for size in HOLE_SIZES
+        for size in [*HOLE_SIZES, "on"]
         if getattr(hole, size)
     ]
 
@@ -1005,7 +1010,6 @@ class _Reader(GeometryReader):
             self.note("points", "a revolved outline has a corner at X < 0")
         self.dimensions(data.get("dimensions", []), outline)
         self.hides(data.get("hides", []), outline)
-        self.holes(data.get("holes", []), outline)
         # The file's polygons, not the one a new outline is given.
         outline.polygons.clear()
         self.polygons(data.get("polygons"), outline)
@@ -1013,6 +1017,7 @@ class _Reader(GeometryReader):
         self.styles(data.get("styles", []), outline)
         self.labels(data.get("labels", []), outline)
         self.arrows(data.get("arrows", []), outline)
+        self.holes(data.get("holes", []), outline)
         self.cuts(data.get("cuts", []), outline)
         self.levels(data.get("levels", []), outline)
         self.parents_check(outline)
@@ -1338,7 +1343,8 @@ class _Reader(GeometryReader):
 
     # Method `_Reader.holes()`:
     def holes(self, found: object, outline: Outline) -> None:
-        """Read the holes, their kinds, centers and sizes checked.
+        """Read the holes, their kinds, centers and sizes checked, and
+        what each rides with (`on`, after the shapes).
 
         Arguments:
         * `found` (`object`): The file's `holes`.
@@ -1378,6 +1384,12 @@ class _Reader(GeometryReader):
                         str(kind),
                         (float(at[0]), float(at[1])),
                         letter,
-                        *(str(size) for size in sizes),
+                        **{
+                            key: str(size)
+                            for key, size in zip(
+                                HOLE_SIZES, sizes, strict=True
+                            )
+                        },
+                        on=self.shape(where, table, "on", outline),
                     )
                 )

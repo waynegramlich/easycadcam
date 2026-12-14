@@ -530,6 +530,9 @@ class GeometryView(QGraphicsView):
 
     * `keys_taken` (`bool`): Whether the view takes keys (a class
       attribute; `T.ge~4` #m54).
+    * `looks_chosen` (`bool`): Whether a press chooses labels and
+      arrows (a class attribute; the CAD view's are only drawn,
+      `T.ge~4` #s06, #m76).
 
     The dimensions (`T.ge~4` #S6, `dimension_items.make_dimensions()`):
     * `chosen_dimensions` (`list[int]`): The selected dimensions.
@@ -547,6 +550,7 @@ class GeometryView(QGraphicsView):
     """
 
     keys_taken: ClassVar[bool] = True
+    looks_chosen: ClassVar[bool] = True
 
     # Method `GeometryView.__init__()`:
     # One statement per documented attribute, each set here (R0915).
@@ -706,17 +710,25 @@ class GeometryView(QGraphicsView):
             y: float
             x, y = self.handle_point(handle)
             handle.setPos(QPointF(x, y))
+        self.place_middles()
+        for dimension in [*self.circles, *self.tips]:
+            dimension.place()
+
+    # Method `GeometryView.place_middles()`:
+    def place_middles(self) -> None:
+        """Put each polygon's ⊕ well inside it, shown with
+        [Middles]."""
         middle: MiddleCircle
         loops: list[list[int]] = self.drawing.loops()
         for middle in self.middle_circles:
             middle.setVisible(self.middles_shown)
             if middle.index < len(loops):
+                x: float
+                y: float
                 x, y = polygon_middle(
                     [self.drawing.points[at] for at in loops[middle.index]]
                 )
                 middle.setPos(QPointF(x, y))
-        for dimension in [*self.circles, *self.tips]:
-            dimension.place()
 
     # Method `GeometryView.toggle_middles()`:
     def toggle_middles(self) -> None:
@@ -1072,7 +1084,7 @@ class GeometryView(QGraphicsView):
                 center: Point = self.drawing.points[
                     self.drawing.names.index(circle.center)
                 ]
-                radius: float = float(circle.diameter) / 2.0
+                radius: float = self.circle_radius(circle)
                 path.addEllipse(QPointF(*center), radius, radius)
             case "label":
                 low: Point
@@ -1115,10 +1127,12 @@ class GeometryView(QGraphicsView):
         """
         near: float = NEAR_PIXELS / max(self.zoom(), 1e-12)
         index: int
-        for index, arrow in enumerate(self.drawing.arrows):
+        arrows: list[Arrow] = self.drawing.arrows if self.looks_chosen else []
+        labels: list[Label] = self.drawing.labels if self.looks_chosen else []
+        for index, arrow in enumerate(arrows):
             if distance_to(point, arrow.start, arrow.end) <= near:
                 return ARROW, index
-        for index, label in enumerate(self.drawing.labels):
+        for index, label in enumerate(labels):
             low: Point
             high: Point
             low, high = label_box(label)
@@ -1129,7 +1143,7 @@ class GeometryView(QGraphicsView):
             center: Point = self.drawing.points[
                 self.drawing.names.index(circle.center)
             ]
-            if math.dist(center, point) <= float(circle.diameter) / 2.0:
+            if math.dist(center, point) <= self.circle_radius(circle):
                 return CIRCLE, index
         loops: list[list[int]] = self.drawing.loops()
         for index in reversed(range(len(loops))):
@@ -1191,13 +1205,31 @@ class GeometryView(QGraphicsView):
     # Method `GeometryView.shape_layout()`:
     def shape_layout(self) -> Layout:
         """Return the drawing's shapes, for finding places and what
-        moves (`bindings`); a view drawing circles otherwise gives
-        their radii.
+        moves (`bindings`), each circle's radius as drawn
+        (`circle_radius()`).
 
         Returns:
         * (`Layout`): The layout.
         """
-        return layout_of(self.drawing, parents=self.drawing.parents())
+        return layout_of(
+            self.drawing,
+            radius=self.circle_radius,
+            parents=self.drawing.parents(),
+        )
+
+    # Method `GeometryView.circle_radius()`:
+    def circle_radius(self, circle: Circle) -> float:
+        """Return a circle's radius as drawn: half its diameter, a
+        number here (a view whose diameters are formulas computes it,
+        `T.ge~4` #S15).
+
+        Arguments:
+        * `circle` (`Circle`): The circle.
+
+        Returns:
+        * (`float`): Its radius, in the drawing's units.
+        """
+        return float(circle.diameter) / 2.0
 
     # Method `GeometryView.chosen_corner_names()`:
     def chosen_corner_names(self) -> set[str]:
@@ -1242,6 +1274,19 @@ class GeometryView(QGraphicsView):
                 self.drawing.names, self.drawing.points, strict=True
             )
         ]
+        self.move_riders(moved, by)
+
+    # Method `GeometryView.move_riders()`:
+    def move_riders(self, moved: Moves, by: Point) -> None:
+        """Move the labels and arrows with what they are bound to, or
+        all the way when chosen themselves (a view with riders of its
+        own moves them too).
+
+        Arguments:
+        * `moved` (`Moves`): What moves.
+        * `by` (`Point`): How far the moving corners move.
+        """
+        chosen: list[tuple[str, int]] = self.everything_chosen()
         index: int
         label: Label
         for index, label in enumerate(self.drawing.labels):

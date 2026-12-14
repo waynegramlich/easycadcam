@@ -77,6 +77,15 @@ class PolygonMiddleTest(unittest.TestCase):
                 self.assertTrue(inside(middle, shape))
                 self.assertTrue(0.3 < middle[0] < 0.7 or middle[0] > 5.3)
 
+    def test_repeated_corner(self) -> None:
+        """A corner given twice, an edge of no length (an outline's,
+        `T.tfo~6.5` #450), is no trouble (`T.ge~4` #S15: it divided
+        by zero)."""
+        shape: list[Point] = [BOX[0], BOX[1], BOX[1], BOX[2], BOX[3]]
+        middle: Point = polygon_middle(shape)
+        self.assertAlmostEqual(middle[0], 2.0)
+        self.assertAlmostEqual(middle[1], 1.0)
+
     def test_no_inside(self) -> None:
         """Two corners, or corners on a line: their average."""
         self.assertEqual(polygon_middle([(0.0, 0.0), (2.0, 2.0)]), (1.0, 1.0))

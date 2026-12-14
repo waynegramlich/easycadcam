@@ -167,6 +167,12 @@ def describe(shown: CADEditor) -> str:
                 _edge_name(drawing, edge) for edge in view.chosen_edges
             )
             + "]",
+            "chosen shapes: ["
+            + ", ".join(
+                view.shape_name(kind, index)
+                for kind, index in view.everything_chosen()
+            )
+            + "]",
             "problems:",
         )
     )

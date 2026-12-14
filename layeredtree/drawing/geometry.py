@@ -2391,9 +2391,16 @@ def polygon_middle(corners: Sequence[Point]) -> Point:
     if count < 3 or abs(twice_area) < 1e-12:
         return average
 
-    # Counterclockwise, so its inside is on the left; then the farthest
-    # in that still leaves something, found by halving.
-    ordered: list[Point] = list(corners if twice_area > 0.0 else corners[::-1])
+    # Counterclockwise, so its inside is on the left, with no edge of
+    # no length (a corner given twice); then the farthest in that still
+    # leaves something, found by halving.
+    turned: list[Point] = list(corners if twice_area > 0.0 else corners[::-1])
+    ordered: list[Point] = [
+        corner
+        for at, corner in enumerate(turned)
+        if math.dist(corner, turned[at - 1]) > 1e-12
+    ]
+    count = len(ordered)
     loop: Loop = Loop(
         "middle",
         tuple(
