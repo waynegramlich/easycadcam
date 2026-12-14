@@ -516,6 +516,8 @@ class GeometryView(QGraphicsView):
     * `drag_moved` (`Point`): How far that drag has moved it so far.
     * `dragging` (`bool`): Whether a drag has changed anything yet
       (remembered for undo once).
+    * `swept` (`list[tuple[str, int]]`): The shapes wholly inside a
+      moving shape, moved with it (`gather()`, `T.ge~4` #q83).
     * `changed` (`Callable[[], None]`): Called after every change (the
       editor saves).
 
@@ -609,6 +611,7 @@ class GeometryView(QGraphicsView):
         self.drag_from: QPointF | None = None
         self.drag_moved: Point = (0.0, 0.0)
         self.dragging: bool = False
+        self.swept: list[tuple[str, int]] = []
         self.changed: Callable[[], None] = self.update
         if drawing is not None:
             self.make_handles()
@@ -1167,30 +1170,25 @@ class GeometryView(QGraphicsView):
         return [*self.also, *([] if self.chosen is None else [self.chosen])]
 
     # Method `GeometryView.move_chosen()`:
-    def move_chosen(self, by: Point) -> None:
+    def move_chosen(self, by: Point, *, gather: bool = True) -> None:
         """Move all that is chosen (`T.ge~4` #m52): each shape's
-        corners once, and what is on a shape along with it.
+        corners once, and everything inside a shape along with it
+        (`T.ge~4` #q83, `gather()`).
 
         Arguments:
         * `by` (`Point`): How far.
+        * `gather` (`bool`): Whether to gather what is inside first:
+          at a drag's start only, so that a shape passing over others
+          never sweeps them up.
         """
-        chosen: list[tuple[str, int]] = self.everything_chosen()
-        corners: set[str] = set()
-        shapes: list[str] = [
-            self.shape_name(kind, index)
-            for kind, index in chosen
-            if kind in (POLYGON, CIRCLE)
+        if gather:
+            self.gather()
+        chosen: list[tuple[str, int]] = [
+            *self.everything_chosen(),
+            *self.swept,
         ]
-
-        # Ends on a moving shape's edge, found before it moves, ride
-        # with it from now on (`T.ge~4` #q50).
-        rider: tuple[int, str, str]
-        for rider in self.edge_riders(shapes):
-            if rider[1] == "start":
-                self.drawing.arrows[rider[0]].start_on = rider[2]
-            else:
-                self.drawing.arrows[rider[0]].end_on = rider[2]
-        shapes = []
+        corners: set[str] = set()
+        shapes: list[str] = []
         kind: str
         index: int
         for kind, index in chosen:
@@ -1217,6 +1215,22 @@ class GeometryView(QGraphicsView):
         shape: str
         for shape in shapes:
             self.carry(shape, by, chosen)
+
+    # Method `GeometryView.gather()`:
+    def gather(self) -> None:
+        """Before what is chosen moves, find what is inside its shapes
+        (`T.ge~4` #q83): the shapes wholly inside go with them
+        (`swept`); the labels and arrows' ends on no shape lying in or
+        on one are put on it, to ride with it from now on (#q50)."""
+        shapes: list[str] = [
+            self.shape_name(kind, index)
+            for kind, index in self.everything_chosen()
+            if kind in (POLYGON, CIRCLE)
+        ]
+        self.swept = self.shapes_inside(shapes)
+        self.attach_riders(
+            [*shapes, *(self.shape_name(*shape) for shape in self.swept)]
+        )
 
     # Method `GeometryView.shape_name()`:
     def shape_name(self, kind: str, index: int) -> str:
@@ -1302,31 +1316,136 @@ class GeometryView(QGraphicsView):
                     return self.drawing.polygons[index].name
         return ""
 
-    # Method `GeometryView.edge_riders()`:
-    def edge_riders(self, shapes: list[str]) -> list[tuple[int, str, str]]:
-        """Return the arrows' ends on no shape that lie on a moving
-        shape's edge (`T.ge~4` #q50), to be carried and put on it.
+    # Method `GeometryView.inside_shape()`:
+    def inside_shape(self, shape: str, point: Point) -> bool:
+        """Tell whether a point is inside a shape, or on its edge.
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `point` (`Point`): The point, in grid steps.
+
+        Returns:
+        * (`bool`): Whether it is.
+        """
+        circle: Circle
+        for circle in self.drawing.circles:
+            if circle.name == shape:
+                center: Point = self.drawing.points[
+                    self.drawing.names.index(circle.center)
+                ]
+                return math.dist(center, point) <= (
+                    float(circle.diameter) / 2.0
+                )
+        loops: list[list[int]] = self.drawing.loops()
+        index: int = next(
+            at
+            for at, polygon in enumerate(self.drawing.polygons)
+            if polygon.name == shape
+        )
+        corners: list[Point] = [self.drawing.points[at] for at in loops[index]]
+        outline: QPolygonF = QPolygonF([QPointF(*at) for at in corners])
+        if outline.containsPoint(QPointF(*point), Qt.FillRule.OddEvenFill):
+            return True
+        return any(
+            segment_distance(point, start, end) <= EDGE_REACH
+            for start, end in zip(
+                corners, corners[1:] + corners[:1], strict=True
+            )
+        )
+
+    # Method `GeometryView.shapes_inside()`:
+    def shapes_inside(self, shapes: list[str]) -> list[tuple[str, int]]:
+        """Return the shapes, not among some, lying wholly inside one
+        of them (`T.ge~4` #q83): a polygon by its corners, a circle by
+        its four extremes.
 
         Arguments:
         * `shapes` (`list[str]`): The shapes moving.
 
         Returns:
-        * (`list[tuple[int, str, str]]`): Each end's arrow, "start" or
-          "end", and its shape.
+        * (`list[tuple[str, int]]`): Each one's kind and index.
         """
-        riders: list[tuple[int, str, str]] = []
+        inside: list[tuple[str, int]] = []
         index: int
+        polygon: Polygon
+        for index, polygon in enumerate(self.drawing.polygons):
+            points: list[Point] = [
+                self.drawing.points[self.drawing.names.index(name)]
+                for name in polygon.vertices
+            ]
+            if polygon.name not in shapes and self.held(shapes, points):
+                inside.append((POLYGON, index))
+        circle: Circle
+        for index, circle in enumerate(self.drawing.circles):
+            x: float
+            y: float
+            x, y = self.drawing.points[self.drawing.names.index(circle.center)]
+            radius: float = float(circle.diameter) / 2.0
+            extremes: list[Point] = [
+                (x - radius, y),
+                (x + radius, y),
+                (x, y - radius),
+                (x, y + radius),
+            ]
+            if circle.name not in shapes and self.held(shapes, extremes):
+                inside.append((CIRCLE, index))
+        return inside
+
+    # Method `GeometryView.held()`:
+    def held(self, shapes: list[str], points: list[Point]) -> bool:
+        """Tell whether one of some shapes holds every one of some
+        points.
+
+        Arguments:
+        * `shapes` (`list[str]`): The shapes.
+        * `points` (`list[Point]`): The points.
+
+        Returns:
+        * (`bool`): Whether one holds them all.
+        """
+        return any(
+            all(self.inside_shape(shape, point) for point in points)
+            for shape in shapes
+        )
+
+    # Method `GeometryView.holder()`:
+    def holder(self, point: Point, shapes: list[str]) -> str:
+        """Return the moving shape a point lies in or on: the one drawn
+        last there, else any holding it (on its edge too).
+
+        Arguments:
+        * `point` (`Point`): The point, in grid steps.
+        * `shapes` (`list[str]`): The shapes moving.
+
+        Returns:
+        * (`str`): Its name; "" for none.
+        """
+        shape: str = self.shape_at(point)
+        if shape in shapes:
+            return shape
+        return next(
+            (shape for shape in shapes if self.inside_shape(shape, point)),
+            "",
+        )
+
+    # Method `GeometryView.attach_riders()`:
+    def attach_riders(self, shapes: list[str]) -> None:
+        """Put the labels and arrows' ends on no shape that lie in or
+        on a moving shape on it (`T.ge~4` #q50, #q83), to be carried.
+
+        Arguments:
+        * `shapes` (`list[str]`): The shapes moving.
+        """
+        label: Label
+        for label in self.drawing.labels:
+            if not label.inside:
+                label.inside = self.holder(label.at, shapes)
         arrow: Arrow
-        for index, arrow in enumerate(self.drawing.arrows):
+        for arrow in self.drawing.arrows:
             if not arrow.start_on:
-                shape: str = self.edge_at(arrow.start)
-                if shape in shapes:
-                    riders.append((index, "start", shape))
+                arrow.start_on = self.holder(arrow.start, shapes)
             if not arrow.end_on:
-                shape = self.edge_at(arrow.end)
-                if shape in shapes:
-                    riders.append((index, "end", shape))
-        return riders
+                arrow.end_on = self.holder(arrow.end, shapes)
 
     # Method `GeometryView.shape_at()`:
     def shape_at(self, point: Point) -> str:
@@ -2254,10 +2373,11 @@ class GeometryView(QGraphicsView):
         if self.refused():
             self.drag_from = None
             return
-        if not self.dragging:
+        starting: bool = not self.dragging
+        if starting:
             self.remember()
             self.dragging = True
-        self.move_chosen(by)
+        self.move_chosen(by, gather=starting)
         self.drag_moved = (way.x(), way.y())
         self.place_handles()
         self.item.refresh()

@@ -746,6 +746,235 @@ class RubberBandTest(unittest.TestCase):
         )
 
 
+class ContentsTest(unittest.TestCase):
+    """A shape's ⊕ takes everything inside it (`T.ge~4` #q83): the
+    shapes wholly inside, the labels and arrows' ends on it."""
+
+    @override
+    def setUp(self) -> None:
+        """An outer box holding an inner box with a label, a label of
+        its own; a third box half in it; a label well outside."""
+        self.addCleanup(qt_app.close_every_window)
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.path: Path = Path(scratch.name) / "a.diagram.toml"
+        self.editor: GeometryEditor = open_diagram(self.path)
+        self.editor.show()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        self.view: GeometryView = self.editor.view
+        x: float
+        y: float
+        x, y = self.view.middle()
+        self.origin: tuple[float, float] = (x, y)
+        for _ in range(3):
+            editor_exposed.button(self.handle, "New Box")
+        self.box(0, (0.0, 0.0), (10.0, 6.0))
+        self.box(1, (1.0, 1.0), (3.0, 3.0))
+        self.box(2, (9.0, 1.0), (12.0, 3.0))
+        self.editor.text.setText("Note")
+        for _ in range(3):
+            editor_exposed.button(self.handle, "New Label")
+        spots: list[tuple[float, float]] = [
+            (2.5, 2.5),
+            (8.0, 4.0),
+            (20.0, 3.0),
+        ]
+        spot: tuple[float, float]
+        for label, spot in zip(self.view.drawing.labels, spots, strict=True):
+            label.at = (x + spot[0], y + spot[1])
+            label.inside = ""
+        self.view.refresh()
+        click_at(self.handle, x + 40.0, y + 40.0)
+
+    def box(
+        self, index: int, low: tuple[float, float], high: tuple[float, float]
+    ) -> None:
+        """Make a box a rectangle, from the origin."""
+        x: float
+        y: float
+        x, y = self.origin
+        corners: list[tuple[float, float]] = [
+            (x + low[0], y + low[1]),
+            (x + high[0], y + low[1]),
+            (x + high[0], y + high[1]),
+            (x + low[0], y + high[1]),
+        ]
+        names: list[str] = self.view.drawing.polygons[index].vertices
+        name: str
+        corner: tuple[float, float]
+        for name, corner in zip(names, corners, strict=True):
+            self.view.drawing.points[self.view.drawing.names.index(name)] = (
+                corner
+            )
+
+    def corners(self, index: int) -> list[tuple[float, float]]:
+        """Return a box's corners."""
+        return [
+            self.view.drawing.points[self.view.drawing.names.index(name)]
+            for name in self.view.drawing.polygons[index].vertices
+        ]
+
+    def test_everything_inside(self) -> None:
+        """Dragged by its ⊕, the outer box takes the inner box and both
+        labels, each now on its box, saved; the box half in it and the
+        label outside stay."""
+        inner: list[tuple[float, float]] = self.corners(1)
+        half: list[tuple[float, float]] = self.corners(2)
+        labels: list[tuple[float, float]] = [
+            label.at for label in self.view.drawing.labels
+        ]
+        middle: QPointF = self.view.middle_circles[0].pos()
+        drag_at(
+            self.handle,
+            middle.x(),
+            middle.y(),
+            to_x=middle.x(),
+            to_y=middle.y() + 20.0,
+        )
+        self.assertEqual(self.corners(1), [(x, y + 20.0) for x, y in inner])
+        self.assertEqual(self.corners(2), half)
+        moved: list[tuple[float, float]] = [
+            label.at for label in self.view.drawing.labels
+        ]
+        self.assertEqual(
+            moved,
+            [
+                (labels[0][0], labels[0][1] + 20.0),
+                (labels[1][0], labels[1][1] + 20.0),
+                labels[2],
+            ],
+        )
+        names: list[str] = [
+            polygon.name for polygon in self.view.drawing.polygons
+        ]
+        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            [label.inside for label in saved.labels],
+            [names[1], names[0], ""],
+        )
+
+    def test_circle_inside(self) -> None:
+        """A circle wholly inside goes too; one reaching out stays."""
+        x: float
+        y: float
+        x, y = self.origin
+        editor_exposed.button(self.handle, "New Circle")
+        editor_exposed.button(self.handle, "New Circle")
+        circles = self.view.drawing.circles
+        centers: list[tuple[float, float]] = [(x + 6.0, y + 2.0), (x, y)]
+        for circle, center in zip(circles, centers, strict=True):
+            circle.diameter = "2"
+            self.view.drawing.points[
+                self.view.drawing.names.index(circle.center)
+            ] = center
+        self.view.refresh()
+        click_at(self.handle, x + 40.0, y + 40.0)
+        middle: QPointF = self.view.middle_circles[0].pos()
+        drag_at(
+            self.handle,
+            middle.x(),
+            middle.y(),
+            to_x=middle.x() + 20.0,
+            to_y=middle.y(),
+        )
+        moved: list[tuple[float, float]] = [
+            self.view.drawing.points[self.view.drawing.names.index(c.center)]
+            for c in circles
+        ]
+        self.assertEqual(moved, [(x + 26.0, y + 2.0), (x, y)])
+
+    def test_circles_reaching_out(self) -> None:
+        """A circle reaching out of the box on any one side stays."""
+        x: float
+        y: float
+        x, y = self.origin
+        centers: list[tuple[float, float]] = [
+            (x + 0.5, y + 3.0),
+            (x + 9.5, y + 4.5),
+            (x + 5.0, y + 0.5),
+            (x + 5.0, y + 5.5),
+        ]
+        for _ in centers:
+            editor_exposed.button(self.handle, "New Circle")
+        circles = self.view.drawing.circles
+        for circle, center in zip(circles, centers, strict=True):
+            circle.diameter = "2"
+            self.view.drawing.points[
+                self.view.drawing.names.index(circle.center)
+            ] = center
+        self.view.refresh()
+        click_at(self.handle, x + 40.0, y + 40.0)
+        self.assertEqual(
+            self.view.shapes_inside([self.view.drawing.polygons[0].name]),
+            [(POLYGON, 1)],
+        )
+
+    def test_circle_holds(self) -> None:
+        """A circle dragged takes the box inside it."""
+        x: float
+        y: float
+        x, y = self.origin
+        editor_exposed.button(self.handle, "New Circle")
+        circle = self.view.drawing.circles[0]
+        circle.diameter = "8"
+        self.view.drawing.points[
+            self.view.drawing.names.index(circle.center)
+        ] = (x + 30.0, y + 3.0)
+        self.box(2, (29.0, 2.0), (31.0, 4.0))
+        self.view.refresh()
+        click_at(self.handle, x + 40.0, y + 40.0)
+        drag_at(self.handle, x + 27.0, y + 3.0, to_x=x + 27.0, to_y=y + 13.0)
+        self.assertEqual(
+            self.corners(2),
+            [
+                (x + 29.0, y + 12.0),
+                (x + 31.0, y + 12.0),
+                (x + 31.0, y + 14.0),
+                (x + 29.0, y + 14.0),
+            ],
+        )
+
+    def test_on_another_stays(self) -> None:
+        """A label on a shape that stays, though over the moving box,
+        stays on it."""
+        x: float
+        y: float
+        x, y = self.origin
+        label = self.view.drawing.labels[2]
+        label.at = (x + 9.5, y + 2.0)
+        label.inside = self.view.drawing.polygons[2].name
+        middle: QPointF = self.view.middle_circles[0].pos()
+        drag_at(
+            self.handle,
+            middle.x(),
+            middle.y(),
+            to_x=middle.x(),
+            to_y=middle.y() + 20.0,
+        )
+        self.assertEqual(label.at, (x + 9.5, y + 2.0))
+        self.assertEqual(label.inside, self.view.drawing.polygons[2].name)
+
+    def test_never_swept(self) -> None:
+        """What a moving box passes over is not taken along: only what
+        was inside at the drag's start."""
+        outside = self.view.drawing.labels[2]
+        before: tuple[float, float] = outside.at
+        middle: QPointF = self.view.middle_circles[0].pos()
+        self.view.press_thing((POLYGON, 0), middle)
+        self.view.drag_chosen(middle + QPointF(15.0, 0.0))
+        self.view.drag_chosen(middle + QPointF(30.0, 0.0))
+        self.view.after_release()
+        self.assertEqual(outside.at, before)
+        self.assertEqual(outside.inside, "")
+        self.assertEqual(
+            self.view.drawing.labels[1].inside,
+            self.view.drawing.polygons[0].name,
+        )
+
+
 class ModeTabsTest(unittest.TestCase):
     """The editor's modes as tabs (`T.ge~4` #S3, #q57-#q68)."""
 
