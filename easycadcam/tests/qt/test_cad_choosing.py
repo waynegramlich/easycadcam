@@ -118,6 +118,33 @@ def pixel(view: OutlineView, x: float, y: float) -> QPoint:
     return view.mapFromScene(QPointF(x, y))
 
 
+# Function `overlapping()`:
+def overlapping(view: OutlineView) -> list[tuple[str, str]]:
+    """Return the pairs of shown circles lying on one another."""
+    shown = [
+        item
+        for item in [
+            *view.squares,
+            *view.mirror_squares,
+            *view.handles,
+            *view.mirror_handles,
+            *view.middle_circles,
+            *view.circles,
+            *view.tips,
+        ]
+        if item.isVisible()
+    ]
+    screen = view.viewportTransform()
+    found: list[tuple[str, str]] = []
+    for first, one in enumerate(shown):
+        for other in shown[first + 1 :]:
+            gap = screen.map(one.pos()) - screen.map(other.pos())
+            room = (one.rect().width() + other.rect().width()) / 2.0
+            if (gap.x() ** 2 + gap.y() ** 2) ** 0.5 < room:
+                found.append((repr(one), repr(other)))
+    return found
+
+
 # Function `drag()`:
 def drag(view: OutlineView, start: QPoint, end: QPoint) -> None:
     """Press, move in two steps and release on the viewport."""
@@ -276,6 +303,25 @@ class ChoosingTest(unittest.TestCase):
         self.assertTrue(
             self.view.item.boundingRect().contains(chosen.boundingRect())
         )
+
+    def test_circles_apart(self) -> None:
+        """No circle lies on another, at any zoom: the left square's ⊕,
+        whose spot is the inner square's corner V9, is nudged off it
+        (`T.ge~4` #q89); a corner's circle stays on its corner."""
+        nine: int = self.drawing.names.index("V9")
+        self.assertEqual(overlapping(self.view), [])
+        self.assertEqual(self.view.squares[nine].pos(), QPointF(5.0, 5.0))
+        self.assertNotEqual(
+            self.view.middle_circles[0].pos(), QPointF(5.0, 5.0)
+        )
+        self.view.scale(0.5, 0.5)
+        self.view.place_handles()
+        self.assertEqual(overlapping(self.view), [])
+        # A hidden circle is in nobody's way.
+        self.view.squares[nine].setVisible(False)
+        self.view.place_middles()
+        self.view.spread_circles()
+        self.assertEqual(self.view.middle_circles[0].pos(), QPointF(5.0, 5.0))
 
     def test_labels_only_drawn(self) -> None:
         """A press on a label or an arrow chooses the shape under it,

@@ -74,6 +74,14 @@ from layeredtree.drawing.looks import (
     next_heads,
     next_line,
 )
+from layeredtree.drawing.spots import (
+    Placed,
+    Spot,
+    Wanted,
+    along,
+    around,
+    spread,
+)
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.overrides import override
 from layeredtree.packages import require
@@ -175,6 +183,11 @@ ITALIC: float = 0.2
 
 # A polygon's middle circle's size (pixels), bigger than a corner's.
 MIDDLE_PIXELS: float = 13.0
+
+# Room left between two circles on screen, and how many rings out a
+# label's circle or a ⊕ may be nudged to keep it (`T.ge~4` #q89).
+CIRCLE_GAP: float = 2.0
+NUDGE_RINGS: int = 3
 
 # The halo on what is chosen (`T.ge~4` #q91): a band this wide on
 # screen each side of its thickest line, in the circles' yellow, this
@@ -718,11 +731,148 @@ class GeometryView(QGraphicsView):
         for handle in self.look_handles:
             x: float
             y: float
-            x, y = self.handle_point(handle)
+            x, y = self.handle_spot(handle)
             handle.setPos(QPointF(x, y))
         self.place_middles()
         for dimension in [*self.circles, *self.tips]:
             dimension.place()
+        self.spread_circles()
+
+    # Method `GeometryView.handle_spot()`:
+    def handle_spot(self, handle: LookHandle) -> Point:
+        """Return where a handle's circle prefers to be: on its point,
+        but a label's left of its text, clear of it, in the middle of
+        its line (`T.ge~4` #q90).
+
+        Arguments:
+        * `handle` (`LookHandle`): The handle.
+
+        Returns:
+        * (`Point`): The spot, in the drawing's units.
+        """
+        if handle.kind != MIDDLE:
+            return self.handle_point(handle)
+        label: Label = self.drawing.labels[handle.index]
+        low: Point
+        low, _ = label_box(label)
+        room: float = (SQUARE_PIXELS / 2.0 + CIRCLE_GAP) / max(
+            self.zoom(), 1e-9
+        )
+        return low[0] - room, label.at[1]
+
+    # Method `GeometryView.fixed_circles()`:
+    def fixed_circles(self) -> list[QGraphicsEllipseItem]:
+        """Return the circles that stand exactly on their points and are
+        never nudged: corners, arrows' ends, dimensions' circles.
+
+        Returns:
+        * (`list[QGraphicsEllipseItem]`): Them.
+        """
+        return [
+            *self.corner_circles,
+            *(
+                handle
+                for handle in self.look_handles
+                if handle.kind in (START, END)
+            ),
+            *self.circles,
+            *self.tips,
+        ]
+
+    # Method `GeometryView.nudged_circles()`:
+    def nudged_circles(self) -> list[QGraphicsEllipseItem]:
+        """Return the circles that may be nudged off others, the first
+        keeping its spot the most: edges' middles, arrows' middles,
+        labels', the ⊕ last (`T.ge~4` #q89).
+
+        Returns:
+        * (`list[QGraphicsEllipseItem]`): Them.
+        """
+        return [
+            *self.edge_handles,
+            *(handle for handle in self.look_handles if handle.kind == LINE),
+            *(handle for handle in self.look_handles if handle.kind == MIDDLE),
+            *self.middle_circles,
+        ]
+
+    # Method `GeometryView.spread_circles()`:
+    def spread_circles(self) -> None:
+        """Nudge the circles that may move so that none lies on another
+        (`T.ge~4` #q89), after every change and zoom: each takes its
+        first spot clear of the fixed ones and those before it
+        (`spots.spread()`)."""
+        screen: QTransform = self.viewportTransform()
+
+        # Function `spot_of()`:
+        def spot_of(item: QGraphicsEllipseItem) -> Spot:
+            """Return where a circle is on screen."""
+            at: QPointF = screen.map(item.pos())
+            return at.x(), at.y()
+
+        # Function `radius_of()`:
+        def radius_of(item: QGraphicsEllipseItem) -> float:
+            """Return a circle's radius on screen."""
+            return item.rect().width() / 2.0 * item.scale()
+
+        fixed: list[Placed] = [
+            Placed(spot_of(item), radius_of(item))
+            for item in self.fixed_circles()
+            if item.isVisible()
+        ]
+        nudged: list[QGraphicsEllipseItem] = [
+            item for item in self.nudged_circles() if item.isVisible()
+        ]
+        wanted: list[Wanted] = [
+            Wanted(
+                self.nudge_choices(item, spot_of(item), radius_of(item)),
+                radius_of(item),
+            )
+            for item in nudged
+        ]
+        back: QTransform = screen.inverted()[0]
+        item: QGraphicsEllipseItem
+        spot: Spot
+        for item, spot in zip(
+            nudged, spread(fixed, wanted, CIRCLE_GAP), strict=True
+        ):
+            at: QPointF = back.map(QPointF(*spot))
+            if at != item.pos():
+                item.setPos(at)
+
+    # Method `GeometryView.nudge_choices()`:
+    def nudge_choices(
+        self, item: QGraphicsEllipseItem, at: Spot, radius: float
+    ) -> tuple[Spot, ...]:
+        """Return the spots a circle may take, its own first: an edge's
+        or an arrow's middle along its line, clear of its ends; any
+        other in rings around its spot.
+
+        Arguments:
+        * `item` (`QGraphicsEllipseItem`): The circle.
+        * `at` (`Spot`): Its spot, on screen.
+        * `radius` (`float`): Its radius, on screen.
+
+        Returns:
+        * (`tuple[Spot, ...]`): The spots, on screen.
+        """
+        step: float = 2.0 * radius + CIRCLE_GAP
+        end: QPointF | None = None
+        if isinstance(item, EdgeHandle):
+            end = item.from_corner(
+                QPointF(*self.shown_drawing().points[item.end])
+            )
+        elif isinstance(item, LookHandle) and item.kind == LINE:
+            end = QPointF(*self.drawing.arrows[item.index].end)
+        if end is None:
+            return around(at, step, NUDGE_RINGS)
+        far: QPointF = self.viewportTransform().map(end)
+        reach: float = (
+            math.dist(at, (far.x(), far.y()))
+            - SQUARE_PIXELS / 2.0
+            - radius
+            - CIRCLE_GAP
+        )
+        return along(at, (far.x(), far.y()), step, reach)
 
     # Method `GeometryView.place_middles()`:
     def place_middles(self) -> None:

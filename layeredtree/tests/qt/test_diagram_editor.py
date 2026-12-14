@@ -32,6 +32,7 @@ from layeredtree.gui.geometry_editor import (
     BUTTON_TABS,
     LABEL,
     LOOK_ONLY_MESSAGE,
+    MIDDLE,
     POLYGON,
     SQUARE_PIXELS,
     CornerCircle,
@@ -981,6 +982,48 @@ class HaloTest(BoxAndArrow):
         self.assertGreater(changes[1], changes[0])
         self.assertGreater(changes[1], changes[2])
         self.assertGreater(changes[2], 0)
+
+    def test_label_circle_left(self) -> None:
+        """A label's circle sits left of its text, level with its line
+        (`T.ge~4` #q90); a label in the box's middle keeps its circle
+        off the ⊕ and the edges' (#q89)."""
+        self.editor.text.setText("Note")
+        editor_exposed.button(self.handle, "New Label")
+        label = self.view.drawing.labels[0]
+        handle = next(
+            each for each in self.view.look_handles if each.kind == MIDDLE
+        )
+        low: tuple[float, float]
+        low, _ = label_box(label)
+        self.assertLess(handle.pos().x(), low[0])
+        self.assertAlmostEqual(handle.pos().y(), label.at[1])
+        # Its spot right on the box's ⊕: one of them is nudged.
+        middle: QPointF = self.view.middle_circles[0].pos()
+        spot: tuple[float, float] = self.view.handle_spot(handle)
+        label.at = (
+            label.at[0] + middle.x() - spot[0],
+            label.at[1] + middle.y() - spot[1],
+        )
+        self.view.refresh()
+        screen = self.view.viewportTransform()
+        shown = [
+            item
+            for item in [
+                *self.view.corner_circles,
+                *self.view.edge_handles,
+                *self.view.look_handles,
+                *self.view.middle_circles,
+            ]
+            if item.isVisible()
+        ]
+        first: int
+        for first, one in enumerate(shown):
+            for other in shown[first + 1 :]:
+                gap = screen.map(one.pos()) - screen.map(other.pos())
+                room = (one.rect().width() + other.rect().width()) / 2.0
+                self.assertGreaterEqual(
+                    (gap.x() ** 2 + gap.y() ** 2) ** 0.5, room
+                )
 
     def test_label_bold(self) -> None:
         """A chosen label's text is drawn bold: more pixels are its

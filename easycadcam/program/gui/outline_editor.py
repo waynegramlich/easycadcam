@@ -2201,6 +2201,35 @@ class OutlineView(GeometryView):
         for grip in self.grips:
             grip.place()
         self.place_middles()
+        self.spread_circles()
+
+    # Method `OutlineView.fixed_circles()`:
+    @override
+    def fixed_circles(self) -> list[QGraphicsEllipseItem]:
+        """Return the circles never nudged: the corners' (on both
+        halves), the dimensions' and the hide strips'.
+
+        Returns:
+        * (`list[QGraphicsEllipseItem]`): Them.
+        """
+        return [
+            *self.squares,
+            *self.mirror_squares,
+            *self.circles,
+            *self.tips,
+            *self.grips,
+        ]
+
+    # Method `OutlineView.nudged_circles()`:
+    @override
+    def nudged_circles(self) -> list[QGraphicsEllipseItem]:
+        """Return the circles that may be nudged off others: the edges'
+        middles, then the ⊕ (`T.ge~4` #q89).
+
+        Returns:
+        * (`list[QGraphicsEllipseItem]`): Them.
+        """
+        return [*self.handles, *self.mirror_handles, *self.middle_circles]
 
     # Method `OutlineView.add_after()`:
     def add_after(self, index: int) -> None:
