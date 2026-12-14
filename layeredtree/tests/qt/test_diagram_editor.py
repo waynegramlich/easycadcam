@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import QImage, QPainterPath
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QGraphicsEllipseItem
 
@@ -33,6 +33,7 @@ from layeredtree.gui.geometry_editor import (
     GeometryEditor,
     GeometryView,
     MiddleCircle,
+    arrowhead,
 )
 from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
@@ -623,6 +624,24 @@ class DiagramsPlaceTest(unittest.TestCase):
             self.assertEqual([each.shown for each in found], ["Diagrams (2)"])
             node.layer = "library"
             self.assertIsNone(diagrams_place(node))
+
+
+class ArrowheadTest(unittest.TestCase):
+    """`geometry_editor.arrowhead()`, the head of a line."""
+
+    def test_head(self) -> None:
+        """A closed triangle at the line's end, its length back along
+        the line; no head for a line of no length."""
+        head: QPainterPath = arrowhead(
+            QPointF(0.0, 0.0), QPointF(10.0, 0.0), 3.0
+        )
+        box: QRectF = head.boundingRect()
+        self.assertAlmostEqual(box.right(), 10.0)
+        self.assertAlmostEqual(box.left(), 7.0)
+        self.assertAlmostEqual(box.height(), 2.0)
+        self.assertTrue(
+            arrowhead(QPointF(1.0, 1.0), QPointF(1.0, 1.0), 3.0).isEmpty()
+        )
 
 
 if __name__ == "__main__":

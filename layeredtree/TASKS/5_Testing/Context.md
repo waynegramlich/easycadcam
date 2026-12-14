@@ -601,3 +601,6 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `DiagramRecorder` subclass of the generic `Recorder` for the
   diagram editor; the recording written at once, a click and a drag
   recorded as steps), mutation-checked.
+* (16:42-16:46) Measured 86% (2965 missed); mark raised to 85.  New
+  `test_diagram_editor.ArrowheadTest` (`arrowhead()`, which only the
+  CAD editor calls), mutation-checked.
