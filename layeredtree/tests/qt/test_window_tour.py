@@ -14,12 +14,13 @@ from PySide6.QtWidgets import QPushButton
 from layeredtree.doc_editor import BUILT_IN
 from layeredtree.example import TREE
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import prompt, window, window_exposed
-from layeredtree.gui.app import FIRST_SHOP
+from layeredtree.gui import app as gui_app
+from layeredtree.gui import prompt, views, window, window_exposed
+from layeredtree.gui.app import FIRST_SHOP, copy_problem
 from layeredtree.gui.note_bar import ELSEWHERE
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
-from layeredtree.history import Focus
+from layeredtree.history import Focus, History
 from layeredtree.notes import notes_file
 from layeredtree.overrides import override
 from layeredtree.seen import Fresh
@@ -27,7 +28,7 @@ from layeredtree.settings import copies_home
 from layeredtree.tests import qt_app
 
 
-class WindowTourTest(unittest.TestCase):
+class ExampleWindow(unittest.TestCase):
     """A window on a scratch copy of the example tree."""
 
     @override
@@ -40,6 +41,10 @@ class WindowTourTest(unittest.TestCase):
         qt_app.process_events()
         self.apple: Path = self.place / "fruit" / "apple.md"
         self.carrot: Path = self.place / "vegetables" / "carrot.md"
+
+
+class WindowTourTest(ExampleWindow):
+    """A tour of the window: search, icons, pages, drags."""
 
     def test_search_and_hits(self) -> None:
         """A word in two pages, twice in one: both counted, stepped to
@@ -189,6 +194,96 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(any(model.seen_directory.rglob("*")))
         model.history.undo()
         self.assertEqual(state(), Fresh.CHANGED)
+
+    def test_hide_library_item(self) -> None:
+        """An item of the library (the shipped example) hidden, kept
+        with what was seen; [Undo], which takes the seen file away
+        again, shows it (#o106: the record cached before stayed)."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        shipped: Path = TREE / "fruit" / "apple.md"
+        self.assertTrue(model.can_hide(shipped))
+        model.set_hidden(shipped, True)
+        self.assertTrue(model.is_hidden(shipped))
+        self.assertTrue(any(model.seen_directory.rglob("*")))
+        model.history.undo()
+        self.assertFalse(model.is_hidden(shipped))
+
+    def branches(self) -> list[str]:
+        """Return the tree's open branches, the lines between its
+        sections left out (they are no branches)."""
+        return sorted(
+            path
+            for path in self.top.tree.opened()
+            if not path.startswith("/(rule)")
+        )
+
+    def test_undo_redraws(self) -> None:
+        """A library item hidden, then [Undo] on the top line: the tree
+        read again, the item shown, the tree's open branches kept."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        shipped: Path = TREE / "fruit" / "apple.md"
+        window_exposed.select(str(self.carrot))
+        opened: list[str] = self.branches()
+        model.set_hidden(shipped, True)
+        self.top.redraw()
+        said: str = window_exposed.history_button("Undo")
+        self.assertTrue(said.startswith("pressed Undo"), said)
+        self.assertFalse(model.is_hidden(shipped))
+        self.assertEqual(self.branches(), opened)
+
+    def test_add_source_form(self) -> None:
+        """[Add Source]: its form floats, [Follow] refuses a place that
+        is not there, saying so in the form; [Cancel] puts it away."""
+        model = self.top.model
+        model.settings = self.place.parent / ".tree_example" / "settings.toml"
+        model.sources_directory = self.place.parent / "sources"
+        window_exposed.layer_add_source()
+        shown: dict[str, object] = window_exposed.form()
+        self.assertTrue(shown["title"])
+        with self.assertRaises(ExposedError):
+            window_exposed.form_press("Follow")  # Greyed with no URL.
+        window_exposed.form_fill("URL", "/no/such/place")
+        window_exposed.form_press("Follow")
+        after: dict[str, object] = window_exposed.form()
+        lines: object = after["lines"]
+        assert isinstance(lines, list)
+        self.assertTrue(any("/no/such/place" in str(line) for line in lines))
+        window_exposed.form_press("Cancel")
+
+    def test_panel_calls_refused(self) -> None:
+        """A panel's button or menu that is not there is refused,
+        naming what is."""
+        window_exposed.select(str(self.apple))
+        with self.assertRaisesRegex(ExposedError, "no button `Nope`"):
+            window_exposed.panel_button("Nope")
+        with self.assertRaisesRegex(ExposedError, "no menu button `Nope`"):
+            window_exposed.panel_menu("Nope", "anything")
+        buttons: list[str] = [
+            button.text()
+            for button in self.top.panels[self.top.current].findChildren(
+                QPushButton
+            )
+            if button.menu() is not None
+        ]
+        label: str
+        for label in buttons:
+            with self.assertRaisesRegex(ExposedError, "no `nothing here`"):
+                window_exposed.panel_menu(label, "nothing here")
+
+    def test_path_line(self) -> None:
+        """A panel says where its item is on disk, under its title, as
+        [Copy Path] copies it; the base panel never showed it (only
+        `easycadcam`'s shop panel did)."""
+        window_exposed.select(str(self.apple))
+        panel = self.top.panels[self.top.current]
+        self.assertTrue(panel.path_line.isVisibleTo(panel))
+        self.assertEqual(panel.path_line.copied, str(self.apple.resolve()))
+
+
+class WindowActionsTest(ExampleWindow):
+    """The window's actions, each a step of `T.t~5` #S4-#S6."""
 
     def test_next_new(self) -> None:
         """The library seen but for two pages: from its root, [Next
@@ -371,91 +466,181 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue((offered / "fruit" / "apple.md").is_file())
         self.assertTrue((offered / ".git").is_dir())
 
-    def test_hide_library_item(self) -> None:
-        """An item of the library (the shipped example) hidden, kept
-        with what was seen; [Undo], which takes the seen file away
-        again, shows it (#o106: the record cached before stayed)."""
-        model = self.top.model
-        model.seen_directory = self.place.parent / "seen"
-        shipped: Path = TREE / "fruit" / "apple.md"
-        self.assertTrue(model.can_hide(shipped))
-        model.set_hidden(shipped, True)
-        self.assertTrue(model.is_hidden(shipped))
-        self.assertTrue(any(model.seen_directory.rglob("*")))
-        model.history.undo()
-        self.assertFalse(model.is_hidden(shipped))
+    def test_edit_page_cases(self) -> None:
+        """A page to edit (`T.t~5` #S4): no editor chosen, said; one
+        that does not start, said; the built-in tab on a page other
+        than the one shown, its node shown and that page in [Edit]
+        (it showed the directory's `README.md`)."""
+        said: list[str] = []
 
-    def branches(self) -> list[str]:
-        """Return the tree's open branches, the lines between its
-        sections left out (they are no branches)."""
-        return sorted(
-            path
-            for path in self.top.tree.opened()
-            if not path.startswith("/(rule)")
+        def latest() -> str:
+            """Return the top line's message."""
+            return self.top.model.latest().text
+
+        with (
+            mock.patch.object(self.top, "editor_command", return_value=""),
+            mock.patch.object(self.top, "choose_editor", return_value=""),
+        ):
+            self.top.edit_page(self.apple)
+        said.append(latest())
+
+        def broken(*_: object) -> str:
+            """Fail as an editor that is not there."""
+            raise ValueError("bad command")
+
+        with (
+            mock.patch.object(
+                self.top, "editor_command", return_value="ed {file}"
+            ),
+            mock.patch.object(window, "edit", broken),
+        ):
+            self.top.edit_page(self.apple)
+        said.append(latest())
+        self.assertEqual(
+            said,
+            [
+                "Made apple.md; no editor is chosen yet.",
+                "The editor did not start: bad command",
+            ],
         )
 
-    def test_undo_redraws(self) -> None:
-        """A library item hidden, then [Undo] on the top line: the tree
-        read again, the item shown, the tree's open branches kept."""
+        # The built-in tab: the carrot's page, the apple shown.
+        window_exposed.select(str(self.apple))
+        with mock.patch.object(
+            self.top, "editor_command", return_value=BUILT_IN
+        ):
+            self.top.edit_page(self.carrot)
+        panel = self.top.panels[self.top.current]
+        assert panel.node is not None and panel.page_edit is not None
+        self.assertEqual(panel.node.path, self.carrot)
+        self.assertEqual(panel.page_edit.path, self.carrot)
+
+    def test_unwritten_page(self) -> None:
+        """A group's page not written (`T.t~5` #S4): its red "?" says
+        so; a page that is no node shown, or shows no page, said."""
+        group: Path = self.place / "vegetables"
+        (group / "README.md").unlink()
+        self.top.model.reload_tree()
+        self.top.redraw()
+        shown: dict[str, object] = window_exposed.doc_page(str(group))
+        self.assertFalse(shown["written"])
+        self.assertEqual(
+            shown["message"],
+            f"Its page is not written yet: {group / 'README.md'}.",
+        )
+
+        # Shown by its page: a node not in the tree, or with no page.
+        self.top.show_page_of(self.place / "nowhere", editing=False)
+        self.assertEqual(
+            self.top.model.latest().text,
+            f"{self.place / 'nowhere'} is not shown in the tree.",
+        )
+        self.top.show_page_of(group, editing=False)
+        self.assertEqual(
+            self.top.model.latest().text, "vegetables has no page to show."
+        )
+
+    def test_close_refused(self) -> None:
+        """A window whose machine is busy is not closed, the refusal
+        said (`T.t~5` #S4); once idle, it closes."""
+        with mock.patch.object(
+            self.top, "busy", return_value="Machine 1 is running"
+        ):
+            self.assertFalse(self.top.close())
+        self.assertIn(self.top, window.WINDOWS)
+        self.assertTrue(self.top.model.latest().problem)
+        self.assertTrue(self.top.model.latest().text.startswith("Stop first"))
+        self.assertTrue(self.top.close())
+        self.assertNotIn(self.top, window.WINDOWS)
+
+    def test_new_diagram(self) -> None:
+        """[New Diagram] on a group (`T.t~5` #S5): `diagram1` made in
+        its `diagrams/` and shown; a second press, `diagram2`; one that
+        can not be written, said."""
+        fruit: Path = self.place / "fruit"
+        window_exposed.select(str(fruit))
+        window_exposed.panel_button("New Diagram")
+        made: Path = fruit / "diagrams" / "diagram1.diagram.toml"
+        self.assertTrue(made.is_file())
+        self.assertTrue(made.with_name("diagram1.svg").is_file())
+        self.assertIn(str(made), str(window_exposed.tabs()))
+        window_exposed.select(str(fruit))
+        window_exposed.panel_button("New Diagram")
+        self.assertTrue(
+            (fruit / "diagrams" / "diagram2.diagram.toml").is_file()
+        )
+
+        # Not written: said on the top line.
+        window_exposed.select(str(fruit))
+        with mock.patch.object(
+            views, "new_diagram", side_effect=OSError("disk full")
+        ):
+            said: str = window_exposed.panel_button("New Diagram")
+        self.assertTrue(said.endswith("disk full"), said)
+
+    def test_copy_and_remove_tree(self) -> None:
+        """[Copy Shop] over MCP on the example (`T.t~5` #S6): the tree
+        copied into the user's trees, renamed, shown; the name again
+        refused; with no settings, refused.  Removed from the tree:
+        its files kept, the next one shown; [Undo] lists it again."""
+        model = self.top.model
+        with self.assertRaisesRegex(ExposedError, "no settings file"):
+            window_exposed.copy_shop("mine")
+        model.settings = self.place.parent / ".tree_example" / "settings.toml"
+        file: Path = Path(window_exposed.copy_shop("mine"))
+        self.assertEqual(file.parent.name, "mine")
+        self.assertIn('name = "mine"', file.read_text(encoding="utf-8"))
+        self.assertTrue((file.parent / "fruit" / "apple.md").is_file())
+        assert model.shop is not None
+        self.assertEqual(model.shop.resolve(), file.resolve())
+        self.assertTrue(model.latest().text.startswith("Copied to "))
+        why: str = copy_problem(str(file.parent.parent), "mine")
+        self.assertTrue(why)
+        with self.assertRaises(ExposedError) as refused:
+            window_exposed.copy_shop("mine")
+        self.assertEqual(str(refused.exception), why)
+
+        # Removed from the tree: kept on disk, not listed.
+        model.remove_shop(file.parent)
+        self.assertEqual(
+            model.latest().text,
+            "Removed mine from the tree; its files are kept.",
+        )
+        self.assertTrue(file.is_file())
+        listed: list[Path] = [
+            place.resolve() for place in model.listed_shops()
+        ]
+        self.assertNotIn(file.parent.resolve(), listed)
+        assert model.shop is not None
+        self.assertNotEqual(model.shop.resolve(), file.resolve())
+        model.history.undo()
+        listed = [place.resolve() for place in model.listed_shops()]
+        self.assertIn(file.parent.resolve(), listed)
+
+    def test_history_kept(self) -> None:
+        """The History kept (`T.t~5` #S6): written after a change, read
+        back by the next run; one that can not be written, said."""
         model = self.top.model
         model.seen_directory = self.place.parent / "seen"
+        kept: Path = self.place.parent / "history"
+        model.keep_history(kept)
         shipped: Path = TREE / "fruit" / "apple.md"
-        window_exposed.select(str(self.carrot))
-        opened: list[str] = self.branches()
         model.set_hidden(shipped, True)
-        self.top.redraw()
-        said: str = window_exposed.history_button("Undo")
-        self.assertTrue(said.startswith("pressed Undo"), said)
-        self.assertFalse(model.is_hidden(shipped))
-        self.assertEqual(self.branches(), opened)
+        self.assertTrue(any(kept.rglob("*")))
+        labels: list[str] = [entry.label() for entry in model.history.done]
+        self.assertTrue(labels)
 
-    def test_add_source_form(self) -> None:
-        """[Add Source]: its form floats, [Follow] refuses a place that
-        is not there, saying so in the form; [Cancel] puts it away."""
-        model = self.top.model
-        model.settings = self.place.parent / ".tree_example" / "settings.toml"
-        model.sources_directory = self.place.parent / "sources"
-        window_exposed.layer_add_source()
-        shown: dict[str, object] = window_exposed.form()
-        self.assertTrue(shown["title"])
-        with self.assertRaises(ExposedError):
-            window_exposed.form_press("Follow")  # Greyed with no URL.
-        window_exposed.form_fill("URL", "/no/such/place")
-        window_exposed.form_press("Follow")
-        after: dict[str, object] = window_exposed.form()
-        lines: object = after["lines"]
-        assert isinstance(lines, list)
-        self.assertTrue(any("/no/such/place" in str(line) for line in lines))
-        window_exposed.form_press("Cancel")
-
-    def test_panel_calls_refused(self) -> None:
-        """A panel's button or menu that is not there is refused,
-        naming what is."""
-        window_exposed.select(str(self.apple))
-        with self.assertRaisesRegex(ExposedError, "no button `Nope`"):
-            window_exposed.panel_button("Nope")
-        with self.assertRaisesRegex(ExposedError, "no menu button `Nope`"):
-            window_exposed.panel_menu("Nope", "anything")
-        buttons: list[str] = [
-            button.text()
-            for button in self.top.panels[self.top.current].findChildren(
-                QPushButton
-            )
-            if button.menu() is not None
-        ]
-        label: str
-        for label in buttons:
-            with self.assertRaisesRegex(ExposedError, "no `nothing here`"):
-                window_exposed.panel_menu(label, "nothing here")
-
-    def test_path_line(self) -> None:
-        """A panel says where its item is on disk, under its title, as
-        [Copy Path] copies it; the base panel never showed it (only
-        `easycadcam`'s shop panel did)."""
-        window_exposed.select(str(self.apple))
-        panel = self.top.panels[self.top.current]
-        self.assertTrue(panel.path_line.isVisibleTo(panel))
-        self.assertEqual(panel.path_line.copied, str(self.apple.resolve()))
+        # The next run: a new History, read back from what was kept.
+        model.history = History()
+        model.keep_history(kept)
+        self.assertEqual(
+            [entry.label() for entry in model.history.done], labels
+        )
+        with mock.patch.object(
+            gui_app, "save_history", side_effect=OSError("disk full")
+        ):
+            model.set_hidden(shipped, False)
+        self.assertEqual(model.latest().text, "History not kept: disk full")
 
 
 if __name__ == "__main__":

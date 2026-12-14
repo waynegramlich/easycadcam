@@ -43,22 +43,24 @@ class CoverageRunTest(unittest.TestCase):
         self.assertEqual(coverage_run.parts(self.top), ["alpha", "beta"])
 
     def test_groups(self) -> None:
-        """The groups with tests, a sub-package's `tests/` too, the
-        ones this computer can not run left out unless named."""
+        """The groups with tests, a sub-package's `tests/` too, every
+        one (#S7: those that can not run here say so themselves);
+        only those named when some are."""
         names: list[str] = [
             group.name for group in coverage_run.groups(self.top / "alpha")
         ]
-        self.assertEqual(names, ["fast", "qt", "table"])
+        self.assertEqual(names, ["fast", "lcnc", "qt", "table"])
         chosen: list[Group] = coverage_run.groups(
             self.top / "alpha", ["lcnc", "fast"]
         )
         self.assertEqual([group.name for group in chosen], ["fast", "lcnc"])
 
     def test_command(self) -> None:
-        """A group runs as `unittest` from the top."""
+        """A group runs as `unittest -v` from the top (each skip with
+        its reason)."""
         group: Group = Group("fast", self.top / "alpha" / "tests" / "fast")
         command: list[str] = coverage_run.group_command(group, self.top)
-        self.assertEqual(command[-6:-4], ["unittest", "discover"])
+        self.assertEqual(command[-7:-4], ["unittest", "discover", "-v"])
         self.assertEqual(
             command[command.index("-s") + 1], str(group.directory)
         )
@@ -198,10 +200,61 @@ class CoverageRunTest(unittest.TestCase):
         self.assertIn("under the mark", coverage_run.under_mark(text, 71.0))
         self.assertIn("run failed", coverage_run.under_mark("", 1.0))
 
+    def test_outcome(self) -> None:
+        """Skips counted with why (#S7): every test skipped, not run;
+        some, listed after the ending; none, the ending alone."""
+        skipped: str = (
+            "test_a (m.A.test_a) ... skipped 'no `solidcraft-cli`'\n"
+            "test_b (m.A.test_b) ... skipped 'no `solidcraft-cli`'\n"
+            "test_c (m.C.test_c) ... skipped 'needs LinuxCNC'\n"
+        )
+        self.assertEqual(
+            coverage_run.skips(skipped),
+            {"no `solidcraft-cli`": 2, "needs LinuxCNC": 1},
+        )
+        self.assertEqual(
+            coverage_run.outcome(
+                skipped + "\nRan 3 tests in 0.1s\n\nOK (skipped=3)\n", 0
+            ),
+            "not run: no `solidcraft-cli` (2); needs LinuxCNC (1)",
+        )
+        self.assertEqual(
+            coverage_run.outcome(
+                skipped
+                + "test_d (m.D.test_d) ... ok\n"
+                + "\nRan 4 tests in 0.1s\n\nOK (skipped=3)\n",
+                0,
+            ),
+            "OK (skipped=3); skipped: no `solidcraft-cli` (2); "
+            "needs LinuxCNC (1)",
+        )
+        self.assertEqual(
+            coverage_run.outcome(
+                skipped + "\nRan 4 tests in 0.1s\n\nFAILED (errors=1)\n", 1
+            ),
+            "FAILED (errors=1); skipped: no `solidcraft-cli` (2); "
+            "needs LinuxCNC (1)",
+        )
+        self.assertTrue(
+            coverage_run.outcome(
+                skipped + "\nRan 3 tests in 0.1s\n\nFAILED (errors=1)\n", 1
+            ).startswith("FAILED (errors=1); skipped: ")
+        )
+        self.assertEqual(
+            coverage_run.outcome("Ran 2 tests in 0.1s\n\nOK\n", 0), "OK"
+        )
+        line: str = "lcnc: 3 s, not run: needs LinuxCNC (1)"
+        self.assertTrue(coverage_run.not_run(line))
+        self.assertFalse(coverage_run.passed(line))
+        self.assertFalse(coverage_run.not_run("qt: 9 s, OK"))
+
     def test_passed(self) -> None:
         """A group passed when its line ends `OK`, with skips or not."""
         self.assertTrue(coverage_run.passed("fast: 8 s, OK"))
         self.assertTrue(coverage_run.passed("qt: 9 s, OK (skipped=11)"))
+        self.assertTrue(
+            coverage_run.passed("qt: 9 s, OK (skipped=1); skipped: a, b (1)")
+        )
         self.assertFalse(coverage_run.passed("qt: 9 s, FAILED (errors=1)"))
         self.assertFalse(coverage_run.passed("qt: 9 s, no result (exit -11)"))
 

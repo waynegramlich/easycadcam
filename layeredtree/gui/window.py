@@ -2330,11 +2330,20 @@ class Window(QWidget):
             )
             return
         if command == BUILT_IN:
-            # In the panel shown, else on the page's object: an item's
+            # In the panel shown; else the page's own node, selected (a
+            # page in a tree of pages, `T.t~5` #S4: its directory's
+            # page was edited); else on the page's object: an item's
             # file, or its directory.
             panel: Panel = self.panels[self.current]
             if page in (panel.page_shown, panel.shown_page()):
                 panel.open_page_edit(page)
+                return
+            own: QTreeWidgetItem | None = self.tree.item_at_path(
+                page.resolve()
+            )
+            if own is not None:
+                self.select_item(own)
+                self.panels[self.current].open_page_edit(page)
                 return
             owner: Path = (
                 application.current().item_of(page.parent) or page.parent

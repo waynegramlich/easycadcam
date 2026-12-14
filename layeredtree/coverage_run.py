@@ -14,7 +14,9 @@ and any other `tests/` directory inside the part, such as
 browsers first on `PATH`; the groups' data are combined into
 `DIR/PART.cov`, and the report counts only the part's own modules,
 least covered first.  The SolidCraft and LinuxCNC groups can not run
-here, so they are left out unless named.
+here: every group runs, and one whose tests all skip themselves (no
+SolidCraft, no LinuxCNC) is reported as not run, with why (`T.t~5`
+#S7, #q24); skips in a group that ran are listed too.
 
 Every run measures both parts, so that `--worklist` can list, for
 each module of this part, the lines it misses that the other part's
@@ -34,9 +36,6 @@ from pathlib import Path
 
 from . import identity
 from .packages import PACKAGES_DIRECTORY, require
-
-# Groups that need what this computer may lack (SolidCraft, LinuxCNC).
-SKIPPED: tuple[str, ...] = ("solidcraft", "lcnc")
 
 # The programs the tests may start, replaced by ones doing nothing.
 FAKES: tuple[str, ...] = (
@@ -105,7 +104,8 @@ def groups(part: Path, chosen: Sequence[str] = ()) -> list[Group]:
     Arguments:
     * `part` (`Path`): The part's directory.
     * `chosen` (`Sequence[str]`): The groups to keep, by name; none
-      for all but `SKIPPED`.
+      for all (`T.t~5` #S7: those this computer can not run skip
+      themselves, reported as not run).
 
     Returns:
     * (`list[Group]`): The groups holding test modules.
@@ -122,7 +122,7 @@ def groups(part: Path, chosen: Sequence[str] = ()) -> list[Group]:
             found.append(Group(directory.parent.name, directory))
     if chosen:
         return [group for group in found if group.name in chosen]
-    return [group for group in found if group.name not in SKIPPED]
+    return found
 
 
 # Function `fakes()`:
@@ -240,12 +240,14 @@ def group_command(group: Group, top: Path) -> list[str]:
     Returns:
     * (`list[str]`): The command.
     """
+    # `-v`: each skip with its reason (`skips()`).
     return [
         sys.executable,
         "-B",
         "-m",
         "unittest",
         "discover",
+        "-v",
         "-s",
         str(group.directory),
         "-t",
@@ -307,7 +309,7 @@ def run_groups(
         (out / f"{group.name}.log").write_text(
             done.stdout + done.stderr, encoding="utf-8"
         )
-        ending: str = ended(done.stderr, done.returncode)
+        ending: str = outcome(done.stderr, done.returncode)
         lines.append(
             f"{group.name}: {time.monotonic() - start:.0f} s, {ending}"
         )
@@ -350,6 +352,89 @@ def ended(errors: str, code: int) -> str:
     return f"no result (exit {code})"
 
 
+# A skip as `unittest -v` writes it: `NAME (PLACE) ... skipped 'WHY'`.
+SKIP_LINE: re.Pattern[str] = re.compile(r" \.\.\. skipped '(.*)'$")
+
+# How many tests a run had: `Ran N tests in S`.
+RAN_LINE: re.Pattern[str] = re.compile(r"^Ran (\d+) tests? in ", re.MULTILINE)
+
+# The start of a group's ending when none of its tests ran.
+NOT_RUN: str = "not run: "
+
+
+# Function `skips()`:
+def skips(errors: str) -> dict[str, int]:
+    """Return why a group's tests were skipped, each with how many.
+
+    Arguments:
+    * `errors` (`str`): What `unittest -v` wrote to standard error.
+
+    Returns:
+    * (`dict[str, int]`): Each reason and its count, in the order
+      first seen.
+    """
+    counts: dict[str, int] = {}
+    line: str
+    for line in errors.splitlines():
+        found: re.Match[str] | None = SKIP_LINE.search(line)
+        if found:
+            counts[found.group(1)] = counts.get(found.group(1), 0) + 1
+    return counts
+
+
+# Function `outcome()`:
+def outcome(errors: str, code: int) -> str:
+    """Say how a group's run ended, its skips with why (`T.t~5` #S7):
+    a group all of whose tests skipped is not run, never passed.
+
+    Arguments:
+    * `errors` (`str`): What `unittest -v` wrote to standard error.
+    * `code` (`int`): Its exit status.
+
+    Returns:
+    * (`str`): `ended()`'s ending, then its skips; or `NOT_RUN` and
+      why.
+    """
+    ending: str = ended(errors, code)
+    counts: dict[str, int] = skips(errors)
+    if not counts:
+        return ending
+    why: str = "; ".join(
+        f"{reason} ({count})" for reason, count in counts.items()
+    )
+    ran: re.Match[str] | None = RAN_LINE.search(errors)
+    total: int = int(ran.group(1)) if ran else 0
+    if ending.startswith("OK") and sum(counts.values()) >= total:
+        return NOT_RUN + why
+    return f"{ending}; skipped: {why}"
+
+
+# Function `ending_of()`:
+def ending_of(line: str) -> str:
+    """Return a group's ending from its line.
+
+    Arguments:
+    * `line` (`str`): `NAME: SECONDS s, ENDING` (`run_groups()`).
+
+    Returns:
+    * (`str`): Its `ENDING` (which may hold commas of its own).
+    """
+    return line.partition(" s, ")[2]
+
+
+# Function `not_run()`:
+def not_run(line: str) -> bool:
+    """Tell whether a group's line says none of its tests ran.
+
+    Arguments:
+    * `line` (`str`): `NAME: SECONDS s, ENDING` (`run_groups()`).
+
+    Returns:
+    * (`bool`): Whether its ending starts `NOT_RUN`.
+    """
+    return ending_of(line).startswith(NOT_RUN)
+
+
 # Function `passed()`:
 def passed(line: str) -> bool:
     """Tell whether a group's line says it passed.
@@ -360,7 +445,7 @@ def passed(line: str) -> bool:
     Returns:
     * (`bool`): Whether its ending is `OK`, skips or not.
     """
-    return line.rpartition(", ")[2].startswith("OK")
+    return ending_of(line).startswith("OK")
 
 
 # Function `report()`:
@@ -677,8 +762,15 @@ def main(arguments: Sequence[str]) -> int:
     print(text)
     print(f"Data {combined}; pages {out / 'html' / 'index.html'}")
 
+    # Groups this computer can not run, said, never a failure (#S7).
+    absent: list[str] = [line for line in lines if not_run(line)]
+    if absent:
+        print("\n".join(f"Not run here: {line}" for line in absent))
+
     # The guard: every group passed, and the mark kept (#S8).
-    failed: list[str] = [line for line in lines if not passed(line)]
+    failed: list[str] = [
+        line for line in lines if not passed(line) and not not_run(line)
+    ]
     short: str = under_mark(text, mark_of(top / part))
     if failed or short:
         print("\n".join([*(f"Failed: {line}" for line in failed), short]))
