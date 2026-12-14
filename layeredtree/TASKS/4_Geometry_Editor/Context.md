@@ -995,3 +995,38 @@ asked); these wait, each fixed test first.
   #q, #s; never three digits); Claude wrongly wrote #q100.
 * #S9c (`design_rules.md` Circles) stays uncommitted; it will be
   redrafted with the binding rules.
+* The audit (#q99, 14:41-15:00, read only).  Found:
+  * Two ways of choosing in the base `GeometryView`: whole things
+    (`chosen`, `also`: polygon, circle, label, arrow; `press_thing()`,
+    `move_chosen()`, `settle()`), and corners, edges, dimensions
+    (`chosen_points`, `chosen_edges`, `chosen_dimensions`;
+    `select_point()` adds as the latest, never toggles).  A corner is
+    dragged by Qt's own movable item (`CornerCircle.itemChange()` ->
+    `corner_moved()`): that corner alone, whatever else is chosen.
+    `EdgeHandle` pulls a new corner out; a click chooses the edge.
+  * `OutlineView` uses only the second: `make_squares()` (no ⊕, no
+    label or arrow handles), `select_point()` (codes: corners, mirror
+    codes, `ORIGIN`), `select_edge()` (axes as `(axis, -1)`),
+    `press_empty()` (origin, axis, else clear; never `press_thing()`),
+    `after_release()` without the base's (so #S8-#S10 never reach
+    CAD), `drag_corner()` (snaps to neighbours, `snapped()`), `wanted`
+    ([Dimension] takes the last two chosen points: order matters),
+    `armed` fillet clicks, `restyle()` draws its own circles, [Hide]'s
+    band.  57 uses in `outline_editor.py`, 54 in its tests.
+  * CAD's parents live in `levels` -> `RegionEntry.on`, tied to
+    heights (`Outline.place()`, `parent_of()`, `parents()`); a
+    revolved outline has `revolved` (`RevolvedEntry`: shape, role),
+    no `on`.  `parent_problem()` checks "wholly inside" with
+    `values.poking_out()`, `circle_in_loop()`.
+  * CAD's other things: holes (`Hole.at`, a free point, like a
+    label); cuts (`Cut.vertices`) and attachments (`Attachment.at`, a
+    corner name) ride with corners already; dimensions by corner codes
+    (`follow()`); labels and arrows drawn by `look_marks()` but no
+    buttons (#m76).
+  * Asked #s01-#s08 (blockers), steps #S12-#S19 proposed (~6 h).
+* The user (14:50): #s04-#s08 agreed; #S12-#S14 now, 2.5 hours.
+  #s01-#s03 not answered: Claude goes on with its recommendations
+  (#s01 a corner drag moves all chosen; #s02 a second click lets a
+  corner or edge go; #s03 B one parent table in the base, CAD's
+  levels keep heights and roles, 7.1 and 1.2 files read), the user's
+  to overrule before #S13.
