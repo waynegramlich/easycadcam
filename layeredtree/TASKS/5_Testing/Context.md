@@ -588,3 +588,5 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * New (16:30-16:36): `test_values.PolygonsTest` (overlaps, poking
   out by crossing or wholly outside, a circle in a loop,
   `values_cross()`), mutation-checked.
+* New (16:31-16:36): `layeredtree/tests/qt/test_item_text.py` (what a
+  panel shows for every kind of node), mutation-checked.
