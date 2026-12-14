@@ -1168,7 +1168,21 @@ class GeometryView(QGraphicsView):
         """
         chosen: list[tuple[str, int]] = self.everything_chosen()
         corners: set[str] = set()
-        shapes: list[str] = []
+        shapes: list[str] = [
+            self.shape_name(kind, index)
+            for kind, index in chosen
+            if kind in (POLYGON, CIRCLE)
+        ]
+
+        # Ends on a moving shape's edge, found before it moves, ride
+        # with it from now on (`T.ge~4` #q50).
+        rider: tuple[int, str, str]
+        for rider in self.edge_riders(shapes):
+            if rider[1] == "start":
+                self.drawing.arrows[rider[0]].start_on = rider[2]
+            else:
+                self.drawing.arrows[rider[0]].end_on = rider[2]
+        shapes = []
         kind: str
         index: int
         for kind, index in chosen:
@@ -1242,6 +1256,70 @@ class GeometryView(QGraphicsView):
             if arrow.end_on == shape:
                 arrow.end = shifted(arrow.end, by)
 
+    # Method `GeometryView.edge_at()`:
+    def edge_at(self, point: Point) -> str:
+        """Return the shape whose edge a point lies on, within
+        `EDGE_REACH` grid steps (`T.ge~4` #q50): an arrow's end drawn to
+        a box's edge, not in it; the last drawn there.
+
+        Arguments:
+        * `point` (`Point`): The point, in grid steps.
+
+        Returns:
+        * (`str`): Its name; "" for none.
+        """
+        reach: float = EDGE_REACH
+        index: int
+        for index in reversed(range(len(self.drawing.circles))):
+            circle: Circle = self.drawing.circles[index]
+            center: Point = self.drawing.points[
+                self.drawing.names.index(circle.center)
+            ]
+            radius: float = float(circle.diameter) / 2.0
+            if abs(math.dist(center, point) - radius) <= reach:
+                return circle.name
+        loops: list[list[int]] = self.drawing.loops()
+        for index in reversed(range(len(loops))):
+            corners: list[Point] = [
+                self.drawing.points[at] for at in loops[index]
+            ]
+            # Each edge: a corner and the next, the last back to the
+            # first.
+            start: Point
+            end: Point
+            for start, end in zip(
+                corners, corners[1:] + corners[:1], strict=True
+            ):
+                if segment_distance(point, start, end) <= reach:
+                    return self.drawing.polygons[index].name
+        return ""
+
+    # Method `GeometryView.edge_riders()`:
+    def edge_riders(self, shapes: list[str]) -> list[tuple[int, str, str]]:
+        """Return the arrows' ends on no shape that lie on a moving
+        shape's edge (`T.ge~4` #q50), to be carried and put on it.
+
+        Arguments:
+        * `shapes` (`list[str]`): The shapes moving.
+
+        Returns:
+        * (`list[tuple[int, str, str]]`): Each end's arrow, "start" or
+          "end", and its shape.
+        """
+        riders: list[tuple[int, str, str]] = []
+        index: int
+        arrow: Arrow
+        for index, arrow in enumerate(self.drawing.arrows):
+            if not arrow.start_on:
+                shape: str = self.edge_at(arrow.start)
+                if shape in shapes:
+                    riders.append((index, "start", shape))
+            if not arrow.end_on:
+                shape = self.edge_at(arrow.end)
+                if shape in shapes:
+                    riders.append((index, "end", shape))
+        return riders
+
     # Method `GeometryView.shape_at()`:
     def shape_at(self, point: Point) -> str:
         """Return the shape a point is on: the last drawn there.
@@ -1282,8 +1360,12 @@ class GeometryView(QGraphicsView):
                 label.inside = self.shape_at(label.at)
             elif kind == ARROW and index < len(self.drawing.arrows):
                 arrow: Arrow = self.drawing.arrows[index]
-                arrow.start_on = self.shape_at(arrow.start)
-                arrow.end_on = self.shape_at(arrow.end)
+                arrow.start_on = self.shape_at(arrow.start) or self.edge_at(
+                    arrow.start
+                )
+                arrow.end_on = self.shape_at(arrow.end) or self.edge_at(
+                    arrow.end
+                )
 
     # Method `GeometryView.grab_handle()`:
     def grab_handle(self, handle: LookHandle, at: QPointF) -> None:
@@ -3253,6 +3335,35 @@ BUTTON_HELP: dict[str, str] = {
         for name in FILLS
     },
 }
+
+# How near a shape's edge an arrow's end counts as on it, in grid
+# steps (`T.ge~4` #q50).
+EDGE_REACH: float = 0.25
+
+
+# Function `segment_distance()`:
+def segment_distance(point: Point, start: Point, end: Point) -> float:
+    """Return how far a point is from a segment.
+
+    Arguments:
+    * `point` (`Point`): The point.
+    * `start` (`Point`): The segment's start.
+    * `end` (`Point`): Its end.
+
+    Returns:
+    * (`float`): The distance.
+    """
+    dx: float = end[0] - start[0]
+    dy: float = end[1] - start[1]
+    length: float = dx * dx + dy * dy
+    if length == 0.0:
+        return math.dist(point, start)
+    along: float = (
+        (point[0] - start[0]) * dx + (point[1] - start[1]) * dy
+    ) / length
+    along = min(max(along, 0.0), 1.0)
+    return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
+
 
 # The buttons every mode needs, on the tab line (`T.ge~4` #q68).
 ALWAYS_WORDS: tuple[str, ...] = ("Undo", "Redo", "Delete", "Fit")

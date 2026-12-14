@@ -30,6 +30,7 @@ from layeredtree.gui.diagram_editor import (
 from layeredtree.gui.geometry_editor import (
     ALWAYS_WORDS,
     BUTTON_TABS,
+    EDGE_REACH,
     LOOK_ONLY_MESSAGE,
     POLYGON,
     CornerCircle,
@@ -39,6 +40,7 @@ from layeredtree.gui.geometry_editor import (
     LookHandle,
     MiddleCircle,
     arrowhead,
+    segment_distance,
 )
 from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
@@ -541,6 +543,162 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertIn("read only: yes", editor_exposed.state(self.handle))
         with self.assertRaises(ExposedError):
             self.press("New Box")
+
+
+class RubberBandTest(unittest.TestCase):
+    """An arrow's end on a box's edge rides with the box, as a rubber
+    band, and stays on it (`T.ge~4` #q50, #o98a)."""
+
+    @override
+    def setUp(self) -> None:
+        """A box, and an arrow drawn from its right edge, on nothing."""
+        self.addCleanup(qt_app.close_every_window)
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.path: Path = Path(scratch.name) / "a.diagram.toml"
+        self.editor: GeometryEditor = open_diagram(self.path)
+        self.editor.show()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        editor_exposed.button(self.handle, "New Box")
+        self.view: GeometryView = self.editor.view
+        xs: list[float] = [point[0] for point in self.view.drawing.points]
+        ys: list[float] = [point[1] for point in self.view.drawing.points]
+        self.right: float = max(xs)
+        self.mid_y: float = (min(ys) + max(ys)) / 2.0
+        editor_exposed.button(self.handle, "New Arrow")
+        self.arrow = self.view.drawing.arrows[0]
+        self.arrow.start = (self.right, self.mid_y)
+        self.arrow.end = (self.right + 6.0, self.mid_y)
+        self.arrow.start_on = ""
+        self.arrow.end_on = ""
+        self.view.refresh()
+        x: float
+        y: float
+        x, y = self.view.middle()
+        click_at(self.handle, x + 50.0, y + 50.0)
+
+    def drag_box(self, dx: float, dy: float) -> None:
+        """Drag the box by its middle circle."""
+        middle: QPointF = self.view.middle_circles[0].pos()
+        drag_at(
+            self.handle,
+            middle.x(),
+            middle.y(),
+            to_x=middle.x() + dx,
+            to_y=middle.y() + dy,
+        )
+
+    def test_edge_end_rides(self) -> None:
+        """The start on the edge moves with the box; the far end
+        stays; the start is on the box from then on, saved."""
+        start: tuple[float, float] = self.arrow.start
+        end: tuple[float, float] = self.arrow.end
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+        self.assertEqual(self.arrow.end, end)
+        box: str = self.view.drawing.polygons[0].name
+        self.assertEqual(self.arrow.start_on, box)
+        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved.arrows[0].start_on, box)
+
+    def test_near_edge(self) -> None:
+        """An end just off the edge rides too; one farther stays."""
+        self.arrow.start = (self.right + EDGE_REACH / 2.0, self.mid_y)
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start[1], self.mid_y + 2.0)
+        self.assertLessEqual(EDGE_REACH, 0.3)
+        self.arrow.start = (self.right + 0.5, self.mid_y + 2.0)
+        self.arrow.start_on = ""
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start[1], self.mid_y + 2.0)
+
+    def test_dropped_on_edge(self) -> None:
+        """Either end dropped on the edge is on the box."""
+        far: tuple[float, float] = self.arrow.end
+        drag_at(self.handle, *far, to_x=self.right, to_y=self.mid_y + 0.5)
+        box: str = self.view.drawing.polygons[0].name
+        self.assertEqual(self.arrow.end_on, box)
+        self.assertEqual(self.arrow.start_on, box)
+
+    def test_already_on_another(self) -> None:
+        """An end on another shape stays on it."""
+        self.arrow.start_on = "elsewhere"
+        start: tuple[float, float] = self.arrow.start
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start, start)
+        self.assertEqual(self.arrow.start_on, "elsewhere")
+
+    def test_chosen_arrow_moves_once(self) -> None:
+        """An arrow chosen with the box moves with the choice, once."""
+        middle: QPointF = self.view.middle_circles[0].pos()
+        click_at(self.handle, middle.x(), middle.y())
+        mid: tuple[float, float] = (
+            (self.arrow.start[0] + self.arrow.end[0]) / 2.0,
+            self.mid_y,
+        )
+        click_at(self.handle, *mid)
+        self.assertEqual(len(self.view.everything_chosen()), 2)
+        start: tuple[float, float] = self.arrow.start
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+
+    def test_circle_edge(self) -> None:
+        """An end on a circle's edge rides with the circle."""
+        editor_exposed.button(self.handle, "New Circle")
+        circle = self.view.drawing.circles[0]
+        cx: float = self.right + 10.0
+        cy: float = self.mid_y + 10.0
+        radius: float = float(circle.diameter) / 2.0
+        self.view.drawing.points[
+            self.view.drawing.names.index(circle.center)
+        ] = (cx, cy)
+        self.arrow.start = (cx, cy - radius - 8.0)
+        self.arrow.end = (cx, cy - radius)
+        self.view.refresh()
+        click_at(self.handle, cx + 50.0, cy + 50.0)
+        grip: tuple[float, float] = (cx, cy + radius / 2.0)
+        click_at(self.handle, *grip)
+        self.assertEqual(self.view.everything_chosen(), [("circle", 0)])
+        drag_at(self.handle, *grip, to_x=grip[0], to_y=grip[1] + 1.0)
+        self.assertEqual(self.arrow.end, (cx, cy - radius + 1.0))
+        self.assertEqual(self.arrow.start, (cx, cy - radius - 8.0))
+        self.assertEqual(self.arrow.end_on, circle.name)
+
+    def test_closing_edge(self) -> None:
+        """An end on the edge from the last corner back to the first
+        rides too."""
+        loop: list[int] = self.view.drawing.loops()[0]
+        last: tuple[float, float] = self.view.drawing.points[loop[-1]]
+        first: tuple[float, float] = self.view.drawing.points[loop[0]]
+        self.arrow.start = (
+            (last[0] + first[0]) / 2.0,
+            (last[1] + first[1]) / 2.0,
+        )
+        start: tuple[float, float] = self.arrow.start
+        self.drag_box(0.0, 2.0)
+        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+
+    def test_segment_distance(self) -> None:
+        """The distance to a segment: across it, or to its nearer end."""
+        cases: list[tuple[tuple[float, float], float]] = [
+            ((1.0, 1.0), 1.0),
+            ((-3.0, 0.0), 3.0),
+            ((5.0, 4.0), 5.0),
+            ((2.0, 0.0), 0.0),
+        ]
+        point: tuple[float, float]
+        far: float
+        for point, far in cases:
+            with self.subTest(point=point):
+                self.assertAlmostEqual(
+                    segment_distance(point, (0.0, 0.0), (2.0, 0.0)), far
+                )
+        self.assertAlmostEqual(
+            segment_distance((3.0, 4.0), (0.0, 0.0), (0.0, 0.0)), 5.0
+        )
 
 
 class ModeTabsTest(unittest.TestCase):

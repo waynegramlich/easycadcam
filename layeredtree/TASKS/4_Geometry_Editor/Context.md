@@ -916,3 +916,18 @@ asked); these wait, each fixed test first.
 * Full suites after #S8 (10:52-11:02): `layeredtree` all pass (#q49's
   test too), 90%; `easycadcam` all pass but `solidcraft` (#q46), `lcnc`
   not run, 86%.
+* Done: #S10 (#q50, #o98a: `EDGE_REACH` (0.25 grid steps),
+  `segment_distance()`, `GeometryView.edge_at()` (a circle's or
+  polygon's edge, closing edge too), `edge_riders()`; `move_chosen()`
+  attaches the ends on no shape lying on a moving shape's edge before
+  it moves (`start_on`/`end_on` set, saved), so `carry()` drags them
+  live as rubber bands; `settle()` puts a dropped end on a shape it
+  is in, else whose edge it is on.  Checked on a scratch copy of the
+  guide's `layers.diagram.toml`: every arrow end finds its box (starts
+  P1-P4, ends `tree`).  Tests `test_diagram_editor.RubberBandTest`
+  (8); mutation-checked (one guard found useless and removed).)
+* The chunk ends (11:07, well inside 13:16): #S5, #S5b, #S6, #S7, #S8,
+  #S10 done, the full suites after #S8 clean.  Left for the user:
+  #S9 (#q51: does dragging a whole arrow detach it?), #S11 (#q75, the
+  room above the drawing, with the user's eyes), the tour; `easycadcam`
+  stays paused.
