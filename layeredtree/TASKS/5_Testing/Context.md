@@ -634,3 +634,40 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   messages before this keep the old numbers.  The rule says so now:
   `aicontexts`'s `rule_sources/Split_Project_Rules.md`, refreshed
   into `RULES/7_Split_Project_Rules/` (`aic r refresh 7`).
+* The user (17:30): #q08a (copying into the base) agreed, asking why
+  it was not in the refactor (Claude: scoped to tests, never audited
+  which generic features lived only in `easycadcam`; #S2's worklist
+  showed it); #q04a agreed (the user: a test can make an empty
+  read/write tree; Claude conflated: the gap is the base's [Add Tree]
+  action, `new_shop()` raising); #q09a agreed (no rule prevented it:
+  #S6, agreed, already covered it).  #0: Claude raised agreed items
+  as new questions; from now on check the notes for earlier
+  decisions first, an agreed item is a Step, and cite the earlier
+  decision when raising something it touches.  Asked: #q10 the
+  rule's 3-digit "after the last letter" bullet (Claude: `#mm01`);
+  #q11 commit `aicontexts`' rule source; #q12 test-enabling changes
+  (the example, generic base gaps) done without asking inside the
+  refactor (Claude: yes).  Steps: #S10 #q09, #S11 #q04, #S12 #q08.
+* The user (17:35): #q04a, #q09a, #q12 agreed ("#q13" in their
+  message meant #q12).  #q08a: what rule makes Claude raise such a
+  constraint mid-session (time was wasted working around one that
+  should have been overturned)?  The rule is generic, about any
+  refactor.  #0: no more incomplete refactors, without stopping
+  after every step.  Claude proposed (asked as #q13): a new
+  `aicontexts` rule source `Refactoring_Rules.md`, active here: (1) a
+  workaround is an issue, raised at once with its cost against the
+  fix (a test dropped, split or weakened counts); (2) changes the
+  refactor needs to reach its goal are in scope, design and
+  behaviour changes still asked; (3) an audit first, every blocker
+  asked at once; (4) done means done, or each gap named.  #q14 the
+  audit for the rest of this refactor before #S10-#S12 (~15 min).
+* The user (17:45): #q15 the workaround and refactor rules into rule
+  6; #q10 two digits as a generic rule.  Done in `aicontexts`
+  (uncommitted there, #q11): `rule_sources/General_AI_Rules.md`
+  (Lists: a letter and two digits, `#a01`-`#a99`, then `#b01`; after
+  `#z99`, `#aa01`), `rule_sources/Split_Project_Rules.md` (points to
+  it; the `#101`/`#201` bullet replaced by doubled letters, `#mm01`),
+  `Claude_Session_Rules.md` (issues numbered as the General AI Rules
+  say; "a workaround is an issue"; agreed items are steps; a
+  "Refactors" section: audit first, in scope, done means done).
+  Refreshed here: `aic r refresh 5`, `6`, `7`.
