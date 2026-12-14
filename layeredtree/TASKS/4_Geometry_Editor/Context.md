@@ -802,3 +802,15 @@ asked); these wait, each fixed test first.
   `test_outline_editor.test_button_tabs` updated; mutation-checked.
   Mind: a stray `git stash` (no checkpoint first) was popped back at
   once, nothing lost.)
+* Done: #S4 (`layeredtree/gui/message_line.py`: `MessageLine` (a
+  `ShortLabel`: `say(text, problem=)` red for a problem, `show_hint()`,
+  `redraw()`, `text()` the whole message, `displayed()` as drawn,
+  `watch(widget, hint)`; one line tall when empty), `HintWatcher`
+  (Enter shows a widget's `hint` property, Leave the message again).
+  Both editors' `status` is one, under the open mode's controls
+  (#q71, Claude's pick); `GeometryEditor.button_help` (`BUTTON_HELP`;
+  `CADEditor`'s `CAD_HELP`), `help_of()` (`[LABEL]: what it does`),
+  `say_problem()` (tab refusals); the base's view refusals and the
+  CAD editor's problems red.  Tests `test_message_line` (new),
+  `test_outline_editor.test_every_button_helped`, `test_problem_red`;
+  mutation-checked.)

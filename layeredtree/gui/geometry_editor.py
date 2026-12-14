@@ -107,6 +107,7 @@ from .. import kept_tabs  # noqa: E402
 from . import theme  # noqa: E402
 from .flow_layout import FlowLayout, ShownStack  # noqa: E402
 from .letters_table import LettersTable  # noqa: E402
+from .message_line import MessageLine  # noqa: E402
 from .mode_tabs import ModeTabs  # noqa: E402
 from .tab_bar import paint_circle  # noqa: E402
 
@@ -3163,6 +3164,45 @@ CHANGE_WORDS: tuple[str, ...] = tuple(
 )
 
 
+# What each button does, shown on the message line while the pointer
+# rests on it (`T.ge~4` #o98b).
+BUTTON_HELP: dict[str, str] = {
+    "Undo": "undo the last change to the drawing.",
+    "Redo": "redo the change just undone.",
+    "Delete": "delete what is chosen.",
+    "Fit": "zoom and pan so that the whole drawing shows.",
+    "Grid": "show or hide the grid.",
+    "Snap": "drags snap to the grid, or move freely.",
+    "Names": "show or hide the corners' names.",
+    "Middles": "show or hide the circle in the middle of each box.",
+    "New Box": "add a box.",
+    "New Circle": "add a circle.",
+    "New Label": "add a label saying what the text field holds.",
+    "New Arrow": "add an arrow.",
+    "Duplicate": "copy what is chosen, beside it.",
+    "Rounded": "change how round the chosen boxes' corners are.",
+    "Line": "change the chosen lines' style: solid, dashed or dotted.",
+    "Heads": "change the chosen arrows' heads.",
+    "Width +": "make the chosen lines wider.",
+    "Width -": "make the chosen lines narrower.",
+    "Font +": "make the chosen text larger.",
+    "Font -": "make the chosen text smaller.",
+    "Italic": "make the chosen text italic, or upright again.",
+    "New Letter": "add a letter to the letters table.",
+    **{
+        f"Ink {name}": f"draw what is chosen in {name.lower()}."
+        for name in INKS
+    },
+    **{
+        f"Fill {name}": (
+            "leave the chosen boxes unfilled."
+            if name == "None"
+            else f"fill the chosen boxes with {name.lower()}."
+        )
+        for name in FILLS
+    },
+}
+
 # The buttons every mode needs, on the tab line (`T.ge~4` #q68).
 ALWAYS_WORDS: tuple[str, ...] = ("Undo", "Redo", "Delete", "Fit")
 
@@ -3218,7 +3258,11 @@ class GeometryEditor(QWidget):
     * `tab_row` (`FlowLayout`): The tab line: the tabs, then the
       `always_words` buttons, wrapping under them when narrow.
     * `always_row` (`QHBoxLayout`): The `always_words` buttons.
-    * `status` (`QLabel`): The last refusal, under the button tabs.
+    * `status` (`MessageLine`): The message line, under the open
+      mode's controls: a refusal red, what a button does while the
+      pointer rests on it (`T.ge~4` #q61, #o98b).
+    * `button_help` (`dict[str, str]`): What each button does, by
+      its word, for the message line (a class attribute).
     * `vertex_name` (`QLineEdit`): The chosen corner's name, renamed
       by typing (#795, `T.ge~4` #m48i); a subclass puts it in a row
       (`add_vertex_name()`).
@@ -3238,6 +3282,7 @@ class GeometryEditor(QWidget):
     checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap", "Middles")
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     always_words: ClassVar[tuple[str, ...]] = ALWAYS_WORDS
+    button_help: ClassVar[dict[str, str]] = BUTTON_HELP
     editor_kind: ClassVar[str] = "diagram"
     draws_itself: ClassVar[bool] = False
 
@@ -3286,10 +3331,7 @@ class GeometryEditor(QWidget):
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
         )
         self.layout_box.addWidget(self.mode_pages)
-        self.status: QLabel = QLabel("")
-        self.status.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
+        self.status: MessageLine = MessageLine()
         self.layout_box.addWidget(self.status)
         self.button_actions: dict[str, QAction] = {}
         self.buttons: dict[str, QToolButton] = {}
@@ -3494,7 +3536,7 @@ class GeometryEditor(QWidget):
             said = f"Chosen: {chosen[0]} {chosen[1] + 1}"
             if chosen[0] == LABEL:
                 self.text.setText(self.drawing.labels[chosen[1]].text)
-        self.status.setText(said)
+        self.status.say(said, problem=bool(self.view.message))
         self.show_vertex_name()
 
     # Method `GeometryEditor.button_label()`:
@@ -3602,7 +3644,7 @@ class GeometryEditor(QWidget):
         # controls, a refusal is said.
         self.mode_tabs.on_change = self.mode_changed
         self.mode_tabs.on_move = self.keep_tabs
-        self.mode_tabs.on_refused = self.status.setText
+        self.mode_tabs.on_refused = self.say_problem
         order: list[str]
         focus: str
         order, focus = kept_tabs.kept(self.editor_kind)
@@ -3627,7 +3669,33 @@ class GeometryEditor(QWidget):
         button: QToolButton = QToolButton()
         button.setDefaultAction(self.button_actions[word])
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.status.watch(button, self.help_of(word))
         return button
+
+    # Method `GeometryEditor.help_of()`:
+    def help_of(self, word: str) -> str:
+        """Return what a button does, as the message line shows it
+        while the pointer rests on it (#o98b).
+
+        Arguments:
+        * `word` (`str`): The button's word.
+
+        Returns:
+        * (`str`): `[LABEL]: what it does`; the label alone when no
+          help is written.
+        """
+        label: str = f"[{self.button_label(word)}]"
+        does: str = self.button_help.get(word, "")
+        return f"{label}: {does}" if does else label
+
+    # Method `GeometryEditor.say_problem()`:
+    def say_problem(self, problem: str) -> None:
+        """Say a problem on the message line, in red (#q61).
+
+        Arguments:
+        * `problem` (`str`): The problem.
+        """
+        self.status.say(problem, problem=True)
 
     # Method `GeometryEditor.mode()`:
     def mode(self) -> str:

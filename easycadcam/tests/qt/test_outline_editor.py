@@ -851,6 +851,24 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             geometry_editor.FONT_STEPS - 1,
         )
 
+    def test_every_button_helped(self) -> None:
+        """Every button has its help on the message line (`T.ge~4`
+        #o98b)."""
+        self.assertEqual(
+            set(self.editor.buttons) - set(self.editor.button_help), set()
+        )
+        self.assertIn("revolve", self.editor.help_of("Revolve"))
+
+    def test_problem_red(self) -> None:
+        """A problem on the message line is red, a hint is not."""
+        self.editor.view.message = "Refused here."
+        self.editor.show_message()
+        self.assertEqual(self.editor.status.text(), "Refused here.")
+        self.assertTrue(self.editor.status.problem)
+        self.editor.view.message = ""
+        self.editor.show_message()
+        self.assertFalse(self.editor.status.problem)
+
     def test_button_tabs(self) -> None:
         """The buttons sit in tabs, [Most Common] first; a button on two
         tabs does the same, and keys work whichever tab shows (#319)."""

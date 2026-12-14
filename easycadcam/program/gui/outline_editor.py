@@ -162,6 +162,7 @@ from layeredtree.gui.dimension_items import (  # noqa: E402
 )
 from layeredtree.gui.flow_layout import FlowLayout  # noqa: E402
 from layeredtree.gui.geometry_editor import (  # noqa: E402
+    BUTTON_HELP,
     LEAST_CORNERS,
     MIRRORED,
     SQUARE_PIXELS,
@@ -278,6 +279,27 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Show Names",
     "Show Dimensions",
 )
+
+# What each button does, shown on the message line while the pointer
+# rests on it (`T.ge~4` #o98b): the base's, and the outline's own.
+CAD_HELP: dict[str, str] = {
+    **BUTTON_HELP,
+    "Delete": "delete what is chosen: corners, edges or dimensions.",
+    "Dimension": "dimension the chosen corners or edges.",
+    "Dim. Kind": "change the chosen dimension's kind.",
+    "Revolve": "a round tool: revolve the outline about its axis.",
+    "Rotate Diagram": "turn the drawing a quarter turn.",
+    "Font +": "make the dimensions' text larger.",
+    "Font -": "make the dimensions' text smaller.",
+    "Hide": "cut a long stretch out of the drawing, with a break line.",
+    "New Letter": "add a letter to the letters table.",
+    "New Polygon": "add a polygon.",
+    "Cut Line": "add a cut line, where the drawing is cut.",
+    "New Attachment": "add an attachment point.",
+    "Show Marks": "show or hide the marks that hold corners in line.",
+    "Show Names": "show or hide the corners' names.",
+    "Show Dimensions": "show or hide the dimensions; they still hold.",
+}
 
 # The buttons that change the outline, greyed while it is read only
 # (#590b, #590c); the rest only change the view.
@@ -3508,6 +3530,7 @@ class CADEditor(GeometryEditor):
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     draws_itself: ClassVar[bool] = True
     editor_kind: ClassVar[str] = "mechdraw"
+    button_help: ClassVar[dict[str, str]] = CAD_HELP
 
     # Method `CADEditor.__init__()`:
     def __init__(
@@ -4320,10 +4343,7 @@ class CADEditor(GeometryEditor):
             or self.overlap_problem()
             or covered
         )
-        self.status.setText(problem or hint)
-        self.status.setStyleSheet(
-            f"color: {theme.colors().problem}" if problem else ""
-        )
+        self.status.say(problem or hint, problem=bool(problem))
         self.show_problems()
 
     # Method `CADEditor.show_problems()`:
