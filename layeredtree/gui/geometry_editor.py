@@ -98,15 +98,16 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLineEdit,
     QSizePolicy,
     QStyleOptionGraphicsItem,
-    QTabWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from .. import kept_tabs  # noqa: E402
 from . import theme  # noqa: E402
-from .flow_layout import FlowLayout, ShownPageTabs  # noqa: E402
+from .flow_layout import FlowLayout, ShownStack  # noqa: E402
 from .letters_table import LettersTable  # noqa: E402
+from .mode_tabs import ModeTabs  # noqa: E402
 from .tab_bar import paint_circle  # noqa: E402
 
 if TYPE_CHECKING:
@@ -3162,6 +3163,9 @@ CHANGE_WORDS: tuple[str, ...] = tuple(
 )
 
 
+# The buttons every mode needs, on the tab line (`T.ge~4` #q68).
+ALWAYS_WORDS: tuple[str, ...] = ("Undo", "Redo", "Delete", "Fit")
+
 # The buttons that stay down while on.
 TOGGLE_WORDS: tuple[str, ...] = ("Grid", "Snap", "Names", "Middles")
 
@@ -3203,7 +3207,17 @@ class GeometryEditor(QWidget):
     * `button_actions` (`dict[str, QAction]`): What each button does,
       by its word; its state is the buttons'.
     * `buttons` (`dict[str, QToolButton]`): Each word's first button.
-    * `button_tabs` (`QTabWidget`): The buttons in tabs.
+    * `always_words` (`tuple[str, ...]`): The buttons every mode
+      needs, on the tab line's right, never in a tab (`T.ge~4` #q68;
+      a class attribute).
+    * `editor_kind` (`str`): The editor's kind, for its kept tabs
+      (#q73; a class attribute).
+    * `mode_tabs` (`ModeTabs`): The modes' tabs, one open (#q58).
+    * `mode_pages` (`ShownStack`): Each mode's controls, the open
+      one's shown.
+    * `tab_row` (`FlowLayout`): The tab line: the tabs, then the
+      `always_words` buttons, wrapping under them when narrow.
+    * `always_row` (`QHBoxLayout`): The `always_words` buttons.
     * `status` (`QLabel`): The last refusal, under the button tabs.
     * `vertex_name` (`QLineEdit`): The chosen corner's name, renamed
       by typing (#795, `T.ge~4` #m48i); a subclass puts it in a row
@@ -3223,6 +3237,8 @@ class GeometryEditor(QWidget):
     checkable_words: ClassVar[tuple[str, ...]] = TOGGLE_WORDS
     checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap", "Middles")
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
+    always_words: ClassVar[tuple[str, ...]] = ALWAYS_WORDS
+    editor_kind: ClassVar[str] = "diagram"
     draws_itself: ClassVar[bool] = False
 
     # Method `GeometryEditor.__init__()`:
@@ -3250,11 +3266,26 @@ class GeometryEditor(QWidget):
         self.read_only: bool = False
         self.layout_box: QVBoxLayout = QVBoxLayout(self)
         self.layout_box.setContentsMargins(0, 0, 0, 0)
-        self.button_tabs: QTabWidget = ShownPageTabs()
-        self.button_tabs.setSizePolicy(
+
+        # The tab line, then the open mode's controls (`T.ge~4` #S3).
+        tab_line: QWidget = QWidget()
+        self.tab_row: FlowLayout = FlowLayout(tab_line)
+        self.tab_row.setContentsMargins(2, 2, 2, 0)
+        self.mode_tabs: ModeTabs = ModeTabs(
+            [title for title, _words in self.button_tabs_words]
+        )
+        self.tab_row.addWidget(self.mode_tabs)
+        always: QWidget = QWidget()
+        self.always_row: QHBoxLayout = QHBoxLayout(always)
+        self.always_row.setContentsMargins(0, 0, 0, 0)
+        self.always_row.setSpacing(2)
+        self.tab_row.addWidget(always)
+        self.layout_box.addWidget(tab_line)
+        self.mode_pages: ShownStack = ShownStack()
+        self.mode_pages.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
         )
-        self.layout_box.addWidget(self.button_tabs)
+        self.layout_box.addWidget(self.mode_pages)
         self.status: QLabel = QLabel("")
         self.status.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
@@ -3309,6 +3340,7 @@ class GeometryEditor(QWidget):
                     else f"{chosen[0]} {chosen[1] + 1}"
                 ),
                 f"status: {self.status.text()}",
+                f"mode: {self.mode()}",
                 f"read only: {'yes' if self.read_only else 'no'}",
                 diagram_text(self.drawing),
             ]
@@ -3532,7 +3564,8 @@ class GeometryEditor(QWidget):
     def make_buttons(self) -> None:
         """Make the buttons: each word one `QAction`, shown as a button
         on every tab listing it, so that its checked and enabled state
-        is the same on all of them."""
+        is the same on all of them; the `always_words` on the tab
+        line, whatever the mode (`T.ge~4` #q68)."""
         word: str
         for word in self.button_words:
             self.button_actions[word] = QAction(self.button_label(word), self)
@@ -3541,7 +3574,14 @@ class GeometryEditor(QWidget):
         for word in self.checked_words:
             self.button_actions[word].setChecked(True)
 
-        # Each tab a row of buttons, wrapping onto more lines when
+        # The buttons every mode needs, on the tab line.
+        button: QToolButton
+        for word in self.always_words:
+            button = self.tool_button(word)
+            self.always_row.addWidget(button)
+            self.buttons[word] = button
+
+        # Each mode a row of buttons, wrapping onto more lines when
         # narrow; `buttons` keeps a word's first.
         title: str
         words: tuple[str, ...]
@@ -3550,18 +3590,77 @@ class GeometryEditor(QWidget):
             row: FlowLayout = FlowLayout(page)
             row.setContentsMargins(2, 2, 2, 2)
             for word in words:
-                button: QToolButton = QToolButton()
-                button.setDefaultAction(self.button_actions[word])
-                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                if word in self.always_words:
+                    continue
+                button = self.tool_button(word)
                 row.addWidget(button)
                 self.buttons.setdefault(word, button)
             self.fill_tab(title, row)
-            self.button_tabs.addTab(page, title)
+            self.mode_pages.addWidget(page)
+
+        # The kept order and mode (#q63); a click shows its mode's
+        # controls, a refusal is said.
+        self.mode_tabs.on_change = self.mode_changed
+        self.mode_tabs.on_move = self.keep_tabs
+        self.mode_tabs.on_refused = self.status.setText
+        order: list[str]
+        focus: str
+        order, focus = kept_tabs.kept(self.editor_kind)
+        self.mode_tabs.restore(order, focus)
+        self.show_mode()
 
         # What each button does.
         does_it: Callable[[], None]
         for word, does_it in self.button_does().items():
             self.button_actions[word].triggered.connect(does_it)
+
+    # Method `GeometryEditor.tool_button()`:
+    def tool_button(self, word: str) -> QToolButton:
+        """Return a new button for a word's action.
+
+        Arguments:
+        * `word` (`str`): The button's word.
+
+        Returns:
+        * (`QToolButton`): The button, taking no keyboard focus.
+        """
+        button: QToolButton = QToolButton()
+        button.setDefaultAction(self.button_actions[word])
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        return button
+
+    # Method `GeometryEditor.mode()`:
+    def mode(self) -> str:
+        """Return the mode: the open tab's name.
+
+        Returns:
+        * (`str`): Its name.
+        """
+        return self.mode_tabs.focused()
+
+    # Method `GeometryEditor.show_mode()`:
+    def show_mode(self) -> None:
+        """Show the open mode's controls."""
+        titles: list[str] = [title for title, _ in self.button_tabs_words]
+        self.mode_pages.setCurrentIndex(titles.index(self.mode()))
+
+    # Method `GeometryEditor.mode_changed()`:
+    def mode_changed(self, _mode: str) -> None:
+        """A tab is clicked: its controls show, and it is kept.
+
+        Arguments:
+        * `_mode` (`str`): The new mode (unused: `mode()` says it).
+        """
+        self.show_mode()
+        self.keep_tabs()
+
+    # Method `GeometryEditor.keep_tabs()`:
+    def keep_tabs(self) -> None:
+        """Keep the tabs' order and the mode for the next run (#q63)."""
+        order: list[str]
+        focus: str
+        order, focus = self.mode_tabs.policy.kept(self.mode_tabs.strip)
+        kept_tabs.keep(self.editor_kind, order, focus)
 
     # Method `GeometryEditor.grey_changes()`:
     def grey_changes(self, read_only: bool) -> None:

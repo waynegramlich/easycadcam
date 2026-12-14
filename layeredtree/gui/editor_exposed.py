@@ -159,3 +159,17 @@ def label(editor: str, text: str) -> str:
     shown.text.returnPressed.emit()
     QTest.qWait(1)
     return state(editor)
+
+
+@exposed.changes
+def editor_tab(editor: str, name: str) -> str:
+    """Click {editor}'s mode tab [{name}] (`T.ge~4` #q65)."""
+    shown: GeometryEditor = editor_of(editor)
+    if name not in shown.mode_tabs.strip.names:
+        names: str = ", ".join(shown.mode_tabs.strip.names)
+        raise ExposedError(f"no tab [{name}]; there are: {names}")
+    refused: str = shown.mode_tabs.click_name(name)
+    if refused:
+        raise ExposedError(refused)
+    QTest.qWait(1)
+    return state(editor)

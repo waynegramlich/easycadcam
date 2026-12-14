@@ -3507,6 +3507,7 @@ class CADEditor(GeometryEditor):
     checked_words: ClassVar[tuple[str, ...]] = ("Grid", "Snap")
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     draws_itself: ClassVar[bool] = True
+    editor_kind: ClassVar[str] = "mechdraw"
 
     # Method `CADEditor.__init__()`:
     def __init__(

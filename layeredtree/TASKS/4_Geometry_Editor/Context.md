@@ -784,3 +784,21 @@ asked); these wait, each fixed test first.
   row), `ModeCircle` (`paint_circle()`).  No eye, no X.  Test
   `layeredtree/tests/qt/test_mode_tabs.py` (real mouse clicks and
   drags), mutation-checked.)
+* Done: #S3 (both editors' button tabs are mode tabs: `GeometryEditor`
+  `mode_tabs` (`ModeTabs` of `button_tabs_words`' titles),
+  `mode_pages` (`flow_layout.ShownStack`, the open mode's controls),
+  `tab_row` (a `FlowLayout`: the tabs, then `always_row`, wrapping
+  under them when narrow; `test_flow_layout.EditorWidthTest` needs
+  the CAD editor under 300 px), `always_words` (`ALWAYS_WORDS`: Undo,
+  Redo, Delete, Fit, #q68, Claude's pick), never in a mode;
+  `mode()`, `show_mode()`, `mode_changed()`, `keep_tabs()`,
+  `tool_button()`; a refusal on `status`; `state` says `mode:`;
+  `editor_kind` ("diagram"; `CADEditor` "mechdraw").
+  `layeredtree/kept_tabs.py` (`FILE` in the clone's state,
+  `editor_tabs.toml`; `None` in both suites' `tests/__init__.py`;
+  `kept()`, `keep()`, `read_all()`).  MCP `editor_exposed.editor_tab`.
+  `button_tabs` gone; `ShownPageTabs` now unused but for its test.
+  Tests `test_diagram_editor.ModeTabsTest`, `test_kept_tabs`,
+  `test_outline_editor.test_button_tabs` updated; mutation-checked.
+  Mind: a stray `git stash` (no checkpoint first) was popped back at
+  once, nothing lost.)

@@ -855,15 +855,14 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """The buttons sit in tabs, [Most Common] first; a button on two
         tabs does the same, and keys work whichever tab shows (#319)."""
 
-        tabs = self.editor.button_tabs
-        titles: list[str] = [
-            tabs.tabText(index) for index in range(tabs.count())
-        ]
-        self.assertEqual(titles, ["Most Common", "Draw", "View"])
-        self.assertEqual(tabs.currentIndex(), 0)
+        self.assertEqual(
+            self.editor.mode_tabs.strip.names, ["Most Common", "Draw", "View"]
+        )
+        self.assertEqual(self.editor.mode(), "Most Common")
+        self.assertEqual(self.editor.mode_pages.currentIndex(), 0)
 
         # [Rotate Diagram] on [View] turns as the one on [Most Common].
-        view_page = tabs.widget(2)
+        view_page = self.editor.mode_pages.widget(2)
         assert view_page is not None
         rotate: list[QToolButton] = [
             button

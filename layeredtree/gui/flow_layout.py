@@ -17,6 +17,7 @@ from PySide6.QtCore import QMargins, QPoint, QRect, QSize, Qt  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QLayout,
     QLayoutItem,
+    QStackedWidget,
     QTabWidget,
     QWidget,
 )
@@ -261,3 +262,71 @@ class ShownPageTabs(QTabWidget):
         """
         least: QSize = super().minimumSizeHint()
         return QSize(least.width(), self.sizeHint().height())
+
+
+# Class `ShownStack`:
+class ShownStack(QStackedWidget):
+    """Pages, one shown, as tall as the shown one needs at their
+    width, not the tallest: the drawing editors' modes' controls under
+    their tabs (`T.ge~4` #S3, as `ShownPageTabs`, #b62)."""
+
+    def __init__(self) -> None:
+        """Make the pages; a change of page asks for a new height."""
+        super().__init__()
+        self.currentChanged.connect(self.page_changed)
+
+    def page_changed(self, _index: int) -> None:
+        """Ask the layout for a new height.
+
+        Arguments:
+        * `_index` (`int`): The page now shown (unused).
+        """
+        self.updateGeometry()
+
+    @override
+    def hasHeightForWidth(self) -> bool:
+        """Its height depends on its width (Qt's override).
+
+        Returns:
+        * (`bool`): True.
+        """
+        return True
+
+    @override
+    def heightForWidth(self, width: int) -> int:
+        """Return the shown page's height at a width (Qt's override).
+
+        Arguments:
+        * `width` (`int`): The width.
+
+        Returns:
+        * (`int`): The height; 0 with no page.
+        """
+        page: QWidget | None = self.currentWidget()
+        if page is None:
+            return 0
+        return (
+            page.heightForWidth(width)
+            if page.hasHeightForWidth()
+            else page.sizeHint().height()
+        )
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return its size at its width now (Qt's override).
+
+        Returns:
+        * (`QSize`): The size.
+        """
+        wide: QSize = super().sizeHint()
+        return QSize(wide.width(), self.heightForWidth(self.width()))
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return its least size: as tall as `sizeHint()` (Qt's
+        override).
+
+        Returns:
+        * (`QSize`): The size.
+        """
+        return QSize(0, self.heightForWidth(self.width()))

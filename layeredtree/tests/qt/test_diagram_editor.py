@@ -10,8 +10,9 @@ from unittest import mock
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QImage, QPainterPath
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QGraphicsEllipseItem
+from PySide6.QtWidgets import QGraphicsEllipseItem, QToolButton, QWidget
 
+from layeredtree import kept_tabs
 from layeredtree.drawing.diagram_file import (
     diagram_from_text,
 )
@@ -27,6 +28,8 @@ from layeredtree.gui.diagram_editor import (
     open_diagram,
 )
 from layeredtree.gui.geometry_editor import (
+    ALWAYS_WORDS,
+    BUTTON_TABS,
     POLYGON,
     CornerCircle,
     EdgeHandle,
@@ -39,6 +42,7 @@ from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
 from layeredtree.gui.views import diagrams_place, new_diagram
 from layeredtree.overrides import override
+from layeredtree.tab_policy import ALWAYS_ONE
 from layeredtree.tests import qt_app
 
 
@@ -440,6 +444,111 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertIn("read only: yes", editor_exposed.state(self.handle))
         with self.assertRaises(ExposedError):
             self.press("New Box")
+
+
+class ModeTabsTest(unittest.TestCase):
+    """The editor's modes as tabs (`T.ge~4` #S3, #q57-#q68)."""
+
+    @override
+    def setUp(self) -> None:
+        """An editor on a new file, its tabs kept in a scratch file."""
+        self.addCleanup(qt_app.close_every_window)
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.top: Path = Path(scratch.name)
+        keeping = mock.patch.object(
+            kept_tabs, "FILE", self.top / "editor_tabs.toml"
+        )
+        keeping.start()
+        self.addCleanup(keeping.stop)
+        self.editor: GeometryEditor = self.opened()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+
+    def opened(self) -> GeometryEditor:
+        """Return a new editor on the scratch diagram, shown."""
+        editor: GeometryEditor = open_diagram(self.top / "a.diagram.toml")
+        editor.show()
+        qt_app.process_events()
+        return editor
+
+    def shown_words(self, editor: GeometryEditor) -> list[str]:
+        """Return the words of the buttons the open mode shows."""
+        page: QWidget | None = editor.mode_pages.currentWidget()
+        assert page is not None
+        return [
+            button.defaultAction().text()
+            for button in page.findChildren(QToolButton)
+        ]
+
+    def test_first(self) -> None:
+        """The tabs are the modes, the first open; `state` says it."""
+        titles: list[str] = [title for title, _words in BUTTON_TABS]
+        self.assertEqual(self.editor.mode_tabs.strip.names, titles)
+        self.assertEqual(self.editor.mode(), "Most Common")
+        self.assertIn("mode: Most Common", editor_exposed.state(self.handle))
+        self.assertEqual(
+            self.shown_words(self.editor),
+            [w for w in BUTTON_TABS[0][1] if w not in ALWAYS_WORDS],
+        )
+
+    def test_always_on_tab_line(self) -> None:
+        """Undo, Redo, Delete, Fit sit on the tab line, in no mode."""
+        word: str
+        for word in ALWAYS_WORDS:
+            with self.subTest(word=word):
+                button: QToolButton = self.editor.buttons[word]
+                line: QWidget | None = self.editor.mode_tabs.parentWidget()
+                row: QWidget | None = button.parentWidget()
+                assert row is not None
+                self.assertIs(row.parentWidget(), line)
+        every: list[str] = []
+        place: int
+        for place in range(self.editor.mode_pages.count()):
+            self.editor.mode_pages.setCurrentIndex(place)
+            every += self.shown_words(self.editor)
+        self.assertFalse(set(every) & set(ALWAYS_WORDS))
+
+    def test_editor_tab(self) -> None:
+        """MCP `editor_tab` changes the mode and its controls; the
+        open one, or an unknown one, is refused."""
+        said: str = editor_exposed.editor_tab(self.handle, "View")
+        self.assertIn("mode: View", said)
+        self.assertEqual(
+            self.shown_words(self.editor),
+            ["Grid", "Snap", "Names", "Middles"],
+        )
+        with self.assertRaisesRegex(ExposedError, ALWAYS_ONE):
+            editor_exposed.editor_tab(self.handle, "View")
+        with self.assertRaisesRegex(ExposedError, "no tab"):
+            editor_exposed.editor_tab(self.handle, "Nothing")
+
+    def test_refusal_said(self) -> None:
+        """A click on the open tab is said on the status line."""
+        self.editor.mode_tabs.click(0)
+        self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
+
+    def test_order_kept(self) -> None:
+        """A move alone is kept too."""
+        self.editor.mode_tabs.drop(0, 6)
+        self.editor.close()
+        again: GeometryEditor = self.opened()
+        self.assertEqual(again.mode_tabs.strip.names[-1], "Most Common")
+        self.assertEqual(again.mode(), "Most Common")
+
+    def test_kept(self) -> None:
+        """The order and mode come back in the next editor (#q63)."""
+        self.editor.mode_tabs.drop(4, 0)
+        editor_exposed.editor_tab(self.handle, "Ink")
+        self.editor.close()
+        again: GeometryEditor = self.opened()
+        self.assertEqual(
+            again.mode_tabs.strip.names[:2], ["View", "Most Common"]
+        )
+        self.assertEqual(again.mode(), "Ink")
+        self.assertEqual(self.shown_words(again), list(BUTTON_TABS[2][1]))
 
 
 class CircleLookTest(unittest.TestCase):
