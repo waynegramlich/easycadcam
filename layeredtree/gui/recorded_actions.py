@@ -27,6 +27,8 @@ from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
+from .mode_tabs import ModeTab
+from .panel_tabs import PanelTabs
 from .views import Panel
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -160,6 +162,10 @@ class ActionWatcher(QObject):
                 return self.button(watched, event)
             case QEvent.Type.MouseButtonPress if isinstance(watched, QTabBar):
                 return self.tab(watched, event)
+            case QEvent.Type.MouseButtonRelease if isinstance(
+                watched, ModeTab
+            ):
+                return self.mode_tab(watched, event)
             case QEvent.Type.FocusOut if isinstance(
                 watched, (QLineEdit, QComboBox)
             ):
@@ -310,6 +316,43 @@ class ActionWatcher(QObject):
 
         with gui_recorder.step(Call.PANEL_TAB, arguments):
             tabs.setCurrentIndex(index)
+        return True
+
+    def mode_tab(self, tab: ModeTab, event: QEvent) -> bool:
+        """Record and make a click on a panel's inner tab's name, a
+        one-open tab (`T.ge~4` #q76); its circle and drags are not
+        recorded.
+
+        Arguments:
+        * `tab` (`ModeTab`): The tab released on.
+        * `event` (`QEvent`): The release.
+
+        Returns:
+        * (`bool`): True when the tab was clicked here.
+        """
+        tabs: QWidget | None = tab.owner.parentWidget()
+        if (
+            not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+            or tab.pressed is None
+            or tab.dragging
+            or tab.on_circle(event.position().toPoint())
+            or not isinstance(tabs, PanelTabs)
+            or ancestor(tabs, Panel) is None
+        ):
+            return False
+        label: str = tab.owner.strip.names[tab.place]
+        if tab.owner.policy.click_problem(tab.owner.strip, tab.place):
+            return False
+        number: int = self.number(tab)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"label": label, "window_number": number}
+
+        tab.pressed = None
+        with gui_recorder.step(Call.PANEL_TAB, arguments):
+            tab.owner.click(tab.place)
         return True
 
     def typed(self, field: QWidget) -> None:

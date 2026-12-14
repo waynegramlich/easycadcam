@@ -18,6 +18,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
+from layeredtree.gui.mode_tabs import ModeTab, ModeTabs
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
@@ -52,16 +53,22 @@ class RecordedPressesTest(unittest.TestCase):
         recorded_actions.watch(window.WINDOWS)
         exposed.call("select", {"path": str(self.fruit)})
 
-        # [Page], clicked on the inner tabs' bar.
+        # [Page]'s circle, clicked: chosen, not recorded.
         panel: Panel = self.panel()
-        tabs = panel.tabs.tabBar()
-        index: int = next(
-            number
-            for number in range(tabs.count())
-            if tabs.tabText(number) == "Page"
-        )
+        row: ModeTabs | None = panel.tabs.row
+        assert row is not None
+        tab: ModeTab = row.tabs[row.strip.place("Page")]
         QTest.mouseClick(
-            tabs, Qt.MouseButton.LeftButton, pos=tabs.tabRect(index).center()
+            tab, Qt.MouseButton.LeftButton, pos=tab.circle.geometry().center()
+        )
+        self.assertIsNot(panel.tabs.currentWidget(), panel.page_view)
+
+        # [Page], clicked on its name.
+        row = panel.tabs.row
+        assert row is not None
+        tab = row.tabs[row.strip.place("Page")]
+        QTest.mouseClick(
+            tab, Qt.MouseButton.LeftButton, pos=tab.name.geometry().center()
         )
         self.assertIs(panel.tabs.currentWidget(), panel.page_view)
 

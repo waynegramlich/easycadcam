@@ -866,3 +866,18 @@ asked); these wait, each fixed test first.
   `test_outline_link`, `test_file_field`, `test_tab`) and new
   (`BarTest`, `test_barred`, `test_tab_corners`, `FadeTest`,
   `test_tab_click_clears`); mutation-checked.)
+* Done: #S5b (#q76: `layeredtree/gui/panel_tabs.py` `PanelTabs`: a
+  panel's inner tabs as one-open `ModeTabs` (`row`, rebuilt by
+  `redraw()`; `None` while no page has a tab) over a `QStackedWidget`,
+  keeping the `QTabWidget` calls the panels use (`addTab()`,
+  `insertTab()`, `removeTab()`, `indexOf()`, `widget()`, `count()`,
+  `tabText()`, `setTabVisible()` (the current one hidden hands over,
+  as Qt), `isTabVisible()`, `currentIndex()`, `currentWidget()`,
+  `setCurrentIndex()`, `setCurrentWidget()`, `currentChanged`);
+  `click_label()`; a drag reorders the pages (`tabs_moved()`), hidden
+  pages keeping their places.  `Panel.tabs` is one.  The recorder
+  records a click on a panel tab's name (`RecordedActions.mode_tab()`,
+  `panel_tab`), not on its circle nor a drag.  Tests
+  `test_panel_tabs` (new), `test_recorded_presses`,
+  `test_recorded_actions`, `test_tab_bar` (they click the row);
+  both Qt groups pass; mutation-checked.)

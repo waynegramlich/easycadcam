@@ -48,6 +48,7 @@ from ..gui.node_pages import node_state, own_page
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
 from ..gui.page_edit import PageEdit
+from ..gui.panel_tabs import PanelTabs
 from ..gui.theme import colors, sketch_text
 from ..gui.tree import (
     BOOK,
@@ -137,7 +138,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
-    QTabWidget,
     QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
@@ -837,7 +837,8 @@ class Panel(QFrame):
       another, hidden when it has none.
     * `views` (`list[QSvgWidget]`): Those sketches, top first.
     * `split` (`QSplitter`): The field rows above the text.
-    * `tabs` (`QTabWidget`): [Fields] (`split`) and, for a tool whose
+    * `tabs` (`PanelTabs`): One-open tabs (`T.ge~4` #q76): [Fields]
+      (`split`) and, for a tool whose
       kind has an outline file, [Outline] (#587); or, in place of
       [Fields], its own tab (`own`).  The tab bar always shows
       (#586).
@@ -1049,7 +1050,7 @@ class Panel(QFrame):
         self.split: QSplitter = shared(
             Qt.Orientation.Vertical, self.top, self.text
         )
-        self.tabs: QTabWidget = QTabWidget()
+        self.tabs: PanelTabs = PanelTabs()
         self.tabs.addTab(self.split, "Fields")
         self.tabs.currentChanged.connect(self.outline_opened)
         self.own: QWidget | None = None

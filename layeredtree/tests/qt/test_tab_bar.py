@@ -696,7 +696,8 @@ class TabWindowTest(TabsCase):
         self.assertEqual(self.top.tab_holder.focus, 2)
 
         # A press on a widget inside panel `a`.
-        inner: QWidget = self.top.tab_panels["a"].tabs.tabBar()
+        inner: QWidget | None = self.top.tab_panels["a"].tabs.row
+        assert inner is not None
         QTest.mousePress(inner, Qt.MouseButton.LeftButton)
         self.assertEqual(self.top.tab_holder.focus, 1)
         self.assertEqual(

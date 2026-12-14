@@ -16,6 +16,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
+from layeredtree.gui.mode_tabs import ModeTab, ModeTabs
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
 from layeredtree.packages import require
@@ -76,16 +77,11 @@ class RecordedActionsTest(unittest.TestCase):
 
         # [Fields] then [Page], clicked on the inner tab tab_bar.
         panel: Panel = self.panel()
-        tab_bar = panel.tabs.tabBar()
-        index: int = next(
-            number
-            for number in range(tab_bar.count())
-            if tab_bar.tabText(number) == "Page"
-        )
+        row: ModeTabs | None = panel.tabs.row
+        assert row is not None
+        tab: ModeTab = row.tabs[row.strip.place("Page")]
         QTest.mouseClick(
-            tab_bar,
-            Qt.MouseButton.LeftButton,
-            pos=tab_bar.tabRect(index).center(),
+            tab, Qt.MouseButton.LeftButton, pos=tab.name.geometry().center()
         )
         self.assertIs(panel.tabs.currentWidget(), panel.page_view)
 
