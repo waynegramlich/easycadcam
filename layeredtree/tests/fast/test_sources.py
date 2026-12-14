@@ -1,5 +1,6 @@
 """Tests for `layeredtree.sources`: followed shops, fetched locally."""
 
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -95,10 +96,12 @@ class FetchTest(unittest.TestCase):
         fetched = sources.fetch(str(tarred), self.top / "cache2")
         self.assertTrue((fetched / "fruit" / "apple.md").is_file())
 
+        # A whole layer, but one member leaving it: refused for that.
         bad: Path = self.top / "bad.zip"
-        with zipfile.ZipFile(bad, "w") as packed:
+        shutil.copy(zipped, bad)
+        with zipfile.ZipFile(bad, "a") as packed:
             packed.writestr("../escape.md", "# Out\n")
-        with self.assertRaises(sources.SourcesError):
+        with self.assertRaisesRegex(sources.SourcesError, "leaves it"):
             sources.fetch(str(bad), self.top / "cache3")
 
     def test_no_layer(self) -> None:
