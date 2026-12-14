@@ -847,8 +847,8 @@ def poking_out(
     if crossings(points, [inner, outer]):
         return True
     return any(
-        not _inside(points[corner], points, outer)
-        and not _on_edge(points[corner], points, outer)
+        not strictly_inside(points[corner], points, outer)
+        and not on_loop_edge(points[corner], points, outer)
         for corner in inner
         if corner not in outer
     )
@@ -873,20 +873,20 @@ def circle_in_loop(
     Returns:
     * (`bool`): Whether it is inside.
     """
-    if not _inside(center, points, loop):
+    if not strictly_inside(center, points, loop):
         return False
     spot: int
     corner: int
     for spot, corner in enumerate(loop):
         start: tuple[float, float] = points[corner]
         end: tuple[float, float] = points[loop[(spot + 1) % len(loop)]]
-        if _distance_to_edge(center, start, end) < radius - 1e-9:
+        if edge_distance(center, start, end) < radius - 1e-9:
             return False
     return True
 
 
-# Function `_distance_to_edge()`:
-def _distance_to_edge(
+# Function `edge_distance()`:
+def edge_distance(
     point: tuple[float, float],
     start: tuple[float, float],
     end: tuple[float, float],
@@ -942,11 +942,13 @@ def _within(
     loose: list[tuple[float, float]] = [
         points[corner] for corner in inner if corner not in outer
     ]
-    return any(_inside(point, points, outer) for point in loose + middles)
+    return any(
+        strictly_inside(point, points, outer) for point in loose + middles
+    )
 
 
-# Function `_inside()`:
-def _inside(
+# Function `strictly_inside()`:
+def strictly_inside(
     point: tuple[float, float],
     points: list[tuple[float, float]],
     loop: list[int],
@@ -963,7 +965,7 @@ def _inside(
     * (`bool`): Whether it is strictly inside.
     """
     # On an edge: not inside.
-    if _on_edge(point, points, loop):
+    if on_loop_edge(point, points, loop):
         return False
     x: float
     y: float
@@ -983,8 +985,8 @@ def _inside(
     return inside
 
 
-# Function `_on_edge()`:
-def _on_edge(
+# Function `on_loop_edge()`:
+def on_loop_edge(
     point: tuple[float, float],
     points: list[tuple[float, float]],
     loop: list[int],
@@ -1004,7 +1006,7 @@ def _on_edge(
     for spot, corner in enumerate(loop):
         start: tuple[float, float] = points[corner]
         end: tuple[float, float] = points[loop[(spot + 1) % len(loop)]]
-        if _distance_to_edge(point, start, end) <= 1e-9:
+        if edge_distance(point, start, end) <= 1e-9:
             return True
     return False
 
