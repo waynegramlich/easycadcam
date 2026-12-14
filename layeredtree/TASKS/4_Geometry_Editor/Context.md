@@ -768,3 +768,9 @@ asked); these wait, each fixed test first.
   full suites.
 * The user (08:49): a pull, commit and push before each step and at
   each pause; first chunk #S1-#S4, 2 hours (08:49-10:49).
+* Done: #S1 (`layeredtree/tab_policy.py`: `TabStrip` (names,
+  `opened`, `focus`, `chosen`; `place()`, `focused()`, `reorder()`),
+  `TabPolicy` (`start()`, `click_problem()`, `click()`, `choose()`,
+  `dragged()`, `move()` as `Tabs.move_many()`, `kept()`,
+  `restore()`, `click_quietly()`), `OneOpen` (`ALWAYS_ONE`).  Test
+  `layeredtree/tests/fast/test_tab_policy.py`, mutation-checked.)
