@@ -590,3 +590,10 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `values_cross()`), mutation-checked.
 * New (16:31-16:36): `layeredtree/tests/qt/test_item_text.py` (what a
   panel shows for every kind of node), mutation-checked.
+* Found (16:33-16:35): #o107 the base application copies nothing
+  between trees: `Application.can_copy()` is "never by default", so
+  a drag from a followed tree (Pat's) onto one's own carries no item
+  (`TreeView.paths_data()`), and the tree's `dragMoveEvent` and
+  `dropEvent` can not be tested on the example.  Like #o103 (no new
+  tree), a generic feature living only in `easycadcam` (`copying.py`);
+  the user's to decide.
