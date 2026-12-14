@@ -913,3 +913,6 @@ asked); these wait, each fixed test first.
   `test_arrow_end_adds`, `test_label_drags_chosen`; `test_carried`
   lets go before each drag (everything chosen now moves together);
   mutation-checked (two guards found dead and removed).)
+* Full suites after #S8 (10:52-11:02): `layeredtree` all pass (#q49's
+  test too), 90%; `easycadcam` all pass but `solidcraft` (#q46), `lcnc`
+  not run, 86%.
