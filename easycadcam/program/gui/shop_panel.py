@@ -388,36 +388,17 @@ class ShopPanel(Panel):
         self.show_own(self.summary, "Assembly")
 
     @override
-    def show_machine(self, machine: MachineControl, label: str = "") -> None:
-        """Show a machine's controls, in place of any item.
-
-        A tree click never replaces them (#58); a panel holds one
-        machine, its header the machine's name over its bar (#135).
+    def machine_header(self, machine: MachineControl) -> QWidget | None:
+        """Return the machine's bar: its name and when its operator is
+        next needed (#102, #135).
 
         Arguments:
-        * `machine` (`MachineControl`): The controls.
-        * `label` (`str`): The title: its file's label in the tree, as
-          any item's (#183), or "" for its name.
+        * `machine` (`MachineControl`): The machine.
+
+        Returns:
+        * (`QWidget | None`): The bar.
         """
-        assert not self.machines, "a panel holds one machine"
-        self.drop_summary()
-        self.machines.append(machine)
-        self.node = None
-        self.title.setText(label or machine.name)
-        self.title.setStyleSheet("")
-        self.show_outline(None)
-        self.drop_pages()
-        self.drop_page_edit()
-        self.drop_note_edit()
-        self._show_edit_row()
-        self.header = MachineTab(machine.name)
-        page: QWidget = QWidget()
-        column: QVBoxLayout = QVBoxLayout(page)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(self.header)
-        column.addWidget(machine.widget, 1)
-        machine.widget.show()
-        self.show_own(page, "Machine")
+        return MachineTab(machine.name)
 
     @override
     def show_dues(self, blink: bool) -> None:

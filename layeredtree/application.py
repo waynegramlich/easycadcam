@@ -371,17 +371,18 @@ class Application:
         """
         return ""
 
-    def can_copy(self, _path: Path) -> bool:
+    def can_copy(self, path: Path) -> bool:
         """Tell whether a node dragged may be copied into a layer
         (#j79h).
 
         Arguments:
-        * `_path` (`Path`): The node's file or directory.
+        * `path` (`Path`): The node's file or directory.
 
         Returns:
-        * (`bool`): True when it may; never by default.
+        * (`bool`): True when it may; by default anything in a tree
+          (`layeredtree.copying`, `T.t~5` #S12).
         """
-        return False
+        return self.root_of(path) is not None
 
     def make_page(self, _path: Path) -> Path | None:
         """Write a node's own page, made from what it holds, unless it

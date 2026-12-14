@@ -534,7 +534,8 @@ def recording_from_markdown(text: str, source: str = "") -> Recording:
     number: int
     line: str
     for number, line in enumerate(text[:end].splitlines(), start=1):
-        if line.startswith("* "):
+        # A step with no words of its own is a bare `*` (`T.t~5` #q21).
+        if line.startswith("* ") or line == "*":
             close()
             started = True
             lines.append((number, "  " + line[2:]))

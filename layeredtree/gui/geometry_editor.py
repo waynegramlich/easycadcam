@@ -687,6 +687,8 @@ class GeometryView(QGraphicsView):
                     [self.drawing.points[at] for at in loops[middle.index]]
                 )
                 middle.setPos(QPointF(x, y))
+        for dimension in [*self.circles, *self.tips]:
+            dimension.place()
 
     # Method `GeometryView.toggle_middles()`:
     def toggle_middles(self) -> None:
@@ -766,6 +768,14 @@ class GeometryView(QGraphicsView):
             *self.look_handles,
         ]:
             self.scene().addItem(item)
+
+        # The dimensions' items and circles (`T.ge~4` #m58, `T.t~5`
+        # #q18); imported here, as they import this module.
+        from .dimension_items import (  # pylint: disable=import-outside-toplevel
+            make_dimensions,
+        )
+
+        make_dimensions(self)
         self.place_handles()
         self.show_read_only()
 
@@ -1789,15 +1799,15 @@ class GeometryView(QGraphicsView):
     # Method `GeometryView.dimension_reattached()`:
     def dimension_reattached(self, index: int) -> None:
         """Draw everything again after a dimension's end moved to
-        another corner (#470): each view its own way.
+        another corner (#470), the dimension still chosen (a view
+        drawing itself redraws its own way; `T.t~5` #q18: the base
+        refused).
 
         Arguments:
         * `index` (`int`): The dimension, selected again.
-
-        Raises:
-        * `NotImplementedError`: when a view does not say.
         """
-        raise NotImplementedError
+        del index  # Still chosen: `refresh()` keeps the choice.
+        self.refresh(handles=True)
 
     # Method `GeometryView.light()`:
     def light(self, corner: int) -> None:

@@ -37,3 +37,8 @@
 # `trace`.
 [coverage]
 "coverage>=7.10" = []
+
+# PyPI's own renderer, for the release's dry run's description check
+# (`layeredtree.release`, `T.t~5` #q20).
+[readme_renderer]
+"readme-renderer[md]>=44" = []

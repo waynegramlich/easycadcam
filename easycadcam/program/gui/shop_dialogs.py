@@ -8,11 +8,17 @@ from layeredtree.gui import prompt
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
-from layeredtree.gui.app import NEW_MACHINE_KINDS, App
+from layeredtree.gui.app import App
 from layeredtree.gui.window import Window, cancel_row, say_problem
 from layeredtree.packages import require
 
-from .shop_app import controller_templates, pdf_pages
+from .shop_app import (
+    NEW_MACHINE_KINDS,
+    add_ignores,
+    controller_templates,
+    ignores_needed,
+    pdf_pages,
+)
 
 # The answers to which pages a source checkout shows (`T.d~8` #e17).
 
@@ -35,6 +41,34 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+
+# Function `offer_ignores()`:
+def offer_ignores(window: Window) -> None:
+    """Offer to keep catalogs' `pages/` out of version control (#51;
+    moved from `Window`, `T.t~5` #q15).
+
+    Arguments:
+    * `window` (`Window`): The window asking.
+    """
+    if window.model.shop is None:
+        return
+    needed: list[tuple[Path, str]] = ignores_needed(window.model.shop.parent)
+    if not needed:
+        return
+    lines: str = "\n".join(f"{path}:  {line}" for path, line in needed)
+    if not prompt.ask_yes_no(
+        window.here(),
+        "Keep the PDFs out of version control?",
+        "A catalog's PDF and its pages are never under version "
+        f"control.  Add these lines?\n\n{lines}",
+    ):
+        window.model.say("Not added: " + lines.replace("\n", "; "))
+        return
+    try:
+        add_ignores(needed)
+    except OSError as error:
+        window.model.say(str(error), problem=True)
 
 
 # Class `NewCatalogDialog`:
@@ -163,7 +197,7 @@ class NewCatalogDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.accept()
         parent: QObject | None = self.parent()
         if isinstance(parent, Window):
-            parent.offer_ignores()
+            offer_ignores(parent)
             parent.show_created(path)
 
 

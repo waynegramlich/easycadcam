@@ -9,24 +9,13 @@ import json
 import shutil
 import tomllib
 from pathlib import Path
-from typing import assert_never
+from typing import ClassVar, assert_never
 
 from layeredtree import application, copies
 from layeredtree.gui.app import (
-    CATALOGS,
-    CONTROLLERS,
-    COPIES_NAMED,
-    MACHINES,
-    NEW_AXES,
-    NEW_MACHINE_KINDS,
     READ_ONLY,
-    UNITS,
     App,
-    copy_problem,
-    dropped,
     file_name,
-    next_unique_id,
-    outline_defaults,
 )
 from layeredtree.overrides import override
 from layeredtree.settings import (
@@ -183,6 +172,140 @@ def new_machine_text(name: str, kind: str, template: dict[str, object]) -> str:
     )
 
 
+# Moved from `layeredtree.gui.app` (`T.t~5` #q15): shop words.
+
+# A shop's controller templates (#141).
+CONTROLLERS: str = "controllers"
+
+# The kinds of machine [New Machine] makes (#141), and each one's axes;
+# the rest is left out, "not initialized yet" (#145).
+NEW_MACHINE_KINDS: tuple[str, ...] = ("mill", "router")
+NEW_AXES: dict[str, tuple[str, ...]] = {
+    "mill": ("X", "Y", "Z"),
+    "router": ("X", "Y", "Z"),
+}
+MACHINES: str = "machines"
+CATALOGS: str = "catalogs"
+
+# A catalog's `pages/` is never under version control (`T.c~6.3`
+# #50, #58): the line that keeps it out, per ignore file, for any
+# catalog wherever the shop is in the repository.
+IGNORE_LINES: dict[str, str] = {
+    ".git": "**/catalogs/*/*/pages/",
+    ".hg": "re:(^|/)catalogs/[^/]+/[^/]+/pages/",
+}
+IGNORE_FILES: dict[str, str] = {".git": ".gitignore", ".hg": ".hgignore"}
+
+
+# Function `ignores_needed()`:
+def ignores_needed(directory: Path) -> list[tuple[Path, str]]:
+    """Return the ignore lines a shop's catalogs still need (#51).
+
+    Arguments:
+    * `directory` (`Path`): The shop's directory.
+
+    Returns:
+    * (`list[tuple[Path, str]]`): Each ignore file of the nearest
+      repository (`.gitignore`, `.hgignore`) that lacks its line,
+      with the line; `[]` outside a repository.
+    """
+    top: Path
+    for top in (directory.resolve(), *directory.resolve().parents):
+        found: list[str] = [
+            marker for marker in IGNORE_LINES if (top / marker).exists()
+        ]
+        if found:
+            needed: list[tuple[Path, str]] = []
+            marker: str
+            for marker in found:
+                path: Path = top / IGNORE_FILES[marker]
+                text: str = (
+                    path.read_text(encoding="utf-8") if path.exists() else ""
+                )
+                if IGNORE_LINES[marker] not in text.splitlines():
+                    needed.append((path, IGNORE_LINES[marker]))
+            return needed
+    return []
+
+
+# Function `add_ignores()`:
+def add_ignores(needed: list[tuple[Path, str]]) -> None:
+    """Add ignore lines at the end of their files (#51).
+
+    Arguments:
+    * `needed` (`list[tuple[Path, str]]`): From `ignores_needed()`.
+
+    Raises:
+    * `OSError`: If a file can not be written.
+    """
+    path: Path
+    line: str
+    for path, line in needed:
+        text: str = path.read_text(encoding="utf-8") if path.exists() else ""
+        if text and not text.endswith("\n"):
+            text += "\n"
+        text += f"# Catalog PDFs and their pages (easycadcam).\n{line}\n"
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
+# Function `outline_defaults()`:
+def outline_defaults(outline: Path) -> dict[str, object]:
+    """Return a kind's outline's defaults for the letters a tool keeps
+    (those with a `key`), by letter.
+
+    Arguments:
+    * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
+
+    Returns:
+    * (`dict[str, object]`): Each kept letter's default.
+
+    Raises:
+    * `ValueError`: When the outline can not be read.
+    """
+    try:
+        drawing: dict[str, object] = tomllib.loads(
+            outline.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        raise ValueError(f"{outline}: {error}") from error
+    letters: object = drawing.get("letters", {})
+    values: dict[str, object] = {}
+    if isinstance(letters, dict):
+        for letter, entry in letters.items():
+            if (
+                isinstance(entry, dict)
+                and "key" in entry
+                and isinstance(entry.get("default"), str)
+            ):
+                values[str(letter)] = entry["default"]
+    return values
+
+
+# Function `next_unique_id()`:
+def next_unique_id(shop: Path) -> int:
+    """Return a `unique_id` no tool in a shop has yet: one more than
+    the largest.
+
+    Arguments:
+    * `shop` (`Path`): The shop's directory.
+
+    Returns:
+    * (`int`): The number.
+    """
+    largest: int = 0
+    for path in (shop / "tools").rglob("*.toml"):
+        try:
+            data: dict[str, object] = tomllib.loads(
+                path.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        number: object = data.get("unique_id")
+        if isinstance(number, int):
+            largest = max(largest, number)
+    return largest + 1
+
+
 # Class `ShopApp`:
 # As `App`: the shops' actions are its public methods, many small ones.
 # pylint: disable-next=too-many-public-methods
@@ -193,26 +316,59 @@ class ShopApp(App):
     * (those of `App`)
     """
 
+    # A shop's units (`T.d~8` #S11c), inches first.
+    UNITS_CHOICES: ClassVar[tuple[str, ...]] = ("in", "mm")
+
     @override
-    def copy_targets(self, path: Path) -> list[tuple[Path, str]]:
-        """Return each other shop an item could be copied into, with
-        why it may not be ("" when it may), for [Copy to] (#G3).
+    def files_problem(self, item: Path, source: Path, target: Path) -> str:
+        """Return why an item may not be dropped into a shop: with
+        templates and kinds (`copying.drop_problem()`, #a11).
 
         Arguments:
-        * `path` (`Path`): The item's `.toml`.
+        * `item` (`Path`): The item, relative to its shop.
+        * `source` (`Path`): Its shop's directory.
+        * `target` (`Path`): The To shop's directory.
 
         Returns:
-        * (`list[tuple[Path, str]]`): Each shop's directory and its
-          problem, the item's own shop left out.
+        * (`str`): The reason, "" when it may.
         """
-        source: Path
-        item: Path
-        source, item = dropped(path)
-        return [
-            (place, copying.drop_problem(item, source, place))
-            for place in self.shop_places()
-            if place.resolve() != source.resolve()
-        ]
+        return copying.drop_problem(item, source, target)
+
+    @override
+    def files_written(
+        self, item: Path, source: Path, target: Path
+    ) -> list[Path]:
+        """Return every file a drop may write, a tool's in the template
+        matching its own (`copying.copy_targets()`, #D18).
+
+        Arguments:
+        * `item` (`Path`): The item, relative to its shop.
+        * `source` (`Path`): Its shop's directory.
+        * `target` (`Path`): The To shop's directory.
+
+        Returns:
+        * (`list[Path]`): The files, in the To shop.
+        """
+        return copying.copy_targets(item, source, target)
+
+    @override
+    def copy_files(self, item: Path, source: Path, target: Path) -> list[Path]:
+        """Copy an item with what it needs, its template too
+        (`copying.copy_item()`, #G3).
+
+        Arguments:
+        * `item` (`Path`): The item, relative to its shop.
+        * `source` (`Path`): Its shop's directory.
+        * `target` (`Path`): The To shop's directory.
+
+        Returns:
+        * (`list[Path]`): The files written, relative to the To shop.
+
+        Raises:
+        * `ValueError`: When the copy is refused.
+        * `OSError`: When a file can not be copied.
+        """
+        return copying.copy_item(item, source, target)
 
     @override
     def copy_status(self, path: Path) -> tuple[str, bool]:
@@ -421,102 +577,6 @@ class ShopApp(App):
         )
 
     @override
-    def drop_problem(self, path: Path, target: Path) -> str:
-        """Return why an item may not be dropped into a shop ("" when
-        it may, #a11).
-
-        Arguments:
-        * `path` (`Path`): The item's `.toml`.
-        * `target` (`Path`): The To shop's directory.
-
-        Returns:
-        * (`str`): The reason, for the drop's tooltip.
-        """
-        source: Path
-        item: Path
-        source, item = dropped(path)
-        return copying.drop_problem(item, source, target)
-
-    @override
-    def copy_items(self, paths: list[Path], target: Path) -> None:
-        """Copy several items into a shop as one change (#a69): items
-        already there, the same, are left.
-
-        Arguments:
-        * `paths` (`list[Path]`): The items dragged.
-        * `target` (`Path`): The To shop's directory.
-
-        Raises:
-        * `ValueError`: When the drop is refused (`drops_problem()`).
-        * `OSError`: When a file can not be copied.
-        """
-        if len(paths) == 1:
-            self.copy_item(paths[0], target)
-            return
-        problem: str = self.drops_problem(paths, target)
-        if problem:
-            raise ValueError(problem)
-        title: str = copying.shop_title(target)
-        copied: list[Path] = []
-        with self.history.action(
-            f"copied {len(paths)} items into {title}"
-        ) as action:
-            for path in paths:
-                source, item = dropped(path)
-                action.touch(
-                    *copying.copy_targets(item, source, target),
-                    target / copies.COPIES,
-                )
-            for path in paths:
-                source, item = dropped(path)
-                if copying.drop_problem(item, source, target):
-                    continue  # Already here, the same.
-                copied.extend(copying.copy_item(item, source, target))
-        self.reload_tree()
-        names: str = (
-            ", ".join(file.name for file in copied)
-            if len(copied) <= COPIES_NAMED
-            else f"{len(copied)} files"
-        )
-        self.say(f"Copied {names} into {title}.")
-
-    @override
-    def copy_item(self, path: Path, target: Path) -> None:
-        """Copy an item, with what it needs, into another shop (a drop,
-        or [Copy to], #G3); [Undo] takes the copy away.
-
-        Arguments:
-        * `path` (`Path`): The item's `.toml`, in its shop.
-        * `target` (`Path`): The To shop's directory.
-
-        Raises:
-        * `ValueError`: When the copy is refused (`drop_problem()`).
-        * `OSError`: When a file can not be copied.
-        """
-        source: Path
-        item: Path
-        source, item = dropped(path)
-        title: str = copying.shop_title(target)
-        what: str = (
-            copying.shop_title(source)
-            if item == Path(".")
-            else path.name.split(".")[0]
-        )
-        with self.history.action(f"copied {what} into {title}") as action:
-            action.touch(
-                *copying.copy_targets(item, source, target),
-                target / copies.COPIES,
-            )
-            copied: list[Path] = copying.copy_item(item, source, target)
-        self.reload_tree()
-        names: str = (
-            ", ".join(file.name for file in copied)
-            if len(copied) <= COPIES_NAMED
-            else f"{len(copied)} files"
-        )
-        self.say(f"Copied {names} into {title}.")
-
-    @override
     def name_problem(self, name: str, place: Path | None = None) -> str:
         """Return why a shop may not have a name: another shop in the
         tree has it, case ignored (#a64); "" when it may.
@@ -576,67 +636,31 @@ class ShopApp(App):
         self.say(f"Added {place.name} to the tree.")
 
     @override
-    def new_shop(
-        self, name: str, units: str, holder: Path | None = None
-    ) -> Path:
-        """Make an empty shop in `~/easycadcam/shops/` (`T.d~8` #L5),
-        named `name`, and show it first,
-        ready for items copied in ([Add Shop] with a new name, #G2;
-        `T.d~8` #S11c, #964); [Undo] takes it away.
+    @override
+    def fill_new_tree(self, target: Path, name: str, units: str) -> None:
+        """Write a new shop's directories and its `shop.toml`, naming
+        it, in its units (`T.d~8` #S11c, #964).
 
         Arguments:
-        * `name` (`str`): The shop's name, also its directory's.
+        * `target` (`Path`): The shop's directory, made.
+        * `name` (`str`): Its name.
         * `units` (`str`): Its units, `"in"` or `"mm"`.
-        * `holder` (`Path | None`): Where it goes; `None` for the
-          user's shops (`~/easycadcam/shops/`).
-
-        Returns:
-        * (`Path`): Its `shop.toml`.
 
         Raises:
-        * `ValueError`: On a problem with the place or the units.
-        * `SettingsError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
-        # The place, as [Copy Shop] checks it, and the units.
-        if holder is None:
-            holder = self.shops_place()
-        problem: str = copy_problem(str(holder), name) or self.name_problem(
-            name
+        relative: str
+        for relative, _ in SHOP_DIRECTORIES:
+            (target / relative).mkdir(parents=True, exist_ok=True)
+        (target / application.current().root_file()).write_text(
+            f"name = {json.dumps(name)}\n"
+            'kind = "shop"\n'
+            'language = "English"\n'
+            'format = "1.0"\n'
+            f"units = {json.dumps(units)}\n",
+            encoding="utf-8",
+            newline="\n",
         )
-        if problem:
-            raise ValueError(problem.replace("the copy", "the shop"))
-        if units not in UNITS:
-            raise ValueError(f"units must be one of {', '.join(UNITS)}")
-
-        # Its directories, and a `shop.toml` naming it.
-        target: Path = holder / name
-        file: Path = target / application.current().root_file()
-        with self.history.action(f"made shop {name}") as action:
-            # [Undo] takes the shop and its place in the settings away
-            # (#G2).
-            action.touch(target)
-            if self.settings is not None:
-                action.touch(self.settings)
-            relative: str
-            for relative, _ in SHOP_DIRECTORIES:
-                (target / relative).mkdir(parents=True, exist_ok=True)
-            file.write_text(
-                f"name = {json.dumps(name)}\n"
-                'kind = "shop"\n'
-                'language = "English"\n'
-                'format = "1.0"\n'
-                f"units = {json.dumps(units)}\n",
-                encoding="utf-8",
-                newline="\n",
-            )
-
-            # Shown, and remembered as the last.
-            self.open_shop(file)
-        self.say(
-            f"Made {target}.  Drag the library's items your shop has into it."
-        )
-        return file
 
     @override
     def new_tool_problem(self, outline: Path) -> str:

@@ -41,6 +41,126 @@ scope, done means done).
   suites only).
 * Flaky once: `test_tab_bar.PanelTest.test_long_message_shortened`.
 
+## The Audit (2026-12-13, after the `/clear`)
+
+* From the 17:14 data (`scratch/coverage/*/*.cov`, only this
+  checkout's paths; the `easycadcam` data also holds the other
+  clone's and a release scratch clone's files).  1202 lines only
+  `easycadcam`'s suites reach.  Asked, all at once: #q15 misplaced
+  shop code (catalog ignores, `outline_defaults()`,
+  `next_unique_id()`, `UNITS`) to `easycadcam`; #q16 machines in the
+  base (a stand-in in the example); #q17 panel fields and sketches
+  (moved into `ShopPanel`); #q18 dimensions made only by `CADEditor`
+  (tests load a diagram with them); #q19 `solid_corners()` to
+  `easycadcam`; #q20 `release.py` tested on a scratch repository;
+  #q21 a recording on the example; #q22 the base's pop-up dialogs
+  break `R.ldr` (later).  Plus the agreed #q09, #q04, #q08.
+* #S10 done (not committed): `layeredtree/example/__main__.py`
+  takes `--mcp PORT [--wait]` (`early.open_early()` before Qt, the
+  GUI's modules imported in the functions; `start_tree()`: the tree
+  `start` named, else the example's).  Test
+  `layeredtree/tests/fast/test_example_mcp.py` (3, pass; not yet
+  mutation-checked).  Found: MCP `open_shop` exists only in
+  `easycadcam/program/gui/shop_exposed.py` though `App.open_shop()`
+  is generic, so `client.start(gui=True, outline=TREE)` fails on the
+  example: move it to `window_exposed` with #S11 (`BOTH=1`).
+* #S10's tests mutation-checked (5 killed).  The `easycadcam` clone
+  paused (`SHARED_NOTES.md`, clean at `673790a`).
+* #S11 done (not committed, `BOTH=1`): the base `App.new_shop()` makes
+  the tree (its directory, `fill_new_tree()` writes the root file,
+  `format` and `name`), checks units against `App.UNITS_CHOICES`
+  (none in the base; `ShopApp`'s `("in", "mm")`, "" the first);
+  `ShopApp.fill_new_tree()` adds the shop's directories and
+  `shop.toml`; `layeredtree.gui.app.UNITS` gone; [Add Tree]'s dialog
+  shows units only when there are choices; `make_first_shop()` passes
+  "".  MCP `open_shop` moved to `window_exposed` (from
+  `shop_exposed`).  Tests `layeredtree/tests/qt/test_new_tree.py`
+  (3), `test_example_mcp.test_start_a_tree`; `easycadcam`'s
+  `test_window_exposed.test_registered` updated; mutation-checked.
+  Seen too: `app.py` also holds `CATALOGS`, `CONTROLLERS`,
+  `MACHINES`, `NEW_AXES`, `NEW_MACHINE_KINDS` (shop words, for #q15).
+* #S12 done (not committed, `BOTH=1`): `layeredtree/copying.py`
+  (`tree_title()`, `drop_files()`: a file, or every file under a
+  directory but `_`/`.` ones, plus `Application.copy_brings()`;
+  `files_problem()` = `place_problem()` (same tree, read only, gone,
+  `Application.copy_problem()`) or `contents_problem()` (one there and
+  different refuses all; all there "Already here, the same.");
+  `written()`; `copy_files()` records origins in `_copies.toml`).
+  `App.copy_targets()`, `drop_problem()`, `copy_items()`,
+  `copy_item()` moved from `ShopApp` into the base, which calls
+  `files_problem()`, `files_written()`, `copy_files()`; `ShopApp`
+  overrides those three with `easycadcam`'s `copying` (templates,
+  kinds).  `Application.can_copy()` default: anything in a tree.
+  Tests `layeredtree/tests/fast/test_copying.py` (4),
+  `layeredtree/tests/qt/test_tree_drop.py` (3: Pat followed with
+  `add_source()`, the drag data kept alive or Qt segfaults);
+  mutation-checked.  `layeredtree` fast 509 and Qt 318 pass;
+  `easycadcam` fast 403 and its copy and drop Qt tests pass.
+* #q15 done (not committed, `BOTH=1`): moved from
+  `layeredtree/gui/app.py` into `easycadcam/program/gui/shop_app.py`:
+  `CONTROLLERS`, `NEW_MACHINE_KINDS`, `NEW_AXES`, `MACHINES`,
+  `CATALOGS`, `IGNORE_LINES`, `IGNORE_FILES`, `ignores_needed()`,
+  `add_ignores()`, `outline_defaults()`, `next_unique_id()`;
+  `Window.offer_ignores()` is `shop_dialogs.offer_ignores(window)`.
+  `test_gui_catalogs` points at `shop_app`.
+* #q19 changed (to tell the user): `Geometry.solid_corners()` is
+  plain geometry (polygons' corners and circles' centers), only its
+  name says "solid", so it stays in the base, tested there
+  (`test_diagram_file.test_solid_corners`, mutation-checked).
+* #q23 (asked, blocks #q17a): the base `Panel` (`views.py`) holds
+  much more shop UI than the fields and sketches: the catalog's
+  [Pages] (`catxtract`), the outline tabs, the `machines/` summary;
+  the fields are filled only by `ShopPanel` (`show_fields_tab()` is
+  a no-op in the base).  Moving the fields alone leaves a half split;
+  the whole split is #k82/#j89 (the `App`/`Panel` redesign, the
+  user's).  Claude: skip #q17a here, measure after the stand-ins.
+* #q18 done (not committed): the base view never made nor placed
+  a drawing's dimension items (only `OutlineView` did), and its
+  `dimension_reattached()` raised `NotImplementedError`: now
+  `GeometryView.make_handles()` calls `make_dimensions()` (imported
+  in the method: `dimension_items` imports `geometry_editor`),
+  `place_handles()` places their circles, `dimension_reattached()`
+  is `refresh(handles=True)` (the choice kept).  Finishes #m58
+  (dimensions are the base's); diagrams with no dimensions show
+  nothing new.  Test `layeredtree/tests/qt/test_dimension_drags.py`
+  (5: each kind's middle circle, an end dropped on a corner or on
+  nothing, a mark's box, a letter; scene mouse events called
+  directly), mutation-checked.  `easycadcam`'s outline tests pass
+  but `test_outline_exposed.test_editors` after `test_diagram_panel`
+  (#o70, known).
+* #q21 done (not committed): `layeredtree/tests/fast/
+  test_steps_markdown.py` (7: a recording of the sample calls
+  written and read back, bad trailers, `-->`, calls, `Player`'s
+  mismatches, failures, backward), mutation-checked.  Found and
+  fixed: a step with no narration of its own is written as a bare
+  `*`, which the reader dropped (merged into the next step's
+  section); `recording_from_markdown()` now takes `*` alone.
+* #q20 done (not committed): `layeredtree/tests/fast/
+  test_release_toy.py` (6: a toy package in a scratch git repository
+  released by the real dry run, `release.APP` patched to it and
+  `stale_documents()` stubbed (it runs the application's
+  `docs_html`); the PyPI copy's links, a removed page, the version
+  module, a wheel gaining a file, differences and descriptions),
+  mutation-checked.  Found: the base's `release.py` needs
+  `readme_renderer`, pinned only in `easycadcam`'s `pins.toml`: now
+  in `layeredtree/data/pins.toml` too.
+* #q16a done (not committed, `BOTH=1`): the base
+  `Panel.show_machine()` did nothing (only `ShopPanel` showed a
+  machine): now the base shows it (title, the controls in a
+  "Machine" tab), with the hook `Panel.machine_header()` (none in the
+  base; `ShopPanel`'s `MachineTab`, its `show_machine()` gone).  Test
+  `layeredtree/tests/qt/test_machine_stand_in.py` (3: a stand-in
+  `MachineControl`, the example's `fruit/apple.md` named the mill by
+  a patched `machine_name()`; opened by its file, brought forward,
+  not connected, a maker, busy keeps the GUI open, [Stop All]),
+  mutation-checked.  `easycadcam`'s `test_machine_panel`,
+  `test_gui_window` pass.
+* Full suites with coverage (both sides, every group OK):
+  `layeredtree` 89% (2235 missed of 20796; mark raised 86 -> 88),
+  `easycadcam` 72% (6066 of 21916).  90% needs ~160 lines more.
+* Next: the commit (`BOTH=1`, asked); then #q17a or #q23 (asked); then #q17a or #q23, then the example's stand-ins
+  (#q16a, #q18, #q20, #q21), suites, notes, commit.
+
 ## Where It Stands
 
 * `layeredtree`'s own suites: 44% (morning) -> 87% (17:14; 2733

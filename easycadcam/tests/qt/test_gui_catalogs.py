@@ -15,7 +15,7 @@ from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.gui.shop_dialogs import NewCatalogDialog
 from easycadcam.tests import qt_app
 from easycadcam.tests.qt.test_catalog_pdf import READY, write_pdf
-from layeredtree.gui import app, prompt
+from layeredtree.gui import prompt
 from layeredtree.gui.app import App
 from layeredtree.gui.views import Panel, ShopAction
 from layeredtree.gui.window import Window
@@ -33,23 +33,23 @@ class IgnoreTest(unittest.TestCase):
             top: Path = Path(temporary)
             shop: Path = top / "sub" / "shop"
             shop.mkdir(parents=True)
-            self.assertEqual(app.ignores_needed(shop), [])
+            self.assertEqual(shop_app.ignores_needed(shop), [])
             (top / ".git").mkdir()
             (top / ".hg").mkdir()
             (top / ".hgignore").write_text(
                 "^\\.git/", encoding="utf-8", newline="\n"
             )
-            needed: list[tuple[Path, str]] = app.ignores_needed(shop)
+            needed: list[tuple[Path, str]] = shop_app.ignores_needed(shop)
             self.assertEqual(
                 [path.name for path, _line in needed],
                 [".gitignore", ".hgignore"],
             )
-            app.add_ignores(needed)
-            self.assertEqual(app.ignores_needed(shop), [])
+            shop_app.add_ignores(needed)
+            self.assertEqual(shop_app.ignores_needed(shop), [])
             self.assertEqual(
                 (top / ".hgignore").read_text(encoding="utf-8"),
                 "^\\.git/\n# Catalog PDFs and their pages (easycadcam).\n"
-                + app.IGNORE_LINES[".hg"]
+                + shop_app.IGNORE_LINES[".hg"]
                 + "\n",
             )
 
@@ -108,7 +108,7 @@ class NewCatalogTest(unittest.TestCase):
             edition: Path = top / "catalogs" / "shars" / "2026"
             self.assertTrue((edition / "pages" / "catalog.pdf").is_symlink())
             self.assertIn(
-                app.IGNORE_LINES[".git"],
+                shop_app.IGNORE_LINES[".git"],
                 (top / ".gitignore").read_text(encoding="utf-8"),
             )
             shown: Panel = window.panels[window.current]

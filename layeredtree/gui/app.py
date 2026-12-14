@@ -28,11 +28,14 @@ import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar
 
-from .. import application, identity, sources
+from .. import application, copying, identity, sources
 from .. import names as dir_names
 from ..application import SOURCES_DIRECTORY
 from ..books import PageRoots, package_roots
+from ..copies import COPIES
+from ..copying import tree_title
 from ..docs_html import refresh_shop
 from ..gui.tree import (
     DESIGN_LIMIT,
@@ -102,12 +105,6 @@ READ_ONLY: str = (
 # What the top line shows for a shop or a design that is missing.
 NONE_NAME: str = "(none)"
 
-# A shop's controller templates (#141).
-CONTROLLERS: str = "controllers"
-
-# The units a new shop may have (`T.d~8` #S11c).
-UNITS: tuple[str, ...] = ("in", "mm")
-
 # The library: the shipped example shop, read only, the first shop
 # items are copied from (`T.d~8` #965, `T.g~6` #G3).
 LIBRARY: Path = identity.current().library
@@ -119,31 +116,12 @@ LIBRARY_LAYER: str = "example_shop"
 # makes it (`T.d~8` #S7, #h35, #h41).
 FIRST_SHOP: str = "Your_Shop_Please_Rename"
 
-# The kinds of machine [New Machine] makes (#141), and each one's axes;
-# the rest is left out, "not initialized yet" (#145).
-NEW_MACHINE_KINDS: tuple[str, ...] = ("mill", "router")
-NEW_AXES: dict[str, tuple[str, ...]] = {
-    "mill": ("X", "Y", "Z"),
-    "router": ("X", "Y", "Z"),
-}
-MACHINES: str = "machines"
-CATALOGS: str = "catalogs"
-
 # The version control systems the GUI suggests (#99), and the
 # directory each keeps at the top of a repository.
 VERSION_CONTROLS: tuple[tuple[str, str], ...] = (
     ("git", ".git"),
     ("hg", ".hg"),
 )
-
-# A catalog's `pages/` is never under version control (`T.c~6.3`
-# #50, #58): the line that keeps it out, per ignore file, for any
-# catalog wherever the shop is in the repository.
-IGNORE_LINES: dict[str, str] = {
-    ".git": "**/catalogs/*/*/pages/",
-    ".hg": "re:(^|/)catalogs/[^/]+/[^/]+/pages/",
-}
-IGNORE_FILES: dict[str, str] = {".git": ".gitignore", ".hg": ".hgignore"}
 
 
 # Class `Message`:
@@ -272,57 +250,6 @@ def version_control_hint(directory: Path) -> str:
     )
 
 
-# Function `ignores_needed()`:
-def ignores_needed(directory: Path) -> list[tuple[Path, str]]:
-    """Return the ignore lines a shop's catalogs still need (#51).
-
-    Arguments:
-    * `directory` (`Path`): The shop's directory.
-
-    Returns:
-    * (`list[tuple[Path, str]]`): Each ignore file of the nearest
-      repository (`.gitignore`, `.hgignore`) that lacks its line,
-      with the line; `[]` outside a repository.
-    """
-    top: Path
-    for top in (directory.resolve(), *directory.resolve().parents):
-        found: list[str] = [
-            marker for marker in IGNORE_LINES if (top / marker).exists()
-        ]
-        if found:
-            needed: list[tuple[Path, str]] = []
-            marker: str
-            for marker in found:
-                path: Path = top / IGNORE_FILES[marker]
-                text: str = (
-                    path.read_text(encoding="utf-8") if path.exists() else ""
-                )
-                if IGNORE_LINES[marker] not in text.splitlines():
-                    needed.append((path, IGNORE_LINES[marker]))
-            return needed
-    return []
-
-
-# Function `add_ignores()`:
-def add_ignores(needed: list[tuple[Path, str]]) -> None:
-    """Add ignore lines at the end of their files (#51).
-
-    Arguments:
-    * `needed` (`list[tuple[Path, str]]`): From `ignores_needed()`.
-
-    Raises:
-    * `OSError`: If a file can not be written.
-    """
-    path: Path
-    line: str
-    for path, line in needed:
-        text: str = path.read_text(encoding="utf-8") if path.exists() else ""
-        if text and not text.endswith("\n"):
-            text += "\n"
-        text += f"# Catalog PDFs and their pages ({APP}).\n{line}\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
-
-
 # Function `copy_problem()`:
 def copy_problem(directory: str, name: str) -> str:
     """Say what is wrong with where [Copy Shop] would put a copy (#710).
@@ -378,39 +305,6 @@ def file_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") + ".toml"
 
 
-# Function `outline_defaults()`:
-def outline_defaults(outline: Path) -> dict[str, object]:
-    """Return a kind's outline's defaults for the letters a tool keeps
-    (those with a `key`), by letter.
-
-    Arguments:
-    * `outline` (`Path`): The kind's `KIND.mechdraw.toml`.
-
-    Returns:
-    * (`dict[str, object]`): Each kept letter's default.
-
-    Raises:
-    * `ValueError`: When the outline can not be read.
-    """
-    try:
-        drawing: dict[str, object] = tomllib.loads(
-            outline.read_text(encoding="utf-8")
-        )
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        raise ValueError(f"{outline}: {error}") from error
-    letters: object = drawing.get("letters", {})
-    values: dict[str, object] = {}
-    if isinstance(letters, dict):
-        for letter, entry in letters.items():
-            if (
-                isinstance(entry, dict)
-                and "key" in entry
-                and isinstance(entry.get("default"), str)
-            ):
-                values[str(letter)] = entry["default"]
-    return values
-
-
 # The most copied files named on the top line; more are counted.
 COPIES_NAMED: int = 4
 
@@ -454,31 +348,6 @@ def hide_in(source: sources.Source, key: str, hidden: bool) -> sources.Source:
     else:
         kept.discard(key)
     return dataclasses.replace(source, hidden=tuple(sorted(kept)))
-
-
-# Function `next_unique_id()`:
-def next_unique_id(shop: Path) -> int:
-    """Return a `unique_id` no tool in a shop has yet: one more than
-    the largest.
-
-    Arguments:
-    * `shop` (`Path`): The shop's directory.
-
-    Returns:
-    * (`int`): The number.
-    """
-    largest: int = 0
-    for path in (shop / "tools").rglob("*.toml"):
-        try:
-            data: dict[str, object] = tomllib.loads(
-                path.read_text(encoding="utf-8")
-            )
-        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-            continue
-        number: object = data.get("unique_id")
-        if isinstance(number, int):
-            largest = max(largest, number)
-    return largest + 1
 
 
 # Class `App`:
@@ -593,6 +462,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     tree_version: int = field(init=False, default=0)
     revealed: str = field(init=False, default="")
     reveal_version: int = field(init=False, default=0)
+
+    # The units a new tree may have, the first the default; none for
+    # an application without units (`T.t~5` #q15).
+    UNITS_CHOICES: ClassVar[tuple[str, ...]] = ()
 
     def __post_init__(self) -> None:
         """Read the shop's name and the trees; say what is missing."""
@@ -1985,9 +1858,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     # The shops' actions (`shop_app.ShopApp`, #j89): none in a plain
     # model.
-    def copy_targets(self, _path: Path) -> list[tuple[Path, str]]:
-        """The shop model's (`ShopApp`, #j89)."""
-        return []
 
     def copy_status(self, _path: Path) -> tuple[str, bool]:
         """The shop model's (`ShopApp`, #j89)."""
@@ -2017,15 +1887,166 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     def update_copy(self, _path: Path) -> None:
         """The shop model's (`ShopApp`, #j89)."""
 
-    def drop_problem(self, _path: Path, _target: Path) -> str:
-        """The shop model's (`ShopApp`, #j89)."""
-        return ""
+    def copy_targets(self, path: Path) -> list[tuple[Path, str]]:
+        """Return each other shop an item could be copied into, with
+        why it may not be ("" when it may), for [Copy to] (#G3).
 
-    def copy_items(self, _paths: list[Path], _target: Path) -> None:
-        """The shop model's (`ShopApp`, #j89)."""
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
 
-    def copy_item(self, _path: Path, _target: Path) -> None:
-        """The shop model's (`ShopApp`, #j89)."""
+        Returns:
+        * (`list[tuple[Path, str]]`): Each shop's directory and its
+          problem, the item's own shop left out.
+        """
+        source: Path
+        item: Path
+        source, item = dropped(path)
+        return [
+            (place, self.files_problem(item, source, place))
+            for place in self.shop_places()
+            if place.resolve() != source.resolve()
+        ]
+
+    def drop_problem(self, path: Path, target: Path) -> str:
+        """Return why an item may not be dropped into a shop ("" when
+        it may, #a11).
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`.
+        * `target` (`Path`): The To shop's directory.
+
+        Returns:
+        * (`str`): The reason, for the drop's tooltip.
+        """
+        source: Path
+        item: Path
+        source, item = dropped(path)
+        return self.files_problem(item, source, target)
+
+    def copy_items(self, paths: list[Path], target: Path) -> None:
+        """Copy several items into a shop as one change (#a69): items
+        already there, the same, are left.
+
+        Arguments:
+        * `paths` (`list[Path]`): The items dragged.
+        * `target` (`Path`): The To shop's directory.
+
+        Raises:
+        * `ValueError`: When the drop is refused (`drops_problem()`).
+        * `OSError`: When a file can not be copied.
+        """
+        if len(paths) == 1:
+            self.copy_item(paths[0], target)
+            return
+        problem: str = self.drops_problem(paths, target)
+        if problem:
+            raise ValueError(problem)
+        title: str = tree_title(target)
+        copied: list[Path] = []
+        with self.history.action(
+            f"copied {len(paths)} items into {title}"
+        ) as action:
+            for path in paths:
+                source, item = dropped(path)
+                action.touch(
+                    *self.files_written(item, source, target),
+                    target / COPIES,
+                )
+            for path in paths:
+                source, item = dropped(path)
+                if self.files_problem(item, source, target):
+                    continue  # Already here, the same.
+                copied.extend(self.copy_files(item, source, target))
+        self.reload_tree()
+        names: str = (
+            ", ".join(file.name for file in copied)
+            if len(copied) <= COPIES_NAMED
+            else f"{len(copied)} files"
+        )
+        self.say(f"Copied {names} into {title}.")
+
+    def copy_item(self, path: Path, target: Path) -> None:
+        """Copy an item, with what it needs, into another shop (a drop,
+        or [Copy to], #G3); [Undo] takes the copy away.
+
+        Arguments:
+        * `path` (`Path`): The item's `.toml`, in its shop.
+        * `target` (`Path`): The To shop's directory.
+
+        Raises:
+        * `ValueError`: When the copy is refused (`drop_problem()`).
+        * `OSError`: When a file can not be copied.
+        """
+        source: Path
+        item: Path
+        source, item = dropped(path)
+        title: str = tree_title(target)
+        what: str = (
+            tree_title(source)
+            if item == Path(".")
+            else path.name.split(".")[0]
+        )
+        with self.history.action(f"copied {what} into {title}") as action:
+            action.touch(
+                *self.files_written(item, source, target),
+                target / COPIES,
+            )
+            copied: list[Path] = self.copy_files(item, source, target)
+        self.reload_tree()
+        names: str = (
+            ", ".join(file.name for file in copied)
+            if len(copied) <= COPIES_NAMED
+            else f"{len(copied)} files"
+        )
+        self.say(f"Copied {names} into {title}.")
+
+    def files_problem(self, item: Path, source: Path, target: Path) -> str:
+        """Return why `item` may not be dropped into a tree ("" if it
+        may); `ShopApp` adds templates and kinds (`T.t~5` #S12).
+
+        Arguments:
+        * `item` (`Path`): The item, relative to its tree.
+        * `source` (`Path`): Its tree's directory.
+        * `target` (`Path`): The To tree's directory.
+
+        Returns:
+        * (`str`): The reason.
+        """
+        return copying.files_problem(item, source, target)
+
+    def files_written(
+        self, item: Path, source: Path, target: Path
+    ) -> list[Path]:
+        """Return every file a drop may write in the To tree, for
+        [Undo] (`T.t~5` #S12).
+
+        Arguments:
+        * `item` (`Path`): The item, relative to its tree.
+        * `source` (`Path`): Its tree's directory.
+        * `target` (`Path`): The To tree's directory.
+
+        Returns:
+        * (`list[Path]`): The files, in the To tree.
+        """
+        return copying.written(item, source, target)
+
+    def copy_files(self, item: Path, source: Path, target: Path) -> list[Path]:
+        """Copy an item into a tree, recording where each file came
+        from (`T.t~5` #S12).
+
+        Arguments:
+        * `item` (`Path`): The item, relative to its tree.
+        * `source` (`Path`): Its tree's directory.
+        * `target` (`Path`): The To tree's directory.
+
+        Returns:
+        * (`list[Path]`): The files written, relative to the To tree.
+
+        Raises:
+        * `ValueError`: When the drop is refused.
+        * `OSError`: When a file can not be copied.
+        """
+        return copying.copy_files(item, source, target)
 
     def name_problem(self, _name: str, _place: Path | None = None) -> str:
         """The shop model's (`ShopApp`, #j89)."""
@@ -2035,10 +2056,77 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """The shop model's (`ShopApp`, #j89)."""
 
     def new_shop(
-        self, _name: str, _units: str, _holder: Path | None = None
+        self, name: str, units: str, holder: Path | None = None
     ) -> Path:
-        """The shop model's (`ShopApp`, #j89)."""
-        raise NotImplementedError("new_shop: only a `ShopApp` does this")
+        """Make an empty tree in the user's trees, named `name`, and
+        show it first, ready for items copied in ([Add Tree] with a
+        new name, #G2; `T.t~5` #S11); [Undo] takes it away.
+
+        Arguments:
+        * `name` (`str`): The tree's name, also its directory's.
+        * `units` (`str`): Its units, one of `UNITS_CHOICES` ("" for
+          the first); ignored when the application has none.
+        * `holder` (`Path | None`): Where it goes; `None` for the
+          user's trees (`shops_place()`).
+
+        Returns:
+        * (`Path`): Its root file.
+
+        Raises:
+        * `ValueError`: On a problem with the place or the units.
+        * `SettingsError`: If the settings file can not be read.
+        * `OSError`: If it can not be written.
+        """
+        # The place, as [Copy Shop] checks it, and the units.
+        if holder is None:
+            holder = self.shops_place()
+        problem: str = copy_problem(str(holder), name) or self.name_problem(
+            name
+        )
+        if problem:
+            raise ValueError(problem.replace("the copy", "the shop"))
+        choices: tuple[str, ...] = self.UNITS_CHOICES
+        units = units or (choices[0] if choices else "")
+        if choices and units not in choices:
+            raise ValueError(f"units must be one of {', '.join(choices)}")
+
+        # Its directory and starting files.
+        target: Path = holder / name
+        file: Path = target / application.current().root_file()
+        with self.history.action(f"made shop {name}") as action:
+            # [Undo] takes the tree and its place in the settings
+            # away (#G2).
+            action.touch(target)
+            if self.settings is not None:
+                action.touch(self.settings)
+            target.mkdir(parents=True, exist_ok=True)
+            self.fill_new_tree(target, name, units)
+
+            # Shown, and remembered as the last.
+            self.open_shop(file)
+        self.say(
+            f"Made {target}.  Drag the library's items your shop has into it."
+        )
+        return file
+
+    def fill_new_tree(self, target: Path, name: str, _units: str) -> None:
+        """Write a new tree's starting files: its root file, naming it
+        (an application adds its own, `ShopApp`'s directories and
+        units).
+
+        Arguments:
+        * `target` (`Path`): The tree's directory, made.
+        * `name` (`str`): Its name.
+        * `_units` (`str`): Its units ("" for none).
+
+        Raises:
+        * `OSError`: If it can not be written.
+        """
+        (target / application.current().root_file()).write_text(
+            f'format = "1.0"\nname = {json.dumps(name)}\n',
+            encoding="utf-8",
+            newline="\n",
+        )
 
     def new_tool_problem(self, _outline: Path) -> str:
         """The shop model's (`ShopApp`, #j89)."""

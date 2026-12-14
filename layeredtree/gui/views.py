@@ -2065,8 +2065,52 @@ class Panel(QFrame):
     def clear_rows(self) -> None:
         """Forget the item's field rows (the shop panel's)."""
 
-    def show_machine(self, _machine: MachineControl, _label: str = "") -> None:
-        """Show a machine's controls (the shop panel's)."""
+    def show_machine(self, machine: MachineControl, label: str = "") -> None:
+        """Show a machine's controls, in place of any item (`T.t~5`
+        #q16a: was the shop panel's alone).
+
+        A tree click never replaces them (#58); a panel holds one
+        machine, its header the application's (`machine_header()`)
+        over its controls (#135).
+
+        Arguments:
+        * `machine` (`MachineControl`): The controls.
+        * `label` (`str`): The title: its file's label in the tree, as
+          any item's (#183), or "" for its name.
+        """
+        assert not self.machines, "a panel holds one machine"
+        self.drop_summary()
+        self.machines.append(machine)
+        self.node = None
+        self.title.setText(label or machine.name)
+        self.title.setStyleSheet("")
+        self.show_outline(None)
+        self.drop_pages()
+        self.drop_page_edit()
+        self.drop_note_edit()
+        self._show_edit_row()
+        # None in the base; an application's hook gives its bar.
+        self.header = self.machine_header(machine)  # pylint: disable=assignment-from-none
+        page: QWidget = QWidget()
+        column: QVBoxLayout = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        if self.header is not None:
+            column.addWidget(self.header)
+        column.addWidget(machine.widget, 1)
+        machine.widget.show()
+        self.show_own(page, "Machine")
+
+    def machine_header(self, _machine: MachineControl) -> QWidget | None:
+        """Return the bar over a machine's controls: none in the base
+        (`easycadcam`'s says when the operator is next needed).
+
+        Arguments:
+        * `_machine` (`MachineControl`): The machine.
+
+        Returns:
+        * (`QWidget | None`): The bar, or `None`.
+        """
+        return None
 
     def show_dues(self, _blink: bool) -> None:
         """Show the machines' next interventions (the shop panel's)."""

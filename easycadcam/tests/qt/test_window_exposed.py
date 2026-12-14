@@ -162,10 +162,16 @@ class ExposedTest(unittest.TestCase):
                 name,
             )
 
-        # The application's own, imported with them (#j79k).
+        # The application's own, imported with them (#j79k);
+        # `open_shop` is the base's (`T.t~5` #S11).
+        self.assertTrue(
+            exposed.lookup("shop_layout").name.startswith(
+                "easycadcam.program.gui.shop_exposed."
+            )
+        )
         self.assertTrue(
             exposed.lookup("open_shop").name.startswith(
-                "easycadcam.program.gui.shop_exposed."
+                window_exposed.__name__
             )
         )
 

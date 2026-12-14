@@ -1,5 +1,5 @@
-"""easycadcam's own MCP calls (`T.g~6` #j79k): opening a shop (and
-the machine that waited for one), a shop's files in an older layout,
+"""easycadcam's own MCP calls (`T.g~6` #j79k): a shop's files in an
+older layout,
 and how a tutorial in the outline editor stands.
 
 `EasycadcamApplication.exposed_modules()` names this module, so that
@@ -10,49 +10,13 @@ from pathlib import Path
 
 from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import window
-from layeredtree.gui.controls import MachineControl
 from layeredtree.gui.narration import NarrationPanel
 from layeredtree.gui.tutorial_mouse import Pointer
 from layeredtree.gui.views import Panel
-from layeredtree.gui.window_exposed import _model, _panel, _window
+from layeredtree.gui.window_exposed import _panel
 
 from ..item_dirs import SHOP_FILE, loose_items
 from .outline_editor import CADEditor, OutlineView
-
-
-# Function `open_shop()`:
-@exposed.changes
-def open_shop(shop: str, remember: bool = True) -> str:
-    """Show the shop at `shop` (its directory or its `shop.toml`).
-
-    It is remembered as the shop shown last, for the next start
-    (`T.toasl~6.8` #704, #705), unless `remember` is false (a test's
-    or the demo's, #718).  The first window's machine (`--program`,
-    `--hmi`), waiting for a shop, then starts in it.
-
-    Arguments:
-    * `shop` (`str`): The shop's directory or its `shop.toml`.
-    * `remember` (`bool`): False to leave the settings alone.
-
-    Returns:
-    * (`str`): Its `shop.toml`'s path.
-
-    Raises:
-    * `ExposedError`: If it has no `shop.toml`, or the settings can
-      not be read or written.
-    """
-    try:
-        file: Path = _model().open_shop(Path(shop), remember=remember)
-    except (ValueError, OSError) as error:
-        raise ExposedError(str(error)) from error
-
-    # The machine that waited for a shop (#718).
-    if window.WAITING:
-        control: MachineControl | None = window.WAITING.pop()("")
-        if control is not None:
-            _window(0).connect_machine(control)
-    return str(file)
 
 
 # Function `shop_layout()`:

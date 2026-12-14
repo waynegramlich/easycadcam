@@ -162,12 +162,9 @@ from ..view_history import ViewHistory, ViewStep
 from . import recorded_actions
 from .app import (
     FIRST_SHOP,
-    UNITS,
     App,
     Message,
-    add_ignores,
     copy_problem,
-    ignores_needed,
     shop_name,
 )
 from .fetching import Fetcher
@@ -2449,7 +2446,7 @@ class Window(QWidget):
 
         # Made and shown, then under `git` when it is there.
         try:
-            made: Path = self.model.new_shop(FIRST_SHOP, "in", holder).parent
+            made: Path = self.model.new_shop(FIRST_SHOP, "", holder).parent
         except (ValueError, SettingsError, OSError) as error:
             self.model.say(f"Your shop was not made: {error}", problem=True)
             return None
@@ -5297,27 +5294,6 @@ class Window(QWidget):
         """Ask about the new catalog, and make it ([New Catalog])."""
         application.current().open_dialog("new_catalog", self)
 
-    def offer_ignores(self) -> None:
-        """Offer to keep catalogs' `pages/` out of version control (#51)."""
-        if self.model.shop is None:
-            return
-        needed: list[tuple[Path, str]] = ignores_needed(self.model.shop.parent)
-        if not needed:
-            return
-        lines: str = "\n".join(f"{path}:  {line}" for path, line in needed)
-        if not prompt.ask_yes_no(
-            self.here(),
-            "Keep the PDFs out of version control?",
-            "A catalog's PDF and its pages are never under version "
-            f"control.  Add these lines?\n\n{lines}",
-        ):
-            self.model.say("Not added: " + lines.replace("\n", "; "))
-            return
-        try:
-            add_ignores(needed)
-        except OSError as error:
-            self.model.say(str(error), problem=True)
-
     def show_created(self, path: Path) -> None:
         """Show an item just made, editing enabled (#140).
 
@@ -5635,7 +5611,8 @@ class AddShopDialog(CopyShopDialog):
     place: [Add] or [Make], the units greyed for a shop that is there.
 
     Attributes:
-    * `units` (`QComboBox`): A new shop's units, `in` or `mm`.
+    * `units` (`QComboBox`): A new tree's units
+      (`App.UNITS_CHOICES`), shown only when there are any.
     """
 
     def __init__(self, parent: QWidget, model: App) -> None:
@@ -5648,7 +5625,7 @@ class AddShopDialog(CopyShopDialog):
         # [Copy Shop]'s dialog, saying what this one does, with the
         # units under the name.
         self.units: QComboBox = QComboBox()
-        self.units.addItems(list(UNITS))
+        self.units.addItems(list(model.UNITS_CHOICES))
         super().__init__(parent, model)
         self.setWindowTitle(add_root_label())
         self.intro.setText(
@@ -5657,7 +5634,8 @@ class AddShopDialog(CopyShopDialog):
         )
         self.name.setPlaceholderText("e.g. garage")
         form: QLayout | None = self.layout()
-        if isinstance(form, QFormLayout):
+        # The units only for an application with units (`T.t~5` #q15).
+        if isinstance(form, QFormLayout) and model.UNITS_CHOICES:
             form.insertRow(2, "Units:", self.units)
         self.check()
 

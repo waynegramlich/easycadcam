@@ -20,6 +20,7 @@ from .. import application
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..gui import gui_recorder, measure
+from ..gui.controls import MachineControl
 from ..gui.doc_viewer import DocBrowser, DocView, EditButton, EditTarget
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
@@ -161,6 +162,41 @@ def _from_mcp() -> Iterator[None]:
 
 
 exposed.AROUND.append(_from_mcp)
+
+
+# Function `open_shop()` (`T.t~5` #S11: generic, from
+# `easycadcam`'s `shop_exposed`):
+@exposed.changes
+def open_shop(shop: str, remember: bool = True) -> str:
+    """Show the tree at `shop` (its directory or its root file).
+
+    It is remembered as the shop shown last, for the next start
+    (`T.toasl~6.8` #704, #705), unless `remember` is false (a test's
+    or the demo's, #718).  The first window's machine (`--program`,
+    `--hmi`), waiting for a shop, then starts in it.
+
+    Arguments:
+    * `shop` (`str`): The shop's directory or its `shop.toml`.
+    * `remember` (`bool`): False to leave the settings alone.
+
+    Returns:
+    * (`str`): Its `shop.toml`'s path.
+
+    Raises:
+    * `ExposedError`: If it has no `shop.toml`, or the settings can
+      not be read or written.
+    """
+    try:
+        file: Path = _model().open_shop(Path(shop), remember=remember)
+    except (ValueError, OSError) as error:
+        raise ExposedError(str(error)) from error
+
+    # The machine that waited for a shop (#718).
+    if window.WAITING:
+        control: MachineControl | None = window.WAITING.pop()("")
+        if control is not None:
+            _window(0).connect_machine(control)
+    return str(file)
 
 
 # Function `status()`:

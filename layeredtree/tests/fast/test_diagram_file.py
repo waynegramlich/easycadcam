@@ -51,6 +51,17 @@ BOX: Diagram = Diagram(
 class DiagramFileTest(unittest.TestCase):
     """Diagram files."""
 
+    def test_solid_corners(self) -> None:
+        """The corners shapes are made of: the polygons' and the
+        circles' centers, never a free corner nor a center that names
+        no corner (`T.t~5` #q19)."""
+        loose: Diagram = Diagram(
+            [*BOX.points, (9.0, 9.0)],
+            polygons=[Polygon("box", ["V1", "V2", "V3", "V4"])],
+            circles=[Circle("ring", "V5", "2"), Circle("gone", "V99", "1")],
+        )
+        self.assertEqual(loose.solid_corners(), {0, 1, 2, 3, 4})
+
     def test_round_trip(self) -> None:
         """What is written reads back the same, and writes the same."""
         text: str = diagram_text(BOX)

@@ -1,7 +1,11 @@
 """Run the layered tree GUI on its example tree (`T.g~6` #S7):
 ```
-python3 -m layeredtree.example [--headless | --check]
+python3 -m layeredtree.example [--headless] [--mcp PORT [--wait]]
+python3 -m layeredtree.example --check
 ```
+`--mcp PORT` serves MCP, the port opened before Qt is imported (as
+`easycadcam`'s, `T.g~6` #a48); with `--wait`, start-up waits for
+MCP's `start`, which may name the tree to show (`T.t~5` #q09).
 `--check` builds the window offscreen and prints, as JSON, its first
 view and the tree's labels in it, the labels in Everything, the
 window's text (#j90), any module of `easycadcam` loaded (none: the
@@ -11,28 +15,15 @@ GUI runs alone) and any program it tried to start (none:
 
 import json
 import sys
+from pathlib import Path
 
-from layeredtree import commands, launches
+from layeredtree import commands, early, launches
 from layeredtree.example import TREE
 
-# Only after the example is the application.
-# pylint: disable=wrong-import-position
-from layeredtree.gui.app import App
-from layeredtree.gui.window import (
-    Window,
-    make_application,
-    run,
-)
-from layeredtree.packages import require
-
-# PySide6 only once `require()` has fetched it, so after our own.
-require("PySide6")
-from PySide6.QtWidgets import (  # noqa: E402  # pylint: disable=wrong-import-order
-    QAbstractButton,
-    QLabel,
-)
-
-# pylint: enable=wrong-import-position
+# Only after the example is the application; Qt only once the MCP
+# port is open (#a48), so the GUI's modules are imported in the
+# functions.
+# pylint: disable=import-outside-toplevel
 
 
 # Function `check()`:
@@ -42,6 +33,13 @@ def check() -> int:
     Returns:
     * (`int`): 0.
     """
+    from layeredtree.gui.app import App
+    from layeredtree.gui.window import Window, make_application
+    from layeredtree.packages import require
+
+    require("PySide6")
+    from PySide6.QtWidgets import QAbstractButton, QLabel
+
     # No one watches: no editor or browser starts (#j92, #j94).
     launches.block()
     qt_application: object = make_application(headless=True)
@@ -74,13 +72,30 @@ def check() -> int:
     return 0
 
 
+# Function `start_tree()`:
+def start_tree(server: early.EarlyServer | None) -> Path:
+    """Return the tree's root file to show: the one MCP's `start`
+    named (`--wait`), else the example's.
+
+    Arguments:
+    * `server` (`early.EarlyServer | None`): The early MCP server.
+
+    Returns:
+    * (`Path`): The root file.
+    """
+    if server is None or not server.shop:
+        return TREE / "tree.toml"
+    place: Path = Path(server.shop).expanduser().resolve()
+    return place if place.is_file() else place / "tree.toml"
+
+
 # Function `main()`:
 def main(arguments: list[str]) -> int:
     """Show the example tree until the last window closes, or check it.
 
     Arguments:
     * `arguments` (`list[str]`): `--headless` to draw offscreen,
-      `--check` to check it.
+      `--mcp PORT` (and `--wait`) to serve MCP, `--check` to check it.
 
     Returns:
     * (`int`): Qt's exit status.
@@ -90,8 +105,19 @@ def main(arguments: list[str]) -> int:
         return commands.run(arguments)
     if "--check" in arguments:
         return check()
-    model: App = App(TREE / "tree.toml", None)
-    return run(model, headless="--headless" in arguments, mcp_port=0)
+
+    # The port first (with `--wait`, until `start`); then Qt.
+    server: early.EarlyServer | None = early.open_early(arguments)
+    port: str = early.option(arguments, "--mcp")
+    from layeredtree.gui.app import App
+    from layeredtree.gui.window import run
+
+    model: App = App(start_tree(server), None)
+    return run(
+        model,
+        headless="--headless" in arguments,
+        mcp_port=int(port) if server is not None else 0,
+    )
 
 
 if __name__ == "__main__":
