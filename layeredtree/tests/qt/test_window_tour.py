@@ -11,6 +11,7 @@ from unittest import mock
 from PySide6.QtWidgets import QPushButton
 
 from layeredtree.example import TREE
+from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
@@ -195,6 +196,49 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(any(model.seen_directory.rglob("*")))
         model.history.undo()
         self.assertFalse(model.is_hidden(shipped))
+
+    def branches(self) -> list[str]:
+        """Return the tree's open branches, the lines between its
+        sections left out (they are no branches)."""
+        return sorted(
+            path
+            for path in self.top.tree.opened()
+            if not path.startswith("/(rule)")
+        )
+
+    def test_undo_redraws(self) -> None:
+        """A library item hidden, then [Undo] on the top line: the tree
+        read again, the item shown, the tree's open branches kept."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        shipped: Path = TREE / "fruit" / "apple.md"
+        window_exposed.select(str(self.carrot))
+        opened: list[str] = self.branches()
+        model.set_hidden(shipped, True)
+        self.top.redraw()
+        said: str = window_exposed.history_button("Undo")
+        self.assertTrue(said.startswith("pressed Undo"), said)
+        self.assertFalse(model.is_hidden(shipped))
+        self.assertEqual(self.branches(), opened)
+
+    def test_add_source_form(self) -> None:
+        """[Add Source]: its form floats, [Follow] refuses a place that
+        is not there, saying so in the form; [Cancel] puts it away."""
+        model = self.top.model
+        model.settings = self.place.parent / ".tree_example" / "settings.toml"
+        model.sources_directory = self.place.parent / "sources"
+        window_exposed.layer_add_source()
+        shown: dict[str, object] = window_exposed.form()
+        self.assertTrue(shown["title"])
+        with self.assertRaises(ExposedError):
+            window_exposed.form_press("Follow")  # Greyed with no URL.
+        window_exposed.form_fill("URL", "/no/such/place")
+        window_exposed.form_press("Follow")
+        after: dict[str, object] = window_exposed.form()
+        lines: object = after["lines"]
+        assert isinstance(lines, list)
+        self.assertTrue(any("/no/such/place" in str(line) for line in lines))
+        window_exposed.form_press("Cancel")
 
 
 if __name__ == "__main__":

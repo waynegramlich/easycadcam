@@ -570,3 +570,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `different_files()` on scratch files; the whole dry run stays
   `easycadcam`'s release group), mutation-checked.  Measured before
   it: 84% (3318 missed).
+* New (16:18-16:30): `test_window_tour` `test_undo_redraws` ([Undo]
+  on the top line after hiding a library item: shown again, open
+  branches kept; a change made on the model keeps no window focus,
+  so nothing is selected after) and `test_add_source_form` ([Follow]
+  greyed with no URL, refused for a missing place, said in the form,
+  [Cancel]); mutation-checked.
