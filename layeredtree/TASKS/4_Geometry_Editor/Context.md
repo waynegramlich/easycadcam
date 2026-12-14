@@ -931,3 +931,33 @@ asked); these wait, each fixed test first.
   #S9 (#q51: does dragging a whole arrow detach it?), #S11 (#q75, the
   room above the drawing, with the user's eyes), the tour; `easycadcam`
   stays paused.
+* The user (12:45-12:55): #q51 an arrow's middle circle (#q82); #q81
+  ends attach and detach intuitively (already above the edge circles,
+  z 2.0 over 1.5: the user could not see them since an arrow's end
+  sits on a box edge's middle circle, same look); #q83 the ⊕ means
+  everything in the polygon; #q84 the rule into `design_rules.md`.
+  #q85 (the user's tour edits to the guide's `layers.diagram.toml`
+  and `.svg`): the user (13:05) said delete them; restored to `HEAD`
+  (kept in `hg`).
+  A one hour chunk, 12:55-13:55.
+* Done: #S9 (`LINE` handles: a `LookHandle` at each arrow's middle,
+  `HANDLE_PIXELS` like an edge's; `grab_handle()` gives it to
+  `press_thing()`; `settle()` re-attaches the ends where dropped.
+  Test `RubberBandTest.test_arrow_middle`, mutation-checked.)
+* Done: #S9b (`GeometryView.gather()` once at a drag's start
+  (`drag_chosen()`'s `starting`; a key move gathers each step):
+  `swept` = `shapes_inside()` (a polygon by its corners, a circle by
+  its four extremes, inside or on an edge of a moving shape,
+  `inside_shape()`, `held()`); `attach_riders()` puts labels and
+  arrows' ends on no shape on a moving one (`holder()`); replaces
+  `edge_riders()`, which swept up ends a box passed over.  Tests
+  `ContentsTest` (6), mutation-checked (the circle's center check
+  and `holder()`'s `edge_at()` found redundant, removed).  On a
+  scratch copy of `layers.diagram.toml`, every boxed label attaches;
+  the caption "Layers" (outside) stays.)
+* Drafted: #S9c (`design_rules.md` Circles: the drag and middle
+  circles bullet, the lesser handle naming an arrow's middle), not
+  committed: the user's to agree.
+* Full suites after #S9b (13:03-13:14): `layeredtree` all pass, 90%;
+  `easycadcam` all pass but `solidcraft` (#q46), `lcnc` not run, 86%.
+  The GUI restarted for the user's tour.
