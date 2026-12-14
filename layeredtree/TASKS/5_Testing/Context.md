@@ -576,3 +576,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   so nothing is selected after) and `test_add_source_form` ([Follow]
   greyed with no URL, refused for a missing place, said in the form,
   [Cancel]); mutation-checked.
+* New (16:21-16:28): `layeredtree/tests/qt/test_recorded_presses.py`
+  (a food group's [Page] tab and [Edit: Markdown] clicked, recorded
+  as `panel_tab`, `panel_button`; a form field's label), as
+  `easycadcam`'s `test_recorded_actions` on the example;
+  mutation-checked.
