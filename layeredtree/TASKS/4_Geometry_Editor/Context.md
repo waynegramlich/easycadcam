@@ -814,3 +814,10 @@ asked); these wait, each fixed test first.
   CAD editor's problems red.  Tests `test_message_line` (new),
   `test_outline_editor.test_every_button_helped`, `test_problem_red`;
   mutation-checked.)
+* Full suites after #S4 (09:05-09:15): all pass but the known:
+  `layeredtree` Qt `test_tab_bar.PanelTest.test_long_message_shortened`
+  (#q49: passes alone, fails in the whole group, also in the daily
+  run before #S1: the top line's tooltip empty, a message said after
+  it?), `easycadcam` `solidcraft` (#q46), `lcnc` not run.  Coverage
+  `layeredtree` 90%, `easycadcam` 86%.  The chunk #S1-#S4 done at
+  09:16; the GUI restarted for the user's look.
