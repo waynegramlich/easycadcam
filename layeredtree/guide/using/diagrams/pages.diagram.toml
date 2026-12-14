@@ -120,6 +120,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "diagrams/NAME.svg"
@@ -128,6 +129,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "README.html"
@@ -136,6 +138,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "The Preview"
@@ -144,6 +147,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "A page: written in Markdown, shown everywhere"
@@ -159,6 +163,8 @@ end = [4.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V7 V8 0.5"
+end_on = "edge V1 V2 0.5"
 
 [[arrows]]
 start = [8.0, 5.0]
@@ -166,6 +172,8 @@ end = [13.0, 5.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V12 V9 0.5"
 
 [[arrows]]
 start = [8.0, 4.5]
@@ -173,3 +181,5 @@ end = [13.0, 1.5]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.25"
+end_on = "edge V16 V13 0.25"

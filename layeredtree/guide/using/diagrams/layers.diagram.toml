@@ -143,6 +143,7 @@ height = 0.65
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "Your notes"
@@ -151,6 +152,7 @@ height = 0.65
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "Followed shops and notes"
@@ -159,6 +161,7 @@ height = 0.65
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "Shipped: guide, examples"
@@ -167,6 +170,7 @@ height = 0.65
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "One tree"
@@ -175,6 +179,7 @@ height = 1.0
 color = "#1f5fbf"
 width = 1.8
 slant = 0.0
+inside = "tree"
 
 [[labels]]
 text = "each layer its own top node"
@@ -183,6 +188,7 @@ height = 0.45
 color = "#555555"
 width = 1.0
 slant = 0.2
+inside = "tree"
 
 [[labels]]
 text = "Layers"
@@ -198,6 +204,8 @@ end = [20.0, 6.85]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V20 V17 0.23"
 
 [[arrows]]
 start = [15.0, 7.0]
@@ -205,6 +213,8 @@ end = [20.0, 5.95]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V6 V7 0.5"
+end_on = "edge V20 V17 0.41"
 
 [[arrows]]
 start = [15.0, 4.0]
@@ -212,6 +222,8 @@ end = [20.0, 5.05]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V10 V11 0.5"
+end_on = "edge V20 V17 0.59"
 
 [[arrows]]
 start = [15.0, 1.0]
@@ -219,3 +231,5 @@ end = [20.0, 4.15]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V14 V15 0.5"
+end_on = "edge V20 V17 0.77"

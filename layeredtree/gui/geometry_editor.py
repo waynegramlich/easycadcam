@@ -22,6 +22,15 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 
+from layeredtree.drawing.anchors import Anchor
+from layeredtree.drawing.bindings import (
+    Layout,
+    Moves,
+    layout_of,
+    locate,
+    moves,
+    rider_shift,
+)
 from layeredtree.drawing.diagram import FONT_STEP, TEXT_FRACTION, Stroke
 from layeredtree.drawing.diagram_file import (
     Diagram,
@@ -516,8 +525,6 @@ class GeometryView(QGraphicsView):
     * `drag_moved` (`Point`): How far that drag has moved it so far.
     * `dragging` (`bool`): Whether a drag has changed anything yet
       (remembered for undo once).
-    * `swept` (`list[tuple[str, int]]`): The shapes wholly inside a
-      moving shape, moved with it (`gather()`, `T.ge~4` #q83).
     * `changed` (`Callable[[], None]`): Called after every change (the
       editor saves).
 
@@ -611,7 +618,6 @@ class GeometryView(QGraphicsView):
         self.drag_from: QPointF | None = None
         self.drag_moved: Point = (0.0, 0.0)
         self.dragging: bool = False
-        self.swept: list[tuple[str, int]] = []
         self.changed: Callable[[], None] = self.update
         if drawing is not None:
             self.make_handles()
@@ -1032,6 +1038,9 @@ class GeometryView(QGraphicsView):
             )
             if name in used
         ]
+        gone: str
+        for gone in set(self.drawing.names) - used:
+            self.drawing.change_anchors(gone, "")
         self.drawing.names[:] = [name for name, _ in kept]
         self.drawing.points[:] = [point for _, point in kept]
 
@@ -1169,68 +1178,87 @@ class GeometryView(QGraphicsView):
         """
         return [*self.also, *([] if self.chosen is None else [self.chosen])]
 
+    # Method `GeometryView.bind_reach()`:
+    def bind_reach(self) -> float:
+        """Return how near counts as on a corner or an edge: a few
+        pixels on the screen, whatever the zoom (`T.ge~4` #q96).
+
+        Returns:
+        * (`float`): The reach, in the drawing's units.
+        """
+        return REACH_PIXELS / max(self.zoom(), 1e-9)
+
+    # Method `GeometryView.shape_layout()`:
+    def shape_layout(self) -> Layout:
+        """Return the drawing's shapes, for finding places and what
+        moves (`bindings`); a view drawing circles otherwise gives
+        their radii.
+
+        Returns:
+        * (`Layout`): The layout.
+        """
+        return layout_of(self.drawing, parents=self.drawing.parents())
+
+    # Method `GeometryView.chosen_corner_names()`:
+    def chosen_corner_names(self) -> set[str]:
+        """Return the corners chosen, and the chosen edges' (`T.ge~4`
+        #s01: a drag moves them with everything else chosen).
+
+        Returns:
+        * (`set[str]`): Their names.
+        """
+        names: list[str] = self.drawing.names
+        found: set[str] = {
+            names[at] for at in self.chosen_points if 0 <= at < len(names)
+        }
+        edge: Edge
+        for edge in self.chosen_edges:
+            found |= {names[at] for at in edge if 0 <= at < len(names)}
+        return found
+
     # Method `GeometryView.move_chosen()`:
-    def move_chosen(self, by: Point, *, gather: bool = True) -> None:
-        """Move all that is chosen (`T.ge~4` #m52): each shape's
-        corners once, and everything inside a shape along with it
-        (`T.ge~4` #q83, `gather()`).
+    def move_chosen(self, by: Point) -> None:
+        """Move all that is chosen (`T.ge~4` #m52, #s01) and what is
+        bound to it (`bindings`, #q92): the chosen shapes and those
+        standing on them whole, the chosen corners and edges, a polygon
+        sharing a moving corner stretched (#q93 A); a label or an
+        arrow's end by its anchor's share of the move.
 
         Arguments:
         * `by` (`Point`): How far.
-        * `gather` (`bool`): Whether to gather what is inside first:
-          at a drag's start only, so that a shape passing over others
-          never sweeps them up.
         """
-        if gather:
-            self.gather()
-        chosen: list[tuple[str, int]] = [
-            *self.everything_chosen(),
-            *self.swept,
-        ]
-        corners: set[str] = set()
-        shapes: list[str] = []
-        kind: str
-        index: int
-        for kind, index in chosen:
-            match kind:
-                case "polygon":
-                    corners |= set(self.drawing.polygons[index].vertices)
-                    shapes.append(self.drawing.polygons[index].name)
-                case "circle":
-                    corners.add(self.drawing.circles[index].center)
-                    shapes.append(self.drawing.circles[index].name)
-                case "label":
-                    label: Label = self.drawing.labels[index]
-                    label.at = shifted(label.at, by)
-                case _:
-                    arrow: Arrow = self.drawing.arrows[index]
-                    arrow.start = shifted(arrow.start, by)
-                    arrow.end = shifted(arrow.end, by)
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        shapes: set[str] = {
+            self.shape_name(kind, index)
+            for kind, index in chosen
+            if kind in (POLYGON, CIRCLE)
+        }
+        moved: Moves = moves(
+            self.shape_layout(), shapes, self.chosen_corner_names()
+        )
         self.drawing.points[:] = [
-            shifted(point, by) if name in corners else point
+            shifted(point, by) if name in moved.corners else point
             for name, point in zip(
                 self.drawing.names, self.drawing.points, strict=True
             )
         ]
-        shape: str
-        for shape in shapes:
-            self.carry(shape, by, chosen)
-
-    # Method `GeometryView.gather()`:
-    def gather(self) -> None:
-        """Before what is chosen moves, find what is inside its shapes
-        (`T.ge~4` #q83): the shapes wholly inside go with them
-        (`swept`); the labels and arrows' ends on no shape lying in or
-        on one are put on it, to ride with it from now on (#q50)."""
-        shapes: list[str] = [
-            self.shape_name(kind, index)
-            for kind, index in self.everything_chosen()
-            if kind in (POLYGON, CIRCLE)
-        ]
-        self.swept = self.shapes_inside(shapes)
-        self.attach_riders(
-            [*shapes, *(self.shape_name(*shape) for shape in self.swept)]
-        )
+        index: int
+        label: Label
+        for index, label in enumerate(self.drawing.labels):
+            if (LABEL, index) in chosen:
+                label.at = shifted(label.at, by)
+            else:
+                label.at = shifted(
+                    label.at,
+                    rider_shift(Anchor.parse(label.inside), moved, by),
+                )
+        arrow: Arrow
+        for index, arrow in enumerate(self.drawing.arrows):
+            whole: bool = (ARROW, index) in chosen
+            start: Point = rider_shift(Anchor.parse(arrow.start_on), moved, by)
+            end: Point = rider_shift(Anchor.parse(arrow.end_on), moved, by)
+            arrow.start = shifted(arrow.start, by if whole else start)
+            arrow.end = shifted(arrow.end, by if whole else end)
 
     # Method `GeometryView.shape_name()`:
     def shape_name(self, kind: str, index: int) -> str:
@@ -1247,252 +1275,63 @@ class GeometryView(QGraphicsView):
             return self.drawing.polygons[index].name
         return self.drawing.circles[index].name
 
-    # Method `GeometryView.carry()`:
-    def carry(
-        self,
-        shape: str,
-        by: Point,
-        chosen: list[tuple[str, int]] | None = None,
-    ) -> None:
-        """Move what is on a shape along with it: the labels in it
-        (`T.ge~4` #m51) and the arrows' ends on it (#m50).
+    # Method `GeometryView.container()`:
+    def container(self, shape: str) -> str:
+        """Return the smallest shape wholly holding another: what a
+        dropped shape stands on
+        (`T.ge~4` #q86, #q97).
 
         Arguments:
-        * `shape` (`str`): The shape moved.
-        * `by` (`Point`): How far.
-        * `chosen` (`list[tuple[str, int]] | None`): What moved by
-          itself, not carried again.
-        """
-        moved: list[tuple[str, int]] = chosen or []
-        index: int
-        label: Label
-        for index, label in enumerate(self.drawing.labels):
-            if label.inside == shape and (LABEL, index) not in moved:
-                label.at = shifted(label.at, by)
-        arrow: Arrow
-        for index, arrow in enumerate(self.drawing.arrows):
-            if (ARROW, index) in moved:
-                continue
-            if arrow.start_on == shape:
-                arrow.start = shifted(arrow.start, by)
-            if arrow.end_on == shape:
-                arrow.end = shifted(arrow.end, by)
-
-    # Method `GeometryView.edge_at()`:
-    def edge_at(self, point: Point) -> str:
-        """Return the shape whose edge a point lies on, within
-        `EDGE_REACH` grid steps (`T.ge~4` #q50): an arrow's end drawn to
-        a box's edge, not in it; the last drawn there.
-
-        Arguments:
-        * `point` (`Point`): The point, in grid steps.
+        * `shape` (`str`): The shape's name.
 
         Returns:
-        * (`str`): Its name; "" for none.
+        * (`str`): The holder's name; "" for none.
         """
-        reach: float = EDGE_REACH
-        index: int
-        for index in reversed(range(len(self.drawing.circles))):
-            circle: Circle = self.drawing.circles[index]
-            center: Point = self.drawing.points[
-                self.drawing.names.index(circle.center)
-            ]
-            radius: float = float(circle.diameter) / 2.0
-            if abs(math.dist(center, point) - radius) <= reach:
-                return circle.name
-        loops: list[list[int]] = self.drawing.loops()
-        for index in reversed(range(len(loops))):
-            corners: list[Point] = [
-                self.drawing.points[at] for at in loops[index]
-            ]
-            # Each edge: a corner and the next, the last back to the
-            # first.
-            start: Point
-            end: Point
-            for start, end in zip(
-                corners, corners[1:] + corners[:1], strict=True
-            ):
-                if segment_distance(point, start, end) <= reach:
-                    return self.drawing.polygons[index].name
-        return ""
-
-    # Method `GeometryView.inside_shape()`:
-    def inside_shape(self, shape: str, point: Point) -> bool:
-        """Tell whether a point is inside a shape, or on its edge.
-
-        Arguments:
-        * `shape` (`str`): The polygon's or circle's name.
-        * `point` (`Point`): The point, in grid steps.
-
-        Returns:
-        * (`bool`): Whether it is.
-        """
-        circle: Circle
-        for circle in self.drawing.circles:
-            if circle.name == shape:
-                center: Point = self.drawing.points[
-                    self.drawing.names.index(circle.center)
-                ]
-                return math.dist(center, point) <= (
-                    float(circle.diameter) / 2.0
-                )
-        loops: list[list[int]] = self.drawing.loops()
-        index: int = next(
-            at
-            for at, polygon in enumerate(self.drawing.polygons)
-            if polygon.name == shape
-        )
-        corners: list[Point] = [self.drawing.points[at] for at in loops[index]]
-        outline: QPolygonF = QPolygonF([QPointF(*at) for at in corners])
-        if outline.containsPoint(QPointF(*point), Qt.FillRule.OddEvenFill):
-            return True
-        return any(
-            segment_distance(point, start, end) <= EDGE_REACH
-            for start, end in zip(
-                corners, corners[1:] + corners[:1], strict=True
-            )
-        )
-
-    # Method `GeometryView.shapes_inside()`:
-    def shapes_inside(self, shapes: list[str]) -> list[tuple[str, int]]:
-        """Return the shapes, not among some, lying wholly inside one
-        of them (`T.ge~4` #q83): a polygon by its corners, a circle by
-        its four extremes.
-
-        Arguments:
-        * `shapes` (`list[str]`): The shapes moving.
-
-        Returns:
-        * (`list[tuple[str, int]]`): Each one's kind and index.
-        """
-        inside: list[tuple[str, int]] = []
-        index: int
-        polygon: Polygon
-        for index, polygon in enumerate(self.drawing.polygons):
-            points: list[Point] = [
-                self.drawing.points[self.drawing.names.index(name)]
-                for name in polygon.vertices
-            ]
-            if polygon.name not in shapes and self.held(shapes, points):
-                inside.append((POLYGON, index))
-        circle: Circle
-        for index, circle in enumerate(self.drawing.circles):
+        layout: Layout = self.shape_layout()
+        points: list[Point] = [
+            layout.corner(name) for name in layout.corners_of(shape)
+        ]
+        if shape in layout.circles:
             x: float
             y: float
-            x, y = self.drawing.points[self.drawing.names.index(circle.center)]
-            radius: float = float(circle.diameter) / 2.0
-            extremes: list[Point] = [
+            x, y = points[0]
+            radius: float = layout.circles[shape][1]
+            points = [
                 (x - radius, y),
                 (x + radius, y),
                 (x, y - radius),
                 (x, y + radius),
             ]
-            if circle.name not in shapes and self.held(shapes, extremes):
-                inside.append((CIRCLE, index))
-        return inside
-
-    # Method `GeometryView.held()`:
-    def held(self, shapes: list[str], points: list[Point]) -> bool:
-        """Tell whether one of some shapes holds every one of some
-        points.
-
-        Arguments:
-        * `shapes` (`list[str]`): The shapes.
-        * `points` (`list[Point]`): The points.
-
-        Returns:
-        * (`bool`): Whether one holds them all.
-        """
-        return any(
-            all(self.inside_shape(shape, point) for point in points)
-            for shape in shapes
-        )
-
-    # Method `GeometryView.holder()`:
-    def holder(self, point: Point, shapes: list[str]) -> str:
-        """Return the moving shape a point lies in or on: the one drawn
-        last there, else any holding it (on its edge too).
-
-        Arguments:
-        * `point` (`Point`): The point, in grid steps.
-        * `shapes` (`list[str]`): The shapes moving.
-
-        Returns:
-        * (`str`): Its name; "" for none.
-        """
-        shape: str = self.shape_at(point)
-        if shape in shapes:
-            return shape
-        return next(
-            (shape for shape in shapes if self.inside_shape(shape, point)),
-            "",
-        )
-
-    # Method `GeometryView.attach_riders()`:
-    def attach_riders(self, shapes: list[str]) -> None:
-        """Put the labels and arrows' ends on no shape that lie in or
-        on a moving shape on it (`T.ge~4` #q50, #q83), to be carried.
-
-        Arguments:
-        * `shapes` (`list[str]`): The shapes moving.
-        """
-        label: Label
-        for label in self.drawing.labels:
-            if not label.inside:
-                label.inside = self.holder(label.at, shapes)
-        arrow: Arrow
-        for arrow in self.drawing.arrows:
-            if not arrow.start_on:
-                arrow.start_on = self.holder(arrow.start, shapes)
-            if not arrow.end_on:
-                arrow.end_on = self.holder(arrow.end, shapes)
-
-    # Method `GeometryView.shape_at()`:
-    def shape_at(self, point: Point) -> str:
-        """Return the shape a point is on: the last drawn there.
-
-        Arguments:
-        * `point` (`Point`): The point, in grid steps.
-
-        Returns:
-        * (`str`): Its name; "" for none.
-        """
-        index: int
-        for index in reversed(range(len(self.drawing.circles))):
-            circle: Circle = self.drawing.circles[index]
-            center: Point = self.drawing.points[
-                self.drawing.names.index(circle.center)
-            ]
-            if math.dist(center, point) <= float(circle.diameter) / 2.0:
-                return circle.name
-        loops: list[list[int]] = self.drawing.loops()
-        for index in reversed(range(len(loops))):
-            outline: QPolygonF = QPolygonF(
-                [QPointF(*self.drawing.points[at]) for at in loops[index]]
-            )
-            if outline.containsPoint(QPointF(*point), Qt.FillRule.OddEvenFill):
-                return self.drawing.polygons[index].name
-        return ""
+        holders: list[str] = [
+            other
+            for other in layout.shapes()
+            if other != shape
+            and all(layout.holds(other, point) for point in points)
+        ]
+        return min(holders, key=layout.area) if holders else ""
 
     # Method `GeometryView.settle()`:
     def settle(self) -> None:
-        """Put what was just moved on the shape it was dropped on, or
-        on none (`T.ge~4` #m50, #m51): a label by its middle, an arrow
-        by each end."""
+        """Bind what was just dropped where it lies (`T.ge~4` #q86: only
+        what is itself dropped, never what a moved shape passes over):
+        a label by its middle and an arrow by each end to a corner, an
+        edge or a shape (`bindings.locate()`); a shape to the smallest
+        one holding it."""
+        layout: Layout = self.shape_layout()
+        reach: float = self.bind_reach()
         kind: str
         index: int
         for kind, index in self.everything_chosen():
             if kind == LABEL and index < len(self.drawing.labels):
                 label: Label = self.drawing.labels[index]
-                label.inside = self.shape_at(label.at)
+                label.inside = locate(layout, label.at, reach).text()
             elif kind == ARROW and index < len(self.drawing.arrows):
                 arrow: Arrow = self.drawing.arrows[index]
-                arrow.start_on = self.shape_at(arrow.start) or self.edge_at(
-                    arrow.start
-                )
-                arrow.end_on = self.shape_at(arrow.end) or self.edge_at(
-                    arrow.end
-                )
+                arrow.start_on = locate(layout, arrow.start, reach).text()
+                arrow.end_on = locate(layout, arrow.end, reach).text()
+            elif kind in (POLYGON, CIRCLE):
+                name: str = self.shape_name(kind, index)
+                self.drawing.set_parent(name, self.container(name))
 
     # Method `GeometryView.grab_handle()`:
     def grab_handle(self, handle: LookHandle, at: QPointF) -> None:
@@ -2092,6 +1931,28 @@ class GeometryView(QGraphicsView):
         self.selection_changed()
 
     # Method `GeometryView.clear_selection()`:
+    def let_go_point(self, which: int) -> None:
+        """Take a corner out of what is chosen (`T.ge~4` #s02).
+
+        Arguments:
+        * `which` (`int`): Its code.
+        """
+        if which in self.chosen_points:
+            self.chosen_points.remove(which)
+        self.selection_changed()
+
+    # Method `GeometryView.let_go_edge()`:
+    def let_go_edge(self, edge: Edge) -> None:
+        """Take an edge out of what is chosen (`T.ge~4` #s02).
+
+        Arguments:
+        * `edge` (`Edge`): Its corners.
+        """
+        if edge in self.chosen_edges:
+            self.chosen_edges.remove(edge)
+        self.selection_changed()
+
+    # Method `GeometryView.clear_selection()`:
     def clear_selection(self) -> None:
         """Select nothing."""
         self.chosen_points = []
@@ -2200,11 +2061,30 @@ class GeometryView(QGraphicsView):
     # Method `GeometryView.corner_moved()`:
     def corner_moved(self, corner: int, moved: QPointF) -> None:
         """Move a dragged corner where its circle goes (a view may
-        hold it back or snap it, changing `moved`).
+        hold it back or snap it, changing `moved`), and with it all
+        that is chosen and what is bound to it (`T.ge~4` #s01).
 
         Arguments:
         * `corner` (`int`): The corner.
         * `moved` (`QPointF`): Where the drag puts it.
+        """
+        if corner not in self.chosen_points:
+            self.set_corner(corner, moved)
+            return
+        x: float
+        y: float
+        x, y = self.drawing.points[corner]
+        self.move_chosen((moved.x() - x, moved.y() - y))
+        self.place_handles()
+        self.item.refresh()
+
+    # Method `GeometryView.set_corner()`:
+    def set_corner(self, corner: int, moved: QPointF) -> None:
+        """Move one corner alone.
+
+        Arguments:
+        * `corner` (`int`): The corner.
+        * `moved` (`QPointF`): Where it goes.
         """
         self.shown_drawing().points[corner] = (moved.x(), moved.y())
         self.place_handles()
@@ -2373,11 +2253,10 @@ class GeometryView(QGraphicsView):
         if self.refused():
             self.drag_from = None
             return
-        starting: bool = not self.dragging
-        if starting:
+        if not self.dragging:
             self.remember()
             self.dragging = True
-        self.move_chosen(by, gather=starting)
+        self.move_chosen(by)
         self.drag_moved = (way.x(), way.y())
         self.place_handles()
         self.item.refresh()
@@ -3048,6 +2927,8 @@ class CornerCircle(QGraphicsEllipseItem):
     * `index` (`int`): Its corner's index in the drawing.
     * `before` (`Geometry | None`): The drawing when a drag began
       (`None` between drags).
+    * `was_chosen` (`bool`): Whether its corner was chosen before
+      the press (`T.ge~4` #s02).
     """
 
     # Method `CornerCircle.__init__()`:
@@ -3063,6 +2944,7 @@ class CornerCircle(QGraphicsEllipseItem):
         self.view: GeometryView = view
         self.index: int = index
         self.before: Geometry | None = None
+        self.was_chosen: bool = False
 
         # Placed before it sends its moves, so placing it never snaps
         # its corner.
@@ -3149,7 +3031,9 @@ class CornerCircle(QGraphicsEllipseItem):
     # Method `CornerCircle.mousePressEvent()`:
     @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Select its corner, then start a drag."""
+        """Select its corner, then start a drag (`T.ge~4` #s02: one
+        chosen already is let go at the release, if not dragged)."""
+        self.was_chosen = self.code() in self.view.chosen_points
         self.view.select_point(self.code())
         self.before = self.view.shown_drawing().snapshot()
         self.view.dragged = self.index
@@ -3169,6 +3053,8 @@ class CornerCircle(QGraphicsEllipseItem):
             self.view.corner_dropped(self)
             return
         self.view.dragged = -1
+        if self.was_chosen:
+            self.view.let_go_point(self.code())
         self.view.corner_clicked(self)
 
     # Method `CornerCircle.itemChange()`:
@@ -3341,13 +3227,15 @@ class EdgeHandle(QGraphicsEllipseItem):
     # Method `EdgeHandle.mouseReleaseEvent()`:
     @override
     def mouseReleaseEvent(self, _event: QGraphicsSceneMouseEvent) -> None:
-        """End the pull: remember it; or, if it never moved, select
-        the edge."""
+        """End the pull: remember it; or, if it never moved, choose
+        the edge, or let it go if it was (`T.ge~4` #s02)."""
         before: Geometry | None = self.before
         self.before = None
         if before is not None and self.added >= 0:
             self.view.remember_before(before)
             self.view.corner_added(self.added)
+        elif (self.index, self.end) in self.view.chosen_edges:
+            self.view.let_go_edge((self.index, self.end))
         elif before is not None:
             self.view.select_edge((self.index, self.end))
 
@@ -3471,33 +3359,9 @@ BUTTON_HELP: dict[str, str] = {
     },
 }
 
-# How near a shape's edge an arrow's end counts as on it, in grid
-# steps (`T.ge~4` #q50).
-EDGE_REACH: float = 0.25
-
-
-# Function `segment_distance()`:
-def segment_distance(point: Point, start: Point, end: Point) -> float:
-    """Return how far a point is from a segment.
-
-    Arguments:
-    * `point` (`Point`): The point.
-    * `start` (`Point`): The segment's start.
-    * `end` (`Point`): Its end.
-
-    Returns:
-    * (`float`): The distance.
-    """
-    dx: float = end[0] - start[0]
-    dy: float = end[1] - start[1]
-    length: float = dx * dx + dy * dy
-    if length == 0.0:
-        return math.dist(point, start)
-    along: float = (
-        (point[0] - start[0]) * dx + (point[1] - start[1]) * dy
-    ) / length
-    along = min(max(along, 0.0), 1.0)
-    return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
+# How near a corner or an edge counts as on it, on the screen (`T.ge~4`
+# #q96).
+REACH_PIXELS: float = 6.0
 
 
 # The buttons every mode needs, on the tab line (`T.ge~4` #q68).

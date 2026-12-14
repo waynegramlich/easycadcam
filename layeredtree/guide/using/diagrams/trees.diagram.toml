@@ -120,6 +120,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "(your shop)"
@@ -128,6 +129,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "Tree B"
@@ -136,6 +138,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "(a followed one)"
@@ -144,6 +147,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "Tree C"
@@ -152,6 +156,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "(a shipped guide)"
@@ -160,6 +165,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "One view"
@@ -168,6 +174,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "of parts of each"
@@ -176,6 +183,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "Separate trees, kept apart"
@@ -191,6 +199,8 @@ end = [14.0, 6.5]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V16 V13 0.3"
 
 [[arrows]]
 start = [9.0, 5.5]
@@ -198,6 +208,8 @@ end = [14.0, 5.5]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V6 V7 0.5"
+end_on = "edge V16 V13 0.5"
 
 [[arrows]]
 start = [9.0, 2.0]
@@ -205,3 +217,5 @@ end = [14.0, 4.5]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V10 V11 0.5"
+end_on = "edge V16 V13 0.7"

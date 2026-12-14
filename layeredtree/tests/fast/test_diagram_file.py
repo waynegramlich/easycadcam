@@ -361,5 +361,77 @@ class ParentsTest(unittest.TestCase):
                 diagram_from_text(text.replace(old, new))
 
 
+class AnchorsTest(unittest.TestCase):
+    """What a label or an arrow's end is bound to, in the file
+    (`T.ge~4` #q96): a shape, a corner or an edge."""
+
+    def bound(self) -> Diagram:
+        """Return the box with a label on a corner, an arrow from an
+        edge to the circle."""
+        diagram: Diagram = Diagram(
+            [(0.0, 0.0), (4.0, 0.0), (4.0, 2.0), (0.0, 2.0), (8.0, 1.0)],
+            ["A", "B", "C", "D", "E"],
+            [Polygon("box", ["A", "B", "C", "D"])],
+            [Circle("ring", "E", "2")],
+            labels=[Label("x", (4.0, 0.0), inside="corner B")],
+            arrows=[
+                Arrow(
+                    (4.0, 1.0),
+                    (7.0, 1.0),
+                    start_on="edge B C 0.5",
+                    end_on="ring",
+                )
+            ],
+        )
+        return diagram
+
+    def test_read_back(self) -> None:
+        """Each kind written and read back."""
+        bound: Diagram = self.bound()
+        self.assertEqual(diagram_from_text(diagram_text(bound)), bound)
+
+    def test_refused(self) -> None:
+        """An anchor naming no corner, no shape, or not an anchor."""
+        text: str = diagram_text(self.bound())
+        cases: list[tuple[str, str]] = [
+            ('"corner B"', '"corner Z"'),
+            ('"edge B C 0.5"', '"edge B Z 0.5"'),
+            ('"edge B C 0.5"', '"edge B C 7"'),
+            ('end_on = "ring"', 'end_on = "nothing"'),
+            ('end_on = "ring"', "end_on = 3"),
+        ]
+        old: str
+        new: str
+        for old, new in cases:
+            with (
+                self.subTest(new=new),
+                self.assertRaisesRegex(
+                    GeometryError, "is not a shape, corner or edge"
+                ),
+            ):
+                diagram_from_text(text.replace(old, new))
+
+    def test_corner_renamed_and_gone(self) -> None:
+        """A renamed corner is followed; a gone one binds to nothing;
+        others are left."""
+        bound: Diagram = self.bound()
+        bound.rename_vertex("C", "K")
+        self.assertEqual(bound.arrows[0].start_on, "edge B K 0.5")
+        bound.rename_vertex("B", "J")
+        self.assertEqual(bound.labels[0].inside, "corner J")
+        self.assertEqual(bound.arrows[0].start_on, "edge J K 0.5")
+        self.assertEqual(bound.arrows[0].end_on, "ring")
+        bound.change_anchors("A", "")
+        self.assertEqual(bound.labels[0].inside, "corner J")
+        bound.change_anchors("ring", "Q")
+        self.assertEqual(bound.arrows[0].end_on, "ring")
+        bound.arrows[0].end_on = "corner E"
+        bound.rename_vertex("E", "F")
+        self.assertEqual(bound.arrows[0].end_on, "corner F")
+        bound.forget_vertex("K")
+        self.assertEqual(bound.arrows[0].start_on, "")
+        self.assertEqual(bound.labels[0].inside, "corner J")
+
+
 if __name__ == "__main__":
     unittest.main()

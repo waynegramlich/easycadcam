@@ -1030,3 +1030,46 @@ asked); these wait, each fixed test first.
   corner or edge go; #s03 B one parent table in the base, CAD's
   levels keep heights and roles, 7.1 and 1.2 files read), the user's
   to overrule before #S13.
+* Done: #S12 (14:48-14:52, `00a130a`): `layeredtree/drawing/bindings.py`
+  (no Qt): `Layout` (points, names, polygons as loops, circles as
+  center and radius, parents; `corner()`, `corners_of()`, `edges()`
+  each once, `area()`, `holds()`, `shapes()`), `layout_of()`,
+  `locate()` (corner > edge with `fraction_along()` > smallest shape
+  holding it > none), `standing_on()`, `Moves`, `moves()` (chosen
+  shapes and those standing on them whole; shared corners stretch a
+  neighbour, #q93 A), `rider_shift()`.  `values.py`'s
+  `strictly_inside()`, `on_loop_edge()`, `edge_distance()` made
+  public.  Test `layeredtree/tests/fast/test_bindings.py`.
+* Done: #S13 (14:52-15:06, `fd0c2ca`, `BOTH=1`): a shape's parent is
+  its own `on` (`Polygon.on`, `Circle.on`; `Geometry.shapes()`,
+  `shape_named()`, `parent_of()`, `set_parent()`, `parents()`;
+  `rename_shape()` follows it, `drop_shape(shape, parent)` stands the
+  children on the gone shape's parent; reader `parent_named()`,
+  `parents_check()`).  Diagram format 1.3, outline 7.2 (a 7.1
+  region's `on` still read); `RegionEntry` is shape and role; the
+  `Outline` overrides of `rename_shape()`/`drop_shape()` now call the
+  base's (a renamed CAD shape lost its look before); a revolved
+  outline keeps parents with no levels.  19 shipped drawings
+  converted.  Tests `test_diagram_file.ParentsTest`,
+  `test_outline_tree` (`test_rename_and_drop`, `test_revolved_parent`,
+  `test_refused` in both forms).
+* #S14 (15:06-): `layeredtree/drawing/anchors.py` (`Anchor`, `Place`,
+  `BindingError`, `KEYWORDS`: "corner" and "edge" are never shape
+  names; text: "" none, a bare shape name, `corner NAME`, `edge A B
+  ALONG`); the reader takes any anchor in `inside`, `start_on`,
+  `end_on`; `Geometry.change_anchors()` (from `rename_vertex()`,
+  `forget_vertex()`, the view's `prune_corners()`).  The view:
+  `bind_reach()` (`REACH_PIXELS` 6 on screen), `shape_layout()`,
+  `chosen_corner_names()`, `move_chosen()` through `moves()` and
+  `rider_shift()`, `container()`, `settle()` binds what is dropped
+  (`locate()`; a shape to its smallest holder); gone: `gather()`,
+  `swept`, `carry()`, `edge_at()`, `inside_shape()`, `shapes_inside()`,
+  `held()`, `holder()`, `attach_riders()`, `shape_at()`,
+  `EDGE_REACH`, `segment_distance()`.  #s01: `corner_moved()` moves
+  all chosen when its corner is chosen (`set_corner()` alone
+  otherwise); #s02: `CornerCircle.was_chosen`, `let_go_point()`,
+  `let_go_edge()` (CAD's corners toggle too; its `test_selection`
+  updated).  The guide's 7 diagrams given their bindings once
+  (`locate()`, 0.25 reach).  Tests `test_diagram_editor.BindingTest`
+  (replaces `RubberBandTest`, `ContentsTest`),
+  `test_diagram_file.AnchorsTest`; mutation-checked.

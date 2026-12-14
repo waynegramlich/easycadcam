@@ -120,6 +120,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "SCHEMA.toml"
@@ -128,6 +129,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "NODE/README.md"
@@ -136,6 +138,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "a layer in the GUI"
@@ -144,6 +147,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "A tree is a directory, its nodes its files"
@@ -159,6 +163,8 @@ end = [4.5, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V1 V2 0.5"
+end_on = "P2"
 
 [[arrows]]
 start = [4.5, 4.0]
@@ -166,6 +172,8 @@ end = [4.5, 1.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "P2"
+end_on = "P3"
 
 [[arrows]]
 start = [9.0, 7.0]
@@ -173,3 +181,5 @@ end = [17.0, 4.5]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V16 V13 0.25"

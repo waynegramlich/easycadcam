@@ -295,7 +295,8 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertIn("at least 3", self.editor.status.text())
 
     def test_selection(self) -> None:
-        """Each click adds to the selection; empty space clears it."""
+        """Each click adds to the selection, a click on one chosen lets
+        it go (`T.ge~4` #s02); empty space clears it."""
 
         view = self.editor.view
 
@@ -313,7 +314,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         click(view.squares[1].pos())
         click(view.origin.pos())
         click(view.squares[1].pos())
-        self.assertEqual(view.chosen_points, [0, -1, 1])
+        self.assertEqual(view.chosen_points, [0, -1])
         click(QPointF(3.0, 3.0))
         self.assertEqual(view.chosen_points, [])
 

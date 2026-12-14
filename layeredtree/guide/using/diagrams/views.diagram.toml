@@ -148,6 +148,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "Show all"
@@ -156,6 +157,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "Hide Pages"
@@ -164,6 +166,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "Keep ..."
@@ -172,6 +175,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "What shows"
@@ -180,6 +184,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P5"
 
 [[labels]]
 text = "A view: its filters, top to bottom"
@@ -203,6 +208,8 @@ end = [8.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V8 V5 0.5"
 
 [[arrows]]
 start = [14.0, 4.0]
@@ -210,6 +217,8 @@ end = [16.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V6 V7 0.5"
+end_on = "edge V12 V9 0.5"
 
 [[arrows]]
 start = [22.0, 4.0]
@@ -217,6 +226,8 @@ end = [24.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V10 V11 0.5"
+end_on = "edge V16 V13 0.5"
 
 [[arrows]]
 start = [30.0, 4.0]
@@ -224,3 +235,5 @@ end = [32.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V14 V15 0.5"
+end_on = "edge V20 V17 0.5"

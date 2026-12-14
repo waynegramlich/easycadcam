@@ -4,17 +4,15 @@ what moves with what (`T.ge~4` #q92-#q97), as tables of cases."""
 import math
 import unittest
 
+from layeredtree.drawing.anchors import Anchor, BindingError, Place
 from layeredtree.drawing.bindings import (
-    Anchor,
-    BindingError,
     Layout,
     Moves,
-    Place,
     fraction_along,
     layout_of,
     locate,
     moves,
-    shift,
+    rider_shift,
     standing_on,
 )
 from layeredtree.drawing.geometry_file import Circle, Geometry, Polygon
@@ -189,7 +187,7 @@ class MovesTest(unittest.TestCase):
         far: tuple[float, float]
         for anchor, far in cases:
             with self.subTest(anchor=anchor):
-                self.assertEqual(shift(anchor, moved, by), far)
+                self.assertEqual(rider_shift(anchor, moved, by), far)
 
     def test_standing_on(self) -> None:
         """At any depth, a loop followed once, never the shapes

@@ -120,6 +120,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "type, role, glob"
@@ -128,6 +129,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P1"
 
 [[labels]]
 text = "Show"
@@ -136,6 +138,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P2"
 
 [[labels]]
 text = "Hide"
@@ -144,6 +147,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P3"
 
 [[labels]]
 text = "Keep"
@@ -152,6 +156,7 @@ height = 0.6
 color = "#000000"
 width = 1.0
 slant = 0.0
+inside = "P4"
 
 [[labels]]
 text = "A filter: what it picks, and one verb"
@@ -167,6 +172,8 @@ end = [13.0, 7.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V8 V5 0.5"
 
 [[arrows]]
 start = [9.0, 4.0]
@@ -174,6 +181,8 @@ end = [13.0, 4.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V12 V9 0.5"
 
 [[arrows]]
 start = [9.0, 4.0]
@@ -181,3 +190,5 @@ end = [13.0, 1.0]
 color = "#555555"
 width = 1.2
 heads = "end"
+start_on = "edge V2 V3 0.5"
+end_on = "edge V16 V13 0.5"

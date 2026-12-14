@@ -15,9 +15,10 @@ import copy
 import json
 import math
 import re
-from dataclasses import Field, dataclass, field, fields
+from dataclasses import Field, dataclass, field, fields, replace
 from typing import Self
 
+from .anchors import Anchor, BindingError, Place
 from .dimensions import (
     ANGLE,
     DIAMETER,
@@ -508,6 +509,43 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
             if circle.center == old:
                 circle.center = new
 
+        # What is bound to it (`T.ge~4` #q96).
+        self.change_anchors(old, new)
+
+    # Method `Geometry.change_anchors()`:
+    def change_anchors(self, old: str, new: str) -> None:
+        """Follow a corner's new name in what is bound to it, or bind
+        it to nothing ("" for `new`: the corner is gone).
+
+        Arguments:
+        * `old` (`str`): The corner's name.
+        * `new` (`str`): Its name now; "" when gone.
+        """
+
+        # Function `moved()`:
+        def moved(text: str) -> str:
+            """Return an anchor's text with the corner followed."""
+            anchor: Anchor = Anchor.parse(text)
+            if anchor.place not in (Place.CORNER, Place.EDGE):
+                return text
+            if old not in (anchor.name, anchor.to):
+                return text
+            if not new:
+                return ""
+            return replace(
+                anchor,
+                name=new if anchor.name == old else anchor.name,
+                to=new if anchor.to == old else anchor.to,
+            ).text()
+
+        label: Label
+        for label in self.labels:
+            label.inside = moved(label.inside)
+        arrow: Arrow
+        for arrow in self.arrows:
+            arrow.start_on = moved(arrow.start_on)
+            arrow.end_on = moved(arrow.end_on)
+
     # Method `Geometry.name()`:
     def name(self, index: int) -> str:
         """Return a dimension end's or corner's name in file form.
@@ -733,6 +771,7 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         for circle in [each for each in self.circles if each.center == gone]:
             self.circles.remove(circle)
             self.drop_shape(circle.name, circle.on)
+        self.change_anchors(gone, "")
 
     # Method `Geometry.explicit_angles()`:
     def explicit_angles(self) -> None:
@@ -1456,9 +1495,22 @@ class GeometryReader:
         value: object = table.get(key, "")
         if value == "":
             return ""
-        if isinstance(value, str) and value in geometry.shape_names():
-            return value
-        self.note(where, f"{key} = {value!r}: is not a shape")
+        anchor: Anchor = Anchor()
+        if isinstance(value, str):
+            try:
+                anchor = Anchor.parse(value)
+            except BindingError:
+                pass
+        match anchor.place:
+            case Place.SHAPE if anchor.name in geometry.shape_names():
+                return anchor.text()
+            case Place.CORNER if anchor.name in geometry.names:
+                return anchor.text()
+            case Place.EDGE if {anchor.name, anchor.to} <= set(geometry.names):
+                return anchor.text()
+            case _:
+                pass
+        self.note(where, f"{key} = {value!r}: is not a shape, corner or edge")
         return ""
 
     # Method `GeometryReader.note()`:

@@ -30,7 +30,6 @@ from layeredtree.gui.diagram_editor import (
 from layeredtree.gui.geometry_editor import (
     ALWAYS_WORDS,
     BUTTON_TABS,
-    EDGE_REACH,
     LOOK_ONLY_MESSAGE,
     POLYGON,
     SQUARE_PIXELS,
@@ -41,7 +40,6 @@ from layeredtree.gui.geometry_editor import (
     LookHandle,
     MiddleCircle,
     arrowhead,
-    segment_distance,
 )
 from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
@@ -444,8 +442,10 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(found, [0.25, 0.5, 1.0, 0.0])
 
     def test_corner_handle(self) -> None:
-        """A drag of a corner's circle moves that corner alone."""
+        """A drag of a corner's circle, nothing else chosen, moves that
+        corner alone."""
         self.press("New Box")
+        click_at(self.handle, 40.0, 40.0)
         corner: tuple[float, float] = self.editor.drawing.points[0]
         others: list[tuple[float, float]] = self.editor.drawing.points[1:]
         drag_at(
@@ -546,13 +546,15 @@ class DiagramEditorTest(unittest.TestCase):
             self.press("New Box")
 
 
-class RubberBandTest(unittest.TestCase):
-    """An arrow's end on a box's edge rides with the box, as a rubber
-    band, and stays on it (`T.ge~4` #q50, #o98a)."""
+# The box's sides and the arrow, kept for every test.
+# pylint: disable-next=too-many-instance-attributes
+class BindingTest(unittest.TestCase):
+    """What a thing is bound to, by dropping it (`T.ge~4` #q86, #q92,
+    #q96, #q97), and what moves with what (#q50, #q93 A, #s01, #s02)."""
 
     @override
     def setUp(self) -> None:
-        """A box, and an arrow drawn from its right edge, on nothing."""
+        """A 4 by 2 box, and an arrow to its right, bound to nothing."""
         self.addCleanup(qt_app.close_every_window)
         scratch: tempfile.TemporaryDirectory[str] = (
             # pylint: disable-next=consider-using-with
@@ -567,23 +569,34 @@ class RubberBandTest(unittest.TestCase):
         self.view: GeometryView = self.editor.view
         xs: list[float] = [point[0] for point in self.view.drawing.points]
         ys: list[float] = [point[1] for point in self.view.drawing.points]
+        self.left: float = min(xs)
         self.right: float = max(xs)
+        self.top: float = min(ys)
         self.mid_y: float = (min(ys) + max(ys)) / 2.0
         editor_exposed.button(self.handle, "New Arrow")
         self.arrow = self.view.drawing.arrows[0]
-        self.arrow.start = (self.right, self.mid_y)
+        self.arrow.start = (self.right + 3.0, self.mid_y)
         self.arrow.end = (self.right + 6.0, self.mid_y)
         self.arrow.start_on = ""
         self.arrow.end_on = ""
         self.view.refresh()
-        x: float
-        y: float
-        x, y = self.view.middle()
-        click_at(self.handle, x + 50.0, y + 50.0)
+        self.let_go()
 
-    def drag_box(self, dx: float, dy: float) -> None:
-        """Drag the box by its middle circle."""
-        middle: QPointF = self.view.middle_circles[0].pos()
+    def let_go(self) -> None:
+        """Click empty space: nothing chosen."""
+        click_at(self.handle, self.right + 40.0, self.mid_y + 40.0)
+
+    def box_name(self, index: int = 0) -> str:
+        """Return a box's name."""
+        return self.view.drawing.polygons[index].name
+
+    def corner(self, x: float, y: float) -> str:
+        """Return the name of the corner at a point."""
+        return self.view.drawing.names[self.view.drawing.points.index((x, y))]
+
+    def drag_box(self, dx: float, dy: float, index: int = 0) -> None:
+        """Drag a box by its middle circle."""
+        middle: QPointF = self.view.middle_circles[index].pos()
         drag_at(
             self.handle,
             middle.x(),
@@ -591,96 +604,265 @@ class RubberBandTest(unittest.TestCase):
             to_x=middle.x() + dx,
             to_y=middle.y() + dy,
         )
+        self.let_go()
 
-    def test_edge_end_rides(self) -> None:
-        """The start on the edge moves with the box; the far end
-        stays; the start is on the box from then on, saved."""
+    def test_dropped_on_edge_rides(self) -> None:
+        """An end dropped on an edge is bound to it, saved; it rides
+        with the box, the other end stays (a rubber band, #q50)."""
         start: tuple[float, float] = self.arrow.start
+        drag_at(self.handle, *start, to_x=self.right, to_y=self.mid_y)
+        self.let_go()
+        top: str = self.corner(self.right, self.top)
+        self.assertIn(top, self.arrow.start_on)
+        self.assertTrue(self.arrow.start_on.startswith("edge "))
+        self.assertTrue(self.arrow.start_on.endswith(" 0.5"))
+        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved.arrows[0].start_on, self.arrow.start_on)
         end: tuple[float, float] = self.arrow.end
         self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+        self.assertEqual(self.arrow.start, (self.right, self.mid_y + 2.0))
         self.assertEqual(self.arrow.end, end)
-        box: str = self.view.drawing.polygons[0].name
-        self.assertEqual(self.arrow.start_on, box)
-        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
-        self.assertEqual(saved.arrows[0].start_on, box)
 
-    def test_near_edge(self) -> None:
-        """An end just off the edge rides too; one farther stays."""
-        self.arrow.start = (self.right + EDGE_REACH / 2.0, self.mid_y)
+    def test_unbound_stays(self) -> None:
+        """An end lying on the edge but never dropped there stays, as
+        a label a box was dropped over (#q86)."""
+        self.arrow.start = (self.right, self.mid_y)
+        self.editor.text.setText("Note")
+        editor_exposed.button(self.handle, "New Label")
+        label = self.view.drawing.labels[0]
+        label.inside = ""
+        at: tuple[float, float] = label.at
+        self.view.refresh()
+        self.let_go()
         self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start[1], self.mid_y + 2.0)
-        self.assertLessEqual(EDGE_REACH, 0.3)
-        self.arrow.start = (self.right + 0.5, self.mid_y + 2.0)
-        self.arrow.start_on = ""
-        self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start[1], self.mid_y + 2.0)
+        self.assertEqual(self.arrow.start, (self.right, self.mid_y))
+        self.assertEqual(label.at, at)
+        self.assertEqual(label.inside, "")
 
-    def test_dropped_on_edge(self) -> None:
-        """Either end dropped on the edge is on the box."""
-        far: tuple[float, float] = self.arrow.end
-        drag_at(self.handle, *far, to_x=self.right, to_y=self.mid_y + 0.5)
-        box: str = self.view.drawing.polygons[0].name
-        self.assertEqual(self.arrow.end_on, box)
-        self.assertEqual(self.arrow.start_on, box)
-
-    def test_already_on_another(self) -> None:
-        """An end on another shape stays on it."""
-        self.arrow.start_on = "elsewhere"
-        start: tuple[float, float] = self.arrow.start
-        self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start, start)
-        self.assertEqual(self.arrow.start_on, "elsewhere")
-
-    def test_chosen_arrow_moves_once(self) -> None:
-        """An arrow chosen with the box moves with the choice, once."""
-        middle: QPointF = self.view.middle_circles[0].pos()
-        click_at(self.handle, middle.x(), middle.y())
-        mid: tuple[float, float] = (
-            (self.arrow.start[0] + self.arrow.end[0]) / 2.0,
-            self.mid_y,
+    def test_stretched_edge(self) -> None:
+        """A corner dragged alone moves an end on its edge by its
+        share; an end on the corner all the way (#q96)."""
+        bottom: float = self.mid_y * 2.0 - self.top
+        self.arrow.start_on = (
+            f"edge {self.corner(self.right, self.top)}"
+            f" {self.corner(self.right, bottom)} 0.5"
         )
-        click_at(self.handle, *mid)
-        self.assertEqual(len(self.view.everything_chosen()), 2)
-        start: tuple[float, float] = self.arrow.start
-        self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+        self.arrow.start = (self.right, self.mid_y)
+        self.arrow.end_on = f"corner {self.corner(self.right, self.top)}"
+        self.arrow.end = (self.right, self.top)
+        self.view.refresh()
+        drag_at(
+            self.handle,
+            self.right,
+            bottom,
+            to_x=self.right + 2.0,
+            to_y=bottom,
+        )
+        self.assertEqual(self.arrow.start, (self.right + 1.0, self.mid_y))
+        self.assertEqual(self.arrow.end, (self.right, self.top))
 
-    def test_circle_edge(self) -> None:
-        """An end on a circle's edge rides with the circle."""
+    def test_label_dropped_in(self) -> None:
+        """A label dropped in the box is bound to it and rides; dropped
+        out, it is bound to nothing."""
+        self.editor.text.setText("Note")
+        editor_exposed.button(self.handle, "New Label")
+        label = self.view.drawing.labels[0]
+        label.at = (self.right + 10.0, self.mid_y)
+        label.inside = ""
+        self.view.refresh()
+        self.let_go()
+        drag_at(
+            self.handle,
+            *label.at,
+            to_x=self.left + 1.0,
+            to_y=self.mid_y,
+        )
+        self.let_go()
+        self.assertEqual(label.inside, self.box_name())
+        self.drag_box(0.0, 3.0)
+        self.assertEqual(label.at, (self.left + 1.0, self.mid_y + 3.0))
+        drag_at(
+            self.handle,
+            *label.at,
+            to_x=self.right + 10.0,
+            to_y=self.mid_y,
+        )
+        self.assertEqual(label.inside, "")
+
+    def test_reach(self) -> None:
+        """Within the reach (pixels on the screen) is on the edge;
+        beyond it, nowhere."""
+        self.view.snap_on = False
+        reach: float = self.view.bind_reach()
+        self.assertAlmostEqual(reach * self.view.zoom(), 6.0)
+        start: tuple[float, float] = self.arrow.start
+        drag_at(
+            self.handle,
+            *start,
+            to_x=self.right + reach * 0.9,
+            to_y=self.mid_y,
+        )
+        self.assertTrue(self.arrow.start_on.startswith("edge "))
+        drag_at(
+            self.handle,
+            *self.arrow.start,
+            to_x=self.right + reach * 1.5,
+            to_y=self.mid_y,
+        )
+        self.assertEqual(self.arrow.start_on, "")
+
+    def nest(self) -> None:
+        """A second box, 1 by 1, dropped into the first."""
+        self.view.snap_on = False
+        editor_exposed.button(self.handle, "New Box")
+        loop: list[int] = self.view.drawing.loops()[1]
+        corners: list[tuple[float, float]] = [
+            (self.right + 10.0, self.top),
+            (self.right + 11.0, self.top),
+            (self.right + 11.0, self.top + 1.0),
+            (self.right + 10.0, self.top + 1.0),
+        ]
+        at: int
+        corner: tuple[float, float]
+        for at, corner in zip(loop, corners, strict=True):
+            self.view.drawing.points[at] = corner
+        self.view.refresh()
+        self.let_go()
+        middle: QPointF = self.view.middle_circles[1].pos()
+        drag_at(
+            self.handle,
+            middle.x(),
+            middle.y(),
+            to_x=self.left + 1.0,
+            to_y=self.mid_y,
+        )
+        self.let_go()
+        self.view.snap_on = True
+
+    def test_shape_dropped_in(self) -> None:
+        """A box dropped wholly in another stands on it and moves with
+        it; dropped half out, it stands on nothing (#q97)."""
+        self.nest()
+        self.assertEqual(
+            self.view.drawing.parent_of(self.box_name(1)), self.box_name()
+        )
+        before: list[tuple[float, float]] = [
+            self.view.drawing.points[at] for at in self.view.drawing.loops()[1]
+        ]
+        self.drag_box(0.0, 4.0)
+        self.assertEqual(
+            [
+                self.view.drawing.points[at]
+                for at in self.view.drawing.loops()[1]
+            ],
+            [(x, y + 4.0) for x, y in before],
+        )
+        self.drag_box(self.right - self.left - 1.0, 0.0, index=1)
+        self.assertEqual(self.view.drawing.parent_of(self.box_name(1)), "")
+
+    def test_chosen_edge_moves(self) -> None:
+        """A chosen edge's corners move with the rest of what is
+        chosen (#s01)."""
+        handle: EdgeHandle = self.view.edge_handles[0]
+        at: QPointF = handle.pos()
+        click_at(self.handle, at.x(), at.y())
+        ends: list[tuple[float, float]] = [
+            self.view.drawing.points[corner]
+            for corner in self.view.chosen_edges[0]
+        ]
+        arrow_middle: tuple[float, float] = (self.right + 4.5, self.mid_y)
+        drag_at(
+            self.handle,
+            *arrow_middle,
+            to_x=arrow_middle[0],
+            to_y=arrow_middle[1] + 2.0,
+        )
+        self.assertEqual(
+            [
+                self.view.drawing.points[corner]
+                for corner in self.view.chosen_edges[0]
+            ],
+            [(x, y + 2.0) for x, y in ends],
+        )
+
+    def test_smallest_holder(self) -> None:
+        """A box dropped in a box in a box stands on the inner one."""
+        self.nest()
+        editor_exposed.button(self.handle, "New Box")
+        loop: list[int] = self.view.drawing.loops()[2]
+        middle: tuple[float, float] = (self.left + 1.0, self.mid_y)
+        corners: list[tuple[float, float]] = [
+            (middle[0] - 0.25, middle[1] - 0.25),
+            (middle[0] + 0.25, middle[1] - 0.25),
+            (middle[0] + 0.25, middle[1] + 0.25),
+            (middle[0] - 0.25, middle[1] + 0.25),
+        ]
+        at: int
+        corner: tuple[float, float]
+        for at, corner in zip(loop, corners, strict=True):
+            self.view.drawing.points[at] = corner
+        self.view.refresh()
+        self.view.choose(("polygon", 2))
+        self.view.settle()
+        self.assertEqual(
+            self.view.drawing.parent_of(self.box_name(2)), self.box_name(1)
+        )
+
+    def test_circle_poking_out(self) -> None:
+        """A circle reaching out of the box on any side stands on
+        nothing; one wholly in, on the box."""
         editor_exposed.button(self.handle, "New Circle")
         circle = self.view.drawing.circles[0]
-        cx: float = self.right + 10.0
-        cy: float = self.mid_y + 10.0
-        radius: float = float(circle.diameter) / 2.0
-        self.view.drawing.points[
-            self.view.drawing.names.index(circle.center)
-        ] = (cx, cy)
-        self.arrow.start = (cx, cy - radius - 8.0)
-        self.arrow.end = (cx, cy - radius)
-        self.view.refresh()
-        click_at(self.handle, cx + 50.0, cy + 50.0)
-        grip: tuple[float, float] = (cx, cy + radius / 2.0)
-        click_at(self.handle, *grip)
-        self.assertEqual(self.view.everything_chosen(), [("circle", 0)])
-        drag_at(self.handle, *grip, to_x=grip[0], to_y=grip[1] + 1.0)
-        self.assertEqual(self.arrow.end, (cx, cy - radius + 1.0))
-        self.assertEqual(self.arrow.start, (cx, cy - radius - 8.0))
-        self.assertEqual(self.arrow.end_on, circle.name)
+        circle.diameter = "1"
+        name: str = circle.name
+        inside: tuple[float, float] = (self.left + 2.0, self.mid_y)
+        spots: list[tuple[tuple[float, float], str]] = [
+            (inside, self.box_name()),
+            ((self.left + 0.25, self.mid_y), ""),
+            ((self.right - 0.25, self.mid_y), ""),
+            ((self.left + 2.0, self.top + 0.25), ""),
+            ((self.left + 2.0, 2.0 * self.mid_y - self.top - 0.25), ""),
+        ]
+        spot: tuple[float, float]
+        parent: str
+        for spot, parent in spots:
+            with self.subTest(spot=spot):
+                self.view.drawing.points[
+                    self.view.drawing.names.index(circle.center)
+                ] = spot
+                self.view.choose(("circle", 0))
+                self.view.settle()
+                self.assertEqual(self.view.drawing.parent_of(name), parent)
 
-    def test_closing_edge(self) -> None:
-        """An end on the edge from the last corner back to the first
-        rides too."""
-        loop: list[int] = self.view.drawing.loops()[0]
-        last: tuple[float, float] = self.view.drawing.points[loop[-1]]
-        first: tuple[float, float] = self.view.drawing.points[loop[0]]
-        self.arrow.start = (
-            (last[0] + first[0]) / 2.0,
-            (last[1] + first[1]) / 2.0,
-        )
+    def test_corner_drags_all(self) -> None:
+        """A chosen corner dragged moves all that is chosen (#s01);
+        clicked again, undragged, it is let go (#s02)."""
+        middle: QPointF = self.view.middle_circles[0].pos()
+        click_at(self.handle, middle.x(), middle.y())
+        arrow_middle: tuple[float, float] = (self.right + 4.5, self.mid_y)
+        click_at(self.handle, *arrow_middle)
         start: tuple[float, float] = self.arrow.start
-        self.drag_box(0.0, 2.0)
-        self.assertEqual(self.arrow.start, (start[0], start[1] + 2.0))
+        drag_at(
+            self.handle,
+            self.right,
+            self.top,
+            to_x=self.right,
+            to_y=self.top - 1.0,
+        )
+        self.assertEqual(self.arrow.start, (start[0], start[1] - 1.0))
+        top: int = self.view.drawing.points.index((self.right, self.top - 1.0))
+        self.assertIn(top, self.view.chosen_points)
+        click_at(self.handle, self.right, self.top - 1.0)
+        self.assertNotIn(top, self.view.chosen_points)
+
+    def test_edge_let_go(self) -> None:
+        """An edge clicked chooses it; clicked again, it is let go."""
+        handle: EdgeHandle = self.view.edge_handles[0]
+        at: QPointF = handle.pos()
+        click_at(self.handle, at.x(), at.y())
+        self.assertEqual(len(self.view.chosen_edges), 1)
+        click_at(self.handle, at.x(), at.y())
+        self.assertEqual(self.view.chosen_edges, [])
 
     def line_handle(self) -> LookHandle:
         """Return the arrow's middle circle, checked to be on top."""
@@ -694,10 +876,11 @@ class RubberBandTest(unittest.TestCase):
 
     def test_arrow_middle(self) -> None:
         """The arrow's middle circle, smaller, grabs the whole arrow:
-        its ends leave the box and land where dropped (`T.ge~4` #q51);
-        a click chooses it, a second lets it go."""
-        box: str = self.view.drawing.polygons[0].name
-        self.arrow.start_on = box
+        its ends leave what they were on and are bound where dropped
+        (`T.ge~4` #q51); a click chooses it, a second lets it go."""
+        self.arrow.start = (self.right, self.mid_y)
+        self.arrow.start_on = self.box_name()
+        self.view.refresh()
         handle: LookHandle = self.line_handle()
         self.assertLess(handle.rect().width(), SQUARE_PIXELS)
         start: tuple[float, float] = self.arrow.start
@@ -714,7 +897,7 @@ class RubberBandTest(unittest.TestCase):
         self.assertEqual(self.view.everything_chosen(), [("arrow", 0)])
         at = self.line_handle().pos()
         drag_at(self.handle, at.x(), at.y(), to_x=at.x() - 3.0, to_y=at.y())
-        self.assertEqual(self.arrow.start_on, box)
+        self.assertTrue(self.arrow.start_on.startswith("edge "))
         self.assertEqual(self.arrow.end_on, "")
         at = self.line_handle().pos()
         click_at(self.handle, at.x(), at.y())
@@ -724,254 +907,6 @@ class RubberBandTest(unittest.TestCase):
         self.assertEqual(
             self.view.circle_look(self.line_handle()),
             (colors().handle, True),
-        )
-
-    def test_segment_distance(self) -> None:
-        """The distance to a segment: across it, or to its nearer end."""
-        cases: list[tuple[tuple[float, float], float]] = [
-            ((1.0, 1.0), 1.0),
-            ((-3.0, 0.0), 3.0),
-            ((5.0, 4.0), 5.0),
-            ((2.0, 0.0), 0.0),
-        ]
-        point: tuple[float, float]
-        far: float
-        for point, far in cases:
-            with self.subTest(point=point):
-                self.assertAlmostEqual(
-                    segment_distance(point, (0.0, 0.0), (2.0, 0.0)), far
-                )
-        self.assertAlmostEqual(
-            segment_distance((3.0, 4.0), (0.0, 0.0), (0.0, 0.0)), 5.0
-        )
-
-
-class ContentsTest(unittest.TestCase):
-    """A shape's ⊕ takes everything inside it (`T.ge~4` #q83): the
-    shapes wholly inside, the labels and arrows' ends on it."""
-
-    @override
-    def setUp(self) -> None:
-        """An outer box holding an inner box with a label, a label of
-        its own; a third box half in it; a label well outside."""
-        self.addCleanup(qt_app.close_every_window)
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.path: Path = Path(scratch.name) / "a.diagram.toml"
-        self.editor: GeometryEditor = open_diagram(self.path)
-        self.editor.show()
-        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
-        self.view: GeometryView = self.editor.view
-        x: float
-        y: float
-        x, y = self.view.middle()
-        self.origin: tuple[float, float] = (x, y)
-        for _ in range(3):
-            editor_exposed.button(self.handle, "New Box")
-        self.box(0, (0.0, 0.0), (10.0, 6.0))
-        self.box(1, (1.0, 1.0), (3.0, 3.0))
-        self.box(2, (9.0, 1.0), (12.0, 3.0))
-        self.editor.text.setText("Note")
-        for _ in range(3):
-            editor_exposed.button(self.handle, "New Label")
-        spots: list[tuple[float, float]] = [
-            (2.5, 2.5),
-            (8.0, 4.0),
-            (20.0, 3.0),
-        ]
-        spot: tuple[float, float]
-        for label, spot in zip(self.view.drawing.labels, spots, strict=True):
-            label.at = (x + spot[0], y + spot[1])
-            label.inside = ""
-        self.view.refresh()
-        click_at(self.handle, x + 40.0, y + 40.0)
-
-    def box(
-        self, index: int, low: tuple[float, float], high: tuple[float, float]
-    ) -> None:
-        """Make a box a rectangle, from the origin."""
-        x: float
-        y: float
-        x, y = self.origin
-        corners: list[tuple[float, float]] = [
-            (x + low[0], y + low[1]),
-            (x + high[0], y + low[1]),
-            (x + high[0], y + high[1]),
-            (x + low[0], y + high[1]),
-        ]
-        names: list[str] = self.view.drawing.polygons[index].vertices
-        name: str
-        corner: tuple[float, float]
-        for name, corner in zip(names, corners, strict=True):
-            self.view.drawing.points[self.view.drawing.names.index(name)] = (
-                corner
-            )
-
-    def corners(self, index: int) -> list[tuple[float, float]]:
-        """Return a box's corners."""
-        return [
-            self.view.drawing.points[self.view.drawing.names.index(name)]
-            for name in self.view.drawing.polygons[index].vertices
-        ]
-
-    def test_everything_inside(self) -> None:
-        """Dragged by its ⊕, the outer box takes the inner box and both
-        labels, each now on its box, saved; the box half in it and the
-        label outside stay."""
-        inner: list[tuple[float, float]] = self.corners(1)
-        half: list[tuple[float, float]] = self.corners(2)
-        labels: list[tuple[float, float]] = [
-            label.at for label in self.view.drawing.labels
-        ]
-        middle: QPointF = self.view.middle_circles[0].pos()
-        drag_at(
-            self.handle,
-            middle.x(),
-            middle.y(),
-            to_x=middle.x(),
-            to_y=middle.y() + 20.0,
-        )
-        self.assertEqual(self.corners(1), [(x, y + 20.0) for x, y in inner])
-        self.assertEqual(self.corners(2), half)
-        moved: list[tuple[float, float]] = [
-            label.at for label in self.view.drawing.labels
-        ]
-        self.assertEqual(
-            moved,
-            [
-                (labels[0][0], labels[0][1] + 20.0),
-                (labels[1][0], labels[1][1] + 20.0),
-                labels[2],
-            ],
-        )
-        names: list[str] = [
-            polygon.name for polygon in self.view.drawing.polygons
-        ]
-        saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
-        self.assertEqual(
-            [label.inside for label in saved.labels],
-            [names[1], names[0], ""],
-        )
-
-    def test_circle_inside(self) -> None:
-        """A circle wholly inside goes too; one reaching out stays."""
-        x: float
-        y: float
-        x, y = self.origin
-        editor_exposed.button(self.handle, "New Circle")
-        editor_exposed.button(self.handle, "New Circle")
-        circles = self.view.drawing.circles
-        centers: list[tuple[float, float]] = [(x + 6.0, y + 2.0), (x, y)]
-        for circle, center in zip(circles, centers, strict=True):
-            circle.diameter = "2"
-            self.view.drawing.points[
-                self.view.drawing.names.index(circle.center)
-            ] = center
-        self.view.refresh()
-        click_at(self.handle, x + 40.0, y + 40.0)
-        middle: QPointF = self.view.middle_circles[0].pos()
-        drag_at(
-            self.handle,
-            middle.x(),
-            middle.y(),
-            to_x=middle.x() + 20.0,
-            to_y=middle.y(),
-        )
-        moved: list[tuple[float, float]] = [
-            self.view.drawing.points[self.view.drawing.names.index(c.center)]
-            for c in circles
-        ]
-        self.assertEqual(moved, [(x + 26.0, y + 2.0), (x, y)])
-
-    def test_circles_reaching_out(self) -> None:
-        """A circle reaching out of the box on any one side stays."""
-        x: float
-        y: float
-        x, y = self.origin
-        centers: list[tuple[float, float]] = [
-            (x + 0.5, y + 3.0),
-            (x + 9.5, y + 4.5),
-            (x + 5.0, y + 0.5),
-            (x + 5.0, y + 5.5),
-        ]
-        for _ in centers:
-            editor_exposed.button(self.handle, "New Circle")
-        circles = self.view.drawing.circles
-        for circle, center in zip(circles, centers, strict=True):
-            circle.diameter = "2"
-            self.view.drawing.points[
-                self.view.drawing.names.index(circle.center)
-            ] = center
-        self.view.refresh()
-        click_at(self.handle, x + 40.0, y + 40.0)
-        self.assertEqual(
-            self.view.shapes_inside([self.view.drawing.polygons[0].name]),
-            [(POLYGON, 1)],
-        )
-
-    def test_circle_holds(self) -> None:
-        """A circle dragged takes the box inside it."""
-        x: float
-        y: float
-        x, y = self.origin
-        editor_exposed.button(self.handle, "New Circle")
-        circle = self.view.drawing.circles[0]
-        circle.diameter = "8"
-        self.view.drawing.points[
-            self.view.drawing.names.index(circle.center)
-        ] = (x + 30.0, y + 3.0)
-        self.box(2, (29.0, 2.0), (31.0, 4.0))
-        self.view.refresh()
-        click_at(self.handle, x + 40.0, y + 40.0)
-        drag_at(self.handle, x + 27.0, y + 3.0, to_x=x + 27.0, to_y=y + 13.0)
-        self.assertEqual(
-            self.corners(2),
-            [
-                (x + 29.0, y + 12.0),
-                (x + 31.0, y + 12.0),
-                (x + 31.0, y + 14.0),
-                (x + 29.0, y + 14.0),
-            ],
-        )
-
-    def test_on_another_stays(self) -> None:
-        """A label on a shape that stays, though over the moving box,
-        stays on it."""
-        x: float
-        y: float
-        x, y = self.origin
-        label = self.view.drawing.labels[2]
-        label.at = (x + 9.5, y + 2.0)
-        label.inside = self.view.drawing.polygons[2].name
-        middle: QPointF = self.view.middle_circles[0].pos()
-        drag_at(
-            self.handle,
-            middle.x(),
-            middle.y(),
-            to_x=middle.x(),
-            to_y=middle.y() + 20.0,
-        )
-        self.assertEqual(label.at, (x + 9.5, y + 2.0))
-        self.assertEqual(label.inside, self.view.drawing.polygons[2].name)
-
-    def test_never_swept(self) -> None:
-        """What a moving box passes over is not taken along: only what
-        was inside at the drag's start."""
-        outside = self.view.drawing.labels[2]
-        before: tuple[float, float] = outside.at
-        middle: QPointF = self.view.middle_circles[0].pos()
-        self.view.press_thing((POLYGON, 0), middle)
-        self.view.drag_chosen(middle + QPointF(15.0, 0.0))
-        self.view.drag_chosen(middle + QPointF(30.0, 0.0))
-        self.view.after_release()
-        self.assertEqual(outside.at, before)
-        self.assertEqual(outside.inside, "")
-        self.assertEqual(
-            self.view.drawing.labels[1].inside,
-            self.view.drawing.polygons[0].name,
         )
 
 
