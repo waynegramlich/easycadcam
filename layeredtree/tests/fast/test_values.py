@@ -14,6 +14,7 @@ from layeredtree.drawing.dimensions import (
 )
 from layeredtree.drawing.letters import Letter
 from layeredtree.drawing.values import (
+    circle_in_loop,
     crossings,
     evaluate,
     fillet_problems,
@@ -21,10 +22,13 @@ from layeredtree.drawing.values import (
     formula_problem,
     letter_values,
     letters_bad,
+    overlaps,
     placed_corners,
+    poking_out,
     real_corners,
     refresh_formulas,
     set_letters,
+    values_cross,
 )
 
 # A box drawn 2 x 1 from the origin, counter-clockwise; its letters
@@ -171,6 +175,62 @@ class CornersTest(unittest.TestCase):
             (0.0, 1.0),
         ]
         self.assertNotEqual(crossings(bow), [])
+
+
+# A 4 x 4 square (corners 0-3), a 2 x 2 square inside it (4-7), and
+# one half outside it (8-11), and one far outside, crossing nothing
+# (12-15).
+SQUARES: list[tuple[float, float]] = [
+    (0.0, 0.0),
+    (4.0, 0.0),
+    (4.0, 4.0),
+    (0.0, 4.0),
+    (1.0, 1.0),
+    (3.0, 1.0),
+    (3.0, 3.0),
+    (1.0, 3.0),
+    (3.0, 1.0),
+    (5.0, 1.0),
+    (5.0, 3.0),
+    (3.0, 3.0),
+    (6.0, 6.0),
+    (7.0, 6.0),
+    (7.0, 7.0),
+    (6.0, 7.0),
+]
+OUTER: list[int] = [0, 1, 2, 3]
+INNER: list[int] = [4, 5, 6, 7]
+HALF: list[int] = [8, 9, 10, 11]
+FAR: list[int] = [12, 13, 14, 15]
+
+
+class PolygonsTest(unittest.TestCase):
+    """Polygons against each other: overlapping, poking out, a circle
+    inside, edges crossing at the letters' values."""
+
+    def test_overlaps(self) -> None:
+        """Polygons side by side do not overlap; one crossing another
+        does, the lower index first."""
+        self.assertEqual(overlaps(SQUARES, [INNER, HALF]), [])
+        self.assertEqual(overlaps(SQUARES, [OUTER, HALF]), [(0, 1)])
+
+    def test_poking_out(self) -> None:
+        """A child wholly inside does not poke out; one half outside
+        does, and one wholly outside, crossing no edge."""
+        self.assertFalse(poking_out(SQUARES, INNER, OUTER))
+        self.assertTrue(poking_out(SQUARES, HALF, OUTER))
+        self.assertTrue(poking_out(SQUARES, FAR, OUTER))
+
+    def test_circle_in_loop(self) -> None:
+        """A small circle in the middle is inside; one crossing the
+        edge, or outside, is not."""
+        self.assertTrue(circle_in_loop((2.0, 2.0), 1.0, SQUARES, OUTER))
+        self.assertFalse(circle_in_loop((3.5, 2.0), 1.0, SQUARES, OUTER))
+        self.assertFalse(circle_in_loop((9.0, 9.0), 1.0, SQUARES, OUTER))
+
+    def test_values_cross(self) -> None:
+        """The box at its letters' values crosses nothing."""
+        self.assertEqual(values_cross(BOX, box_letters(), BOX_DIMENSIONS), [])
 
 
 if __name__ == "__main__":

@@ -585,3 +585,6 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   a directory, a `.zip`, a `.tar.gz`; an escaping member and a
   directory with no layer refused), mutation-checked.  Measured
   before it: 85% (3159 missed); mark raised to 84.
+* New (16:30-16:36): `test_values.PolygonsTest` (overlaps, poking
+  out by crossing or wholly outside, a circle in a loop,
+  `values_cross()`), mutation-checked.
