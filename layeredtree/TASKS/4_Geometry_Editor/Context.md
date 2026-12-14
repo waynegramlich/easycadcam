@@ -714,5 +714,5 @@ asked); these wait, each fixed test first.
   adds its box to what is chosen (several at once), a drag moves all
   that is chosen (today a press chooses its box alone and drags it).
 * Open: #o99 start `T.t~5` #S1-#S2 first (the worklist shows the
-  diagram editor's own coverage); #o100 commit and push each passing
+  diagram editor's own coverage); #q01 commit and push each passing
   step while the user is away.

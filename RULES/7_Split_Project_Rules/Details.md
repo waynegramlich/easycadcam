@@ -57,6 +57,8 @@ When the base's interface must change:
   takes `#m`, `#o`, `#q`, ... (`#m01` to `#m99`, then `#o01`), the
   application `#n`, `#p`, `#r`, ....  Numbers already given out
   keep their meaning.
+* A number is its letter and exactly two digits, never three: after
+  `#o99` comes the series' next letter, `#q01`.
 * After its last letter, the base starts again at `#101`, `#102`,
   ..., the application at `#201`, `#202`, ....
 * A number from the other side is written with its collection's tag

@@ -17,7 +17,7 @@ end, every new test mutation-checked, fakes first on `PATH`).
   only added `layeredtree` tests and two base fixes).
 * 90% needs about 650 more statements, mostly blocked by generic
   features the base lacks, or that only the CAD view drives:
-  #o103 (no new tree), #o107 (no copying between trees: the tree's
+  #q04 (no new tree), #q08 (no copying between trees: the tree's
   drag and drop), dimension circles placed only by the CAD view;
   then `exposed/client.start()` (a program the example can not be,
   as it takes no `--mcp`), the window's `__init__` branches, machine
@@ -27,9 +27,9 @@ end, every new test mutation-checked, fakes first on `PATH`).
   a hang counts as killed; a killed run leaves `FILE.bak` to move
   back); `port.py`, `split.py`, `loadcheck.sh` are gone with the old
   scratchpad (described above).  Qt suites offscreen.
-* Open for the user: #o103, #o105 (an angle at offset 0 divides by
-  zero), #o107, #S9 (#o55), #o95-#o97 (defaults in use).  Fixed this
-  round: #o106, the base panel's path line.  Flaky once:
+* Open for the user: #q04, #q06 (an angle at offset 0 divides by
+  zero), #q08, #S9 (#o55), #o95-#o97 (defaults in use).  Fixed this
+  round: #q07, the base panel's path line.  Flaky once:
   `test_tab_bar.PanelTest.test_long_message_shortened`.
 
 ## The Refactor Plan (2026-12-13, the user's request)
@@ -391,16 +391,16 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   calls ([Add Shop] forms, `open_shop`, the shop tree, the registered
   names) and `RunTest` (its program, its tutorial).  Tried and put
   back: `test_notes_place`, `test_followed_layers` (the example ships
-  no notes layer; a note on the example guide writes nothing: #o102).
-* Found (new issues): #o102 a note made on `layeredtree.example`'s
+  no notes layer; a note on the example guide writes nothing: #q03).
+* Found (new issues): #q03 a note made on `layeredtree.example`'s
   guide page writes nothing (`notes_press` after `page_select`; the
-  notes code is generic, cause not found); #o103 the base `App` can
+  notes code is generic, cause not found); #q04 the base `App` can
   not make a tree: [Add Tree] raises `NotImplementedError: new_shop:
   only a ShopApp does this`.
 * Tried and put back (13:23): `test_views_gui` (15 of 21 fail on the
   example: it needs shipped marks, the guide's diagrams and front
   page, the recorder's file name); a step of its own.  Found:
-  #o104 `layeredtree` ships no marks (`easycadcam/layers/marks/`
+  #q05 `layeredtree` ships no marks (`easycadcam/layers/marks/`
   holds the generic "New and Changed" beside its "Small End Mills").
 * Done: #S8 (the guard is the coverage command itself: it exits 1
   when a group fails (`passed()`) or the part's total
@@ -408,7 +408,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (`mark_of()`, `under_mark()`): `layeredtree` 68 (at 69%),
   `easycadcam` 71 (at 72%); raise them as tests move.  Tests in
   `test_coverage_run`, mutation-checked.)
-* Done (14:00): #o104 (the generic mark "New and Changed" and the
+* Done (14:00): #q05 (the generic mark "New and Changed" and the
   marks' page moved with `git mv` to `layeredtree/shipped/marks/`,
   where `filters.places()` already looked; `easycadcam/layers/marks/`
   keeps "Small End Mills" and a page of its own; test
@@ -431,13 +431,13 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * #S7, tenth batch (14:10-14:13), a sweep of the rest with
   `split.py` (now putting back a module that does not load here):
   only `test_note_bar` splits (4 move; its 10 making notes stay, as
-  #o102).  Do not load here (import `easycadcam`'s modules or
+  #q03).  Do not load here (import `easycadcam`'s modules or
   helpers): `test_gui_app`, `test_gui_window`, `test_tab_bar`,
   `test_steps`, `test_recorded_actions`, `test_play_tutorial`,
   `test_page_copy`, `test_flow_layout`; all fail on the example:
   `test_window_calls`, `test_diagram_panel`.  These need rewriting
-  by hand on the example, or fixes first (#o102, #o103).
-* #o102 closed, not a bug (14:15): the words the tests highlight ("a
+  by hand on the example, or fixes first (#q03, #q04).
+* #q03 closed, not a bug (14:15): the words the tests highlight ("a
   node") were in two places on the example's short guide page, so the
   GUI rightly asked for more.  `layeredtree/example/guide/
   using_the_tree.md` now has three paragraphs of distinct words (#S6);
@@ -461,7 +461,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   test_dimension_diagram.py` (a dimensioned house: each kind's
   strokes, the scale, fillets and the rounded polygon, a turn, letter
   titles): `dimension_diagram.py` 0% -> 81% from this side.  Found:
-  #o105 an angle dimension at offset 0 (the field's default) divides
+  #q06 an angle dimension at offset 0 (the field's default) divides
   by zero drawing its arc (`diagram._arc_half()` via
   `dimension_diagram._angle()`); the editor always sets an offset,
   but a file may not.
@@ -531,11 +531,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * Stopped (15:40, usage limit): a test hiding a library item
   (`App.set_hidden()` on `TREE/fruit/apple.md`, `seen_directory`
   scratch) found [Undo] does not unhide it (`is_hidden` stays True):
-  not kept; look into it next (#o106?).  The `easycadcam` clone
+  not kept; look into it next (#q07?).  The `easycadcam` clone
   un-paused.
 * The user (15:45): push on, a 2 hour limit (to ~17:45), then pause.
   Only new `layeredtree` tests: the `easycadcam` clone not paused.
-* Fixed (15:47-15:55): #o106 `App.seen_of()` read the seen file
+* Fixed (15:47-15:55): #q07 `App.seen_of()` read the seen file
   again only while it existed, so [Undo] of a first hide (which takes
   the file away) left the cached record saying "hidden"; it now reads
   again whenever the record has a file.  Test
@@ -584,11 +584,11 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `values_cross()`), mutation-checked.
 * New (16:31-16:36): `layeredtree/tests/qt/test_item_text.py` (what a
   panel shows for every kind of node), mutation-checked.
-* Found (16:33-16:35): #o107 the base application copies nothing
+* Found (16:33-16:35): #q08 the base application copies nothing
   between trees: `Application.can_copy()` is "never by default", so
   a drag from a followed tree (Pat's) onto one's own carries no item
   (`TreeView.paths_data()`), and the tree's `dragMoveEvent` and
-  `dropEvent` can not be tested on the example.  Like #o103 (no new
+  `dropEvent` can not be tested on the example.  Like #q04 (no new
   tree), a generic feature living only in `easycadcam` (`copying.py`);
   the user's to decide.
 * New (16:36-16:44): `layeredtree/tests/qt/test_recorder.py` (a small
@@ -628,3 +628,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   again: `test_tab_bar.PanelTest.test_long_message_shortened` failed
   in a full Qt group run, passing alone, in its module and in the
   next full run (order or timing dependent).
+* Renumbered (the user, 17:25: issue numbers have two digits only):
+  #o100-#o108 are now #q01-#q09 (#o100 -> #q01, ... #o107 -> #q08,
+  the unwritten #o108 -> #q09); the counter is at #q10.  Commit
+  messages before this keep the old numbers.  The rule says so now:
+  `aicontexts`'s `rule_sources/Split_Project_Rules.md`, refreshed
+  into `RULES/7_Split_Project_Rules/` (`aic r refresh 7`).
