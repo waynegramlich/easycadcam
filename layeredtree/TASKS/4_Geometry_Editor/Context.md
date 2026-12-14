@@ -774,3 +774,13 @@ asked); these wait, each fixed test first.
   `dragged()`, `move()` as `Tabs.move_many()`, `kept()`,
   `restore()`, `click_quietly()`), `OneOpen` (`ALWAYS_ONE`).  Test
   `layeredtree/tests/fast/test_tab_policy.py`, mutation-checked.)
+* Done: #S2 (`layeredtree/gui/mode_tabs.py`: `ModeTabs` (a row
+  drawn from a `TabStrip` by its policy, `OneOpen` by default:
+  `click()`, `click_name()`, `choose()`, `drop()`, `restore()`,
+  `place_at()` by middles, `show_mark()`; callbacks `on_change`,
+  `on_move`, `on_refused`; signal `focus_changed`), `ModeTab` (the
+  window's colours by `tab_bar.paint_tab()`, a press and release on
+  the circle chooses, on the name clicks, a move drags within the
+  row), `ModeCircle` (`paint_circle()`).  No eye, no X.  Test
+  `layeredtree/tests/qt/test_mode_tabs.py` (real mouse clicks and
+  drags), mutation-checked.)
