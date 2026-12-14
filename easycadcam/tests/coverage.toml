@@ -2,3 +2,25 @@
 # (`T.t~5` #S8): `python3 -m easycadcam coverage` fails under it.
 format = "1.0"
 mark = 71
+
+# Kept but left out of the numbers (`T.t~5` #q31, #q33), each with
+# why; `coverage_run` lists them under its report.
+[[parked]]
+module = "easycadcam/program/tooling/setters.py"
+why = "an old model; assemblies come later (`T.sa`)"
+
+[[parked]]
+module = "easycadcam/program/tooling/jaw_plate.py"
+why = "an old model; assemblies come later (`T.sa`)"
+
+[[parked]]
+module = "easycadcam/program/lcnc/stop_linuxcnc.py"
+why = "until the CNC view is reworked"
+
+[[parked]]
+module = "easycadcam/program/lcnc/sim_move.py"
+why = "until the CNC view is reworked"
+
+[[parked]]
+module = "easycadcam/program/lcnc/demo_linuxcnc.py"
+why = "until the CNC view is reworked"

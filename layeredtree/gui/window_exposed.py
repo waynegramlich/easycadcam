@@ -21,7 +21,13 @@ from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..gui import gui_recorder, measure
 from ..gui.controls import MachineControl
-from ..gui.doc_viewer import DocBrowser, DocView, EditButton, EditTarget
+from ..gui.doc_viewer import (
+    DocBrowser,
+    DocView,
+    EditButton,
+    EditTarget,
+    PlayButton,
+)
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -806,6 +812,33 @@ def preview_edit(window_number: int = 0) -> dict[str, object]:
         raise ExposedError(target.why)
     button.click()
     return {"what": target.what, "opened": str(target.file)}
+
+
+# Function `preview_play()`:
+@exposed.changes
+def preview_play(window_number: int = 0) -> dict[str, object]:
+    """Press [▶ Play] on the Preview's bar (`T.t~5` #S3): the
+    tutorial shown plays in a new tab, or the top line says why not.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `page`, the tutorial; `said`, the top
+      line after the press.
+
+    Raises:
+    * `ExposedError`: When the Preview shows no tutorial.
+    """
+    top: window.Window = _window(window_number)
+    player: PlayButton = top.preview_pane.player
+    if not player.isVisibleTo(top.preview_pane):
+        raise ExposedError(
+            "no tutorial in the Preview: [▶ Play] shows only on a "
+            "`NAME.steps.md` page"
+        )
+    player.click()
+    return {"page": str(player.page()), "said": _model().latest().text}
 
 
 # Function `tab_page()`:

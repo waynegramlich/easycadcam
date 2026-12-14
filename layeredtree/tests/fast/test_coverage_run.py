@@ -130,6 +130,62 @@ class CoverageRunTest(unittest.TestCase):
         )
         self.assertEqual(coverage_run.mark_of(self.top / "alpha"), 68.5)
 
+    def test_parked(self) -> None:
+        """Parked modules and why (#q31); none without the file or
+        the key; an entry without its reason refused; the report's
+        lines naming each."""
+        self.assertEqual(coverage_run.parked_of(self.top / "beta"), {})
+        kept: Path = self.top / "alpha" / "tests" / "coverage.toml"
+        kept.write_text('format = "1.0"\nmark = 1\n', encoding="utf-8")
+        self.assertEqual(coverage_run.parked_of(self.top / "alpha"), {})
+        kept.write_text(
+            'mark = 1\n[[parked]]\nmodule = "alpha/b.py"\nwhy = "old"\n'
+            '[[parked]]\nmodule = "alpha/a.py"\nwhy = "later"\n',
+            encoding="utf-8",
+        )
+        parked: dict[str, str] = coverage_run.parked_of(self.top / "alpha")
+        self.assertEqual(parked, {"alpha/b.py": "old", "alpha/a.py": "later"})
+        self.assertEqual(
+            coverage_run.parked_lines(parked),
+            "\nParked, left out of the numbers:\n"
+            "* alpha/a.py: later\n* alpha/b.py: old\n",
+        )
+        self.assertEqual(coverage_run.parked_lines({}), "")
+        kept.write_text(
+            '[[parked]]\nmodule = "alpha/a.py"\n', encoding="utf-8"
+        )
+        with self.assertRaisesRegex(ValueError, "says no `why`"):
+            coverage_run.parked_of(self.top / "alpha")
+        kept.write_text('[[parked]]\nwhy = "x"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "no `module`"):
+            coverage_run.parked_of(self.top / "alpha")
+
+    def test_report_omits_parked(self) -> None:
+        """The report's `--omit` names every parked module, and its
+        text lists them (#q31)."""
+        (self.top / "alpha" / "tests" / "coverage.toml").write_text(
+            '[[parked]]\nmodule = "alpha/a.py"\nwhy = "later"\n',
+            encoding="utf-8",
+        )
+        commands: list[list[str]] = []
+
+        def run(command: list[str], **_: object) -> mock.Mock:
+            """Keep the command; answer as `coverage report` would."""
+            commands.append(command)
+            return mock.Mock(stdout="TOTAL 1 0 100%\n")
+
+        project: mock.Mock = mock.Mock(project=self.top)
+        where: str = "layeredtree.coverage_run"
+        self.enterContext(
+            mock.patch(f"{where}.identity.current", return_value=project)
+        )
+        self.enterContext(mock.patch(f"{where}.subprocess.run", run))
+        text: str = coverage_run.report("alpha", self.top / "c", self.top)
+        self.assertIn("--omit=*/tests/*,alpha/a.py", commands[0])
+        self.assertIn("--omit=*/tests/*,alpha/a.py", commands[1])
+        self.assertTrue(text.endswith("* alpha/a.py: later\n"))
+        self.assertTrue(text.startswith("TOTAL"))
+
     def test_under_mark(self) -> None:
         """The report's total against the mark; no total, a failure."""
         text: str = (

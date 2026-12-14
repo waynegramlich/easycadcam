@@ -4,6 +4,7 @@ marks and the Important switch (`T.g~6` #S5, #k51-#k64).
 Run alone with `python3 -m unittest layeredtree.tests.qt.test_views_gui`.
 """
 
+import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
@@ -15,8 +16,9 @@ from PySide6.QtWidgets import QScrollBar, QTreeWidgetItem
 
 import layeredtree.application
 from layeredtree import GUIDE, identity
-from layeredtree.exposed import exposed
+from layeredtree.exposed import exposed, steps
 from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.steps import Recording, Step
 from layeredtree.filters import (
     Catalog,
     Filter,
@@ -190,6 +192,57 @@ class PreviewBarTest(unittest.TestCase):
         top.preview_link(QUrl.fromLocalFile(str(summary)).toString())
         self.assertEqual(pane.where.copied, str(summary))
         self.assertIn("Read only", pane.edit_button.toolTip())
+
+
+class PreviewPlayTest(unittest.TestCase):
+    """[▶ Play] on the Preview's bar, over MCP (`T.t~5` #S3): the base
+    plays nothing, and says so, rather than nothing happening."""
+
+    def test_play(self) -> None:
+        """No tutorial: refused.  A tutorial: handed to the
+        application, whose base player refuses, said on the top line;
+        a broken one said before that."""
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)[1]
+        qt_app.process_events()
+        with self.assertRaisesRegex(ExposedError, "no tutorial"):
+            window_exposed.preview_play()
+
+        # A tutorial the base can not play.
+        # pylint: disable-next=consider-using-with
+        scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        page: Path = scratch / "first.steps.md"
+        recording: Recording = Recording(
+            "First", "", "", (Step("", {}, narration="Look."),), "1.0", (1, 1)
+        )
+        page.write_text(steps.recording_markdown(recording), encoding="utf-8")
+        window_exposed.preview_link(QUrl.fromLocalFile(str(page)).toString())
+        qt_app.process_events()
+        self.assertTrue(top.preview_pane.player.isVisibleTo(top.preview_pane))
+        played: dict[str, object] = window_exposed.preview_play()
+        self.assertEqual(played["page"], str(page))
+        self.assertEqual(
+            played["said"], "Not played: nothing here plays first.steps.md"
+        )
+
+        # An application that plays it: no problem said.
+        with mock.patch.object(
+            layeredtree.application.current(),
+            "play_tutorial",
+            return_value=True,
+        ) as player:
+            window_exposed.preview_play()
+        player.assert_called_once_with(top, page)
+
+        # A broken tutorial: said before any player is asked.
+        page.write_text("* No trailer.\n", encoding="utf-8")
+        with mock.patch.object(
+            layeredtree.application.current(), "play_tutorial"
+        ) as player:
+            said: str = str(window_exposed.preview_play()["said"])
+        player.assert_not_called()
+        self.assertTrue(said.startswith("Not played: "), said)
+        self.assertNotIn("nothing here plays", said)
 
 
 class PreviewImagesTest(unittest.TestCase):

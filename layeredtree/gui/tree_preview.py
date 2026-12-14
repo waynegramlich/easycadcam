@@ -357,6 +357,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     * `edit_button` (`EditButton`): [Edit: WHAT], the page or the
       chosen image's source, greyed with why.
     * `forward` (`QPushButton`): Forward ▶ (the window's to wire).
+    * `player` (`PlayButton`): [▶ Play], shown on a tutorial's page.
     * `view` (`TreePreview`): The Preview.
     * `where` (`PathLabel`): The file shown, shortened to fit.
     * `edit` (`Signal`): Asks for a page to be edited (`str`).
@@ -389,7 +390,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         self.book: PreviewBook = PreviewBook(view)
         # [▶ Play] and [Open in Browser] need only a `DocView`'s
         # `browser` and signals, which this pane has too.
-        player: PlayButton = PlayButton(self)  # type: ignore[arg-type]
+        self.player: PlayButton = PlayButton(self)  # type: ignore[arg-type]
         self.edit_button: EditButton = EditButton(self.browser, self.page_file)
         self.edit_button.page.connect(self.edit)
         self.edit_button.drawing.connect(self.drawing)
@@ -402,7 +403,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
             self.back,
             self.forward,
             self.book,
-            player,
+            self.player,
             self.edit_button,
             self.browse,
         )

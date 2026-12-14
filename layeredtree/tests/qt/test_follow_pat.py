@@ -6,9 +6,11 @@ layeredtree.tests.qt.test_follow_pat`.
 
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from layeredtree import books, notes, sources
-from layeredtree.gui import window, window_exposed
+from layeredtree import application, books, notes, sources
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.gui import views, window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
@@ -82,6 +84,36 @@ class FollowPatTest(unittest.TestCase):
         self.top.redraw()
         labels = flat(self.top.tree.labels())
         self.assertFalse(any(label.endswith(f"({NAME})") for label in labels))
+
+    def test_source_buttons(self) -> None:
+        """Pat's shop's root: [Update Source] fetches it again, Pat's
+        change seen; [Remove Source] stops following it (`T.t~5`
+        #S4)."""
+        # The buttons go by where sources are kept: the scratch one.
+        self.enterContext(
+            mock.patch.object(
+                views, "SOURCES_DIRECTORY", self.model.sources_directory
+            )
+        )
+        self.model.add_source(self.place, "", str(self.shop), "directory")
+        self.top.redraw()
+        cache: Path = next(iter(self.model.source_urls))
+        root: str = str(cache / application.current().root_file())
+        special: Path = next(self.shop.rglob(f"{ONLY_PAT}.md"))
+        special.write_text("# Changed by Pat\n", encoding="utf-8")
+        window_exposed.select(root)
+        window_exposed.panel_button("Update Source")
+        cached: Path = next(cache.rglob(special.name))
+        self.assertEqual(
+            cached.read_text(encoding="utf-8"), "# Changed by Pat\n"
+        )
+        # Only on the source's root, not its items.
+        window_exposed.select(str(cached.resolve()))
+        with self.assertRaisesRegex(ExposedError, "no button `Remove"):
+            window_exposed.panel_button("Remove Source")
+        window_exposed.select(root)
+        window_exposed.panel_button("Remove Source")
+        self.assertEqual(sources.read_sources(self.place), [])
 
     def test_no_layer(self) -> None:
         """A directory with no shop and no `_layer.toml` is refused."""

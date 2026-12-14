@@ -193,7 +193,7 @@ class AppTest(unittest.TestCase):
                     "easycadcam.program.shops.SOURCES_DIRECTORY", cache
                 ),
                 mock.patch(
-                    "easycadcam.program.gui.shop_panel.SOURCES_DIRECTORY",
+                    "layeredtree.gui.views.SOURCES_DIRECTORY",
                     cache,
                 ),
             ):

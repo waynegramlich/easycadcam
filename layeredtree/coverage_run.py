@@ -366,7 +366,7 @@ def passed(line: str) -> bool:
 # Function `report()`:
 def report(part: str, combined: Path, out: Path) -> str:
     """Report a part's own modules, least covered first, and write
-    the HTML pages.
+    the HTML pages; its parked modules are left out (#q31).
 
     Arguments:
     * `part` (`str`): The part's package.
@@ -374,11 +374,15 @@ def report(part: str, combined: Path, out: Path) -> str:
     * `out` (`Path`): Where the run's files go.
 
     Returns:
-    * (`str`): The report's text.
+    * (`str`): The report's text, the parked modules listed after it.
     """
     top: Path = identity.current().project
     settings: dict[str, str] = environment(fakes(out))
-    only: list[str] = [f"--include={part}/*", "--omit=*/tests/*"]
+    parked: dict[str, str] = parked_of(top / part)
+    only: list[str] = [
+        f"--include={part}/*",
+        "--omit=" + ",".join(["*/tests/*", *parked]),
+    ]
     done: subprocess.CompletedProcess[str] = subprocess.run(
         coverage_command(
             "report", f"--data-file={combined}", "--sort=cover", *only
@@ -402,7 +406,24 @@ def report(part: str, combined: Path, out: Path) -> str:
         capture_output=True,
         check=False,
     )
-    return done.stdout
+    return done.stdout + parked_lines(parked)
+
+
+# Function `parked_lines()`:
+def parked_lines(parked: dict[str, str]) -> str:
+    """Say which modules a report leaves out, and why.
+
+    Arguments:
+    * `parked` (`dict[str, str]`): Each parked module's path and why.
+
+    Returns:
+    * (`str`): A line per module after a heading; "" when none.
+    """
+    if not parked:
+        return ""
+    return "\nParked, left out of the numbers:\n" + "".join(
+        f"* {module}: {why}\n" for module, why in sorted(parked.items())
+    )
 
 
 # Function `gaps()`:
@@ -536,6 +557,41 @@ def mark_of(part: Path) -> float:
     with kept.open("rb") as file:
         mark: object = tomllib.load(file).get("mark", 0)
     return float(mark) if isinstance(mark, (int, float)) else 0.0
+
+
+# Function `parked_of()`:
+def parked_of(part: Path) -> dict[str, str]:
+    """Return the modules a part keeps but leaves out of its numbers
+    (#q31): `[[parked]]` entries of `tests/coverage.toml`, each a
+    `module` (its path from the repository's top) and `why`.
+
+    Arguments:
+    * `part` (`Path`): The part's directory.
+
+    Returns:
+    * (`dict[str, str]`): Each parked module's path and why.
+
+    Raises:
+    * `ValueError`: when an entry lacks its module or its reason.
+    """
+    kept: Path = part / "tests" / MARK_FILE
+    if not kept.is_file():
+        return {}
+    with kept.open("rb") as file:
+        entries: object = tomllib.load(file).get("parked", [])
+    parked: dict[str, str] = {}
+    entry: object
+    for entry in entries if isinstance(entries, list) else []:
+        module: object = (
+            entry.get("module") if isinstance(entry, dict) else None
+        )
+        why: object = entry.get("why") if isinstance(entry, dict) else None
+        if not (isinstance(module, str) and module):
+            raise ValueError(f"{kept}: a parked entry has no `module`.")
+        if not (isinstance(why, str) and why):
+            raise ValueError(f"{kept}: parked `{module}` says no `why`.")
+        parked[module] = why
+    return parked
 
 
 # Function `total_percent()`:

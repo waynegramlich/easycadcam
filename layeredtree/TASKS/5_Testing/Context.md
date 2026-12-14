@@ -5,35 +5,46 @@ this squeeze, with the audit, #S10-#S12 and #q15-#q21 logged step by
 step and the user's answers #q24-#q36, is `hg cat -r 7e8c4f702c08
 layeredtree/TASKS/5_Testing/Context.md`; before that `57ebcdc01cd1`.
 Issue numbers: this side's counter, `layeredtree/TASKS/
-Issue_Counter.md` (next #q37).  How Claude works here: rule 6 (Claude
+Issue_Counter.md` (next #q46).  How Claude works here: rule 6 (Claude
 Code Session Rules: a workaround is an issue; refactors: audit first,
 in scope, done means done).
 
-## Resume Here (2026-12-13, before the commit and `/clear`)
+## Resume Here (2026-12-13 21:30, the evening round)
 
-* Committed: `ff399ab` (#S10-#S12, #q15-#q21, `BOTH=1`), then this
-  squeeze, the policy below and the daily run in `CLAUDE.md`.  The
-  `easycadcam` clone is not paused.
-* Next, agreed, in order:
-  * #q31 (~10 min): a `parked` list, with reasons, in
-    `easycadcam/tests/coverage.toml`, left out of the numbers by
-    `coverage_run.py`: `setters.py`, `jaw_plate.py`,
-    `stop_linuxcnc.py`, `sim_move.py`, `demo_linuxcnc.py`.
-  * #q27 (~45-60 min): `layeredtree`'s GUI core through MCP calls:
-    `window.py` (381 missed), `views.py` (238), `app.py` (126); a
-    fresh worklist first (`--worklist`), base hooks that do nothing
-    or refuse looked for first.
-  * The daily run itself (#q24, #q32b, #q36; `CLAUDE.md`): SolidCraft
-    fetched into the shared `~/.easycadcam/solidcraft/` (#m62, not
-    built: today it is in this clone's `untracked/solidcraft/`, and
-    `~/.local/bin/solidcraft-cli` names `projects/scraftcam/`);
-    `coverage_run.SKIPPED` must run `solidcraft` and `lcnc` where they
-    can and report them as not run where they can not.
-  * #q34 (~30 min, `easycadcam`'s): `scraftpybind_generate.py`
-    check-only in the daily run, reporting SolidCraft's new or
-    changed commands against `scraftpybind_commands.json`; its test.
-  * `easycadcam`'s #q28 (`catxtract.py`, 17%, with `write_pdf()`) on
-    its clone.
+* The plan (agreed 21:05): #S1 #q31 parked; #S2 the worklist; #S3
+  base hooks; #S4 `window.py`; #S5 `views.py`; #S6 `app.py`; #S7
+  `SKIPPED` groups reported as not run; #S8 suites with coverage,
+  marks raised, notes, the `easycadcam` clone told.  The `easycadcam`
+  side's own: SolidCraft fetched into `~/.easycadcam/solidcraft/`
+  (#m62), #q34, #q28.
+* Done (#S1-#S4, 21:07-21:27, committed with `BOTH=1`):
+  * #S1: `coverage_run.parked_of()`, `parked_lines()`; `[[parked]]`
+    (`module`, `why`) in `easycadcam/tests/coverage.toml`, left out of
+    the report (`--omit`) and listed under it.
+  * #S2: the 19:42 data was fresh; worklist: `window.py` 156 only
+    `easycadcam`'s reach / 225 none, `views.py` 116/122, `app.py`
+    64/62, `geometry_file.py` 63/39, `window_exposed.py` 46/61.
+  * #S3: base hooks that do nothing: `page_text()` has no caller
+    (#q37); the shop's hooks reachable only through `ShopPanel`
+    (#q38).  MCP `preview_play` (`PreviewPane.player`): the base's
+    player refuses, said (`test_views_gui.PreviewPlayTest`).
+  * #S4: `test_window_tour` `test_next_new` (fresh marks are only the
+    library's and followed sources', never one's own tree),
+    `test_undone_focus`, `test_edit_toml`, `test_first_tree` (runs
+    from a scratch cwd: a mutation once made `Your_Shop_Please_Rename/`
+    at the repository's top); `test_follow_pat.test_source_buttons`.
+    Moved (in scope): `show_source_button()` from `ShopPanel` to the
+    base `Panel`, whose `_show_node()` now calls `_show_edit_row()`;
+    `easycadcam`'s tests patch `layeredtree.gui.views.SOURCES_DIRECTORY`.
+* Open, the user's (tomorrow, #q45): #q37 delete `page_text()`;
+  #q38 the shop's hooks in the base (`page_copy_*`, `new_tool*`,
+  `copy_comparison`, `settle_copy`, [New Machine], [New Catalog],
+  `open_dialog`) to `easycadcam`; #q39 [Add Shop], [Copy Shop] shown
+  by the base; #q40 [Edit TOML File] on a Markdown page; #q41
+  `test_mcp_audit` missed [▶ Play]; #q42 a survivor: the undo
+  passing over a notes file (needs a note in the example's tree).
+* Next (#q44 agreed): more of `window.py` (`open_doc`, `edit_page`,
+  `closeEvent`, `add_panel`), then #S5-#S8.
 * Left alone (#q30): deleting `tools.py`, `cutter_models.py` is a
   refactor (the program imports `Point`, `KeepOut`, `MM_PER_INCH`,
   `register_cutters`, ... from them; `tool_models.py` needs both);

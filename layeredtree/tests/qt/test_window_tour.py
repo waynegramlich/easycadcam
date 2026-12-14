@@ -3,6 +3,7 @@ search and its hits, the tree's icons, a node's page, choosing
 several and dragging them, What's New, a page to edit.  Before, only
 `easycadcam`'s shop tests reached these."""
 
+import contextlib
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -10,13 +11,19 @@ from unittest import mock
 
 from PySide6.QtWidgets import QPushButton
 
+from layeredtree.doc_editor import BUILT_IN
 from layeredtree.example import TREE
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import window, window_exposed
+from layeredtree.gui import prompt, window, window_exposed
+from layeredtree.gui.app import FIRST_SHOP
+from layeredtree.gui.note_bar import ELSEWHERE
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
+from layeredtree.history import Focus
+from layeredtree.notes import notes_file
 from layeredtree.overrides import override
 from layeredtree.seen import Fresh
+from layeredtree.settings import copies_home
 from layeredtree.tests import qt_app
 
 
@@ -182,6 +189,187 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(any(model.seen_directory.rglob("*")))
         model.history.undo()
         self.assertEqual(state(), Fresh.CHANGED)
+
+    def test_next_new(self) -> None:
+        """The library seen but for two pages: from its root, [Next
+        New] shows each in turn, each then seen, so that nothing new is
+        left either way (`T.t~5` #S4)."""
+        model = self.top.model
+        model.seen_directory = self.place.parent / "seen"
+        fresh: list[Path] = [
+            TREE / "fruit" / "apple.md",
+            TREE / "vegetables" / "carrot.md",
+        ]
+        model.seen_of(TREE).look(
+            [
+                path
+                for path in TREE.rglob("*")
+                if path.is_file() and path not in fresh
+            ]
+        )
+        model.reload_tree()
+        self.top.redraw()
+        root: Node | None = model.library_root
+        assert root is not None
+        window_exposed.select(str(root.path))
+
+        def shown() -> Path | None:
+            """Return the node the current panel shows."""
+            node: Node | None = self.top.panels[self.top.current].node
+            return None if node is None else node.path
+
+        window_exposed.top_button("Next New")
+        first: Path | None = shown()
+        self.assertIn(first, fresh)
+        current = self.top.tree.currentItem()
+        assert current is not None
+        walked: Node | None = self.top.tree.node_of(current)
+        assert walked is not None
+        self.assertEqual(walked.path, first)
+        window_exposed.top_button("Next New")
+        second: Path | None = shown()
+        self.assertEqual({first, second}, set(fresh))
+
+        # Each shown is seen: nothing new left either way, said.
+        label: str
+        for label in ("Prev New", "Next New"):
+            with self.assertRaisesRegex(ExposedError, "not showing"):
+                window_exposed.top_button(label)
+            self.assertEqual(
+                self.top.buttons[label].toolTip(),
+                "Nothing new that way under the item clicked",
+            )
+
+    def test_undone_focus(self) -> None:
+        """After an undo, the focus put back (`T.t~5` #S4): an item
+        gone, the nearest above it still there; no focus kept, what
+        changed, a notes file passed over for the page."""
+
+        def shown() -> str:
+            """Return the path of the tree's current item."""
+            item = self.top.tree.currentItem()
+            node: Node | None = (
+                None if item is None else self.top.tree.node_of(item)
+            )
+            return "" if node is None else str(node.path)
+
+        fruit: Path = self.place / "fruit"
+        self.top.show_undone([], Focus(str(fruit / "gone.md"), (str(fruit),)))
+        self.assertEqual(shown(), str(fruit))
+        branch = self.top.tree.item_at_path(fruit)
+        assert branch is not None
+        self.assertTrue(branch.isExpanded())
+        self.top.show_undone([self.carrot], Focus())
+        self.assertEqual(shown(), str(self.carrot))
+        self.top.show_undone([fruit / "gone.md"], Focus())
+        self.assertEqual(shown(), str(fruit))
+
+        # A note's file changed: the page stays, not its notes file.
+        settings: Path = self.place.parent / ".tree_example" / "settings.toml"
+        self.top.model.settings = settings
+        notes: Path = notes_file(copies_home(settings))
+        self.top.show_undone([notes, self.apple], Focus())
+        self.assertEqual(shown(), str(self.apple))
+
+    def test_edit_toml(self) -> None:
+        """[Edit TOML File] on the root's `tree.toml` (`T.t~5` #S4):
+        the editor chosen started on it; one that fails to start said;
+        none chosen, the desktop's own, said."""
+        root: Path = self.place / "tree.toml"
+        window_exposed.select(str(root))
+        started: list[tuple[str, Path]] = []
+
+        def edit(command: str, page: Path, said: Callable[[str], None]) -> str:
+            """Note what the editor would be started on."""
+            del said
+            started.append((command, page))
+            return f"Opened {page.name}."
+
+        with (
+            mock.patch.object(
+                self.top, "editor_command", return_value="ed {file}"
+            ),
+            mock.patch.object(window, "edit", edit),
+        ):
+            said: str = window_exposed.panel_button("Edit TOML File")
+        self.assertEqual(started, [("ed {file}", root)])
+        self.assertEqual(said, "pressed Edit TOML File; Opened tree.toml.")
+
+        def broken(*_: object) -> str:
+            """Fail as an editor that is not there."""
+            raise OSError("no such program")
+
+        with (
+            mock.patch.object(
+                self.top, "editor_command", return_value="ed {file}"
+            ),
+            mock.patch.object(window, "edit", broken),
+        ):
+            said = window_exposed.panel_button("Edit TOML File")
+        self.assertIn("The editor did not start: no such program", said)
+
+        # None kept: asked for, the one chosen started.
+        started.clear()
+        with (
+            mock.patch.object(self.top, "editor_command", return_value=""),
+            mock.patch.object(
+                self.top, "choose_editor", return_value="ed2 {file}"
+            ),
+            mock.patch.object(window, "edit", edit),
+        ):
+            window_exposed.panel_button("Edit TOML File")
+        self.assertEqual(started, [("ed2 {file}", root)])
+
+        # None chosen, or the built-in tab (pages only): the desktop's
+        # own (blocked in the suites).
+        chosen: str
+        for chosen in ("", BUILT_IN):
+            with (
+                mock.patch.object(self.top, "editor_command", return_value=""),
+                mock.patch.object(
+                    self.top, "choose_editor", return_value=chosen
+                ),
+                mock.patch.object(window, "edit", edit),
+            ):
+                said = window_exposed.panel_button("Edit TOML File")
+            self.assertIn("Opened tree.toml in the desktop's editor.", said)
+        self.assertEqual(len(started), 1)
+
+    def test_first_tree(self) -> None:
+        """The first drop on the empty first tree (`T.t~5` #S4): asked
+        where; the place offered, or one chosen; made there, under
+        `git`, the drop landing in it; no answer, nothing made."""
+        holder: Path = self.place.parent / "trees"
+        holder.mkdir()
+        offered: Path = holder / FIRST_SHOP
+        drop: list[Path] = [TREE / "fruit" / "apple.md"]
+        self.addCleanup(prompt.ANSWERS.clear)
+        # Run from a scratch directory: nothing is made where it runs.
+        here: Path = self.place.parent / "here"
+        here.mkdir()
+        self.enterContext(contextlib.chdir(here))
+
+        # No answer, or another place not chosen: nothing made.
+        prompt.ANSWERS.append("neither")
+        self.top.copy_items(drop, offered)
+        prompt.ANSWERS.extend([ELSEWHERE, ""])
+        self.top.copy_items(drop, offered)
+        self.assertEqual(list(holder.iterdir()), [])
+        self.assertEqual(list(here.iterdir()), [])
+        self.assertEqual(prompt.ANSWERS, [])
+
+        # Another place chosen.
+        other: Path = self.place.parent / "elsewhere"
+        other.mkdir()
+        prompt.ANSWERS.extend([ELSEWHERE, str(other)])
+        self.top.copy_items(drop, offered)
+        self.assertTrue((other / FIRST_SHOP / "fruit" / "apple.md").is_file())
+
+        # The place offered.
+        prompt.ANSWERS.append(str(offered))
+        self.top.copy_items(drop, offered)
+        self.assertTrue((offered / "fruit" / "apple.md").is_file())
+        self.assertTrue((offered / ".git").is_dir())
 
     def test_hide_library_item(self) -> None:
         """An item of the library (the shipped example) hidden, kept

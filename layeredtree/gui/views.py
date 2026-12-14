@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import assert_never
 
 from .. import application, identity
+from ..application import SOURCES_DIRECTORY
 from ..clone import editable_in_checkout
 from ..drawing.diagram_file import (
     DIAGRAMS,
@@ -2031,7 +2032,30 @@ class Panel(QFrame):
     # The shop panel's parts (`shop_panel.ShopPanel`, #j88): nothing in
     # a plain panel.
     def _show_edit_row(self) -> None:
-        """Show the edit row's buttons (the shop panel's)."""
+        """Show the edit row's buttons: here [Update Source] and
+        [Remove Source] (`T.t~5` #S4: they were the shop panel's,
+        though following is the base's); the rest the shop panel's."""
+        self.show_source_button()
+
+    def show_source_button(self) -> None:
+        """Show [Update Source] and [Remove Source] on a followed
+        source's root (#G8)."""
+        followed: bool = (
+            self.node is not None
+            and self.node.kind == SHOP
+            and self.node.path.resolve().is_relative_to(
+                SOURCES_DIRECTORY.resolve()
+            )
+        )
+        # [Add Source] is on the switch row (`T.d~8` #S4); a followed
+        # source's own root, shown alone before one has a shop (#i27),
+        # has [Update Source] and [Remove Source], as its ▾ does.
+        self.source_button.setVisible(followed)
+        self.source_button.setText("Update Source")
+        self.source_button.setToolTip(
+            "Fetch it again: what changed is flagged New or Changed"
+        )
+        self.unfollow_button.setVisible(followed)
 
     def show_page_copy_button(self) -> None:
         """Show [Copy to my shop] on a shipped page (the shop panel's)."""
@@ -2058,6 +2082,7 @@ class Panel(QFrame):
         self.show_path_line()
         if node.kind in (DOCUMENT, BOOK):
             self.show_document(node)
+        self._show_edit_row()
 
     def show_outline(self, _path: Path | None) -> None:
         """Show a file in the [Outline] tab (the shop panel's)."""

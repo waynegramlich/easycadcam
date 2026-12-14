@@ -53,7 +53,6 @@ from ..shops import (
     EXAMPLE_SHOP,
     KIND_SUFFIX,
     KINDS,
-    SOURCES_DIRECTORY,
     UNITS,
     is_read_only,
     measurement_problem,
@@ -496,27 +495,6 @@ class ShopPanel(Panel):
             self.new_button.setToolTip(
                 problem or "Make one from this outline's defaults"
             )
-
-    def show_source_button(self) -> None:
-        """Show [Update Source] and [Remove Source] on a followed shop's
-        root (#G8)."""
-        shop: bool = self.node is not None and self.node.kind == SHOP
-        followed: bool = (
-            shop
-            and self.node is not None
-            and self.node.path.resolve().is_relative_to(
-                SOURCES_DIRECTORY.resolve()
-            )
-        )
-        # [Add Source] is on the switch row (`T.d~8` #S4); a followed
-        # source's own root, shown alone before one has a shop (#i27),
-        # has [Update Source] and [Remove Source], as its ▾ does.
-        self.source_button.setVisible(followed)
-        self.source_button.setText("Update Source")
-        self.source_button.setToolTip(
-            "Fetch it again: what changed is flagged New or Changed"
-        )
-        self.unfollow_button.setVisible(followed)
 
     @override
     def _show_edit_row(self) -> None:
