@@ -8,6 +8,14 @@
 * `easycadcam/layers/guide/README.md` ("The Files") maps the package;
   read it when needed.  The generic GUI is `layeredtree/`, beside
   `easycadcam/` (`layeredtree/TASKS/1_GUI/Context.md`, The Split).
+* The daily run (`T.t~5` #q32b, #q36): in the `layeredtree` clone,
+  at the first session of each new day in California time (see
+  `layeredtree/TASKS/5_Testing/Context.md`, "Last daily run"), before
+  other work: fetch SolidCraft if a newer release is out, then run
+  every group of both parts with coverage in the background
+  (`python3 -m layeredtree.example coverage`, `python3 -m easycadcam
+  coverage`), report the groups that did not run, and note the
+  result and the date there.
 
 Two parts, each with its own `TASKS/` and `ISSUES/` (run `aic` from
 inside the part's directory; `RULES/` is at the top): the Split
