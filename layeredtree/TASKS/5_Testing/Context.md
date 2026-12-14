@@ -609,3 +609,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   mutation-checked; a survivor: keeping the grown outline's pieces
   outside the region changes nothing seen (likely dropped when the
   loops are joined).
+* New (16:45-16:50): `layeredtree/tests/fast/test_early.py`
+  (`early.open_early()` in this process: no port, a free port
+  answering `startup` before any GUI, a taken port refused),
+  mutation-checked.
