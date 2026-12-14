@@ -42,7 +42,7 @@ saying why.</li>
 <li>Modeless: every action is available where its object is shown,
 with no mode to enter or leave.  Occasional exceptions are allowed
 when they earn it.  Modes only for real-world states (a machine
-running), always visible.</li>
+running) and a drawing editor's tabs (see Tabs), always visible.</li>
 <li>No [Save]: every change is written at once, and one Undo and Redo
 cover the whole GUI.</li>
 <li>No hide and seek: a control is always shown, never only while the
@@ -51,6 +51,16 @@ pointer rests on something.</li>
 table's in the tab holding the table), greying only that, never in
 a pop-up over the whole screen.</li>
 <li>Every action in the GUI can also be done over MCP.</li>
+</ul>
+<h2 id="messages">Messages</h2>
+<ul>
+<li>A panel holding tabs has one message line, always there under the
+open tab's controls, so that nothing jumps when a message comes.</li>
+<li>A problem (a refusal, an error) is red.  It goes at the next action
+that works; else it fades from 60 seconds on, to a quarter of its
+contrast at 120 seconds.</li>
+<li>A long message is shortened in the middle, the whole of it in the
+line's tooltip.</li>
 </ul>
 <h2 id="the-tree">The Tree</h2>
 <ul>
@@ -79,13 +89,42 @@ shows (a box, an edge, an arrow), not only its circle.</li>
 <li>A lesser handle (the circle in the middle of an edge) is smaller
 than a corner's, so that the two are not mistaken.</li>
 </ul>
+<h2 id="tabs">Tabs</h2>
+<p>Mode inconsistencies drive users crazy: every row of tabs behaves in
+one of very few ways, and within a way, every tab alike.</p>
+<ul>
+<li>There are two tab behaviours in the whole GUI (at most four, ever):
+<ul>
+<li>Window tabs, the special ones: several open side by side, the
+tree tab glued at the left, dragged between windows or onto the
+desktop.</li>
+<li>One open, every other row of tabs (a drawing editor's modes, a
+panel's [Fields] [Diagram]): exactly one tab is open, a click on
+another opens it instead, and a click on the open one is refused,
+saying why.</li>
+</ul>
+</li>
+<li>Every tab is coloured by its state (closed light red, open light
+yellow, open and focused green) and carries a yellow circle; tabs
+are dragged to a new order, every chosen one together.</li>
+<li>A tab has rounded top corners and square bottom ones, so that it
+is never taken for a button.</li>
+<li>A drawing editor's tabs are modes.  A mode changes only which
+controls show and whether the drawing may change (a look only tab
+refuses a drag, saying why); never what the mouse does.  In every
+mode a press on a circle or a shape chooses and drags it, a press on
+empty space pans and lets everything go, and the wheel zooms.</li>
+</ul>
 <h2 id="buttons">Buttons</h2>
 <ul>
+<li>A button has all four corners rounded.</li>
 <li>A button says exactly what a press does.  When what it acts on
 changes, its label says what: <code>[Edit: Markdown]</code>, or <code>[Edit: Diagram]</code> with a drawing chosen.  There is one such button, never a
 second for the other case.</li>
 <li>A button whose label changes is as wide as its widest label, so
 that nothing around it moves.</li>
+<li>Resting on a button says what it does, on the message line (see
+Messages).</li>
 </ul>
 </main>
 <nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="filters.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">The Layered Tree</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Design Rules</span></nav>

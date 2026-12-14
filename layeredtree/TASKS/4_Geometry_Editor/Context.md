@@ -821,3 +821,21 @@ asked); these wait, each fixed test first.
   it?), `easycadcam` `solidcraft` (#q46), `lcnc` not run.  Coverage
   `layeredtree` 90%, `easycadcam` 86%.  The chunk #S1-#S4 done at
   09:16; the GUI restarted for the user's look.
+* Decided (the user, 09:20-09:40): #q75 room above the drawing in
+  #S11; #q76 a panel's inner tabs ([Fields] [Diagram]) are `OneOpen`
+  `ModeTabs` (#S5b); #q77 tabs: rounded tops, square bottoms;
+  buttons all four rounded; #q78 C: a red message goes at the next
+  action that works, and fades from 60 s to 25% of its contrast at
+  120 s; #q79 the CAD editor's one row: [Drawing] [SVG] [Most Common]
+  [Draw] [View] (the file field and kind link on [Drawing]'s
+  controls; [Edit] goes); #q67 E: the mouse is the same in every
+  mode (a press on empty space pans and lets go, the wheel zooms, a
+  circle or shape is chosen and dragged; new things by buttons); a
+  mode changes only the controls shown and whether the drawing may
+  change; #q80 two tab behaviours (window, one open), at most four
+  ever.  Open: #q70 (letters table, #S6), #q51 (arrow drag detaches?,
+  #S9).
+* Done: #S4b (`layeredtree/guide/building/design_rules.md`: Modeless
+  names a drawing editor's tabs; new Messages and Tabs sections;
+  Buttons: four rounded corners, the hover line; `docs_html`; the
+  rule's copy refreshed by `aic`).  The user concurred (09:40).
