@@ -7,36 +7,30 @@ this side's counter, `layeredtree/TASKS/Issue_Counter.md`.  Steps are
 Claude Works Here (targeted tests per step, full suites at a round's
 end, every new test mutation-checked, fakes first on `PATH`).
 
-## Resume Here (2026-12-13 15:32)
+## Resume Here (2026-12-13 17:17, the 2 hour round done)
 
-* The refactor goes on (the user, 13:59: "don't pause, keep going").
-  `layeredtree`'s own suites: 44% -> 83% (3598 missed of 20679);
-  mark 82 (`layeredtree/tests/coverage.toml`).  `easycadcam`'s own:
-  72%, mark 71, every group OK (15:19).  Fast 481 / Qt 289 tests on
-  this side.  The `easycadcam` clone is paused (`SHARED_NOTES.md`,
-  12:00): un-pause it when the refactor stops.
-* How: the scratchpad's `port.py NAME [fast] [--strip]` moves a test
-  module with the usual replacements; `split.py NAME [fast]` keeps
-  the failing tests on `easycadcam`'s side; `loadcheck.sh`; then
-  `layeredtree`'s whole Qt group (offscreen, `-X faulthandler`), the
-  checkers, R0801 quieted in `easycadcam`'s half with its reason, a
-  test-less class left by a split removed by hand.  (The scratchpad
-  goes on a reboot; these notes describe the scripts.)
-* Left, all needing tests written by hand on the example: the window's
-  `run()`, `show_undone_tree`, `show_problem`, `step_new`, `edit`;
-  `views` `mark_active` (machines), `Panel.fit`, drags; `app`
-  `set_hidden`, `clear_new`, `copy_shop`, `remove_shop`;
-  `window_exposed` `panel_menu`, forms; the tutorial player
-  (`narration`, `recorder`, `tutorial*`, reached by the CAD
-  tutorials); `release.py` (`easycadcam`'s release test).
-  `easycadcam` modules that stay whole: `test_doc_icons` (shop
-  items), `test_recorded_actions`, `test_page_copy`, `test_steps`,
-  `test_play_tutorial`, `test_flow_layout`, `test_followed_layers`
-  (needs a shipped notes layer in the example), `test_commands`.
-* Open issues found: #o103 the base `App` can not make a tree (the
-  user's: units, #j89); #o105 an angle dimension at offset 0 divides
-  by zero.  #o102 closed (not a bug), #o104 done.  #S9 (#o55) is the
-  user's call.
+* `layeredtree`'s own suites: 44% (morning) -> 83% (15:31) -> 87%
+  (17:14; 2733 missed of 20680); mark 86
+  (`layeredtree/tests/coverage.toml`).  Fast 501 / Qt 312 tests on
+  this side.  `easycadcam`'s own: 72% (6058 missed), mark 71, every
+  group OK (17:16).  The `easycadcam` clone is not paused (this round
+  only added `layeredtree` tests and two base fixes).
+* 90% needs about 650 more statements, mostly blocked by generic
+  features the base lacks, or that only the CAD view drives:
+  #o103 (no new tree), #o107 (no copying between trees: the tree's
+  drag and drop), dimension circles placed only by the CAD view;
+  then `exposed/client.start()` (a program the example can not be,
+  as it takes no `--mcp`), the window's `__init__` branches, machine
+  marks (`mark_active`), `Panel.fit` (field rows), release's build
+  steps (`easycadcam`'s release group).
+* How: the scratchpad's `mut.py TEST FILE OLD NEW ...` (timeout 120 s,
+  a hang counts as killed; a killed run leaves `FILE.bak` to move
+  back); `port.py`, `split.py`, `loadcheck.sh` are gone with the old
+  scratchpad (described above).  Qt suites offscreen.
+* Open for the user: #o103, #o105 (an angle at offset 0 divides by
+  zero), #o107, #S9 (#o55), #o95-#o97 (defaults in use).  Fixed this
+  round: #o106, the base panel's path line.  Flaky once:
+  `test_tab_bar.PanelTest.test_long_message_shortened`.
 
 ## The Refactor Plan (2026-12-13, the user's request)
 
