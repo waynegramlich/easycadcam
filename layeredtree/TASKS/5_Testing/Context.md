@@ -623,3 +623,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * New (16:58-17:03): `test_doc_viewer.OpenInBrowserTest` ([Open in
   Browser]'s `open_page()`: the `.html` opened, said),
   mutation-checked.
+* New (17:00-17:06): `test_narration.TutorialTest` (a
+  `DiagramTutorial` subclass of the generic `Tutorial`: its panel
+  put under the editor and shown, the steps run to the end, a click
+  among them for the drawn mouse), mutation-checked.

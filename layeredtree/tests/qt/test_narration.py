@@ -6,11 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from layeredtree.exposed.steps import Player, recording_from_markdown
+from PySide6.QtWidgets import QGraphicsView
+
+from layeredtree.exposed.steps import Player, View, recording_from_markdown
 from layeredtree.gui import editor_exposed
 from layeredtree.gui.diagram_editor import open_diagram
 from layeredtree.gui.geometry_editor import GeometryEditor
 from layeredtree.gui.narration import NarrationPanel, no_glide
+from layeredtree.gui.tutorial import Tutorial
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
 
@@ -99,6 +102,97 @@ class NarrationTest(unittest.TestCase):
                 break
             self.panel.run_next()
         self.assertEqual(self.player.done, 3)
+
+
+# A recording with a click in the drawing, for the drawn mouse.
+CLICKING: str = """\
+# A Click
+
+* Make a box.
+  <!-- do: button New Box -->
+* Click in the drawing.
+  <!-- do: click (1.0, 1.0) -->
+
+<!-- recording
+format = 2
+-->
+"""
+
+
+class DiagramTutorial(Tutorial):
+    """A recording played in a diagram editor's view.
+
+    Attributes:
+    * (those of `Tutorial`)
+    """
+
+    def editor(self) -> GeometryEditor:
+        """Return the editor."""
+        assert isinstance(self.widget, GeometryEditor)
+        return self.widget
+
+    @override
+    def view(self) -> QGraphicsView:
+        """Return the editor's view."""
+        return self.editor().view
+
+    @override
+    def handles(self) -> dict[str, object]:
+        """Return the editor's handle."""
+        return {"editor": editor_exposed.HANDLES.handle(self.editor())}
+
+    @override
+    def depth(self) -> int:
+        """Return the editor's undo depth."""
+        return len(self.editor().view.geometry_history.done)
+
+    @override
+    def undo(self) -> None:
+        """Undo the editor's last change."""
+        self.editor().view.undo()
+
+    @override
+    def place(self, shown: View) -> None:
+        """Leave the view where it is."""
+        del shown
+
+    @override
+    def fit(self, pixel_scale: float | None) -> None:
+        """Fit the drawing in the view."""
+        del pixel_scale
+        self.editor().view.fit()
+
+    @override
+    def glide(self, milliseconds: int) -> None:
+        """Set how long a replayed drag takes."""
+        self.editor().view.glide_ms = milliseconds
+
+
+class TutorialTest(unittest.TestCase):
+    """A tutorial on a diagram editor: its panel under the view."""
+
+    def test_show_panel(self) -> None:
+        """The narration panel is put under the editor, shown, and its
+        steps run with the drawn mouse following the click."""
+        self.addCleanup(qt_app.close_every_window)
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        editor: GeometryEditor = open_diagram(
+            Path(scratch) / "click.diagram.toml"
+        )
+        editor.show()
+        tutorial: DiagramTutorial = DiagramTutorial(
+            editor, recording_from_markdown(CLICKING)
+        )
+        tutorial.show_panel()
+        qt_app.process_events()
+        panels: list[NarrationPanel] = editor.findChildren(NarrationPanel)
+        self.assertEqual(len(panels), 1)
+        self.assertTrue(panels[0].isVisible())
+        panels[0].to_end()
+        qt_app.process_events()
+        self.assertEqual(panels[0].player.done, 2)
+        self.assertEqual(len(editor.drawing.polygons), 1)
 
 
 if __name__ == "__main__":
