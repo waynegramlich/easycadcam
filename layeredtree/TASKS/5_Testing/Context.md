@@ -552,3 +552,9 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   and pace); stepping back over an [Undo] step can not redo it (the
   player's way).  Mutation-checked.  The scratchpad's new `mut.py
   TEST FILE OLD NEW ...` mutation-checks any file.
+* New (16:00-16:10): `layeredtree/tests/qt/test_run.py` (`window.run()`
+  headless on the example copy: one window, Qt's loop until the last
+  closes, status 0; a first panel that stops at once ends it with its
+  status), mutation-checked.  `mut.py` now times a run out (a hang
+  counts as killed): one mutation of `run()` hung it, and a killed
+  mutation run leaves `FILE.bak` to move back.
