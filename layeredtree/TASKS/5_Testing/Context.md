@@ -615,3 +615,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   mutation-checked.
 * New (16:47-16:52): `test_window_tour.test_panel_calls_refused`
   (`panel_button`, `panel_menu` refusing what is not there).
+* New (16:55-17:02): `test_geometry.TestHalves`; in
+  `test_dimension_items`: `GeometryOfDimensionsTest` (`middle_rays()`,
+  `angle_place()`) and `OpenMcpTest` (`window.open_mcp()`: a free port
+  served, a taken one refused), mutation-checked.  Measured before:
+  86% (2876 missed); 90% (about 800 more) is not reachable by 17:45.

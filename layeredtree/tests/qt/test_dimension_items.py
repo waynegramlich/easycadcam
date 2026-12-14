@@ -2,22 +2,28 @@
 in a `GeometryView` (`T.t~5` #S7: before, only `easycadcam`'s outline
 editor showed them)."""
 
+import contextlib
+import io
+import socket
 import unittest
 
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QImage, QWheelEvent
 
-from layeredtree.drawing.dimensions import ANGLE, RADIUS
+from layeredtree.drawing.dimensions import ANGLE, RADIUS, Dimension
+from layeredtree.gui import window
 from layeredtree.gui.dimension_items import (
     DimensionHandle,
     DimensionItem,
+    angle_place,
     has_end_circles,
     make_dimensions,
+    middle_rays,
 )
 from layeredtree.gui.geometry_editor import GeometryView
 from layeredtree.overrides import override
 from layeredtree.tests import qt_app
-from layeredtree.tests.fast.test_dimension_diagram import house
+from layeredtree.tests.fast.test_dimension_diagram import HOUSE, house
 
 
 class HouseViewCase(unittest.TestCase):
@@ -146,6 +152,48 @@ class ViewActionsTest(HouseViewCase):
         )
         self.view.wheelEvent(event)
         self.assertGreater(self.view.zoom(), before)
+
+
+class GeometryOfDimensionsTest(unittest.TestCase):
+    """The rays and places a view works out for its dimensions."""
+
+    def test_middle_rays(self) -> None:
+        """Two edges meeting at a corner: a ray along or against each;
+        the two walls, parallel, never meet: none."""
+        rays: tuple[int, int] | None = middle_rays(HOUSE, 1, 2)
+        assert rays is not None
+        self.assertTrue(all(ray in (1, -1) for ray in rays))
+        self.assertIsNone(middle_rays(HOUSE, 1, 4))
+
+    def test_angle_place(self) -> None:
+        """The pointer away from an angle's corner gives its arc's
+        radius and the letter's share of the arc."""
+        angle: Dimension = Dimension("A", ANGLE, 2, 3, offset=1.0)
+        placed: tuple[float, float] | None = angle_place(
+            HOUSE, angle, QPointF(3.0, 3.0)
+        )
+        assert placed is not None
+        self.assertGreater(placed[0], 0.0)
+
+
+class OpenMcpTest(unittest.TestCase):
+    """`window.open_mcp()`: the port served, or said to be taken."""
+
+    def test_port(self) -> None:
+        """A free port is served; one in use is refused, saying so."""
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port: int = probe.getsockname()[1]
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertTrue(window.open_mcp(port))
+        self.assertIn(f"127.0.0.1:{port}", printed.getvalue())
+        with socket.socket() as taken:
+            taken.bind(("127.0.0.1", 0))
+            taken.listen()
+            used: int = taken.getsockname()[1]
+            with contextlib.redirect_stderr(io.StringIO()) as said:
+                self.assertFalse(window.open_mcp(used))
+        self.assertIn("Can not open port", said.getvalue())
 
 
 if __name__ == "__main__":

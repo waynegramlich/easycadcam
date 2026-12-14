@@ -18,6 +18,7 @@ from layeredtree.drawing.geometry import (
     beyond,
     distance_to,
     fraction_of,
+    halves,
     inset,
     offset_segment,
     point_at,
@@ -2343,3 +2344,18 @@ class TestBeyond(unittest.TestCase):
         self.assertFalse(left[0].contains((7.8, 5.0)))
         self.assertTrue(left[0].contains((9.8, 1.0)))
         self.assertTrue(left[0].contains((7.0, 5.0)))
+
+
+# Class `TestHalves`:
+class TestHalves(unittest.TestCase):
+    """`halves()`: a segment split at its middle."""
+
+    def test_line(self) -> None:
+        """A line's halves meet at its middle."""
+        first: XYSegment
+        second: XYSegment
+        first, second = halves(LineSegment((0.0, 0.0), (2.0, 4.0)))
+        assert isinstance(first, LineSegment)
+        assert isinstance(second, LineSegment)
+        self.assertEqual((first.start, first.end), ((0.0, 0.0), (1.0, 2.0)))
+        self.assertEqual((second.start, second.end), ((1.0, 2.0), (2.0, 4.0)))
