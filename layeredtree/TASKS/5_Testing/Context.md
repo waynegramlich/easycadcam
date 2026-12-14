@@ -565,3 +565,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (`check_layers.main()`, `doc_browser.browser_file()`,
   `copies.side_by_side()`, `Geometry.new_triangle()`),
   mutation-checked.
+* New (16:12-16:18): `layeredtree/tests/fast/test_release_parts.py`
+  (`release.set_version()`, `wheel_files()`, `sdist_files()`,
+  `different_files()` on scratch files; the whole dry run stays
+  `easycadcam`'s release group), mutation-checked.  Measured before
+  it: 84% (3318 missed).
