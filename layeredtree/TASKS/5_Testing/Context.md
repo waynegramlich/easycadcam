@@ -620,3 +620,6 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `angle_place()`) and `OpenMcpTest` (`window.open_mcp()`: a free port
   served, a taken one refused), mutation-checked.  Measured before:
   86% (2876 missed); 90% (about 800 more) is not reachable by 17:45.
+* New (16:58-17:03): `test_doc_viewer.OpenInBrowserTest` ([Open in
+  Browser]'s `open_page()`: the `.html` opened, said),
+  mutation-checked.

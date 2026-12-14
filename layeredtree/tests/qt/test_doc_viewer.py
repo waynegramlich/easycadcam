@@ -399,5 +399,28 @@ class DocViewTest(unittest.TestCase):
         self.assertEqual([child.label() for child in book.children], ["First"])
 
 
+class OpenInBrowserTest(unittest.TestCase):
+    """[Open in Browser] on a page in a scratch directory."""
+
+    def test_opened(self) -> None:
+        """The page's `.html` is opened (browsers are blocked in the
+        tests), the view saying so."""
+        # pylint: disable-next=consider-using-with
+        top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        page: Path = top / "page.md"
+        page.write_text("# Page\n", encoding="utf-8")
+        page.with_suffix(".html").write_text("<p>Page</p>", encoding="utf-8")
+        view: doc_viewer.DocView = doc_viewer.DocView(page)
+        self.addCleanup(view.deleteLater)
+        told: list[str] = []
+        view.told.connect(told.append)
+        browse: doc_viewer.BrowseButton = view.findChildren(
+            doc_viewer.BrowseButton
+        )[0]
+        browse.open_page()
+        self.assertEqual(len(told), 1)
+        self.assertIn("page.html", told[0])
+
+
 if __name__ == "__main__":
     unittest.main()
