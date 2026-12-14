@@ -558,3 +558,10 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   status), mutation-checked.  `mut.py` now times a run out (a hang
   counts as killed): one mutation of `run()` hung it, and a killed
   mutation run leaves `FILE.bak` to move back.
+* (16:10-16:20) Tried and dropped: dragging a dimension's circles in
+  a base view (the CAD view places them; in a base view they all
+  sit at the origin).  The house's width and height dimensions now
+  have offsets.  New `layeredtree/tests/fast/test_small_functions.py`
+  (`check_layers.main()`, `doc_browser.browser_file()`,
+  `copies.side_by_side()`, `Geometry.new_triangle()`),
+  mutation-checked.

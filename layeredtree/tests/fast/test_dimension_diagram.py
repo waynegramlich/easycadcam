@@ -56,8 +56,8 @@ def house() -> Geometry:
         ],
         dimensions=[
             *drawn_marks(HOUSE),
-            Dimension("W", HORIZONTAL, ORIGIN, 1),
-            Dimension("H", VERTICAL, 1, 2),
+            Dimension("W", HORIZONTAL, ORIGIN, 1, offset=-1.0),
+            Dimension("H", VERTICAL, 1, 2, offset=1.0),
             Dimension("S", LENGTH, 2, 3),
             Dimension("A", ANGLE, 2, 3, offset=1.0),
             Dimension("R", RADIUS, 1, 1),
