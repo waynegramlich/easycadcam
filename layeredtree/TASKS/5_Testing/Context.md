@@ -597,3 +597,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `dropEvent` can not be tested on the example.  Like #o103 (no new
   tree), a generic feature living only in `easycadcam` (`copying.py`);
   the user's to decide.
+* New (16:36-16:44): `layeredtree/tests/qt/test_recorder.py` (a small
+  `DiagramRecorder` subclass of the generic `Recorder` for the
+  diagram editor; the recording written at once, a click and a drag
+  recorded as steps), mutation-checked.
