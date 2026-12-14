@@ -892,3 +892,12 @@ asked); these wait, each fixed test first.
   own); `first_mode` "Most Common" for both.  Tests
   `test_diagram_editor.SvgModeTest`, the tab places in `ModeTabsTest`
   and `test_message_line` moved; mutation-checked.)
+* Done: #S7 (#q67 E: modes never touch the view's mouse handling, so
+  choosing, dragging, panning and zooming are the same in every mode
+  by construction.  A press on the [SVG] picture says in red
+  `LOOK_ONLY_MESSAGE` (`GeometryEditor.eventFilter()` on `picture`,
+  both editors); the CAD [Drawing]'s refusal was red already.  Stale
+  "[Edit]" wording fixed: `READ_ONLY_MESSAGE` ("This tab only shows the
+  outline: [Most Common] or [Draw] changes it."), `TOOL_MESSAGE`, the
+  kind link's tooltip, docstrings.  Tests `SvgModeTest.test_press_refused`,
+  `test_outline_editor.test_tabs`; mutation-checked.)

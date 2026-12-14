@@ -30,6 +30,7 @@ from layeredtree.gui.diagram_editor import (
 from layeredtree.gui.geometry_editor import (
     ALWAYS_WORDS,
     BUTTON_TABS,
+    LOOK_ONLY_MESSAGE,
     POLYGON,
     CornerCircle,
     EdgeHandle,
@@ -588,6 +589,17 @@ class SvgModeTest(unittest.TestCase):
         self.assertIs(self.editor.stack.currentWidget(), self.editor.view)
         self.assertFalse(self.editor.read_only)
         self.assertTrue(self.editor.button_actions["New Box"].isEnabled())
+
+    def test_press_refused(self) -> None:
+        """A press on the picture says, in red, that it only shows."""
+        editor_exposed.editor_tab(self.handle, "SVG")
+        qt_app.process_events()
+        self.assertFalse(self.editor.status.problem)
+        QTest.mouseClick(self.editor.picture, Qt.MouseButton.LeftButton)
+        self.assertEqual(
+            self.editor.status.text(), LOOK_ONLY_MESSAGE.format(mode="SVG")
+        )
+        self.assertTrue(self.editor.status.problem)
 
     def test_read_only_kept(self) -> None:
         """A read only drawing stays so out of [SVG]."""

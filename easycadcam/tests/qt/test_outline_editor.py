@@ -76,6 +76,7 @@ from layeredtree.drawing.letters import Letter
 from layeredtree.drawing.looks import Arrow, Label
 from layeredtree.drawing.values import crossings
 from layeredtree.gui import dimension_items, geometry_editor, theme
+from layeredtree.gui.geometry_editor import LOOK_ONLY_MESSAGE
 from layeredtree.overrides import override
 from layeredtree.tab_policy import TabStrip
 
@@ -1888,6 +1889,16 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             pos=view.mapFromScene(corner),
         )
         self.assertEqual(view.message, READ_ONLY_MESSAGE)
+        qt_app.process_events()
+        self.assertTrue(editor.status.problem)
+
+        # [SVG]: a press on the picture says it only shows.
+        editor.show_tab(ViewTab.SVG)
+        QTest.mouseClick(editor.picture, Qt.MouseButton.LeftButton)
+        self.assertEqual(
+            editor.status.text(), LOOK_ONLY_MESSAGE.format(mode="SVG")
+        )
+        self.assertTrue(editor.status.problem)
 
         # [Edit]: the whole drawing, changes allowed.
         editor.show_tab(ViewTab.EDIT)

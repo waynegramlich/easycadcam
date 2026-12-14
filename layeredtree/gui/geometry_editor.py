@@ -70,7 +70,15 @@ from layeredtree.packages import require
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt  # noqa: E402
+from PySide6.QtCore import (  # noqa: E402
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    Qt,
+)
 from PySide6.QtGui import (  # noqa: E402
     QAction,
     QBrush,
@@ -124,6 +132,11 @@ HANDLE_LINE: str = "#5d4037"
 
 # What a refused change says, read only.
 READ_ONLY_MESSAGE: str = "This drawing is read only."
+
+# What a press on a look only mode's picture says (`R.ldr` Tabs).
+LOOK_ONLY_MESSAGE: str = (
+    "[{mode}] only shows the drawing: another tab changes it."
+)
 
 # The colours offered, by name: ink for lines and text, fills paler.
 INKS: dict[str, str] = {
@@ -3357,6 +3370,7 @@ class GeometryEditor(QWidget):
         self.buttons: dict[str, QToolButton] = {}
         self.path: Path | None = path
         self.picture: QSvgWidget = QSvgWidget()
+        self.picture.installEventFilter(self)
         self.held_read_only: bool = False
         if self.draws_itself:
             return
@@ -3812,6 +3826,26 @@ class GeometryEditor(QWidget):
         self.lock_changes(read_only)
         self.text.setEnabled(not read_only)
         self.show_message()
+
+    # Method `GeometryEditor.eventFilter()`:
+    @override
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """A press on the picture says, in red, that it only shows
+        (Qt's override); every event goes on.
+
+        Arguments:
+        * `watched` (`QObject`): The widget.
+        * `event` (`QEvent`): Its event.
+
+        Returns:
+        * (`bool`): False: never taken.
+        """
+        if (
+            watched is self.picture
+            and event.type() == QEvent.Type.MouseButtonPress
+        ):
+            self.say_problem(LOOK_ONLY_MESSAGE.format(mode=self.mode()))
+        return False
 
     # Method `GeometryEditor.show_svg()`:
     def show_svg(self) -> None:

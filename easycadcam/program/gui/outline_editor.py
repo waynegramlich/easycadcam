@@ -319,7 +319,9 @@ CHANGE_WORDS: tuple[str, ...] = (
 
 # What a refused change says, by why the outline may not be changed
 # (#590b, `T.toasl~6.8` #755-#757).
-READ_ONLY_MESSAGE: str = "Choose the [Edit] tab to change the outline."
+READ_ONLY_MESSAGE: str = (
+    "This tab only shows the outline: [Most Common] or [Draw] changes it."
+)
 NEWER_MESSAGE: str = (
     "A newer easycadcam wrote this outline: it is shown, never saved."
 )
@@ -328,7 +330,7 @@ LOCKED_MESSAGE: str = (
 )
 TOOL_MESSAGE: str = (
     "Only this tool's values change here; its kind's outline is "
-    "changed in its own [Edit] tab."
+    "changed where it is opened itself."
 )
 
 
@@ -3495,10 +3497,11 @@ class CADEditor(GeometryEditor):
       (`T.g~6` #a29); the panel's, once in one.  (Its own fine undo
       is its view's `history`.)
     * `read_only` (`bool`): True while the outline may not be changed
-      (locked, a tool's values, or not [Edit], #590, #755): the view
+      (locked, a tool's values, or a look only mode, #590, #755): the
+      view
       still zooms, pans and chooses.
     * `locked` (`bool`): True when its owner forbids changes (a read
-      only shop, #756), so [Edit] is greyed.
+      only shop, #756), so the changing modes are greyed.
     * `tool_values` (`bool`): True while it shows one tool's values
       (`show_tool()`), so the outline is never saved.
     * `edit_outline` (`Callable[[], None] | None`): Opens a tool's
@@ -3511,7 +3514,8 @@ class CADEditor(GeometryEditor):
     * `open_user` (`Callable[[str], None] | None`): Opens one of them,
       by its path.
     * `file_field` (`QLineEdit`): The outline's place in its shop,
-      typed over to move or rename it, in [Edit] (`T.sa~6.11` #783h).
+      typed over to move or rename it, on [Drawing] (`T.sa~6.11`
+      #783h, `T.ge~4` #q79).
     * `moved` (`Callable[[Path], None] | None`): Shows the outline at
       its new place.
     * `picture` (`QSvgWidget`): The diagram, in [SVG].
@@ -3828,8 +3832,8 @@ class CADEditor(GeometryEditor):
         )
         self.outline_link.setToolTip(
             f"This tool's values change here; the {kind.lower()} "
-            "outline every one of them shares is changed in its own "
-            "[Edit] tab."
+            "outline every one of them shares is changed there, opened "
+            "by this link."
         )
         self.outline_link.setVisible(True)
 
@@ -4050,11 +4054,11 @@ class CADEditor(GeometryEditor):
     # Method `CADEditor.set_read_only()`:
     @override
     def set_read_only(self, read_only: bool) -> None:
-        """Lock the outline, or let it be changed in [Edit] (#590,
-        #756).
+        """Lock the outline, or let it be changed in the changing modes
+        (#590, #756, `T.ge~4` #q79).
 
-        Locked, [Edit] is greyed, its tooltip saying why, and the
-        drawing goes back to [Drawing].
+        Locked, the changing modes are greyed, their tooltips saying
+        why, and an open one hands over to [Drawing].
 
         Arguments:
         * `read_only` (`bool`): True to lock it.
@@ -4074,7 +4078,8 @@ class CADEditor(GeometryEditor):
 
     # Method `CADEditor.apply_read_only()`:
     def apply_read_only(self) -> None:
-        """Refuse every change unless [Edit] is shown and allowed.
+        """Refuse every change unless a changing mode is open and
+        allowed.
 
         Read only, the buttons that change the outline are greyed,
         the letters table cannot be typed in, and drags go nowhere;
@@ -4102,8 +4107,8 @@ class CADEditor(GeometryEditor):
 
     # Method `CADEditor.show_file_field()`:
     def show_file_field(self) -> None:
-        """Show the outline's place in its shop, to move it, only in
-        an [Edit] that may change it (`T.sa~6.11` #783h)."""
+        """Show the outline's place in its shop, to move it, unless
+        the outline is locked or a tool's (`T.sa~6.11` #783h)."""
         place: str = self.shop_place()
         shown: bool = bool(place) and not (self.locked or self.tool_values)
         self.file_field.setVisible(shown)
