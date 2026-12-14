@@ -29,6 +29,7 @@ from PySide6.QtCore import (  # noqa: E402
     QObject,
     QPoint,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -164,6 +165,40 @@ def paint_circle(
     painter.setPen(QPen(QColor(colors().ink) if filled else fill, 1.5))
     painter.setBrush(QBrush(fill) if filled else Qt.BrushStyle.NoBrush)
     painter.drawEllipse(rect)
+
+
+# Function `show_mark_at()`:
+def show_mark_at(
+    mark: QWidget, boxes: list[QRect], place: int, width: int
+) -> None:
+    """Show a row's insertion marker where a drop would land: in the
+    middle of the gap before the tab now at `place`, whatever the gap
+    (a handle, a divider or none), or right of the last (#b56).
+
+    Arguments:
+    * `mark` (`QWidget`): The marker, a child of the row.
+    * `boxes` (`list[QRect]`): The tabs' boxes, left to right; not
+      empty.
+    * `place` (`int`): Where the drop would land.
+    * `width` (`int`): The row's width.
+    """
+    x: int = (
+        boxes[0].left()
+        if place == 0
+        else boxes[-1].right() + 1
+        if place >= len(boxes)
+        else (boxes[place - 1].right() + 1 + boxes[place].left()) // 2
+    )
+    x = min(max(x - MARK_WIDTH // 2, 0), width - MARK_WIDTH)
+    mark.setStyleSheet(
+        f"background: {colors().handle}; border: 1px solid {colors().ink}"
+    )
+    parent: QWidget | None = mark.parentWidget()
+    mark.setGeometry(
+        x, 0, MARK_WIDTH, 0 if parent is None else parent.height()
+    )
+    mark.show()
+    mark.raise_()
 
 
 # Class `DragCircle`:
@@ -547,6 +582,14 @@ class TabFrame(QFrame):
             self.owner.on_name(self.place)
 
 
+# A tab's corners: rounded at the top, square at the bottom, so that
+# a tab is never taken for a button (`R.ldr` Tabs, `T.ge~4` #q77).
+TAB_CORNERS: str = (
+    "border-top-left-radius: 5px; border-top-right-radius: 5px;"
+    " border-bottom-left-radius: 0px; border-bottom-right-radius: 0px;"
+)
+
+
 # Function `paint_tab()`:
 def paint_tab(
     frame: QFrame,
@@ -559,7 +602,8 @@ def paint_tab(
     """Colour a tab by its state, so that a click's effect shows at a
     glance (`T.g~6` #g47): closed light red, open light yellow, open
     and focused moderate green; the tree tab outlined in dark blue
-    (#g52).
+    (#g52); its top corners rounded, its bottom ones square
+    (`TAB_CORNERS`).
 
     Arguments:
     * `frame` (`QFrame`): The tab.
@@ -588,7 +632,7 @@ def paint_tab(
     frame.setProperty("fill", fill)
     frame.setStyleSheet(
         f"#tabFrame {{ background-color: {fill}; border: {edge};"
-        " border-radius: 3px; }"
+        f" {TAB_CORNERS} }}"
     )
 
 
@@ -1141,27 +1185,12 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         if not self.frames:
             self.mark.hide()
             return
-        # The middle of the gap before the tab at `place`, whatever
-        # the gap: a handle, a divider or none.
-        x: int = (
-            self.frames[0].geometry().left()
-            if place == 0
-            else self.frames[-1].geometry().right() + 1
-            if place >= len(self.frames)
-            else (
-                self.frames[place - 1].geometry().right()
-                + 1
-                + self.frames[place].geometry().left()
-            )
-            // 2
+        show_mark_at(
+            self.mark,
+            [frame.geometry() for frame in self.frames],
+            place,
+            self.width(),
         )
-        x = min(max(x - MARK_WIDTH // 2, 0), self.width() - MARK_WIDTH)
-        self.mark.setStyleSheet(
-            f"background: {colors().handle}; border: 1px solid {colors().ink}"
-        )
-        self.mark.setGeometry(x, 0, MARK_WIDTH, self.height())
-        self.mark.show()
-        self.mark.raise_()
 
     @override
     def dropEvent(self, event: QDropEvent) -> None:

@@ -834,7 +834,7 @@ class PanelTest(TabsCase):
         long: str = "The start. " + "x" * 300 + " The end."
         self.model.say(long)
         qt_app.process_events()
-        shown: str = self.top.message_label.text()
+        shown: str = self.top.message_label.displayed()
         self.assertEqual(self.top.message_label.toolTip(), long)
         self.assertIn("…", shown)
         self.assertTrue(shown.startswith("The start"))

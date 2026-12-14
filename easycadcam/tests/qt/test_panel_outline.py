@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from easycadcam.program.gui import outline_exposed, tutorial
 from easycadcam.program.gui.outline_editor import (
+    TOOL_MESSAGE,
     CADEditor,
     Drawing,
     ViewTab,
@@ -29,6 +30,7 @@ from layeredtree.gui.tree import FILE, Node
 from layeredtree.gui.tree import OUTLINE as OUTLINE_KIND
 from layeredtree.gui.views import item_text
 from layeredtree.overrides import override
+from layeredtree.tab_policy import TabStrip
 
 # The example shop's tools, an end mill and its kind's outline.
 TOOLS: Path = EXAMPLE_SHOP / "tools/end_mill"
@@ -150,8 +152,9 @@ class OutlineTabTest(unittest.TestCase):
         assert editor is not None
         self.panel.tabs.setCurrentWidget(editor)
         qt_app.process_events()
-        edit: int = list(ViewTab).index(ViewTab.EDIT)
-        self.assertFalse(editor.tab_bar.isTabVisible(edit))
+        self.assertIs(editor.tab(), ViewTab.DRAWING)
+        strip: TabStrip = editor.mode_tabs.strip
+        self.assertEqual(strip.barred[strip.place("Draw")], TOOL_MESSAGE)
         self.assertTrue(editor.outline_link.isVisible())
         self.assertIn("Edit the End mill outline", editor.outline_link.text())
         opened_paths: list[str] = []

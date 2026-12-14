@@ -839,3 +839,30 @@ asked); these wait, each fixed test first.
   names a drawing editor's tabs; new Messages and Tabs sections;
   Buttons: four rounded corners, the hover line; `docs_html`; the
   rule's copy refreshed by `aic`).  The user concurred (09:40).
+* The second chunk (10:17-13:16, the user out): #S5, #S5b, #S6, #S7,
+  #S8, suites, #S10; a pull, commit and push between steps.
+* Done: #S5 (#q77-#q79).  `TabStrip.barred` (why a tab can not open;
+  greyed, its tooltip and a refused click saying why),
+  `TabPolicy.set_barred()` (an open tab barred hands over to the first
+  not barred); `ModeTabs.set_barred()`; mode tab names
+  `ShortenedName`s, tabs `Preferred` wide so a narrow row shortens
+  them.  `tab_bar.TAB_CORNERS` (rounded tops, square bottoms) in
+  `paint_tab()`; `show_mark_at()` shared by both rows.
+  `MessageLine`: `clock`, `since`, `fader` (`FADE_TICK_MS`),
+  `contrast_at()`, `faded()`, `clear_problem()`; the same problem said
+  again keeps its age; the window's top line is a `MessageLine`; a
+  mode change clears a problem.  The CAD editor: one row, `BUTTON_TABS`
+  starting ("Drawing", ()), ("SVG", ()); `first_mode` "Most Common"
+  (base `GeometryEditor.first_mode`); `drawing_tabs()` returns the
+  stack only; [Solid], the links and the file field on [Drawing]'s
+  controls (`fill_tab()`); `tab()`/`show_tab()` adapters over the
+  modes (`EDIT` = the first of `CHANGING_MODES` not barred);
+  `mode_changed()` -> `apply_mode()` (was `tab_changed()`);
+  `set_read_only()` bars `CHANGING_MODES` (Most Common, Draw) with
+  `LOCKED_MESSAGE` or `TOOL_MESSAGE` ([View] stays, look only);
+  `move_file()` and the file field follow `locked`/`tool_values`, not
+  the mode.  MCP `outline_exposed.tab` clicks a mode tab ("Edit" gone).
+  Tests updated (`test_tabs`, `test_button_tabs`, `test_solid_button`,
+  `test_outline_link`, `test_file_field`, `test_tab`) and new
+  (`BarTest`, `test_barred`, `test_tab_corners`, `FadeTest`,
+  `test_tab_click_clears`); mutation-checked.)

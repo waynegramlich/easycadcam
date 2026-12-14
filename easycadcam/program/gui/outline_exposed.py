@@ -443,23 +443,19 @@ def rename(editor: str, name: str) -> str:
 
 @exposed.changes
 def tab(editor: str, name: str) -> str:
-    """Choose the [{name}] tab of {editor}'s drawing: Drawing, SVG or
-    Edit (`T.toasl~6.8` #755)."""
-    # Chosen as a user chooses it, so a greyed or hidden one fails as
-    # it would for them.
+    """Click {editor}'s mode tab [{name}]: Drawing, SVG, or a mode that
+    changes the outline (`T.toasl~6.8` #755, `T.ge~4` #q79)."""
+    # Clicked as a user clicks it, so a greyed one fails as it would
+    # for them.
     shown: CADEditor = _editor(editor)
-    names: list[str] = [
-        shown.tab_bar.tabText(index) for index in range(shown.tab_bar.count())
-    ]
+    names: list[str] = shown.mode_tabs.strip.names
     if name not in names:
         raise ExposedError(f"no tab [{name}]; there are: {', '.join(names)}")
-    index: int = names.index(name)
-    if not shown.tab_bar.isTabVisible(index):
-        raise ExposedError(f"[{name}] is not shown here")
-    if not shown.tab_bar.isTabEnabled(index):
-        why: str = shown.tab_bar.tabToolTip(index)
+    why: str = shown.mode_tabs.strip.barred[names.index(name)]
+    if why:
         raise ExposedError(f"[{name}] is greyed: {why}")
-    shown.tab_bar.setCurrentIndex(index)
+    if name != shown.mode():
+        shown.mode_tabs.click_name(name)
     QTest.qWait(1)
     return state(editor)
 

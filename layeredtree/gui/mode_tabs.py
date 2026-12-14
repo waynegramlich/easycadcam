@@ -27,12 +27,18 @@ from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QFrame,
     QHBoxLayout,
-    QLabel,
     QSizePolicy,
     QWidget,
 )
 
-from .tab_bar import CIRCLE, MARK_WIDTH, paint_circle, paint_tab  # noqa: E402
+from .tab_bar import (  # noqa: E402
+    CIRCLE,
+    KEPT_LETTERS,
+    ShortenedName,
+    paint_circle,
+    paint_tab,
+    show_mark_at,
+)
 from .theme import colors  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
@@ -92,7 +98,8 @@ class ModeTab(QFrame):
     * `owner` (`ModeTabs`): Its row.
     * `place` (`int`): Its place in the row.
     * `circle` (`ModeCircle`): Its circle.
-    * `name` (`QLabel`): Its name.
+    * `name` (`ShortenedName`): Its name, shortened with "..." when
+      the row is narrow, as a window tab's (#b64).
     * `pressed` (`QPoint | None`): Where the left button went down,
       until it is released or a drag starts.
     * `dragging` (`bool`): Whether it is being dragged.
@@ -112,7 +119,10 @@ class ModeTab(QFrame):
         self.dragging: bool = False
         strip: TabStrip = owner.strip
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        # Narrower than its whole name when the row is short of room.
+        self.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed
+        )
         paint_tab(
             self,
             opened=strip.opened[place],
@@ -126,11 +136,15 @@ class ModeTab(QFrame):
         layout.setSpacing(3)
         self.circle: ModeCircle = ModeCircle(chosen=strip.chosen[place])
         layout.addWidget(self.circle)
-        self.name: QLabel = QLabel(strip.names[place])
+        self.name: ShortenedName = ShortenedName(
+            strip.names[place], KEPT_LETTERS
+        )
         problem: str = owner.policy.click_problem(strip, place)
         self.name.setToolTip(problem or OPEN_TAB)
         if problem:
             self.name.setCursor(Qt.CursorShape.ForbiddenCursor)
+        if strip.barred[place]:
+            self.name.setStyleSheet(f"color: {colors().quiet}")
         layout.addWidget(self.name)
 
     # Method `ModeTab.on_circle()`:
@@ -316,6 +330,23 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         return self.click(self.strip.place(name))
 
+    # Method `ModeTabs.set_barred()`:
+    def set_barred(self, name: str, why: str) -> None:
+        """Bar a tab, greyed and saying why, or with "" let it be
+        opened again; an open tab barred hands over to the first one
+        not barred, which is said to `on_change`.
+
+        Arguments:
+        * `name` (`str`): The tab's name.
+        * `why` (`str`): Why it is barred; "" for not.
+        """
+        before: str = self.focused()
+        self.policy.set_barred(self.strip, self.strip.place(name), why)
+        self.redraw()
+        if self.focused() != before:
+            self.on_change(self.focused())
+            self.focus_changed.emit(self.focused())
+
     # Method `ModeTabs.choose()`:
     def choose(self, place: int) -> None:
         """Click a tab's circle: chosen, or let go.
@@ -378,25 +409,12 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         Arguments:
         * `place` (`int`): Where the drop would land.
         """
-        x: int = (
-            self.tabs[0].geometry().left()
-            if place == 0
-            else self.tabs[-1].geometry().right() + 1
-            if place >= len(self.tabs)
-            else (
-                self.tabs[place - 1].geometry().right()
-                + 1
-                + self.tabs[place].geometry().left()
-            )
-            // 2
+        show_mark_at(
+            self.mark,
+            [tab.geometry() for tab in self.tabs],
+            place,
+            self.width(),
         )
-        x = min(max(x - MARK_WIDTH // 2, 0), self.width() - MARK_WIDTH)
-        self.mark.setStyleSheet(
-            f"background: {colors().handle}; border: 1px solid {colors().ink}"
-        )
-        self.mark.setGeometry(x, 0, MARK_WIDTH, self.height())
-        self.mark.show()
-        self.mark.raise_()
 
 
 # Function `_nothing()`:

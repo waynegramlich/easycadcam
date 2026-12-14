@@ -41,6 +41,9 @@ class TabStrip:
     * `focus` (`int`): The focused tab's place; -1 for none.
     * `chosen` (`list[bool]`): Whether each tab's circle is chosen,
       to be dragged with the others chosen.
+    * `barred` (`list[str]`): Why each tab can not be opened now (a
+      locked drawing's changing modes), "" when it can; a barred tab
+      is greyed, saying why (`R.ldr`: prevent, don't refuse after).
 
     Constructor:
     * `TabStrip(names)`
@@ -50,6 +53,7 @@ class TabStrip:
     names: list[str] = field(init=True)
 
     # Remaining attributes (alphabetized):
+    barred: list[str] = field(init=False, default_factory=list)
     chosen: list[bool] = field(init=False, default_factory=list)
     focus: int = field(init=False, default=-1)
     opened: list[bool] = field(init=False, default_factory=list)
@@ -67,6 +71,7 @@ class TabStrip:
             raise ValueError(f"A tab name repeats: {self.names}.")
         self.opened = [False] * len(self.names)
         self.chosen = [False] * len(self.names)
+        self.barred = [""] * len(self.names)
 
     # Method `TabStrip.place()`:
     def place(self, name: str) -> int:
@@ -105,6 +110,7 @@ class TabStrip:
         old: list[str] = list(self.names)
         self.opened = [self.opened[old.index(name)] for name in names]
         self.chosen = [self.chosen[old.index(name)] for name in names]
+        self.barred = [self.barred[old.index(name)] for name in names]
         self.names = list(names)
         self.focus = self.names.index(focused) if focused else -1
 
@@ -143,10 +149,30 @@ class TabPolicy:
 
         Returns:
         * (`str`): The reason, for the tab's tooltip and the message
-          line.
+          line: here only why it is barred.
         """
-        _ = strip, place
-        return ""
+        return strip.barred[place]
+
+    # Method `TabPolicy.set_barred()`:
+    def set_barred(self, strip: TabStrip, place: int, why: str) -> None:
+        """Bar a tab, saying why, or with "" let it be opened again.
+        An open tab barred closes, the first one not barred opening
+        in its place (none: it stays open).
+
+        Arguments:
+        * `strip` (`TabStrip`): The row.
+        * `place` (`int`): The tab's place.
+        * `why` (`str`): Why it is barred; "" for not.
+        """
+        strip.barred[place] = why
+        if not why or not strip.opened[place]:
+            return
+        other: int
+        for other in range(len(strip.names)):
+            if not strip.barred[other]:
+                strip.opened[place] = False
+                self.click_quietly(strip, other)
+                return
 
     # Method `TabPolicy.click()`:
     def click(self, strip: TabStrip, place: int) -> None:
@@ -284,8 +310,11 @@ class OneOpen(TabPolicy):
         * `place` (`int`): The tab's place.
 
         Returns:
-        * (`str`): `ALWAYS_ONE` on the open tab, else "".
+        * (`str`): Why it is barred; else `ALWAYS_ONE` on the open
+          tab; else "".
         """
+        if strip.barred[place]:
+            return strip.barred[place]
         return ALWAYS_ONE if strip.opened[place] else ""
 
     # Method `OneOpen.click()`:

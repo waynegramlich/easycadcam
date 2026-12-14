@@ -110,6 +110,57 @@ class OneOpenTest(unittest.TestCase):
         self.assertEqual(strip.focused(), "Arrows")
 
 
+class BarTest(unittest.TestCase):
+    """Barred tabs: greyed, saying why (`R.ldr`)."""
+
+    def test_barred_refused(self) -> None:
+        """A barred tab's click is refused with its reason, ahead of
+        `ALWAYS_ONE`; unbarred, it opens."""
+        policy: OneOpen = OneOpen()
+        strip: TabStrip = started(policy)
+        policy.set_barred(strip, 2, "Locked.")
+        self.assertEqual(policy.click_problem(strip, 2), "Locked.")
+        with self.assertRaisesRegex(TabPolicyError, "Locked"):
+            policy.click(strip, 2)
+        policy.set_barred(strip, 0, "Read only.")
+        self.assertEqual(policy.click_problem(strip, 0), "Read only.")
+        policy.set_barred(strip, 2, "")
+        policy.click(strip, 2)
+        self.assertEqual(strip.focused(), "Arrows")
+
+    def test_open_barred(self) -> None:
+        """Barring the open tab opens the first one not barred."""
+        policy: OneOpen = OneOpen()
+        strip: TabStrip = started(policy)
+        policy.click(strip, 2)
+        policy.set_barred(strip, 0, "No.")
+        policy.set_barred(strip, 2, "No.")
+        self.assertEqual(strip.focused(), "Draw")
+        self.assertEqual(strip.opened, [False, True, False, False])
+
+    def test_all_barred(self) -> None:
+        """Each open tab barred hands over to the next; the last, with
+        nowhere to go, stays open."""
+        policy: OneOpen = OneOpen()
+        strip: TabStrip = started(policy)
+        place: int
+        for place in range(4):
+            policy.set_barred(strip, place, "No.")
+        self.assertEqual(strip.focused(), "Text")
+        self.assertEqual(strip.opened, [False, False, False, True])
+
+    def test_bar_moves_with_tab(self) -> None:
+        """A tab keeps its bar as it moves; a kept focus on a barred
+        tab is not restored."""
+        policy: OneOpen = OneOpen()
+        strip: TabStrip = started(policy)
+        policy.set_barred(strip, 3, "No.")
+        policy.move(strip, ["Text"], at=0)
+        self.assertEqual(strip.barred, ["No.", "", "", ""])
+        policy.restore(strip, [], "Text")
+        self.assertEqual(strip.focused(), "Choose")
+
+
 class MoveTest(unittest.TestCase):
     """Choosing tabs by their circles and dragging them."""
 

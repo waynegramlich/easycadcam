@@ -165,6 +165,31 @@ class ModeTabsTest(unittest.TestCase):
         )
         row.deleteLater()
 
+    def test_barred(self) -> None:
+        """A barred tab is greyed, says why, and refuses a click; the
+        open one barred hands over, said as a change."""
+        self.row.set_barred("Arrows", "Locked.")
+        self.assertEqual(self.tab("Arrows").name.toolTip(), "Locked.")
+        self.assertIn(colors().quiet, self.tab("Arrows").name.styleSheet())
+        self.assertEqual(self.tab("Draw").name.styleSheet(), "")
+        self.press_name("Arrows")
+        self.assertEqual(self.refusals, ["Locked."])
+        self.assertEqual(self.row.focused(), "Choose")
+        self.row.set_barred("Choose", "Read only.")
+        self.assertEqual(self.row.focused(), "Draw")
+        self.assertEqual(self.changes, ["Draw"])
+        self.row.set_barred("Arrows", "")
+        self.press_name("Arrows")
+        self.assertEqual(self.row.focused(), "Arrows")
+
+    def test_tab_corners(self) -> None:
+        """A tab's top corners are round, its bottom ones square."""
+        sheet: str = self.tab("Draw").styleSheet()
+        self.assertIn("border-top-left-radius: 5px", sheet)
+        self.assertIn("border-bottom-left-radius: 0px", sheet)
+        self.assertIn("border-bottom-right-radius: 0px", sheet)
+        self.assertNotIn(" border-radius:", sheet)
+
     def test_restore(self) -> None:
         """A kept order and focus come back."""
         self.row.restore(["Text", "Draw"], "Text")

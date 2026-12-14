@@ -3252,6 +3252,8 @@ class GeometryEditor(QWidget):
       a class attribute).
     * `editor_kind` (`str`): The editor's kind, for its kept tabs
       (#q73; a class attribute).
+    * `first_mode` (`str`): The mode open at first, with none kept
+      ("": the first tab; a class attribute).
     * `mode_tabs` (`ModeTabs`): The modes' tabs, one open (#q58).
     * `mode_pages` (`ShownStack`): Each mode's controls, the open
       one's shown.
@@ -3284,6 +3286,7 @@ class GeometryEditor(QWidget):
     always_words: ClassVar[tuple[str, ...]] = ALWAYS_WORDS
     button_help: ClassVar[dict[str, str]] = BUTTON_HELP
     editor_kind: ClassVar[str] = "diagram"
+    first_mode: ClassVar[str] = ""
     draws_itself: ClassVar[bool] = False
 
     # Method `GeometryEditor.__init__()`:
@@ -3648,7 +3651,7 @@ class GeometryEditor(QWidget):
         order: list[str]
         focus: str
         order, focus = kept_tabs.kept(self.editor_kind)
-        self.mode_tabs.restore(order, focus)
+        self.mode_tabs.restore(order, focus or self.first_mode)
         self.show_mode()
 
         # What each button does.
@@ -3719,6 +3722,7 @@ class GeometryEditor(QWidget):
         Arguments:
         * `_mode` (`str`): The new mode (unused: `mode()` says it).
         """
+        self.status.clear_problem()
         self.show_mode()
         self.keep_tabs()
 

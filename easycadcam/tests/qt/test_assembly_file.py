@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
+from PySide6.QtWidgets import QWidget
+
 from easycadcam.program.gui import solid_viewer
 from easycadcam.program.gui.assembly_file import (
     Assembly,
@@ -227,8 +229,11 @@ class MoveTest(unittest.TestCase):
             editor: CADEditor = CADEditor(drawing_from(plunger), path=plunger)
             moved: list[Path] = []
             editor.moved = moved.append
-            editor.show_tab(ViewTab.EDIT)
+            editor.show_tab(ViewTab.DRAWING)
             self.assertTrue(editor.file_field.isVisibleTo(editor))
+            page: QWidget | None = editor.mode_pages.currentWidget()
+            assert page is not None
+            self.assertTrue(page.isAncestorOf(editor.file_field))
             self.assertEqual(
                 editor.file_field.text(), "tooling/z_setter/z_setter_plunger"
             )

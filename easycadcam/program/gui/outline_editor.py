@@ -77,15 +77,12 @@ from PySide6.QtWidgets import (  # noqa: E402
     QGraphicsRectItem,
     QGraphicsScene,
     QGraphicsSceneMouseEvent,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
     QSplitter,
     QStackedWidget,
     QStyleOptionGraphicsItem,
-    QTabBar,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -336,6 +333,15 @@ TOOL_MESSAGE: str = (
 )
 
 
+# The modes that change the outline, barred while it is locked or a
+# tool's (`T.ge~4` #q79); [View] only views, its changing buttons
+# greyed.
+CHANGING_MODES: tuple[str, ...] = ("Most Common", "Draw")
+
+# The least width of the outline's place, so that it reads.
+FILE_FIELD_WIDTH: int = 200
+
+
 # Class `ViewTab`:
 class ViewTab(StrEnum):
     """The drawing's tabs (`T.toasl~6.8` #755), in their order.
@@ -354,6 +360,9 @@ class ViewTab(StrEnum):
 # The buttons in tabs of related ones (#319), the most used first; a
 # button may sit on more than one tab.
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    # Look only (`T.ge~4` #q79): the working view, and its `.svg`.
+    ("Drawing", ()),
+    ("SVG", ()),
     (
         "Most Common",
         ("Undo", "Redo", "Delete", "Dimension", "Fit", "Rotate Diagram"),
@@ -3496,7 +3505,6 @@ class CADEditor(GeometryEditor):
     * `edit_outline` (`Callable[[], None] | None`): Opens a tool's
       kind's outline, from the link beside the tabs (#757).
     * `views` (`QWidget`): The drawing's tabs over what they show.
-    * `tab_bar` (`QTabBar`): [Drawing], [SVG], [Edit] (`ViewTab`).
     * `stack` (`QStackedWidget`): The view or the diagram.
     * `outline_link` (`QLabel`): "Edit the Drill outline", for a tool.
     * `users_link` (`QLabel`): "Used by:" the assemblies using the
@@ -3530,6 +3538,7 @@ class CADEditor(GeometryEditor):
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     draws_itself: ClassVar[bool] = True
     editor_kind: ClassVar[str] = "mechdraw"
+    first_mode: ClassVar[str] = "Most Common"
     button_help: ClassVar[dict[str, str]] = CAD_HELP
 
     # Method `CADEditor.__init__()`:
@@ -3582,7 +3591,7 @@ class CADEditor(GeometryEditor):
         self.make_buttons()
         self.hook_view()
         self.values.fill_table()
-        self.show_tab(ViewTab.EDIT)
+        self.apply_mode()
         self.resize(800, 600)
 
     # Method `CADEditor.view_shown()`:
@@ -3683,7 +3692,9 @@ class CADEditor(GeometryEditor):
     # Method `CADEditor.fill_tab()`:
     @override
     def fill_tab(self, title: str, row: FlowLayout) -> None:
-        """Add the chosen corner's name to [Draw]'s row (#795).
+        """Add the chosen corner's name to [Draw]'s row (#795); [Solid],
+        the links and the outline's place to [Drawing]'s (`T.ge~4`
+        #q79).
 
         Arguments:
         * `title` (`str`): The tab's title.
@@ -3691,6 +3702,11 @@ class CADEditor(GeometryEditor):
         """
         if title == "Draw":
             self.add_vertex_name(row)
+        elif title == ViewTab.DRAWING.value:
+            row.addWidget(self.solid_button)
+            row.addWidget(self.outline_link)
+            row.addWidget(self.users_link)
+            row.addWidget(self.file_field)
 
     # Method `CADEditor.chosen_corner()`:
     @override
@@ -3709,18 +3725,15 @@ class CADEditor(GeometryEditor):
 
     # Method `CADEditor.drawing_tabs()`:
     def drawing_tabs(self) -> QWidget:
-        """Return the drawing's tabs (`ViewTab`, #755): [Drawing] and
-        [Edit] share the one view, cut out or whole; [SVG] the
-        diagram it makes, kept to its shape.  Beside them, for a
-        tool, the link to its kind's outline (#757).
+        """Return the drawing's view and its SVG, one shown by the mode
+        (`ViewTab`, #755, `T.ge~4` #q79): [Drawing] the working view,
+        cut out; [SVG] the diagram it makes; the changing modes the
+        whole view.  [Drawing]'s controls (`fill_tab()`): [Solid], the
+        link to a tool's kind's outline (#757), its users, its place.
 
         Returns:
-        * (`QWidget`): The tabs over what they show.
+        * (`QWidget`): What the modes show.
         """
-        self.tab_bar: QTabBar = QTabBar()
-        tab: ViewTab
-        for tab in ViewTab:
-            self.tab_bar.addTab(tab.value)
         self.outline_link: QLabel = QLabel("")
         self.outline_link.setVisible(False)
         self.outline_link.linkActivated.connect(self.follow_outline_link)
@@ -3732,61 +3745,74 @@ class CADEditor(GeometryEditor):
             "This outline's place in the shop: type a new one and press"
             " Enter to move or rename it; the assemblies using it follow"
         )
+        self.file_field.setMinimumWidth(FILE_FIELD_WIDTH)
         self.file_field.setVisible(False)
         self.file_field.returnPressed.connect(self.move_file)
         # [Solid] shows a round tool in SolidCraft (`T.sa~6.11` #819).
         self.solid_button: QPushButton = QPushButton("Solid")
         self.solid_button.setToolTip("Show this as a solid in SolidCraft")
         self.solid_button.clicked.connect(self.show_solid)
-        row: QHBoxLayout = QHBoxLayout()
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(self.tab_bar)
-        row.addWidget(self.solid_button)
-        row.addWidget(self.outline_link)
-        row.addWidget(self.users_link)
-        row.addStretch(1)
-        row.addWidget(self.file_field)
         self.stack: QStackedWidget = QStackedWidget()
         self.stack.addWidget(self.view)
         self.stack.addWidget(self.picture)
-        views: QWidget = QWidget()
-        column: QVBoxLayout = QVBoxLayout(views)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(0)
-        column.addLayout(row)
-        column.addWidget(self.stack)
-        self.tab_bar.currentChanged.connect(self.tab_changed)
-        return views
+        return self.stack
 
     # Method `CADEditor.tab()`:
     def tab(self) -> ViewTab:
-        """Return the drawing's tab shown.
+        """Return what the mode shows: [Drawing], [SVG], or the whole
+        drawing to change ([Edit]: the other modes).
 
         Returns:
         * (`ViewTab`): It.
         """
-        return list(ViewTab)[max(self.tab_bar.currentIndex(), 0)]
+        mode: str = self.mode()
+        return (
+            ViewTab.DRAWING
+            if mode == ViewTab.DRAWING.value
+            else ViewTab.SVG
+            if mode == ViewTab.SVG.value
+            else ViewTab.EDIT
+        )
 
     # Method `CADEditor.show_tab()`:
     def show_tab(self, tab: ViewTab) -> None:
-        """Show one of the drawing's tabs; [Edit] only when it may be
-        chosen (else [Drawing]).
+        """Change to the mode showing a tab: [Edit] is the first
+        changing mode (`CHANGING_MODES`) not barred, else [Drawing]; a
+        mode shown already stays.
 
         Arguments:
         * `tab` (`ViewTab`): The tab.
         """
-        index: int = list(ViewTab).index(tab)
-        if tab is ViewTab.EDIT and not self.tab_bar.isTabEnabled(index):
-            index = list(ViewTab).index(ViewTab.DRAWING)
-        if index == self.tab_bar.currentIndex():
-            self.tab_changed(index)
-        else:
-            self.tab_bar.setCurrentIndex(index)
+        if tab is self.tab():
+            self.apply_mode()
+            return
+        name: str = tab.value
+        if tab is ViewTab.EDIT:
+            name = ViewTab.DRAWING.value
+            for title in CHANGING_MODES:
+                if not self.mode_tabs.policy.click_problem(
+                    self.mode_tabs.strip, self.mode_tabs.strip.place(title)
+                ):
+                    name = title
+                    break
+        if name != self.mode():
+            self.mode_tabs.click_name(name)
 
-    # Method `CADEditor.tab_changed()`:
-    def tab_changed(self, _index: int) -> None:
-        """Show what the tab now chosen shows: the view, cut out or
-        whole, or the diagram; changes only in [Edit] (#755, #759)."""
+    # Method `CADEditor.mode_changed()`:
+    @override
+    def mode_changed(self, mode: str) -> None:
+        """A tab is clicked: its controls show, and what it shows.
+
+        Arguments:
+        * `mode` (`str`): The new mode.
+        """
+        super().mode_changed(mode)
+        self.apply_mode()
+
+    # Method `CADEditor.apply_mode()`:
+    def apply_mode(self) -> None:
+        """Show what the mode shows: the view, cut out or whole, or
+        the diagram; changes only in a changing mode (#755, #759)."""
         tab: ViewTab = self.tab()
         match tab:
             case ViewTab.SVG:
@@ -3965,7 +3991,6 @@ class CADEditor(GeometryEditor):
         tool.redraw = redraw
         redraw()
         self.prepare_solid()
-        self.tab_bar.setTabVisible(list(ViewTab).index(ViewTab.EDIT), False)
         self.set_read_only(True)
         self.values.show_tool(tool)
 
@@ -4047,20 +4072,16 @@ class CADEditor(GeometryEditor):
         * `read_only` (`bool`): True to lock it.
         """
         self.locked = read_only
-        edit: int = list(ViewTab).index(ViewTab.EDIT)
-        may: bool = not read_only and not self.tool_values
-        # Off [Edit] first: Qt would move a greyed current tab to [SVG].
-        if not may and self.tab() is ViewTab.EDIT:
-            self.tab_bar.setCurrentIndex(list(ViewTab).index(ViewTab.DRAWING))
-        self.tab_bar.setTabEnabled(edit, may)
-        self.tab_bar.setTabToolTip(
-            edit,
-            "Change the outline here: the whole drawing, hide strips shaded"
-            if may
-            else TOOL_MESSAGE
+        why: str = (
+            TOOL_MESSAGE
             if self.tool_values
-            else LOCKED_MESSAGE,
+            else LOCKED_MESSAGE
+            if read_only
+            else ""
         )
+        title: str
+        for title in CHANGING_MODES:
+            self.mode_tabs.set_barred(title, why)
         self.apply_read_only()
 
     # Method `CADEditor.apply_read_only()`:
@@ -4096,7 +4117,7 @@ class CADEditor(GeometryEditor):
         """Show the outline's place in its shop, to move it, only in
         an [Edit] that may change it (`T.sa~6.11` #783h)."""
         place: str = self.shop_place()
-        shown: bool = bool(place) and not self.read_only
+        shown: bool = bool(place) and not (self.locked or self.tool_values)
         self.file_field.setVisible(shown)
         if shown:
             self.file_field.setText(place)
@@ -4123,7 +4144,10 @@ class CADEditor(GeometryEditor):
         """Move or rename the outline to the place typed (from the
         shop's top, without `.mechdraw.toml`), its `.svg` and the
         assemblies using it following; a bad place is refused."""
-        if self.path is None or self.read_only or not self.shop_place():
+        # The place is the file's, not the drawing's: moved from
+        # [Drawing] too, unless the outline is locked (`T.ge~4` #q79).
+        locked: bool = self.locked or self.tool_values
+        if self.path is None or locked or not self.shop_place():
             return
         shop: Path = shop_of(self.path)
         text: str = self.file_field.text().strip().strip("/")

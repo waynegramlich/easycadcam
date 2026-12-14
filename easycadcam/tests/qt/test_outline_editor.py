@@ -77,6 +77,7 @@ from layeredtree.drawing.looks import Arrow, Label
 from layeredtree.drawing.values import crossings
 from layeredtree.gui import dimension_items, geometry_editor, theme
 from layeredtree.overrides import override
+from layeredtree.tab_policy import TabStrip
 
 
 # Function `cell()`:
@@ -874,13 +875,14 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         tabs does the same, and keys work whichever tab shows (#319)."""
 
         self.assertEqual(
-            self.editor.mode_tabs.strip.names, ["Most Common", "Draw", "View"]
+            self.editor.mode_tabs.strip.names,
+            ["Drawing", "SVG", "Most Common", "Draw", "View"],
         )
         self.assertEqual(self.editor.mode(), "Most Common")
-        self.assertEqual(self.editor.mode_pages.currentIndex(), 0)
+        self.assertEqual(self.editor.mode_pages.currentIndex(), 2)
 
         # [Rotate Diagram] on [View] turns as the one on [Most Common].
-        view_page = self.editor.mode_pages.widget(2)
+        view_page = self.editor.mode_pages.widget(4)
         assert view_page is not None
         rotate: list[QToolButton] = [
             button
@@ -1869,6 +1871,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         editor = self.editor
         view = editor.view
         self.assertIs(editor.tab(), ViewTab.EDIT)
+        self.assertTrue(view.overview)
         self.assertFalse(editor.read_only)
         self.assertTrue(editor.buttons["Delete"].isEnabled())
 
@@ -1893,13 +1896,25 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         # Locked: back to [Drawing], [Edit] greyed with a reason.
         editor.set_read_only(True)
-        edit: int = list(ViewTab).index(ViewTab.EDIT)
+        strip: TabStrip = editor.mode_tabs.strip
         self.assertIs(editor.tab(), ViewTab.DRAWING)
-        self.assertFalse(editor.tab_bar.isTabEnabled(edit))
-        self.assertEqual(editor.tab_bar.tabToolTip(edit), LOCKED_MESSAGE)
+        self.assertEqual(strip.barred[strip.place("Draw")], LOCKED_MESSAGE)
+        self.assertEqual(
+            strip.barred[strip.place("Most Common")], LOCKED_MESSAGE
+        )
+        self.assertEqual(strip.barred[strip.place("View")], "")
         editor.show_tab(ViewTab.EDIT)
         self.assertIs(editor.tab(), ViewTab.DRAWING)
         self.assertEqual(view.read_only_message, LOCKED_MESSAGE)
+
+        # Locked, [View] still shows the whole drawing, look only.
+        editor.mode_tabs.click_name("View")
+        self.assertTrue(view.overview)
+        self.assertTrue(editor.read_only)
+        editor.set_read_only(False)
+        self.assertEqual(strip.barred[strip.place("Draw")], "")
+        editor.mode_tabs.click_name("Draw")
+        self.assertFalse(editor.read_only)
 
     def test_undo_redo(self) -> None:
         """Undo and redo go back and forth; a new change ends redo."""
@@ -2792,8 +2807,10 @@ class PolygonsTest(unittest.TestCase):
         )
         self.assertEqual(shown[0].color_of("drill_shank"), "#292b30")
         self.assertEqual(editor.view.message, "")
+        editor.show_tab(ViewTab.DRAWING)
         self.assertTrue(editor.solid_button.isVisibleTo(editor))
         flat: CADEditor = CADEditor(Drawing())
+        flat.show_tab(ViewTab.DRAWING)
         self.assertTrue(flat.solid_button.isVisibleTo(flat))
         flat.solid_button.click()
         self.assertIn("No solid", flat.view.message)

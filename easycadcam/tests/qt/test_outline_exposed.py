@@ -67,13 +67,13 @@ class TestOutlineExposed(unittest.TestCase):
         exposed.call("tab", {"editor": handle, "name": "Drawing"})
         self.assertIs(self.editor.tab(), ViewTab.DRAWING)
         self.assertTrue(self.editor.read_only)
-        exposed.call("tab", {"editor": handle, "name": "Edit"})
+        exposed.call("tab", {"editor": handle, "name": "Draw"})
         self.assertFalse(self.editor.read_only)
         with self.assertRaisesRegex(ExposedError, "no tab"):
             exposed.call("tab", {"editor": handle, "name": "Overview"})
         self.editor.set_read_only(True)
         with self.assertRaisesRegex(ExposedError, "greyed: This outline"):
-            exposed.call("tab", {"editor": handle, "name": "Edit"})
+            exposed.call("tab", {"editor": handle, "name": "Draw"})
 
     def test_not_an_editor(self) -> None:
         """A handle that is not an open editor is refused."""

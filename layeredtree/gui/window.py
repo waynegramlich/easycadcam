@@ -82,6 +82,7 @@ from ..gui.doc_viewer import DocView
 from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from ..gui.gui_recorder import Call
 from ..gui.layout import layout_path, read_layout, save_layout
+from ..gui.message_line import MessageLine
 from ..gui.node_pages import node_state, own_page
 from ..gui.note_bar import ELSEWHERE
 from ..gui.page_find import (
@@ -116,7 +117,7 @@ from ..gui.tree import (
     views_node,
 )
 from ..gui.tree_preview import PreviewPane, TreePreview
-from ..gui.undo_bar import ShortLabel, UndoBar
+from ..gui.undo_bar import UndoBar
 from ..history import Entry, Focus
 from ..notes import (
     Note,
@@ -956,7 +957,7 @@ class Window(QWidget):
     * `controls` (`set[str]`): The machines this window controls.
     * `buttons` (`dict[str, QPushButton]`): The top line's buttons,
       by label (for the command port's `press`).
-    * `message_label` (`ShortLabel`): The latest message, shortened
+    * `message_label` (`MessageLine`): The latest message, shortened
       in the middle, in full in its tooltip (#b42).
     * `panels` (`list[Panel]`): The panels, left to right, one per
       tab but the tree's (#G12).
@@ -1098,7 +1099,7 @@ class Window(QWidget):
         self.add_button(top, "Stop All", self.stop_all)
         # The message, shortened in the middle, in full in its tooltip,
         # with twice the Undo line's room (#b42).
-        self.message_label: ShortLabel = ShortLabel()
+        self.message_label: MessageLine = MessageLine()
         top.addWidget(self.message_label, 2)
         # [Add Shop], in the application's word (`T.d~8` #i03, #j90).
         self.add_button(top, add_root_label(), self.add_shop)
@@ -1242,11 +1243,7 @@ class Window(QWidget):
         model: App = self.model
         self.setWindowTitle(model.title())
         latest: Message = model.latest()
-        self.message_label.show_text(latest.text)
-        problem: str = colors().problem
-        self.message_label.setStyleSheet(
-            f"color: {problem}" if latest.problem else ""
-        )
+        self.message_label.say(latest.text, problem=latest.problem)
         self.show_stop_all()
         self.undo_bar.show_history()
 
