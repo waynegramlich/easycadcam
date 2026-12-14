@@ -627,3 +627,10 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   `DiagramTutorial` subclass of the generic `Tutorial`: its panel
   put under the editor and shown, the steps run to the end, a click
   among them for the drawn mouse), mutation-checked.
+* Fixed (17:03-17:10): the base `Panel._show_node()` never showed the
+  path line under a panel's title (only `ShopPanel` called
+  `show_path_line()`); it does now.  Test
+  `test_window_tour.test_path_line` (failed before).  Seen once, not
+  again: `test_tab_bar.PanelTest.test_long_message_shortened` failed
+  in a full Qt group run, passing alone, in its module and in the
+  next full run (order or timing dependent).

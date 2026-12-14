@@ -260,6 +260,15 @@ class WindowTourTest(unittest.TestCase):
             with self.assertRaisesRegex(ExposedError, "no `nothing here`"):
                 window_exposed.panel_menu(label, "nothing here")
 
+    def test_path_line(self) -> None:
+        """A panel says where its item is on disk, under its title, as
+        [Copy Path] copies it; the base panel never showed it (only
+        `easycadcam`'s shop panel did)."""
+        window_exposed.select(str(self.apple))
+        panel = self.top.panels[self.top.current]
+        self.assertTrue(panel.path_line.isVisibleTo(panel))
+        self.assertEqual(panel.path_line.copied, str(self.apple.resolve()))
+
 
 if __name__ == "__main__":
     unittest.main()
