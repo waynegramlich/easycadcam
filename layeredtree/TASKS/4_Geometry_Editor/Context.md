@@ -961,3 +961,37 @@ asked); these wait, each fixed test first.
 * Full suites after #S9b (13:03-13:14): `layeredtree` all pass, 90%;
   `easycadcam` all pass but `solidcraft` (#q46), `lcnc` not run, 86%.
   The GUI restarted for the user's tour.
+
+## One Foundation for Both Editors (2026-12-14 13:20-)
+
+* The user's tour of #S9-#S9b (13:15): "working quite well".  Found:
+  a box dropped over a label, the label stuck to it on the next drag
+  (#q86: attach only by dropping the thing itself); label text is
+  edited only in [Draw]'s unnamed field with Enter (#q88: a "Text:"
+  field and [Set Text] on the tab line).  Then: circles must never
+  land on one another (#q89); a label's circle left of its text
+  (#q90); what is chosen highlighted, a halo (#q91); bindings made
+  explicit.
+* The user wants a foundation for the CAD outline editor too, where
+  polygons share corners: #q92 a binding module, no Qt (anchors,
+  riders, the closure of what moves), agreed; #q93 A a chosen
+  polygon's shared corners move, the unchosen neighbour stretches,
+  its riders stay (expect cases not foreseen: each a numbered issue,
+  a failing test first); #q87 shapes bound too; #q96 `locate(point)`
+  on `drawing/values.py`'s `_inside()`, `_on_edge()`, `crossings()`,
+  `poking_out()`, `circle_in_loop()`: corner > edge (named by its
+  corners, with a fraction; a shared edge has no owner) > innermost
+  shape > none, the reach in screen pixels; #q97 CAD's parent tree
+  (`Outline.parents()`, `place(on=)`) moves into the base `Geometry`
+  as the one shape binding (interface change accepted, `BOTH=1`;
+  levels and heights stay CAD's); #q98 one selection model for both
+  editors (a corner, edge, shape, label, arrow, dimension, CAD's
+  origin or axis); #q99 an audit first (both views' choosing,
+  dragging, dropping, parents; what CAD keeps: solver, mirrored
+  halves, revolve, hides, holes, cuts, levels), every blocker asked
+  at once, steps finalized after.
+* `easycadcam` is totally paused for the whole refactor (the user).
+* Issue numbers: after #q99 comes #s01 (the base's series #m, #o,
+  #q, #s; never three digits); Claude wrongly wrote #q100.
+* #S9c (`design_rules.md` Circles) stays uncommitted; it will be
+  redrafted with the binding rules.
