@@ -86,14 +86,17 @@ class Polygon:
     Attributes:
     * `name` (`str`): Its name, unique in its drawing.
     * `vertices` (`list[str]`): Its corners' names, in order.
+    * `on` (`str`): The shape it stands on, moving with it (`T.ge~4`
+      #q97); "" for none.
 
     Constructor:
-    * `Polygon(name, vertices)`
+    * `Polygon(name, vertices, on)`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     vertices: list[str] = field(init=True, default_factory=list)
+    on: str = field(init=True, default="")
 
 
 # Class `Circle`:
@@ -107,15 +110,18 @@ class Circle:
     * `center` (`str`): Its center vertex's name.
     * `diameter` (`str`): Its diameter: a number, or what the
       application reads (a formula in the letters).
+    * `on` (`str`): The shape it stands on, moving with it (`T.ge~4`
+      #q97); "" for none.
 
     Constructor:
-    * `Circle(name, center, diameter)`
+    * `Circle(name, center, diameter, on)`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     center: str = field(init=True)
     diameter: str = field(init=True)
+    on: str = field(init=True, default="")
 
 
 # Class `Geometry`:
@@ -321,6 +327,67 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
             circle.name for circle in self.circles
         }
 
+    # Method `Geometry.shapes()`:
+    def shapes(self) -> list[Polygon | Circle]:
+        """Return every polygon, then every circle.
+
+        Returns:
+        * (`list[Polygon | Circle]`): The shapes.
+        """
+        found: list[Polygon | Circle] = [*self.polygons]
+        found.extend(self.circles)
+        return found
+
+    # Method `Geometry.shape_named()`:
+    def shape_named(self, name: str) -> Polygon | Circle | None:
+        """Return a polygon or circle by its name.
+
+        Arguments:
+        * `name` (`str`): Its name.
+
+        Returns:
+        * (`Polygon | Circle | None`): It, or `None` for none.
+        """
+        shape: Polygon | Circle
+        for shape in self.shapes():
+            if shape.name == name:
+                return shape
+        return None
+
+    # Method `Geometry.parent_of()`:
+    def parent_of(self, shape: str) -> str:
+        """Return the shape one stands on (`T.ge~4` #q97).
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+
+        Returns:
+        * (`str`): Its parent's name; "" for a root or none.
+        """
+        found: Polygon | Circle | None = self.shape_named(shape)
+        return found.on if found is not None else ""
+
+    # Method `Geometry.set_parent()`:
+    def set_parent(self, shape: str, parent: str) -> None:
+        """Stand a shape on another ("" for a root).
+
+        Arguments:
+        * `shape` (`str`): The polygon's or circle's name.
+        * `parent` (`str`): The shape it stands on.
+        """
+        found: Polygon | Circle | None = self.shape_named(shape)
+        if found is not None:
+            found.on = parent
+
+    # Method `Geometry.parents()`:
+    def parents(self) -> dict[str, str]:
+        """Return each polygon's and circle's parent ("" for none).
+
+        Returns:
+        * (`dict[str, str]`): The parent's name, by name.
+        """
+        return {shape.name: shape.on for shape in self.shapes()}
+
     # Method `Geometry.solid_corners()`:
     def solid_corners(self) -> set[int]:
         """Return the corners the shapes are made from: the polygons'
@@ -383,6 +450,10 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         for style in self.styles:
             if style.shape == old:
                 style.shape = new
+        shape: Polygon | Circle
+        for shape in self.shapes():
+            if shape.on == old:
+                shape.on = new
         label: Label
         for label in self.labels:
             if label.inside == old:
@@ -395,13 +466,19 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
                 arrow.end_on = new
 
     # Method `Geometry.drop_shape()`:
-    def drop_shape(self, shape: str) -> None:
-        """Forget a deleted shape's look.
+    def drop_shape(self, shape: str, parent: str = "") -> None:
+        """Forget a deleted shape's look; those standing on it stand on
+        its parent instead.
 
         Arguments:
-        * `shape` (`str`): The polygon's or circle's name.
+        * `shape` (`str`): The polygon's or circle's name, gone.
+        * `parent` (`str`): What it stood on (its `on`).
         """
         self.styles = [style for style in self.styles if style.shape != shape]
+        child: Polygon | Circle
+        for child in self.shapes():
+            if child.on == shape:
+                child.on = parent
         label: Label
         for label in self.labels:
             if label.inside == shape:
@@ -655,7 +732,7 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         circle: Circle
         for circle in [each for each in self.circles if each.center == gone]:
             self.circles.remove(circle)
-            self.drop_shape(circle.name)
+            self.drop_shape(circle.name, circle.on)
 
     # Method `Geometry.explicit_angles()`:
     def explicit_angles(self) -> None:
@@ -890,6 +967,8 @@ def shape_lines(geometry: Geometry) -> list[str]:
             + ", ".join(toml_string(name) for name in polygon.vertices)
             + "]",
         ]
+        if polygon.on:
+            lines.append(f"on = {toml_string(polygon.on)}")
     circle: Circle
     for circle in geometry.circles:
         lines += [
@@ -899,6 +978,8 @@ def shape_lines(geometry: Geometry) -> list[str]:
             f"center = {toml_string(circle.center)}",
             f"diameter = {toml_string(circle.diameter)}",
         ]
+        if circle.on:
+            lines.append(f"on = {toml_string(circle.on)}")
     return lines
 
 
@@ -1510,7 +1591,11 @@ class GeometryReader:
                     " vertices' names, none twice",
                 )
             else:
-                geometry.polygons.append(Polygon(name, list(vertices)))
+                geometry.polygons.append(
+                    Polygon(
+                        name, list(vertices), self.parent_named(where, table)
+                    )
+                )
 
     # Method `GeometryReader.circles()`:
     def circles(self, found: object, geometry: Geometry) -> None:
@@ -1549,7 +1634,56 @@ class GeometryReader:
             elif not isinstance(diameter, str) or not diameter.strip():
                 self.note(where, f"diameter = {diameter!r}: is not a formula")
             else:
-                geometry.circles.append(Circle(name, center, diameter))
+                geometry.circles.append(
+                    Circle(
+                        name, center, diameter, self.parent_named(where, table)
+                    )
+                )
+
+    # Method `GeometryReader.parent_named()`:
+    def parent_named(self, where: str, table: dict[str, object]) -> str:
+        """Read the shape a shape stands on, `on` (checked against the
+        shapes by `parents_check()`, once all are read).
+
+        Arguments:
+        * `where` (`str`): The shape's table, for messages.
+        * `table` (`dict[str, object]`): Its table.
+
+        Returns:
+        * (`str`): The parent's name; "" for none or a bad one (noted).
+        """
+        on: object = table.get("on", "")
+        if not isinstance(on, str):
+            self.note(where, f"on = {on!r}: is not a shape's name")
+            return ""
+        return on
+
+    # Method `GeometryReader.parents_check()`:
+    def parents_check(self, geometry: Geometry) -> None:
+        """Check what the shapes stand on: each a shape, never in a
+        loop; a bad one is noted and dropped.
+
+        Arguments:
+        * `geometry` (`Geometry`): The drawing, its shapes read.
+        """
+        shapes: set[str] = geometry.shape_names()
+        shape: Polygon | Circle
+        for shape in geometry.shapes():
+            if shape.on and shape.on not in shapes:
+                self.note(shape.name, f"on = {shape.on!r}: is not a shape")
+                shape.on = ""
+        parents: dict[str, str] = geometry.parents()
+        name: str
+        parent: str
+        for name, parent in parents.items():
+            seen: set[str] = {name}
+            while parent:
+                if parent in seen:
+                    self.note(name, "its parents go round in a loop")
+                    geometry.set_parent(name, "")
+                    break
+                seen.add(parent)
+                parent = parents[parent]
 
     # Method `GeometryReader.letters()`:
     def letters(self, found: object) -> list[Letter]:

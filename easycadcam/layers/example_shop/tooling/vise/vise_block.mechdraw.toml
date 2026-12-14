@@ -1,5 +1,5 @@
 kind = "outline"
-format = "7.1"
+format = "7.2"
 revolve = false
 
 [letters.L]
@@ -131,26 +131,31 @@ vertices = ["V1", "V2", "V3", "V4"]
 [[polygons]]
 name = "slot"
 vertices = ["V5", "V6", "V7", "V8"]
+on = "block"
 
 [[circles]]
 name = "bore1"
 center = "V9"
 diameter = "CB"
+on = "block"
 
 [[circles]]
 name = "hole1"
 center = "V9"
 diameter = "CH"
+on = "bore1"
 
 [[circles]]
 name = "bore2"
 center = "V10"
 diameter = "CB"
+on = "block"
 
 [[circles]]
 name = "hole2"
 center = "V10"
 diameter = "CH"
+on = "bore2"
 
 [[levels]]
 name = "L1"
@@ -163,23 +168,23 @@ regions = [
 name = "L2"
 z = "H - SD"
 regions = [
-    { shape = "slot", on = "block" },
+    { shape = "slot" },
 ]
 
 [[levels]]
 name = "L3"
 z = "H - CBD"
 regions = [
-    { shape = "bore1", on = "block" },
-    { shape = "bore2", on = "block" },
+    { shape = "bore1" },
+    { shape = "bore2" },
 ]
 
 [[levels]]
 name = "L4"
 z = "0 in"
 regions = [
-    { shape = "hole1", on = "bore1" },
-    { shape = "hole2", on = "bore2" },
+    { shape = "hole1" },
+    { shape = "hole2" },
 ]
 
 [[cuts]]

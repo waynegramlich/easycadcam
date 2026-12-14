@@ -247,11 +247,14 @@ def outline_extruded(
                     [
                         region(child.shape)
                         for child in entry.regions
-                        if child.on == shape
+                        if outline.parent_of(child.shape) == shape
                     ],
                 )
                 for entry in outline.levels
-                if any(child.on == shape for child in entry.regions)
+                if any(
+                    outline.parent_of(child.shape) == shape
+                    for child in entry.regions
+                )
             ],
         )
 

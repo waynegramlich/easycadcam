@@ -37,6 +37,8 @@ from easycadcam.program.solid import (
 from easycadcam.tests import qt_app
 from layeredtree.drawing.appearance import STANDARD_HATCHES
 from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.geometry_file import Circle
+from layeredtree.drawing.looks import Style
 from layeredtree.drawing.values import (
     circle_in_loop,
     evaluate,
@@ -98,21 +100,56 @@ class FileTest(unittest.TestCase):
         self.assertTrue(outline.nested("hole1", "block"))
         self.assertFalse(outline.nested("hole1", "bore2"))
 
+    def test_rename_and_drop(self) -> None:
+        """A shape renamed keeps its look and its children (`T.ge~4`
+        #q97: the base's, which outlines skipped); deleted, its
+        children stand on its parent."""
+        outline: Outline = vise_block()
+        outline.styles.append(Style("bore1", fill="red"))
+        outline.rename_shape("bore1", "b1")
+        outline.circles[0].name = "b1"
+        self.assertEqual(outline.parent_of("hole1"), "b1")
+        self.assertEqual(outline.styles[-1].shape, "b1")
+        self.assertIsNotNone(outline.region_of("b1"))
+        gone: Circle = outline.circles.pop(0)
+        outline.drop_shape(gone.name, gone.on)
+        self.assertEqual(outline.parent_of("hole1"), "block")
+        self.assertIsNone(outline.region_of("b1"))
+
+    def test_revolved_parent(self) -> None:
+        """A revolved outline's shape stands on another with no level
+        made (it has none), and keeps it written."""
+        outline: Outline = vise_block()
+        outline.revolve = True
+        outline.levels.clear()
+        outline.set_parent("slot", "")
+        self.assertEqual(outline.parent_of("slot"), "")
+        outline.set_parent("slot", "block")
+        self.assertEqual(outline.parent_of("slot"), "block")
+        self.assertEqual(outline.levels, [])
+        self.assertIn('on = "block"', outline_text(outline))
+        flat: Outline = vise_block()
+        flat.levels.clear()
+        flat.set_parent("slot", "block")
+        self.assertIsNotNone(flat.region_of("slot"))
+
     def test_refused(self) -> None:
-        """A circle about no vertex, a region on no shape, a loop of
-        parents and a cut line in a revolved outline are each named."""
+        """A circle about no vertex, a shape on no shape, a loop of
+        parents (as 7.2 writes them, and in a 7.1 region, still read)
+        and a cut line in a revolved outline are each named."""
         text: str = VISE_BLOCK.read_text()
+        block: str = 'vertices = ["V1", "V2", "V3", "V4"]\n'
         bad: dict[str, str] = {
             'center = "V9"': "is not a vertex",
-            '{ shape = "hole1", on = "bore1" }': "is not a shape",
+            'on = "bore1"': "is not a shape",
+            block: "go round in a loop",
             '{ shape = "block", role = "support" }': "go round in a loop",
             "revolve = false": "its own section",
         }
         broken: dict[str, str] = {
             'center = "V9"': 'center = "V99"',
-            '{ shape = "hole1", on = "bore1" }': (
-                '{ shape = "hole1", on = "nothing" }'
-            ),
+            'on = "bore1"': 'on = "nothing"',
+            block: block + 'on = "slot"\n',
             '{ shape = "block", role = "support" }': (
                 '{ shape = "block", on = "slot" }'
             ),

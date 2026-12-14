@@ -81,7 +81,8 @@ KIND: str = "diagram"
 # 1.1 adds letters and dimensions (`T.ge~4` #m63); 1.2 the looks
 # (`styles`, `rounding`), `labels`, `arrows` and `show_dimensions`
 # (#m78).
-FORMAT: formats.Format = formats.Format(1, 2)
+# 1.3: a shape's `on`, the shape it stands on (`T.ge~4` #q97).
+FORMAT: formats.Format = formats.Format(1, 3)
 
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"
@@ -287,6 +288,7 @@ class _Reader(GeometryReader):
         if polygons != []:
             self.polygons(polygons, diagram)
         self.circles(data.get("circles", []), diagram)
+        self.parents_check(diagram)
         self.circle_sizes(diagram)
 
         # Their looks, the labels and the arrows.

@@ -104,10 +104,12 @@ AXES: tuple[str, ...] = ("x", "y")
 # converted once (#773, `outline_convert.py`).
 VERSION: int = 7
 
-# Written as `format = "7.1"` (`T.d~8` #f73a): 7.1 adds the looks
+# Written as `format = "7.2"` (`T.d~8` #f73a): 7.1 adds the looks
 # (`styles`), `labels`, `arrows` and `show_dimensions` (`T.ge~4`
-# #m78).
-FORMAT: formats.Format = formats.Format(VERSION, 1)
+# #m78); 7.2 moves what a shape stands on from its region (`on`) to
+# the shape itself, as every drawing's (`T.ge~4` #q97, #s03); a 7.1
+# region's `on` is still read.
+FORMAT: formats.Format = formats.Format(VERSION, 2)
 
 
 # Function `writable()`:
@@ -200,17 +202,16 @@ class RegionEntry:
     """One shape of a level (`T.sa~6.11` #905, #906).
 
     Attributes:
-    * `shape` (`str`): The polygon's or circle's name.
-    * `on` (`str`): The shape it stands on, "" for a root.
+    * `shape` (`str`): The polygon's or circle's name; what it stands
+      on is the shape's own (`Geometry.parent_of()`, `T.ge~4` #q97).
     * `role` (`Role`): What it is for.
 
     Constructor:
-    * `RegionEntry(shape, on, role)`
+    * `RegionEntry(shape, role)`
     """
 
     # Constructor arguments:
     shape: str = field(init=True)
-    on: str = field(init=True, default="")
     role: Role = field(init=True, default=Role.OTHER)
 
 
@@ -413,21 +414,6 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
 
         return above(one, other) or above(other, one)
 
-    # Method `Outline.parents()`:
-    def parents(self) -> dict[str, str]:
-        """Return each polygon's and circle's parent ("" for none).
-
-        Returns:
-        * (`dict[str, str]`): The parent's name, by name.
-        """
-        return {
-            shape: self.parent_of(shape)
-            for shape in [
-                *(polygon.name for polygon in self.polygons),
-                *(circle.name for circle in self.circles),
-            ]
-        }
-
     # Method `Outline.region_of()`:
     def region_of(self, shape: str) -> tuple[LevelEntry, RegionEntry] | None:
         """Return the level and region a shape ends at.
@@ -446,19 +432,6 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
                 if region.shape == shape:
                     return level, region
         return None
-
-    # Method `Outline.parent_of()`:
-    def parent_of(self, shape: str) -> str:
-        """Return the shape one stands on ("" for a root or none).
-
-        Arguments:
-        * `shape` (`str`): The polygon's or circle's name.
-
-        Returns:
-        * (`str`): Its parent's name.
-        """
-        found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
-        return found[1].on if found else ""
 
     # Method `Outline.z_of()`:
     def z_of(self, shape: str) -> str:
@@ -510,14 +483,19 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
         self.place(shape, role=role)
 
     # Method `Outline.set_parent()`:
+    @override
     def set_parent(self, shape: str, parent: str) -> None:
-        """Stand a shape on another ("" for a root).
+        """Stand a shape on another ("" for a root); in a flat outline
+        it is given a region, if it has none.
 
         Arguments:
         * `shape` (`str`): The polygon's or circle's name.
         * `parent` (`str`): The shape it stands on.
         """
-        self.place(shape, on=parent)
+        if self.revolve:
+            super().set_parent(shape, parent)
+        else:
+            self.place(shape, on=parent)
 
     # Method `Outline.set_z()`:
     def set_z(self, shape: str, z: str) -> None:
@@ -555,7 +533,7 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
         found: tuple[LevelEntry, RegionEntry] | None = self.region_of(shape)
         region: RegionEntry = found[1] if found else RegionEntry(shape)
         if on is not None:
-            region.on = on
+            Geometry.set_parent(self, shape, on)
         if role is not None:
             region.role = role
         height: str = z if z is not None else (found[0].z if found else "")
@@ -624,20 +602,20 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
     # Method `Outline.rename_shape()`:
     @override
     def rename_shape(self, old: str, new: str) -> None:
-        """Follow a shape's new name in the levels and revolved entries.
+        """Follow a shape's new name in its look and what stands on it
+        (the base's), the levels and revolved entries.
 
         Arguments:
         * `old` (`str`): Its name before.
         * `new` (`str`): Its name now.
         """
+        super().rename_shape(old, new)
         level: LevelEntry
         region: RegionEntry
         for level in self.levels:
             for region in level.regions:
                 if region.shape == old:
                     region.shape = new
-                if region.on == old:
-                    region.on = new
         entry: RevolvedEntry
         for entry in self.revolved:
             if entry.shape == old:
@@ -645,23 +623,20 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
 
     # Method `Outline.drop_shape()`:
     @override
-    def drop_shape(self, shape: str) -> None:
-        """Forget a deleted shape's region: those standing on it stand
-        on its parent instead.
+    def drop_shape(self, shape: str, parent: str = "") -> None:
+        """Forget a deleted shape's look and region; those standing on
+        it stand on its parent instead (the base's).
 
         Arguments:
-        * `shape` (`str`): The polygon's or circle's name.
+        * `shape` (`str`): The polygon's or circle's name, gone.
+        * `parent` (`str`): What it stood on (its `on`).
         """
-        parent: str = self.parent_of(shape)
+        super().drop_shape(shape, parent)
         level: LevelEntry
         for level in list(self.levels):
             level.regions = [
                 region for region in level.regions if region.shape != shape
             ]
-            region: RegionEntry
-            for region in level.regions:
-                if region.on == shape:
-                    region.on = parent
             if not level.regions:
                 self.levels.remove(level)
         self.revolved = [
@@ -784,8 +759,8 @@ def _level_lines(outline: Outline) -> list[str]:
 
     Returns:
     * (`list[str]`): The lines: levels only for a flat outline,
-      revolved entries only for a revolved one; a region's `on` and
-      `role` only when not "" and `other`.
+      revolved entries only for a revolved one; a region's `role`
+      only when not `other`.
     """
     lines: list[str] = []
     level: LevelEntry
@@ -800,8 +775,6 @@ def _level_lines(outline: Outline) -> list[str]:
         region: RegionEntry
         for region in level.regions:
             parts: list[str] = [f"shape = {toml_string(region.shape)}"]
-            if region.on:
-                parts.append(f"on = {toml_string(region.on)}")
             if region.role is not Role.OTHER:
                 parts.append(f"role = {toml_string(region.role.value)}")
             lines.append("    { " + ", ".join(parts) + " },")
@@ -1042,6 +1015,7 @@ class _Reader(GeometryReader):
         self.arrows(data.get("arrows", []), outline)
         self.cuts(data.get("cuts", []), outline)
         self.levels(data.get("levels", []), outline)
+        self.parents_check(outline)
         self.revolved(data.get("revolved", []), outline)
         self.attachments(data.get("attachments", []), outline)
         self.tree(outline)
@@ -1164,19 +1138,23 @@ class _Reader(GeometryReader):
                 entry: object
                 for spot, entry in enumerate(regions):
                     region: RegionEntry | None = self.region(
-                        f"{where}.regions[{spot}]", entry
+                        f"{where}.regions[{spot}]", entry, outline
                     )
                     if region is not None:
                         level.regions.append(region)
                 outline.levels.append(level)
 
     # Method `_Reader.region()`:
-    def region(self, where: str, entry: object) -> RegionEntry | None:
-        """Read one region of a level.
+    def region(
+        self, where: str, entry: object, outline: Outline
+    ) -> RegionEntry | None:
+        """Read one region of a level; a 7.1 file's `on` is given to
+        its shape (`T.ge~4` #q97).
 
         Arguments:
         * `where` (`str`): The entry, for messages.
         * `entry` (`object`): Its table.
+        * `outline` (`Outline`): Its outline, its shapes read.
 
         Returns:
         * (`RegionEntry | None`): The region, or `None` (noted).
@@ -1195,7 +1173,9 @@ class _Reader(GeometryReader):
         elif not isinstance(role, str) or role not in tuple(Role):
             self.note(where, f"role = {role!r}: not one of {roles}")
         else:
-            return RegionEntry(shape, on, Role(role))
+            if on and not outline.parent_of(shape):
+                Geometry.set_parent(outline, shape, on)
+            return RegionEntry(shape, Role(role))
         return None
 
     # Method `_Reader.attachments()`:
@@ -1354,20 +1334,7 @@ class _Reader(GeometryReader):
                     self.note(where, f"{region.shape!r}: is not a shape")
                 elif region.shape in seen_shapes:
                     self.note(where, f"{region.shape!r}: is in two levels")
-                elif region.on and region.on not in shapes:
-                    self.note(where, f"on = {region.on!r}: is not a shape")
                 seen_shapes.add(region.shape)
-        parents: dict[str, str] = outline.parents()
-        name: str
-        parent: str
-        for name, parent in parents.items():
-            seen: set[str] = {name}
-            while parent in parents and parent:
-                if parent in seen:
-                    self.note(name, "its parents go round in a loop")
-                    break
-                seen.add(parent)
-                parent = parents[parent]
 
     # Method `_Reader.holes()`:
     def holes(self, found: object, outline: Outline) -> None:

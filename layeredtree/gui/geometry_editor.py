@@ -1003,11 +1003,11 @@ class GeometryView(QGraphicsView):
         for kind, index in sorted(self.everything_chosen(), reverse=True):
             match kind:
                 case "polygon":
-                    gone: str = self.drawing.polygons.pop(index).name
-                    self.drawing.drop_shape(gone)
+                    gone: Polygon | Circle = self.drawing.polygons.pop(index)
+                    self.drawing.drop_shape(gone.name, gone.on)
                 case "circle":
-                    gone = self.drawing.circles.pop(index).name
-                    self.drawing.drop_shape(gone)
+                    gone = self.drawing.circles.pop(index)
+                    self.drawing.drop_shape(gone.name, gone.on)
                 case "label":
                     self.drawing.labels.pop(index)
                 case _:

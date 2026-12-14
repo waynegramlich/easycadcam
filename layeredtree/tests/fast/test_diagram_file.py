@@ -65,13 +65,13 @@ class DiagramFileTest(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written reads back the same, and writes the same."""
         text: str = diagram_text(BOX)
-        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.2"'))
+        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.3"'))
         back: Diagram = diagram_from_text(text, "box.diagram.toml")
         self.assertEqual(back, BOX)
         self.assertEqual(diagram_text(back), text)
         self.assertTrue(writable(text))
-        self.assertFalse(writable(text.replace('"1.2"', '"1.9"')))
-        self.assertTrue(writable(text.replace('"1.2"', '"1.1"')))
+        self.assertFalse(writable(text.replace('"1.3"', '"1.9"')))
+        self.assertTrue(writable(text.replace('"1.3"', '"1.1"')))
 
     def test_letters_and_dimensions(self) -> None:
         """A diagram's letters and dimensions (format 1.1, `T.ge~4`
@@ -271,6 +271,94 @@ class DiagramSvgTest(unittest.TestCase):
         self.assertIn("stroke-dasharray", paths[0].attrib)
         self.assertNotIn("stroke-dasharray", paths[1].attrib)
         self.assertEqual(diagram_svg(Diagram()).count("<path"), 0)
+
+
+class ParentsTest(unittest.TestCase):
+    """What a shape stands on (`T.ge~4` #q97, #s03): kept on the
+    shape, written and read, followed by renames and deletions."""
+
+    def nested(self) -> Diagram:
+        """Return a box holding a box holding a circle."""
+        return Diagram(
+            [
+                (0.0, 0.0),
+                (8.0, 0.0),
+                (8.0, 8.0),
+                (0.0, 8.0),
+                (1.0, 1.0),
+                (5.0, 1.0),
+                (5.0, 5.0),
+                (1.0, 5.0),
+                (3.0, 3.0),
+            ],
+            [f"V{at}" for at in range(9)],
+            [
+                Polygon("outer", ["V0", "V1", "V2", "V3"]),
+                Polygon("inner", ["V4", "V5", "V6", "V7"], "outer"),
+            ],
+            [Circle("dot", "V8", "1", "inner")],
+        )
+
+    def test_round_trip(self) -> None:
+        """Written as each shape's `on`, read back the same."""
+        nested: Diagram = self.nested()
+        text: str = diagram_text(nested)
+        self.assertIn('name = "inner"\nvertices = ', text)
+        self.assertIn('diameter = "1"\non = "inner"\n', text)
+        self.assertEqual(text.count("on = "), 2)
+        self.assertEqual(diagram_from_text(text), nested)
+        self.assertEqual(
+            nested.parents(), {"outer": "", "inner": "outer", "dot": "inner"}
+        )
+        self.assertEqual(nested.parent_of("none"), "")
+        nested.set_parent("none", "outer")
+        self.assertEqual(nested.parents()["dot"], "inner")
+        nested.set_parent("inner", "")
+        self.assertEqual(nested.parent_of("inner"), "")
+
+    def test_center_forgotten(self) -> None:
+        """A circle gone with its center: what stood on it stands on
+        what it stood on."""
+        nested: Diagram = self.nested()
+        nested.polygons[1].on = "dot"
+        nested.circles[0].on = "outer"
+        nested.forget_vertex("V8")
+        self.assertEqual(nested.circles, [])
+        self.assertEqual(nested.parent_of("inner"), "outer")
+
+    def test_renamed_and_dropped(self) -> None:
+        """A renamed parent is followed; a deleted one's children stand
+        on its parent."""
+        nested: Diagram = self.nested()
+        nested.rename_shape("inner", "middle")
+        nested.polygons[1].name = "middle"
+        self.assertEqual(nested.parent_of("dot"), "middle")
+        nested.polygons.pop(1)
+        nested.drop_shape("middle", "outer")
+        self.assertEqual(nested.parent_of("dot"), "outer")
+
+    def test_refused(self) -> None:
+        """A parent that is no shape, not a name, or a loop of them,
+        each named."""
+        text: str = diagram_text(self.nested())
+        cases: list[tuple[str, str, str]] = [
+            ('on = "inner"', 'on = "nothing"', "is not a shape"),
+            ('on = "inner"', "on = 3", "is not a shape's name"),
+            (
+                'vertices = ["V0", "V1", "V2", "V3"]\n',
+                'vertices = ["V0", "V1", "V2", "V3"]\non = "dot"\n',
+                "go round in a loop",
+            ),
+        ]
+        old: str
+        new: str
+        said: str
+        for old, new, said in cases:
+            with (
+                self.subTest(new=new),
+                self.assertRaisesRegex(GeometryError, said),
+            ):
+                diagram_from_text(text.replace(old, new))
 
 
 if __name__ == "__main__":
