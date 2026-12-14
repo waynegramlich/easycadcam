@@ -240,6 +240,26 @@ class WindowTourTest(unittest.TestCase):
         self.assertTrue(any("/no/such/place" in str(line) for line in lines))
         window_exposed.form_press("Cancel")
 
+    def test_panel_calls_refused(self) -> None:
+        """A panel's button or menu that is not there is refused,
+        naming what is."""
+        window_exposed.select(str(self.apple))
+        with self.assertRaisesRegex(ExposedError, "no button `Nope`"):
+            window_exposed.panel_button("Nope")
+        with self.assertRaisesRegex(ExposedError, "no menu button `Nope`"):
+            window_exposed.panel_menu("Nope", "anything")
+        buttons: list[str] = [
+            button.text()
+            for button in self.top.panels[self.top.current].findChildren(
+                QPushButton
+            )
+            if button.menu() is not None
+        ]
+        label: str
+        for label in buttons:
+            with self.assertRaisesRegex(ExposedError, "no `nothing here`"):
+                window_exposed.panel_menu(label, "nothing here")
+
 
 if __name__ == "__main__":
     unittest.main()

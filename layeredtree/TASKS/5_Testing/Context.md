@@ -613,3 +613,5 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   (`early.open_early()` in this process: no port, a free port
   answering `startup` before any GUI, a taken port refused),
   mutation-checked.
+* New (16:47-16:52): `test_window_tour.test_panel_calls_refused`
+  (`panel_button`, `panel_menu` refusing what is not there).
