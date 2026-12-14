@@ -604,3 +604,8 @@ python3 -m coverage html --data-file=OUT/all.covdata \
 * (16:42-16:46) Measured 86% (2965 missed); mark raised to 85.  New
   `test_diagram_editor.ArrowheadTest` (`arrowhead()`, which only the
   CAD editor calls), mutation-checked.
+* New (16:44-16:50): `test_geometry.TestBeyond` (`beyond()`: a hole
+  around a middle square, a notch near an edge, nothing inside),
+  mutation-checked; a survivor: keeping the grown outline's pieces
+  outside the region changes nothing seen (likely dropped when the
+  loops are joined).

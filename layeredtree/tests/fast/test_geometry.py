@@ -15,6 +15,7 @@ from layeredtree.drawing.geometry import (
     Point,
     RoundedPolygon,
     XYSegment,
+    beyond,
     distance_to,
     fraction_of,
     inset,
@@ -2299,3 +2300,46 @@ class TestHits(unittest.TestCase):
                 self.assertFalse(answer, (start, end, z, radius))
         self.assertGreater(answers.count(True), 30)
         self.assertGreater(answers.count(False), 30)
+
+
+# Class `TestBeyond`:
+class TestBeyond(unittest.TestCase):
+    """`beyond()`: a region less what is near another inside it."""
+
+    def test_square_less_middle(self) -> None:
+        """A 10 square less a 2 square in its middle grown by 1: the
+        outside and a 4 square hole; near the middle is gone, far from
+        it kept; with nothing inside, the region itself."""
+        region: list[Loop] = [Loop.from_poly(square(10.0, 0.0))]
+        middle: RoundedPolygon = polygon(
+            (4.0, 4.0), (6.0, 4.0), (6.0, 6.0), (4.0, 6.0)
+        )
+        left: list[Loop] = beyond(
+            region, [Loop.from_poly(middle)], 1.0, "Left"
+        )
+        self.assertEqual(len(left), 2)
+
+        def inside(point: Point) -> bool:
+            """Tell whether a point is in what is left (even-odd)."""
+            return sum(loop.contains(point) for loop in left) % 2 == 1
+
+        self.assertTrue(inside((1.0, 1.0)))
+        self.assertFalse(inside((5.0, 5.0)))
+        self.assertFalse(inside((3.5, 5.0)))
+        self.assertTrue(inside((2.5, 5.0)))
+        self.assertEqual(beyond(region, [], 1.0, "Same"), region)
+
+    def test_near_the_edge(self) -> None:
+        """A square near the region's right edge, grown by 1, takes a
+        notch out of it: one loop left, the notch and what is near the
+        square gone, the rest of that edge kept."""
+        region: list[Loop] = [Loop.from_poly(square(10.0, 0.0))]
+        near: RoundedPolygon = polygon(
+            (8.5, 4.0), (9.5, 4.0), (9.5, 6.0), (8.5, 6.0)
+        )
+        left: list[Loop] = beyond(region, [Loop.from_poly(near)], 1.0, "N")
+        self.assertEqual(len(left), 1)
+        self.assertFalse(left[0].contains((9.8, 5.0)))
+        self.assertFalse(left[0].contains((7.8, 5.0)))
+        self.assertTrue(left[0].contains((9.8, 1.0)))
+        self.assertTrue(left[0].contains((7.0, 5.0)))
