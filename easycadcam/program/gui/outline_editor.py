@@ -69,7 +69,6 @@ from PySide6.QtGui import (  # noqa: E402
     QPen,
     QTransform,
 )
-from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QGraphicsEllipseItem,
@@ -3538,7 +3537,6 @@ class CADEditor(GeometryEditor):
     change_words: ClassVar[tuple[str, ...]] = CHANGE_WORDS
     draws_itself: ClassVar[bool] = True
     editor_kind: ClassVar[str] = "mechdraw"
-    first_mode: ClassVar[str] = "Most Common"
     button_help: ClassVar[dict[str, str]] = CAD_HELP
 
     # Method `CADEditor.__init__()`:
@@ -3575,7 +3573,6 @@ class CADEditor(GeometryEditor):
         # makes as SVG, redrawn each time it is shown (`T.sfoe~6.4`
         # #248, #189).
         self.splitter: QSplitter = QSplitter(Qt.Orientation.Vertical)
-        self.picture: QSvgWidget = QSvgWidget()
         self.views: QWidget = self.drawing_tabs()
         self.splitter.addWidget(self.views)
         self.values: ValuesTable = ValuesTable(
@@ -3798,18 +3795,8 @@ class CADEditor(GeometryEditor):
         if name != self.mode():
             self.mode_tabs.click_name(name)
 
-    # Method `CADEditor.mode_changed()`:
-    @override
-    def mode_changed(self, mode: str) -> None:
-        """A tab is clicked: its controls show, and what it shows.
-
-        Arguments:
-        * `mode` (`str`): The new mode.
-        """
-        super().mode_changed(mode)
-        self.apply_mode()
-
     # Method `CADEditor.apply_mode()`:
+    @override
     def apply_mode(self) -> None:
         """Show what the mode shows: the view, cut out or whole, or
         the diagram; changes only in a changing mode (#755, #759)."""
@@ -3881,6 +3868,7 @@ class CADEditor(GeometryEditor):
             self.edit_outline()
 
     # Method `CADEditor.show_svg()`:
+    @override
     def show_svg(self) -> None:
         """Draw the [SVG] tab again when it is chosen: the outline's
         diagram (`outline_sheet()`), in the theme's ink and paper."""

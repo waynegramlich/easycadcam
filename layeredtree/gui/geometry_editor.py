@@ -85,6 +85,7 @@ from PySide6.QtGui import (  # noqa: E402
     QTransform,
     QWheelEvent,
 )
+from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QGraphicsEllipseItem,
@@ -97,6 +98,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLabel,
     QLineEdit,
     QSizePolicy,
+    QStackedWidget,
     QStyleOptionGraphicsItem,
     QToolButton,
     QVBoxLayout,
@@ -3117,7 +3119,13 @@ BUTTON_WORDS: tuple[str, ...] = (
     *(f"Ink {name}" for name in INKS),
     *(f"Fill {name}" for name in FILLS),
 )
+# The mode showing the drawing as its `.svg`, look only (`T.ge~4`
+# #q53).
+SVG_MODE: str = "SVG"
+
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    # Look only (`T.ge~4` #q53): the drawing as its `.svg`.
+    (SVG_MODE, ()),
     (
         "Most Common",
         (
@@ -3254,6 +3262,14 @@ class GeometryEditor(QWidget):
       (#q73; a class attribute).
     * `first_mode` (`str`): The mode open at first, with none kept
       ("": the first tab; a class attribute).
+    * `look_only_modes` (`tuple[str, ...]`): The modes in which
+      nothing changes (a class attribute).
+    * `picture` (`QSvgWidget`): The drawing as its `.svg`, in [SVG]
+      (`T.ge~4` #q53).
+    * `stack` (`QStackedWidget`): The view, or the picture (a
+      subclass that `draws_itself` makes its own).
+    * `held_read_only` (`bool`): Read only whatever the mode (the
+      file's, or the caller's).
     * `mode_tabs` (`ModeTabs`): The modes' tabs, one open (#q58).
     * `mode_pages` (`ShownStack`): Each mode's controls, the open
       one's shown.
@@ -3286,7 +3302,8 @@ class GeometryEditor(QWidget):
     always_words: ClassVar[tuple[str, ...]] = ALWAYS_WORDS
     button_help: ClassVar[dict[str, str]] = BUTTON_HELP
     editor_kind: ClassVar[str] = "diagram"
-    first_mode: ClassVar[str] = ""
+    first_mode: ClassVar[str] = "Most Common"
+    look_only_modes: ClassVar[tuple[str, ...]] = (SVG_MODE,)
     draws_itself: ClassVar[bool] = False
 
     # Method `GeometryEditor.__init__()`:
@@ -3339,6 +3356,8 @@ class GeometryEditor(QWidget):
         self.button_actions: dict[str, QAction] = {}
         self.buttons: dict[str, QToolButton] = {}
         self.path: Path | None = path
+        self.picture: QSvgWidget = QSvgWidget()
+        self.held_read_only: bool = False
         if self.draws_itself:
             return
 
@@ -3360,7 +3379,10 @@ class GeometryEditor(QWidget):
         self.letters.setMaximumHeight(LETTERS_HEIGHT)
         self.letters.fill_table()
         self.make_buttons()
-        self.layout_box.addWidget(self.view, 1)
+        self.stack: QStackedWidget = QStackedWidget()
+        self.stack.addWidget(self.view)
+        self.stack.addWidget(self.picture)
+        self.layout_box.addWidget(self.stack, 1)
         self.layout_box.addWidget(self.letters)
         self.set_read_only(read_only)
         self.resize(800, 600)
@@ -3725,6 +3747,7 @@ class GeometryEditor(QWidget):
         self.status.clear_problem()
         self.show_mode()
         self.keep_tabs()
+        self.apply_mode()
 
     # Method `GeometryEditor.keep_tabs()`:
     def keep_tabs(self) -> None:
@@ -3772,9 +3795,33 @@ class GeometryEditor(QWidget):
             read_only = read_only or not writable(
                 self.path.read_text(encoding="utf-8")
             )
+        self.held_read_only = read_only
+        self.apply_mode()
+
+    # Method `GeometryEditor.apply_mode()`:
+    def apply_mode(self) -> None:
+        """Show what the mode shows: the drawing, or in a look only
+        mode its `.svg`, nothing changing (`T.ge~4` #q53)."""
+        look_only: bool = self.mode() in self.look_only_modes
+        if look_only:
+            self.show_svg()
+            self.stack.setCurrentWidget(self.picture)
+        else:
+            self.stack.setCurrentWidget(self.view)
+        read_only: bool = self.held_read_only or look_only
         self.lock_changes(read_only)
         self.text.setEnabled(not read_only)
         self.show_message()
+
+    # Method `GeometryEditor.show_svg()`:
+    def show_svg(self) -> None:
+        """Draw the picture afresh: the drawing's `.svg`, as it is
+        written, kept to its shape."""
+        self.picture.load(self.drawing_svg().encode("utf-8"))
+        # Kept to its shape: each load resets this.
+        self.picture.renderer().setAspectRatioMode(
+            Qt.AspectRatioMode.KeepAspectRatio
+        )
 
     # Method `GeometryEditor.drawing_text()`:
     def drawing_text(self) -> str:

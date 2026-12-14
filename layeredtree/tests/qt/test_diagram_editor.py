@@ -484,14 +484,15 @@ class ModeTabsTest(unittest.TestCase):
         ]
 
     def test_first(self) -> None:
-        """The tabs are the modes, the first open; `state` says it."""
+        """The tabs are the modes, [Most Common] open; `state` says
+        it."""
         titles: list[str] = [title for title, _words in BUTTON_TABS]
         self.assertEqual(self.editor.mode_tabs.strip.names, titles)
         self.assertEqual(self.editor.mode(), "Most Common")
         self.assertIn("mode: Most Common", editor_exposed.state(self.handle))
         self.assertEqual(
             self.shown_words(self.editor),
-            [w for w in BUTTON_TABS[0][1] if w not in ALWAYS_WORDS],
+            [w for w in BUTTON_TABS[1][1] if w not in ALWAYS_WORDS],
         )
 
     def test_always_on_tab_line(self) -> None:
@@ -527,12 +528,12 @@ class ModeTabsTest(unittest.TestCase):
 
     def test_refusal_said(self) -> None:
         """A click on the open tab is said on the status line."""
-        self.editor.mode_tabs.click(0)
+        self.editor.mode_tabs.click(1)
         self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
 
     def test_order_kept(self) -> None:
         """A move alone is kept too."""
-        self.editor.mode_tabs.drop(0, 6)
+        self.editor.mode_tabs.drop(1, 7)
         self.editor.close()
         again: GeometryEditor = self.opened()
         self.assertEqual(again.mode_tabs.strip.names[-1], "Most Common")
@@ -540,15 +541,69 @@ class ModeTabsTest(unittest.TestCase):
 
     def test_kept(self) -> None:
         """The order and mode come back in the next editor (#q63)."""
-        self.editor.mode_tabs.drop(4, 0)
+        self.editor.mode_tabs.drop(5, 0)
         editor_exposed.editor_tab(self.handle, "Ink")
         self.editor.close()
         again: GeometryEditor = self.opened()
         self.assertEqual(
-            again.mode_tabs.strip.names[:2], ["View", "Most Common"]
+            again.mode_tabs.strip.names[:3], ["View", "SVG", "Most Common"]
         )
         self.assertEqual(again.mode(), "Ink")
-        self.assertEqual(self.shown_words(again), list(BUTTON_TABS[2][1]))
+        self.assertEqual(self.shown_words(again), list(BUTTON_TABS[3][1]))
+
+
+class SvgModeTest(unittest.TestCase):
+    """[SVG]: the drawing as its `.svg`, look only (`T.ge~4` #q53)."""
+
+    @override
+    def setUp(self) -> None:
+        """An editor on a new file with a box."""
+        self.addCleanup(qt_app.close_every_window)
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.editor: GeometryEditor = open_diagram(
+            Path(scratch.name) / "a.diagram.toml"
+        )
+        self.editor.show()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        editor_exposed.button(self.handle, "New Box")
+
+    def test_svg_shown(self) -> None:
+        """[SVG] shows the picture of the drawing's `.svg`, its
+        changes greyed; back in a mode, the drawing, changes allowed."""
+        loaded: list[bytes] = []
+        with mock.patch.object(
+            self.editor.picture, "load", side_effect=loaded.append
+        ):
+            editor_exposed.editor_tab(self.handle, "SVG")
+        self.assertEqual(loaded, [self.editor.drawing_svg().encode("utf-8")])
+        self.assertIs(self.editor.stack.currentWidget(), self.editor.picture)
+        self.assertTrue(self.editor.read_only)
+        self.assertFalse(self.editor.button_actions["Delete"].isEnabled())
+        self.assertFalse(self.editor.text.isEnabled())
+        editor_exposed.editor_tab(self.handle, "Draw")
+        self.assertIs(self.editor.stack.currentWidget(), self.editor.view)
+        self.assertFalse(self.editor.read_only)
+        self.assertTrue(self.editor.button_actions["New Box"].isEnabled())
+
+    def test_read_only_kept(self) -> None:
+        """A read only drawing stays so out of [SVG]."""
+        self.editor.set_read_only(True)
+        editor_exposed.editor_tab(self.handle, "SVG")
+        editor_exposed.editor_tab(self.handle, "Draw")
+        self.assertTrue(self.editor.read_only)
+        self.assertFalse(self.editor.button_actions["New Box"].isEnabled())
+
+    def test_kept_shape(self) -> None:
+        """The picture keeps the drawing's shape."""
+        editor_exposed.editor_tab(self.handle, "SVG")
+        self.assertEqual(
+            self.editor.picture.renderer().aspectRatioMode(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+        )
 
 
 class CircleLookTest(unittest.TestCase):

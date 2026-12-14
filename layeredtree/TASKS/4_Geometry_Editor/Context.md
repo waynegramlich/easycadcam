@@ -881,3 +881,14 @@ asked); these wait, each fixed test first.
   `test_panel_tabs` (new), `test_recorded_presses`,
   `test_recorded_actions`, `test_tab_bar` (they click the row);
   both Qt groups pass; mutation-checked.)
+* Done: #S6 (#q53: the diagram editor's [SVG] tab, first in
+  `BUTTON_TABS` (`SVG_MODE`), look only (`look_only_modes`): the base
+  `GeometryEditor` has `picture` (`QSvgWidget`, the CAD editor's now
+  the base's), `stack` (view or picture), `held_read_only` (the file's
+  or the caller's), `apply_mode()` (picture and changes greyed in a
+  look only mode; called by `set_read_only()` and `mode_changed()`),
+  `show_svg()` (`drawing_svg()`, kept to its shape; `CADEditor`
+  overrides it with `outline_sheet()`, and `apply_mode()` with its
+  own); `first_mode` "Most Common" for both.  Tests
+  `test_diagram_editor.SvgModeTest`, the tab places in `ModeTabsTest`
+  and `test_message_line` moved; mutation-checked.)
