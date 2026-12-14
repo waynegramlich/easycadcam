@@ -581,3 +581,7 @@ python3 -m coverage html --data-file=OUT/all.covdata \
   as `panel_tab`, `panel_button`; a form field's label), as
   `easycadcam`'s `test_recorded_actions` on the example;
   mutation-checked.
+* New (16:28-16:33): `test_sources.FetchTest` (Pat's tree fetched as
+  a directory, a `.zip`, a `.tar.gz`; an escaping member and a
+  directory with no layer refused), mutation-checked.  Measured
+  before it: 85% (3159 missed); mark raised to 84.

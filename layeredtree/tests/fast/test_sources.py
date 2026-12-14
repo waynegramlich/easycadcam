@@ -1,11 +1,14 @@
 """Tests for `layeredtree.sources`: followed shops, fetched locally."""
 
+import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from layeredtree import sources
 from layeredtree.overrides import override
+from layeredtree.tests.pat import ONLY_PAT, make_tree
 
 
 class SourcesTest(unittest.TestCase):
@@ -54,6 +57,56 @@ class SourcesTest(unittest.TestCase):
             sources.archive_url("https://example.com/a.zip"),
             "https://example.com/a.zip",
         )
+
+
+class FetchTest(unittest.TestCase):
+    """Fetching Pat's tree (`layeredtree.tests.pat`) into a cache."""
+
+    @override
+    def setUp(self) -> None:
+        """Pat's tree in a scratch directory, and an empty cache."""
+        # `enterContext()` is the `with`; pylint does not know it.
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.top: Path = Path(scratch)
+        self.tree: Path = make_tree(self.top / "made" / "pat_tree")
+        self.cache: Path = self.top / "cache"
+
+    def test_directory(self) -> None:
+        """A local directory holding a layer, fetched by copying."""
+        fetched: Path = sources.fetch(str(self.tree), self.cache, "directory")
+        self.assertTrue((fetched / "fruit" / f"{ONLY_PAT}.md").is_file())
+        self.assertTrue(fetched.is_relative_to(self.cache))
+
+    def test_archives(self) -> None:
+        """A `.zip` and a `.tar.gz` with their own top directory are
+        unpacked; a member that would leave it is refused."""
+        zipped: Path = self.top / "pat.zip"
+        with zipfile.ZipFile(zipped, "w") as packed:
+            path: Path
+            for path in self.tree.rglob("*"):
+                packed.write(path, path.relative_to(self.tree.parent))
+        fetched: Path = sources.fetch(str(zipped), self.cache)
+        self.assertTrue((fetched / "fruit" / "apple.md").is_file())
+
+        tarred: Path = self.top / "pat.tar.gz"
+        with tarfile.open(tarred, "w:gz") as packed:
+            packed.add(self.tree, arcname=self.tree.name)
+        fetched = sources.fetch(str(tarred), self.top / "cache2")
+        self.assertTrue((fetched / "fruit" / "apple.md").is_file())
+
+        bad: Path = self.top / "bad.zip"
+        with zipfile.ZipFile(bad, "w") as packed:
+            packed.writestr("../escape.md", "# Out\n")
+        with self.assertRaises(sources.SourcesError):
+            sources.fetch(str(bad), self.top / "cache3")
+
+    def test_no_layer(self) -> None:
+        """A directory holding no layer is refused."""
+        empty: Path = self.top / "empty"
+        empty.mkdir()
+        with self.assertRaises(sources.SourcesError):
+            sources.fetch(str(empty), self.cache, "directory")
 
 
 if __name__ == "__main__":
