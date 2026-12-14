@@ -1286,16 +1286,27 @@ class GeometryView(QGraphicsView):
                 arrow.end_on = self.shape_at(arrow.end)
 
     # Method `GeometryView.grab_handle()`:
-    def grab_handle(self, handle: LookHandle) -> None:
-        """A handle is pressed: its label or arrow is chosen, and its
-        drag is remembered once it moves.
+    def grab_handle(self, handle: LookHandle, at: QPointF) -> None:
+        """A handle is pressed (`T.ge~4` #q52).  A label's is its
+        thing's circle (`press_thing()`): added to what is chosen, a
+        drag moves all.  An arrow's end is a point, as a corner: its
+        arrow is added to what is chosen, a drag moves that end alone;
+        on an arrow already chosen, released undragged it is let go.
 
         Arguments:
         * `handle` (`LookHandle`): The handle.
+        * `at` (`QPointF`): The press, in the scene.
         """
+        if handle.kind == MIDDLE:
+            self.press_thing((LABEL, handle.index), at)
+            return
+        arrow: tuple[str, int] = (ARROW, handle.index)
         self.dragging = False
-        self.chosen = (LABEL if handle.kind == MIDDLE else ARROW, handle.index)
-        self.also = []
+        self.letting_go = None
+        if arrow in self.everything_chosen():
+            self.letting_go = arrow
+        else:
+            self.choose(arrow, add=True)
 
     # Method `GeometryView.drag_handle()`:
     def drag_handle(
@@ -1330,8 +1341,13 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.drop()`:
     def drop(self) -> None:
-        """End a drag: if it changed anything, it is saved."""
+        """End a drag: if it changed anything, it is saved; a press on
+        an arrow already chosen, its end not dragged, lets it go."""
         self.drag_from = None
+        letting_go: tuple[str, int] | None = self.letting_go
+        self.letting_go = None
+        if letting_go is not None and not self.dragging:
+            self.choose(letting_go, add=True)
         if self.dragging:
             self.dragging = False
             self.settle()
@@ -2072,15 +2088,31 @@ class GeometryView(QGraphicsView):
         )
         if shift and thing is None:
             return  # A slip of a Shift press keeps what is chosen.
-        self.letting_go = None
-        if thing is not None and thing in self.everything_chosen():
-            self.letting_go = thing
-        else:
-            self.choose(thing, add=thing is not None)
         if thing is None:
+            self.letting_go = None
+            self.choose(None)
             self.clear_selection()
             self.start_pan(where)
             return
+        self.press_thing(thing, at)
+
+    # Method `GeometryView.press_thing()`:
+    def press_thing(self, thing: tuple[str, int], at: QPointF) -> None:
+        """A press on a thing, or on its circle (`R.ldr` Circles,
+        `T.ge~4` #q52): it is added to what is chosen, and a drag moves
+        all that is chosen; a press on one already chosen keeps it all
+        to drag, and released undragged lets that one go
+        (`after_release()`).
+
+        Arguments:
+        * `thing` (`tuple[str, int]`): Its kind and index.
+        * `at` (`QPointF`): The press, in the scene.
+        """
+        self.letting_go = None
+        if thing in self.everything_chosen():
+            self.letting_go = thing
+        else:
+            self.choose(thing, add=True)
         self.drag_from = at
         self.drag_moved = (0.0, 0.0)
         self.dragging = False
@@ -2699,14 +2731,15 @@ class LookHandle(QGraphicsEllipseItem):
     # Method `LookHandle.mousePressEvent()`:
     @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Take the press: the drag that follows moves this point."""
-        self.view.grab_handle(self)
+        """Take the press (`GeometryView.grab_handle()`)."""
+        self.view.grab_handle(self, event.scenePos())
         event.accept()
 
     # Method `LookHandle.mouseMoveEvent()`:
     @override
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Move the point with the pointer."""
+        """Move an arrow's end with the pointer (a label never gets
+        here: the view drags what is chosen first)."""
         free: bool = bool(
             event.modifiers() & Qt.KeyboardModifier.ShiftModifier
         )
@@ -2715,7 +2748,7 @@ class LookHandle(QGraphicsEllipseItem):
     # Method `LookHandle.mouseReleaseEvent()`:
     @override
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """End the drag."""
+        """End the drag (`GeometryView.drop()`)."""
         self.view.drop()
         event.accept()
 
@@ -2770,19 +2803,16 @@ class MiddleCircle(QGraphicsEllipseItem):
     # Method `MiddleCircle.mousePressEvent()`:
     @override
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """Choose the polygon and start dragging it (the view moves
-        it, `GeometryView.mouseMoveEvent()`)."""
-        self.view.choose((POLYGON, self.index))
-        self.view.drag_from = event.scenePos()
-        self.view.drag_moved = (0.0, 0.0)
-        self.view.dragging = False
+        """Add the polygon to what is chosen, to drag all of it (the
+        view moves it, `GeometryView.press_thing()`, `T.ge~4` #q52)."""
+        self.view.press_thing((POLYGON, self.index), event.scenePos())
         event.accept()
 
     # Method `MiddleCircle.mouseReleaseEvent()`:
     @override
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        """End the drag (saved, if it moved the polygon)."""
-        self.view.drop()
+        """End the press: the view's release ends the drag, or lets
+        the polygon go (`GeometryView.after_release()`)."""
         event.accept()
 
 

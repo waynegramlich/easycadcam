@@ -36,6 +36,7 @@ from layeredtree.gui.geometry_editor import (
     EdgeHandle,
     GeometryEditor,
     GeometryView,
+    LookHandle,
     MiddleCircle,
     arrowhead,
 )
@@ -204,6 +205,9 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(arrow.end_on, view.drawing.polygons[0].name)
         self.assertEqual(arrow.start_on, "")
         dropped: tuple[float, float] = arrow.end
+
+        # Empty space lets the arrow go, so the box moves alone.
+        click_at(self.handle, x + 50.0, y + 50.0)
         middle = view.middle_circles[0].pos()
         drag_at(self.handle, middle.x(), middle.y(), to_x=x + 3.0, to_y=y)
         self.assertEqual(label.at, (x + 3.0, y))
@@ -212,8 +216,10 @@ class DiagramEditorTest(unittest.TestCase):
         self.assertEqual(arrow.start, start)
         saved = diagram_from_text(self.path.read_text(encoding="utf-8"))
         self.assertEqual(saved.arrows[0].end, moved)
+        click_at(self.handle, x + 50.0, y + 50.0)
         drag_at(self.handle, *moved, to_x=x + 9.0, to_y=y + 5.0)
         self.assertEqual(arrow.end_on, "")
+        click_at(self.handle, x + 50.0, y + 50.0)
 
         # The label, by the right end of its text (its middle is the
         # box's circle's), dragged out of the box lets go too.
@@ -222,6 +228,96 @@ class DiagramEditorTest(unittest.TestCase):
         drag_at(self.handle, *grip, to_x=grip[0] + 8.0, to_y=grip[1] + 6.0)
         self.assertEqual(view.chosen, ("label", 0))
         self.assertEqual(label.inside, "")
+
+    def test_middles_chosen_together(self) -> None:
+        """Each box's middle circle clicked adds its box to what is
+        chosen; a drag of one moves them all; one clicked again, not
+        dragged, is let go (`T.ge~4` #q52, #o98c)."""
+        view = self.editor.view
+        self.press("New Box")
+        x: float
+        y: float
+        x, y = view.middle()
+        drag_at(self.handle, x, y, to_x=x - 6.0, to_y=y)
+        self.press("New Box")
+        click_at(self.handle, x + 50.0, y + 50.0)
+        first: QPointF = view.middle_circles[0].pos()
+        second: QPointF = view.middle_circles[1].pos()
+        click_at(self.handle, first.x(), first.y())
+        click_at(self.handle, second.x(), second.y())
+        self.assertEqual(
+            view.everything_chosen(), [("polygon", 0), ("polygon", 1)]
+        )
+        before: list[tuple[float, float]] = list(view.drawing.points)
+        drag_at(
+            self.handle,
+            second.x(),
+            second.y(),
+            to_x=second.x(),
+            to_y=second.y() + 2.0,
+        )
+        self.assertEqual(
+            view.drawing.points, [(px, py + 2.0) for px, py in before]
+        )
+        self.assertEqual(len(view.everything_chosen()), 2)
+        moved: QPointF = view.middle_circles[0].pos()
+        click_at(self.handle, moved.x(), moved.y())
+        self.assertEqual(view.everything_chosen(), [("polygon", 1)])
+
+    def test_arrow_end_adds(self) -> None:
+        """An arrow's end pressed adds its arrow to what is chosen; a
+        drag moves that end alone; pressed again, undragged, the arrow
+        is let go (`T.ge~4` #q52)."""
+        view = self.editor.view
+        self.press("New Box")
+        self.press("New Arrow")
+        arrow = view.drawing.arrows[0]
+        x: float
+        y: float
+        x, y = view.middle()
+        click_at(self.handle, x + 50.0, y + 50.0)
+        middle: QPointF = view.middle_circles[0].pos()
+        click_at(self.handle, middle.x(), middle.y())
+        start: tuple[float, float] = arrow.start
+        end: tuple[float, float] = arrow.end
+        drag_at(self.handle, *end, to_x=end[0] + 1.0, to_y=end[1] + 1.0)
+        self.assertEqual(
+            view.everything_chosen(), [("polygon", 0), ("arrow", 0)]
+        )
+        self.assertEqual(arrow.start, start)
+        self.assertEqual(arrow.end, (end[0] + 1.0, end[1] + 1.0))
+        click_at(self.handle, *arrow.end)
+        self.assertEqual(view.everything_chosen(), [("polygon", 0)])
+
+    def test_label_drags_chosen(self) -> None:
+        """A label's circle adds it to what is chosen; dragged, all
+        that is chosen moves (`T.ge~4` #q52)."""
+        view = self.editor.view
+        self.press("New Circle")
+        self.editor.text.setText("Note")
+        click_at(self.handle, *view.middle())
+        x: float
+        y: float
+        x, y = view.middle()
+        self.press("New Label")
+        label = view.drawing.labels[0]
+        label.at = (x + 6.0, y)
+        label.inside = ""
+        view.refresh()
+        click_at(self.handle, x + 50.0, y + 50.0)
+        click_at(self.handle, x + 0.5, y)
+        circle_before: list[tuple[float, float]] = list(view.drawing.points)
+        handle: LookHandle = next(
+            item
+            for item in view.look_handles
+            if item.kind == "middle" and item.index == 0
+        )
+        self.assertIs(view.itemAt(view.mapFromScene(handle.pos())), handle)
+        drag_at(self.handle, *label.at, to_x=label.at[0], to_y=y + 3.0)
+        self.assertEqual(label.at, (x + 6.0, y + 3.0))
+        self.assertEqual(
+            view.drawing.points, [(px, py + 3.0) for px, py in circle_before]
+        )
 
     def test_several_chosen(self) -> None:
         """Every click adds to what is chosen, and a click on one chosen

@@ -901,3 +901,15 @@ asked); these wait, each fixed test first.
   outline: [Most Common] or [Draw] changes it."), `TOOL_MESSAGE`, the
   kind link's tooltip, docstrings.  Tests `SvgModeTest.test_press_refused`,
   `test_outline_editor.test_tabs`; mutation-checked.)
+* Done: #S8 (#q52, #o98c: `GeometryView.press_thing()`: a press on
+  a thing or its circle adds it to what is chosen, a drag moves all
+  that is chosen, a press on one already chosen released undragged
+  lets it go; used by `press_empty()`, `MiddleCircle` (the ⊕, its
+  release left to the view's `after_release()`), and a label's
+  `LookHandle`.  An arrow's end (`grab_handle(handle, at)`) adds its
+  arrow, a drag moves that end alone, pressed again undragged lets the
+  arrow go (`drop()` lets go).  Corners unchanged (their own
+  selection).  Tests `test_middles_chosen_together`,
+  `test_arrow_end_adds`, `test_label_drags_chosen`; `test_carried`
+  lets go before each drag (everything chosen now moves together);
+  mutation-checked (two guards found dead and removed).)
