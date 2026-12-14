@@ -240,6 +240,43 @@ class ChoosingTest(unittest.TestCase):
         self.assertEqual(self.corner("V7"), (1.0, 3.0))
         self.assertEqual(self.corner("V8"), (5.0, 2.0))
 
+    def test_bound_halo(self) -> None:
+        """What rides with a chosen shape is outlined for the lighter
+        halo: the shape standing on it and the hole in that, never the
+        other square's hole (`T.ge~4` #q91)."""
+        self.assertIsNone(self.view.bound_path())
+        self.view.choose((POLYGON, 0))
+        bound = self.view.bound_path()
+        assert bound is not None
+        self.assertTrue(bound.contains(QPointF(3.0, 3.0)))
+        self.assertTrue(bound.contains(QPointF(4.5, 4.5)))
+        self.assertFalse(bound.contains(QPointF(15.0, 5.0)))
+        self.drawing.labels.append(Label("note", (15.0, 8.0), inside="right"))
+        self.drawing.labels.append(Label("other", (4.0, 8.0)))
+        self.view.choose((POLYGON, 1))
+        bound = self.view.bound_path()
+        assert bound is not None
+        self.assertTrue(bound.contains(QPointF(15.0, 5.0)))
+        self.assertTrue(bound.contains(QPointF(15.0, 8.0)))
+        self.assertFalse(bound.contains(QPointF(4.0, 8.0)))
+
+    def test_halo_drawn(self) -> None:
+        """The halo shows in CAD too, though its labels' box is empty:
+        a chosen square's inside turns yellow."""
+        at: QPoint = pixel(self.view, 17.0, 8.0)
+        before = self.view.grab().toImage().pixelColor(at)
+        self.view.choose((POLYGON, 1))
+        qt_app.process_events()
+        after = self.view.grab().toImage().pixelColor(at)
+        self.assertNotEqual(before.rgb(), after.rgb())
+        self.assertGreater(after.red(), after.blue())
+        # Qt paints an item only inside its box: the halo's is in it.
+        chosen = self.view.chosen_path()
+        assert chosen is not None
+        self.assertTrue(
+            self.view.item.boundingRect().contains(chosen.boundingRect())
+        )
+
     def test_labels_only_drawn(self) -> None:
         """A press on a label or an arrow chooses the shape under it,
         not the label or arrow (#s06)."""

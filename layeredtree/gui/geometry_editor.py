@@ -45,6 +45,7 @@ from layeredtree.drawing.diagram_svg import (
     bounds,
     diagram_svg,
     label_box,
+    label_marks,
     marks,
 )
 from layeredtree.drawing.dimensions import (
@@ -174,6 +175,15 @@ ITALIC: float = 0.2
 
 # A polygon's middle circle's size (pixels), bigger than a corner's.
 MIDDLE_PIXELS: float = 13.0
+
+# The halo on what is chosen (`T.ge~4` #q91): a band this wide on
+# screen each side of its thickest line, in the circles' yellow, this
+# opaque (0-255); what is bound to a chosen thing gets a lighter one.
+# A chosen label's text is drawn this much thicker, bold.
+HALO_PIXELS: float = 12.0
+HALO_ALPHA: int = 110
+BOUND_ALPHA: int = 45
+BOLD: float = 2.0
 
 # The roundings [Rounded] steps through (grid steps), then sharp.
 ROUNDINGS: tuple[float, ...] = (0.25, 0.5, 1.0)
@@ -1109,10 +1119,75 @@ class GeometryView(QGraphicsView):
         if self.chosen is None:
             return None
         path: QPainterPath = QPainterPath()
+        path.setFillRule(Qt.FillRule.WindingFill)
         thing: tuple[str, int]
         for thing in self.everything_chosen():
             path.addPath(self.thing_path(thing))
         return path
+
+    # Method `GeometryView.bound_path()`:
+    def bound_path(self) -> QPainterPath | None:
+        """Return the outline of what is bound to what is chosen and
+        moves with it, not chosen itself (`T.ge~4` #q91): the shapes
+        standing on a chosen one, and the labels and arrows riding on
+        what moves (a view with riders of its own adds them,
+        `rider_paths()`).
+
+        Returns:
+        * (`QPainterPath | None`): It; `None` when nothing is.
+        """
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        shapes: set[str] = {
+            self.shape_name(kind, index)
+            for kind, index in chosen
+            if kind in (POLYGON, CIRCLE)
+        }
+        moved: Moves = moves(
+            self.shape_layout(), shapes, self.chosen_corner_names()
+        )
+        path: QPainterPath = QPainterPath()
+        path.setFillRule(Qt.FillRule.WindingFill)
+        kind: str
+        names: list[str]
+        for kind, names in (
+            (POLYGON, [polygon.name for polygon in self.drawing.polygons]),
+            (CIRCLE, [circle.name for circle in self.drawing.circles]),
+        ):
+            index: int
+            name: str
+            for index, name in enumerate(names):
+                if name in moved.whole - shapes:
+                    path.addPath(self.thing_path((kind, index)))
+        each: QPainterPath
+        for each in self.rider_paths(moved):
+            path.addPath(each)
+        return None if path.isEmpty() else path
+
+    # Method `GeometryView.rider_paths()`:
+    def rider_paths(self, moved: Moves) -> list[QPainterPath]:
+        """Return the outlines of the labels and arrows that ride with
+        what moves, not chosen themselves.
+
+        Arguments:
+        * `moved` (`Moves`): What moves with what is chosen.
+
+        Returns:
+        * (`list[QPainterPath]`): Their outlines.
+        """
+        chosen: list[tuple[str, int]] = self.everything_chosen()
+        found: list[QPainterPath] = []
+        index: int
+        label: Label
+        for index, label in enumerate(self.drawing.labels):
+            if (LABEL, index) not in chosen and rides(label.inside, moved):
+                found.append(self.thing_path((LABEL, index)))
+        arrow: Arrow
+        for index, arrow in enumerate(self.drawing.arrows):
+            if (ARROW, index) not in chosen and (
+                rides(arrow.start_on, moved) or rides(arrow.end_on, moved)
+            ):
+                found.append(self.thing_path((ARROW, index)))
+        return found
 
     # Method `GeometryView.thing_at()`:
     def thing_at(self, point: Point) -> tuple[str, int] | None:
@@ -1179,7 +1254,7 @@ class GeometryView(QGraphicsView):
             if self.chosen is not None:
                 self.also.append(self.chosen)
             self.chosen = thing
-        self.item.update()
+        self.item.refresh()
         self.viewport().update()
         self.changed()
 
@@ -2679,6 +2754,20 @@ def shifted(point: Point, by: Point) -> Point:
     return point[0] + by[0], point[1] + by[1]
 
 
+# Function `rides()`:
+def rides(anchor: str, moved: Moves) -> bool:
+    """Tell whether a thing bound to an anchor moves with what moves.
+
+    Arguments:
+    * `anchor` (`str`): Its anchor's text.
+    * `moved` (`Moves`): What moves.
+
+    Returns:
+    * (`bool`): Whether it does.
+    """
+    return rider_shift(Anchor.parse(anchor), moved, (1.0, 1.0)) != (0.0, 0.0)
+
+
 # Function `distance_to()`:
 def distance_to(point: Point, start: Point, end: Point) -> float:
     """Return how far a point is from a line segment.
@@ -2748,12 +2837,21 @@ class LooksItem(QGraphicsItem):
         low: Point
         high: Point
         low, high = bounds(self.view.look_marks())
-        return QRectF(
+        box: QRectF = QRectF(
             low[0] - MARGIN,
             low[1] - MARGIN,
             high[0] - low[0] + 2.0 * MARGIN,
             high[1] - low[1] + 2.0 * MARGIN,
         )
+        # The halo too, out from what is chosen (`paint_halo()`).
+        out: float = MARGIN + 2.0 * HALO_PIXELS / max(self.view.zoom(), 1e-9)
+        path: QPainterPath | None
+        for path in (self.view.chosen_path(), self.view.bound_path()):
+            if path is not None:
+                box = box.united(
+                    path.boundingRect().adjusted(-out, -out, out, out)
+                )
+        return box
 
     # Method `LooksItem.paint()`:
     @override
@@ -2763,8 +2861,13 @@ class LooksItem(QGraphicsItem):
         _option: QStyleOptionGraphicsItem,
         _widget: QWidget | None = None,
     ) -> None:
-        """Paint the marks, then outline what is chosen."""
+        """Paint the halo under what is chosen and, lighter, under what
+        is bound to it (`T.ge~4` #q91); the marks, a chosen label's text
+        bold; then outline what is chosen."""
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        chosen: QPainterPath | None = self.view.chosen_path()
+        self.paint_halo(painter, self.view.bound_path(), BOUND_ALPHA)
+        self.paint_halo(painter, chosen, HALO_ALPHA)
         mark: Mark
         for mark in self.view.look_marks():
             pen: QPen = QPen(Qt.PenStyle.NoPen)
@@ -2784,9 +2887,9 @@ class LooksItem(QGraphicsItem):
                 else Qt.BrushStyle.NoBrush
             )
             painter.drawPath(mark_path(mark))
+        self.paint_bold(painter)
 
         # What is chosen, outlined thick, the same width at any zoom.
-        chosen: QPainterPath | None = self.view.chosen_path()
         if chosen is not None:
             lit: QPen = QPen(self.view.palette().highlight().color(), 2.0)
             lit.setCosmetic(True)
@@ -2794,6 +2897,61 @@ class LooksItem(QGraphicsItem):
             painter.setPen(lit)
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawPath(chosen)
+
+    # Method `LooksItem.paint_halo()`:
+    def paint_halo(
+        self, painter: QPainter, path: QPainterPath | None, alpha: int
+    ) -> None:
+        """Paint a band along an outline, the same width at any zoom,
+        in the circles' yellow, filled lightly too.
+
+        Arguments:
+        * `painter` (`QPainter`): Where.
+        * `path` (`QPainterPath | None`): The outline; `None`: none.
+        * `alpha` (`int`): How opaque (0-255).
+        """
+        if path is None:
+            return
+        colour: QColor = QColor(theme.colors().handle)
+        colour.setAlpha(alpha)
+        # Wider than the thickest line, so that it shows beside it.
+        thickest: float = max(
+            (mark.width for mark in self.view.look_marks() if mark.color),
+            default=0.0,
+        )
+        band: QPen = QPen(
+            colour,
+            thickest + 2.0 * HALO_PIXELS / max(self.view.zoom(), 1e-9),
+        )
+        band.setCapStyle(Qt.PenCapStyle.RoundCap)
+        band.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        inside: QColor = QColor(colour)
+        inside.setAlpha(alpha // 3)
+        painter.setPen(band)
+        painter.setBrush(QBrush(inside))
+        painter.drawPath(path)
+
+    # Method `LooksItem.paint_bold()`:
+    def paint_bold(self, painter: QPainter) -> None:
+        """Draw each chosen label's text again, thicker: bold.
+
+        Arguments:
+        * `painter` (`QPainter`): Where.
+        """
+        kind: str
+        index: int
+        for kind, index in self.view.everything_chosen():
+            if kind != LABEL or index >= len(self.view.drawing.labels):
+                continue
+            mark: Mark
+            for mark in label_marks(self.view.drawing.labels[index]):
+                if mark.color and not mark.fill:
+                    pen: QPen = QPen(QColor(mark.color), mark.width * BOLD)
+                    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                    painter.setPen(pen)
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawPath(mark_path(mark))
 
     # Method `LooksItem.refresh()`:
     def refresh(self) -> None:

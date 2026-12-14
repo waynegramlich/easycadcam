@@ -180,6 +180,7 @@ from layeredtree.gui.geometry_editor import (  # noqa: E402
     arrowhead,
     mirror_code,
     real_point,
+    rides,
     snap,
     stroke_path,
 )
@@ -212,6 +213,7 @@ from .outline_attachments import attachment_strokes  # noqa: E402
 from .outline_cuts import cut_pieces  # noqa: E402
 from .outline_diagram import (  # noqa: E402
     hatch_strokes,
+    hole_sizes,
     outline_sheet,
     outline_strokes,
 )
@@ -1647,6 +1649,38 @@ class OutlineView(GeometryView):
         for hole in self.drawing.holes:
             shift: Point = rider_shift(Anchor.parse(hole.on), moved, by)
             hole.at = (hole.at[0] + shift[0], hole.at[1] + shift[1])
+
+    # Method `OutlineView.rider_paths()`:
+    @override
+    def rider_paths(self, moved: Moves) -> list[QPainterPath]:
+        """Return the outlines of the labels and arrows, then of the
+        holes, that ride with what moves (`T.ge~4` #q91, #s04): each
+        hole its widest circle.
+
+        Arguments:
+        * `moved` (`Moves`): What moves with what is chosen.
+
+        Returns:
+        * (`list[QPainterPath]`): Their outlines.
+        """
+        found: list[QPainterPath] = super().rider_paths(moved)
+        hole: Hole
+        for hole in self.drawing.holes:
+            if rides(hole.on, moved):
+                radius: float = (
+                    max(
+                        (
+                            size.mm() * self.drawing.scale / 2.0
+                            for size in hole_sizes(self.drawing, hole)
+                        ),
+                        default=0.0,
+                    )
+                    or self.bind_reach()
+                )
+                path: QPainterPath = QPainterPath()
+                path.addEllipse(QPointF(*hole.at), radius, radius)
+                found.append(path)
+        return found
 
     # Method `OutlineView.shown_drawing()`:
     @override

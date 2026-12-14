@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
-from PySide6.QtGui import QImage, QPainterPath
+from PySide6.QtGui import QColor, QImage, QPainterPath
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QGraphicsEllipseItem, QToolButton, QWidget
 
@@ -30,6 +30,7 @@ from layeredtree.gui.diagram_editor import (
 from layeredtree.gui.geometry_editor import (
     ALWAYS_WORDS,
     BUTTON_TABS,
+    LABEL,
     LOOK_ONLY_MESSAGE,
     POLYGON,
     SQUARE_PIXELS,
@@ -548,9 +549,8 @@ class DiagramEditorTest(unittest.TestCase):
 
 # The box's sides and the arrow, kept for every test.
 # pylint: disable-next=too-many-instance-attributes
-class BindingTest(unittest.TestCase):
-    """What a thing is bound to, by dropping it (`T.ge~4` #q86, #q92,
-    #q96, #q97), and what moves with what (#q50, #q93 A, #s01, #s02)."""
+class BoxAndArrow(unittest.TestCase):
+    """A box and an arrow beside it, for the tests below."""
 
     @override
     def setUp(self) -> None:
@@ -605,6 +605,12 @@ class BindingTest(unittest.TestCase):
             to_y=middle.y() + dy,
         )
         self.let_go()
+
+
+# Class `BindingTest`:
+class BindingTest(BoxAndArrow):
+    """What a thing is bound to, by dropping it (`T.ge~4` #q86, #q92,
+    #q96, #q97), and what moves with what (#q50, #q93 A, #s01, #s02)."""
 
     def test_dropped_on_edge_rides(self) -> None:
         """An end dropped on an edge is bound to it, saved; it rides
@@ -908,6 +914,110 @@ class BindingTest(unittest.TestCase):
             self.view.circle_look(self.line_handle()),
             (colors().handle, True),
         )
+
+
+# Class `HaloTest`:
+class HaloTest(BoxAndArrow):
+    """The halo on what is chosen, lighter on what is bound to it, and
+    a chosen label's bold text (`T.ge~4` #q91)."""
+
+    def image(self) -> QImage:
+        """Return the view as drawn now, all of the drawing shown."""
+        self.editor.resize(1400, 900)
+        qt_app.process_events()
+        self.view.fit()
+        qt_app.process_events()
+        return self.view.grab().toImage()
+
+    def pixel_at(
+        self, image: QImage, x: float, y: float, dx: int = 0, dy: int = 0
+    ) -> tuple[int, int, int]:
+        """Return the colour drawn a few pixels from a drawing point."""
+        at: QPoint = self.view.mapFromScene(QPointF(x, y)) + QPoint(dx, dy)
+        colour: QColor = image.pixelColor(at)
+        return colour.red(), colour.green(), colour.blue()
+
+    def test_halo(self) -> None:
+        """What is chosen has a yellow band along it, beside its line,
+        and a light yellow inside; what is bound to it a lighter band;
+        nothing bound, none (`T.ge~4` #q91)."""
+        drag_at(
+            self.handle, *self.arrow.start, to_x=self.right, to_y=self.mid_y
+        )
+        self.let_go()
+        plain: QImage = self.image()
+        self.assertIsNone(self.view.bound_path())
+        self.view.choose((POLYGON, 0))
+        bound: QPainterPath | None = self.view.bound_path()
+        assert bound is not None
+        self.assertTrue(
+            bound.boundingRect()
+            .adjusted(-1.0, -1.0, 1.0, 1.0)
+            .contains(QPointF(*self.arrow.end))
+        )
+        chosen: QImage = self.image()
+        quarter: float = self.top + (self.mid_y - self.top) / 2.0
+        inside_x: float = (3.0 * self.left + self.right) / 4.0
+        spots: list[tuple[float, float, int, int]] = [
+            (inside_x, quarter, 0, 0),
+            (self.left, quarter, -12, 0),
+            (
+                (self.arrow.start[0] + self.arrow.end[0]) / 2.0,
+                self.mid_y,
+                0,
+                8,
+            ),
+        ]
+        changes: list[int] = []
+        x: float
+        y: float
+        dx: int
+        dy: int
+        for x, y, dx, dy in spots:
+            before: tuple[int, int, int] = self.pixel_at(plain, x, y, dx, dy)
+            after: tuple[int, int, int] = self.pixel_at(chosen, x, y, dx, dy)
+            self.assertGreater(after[0], after[2], (x, y))
+            changes.append(sum(before) - sum(after))
+        self.assertGreater(changes[1], changes[0])
+        self.assertGreater(changes[1], changes[2])
+        self.assertGreater(changes[2], 0)
+
+    def test_label_bold(self) -> None:
+        """A chosen label's text is drawn bold: more pixels are its
+        colour."""
+        self.editor.text.setText("Note")
+        editor_exposed.button(self.handle, "New Label")
+        label = self.view.drawing.labels[0]
+        label.at = (self.right + 2.0, self.mid_y + 3.0)
+        label.inside = ""
+        self.view.refresh(handles=True)
+        self.let_go()
+
+        def inked(image: QImage) -> int:
+            """Count the pixels of the text's colour in its box."""
+            low: tuple[float, float]
+            high: tuple[float, float]
+            low, high = label_box(label)
+            corner: QPoint = self.view.mapFromScene(QPointF(*low))
+            other: QPoint = self.view.mapFromScene(QPointF(*high))
+            ink: QColor = QColor(label.color)
+            return sum(
+                abs(image.pixelColor(x, y).red() - ink.red())
+                + abs(image.pixelColor(x, y).green() - ink.green())
+                + abs(image.pixelColor(x, y).blue() - ink.blue())
+                < 90
+                for x in range(
+                    min(corner.x(), other.x()), max(corner.x(), other.x())
+                )
+                for y in range(
+                    min(corner.y(), other.y()), max(corner.y(), other.y())
+                )
+            )
+
+        plain: int = inked(self.image())
+        self.assertGreater(plain, 20)
+        self.view.choose((LABEL, 0))
+        self.assertGreater(inked(self.image()), plain * 1.3)
 
 
 class ModeTabsTest(unittest.TestCase):
