@@ -3606,6 +3606,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "New Box",
     "New Circle",
     "New Label",
+    "Set Text",
     "New Arrow",
     "Duplicate",
     "Rounded",
@@ -3686,7 +3687,9 @@ BUTTON_HELP: dict[str, str] = {
     "Middles": "show or hide the circle in the middle of each box.",
     "New Box": "add a box.",
     "New Circle": "add a circle.",
-    "New Label": "add a label saying what the text field holds.",
+    "New Label": "add a label saying what the Text: field holds.",
+    "Set Text": "give the chosen label the Text: field's words (Enter"
+    " in the field does the same).",
     "New Arrow": "add an arrow.",
     "Duplicate": "copy what is chosen, beside it.",
     "Rounded": "change how round the chosen boxes' corners are.",
@@ -3886,6 +3889,7 @@ class GeometryEditor(QWidget):
         self.letters.setMaximumHeight(LETTERS_HEIGHT)
         self.letters.fill_table()
         self.make_buttons()
+        self.add_text_line()
         self.stack: QStackedWidget = QStackedWidget()
         self.stack.addWidget(self.view)
         self.stack.addWidget(self.picture)
@@ -4069,6 +4073,8 @@ class GeometryEditor(QWidget):
             if chosen[0] == LABEL:
                 self.text.setText(self.drawing.labels[chosen[1]].text)
         self.status.say(said, problem=bool(self.view.message))
+        if "Set Text" in self.buttons:
+            self.show_set_text()
         self.show_vertex_name()
 
     # Method `GeometryEditor.button_label()`:
@@ -4102,6 +4108,7 @@ class GeometryEditor(QWidget):
             "New Box": self.view.new_box,
             "New Circle": self.view.new_circle,
             "New Label": self.new_label,
+            "Set Text": self.give_text,
             "New Arrow": self.view.new_arrow,
             "Duplicate": self.view.duplicate,
             "Rounded": self.view.cycle_rounding,
@@ -4122,16 +4129,44 @@ class GeometryEditor(QWidget):
             does[f"Fill {name}"] = partial(self.view.set_fill, color)
         return does
 
+    # Method `GeometryEditor.add_text_line()`:
+    def add_text_line(self) -> None:
+        """Put "Text:", its field and [Set Text] on the tab line, shown
+        in every mode (`T.ge~4` #q88): [New Label] and [Set Text] take
+        the field's words."""
+        line: QWidget = QWidget()
+        row: QHBoxLayout = QHBoxLayout(line)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(2)
+        row.addWidget(QLabel("Text:"))
+        self.text.setMinimumWidth(120)
+        row.addWidget(self.text)
+        button: QToolButton = self.tool_button("Set Text")
+        row.addWidget(button)
+        self.buttons["Set Text"] = button
+        self.tab_row.addWidget(line)
+
+    # Method `GeometryEditor.show_set_text()`:
+    def show_set_text(self) -> None:
+        """Grey [Set Text] unless a label is chosen and the drawing may
+        change, its tooltip saying why (`R.ldr`)."""
+        why: str = ""
+        if self.read_only:
+            why = self.view.read_only_message
+        elif all(kind != LABEL for kind, _ in self.view.everything_chosen()):
+            why = "Choose a label first."
+        self.button_actions["Set Text"].setEnabled(not why)
+        self.buttons["Set Text"].setToolTip(why)
+
     # Method `GeometryEditor.fill_tab()`:
     def fill_tab(self, title: str, row: FlowLayout) -> None:
-        """Add the label text field to [Draw]'s row.
+        """Add the chosen corner's name to [Draw]'s row.
 
         Arguments:
         * `title` (`str`): The tab's title.
         * `row` (`FlowLayout`): Its row.
         """
         if title == "Draw":
-            row.addWidget(self.text)
             self.add_vertex_name(row)
 
     # Method `GeometryEditor.make_buttons()`:

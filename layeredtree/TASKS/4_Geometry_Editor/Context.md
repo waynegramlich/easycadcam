@@ -7,49 +7,65 @@ the top-down editor #q50-#q80, #S1-#S14 of 2026-12-14, the audit), is
 `hg cat -r 69b018f39de9 layeredtree/TASKS/4_Geometry_Editor/Context.md`;
 before that `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
 side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
-#s09).  Steps are #Sn, new each round.
+#s10).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-14 15:30, before the user's `/clear`)
+## Resume Here (2026-12-14 16:10, #S15-#S19 done in one go)
 
-* Everything is committed and pushed (last code commit `035556d`).
-  The user (15:30): "The diagram editor works great."  The GUI is up
-  on the user's screen (port 8766).
+* The user (15:32): "#S15-19 in one shot".  Committed, `BOTH=1`:
+  `bbf14a4` #S15, `7066066` #S16, `ae1a50f` #S17, #S18 next; pushed
+  only after both parts' full suites (#S19).
 * `easycadcam` is totally paused for the whole refactor (the user,
-  13:20; `~/public_html/SHARED_NOTES.md` says so).  Every commit that
-  touches both parts is `BOTH=1`.
-* Uncommitted on purpose: #S9c, a draft of `design_rules.md`'s
-  Circles (a drag moves all chosen; the ⊕ and an arrow's middle
-  circle) and its `.html`.  Redraft it in #S19 with the binding rules
-  (bound only where dropped), show the user the changed lines, commit
-  only when they agree.
-* Next steps (proposed after the audit, ~4 h; the user picks the
-  chunk):
-  * #S15 (~90 min, `BOTH=1`): the CAD view (`OutlineView`) on the
-    base's one way of choosing: its own `press_empty()` and
-    `after_release()` extend the base's (today they replace it, so
-    #S8-#S14 never reach CAD); ⊕ middle circles and whole-shape drags
-    (#s08), dimensions stretching (#q93 A); a corner drag moving all
-    chosen (#s01) through its `drag_corner()` snapping; mirrored
-    halves bind to real shapes only (#s05); holes (`Hole.at`) bound as
-    labels (#s04); `shape_layout()` overridden with circles' radii as
-    drawn (formulas); keep [Dimension]'s last-two order (`wanted`),
-    the armed fillet click (`corner_clicked()`), origin and axes,
-    [Hide]'s band; `state` text may change (#s07).  Labels and arrows
-    in CAD stay out (#s06, #m76).
-  * #S16 (~30): #q91 the halo on what is chosen (a translucent band
-    in the circles' yellow, bold text for a label), what is bound to
-    a chosen shape lighter; the dashed outline kept; a hook for CAD.
-  * #S17 (~40): #q89 circles never on one another (each a preferred
-    spot, nudged after every change or zoom: corners, edge middles,
-    arrow ends, arrow middles, label circles, ⊕ last), #q90 a label's
-    circle left of its first line.
-  * #S18 (~15): #q88 an always shown "Text:" field and [Set Text] on
-    the tab line (greyed unless a label is chosen; Enter the same),
-    [New Label] using it.
-  * #S19 (~30): `design_rules.md` (Circles, the halo, binding),
-    shown to the user first; the full suites; these notes.
-  * Then #S11 (#q75): the room above the drawing, with the user's
-    eyes; the rest of the tour.
+  13:20; `~/public_html/SHARED_NOTES.md` says so).
+* Still uncommitted on purpose: `design_rules.md`'s Circles, redrafted
+  in #S19 with binding, the halo and spreading; the user's to agree
+  (then regenerate its `.html`, `python3 -m layeredtree.example
+  docs_html`, and commit).
+* Asked: #s09 the `move_a_corner` tutorial's prose (it chooses V1,
+  then drags V3: under #s01 V1 now moves too; its recorded state was
+  updated, the prose is a human's).
+* Next: #S11 (#q75): the room above the drawing, with the user's
+  eyes; the rest of the tour (the CAD ⊕, halo, spread circles, Text
+  line all new to the user).
+
+## The Round of #S15-#S19 (2026-12-14 15:32-)
+
+* #S15 (`bbf14a4`): `OutlineView` on the base's choosing:
+  `press_empty()` (origin, axis, else the base's; the cut view only
+  pans), `after_release()` (the base's, then `released()`), `choose()`
+  restyles, `move_chosen()` refreshes and follows, `move_riders()`
+  moves holes; `corner_moved()` takes all chosen when its corner is
+  (`snapped_corner()` first); `make_middles()` a ⊕ per polygon (a
+  chosen shape gone is let go); `clear_selection()` lets shapes go;
+  `circle_radius()` the formula as drawn (base hook, used by
+  `thing_at()`, `thing_path()`, `shape_layout()`); `looks_chosen`
+  False (labels and arrows only drawn, #s06).  `Hole.on` (an anchor's
+  text), outline format 7.3 (the 12 shipped outlines' line moved on),
+  read after the shapes; holes bound to nothing bound once at load
+  (`bind_holes()`, after the fit: the reach is on screen).  MCP state
+  "chosen shapes: [...]".  Fixed: `polygon_middle()` divided by zero
+  on a corner given twice.  Test `easycadcam/tests/qt/
+  test_cad_choosing.py`.
+* #S16 (`7066066`): `LooksItem.paint_halo()` (a band in the handle
+  yellow, wider than the thickest line, a light fill; `HALO_PIXELS`,
+  `HALO_ALPHA`, `BOUND_ALPHA`), `paint_bold()` (`BOLD`);
+  `bound_path()` (shapes standing on a chosen one, riders,
+  `rider_paths()` the hook, CAD adding holes), both paths the winding
+  rule; the item's box takes in the halo.  Tests `HaloTest`
+  (`BoxAndArrow` the shared fixture of it and `BindingTest`).
+* #S17 (`ae1a50f`): `layeredtree/drawing/spots.py` (no Qt: `Placed`,
+  `Wanted`, `clear()`, `spread()`, `along()`, `around()`); the view's
+  `spread_circles()` after every `place_handles()` (zoom too):
+  `fixed_circles()`, `nudged_circles()` (edges, arrow middles, labels,
+  ⊕ last), `nudge_choices()`; `handle_spot()` a label's circle left of
+  its text (#q90).  `CIRCLE_GAP` 2, `NUDGE_RINGS` 3.
+* #S18: `add_text_line()` ("Text:", the field, [Set Text] on the tab
+  line), `show_set_text()` (greyed, saying why); [Draw] keeps only the
+  corner's name.  Test `TextLineTest`.
+* Mutation checks: every survivor got a case, but one: `choose()`
+  calling `item.refresh()` (`prepareGeometryChange()`, Qt's rule for
+  an item whose box changes; offscreen paints regardless).  Mind:
+  `mut.py` with both parts' tests in one process fails on the identity
+  and counts as killed; run each part's apart.
 
 ## Decided (2026-12-14, in force)
 

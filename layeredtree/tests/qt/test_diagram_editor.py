@@ -1063,6 +1063,47 @@ class HaloTest(BoxAndArrow):
         self.assertGreater(inked(self.image()), plain * 1.3)
 
 
+# Class `TextLineTest`:
+class TextLineTest(BoxAndArrow):
+    """The "Text:" field and [Set Text], on the tab line in every mode
+    (`T.ge~4` #q88)."""
+
+    def test_every_mode(self) -> None:
+        """The field and the button show whatever the mode."""
+        title: str
+        for title, _words in BUTTON_TABS:
+            editor_exposed.editor_tab(self.handle, title)
+            self.assertTrue(self.editor.text.isVisibleTo(self.editor), title)
+            self.assertTrue(
+                self.editor.buttons["Set Text"].isVisibleTo(self.editor),
+                title,
+            )
+
+    def test_set_text(self) -> None:
+        """[New Label] says the field's words; [Set Text] is greyed,
+        saying why, until a label is chosen, then gives it the field's
+        words, as Enter does; read only, it is greyed again."""
+        button: QToolButton = self.editor.buttons["Set Text"]
+        self.assertFalse(button.isEnabled())
+        self.assertEqual(button.toolTip(), "Choose a label first.")
+        self.editor.text.setText("First")
+        editor_exposed.button(self.handle, "New Label")
+        label = self.view.drawing.labels[0]
+        self.assertEqual(label.text, "First")
+        self.assertEqual(self.view.chosen, (LABEL, 0))
+        self.assertTrue(button.isEnabled())
+        self.assertEqual(button.toolTip(), "")
+        self.editor.text.setText("Second")
+        button.click()
+        self.assertEqual(label.text, "Second")
+        self.editor.text.setText("Third")
+        self.editor.text.returnPressed.emit()
+        self.assertEqual(label.text, "Third")
+        self.editor.set_read_only(True)
+        self.assertFalse(button.isEnabled())
+        self.assertEqual(button.toolTip(), self.view.read_only_message)
+
+
 class ModeTabsTest(unittest.TestCase):
     """The editor's modes as tabs (`T.ge~4` #S3, #q57-#q68)."""
 
