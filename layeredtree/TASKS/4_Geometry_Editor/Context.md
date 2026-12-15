@@ -6,7 +6,7 @@ The file before this squeeze, with #S15-#S19 logged step by step, is
 before that `69b018f39de9` (every round since 2026-12-11, the audit),
 `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
 side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
-#s10).  Steps are #Sn, new each round.
+#s15).  Steps are #Sn, new each round.
 
 ## Resume Here (2026-12-14 16:40, before the user's `/clear`)
 
