@@ -12,7 +12,7 @@ quick introduction about how it all works.
 Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
-* [Using the Trees](using/README.md) (4 pages)
+* [Layered Tree Concepts](using/README.md) (4 pages)
   * [Trees: Hierarchical Data Collections](using/trees.md)
   * [Views: Present Selected Tree Portions](using/views.md)
   * [Node Structure:](using/pages.md)
@@ -23,7 +23,7 @@ Table of Contents:
   * [Filters](building/filters.md)
   * [Design Rules](building/design_rules.md)
 
-<!-- Fingerprint: cf0ebf42 -->
+<!-- Fingerprint: dc7ca62a -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

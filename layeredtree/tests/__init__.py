@@ -5,8 +5,23 @@ They run with the GUI's own example application
 `easycadcam` is found at once (the Split Project Rules).
 """
 
-import layeredtree.example  # noqa: F401  (names the application)
-from layeredtree import clone, kept_tabs, launches
+import os
+from pathlib import Path
+
+import layeredtree
+
+# The tests read a frozen copy of the GUI's guide, never the one the
+# user edits (`T.ge~4` #s42); the programs they start too.  Set before
+# the application names its layers.
+FROZEN_GUIDE: Path = Path(__file__).resolve().parent / "guide"
+layeredtree.GUIDE = FROZEN_GUIDE
+os.environ["LAYEREDTREE_GUIDE"] = str(FROZEN_GUIDE)
+
+# pylint: disable-next=wrong-import-position
+import layeredtree.example  # noqa: E402  (names the application)
+
+# pylint: disable-next=wrong-import-position
+from layeredtree import clone, kept_tabs, launches  # noqa: E402
 
 # No test puts an editor, Emacs or a browser on the screen (#j92).
 launches.block()

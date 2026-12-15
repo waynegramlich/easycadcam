@@ -4,13 +4,12 @@ marks and the Important switch (`T.g~6` #S5, #k51-#k64).
 Run alone with `python3 -m unittest tests.qt.test_views_gui`.
 """
 
+import os
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QTextCursor
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QTextBrowser, QTreeWidgetItem
+from PySide6.QtWidgets import QTreeWidgetItem
 
 from easycadcam.program import places
 from easycadcam.tests import qt_app
@@ -19,7 +18,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
-from layeredtree.gui.tree import ROOT_PATH, Node
+from layeredtree.gui.tree import ROOT_PATH, TREE_PATH, Node
 
 
 class DocumentationTest(unittest.TestCase):
@@ -81,30 +80,32 @@ class DocumentationTest(unittest.TestCase):
             [panel.node.path for panel in top.panels if panel.node], []
         )
 
-        # Its link to LayeredTree's introduction, clicked with the
-        # mouse: that guide's node shown in the Preview and selected
-        # (`T.ge~4` #o28).
-        page: QTextBrowser = top.preview.page
-        found: QTextCursor = page.document().find("LayeredTree Brief")
-        self.assertFalse(found.isNull())
-        spot: QPoint = page.cursorRect(found).center()
-        QTest.mouseClick(page.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+        # A link to LayeredTree's guide: that guide's node shown in the
+        # Preview and selected (`T.ge~4` #o28).  The tests read a
+        # frozen copy of it (#s42), linked here from the front page;
+        # its front page is the Tree section's, shown as that section
+        # (#s22).
+        front_page: Path | None = top.preview_page(top.preview.node)
+        assert front_page is not None
+        window_exposed.preview_link(
+            os.path.relpath(GUIDE / "README.md", front_page.parent)
+        )
         qt_app.process_events()
-        self.assertEqual(top.preview.node, str(GUIDE))
+        self.assertEqual(top.preview.node, str(TREE_PATH))
         current: QTreeWidgetItem | None = top.tree.currentItem()
         assert current is not None
         chosen: Node | None = top.tree.node_of(current)
         assert chosen is not None
-        self.assertEqual(chosen.path, GUIDE)
+        self.assertEqual(chosen.path, TREE_PATH)
         self.assertEqual(
             [panel.node.path for panel in top.panels if panel.node], []
         )
 
         # A page of a directory the tree shows: its own node.
         followed: dict[str, object] = window_exposed.preview_link(
-            "using/trees.md"
+            "using/views.md"
         )
-        self.assertEqual(followed["node"], str(GUIDE / "using" / "trees.md"))
+        self.assertEqual(followed["node"], str(GUIDE / "using" / "views.md"))
 
         # A page no node shows (`SUMMARY.md` is hidden): shown, said.
         followed = window_exposed.preview_link("../SUMMARY.md")

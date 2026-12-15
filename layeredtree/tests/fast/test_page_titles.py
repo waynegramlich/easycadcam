@@ -5,7 +5,7 @@
 import unittest
 from pathlib import Path
 
-from layeredtree import doc_contents
+from layeredtree import dir_order, doc_contents
 
 # The GUI's own guide.
 GUIDE: Path = Path(__file__).resolve().parents[2] / "guide"
@@ -22,7 +22,8 @@ class PageTitlesTest(unittest.TestCase):
             seen: dict[str, Path] = {}
             page: Path
             for page in sorted(directory.glob("*.md")):
-                if page.name == "SUMMARY.md":
+                # An editor's lock or backup is no page (`#s40`).
+                if page.name == "SUMMARY.md" or dir_order.editors_own(page):
                     continue
                 title: str = doc_contents.first_heading(page)
                 if title in seen:

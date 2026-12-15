@@ -92,13 +92,18 @@ easier and safer, and keep the code from rotting.
     `layeredtree` clone, at the first session of each new day in
     California time, every group of both parts with coverage, in the
     background, SolidCraft fetched first if a newer release is out
-    (#q24); the result noted here.  Last daily run: 2026-12-14 (SolidCraft
-    0.52.0 -> 0.64.0 in `untracked/solidcraft/`, the old one kept as
-    `untracked/solidcraft-0.52.0/`; `layeredtree` 90%, its Qt group
-    failing once on the flaky `test_tab_bar.PanelTest.
-    test_long_message_shortened` (#q49, a second time: tooltip
-    empty); `easycadcam` 86%, `lcnc` not run, `solidcraft` failing as
-    before (#q46), the rest OK).
+    (#q24); the result noted here.  Last daily run: 2026-12-15 (SolidCraft
+    0.64.0 -> 0.65.0 in `untracked/solidcraft/`, the old one kept as
+    `untracked/solidcraft-0.64.0/`; `layeredtree` 90%, `easycadcam`
+    86%; `lcnc` not run, `solidcraft` failing as before (#q46).
+    Three failures come from the user's unsaved Emacs edit of
+    `layeredtree/guide/using/README.md`: its lock file `.#README.md`
+    (`test_page_titles`), and its contents edited by hand
+    (`test_docs_html.ShippedTest`, the release dry run).  Three are
+    real, from the guide's new titles committed in `6eec2a9` with only
+    targeted tests run: `test_example_tree.test_runs_alone` (no
+    "Trees"), `BackForwardTest`, `DocumentationTest.test_first_start`
+    (a section's page now comes first, #s22-#s26).)
   * Weekly at most (#q29): the suites against the newest pinned
     packages (PySide6 first), saying what breaks before a pin moves.
   * GitHub (#q32a): a workflow run only when the user asks, at most

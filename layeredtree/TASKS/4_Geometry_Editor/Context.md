@@ -1,40 +1,95 @@
 # LLM Agent Context Log
 
-Made 2026-12-10 (#m31-#m36); squeezed 2026-12-14 21:00 (fifth time).
-The file before this squeeze, with the evening's dogfooding logged
-step by step, is `hg cat -r c0d4879663cc layeredtree/TASKS/4_Geometry_Editor/Context.md`;
-before that `50b0f23c3b34` (#S15-#S19), `69b018f39de9`, `6cfd82b4fabe`,
-`e24ff45c5c62`.  Issue numbers: this
+Made 2026-12-10 (#m31-#m36); squeezed 2026-12-15 13:15 (sixth time).
+The file before this squeeze, with the morning's discussion logged
+answer by answer, is `hg cat -r a8ed42434ceb layeredtree/TASKS/4_Geometry_Editor/Context.md`;
+before that `c0d4879663cc`, `50b0f23c3b34` (#S15-#S19),
+`69b018f39de9`, `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
 side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
-#s33).  Steps are #Sn, new each round.
+#s52).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-14 21:00, before the user's `/clear`)
+## Resume Here (2026-12-15 13:15, before the user's `/clear`)
 
-* Dogfooding began (the user's choice, 18:15): the user writes
-  `layeredtree`'s guide in the GUI, finding where things are alone
-  (never point the user at them), and reports what gets in the way;
-  each a numbered issue, fixed with a failing test first.  Targeted
-  tests only for small fixes (the user: no suites for trivial
-  stuff).  The user edits pages in Emacs.
+* Committed and pushed (one `BOTH=1` commit): #s40, #s42, #s49 (see
+  The Tests' Frozen Guide), the notes of #s33-#s51, the PyPI task
+  `T.pr~6`.  `easycadcam` is still paused (told in `SHARED_NOTES.md`).
+* Next, the user's order: close the open issues below that block
+  the light and dark images (#s46, #s47; then build #s33-#s45), and
+  only then the older dogfooding issues (#s19-#s32).
+* Waiting on the user: #s46 (the CAD editor's [SVG] tab: a, keep it
+  (Claude's pick), or b, [Light Image] alone, `BOTH=1`); #s47 (move
+  the guide's `diagrams/` to the new layout: a sources to
+  `_diagrams/`, b seven links in five pages, c `pages.md` and
+  `filters.md`'s text (Claude drafts), d the shipped filter "Hide
+  diagram drawings" hides `_diagrams/`); #s50 (a link to a section's
+  page selects the section, `/(tree)`, `/(layers)`: intended?).
+* Open, not blocking: #s44 (a link to an image elsewhere needs
+  `<!-- SVG OK -->` before it, else the checker reports it: agreed,
+  later); #s51 (one `easycadcam` coverage run gave 66%, the next 86%:
+  the Qt group's data lost once).
+* The user will bring all the documentation up to snuff later (a long
+  job); their guide edits no longer break tests (#s42).
+* Older, after the above: #s19 `gui_guide`'s name (and off at first);
+  #s20 "not under version control" said of an off shop; #s21
+  `python3 -m layeredtree.example -h` opens the GUI; #s27 `docs_html`
+  under the example's identity writes `.html` into the example's
+  trees; #s28 Views has two pages (Claude: merge into the guide's);
+  #s32 `qt.svg` "Cannot open guide/diagrams/..." once, not
+  reproduced; #s09 tutorials; the tour of the new editors
+  (#S11/#q75), ending the pause.
 * The GUI: `python3 -m layeredtree.example drive start --gui --shown
-  --port 8766` (only `layeredtree`'s content, the user asked).  Start
-  it only when there is a new version to try; an exit with code 0 is
-  the user's [Exit].
-* Committed tonight (one commit, `layeredtree` only): #s22-#s26,
-  #s29-#s31 below, and the user's first edits of the guide
-  (`README.md`, `using/`).  `easycadcam` is still paused (#s18: kept
-  paused through this first round).
-* Open: #s19 `gui_guide`'s name (and off at first); #s20 "not under
-  version control" said of an off shop; #s21 `python3 -m
-  layeredtree.example -h` opens the GUI; #s27 `docs_html` under the
-  example's identity writes `.html` into the example's trees (run
-  `python3 -m easycadcam docs_html`); #s28 Views has two pages
-  (`shipped/views/README.md`, `guide/using/views.md`; Claude
-  recommended merging into the guide's); #s32 the 19:44 GUI's log had
-  `qt.svg` "Cannot open guide/diagrams/{layers,trees}.svg" (they are
-  in `using/diagrams/`), not reproduced.
-* Earlier and still open: #s09 tutorials left until debugged again;
-  the tour of the new editors, #S11/#q75, ending the pause.
+  --port 8766`; start it only for a new version to try; exit code 0
+  is the user's [Exit].  The user edits pages in Emacs.
+
+## Light and Dark Images (agreed 2026-12-15, not yet built)
+
+* Files (#s33, #s45a): a diagram's source is
+  `_diagrams/NAME.diagram.toml` in the page's directory; its images,
+  `NAME.svg` (light) and `NAME.dark.svg`, are written beside the page,
+  so the user types only `![LABEL](NAME.svg)`.  Program directories
+  start with `_` (#s45: names starting with a letter are the user's;
+  `:` is refused on Windows); `easycadcam`'s renamed when that change
+  is made.  A rule for the design rules page once #s45 is built.
+* The editor (#s34, #s36): [SVG] becomes [Light Image] [Dark Image];
+  a box "Dark image" per diagram (in its `.diagram.toml`), on at
+  first when the desktop is dark, off when light; [Dark Image] always
+  shown, greyed while the box is off.  The dark image is made from
+  the drawing with a dark palette (#s35).
+* Pages (#s36, #s37): with the box ticked, the pass after a save
+  (#s30) rewrites each `![LABEL](NAME.svg)` linking it into
+  `<picture>` (`<source media="(prefers-color-scheme: dark)"
+  srcset="NAME.dark.svg">`, `<img alt="LABEL" src="NAME.svg">`);
+  unticked, the file goes and the blocks turn back.  Only `alt=` is
+  edited by hand.  The exception is written in `T.d~3` Details.md.
+* The Preview (#s38) rewrites a `<picture>` block to the image of the
+  desktop's scheme (`gui/theme.py` `dark()`), switching with it.
+* #s45c: a page's image with no diagram shows red "No diagram NAME"
+  and [New Diagram: NAME] in the Preview.  #s45b (rewriting links to
+  `_diagrams/`) dropped.  #s39 (PyPI's `readme_renderer` and
+  `<picture>`) is in `T.pr~6`.
+
+## The Tests' Frozen Guide (built 2026-12-15, #s40-#s43, #s49)
+
+* `layeredtree/tests/guide/`: the GUI's guide as committed in
+  `6eec2a9`, test data (its `README.md` says so), refreshed by hand
+  only when a test needs more.  `layeredtree/__init__.py` takes
+  `GUIDE` from `LAYEREDTREE_GUIDE`; `layeredtree/tests/__init__.py`
+  sets both before importing the example; `easycadcam/tests/
+  __init__.py` also calls `identity.move_shipped("gui_guide", ...)`
+  (its package names its layers first).  Tests `test_frozen_guide`,
+  `easycadcam/tests/fast/test_used_by.py`.
+* What stays on the user's guide: property tests only
+  (`test_page_titles`, which skips editors' files, #s40;
+  `test_docs_html`; the release dry run).
+* #s49: a page outside the frozen guide that a test reads by its
+  content carries the comment "Used by the NAME test suite."
+  (`md_comments.used_by()`); each part's test fails on a mark naming
+  no test module.  First: `layeredtree/example/guide/
+  using_the_tree.md` (`test_example_tree`).
+* #s43 (agreed): before a commit touching a guide, Claude runs the
+  tests that read the guides.  The release dry run's `docs_html`
+  remakes the frozen guide's `.html` (it follows
+  `LAYEREDTREE_GUIDE`).
 
 ## Built While Dogfooding (2026-12-14 evening)
 

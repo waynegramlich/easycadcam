@@ -15,7 +15,7 @@ program caches, and `~/NAME/` for the user's trees (notes, issues,
 filters).  `easycadcam` passes `"easycadcam"`, so nothing moves on disk.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 
@@ -163,3 +163,29 @@ def current() -> Identity:
             "application (`python3 -m APPLICATION COMMAND`)."
         )
     return _IDENTITY[0]
+
+
+# Function `move_shipped()`:
+def move_shipped(name: str, path: Path) -> None:
+    """Give the application's shipped layer `name` another directory:
+    the test suites' frozen copy of a guide the user edits, so that
+    the user's edits never break a test (`T.ge~4` #s42).
+
+    Arguments:
+    * `name` (`str`):
+      The layer's name (`gui_guide`).
+    * `path` (`Path`):
+      Its new directory.
+
+    Raises:
+    * `ValueError`: When the application ships no layer `name`.
+    """
+    now: Identity = current()
+    names: list[str] = [each.name for each in now.shipped]
+    if name not in names:
+        raise ValueError(f"No shipped layer {name!r} in {names}.")
+    shipped: tuple[Shipped, ...] = tuple(
+        replace(each, path=path) if each.name == name else each
+        for each in now.shipped
+    )
+    _IDENTITY[:] = [replace(now, shipped=shipped)]

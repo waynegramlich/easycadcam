@@ -60,8 +60,13 @@ are in `Context.md`.)
 * A `pre-commit` hook kept in the repository regenerates the `.html`,
   and a test (run by CI too) fails when one is out of date (#c59).
 * CommonMark plus tables only; images are our own `.svg`; HTML
-  comments are the only HTML (#c71); headings anchored by GitHub's
-  rule.  No symbolic links (#c45).
+  comments are the only HTML written by hand (#c71); headings
+  anchored by GitHub's rule.  No symbolic links (#c45).
+* The one exception (#s37): a diagram with a dark image (its box
+  "Dark image" ticked) is shown by a `<picture>` block, the light
+  `NAME.svg` and the dark `NAME.dark.svg`, which the GUI writes in
+  place of `![LABEL](NAME.svg)` after each save, and turns back when
+  the box is unticked.  Only the label (`alt=`) is edited by hand.
 * File names are lower case with `_`; only `README.md` and
   `SUMMARY.md` have capitals (#a73).  This is our style, for what
   we ship; users' names follow Windows' rules (#h46, Layers).

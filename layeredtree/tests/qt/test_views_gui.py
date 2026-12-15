@@ -4,6 +4,7 @@ marks and the Important switch (`T.g~6` #S5, #k51-#k64).
 Run alone with `python3 -m unittest layeredtree.tests.qt.test_views_gui`.
 """
 
+import os
 import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
@@ -15,6 +16,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QScrollBar, QTreeWidgetItem
 
 import layeredtree.application
+import layeredtree.example
 from layeredtree import GUIDE, identity
 from layeredtree.exposed import exposed, steps
 from layeredtree.exposed.exposed import ExposedError
@@ -37,7 +39,13 @@ from layeredtree.gui import (
 from layeredtree.gui.app import App
 from layeredtree.gui.doc_viewer import EditButton
 from layeredtree.gui.page_find import descendants
-from layeredtree.gui.tree import ROOT_PATH, VIEWS_PATH, Box, Node
+from layeredtree.gui.tree import (
+    ROOT_PATH,
+    TREE_PATH,
+    VIEWS_PATH,
+    Box,
+    Node,
+)
 from layeredtree.gui.tree_preview import PreviewPane
 from layeredtree.gui.views import UNDERLINE_ROLE
 from layeredtree.overlay.checks import Issue, Severity
@@ -52,6 +60,12 @@ TIDY: list[str] = [
     "Hide Pages",
     "Hide Diagram Drawings",
 ]
+
+# The GUI's guide (the tests' frozen copy, #s42) as a link from the
+# example's front page.
+TO_GUIDE: str = Path(
+    os.path.relpath(GUIDE, layeredtree.example.GUIDE)
+).as_posix()
 
 
 def item(top: window.Window, path: Path) -> QTreeWidgetItem:
@@ -92,13 +106,17 @@ class BackForwardTest(unittest.TestCase):
         spot: int = scroll.maximum() // 2
         scroll.setValue(spot)
         branches: list[str] = sorted(top.tree.opened())
-        window_exposed.preview_link("../../guide/README.md")
-        window_exposed.preview_link("using/trees.md")
-        trees: str = str(GUIDE / "using" / "trees.md")
-        self.assertEqual(top.preview.node, trees)
+        window_exposed.preview_link(f"{TO_GUIDE}/README.md")
+        # A page that is no top section's (`trees.md` is the Layers
+        # section's page, shown as that section, #s22).
+        window_exposed.preview_link("using/views.md")
+        views_page: str = str(GUIDE / "using" / "views.md")
+        self.assertEqual(top.preview.node, views_page)
 
         # Back, Back: the front page as it was, selected; Back greyed.
-        self.assertEqual(window_exposed.preview_back()["node"], str(GUIDE))
+        # The guide's `README.md` is the Tree section's page, shown as
+        # that section (#s22).
+        self.assertEqual(window_exposed.preview_back()["node"], str(TREE_PATH))
         said: dict[str, object] = window_exposed.preview_back()
         self.assertEqual(said, {"node": front, "back": False, "forward": True})
         self.assertEqual(scroll.value(), spot)
@@ -110,7 +128,9 @@ class BackForwardTest(unittest.TestCase):
             window_exposed.preview_back()
 
         # Forward: the page after; a new page drops what was forward.
-        self.assertEqual(window_exposed.preview_forward()["node"], str(GUIDE))
+        self.assertEqual(
+            window_exposed.preview_forward()["node"], str(TREE_PATH)
+        )
         window_exposed.preview_link("building/schemas.md")
         self.assertFalse(top.preview_pane.forward.isEnabled())
 
@@ -139,7 +159,7 @@ class PreviewBarTest(unittest.TestCase):
             top: window.Window = qt_app.example_window(self)[1]
         qt_app.process_events()
         pane: PreviewPane = top.preview_pane
-        window_exposed.preview_link("../../guide/README.md")
+        window_exposed.preview_link(f"{TO_GUIDE}/README.md")
         self.assertEqual(pane.where.copied, str(GUIDE / "README.md"))
 
         # [Next Page]: the book's next page, its node selected; each
@@ -256,7 +276,7 @@ class PreviewImagesTest(unittest.TestCase):
             top: window.Window = qt_app.example_window(self)[1]
         top.resize(1000, 900)
         qt_app.process_events()
-        window_exposed.preview_link("../../guide/using/trees.md")
+        window_exposed.preview_link(f"{TO_GUIDE}/using/trees.md")
         qt_app.process_events()
         images: list[dict[str, object]] = window_exposed.preview_images()
         self.assertEqual(

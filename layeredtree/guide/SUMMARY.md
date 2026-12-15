@@ -4,7 +4,7 @@
 
 [Layered Trees](README.md)
 
-* [Using the Trees](using/README.md)
+* [Layered Tree Concepts](using/README.md)
   * [Trees: Hierarchical Data Collections](using/trees.md)
   * [Views: Present Selected Tree Portions](using/views.md)
   * [Node Structure:](using/pages.md)

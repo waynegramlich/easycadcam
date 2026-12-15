@@ -7,6 +7,9 @@ found by `markdown-it`, the parser that makes the `.html`, so the
 GUI's pages agree with it and with GitHub.
 """
 
+import re
+from pathlib import Path
+
 from . import packages
 
 # `markdown_it` is put on `sys.path` before it is imported.
@@ -17,6 +20,12 @@ from markdown_it import MarkdownIt  # noqa: E402
 from markdown_it.token import Token  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# A page a test reads names the test (`T.ge~4` #s49):
+# `<!-- Used by the test_views_gui test suite. -->`.
+USED_BY: re.Pattern[str] = re.compile(
+    r"<!--\s*Used by the (\w+) test suite\.\s*-->"
+)
 
 
 # Function `no_comments()`:
@@ -52,3 +61,27 @@ def no_comments(text: str) -> str:
         ("\n" if line.endswith("\n") else "") if number in gone else line
         for number, line in enumerate(lines)
     )
+
+
+# Function `used_by()`:
+def used_by(top: Path) -> list[tuple[Path, str]]:
+    """Return the tests that the pages under `top` say read them
+    (`T.ge~4` #s49), so that a test renamed or gone is found.
+
+    Arguments:
+    * `top` (`Path`):
+      The directory whose `.md` pages are read, every level.
+
+    Returns:
+    * (`list[tuple[Path, str]]`): Each page and the test module it
+      names, in path order.
+    """
+    found: list[tuple[Path, str]] = []
+    page: Path
+    for page in sorted(top.rglob("*.md")):
+        try:
+            text: str = page.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        found.extend((page, name) for name in USED_BY.findall(text))
+    return found

@@ -13,3 +13,4 @@
 @4_Geometry_Editor/Context.md
 @5_Testing/Details.md
 @5_Testing/Context.md
+@6_PyPI_Releases/Details.md

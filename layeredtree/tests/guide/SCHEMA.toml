@@ -1,0 +1,17 @@
+# What this directory holds (`layeredtree.schema`): its pages'
+# order, these first, then the other directories, then the other
+# files (it was `_order.toml`).
+format = "1.0"
+# The Documentation view shows what is marked so (`T.ge~4` #m92).
+attributes = ["documentation"]
+order = [
+    "using",
+    "building",
+]
+
+# The top sections' pages (`T.ge~4` #s22-#s26): an application's
+# guide naming one wins over this.
+[sections]
+tree = "README.md"
+layers = "using/trees.md"
+designs = "using/designs.md"
