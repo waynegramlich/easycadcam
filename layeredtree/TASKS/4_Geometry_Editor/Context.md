@@ -11,18 +11,21 @@ side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
 
 ## Resume Here (2026-12-14 16:10, #S15-#S19 done in one go)
 
-* The user (15:32): "#S15-19 in one shot".  Committed, `BOTH=1`:
-  `bbf14a4` #S15, `7066066` #S16, `ae1a50f` #S17, #S18 next; pushed
-  only after both parts' full suites (#S19).
+* The user (15:32): "#S15-19 in one shot".  Committed, `BOTH=1`, and
+  pushed after both parts' full suites (16:05-16:20): `bbf14a4` #S15,
+  `7066066` #S16, `ae1a50f` #S17, `c7bbaf7` #S18.  Suites: `layeredtree`
+  all pass, 91%; `easycadcam` all pass but `solidcraft` (#q46, as
+  before), `lcnc` not run, 86%.
 * `easycadcam` is totally paused for the whole refactor (the user,
   13:20; `~/public_html/SHARED_NOTES.md` says so).
 * Still uncommitted on purpose: `design_rules.md`'s Circles, redrafted
   in #S19 with binding, the halo and spreading; the user's to agree
   (then regenerate its `.html`, `python3 -m layeredtree.example
   docs_html`, and commit).
-* Asked: #s09 the `move_a_corner` tutorial's prose (it chooses V1,
-  then drags V3: under #s01 V1 now moves too; its recorded state was
-  updated, the prose is a human's).
+* #s09 closed (the user, 16:15): the `move_a_corner` tutorial's prose
+  (V1 chosen moves with V3 under #s01) is left; every tutorial will be
+  redone when tutorials are debugged again.  Its recorded state was
+  updated, so the test passes.
 * Next: #S11 (#q75): the room above the drawing, with the user's
   eyes; the rest of the tour (the CAD ⊕, halo, spread circles, Text
   line all new to the user).
