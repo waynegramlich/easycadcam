@@ -54,13 +54,10 @@ When the base's interface must change:
   sticky numbers in its own series of letters, so that no number is
   given out twice.  They go on from the shared counter's letter
   at the split, alternating: in `scraftcam`, split at `#l`, the base
-  takes `#m`, `#o`, `#q`, ... (`#m01` to `#m99`, then `#o01`), the
+  takes `#m`, `#o`, `#q`, ..., the
   application `#n`, `#p`, `#r`, ....  Numbers already given out
   keep their meaning.
-* Each number is a letter and two digits, as the General AI Rules
-  say: after `#o99` comes the series' next letter, `#q01`; after its
-  last single letter, the series goes on with doubled letters (the
-  base `#mm01`, `#oo01`, ...; the application `#nn01`, `#pp01`,
-  ...).
+* After a series' last single letter come its doubled letters (the
+  base `#mm01`, `#oo01`, ...; the application `#nn01`, `#pp01`, ...).
 * A number from the other side is written with its collection's tag
   when it could be mistaken (`` `T.g~6` #b14 ``).

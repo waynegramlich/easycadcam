@@ -1,11 +1,15 @@
 {
-  "state": "Pending",
+  "state": "Closed",
   "created": "2026-12-06T16:37:47Z",
-  "updated": "2026-12-06T16:37:47Z",
+  "updated": "2026-12-15T21:39:57Z",
   "history": [
     {
       "state": "Pending",
       "time": "2026-12-06T16:37:47Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-12-15T21:39:57Z"
     }
   ],
   "tag": "tl2"

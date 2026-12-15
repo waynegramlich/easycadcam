@@ -61,12 +61,32 @@ table's rows and columns.
 * On a page or in a drawing editor, a click on a thing's circle
   chooses it, and a click anywhere else lets everything go.  In a
   drawing editor each click on a thing adds it to what is chosen.
+* In a drawing editor a drag moves everything chosen, a corner's
+  circle too; a click on a corner or an edge already chosen, not
+  dragged, lets it go.
+* A thing is bound only where it is itself dropped or made, never by
+  something moved over it: a label by its middle, an arrow by each
+  end, a hole by its center, to the most exact place within a few
+  pixels: a corner, an edge (and how far along it), a shape, or
+  nothing.  A shape dropped stands on the smallest shape wholly
+  holding it.
+* A shape's middle circle (⊕) grabs the shape and everything standing
+  on it, with what is bound to them.  A shape sharing a moving corner,
+  not itself chosen, stretches; a thing bound to an edge moves as much
+  as its spot on the edge does.  An arrow's middle circle grabs the
+  whole arrow; its ends are bound again where it is dropped.
 * Where several are chosen to be moved together (tabs, a table's rows
   or columns), a click toggles a circle.
-* What is chosen is also outlined, dashed, so that its whole extent
-  shows (a box, an edge, an arrow), not only its circle.
-* A lesser handle (the circle in the middle of an edge) is smaller
-  than a corner's, so that the two are not mistaken.
+* What is chosen has a halo, a band in the circles' yellow (a label's
+  text bold), and a dashed outline, so that its whole extent shows (a
+  box, an edge, an arrow), not only its circle.  What is bound to it,
+  and so moves with it, has a lighter halo.
+* A lesser handle (the circle in the middle of an edge or an arrow)
+  is smaller than a corner's, so that the two are not mistaken.
+* Circles never lie on one another.  A corner's and an arrow end's
+  stay on their points; an edge's or an arrow's middle slides along
+  its line; a label's (left of its text) and a ⊕ move out around
+  their spots.  They are placed again after every change and zoom.
 
 ## Tabs
 

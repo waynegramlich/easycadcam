@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation Rules</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="design_rules.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">Layered Trees</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Documentation Rules</span></nav>
+<main>
+<h1 id="documentation-rules">Documentation Rules</h1>
+<p>(Drafted by Claude, 2026-12-15, <code>T.ge~4</code> #s70, from <code>T.d~3</code>'s
+requirements, closed; the user's to rewrite.  The history and the
+issue numbers behind each rule: <code>T.d~3</code>'s <code>Details.md</code> and
+<code>History.md</code>.)</p>
+<p>How the pages, layers, notes and issues of every application built on
+<code>layeredtree</code> work.  Claude loads this page on every side as a rule
+(<code>RULES/</code>), a copy refreshed from here; change it here only.</p>
+<h2 id="readers">Readers</h2>
+<ul>
+<li>The same pages are read in four places: the GUI's Preview; GitHub
+(the <code>.md</code>); any browser, from <code>file://</code> too (the generated
+<code>.html</code>, no plugin); PyPI (the front page only, its links and
+images absolute, to the release's tag).</li>
+<li>Every page reads sensibly without the GUI, which may do more (play
+tutorials, show machines, search).  A tutorial page says at its top
+that the GUI plays it step by step.</li>
+<li>A browser that can not open hidden directories (snap Firefox) gets
+the <code>.html</code> copied to a visible directory first.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>Only <code>.md</code> is written by hand; each <code>.html</code> is generated beside it
+(<code>docs_html</code>, the <code>pre-commit</code> hook) and committed; a test fails
+when one is out of date.</li>
+<li>CommonMark plus tables; images our own <code>.svg</code>; HTML comments the
+only HTML by hand, except a diagram's <code>&lt;picture&gt;</code> block (light and
+dark images), written by the GUI, its <code>alt=</code> edited by hand.  No
+symbolic links.</li>
+<li>Our file names are lower case with <code>_</code>; only <code>README.md</code>,
+<code>SUMMARY.md</code> and the framework's files (<code>SCHEMA.toml</code>) have
+capitals.</li>
+<li>A release is one tagged commit uploaded unchanged; its front page
+is the top-level <code>README.md</code>, generated from the application's.</li>
+</ul>
+<h2 id="structure">Structure</h2>
+<ul>
+<li>Every node is a directory whose page is its <code>README.md</code>; links
+point only to the same directory or below.</li>
+<li>Order: alphabetical, directories first, unless <code>SCHEMA.toml</code> (or
+<code>_order.toml</code>) names some first; the GUI's tree uses the same rule.</li>
+<li>Generated, never edited: <code>SUMMARY.md</code>, each <code>README.md</code>'s table of
+contents (between the &quot;Auto generated table of contents&quot; comments,
+two levels), each <code>.html</code>'s [Home] [Up] [Prev] [Next].  Titles come
+from each page's first heading.  Remade after each save of an
+editable tree; editor files (<code>*~</code>, <code>#*#</code>, <code>.#*</code>) are skipped.</li>
+</ul>
+<h2 id="layers">Layers</h2>
+<ul>
+<li>Every tree is a layer with the same layout: the package's (guides,
+examples), the user's own trees and notes, and sources followed.
+Each is its own top node, nothing merged or mixed; each switched on
+or off in the tree's Layers section.</li>
+<li>Only the user's own trees and notes are written; the rest is read
+only, the refused action greyed saying why; changing it means
+copying it into one's own tree first, never silently.</li>
+</ul>
+<h2 id="names-and-formats">Names and Formats</h2>
+<ul>
+<li>Names keep their capitals and follow Windows' rules (none of <code>&lt; &gt; : &quot; / \ | ? *</code> or control characters, no reserved name, no
+trailing space or dot, paths well under 260 characters), refused
+as typed; names differing only in case are the same name.</li>
+<li>Every TOML file says <code>format = &quot;N.M&quot;</code> (a string): N changes when an
+older program can not read it, M when something is only added.  An
+older program reads its N with a higher M, ignoring what it does
+not know, never writes it, reads no higher N, and says which
+release is needed.</li>
+</ul>
+<h2 id="notes-and-issues">Notes and Issues</h2>
+<ul>
+<li>Notes mirror the tree: a node's notes are at its path in a notes
+tree, per layer, so they follow copies; never copied between trees.
+Shown after their paragraph between <code>***</code> lines, never written into
+the page; each followed layer in its colour, &quot;Note (NAME):&quot;; one's
+own first, then the issues, Internal, then those followed.</li>
+<li>A checker reports, never fixes (<code>check_layers</code>, a test, at start
+and after each change).  Its issues are notes on whole nodes in the
+Important and Other layers (Claude's in Internal): a node, or its
+nearest open ancestor, ends <code>(Important:N, Other:M)!</code>, and its
+panel and Preview list them at the top.</li>
+</ul>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="design_rules.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">Layered Trees</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Documentation Rules</span></nav>
+</body>
+</html>

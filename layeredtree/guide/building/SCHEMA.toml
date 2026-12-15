@@ -7,4 +7,5 @@ order = [
     "schemas.md",
     "filters.md",
     "design_rules.md",
+    "documentation_rules.md",
 ]

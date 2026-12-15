@@ -36,6 +36,10 @@ commit, and add a note when the other side must act.
 @RULES/Active_Rules.md
 @layeredtree/TASKS/Startup.md
 @layeredtree/TASKS/Issue_Counter.md
-@easycadcam/TASKS/Startup.md
-@easycadcam/table_editor/TASKS/Startup.md
 @easycadcam/TASKS/Issue_Counter.md
+
+While `easycadcam` is paused, its `TASKS/Startup.md` and
+`table_editor/TASKS/Startup.md` are left out of the lines above, to
+keep the startup context small (`T.ge~4` #s64, the user, 2026-12-15;
+an exception to the Split Project Rules): put them back after
+`@layeredtree/TASKS/Issue_Counter.md` when it resumes.
