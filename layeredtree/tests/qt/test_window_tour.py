@@ -4,6 +4,7 @@ several and dragging them, What's New, a page to edit.  Before, only
 `easycadcam`'s shop tests reached these."""
 
 import contextlib
+import time
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -11,12 +12,14 @@ from unittest import mock
 
 from PySide6.QtWidgets import QPushButton
 
+from layeredtree import application, doc_contents
 from layeredtree.doc_editor import BUILT_IN
+from layeredtree.docs_html import TOPS
 from layeredtree.example import TREE
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import app as gui_app
 from layeredtree.gui import prompt, views, window, window_exposed
-from layeredtree.gui.app import FIRST_SHOP, copy_problem
+from layeredtree.gui.app import FIRST_SHOP, Message, copy_problem
 from layeredtree.gui.note_bar import ELSEWHERE
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import TreeWatcher
@@ -26,6 +29,18 @@ from layeredtree.overrides import override
 from layeredtree.seen import Fresh
 from layeredtree.settings import copies_home
 from layeredtree.tests import qt_app
+
+
+def read(path: Path) -> str:
+    """Return a file's text.
+
+    Arguments:
+    * `path` (`Path`): The file.
+
+    Returns:
+    * (`str`): Its text.
+    """
+    return path.read_text(encoding="utf-8")
 
 
 class ExampleWindow(unittest.TestCase):
@@ -168,6 +183,82 @@ class WindowTourTest(ExampleWindow):
         self.assertTrue(watcher.timer.isActive())
         watcher.reload()
         self.assertGreater(self.top.model.tree_version, before)
+
+    def test_guide_saved(self) -> None:
+        """A page of an editable guide saved as Emacs saves (a new file
+        renamed over it): the guide is watched, and its contents take
+        the page's new title once the burst is over (`T.ge~4` #s30)."""
+        guide: Path = self.place.parent / "guide"
+        (guide / "using").mkdir(parents=True)
+        (guide / "README.md").write_text(
+            f"# Guide\n\n{doc_contents.START}\n{doc_contents.END}\n",
+            encoding="utf-8",
+        )
+        (guide / "README.html").write_text("", encoding="utf-8")
+        (guide / "using" / "README.md").write_text(
+            "# Using\n", encoding="utf-8"
+        )
+        page: Path = guide / "using" / "trees.md"
+        page.write_text("# Trees\n", encoding="utf-8")
+        self.enterContext(mock.patch.object(views, "TOPS", (guide,)))
+        watcher: TreeWatcher = TreeWatcher(self.top.model)
+        self.addCleanup(watcher.deleteLater)
+        self.assertIn(str(guide / "using"), watcher.directories())
+        self.assertIn(str(page), watcher.files())
+        watcher.reload()
+        self.assertIn("[Trees](using/trees.md)", read(guide / "README.md"))
+
+        # Saved as Emacs saves; Qt's signal starts the timer.
+        saved: Path = guide / "using" / "trees.md.new"
+        saved.write_text("# Trees: Hierarchical\n", encoding="utf-8")
+        saved.replace(page)
+        deadline: float = time.monotonic() + 5
+        while not watcher.timer.isActive() and time.monotonic() < deadline:
+            qt_app.process_events()
+            time.sleep(0.01)
+        self.assertTrue(watcher.timer.isActive())
+        watcher.timer.stop()
+        watcher.reload()
+        self.assertIn(
+            "[Trees: Hierarchical](using/trees.md)", read(guide / "README.md")
+        )
+
+        # Read only (an installed package): not watched.
+        with mock.patch.object(
+            application.current(), "read_only", return_value="Read only"
+        ):
+            watcher.watch()
+        self.assertNotIn(str(guide / "using"), watcher.directories())
+
+    def test_watched_pages_refreshed(self) -> None:
+        """After a save, the editable pages are made again; a problem
+        is said, in red (`T.ge~4` #s30)."""
+        watcher: TreeWatcher = TreeWatcher(self.top.model)
+        self.addCleanup(watcher.deleteLater)
+        with mock.patch(
+            "layeredtree.gui.views.refresh_pages", return_value=([], [])
+        ) as refresh:
+            watcher.reload()
+        refresh.assert_called_once_with(TOPS)
+        said: list[Message] = self.top.model.messages
+        self.assertNotIn(True, [message.problem for message in said])
+        failure: list[str] | Exception
+        for failure, words in (
+            (["README.md: edited by hand"], "README.md: edited by hand"),
+            (OSError("disk full"), "disk full"),
+        ):
+            # An exception is raised; a list, the problems returned.
+            effect: object = (
+                failure if isinstance(failure, Exception) else [([], failure)]
+            )
+            with mock.patch(
+                "layeredtree.gui.views.refresh_pages", side_effect=effect
+            ):
+                watcher.reload()
+            self.assertIn(
+                Message(f"Contents not made again: {words}", True),
+                self.top.model.messages,
+            )
 
     def test_clear_new(self) -> None:
         """With a place for what was seen, the first sight is the

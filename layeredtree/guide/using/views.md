@@ -1,4 +1,4 @@
-# Views
+# Views: Present Selected Tree Portions
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 

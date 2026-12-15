@@ -594,6 +594,58 @@ def refresh_shop(shop: Path) -> list[Path]:
     return written
 
 
+def refreshed(top: Path) -> bool:
+    """Tell whether a tree of pages is made again after a save
+    (`T.ge~4` #s30): it may change, and is generated (its
+    `README.html` is there; the example's trees are not, #s27).
+
+    Arguments:
+    * `top` (`Path`):
+      The tree's top.
+
+    Returns:
+    * (`bool`): True when it is.
+    """
+    return (top / README).with_suffix(".html").is_file() and not (
+        application.current().read_only(top)
+    )
+
+
+def refresh_pages(tops: Sequence[Path]) -> tuple[list[Path], list[str]]:
+    """Write what changed of each tree of pages made again after a save
+    (`refreshed()`): its tables of contents, `SUMMARY.md`, `.html` and
+    drawings (`T.ge~4` #s30).  A tree with a problem is not written.
+
+    Arguments:
+    * `tops` (`Sequence[Path]`):
+      The trees' tops.
+
+    Returns:
+    * (`tuple[list[Path], list[str]]`): The files written, and the
+      problems.
+
+    Raises:
+    * `OSError`: If one can not be written.
+    """
+    written: list[Path] = []
+    problems: list[str] = []
+    top: Path
+    for top in tops:
+        if not refreshed(top):
+            continue
+        generated: Generated = generate(top)
+        if generated.problems:
+            problems.extend(generated.problems)
+            continue
+        path: Path
+        for path in stale(generated):
+            path.write_text(
+                generated.files[path], encoding="utf-8", newline="\n"
+            )
+            written.append(path)
+    return written, problems
+
+
 def stale(generated: Generated) -> list[Path]:
     """Return the generated files whose text on disk differs.
 

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from layeredtree import doc_contents, docs_html
+from layeredtree import application, doc_contents, docs_html
 from layeredtree.tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -278,6 +278,59 @@ class ShopHtmlTest(ScratchDirTest):
         html: str = (self.top / "tools/a.html").read_text(encoding="utf-8")
         self.assertIn('href="b.html"', html)
         self.assertEqual(docs_html.refresh_shop(self.top), [])
+
+
+class RefreshPagesTest(ScratchDirTest):
+    """An editable tree of pages made again after a save (`T.ge~4`
+    #s30)."""
+
+    def test_refresh(self) -> None:
+        """A page's new title reaches the contents and `SUMMARY.md`;
+        only what changed is written, and a tree read only, or with a
+        problem, is left as it is."""
+        self.write("README.md", f"# Top\n\n{START}\n{END}\n")
+        self.write("a.md", "# Old Title\n")
+        written: list[Path]
+        problems: list[str]
+
+        # Never generated (no `README.html`): left alone (#s27).
+        self.assertEqual(docs_html.refresh_pages([self.top]), ([], []))
+        self.assertFalse((self.top / "SUMMARY.md").exists())
+        self.write("README.html", "")
+        written, problems = docs_html.refresh_pages([self.top])
+        self.assertEqual(problems, [])
+        self.assertIn(self.top / "README.md", written)
+        self.write("a.md", "# New Title\n")
+        written, problems = docs_html.refresh_pages([self.top])
+        self.assertEqual(problems, [])
+        self.assertIn(
+            "[New Title](a.md)",
+            (self.top / "README.md").read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "[New Title](a.md)",
+            (self.top / "SUMMARY.md").read_text(encoding="utf-8"),
+        )
+        self.assertEqual(docs_html.refresh_pages([self.top]), ([], []))
+
+        # Read only: nothing written.
+        self.write("a.md", "# Newer\n")
+        with mock.patch.object(
+            application.current(),
+            "read_only",
+            return_value="Read only",
+        ):
+            self.assertEqual(docs_html.refresh_pages([self.top]), ([], []))
+        self.assertNotIn(
+            "Newer", (self.top / "README.md").read_text(encoding="utf-8")
+        )
+
+        # A hand-edited table of contents: said, nothing written.
+        self.write("README.md", f"# Top\n\n{START}\nMine.\n{END}\n")
+        written, problems = docs_html.refresh_pages([self.top])
+        self.assertEqual(written, [])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("edited by hand", problems[0])
 
 
 class FrontCopyTest(unittest.TestCase):

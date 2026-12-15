@@ -1,19 +1,33 @@
-# The Layered Tree
+# Layered Trees
 
+"What are layered trees?" and "Why should I care?"  You should care because you
+are probably running a program that is using Layered Trees.  Layered Trees
+allow you to view multiple file collections on your computer and present them
+as a single tree like collection of data that is viewable on your computer
+screen.
+
+You can step through the documents in the table of contents below to get a
+quick introduction about how it all works.
+
+Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
-* [Using the Trees](using/README.md) (3 pages)
-  * [Trees](using/trees.md)
-  * [Views](using/views.md)
-  * [Pages](using/pages.md)
+* [Using the Trees](using/README.md) (4 pages)
+  * [Trees: Hierarchical Data Collections](using/trees.md)
+  * [Views: Present Selected Tree Portions](using/views.md)
+  * [Node Structure:](using/pages.md)
+  * [Designs](using/designs.md)
 * [Building Trees](building/README.md) (4 pages)
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)
   * [Filters](building/filters.md)
   * [Design Rules](building/design_rules.md)
 
-<!-- Fingerprint: 41a0a396 -->
+<!-- Fingerprint: cf0ebf42 -->
 <!-- Auto generated table of contents ends here. -->
+
+<!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table
+of contents.
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 
@@ -37,3 +51,4 @@ The guide has two levels:
 
 This guide is written with *layeredtree*'s own tools: its pages are
 Markdown, its diagrams drawn in the diagram editor.
+-->

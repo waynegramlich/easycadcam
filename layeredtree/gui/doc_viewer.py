@@ -87,6 +87,7 @@ from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
 from ..gui.flow_layout import FlowLayout  # noqa: E402
 from ..gui.theme import colors  # noqa: E402
+from ..md_comments import no_comments  # noqa: E402
 from ..notes import (  # noqa: E402
     Note,
     notes_on,
@@ -409,7 +410,7 @@ class DocBrowser(QTextBrowser):
                 followed: list[tuple[str, Note]] = shown_followed(page)
                 if found or followed:
                     text = with_notes(text, found, followed)
-            return one_line_images(text)
+            return one_line_images(no_comments(text))
 
         # Relative URLs are taken from the page's own directory.
         if kind != QTextDocument.ResourceType.ImageResource.value or not (

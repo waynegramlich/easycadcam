@@ -8,3 +8,10 @@ order = [
     "using",
     "building",
 ]
+
+# The top sections' pages (`T.ge~4` #s22-#s26): an application's
+# guide naming one wins over this.
+[sections]
+tree = "README.md"
+layers = "using/trees.md"
+designs = "using/designs.md"

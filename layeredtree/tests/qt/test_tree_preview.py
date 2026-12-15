@@ -5,14 +5,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
-from PySide6.QtGui import QDrag, QWheelEvent
+from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QDrag, QImage, QTextDocument, QWheelEvent
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
+from layeredtree import GUIDE
 from layeredtree.exposed import exposed
 from layeredtree.filters import Kind, places, shipped_page
 from layeredtree.gui import measure, window, window_exposed
 from layeredtree.gui.app import App
+from layeredtree.gui.doc_viewer import DocBrowser
 from layeredtree.gui.drags import NODE_MIME
 from layeredtree.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
 from layeredtree.gui.tree_preview import NO_PAGE, PreviewPage
@@ -113,8 +115,34 @@ class PreviewTest(unittest.TestCase):
         self.show(str(pages))
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
 
-        # A node with no file: the words.
+        # Layers: the page the guide names (`T.ge~4` #s22); a layer's
+        # row under it, no file: the words.
         self.top.preview_click(str(LAYERS_PATH))
+        self.assertIs(self.top.preview.currentWidget(), self.top.preview.page)
+        self.assertEqual(
+            self.top.preview_page(str(LAYERS_PATH)),
+            GUIDE / "using" / "trees.md",
+        )
+        # Its drawings found beside it, not beside the guide's top
+        # (`T.ge~4` #s32).
+        browser: DocBrowser = self.top.preview.page
+        self.assertEqual(
+            browser.source().toLocalFile(),
+            str((GUIDE / "using" / "trees.md").resolve()),
+        )
+        drawing: object = browser.document().resource(
+            QTextDocument.ResourceType.ImageResource.value,
+            browser.source().resolved(QUrl("diagrams/layers.svg")),
+        )
+        self.assertIsInstance(drawing, QImage)
+        assert isinstance(drawing, QImage)
+        self.assertFalse(drawing.isNull())
+        row: str = next(
+            path
+            for path in self.top.tree.nodes
+            if Path(path).parent == LAYERS_PATH
+        )
+        self.top.preview_click(row)
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.empty)
 
     def test_click_previews(self) -> None:

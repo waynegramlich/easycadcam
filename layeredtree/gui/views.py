@@ -28,6 +28,7 @@ from typing import assert_never
 from .. import application, identity
 from ..application import SOURCES_DIRECTORY
 from ..clone import editable_in_checkout
+from ..docs_html import TOPS, refresh_pages, refreshed
 from ..drawing.diagram_file import (
     DIAGRAMS,
     SUFFIX,
@@ -44,7 +45,7 @@ from ..gui.diagram_editor import open_diagram
 from ..gui.doc_viewer import DocView, PathLabel
 from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
 from ..gui.geometry_editor import GeometryEditor
-from ..gui.node_pages import node_state, own_page
+from ..gui.node_pages import node_state, own_page, section_about
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
 from ..gui.page_edit import PageEdit
@@ -3194,6 +3195,12 @@ class TreeView(QTreeWidget):
         elif node.about:
             item.setToolTip(0, node.about)
 
+        # A top section: whose page it shows (`T.ge~4` #s22).
+        whose: str = section_about(node.path, given=node.page is not None)
+        if whose:
+            tip_now: str = item.toolTip(0)
+            item.setToolTip(0, f"{tip_now}\n\n{whose}" if tip_now else whose)
+
         # Which filter decided it (`T.g~6` #S5).
         reason: str = self.reasons.get(node.path, "")
         if reason:
@@ -3775,6 +3782,18 @@ class TreeWatcher(QFileSystemWatcher):
         design: Path | None = self.model.design
         if design is not None and design.is_file():
             paths.append(str(design.parent))
+
+        # Each guide made again after a save (`T.ge~4` #s30): its
+        # directories (an editor saving by renaming) and its pages.
+        top: Path
+        for top in TOPS:
+            if refreshed(top):
+                paths.extend(
+                    str(path)
+                    for path in (top, *top.rglob("*"))
+                    if not any(part.startswith(".") for part in path.parts)
+                    and (path.is_dir() or path.suffix == ".md")
+                )
         existing: list[str] = sorted(
             {path for path in paths if Path(path).exists()}
         )
@@ -3796,5 +3815,17 @@ class TreeWatcher(QFileSystemWatcher):
         self.timer.start()
 
     def reload(self) -> None:
-        """Read the trees again (`follow()` then watches them)."""
+        """Make the editable pages' contents, `SUMMARY.md` and `.html`
+        again (`T.ge~4` #s30), then read the trees again (`follow()`
+        then watches them).  What is written is a change of its own,
+        read once more, when nothing is left to write."""
+        problems: list[str]
+        try:
+            _written, problems = refresh_pages(TOPS)
+        except OSError as error:
+            problems = [str(error)]
+        if problems:
+            self.model.say(
+                f"Contents not made again: {problems[0]}", problem=True
+            )
         self.model.reload_tree()

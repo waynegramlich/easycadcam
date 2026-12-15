@@ -1,10 +1,24 @@
-# Pages
+# Node Structure:
+
+A Node is either a macOS/Linux directory or Windows folder.  Since it is tedious
+to keep saying folder/directory the term "directory" is used.
+The directory typicall contains:
+* At least one `.toml` file.  By the way, TOML stands for "Tom's Obvious,
+  Minimal Language".
+* Possibly a documentation file (Frequently called `README.md`.)
+* Sometimes there are further sub-directories containing more information:
+  * `diagrams/` 
+* Additional files as needed.  For example:
+  * `.md` files: Extra Markdown files are allowed in addition to `README.md`.
+  * 
+  * `.svg` files: contain Scalable Vector Graphics that can be included from
+    by Markdown files
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 
 Every node may have a page: its directory's `README.md`, written in
 Markdown.  The same page is read in the GUI, on GitHub, and in any
-browser (a `.html` is made beside each `.md`).
+browser (a `.html` is made besides each `.md`).
 
 ![A page, the drawings it shows, and where it is read](diagrams/pages.svg)
 
@@ -27,3 +41,16 @@ browser (a `.html` is made beside each `.md`).
 A book is a directory of pages listed in its `SUMMARY.md`, as mdBook
 and GitBook have them: a bulleted list of links in reading order, an
 indented item nested under the one above.
+
+
+From the top of the checkout (~/public_html/projects/layeredtree):
+
+python3 -m layeredtree.example
+
+Add --mcp 8766 if you want me to be able to see it:
+
+python3 -m layeredtree.example --mcp 8766
+
+The one I've been using starts it in the background and keeps a log in .state/drive/8766.log:
+
+python3 -m layeredtree.example drive start --gui --shown --port 8766

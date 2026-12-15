@@ -1,4 +1,4 @@
-# Trees
+# Trees: Hierarchical Data Collections
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6, from the pages "Layers"
 and "The Tree"; the user's to rewrite.  "Windows and Tabs" below is

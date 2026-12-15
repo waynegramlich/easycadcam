@@ -1,29 +1,63 @@
 # LLM Agent Context Log
 
-Made 2026-12-10 (#m31-#m36); squeezed 2026-12-14 16:40 (fourth time).
-The file before this squeeze, with #S15-#S19 logged step by step, is
-`hg cat -r 50b0f23c3b34 layeredtree/TASKS/4_Geometry_Editor/Context.md`;
-before that `69b018f39de9` (every round since 2026-12-11, the audit),
-`6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
+Made 2026-12-10 (#m31-#m36); squeezed 2026-12-14 21:00 (fifth time).
+The file before this squeeze, with the evening's dogfooding logged
+step by step, is `hg cat -r c0d4879663cc layeredtree/TASKS/4_Geometry_Editor/Context.md`;
+before that `50b0f23c3b34` (#S15-#S19), `69b018f39de9`, `6cfd82b4fabe`,
+`e24ff45c5c62`.  Issue numbers: this
 side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
-#s15).  Steps are #Sn, new each round.
+#s33).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-14 16:40, before the user's `/clear`)
+## Resume Here (2026-12-14 21:00, before the user's `/clear`)
 
-* Everything is committed and pushed: #S15-#S18 (`bbf14a4`,
-  `7066066`, `ae1a50f`, `c7bbaf7`), #S19 the Circles rules in
-  `design_rules.md` (agreed by the user, 16:40).  The user on
-  #S15-#S18: "Excellent."  Suites (16:05): `layeredtree` all pass,
-  91%; `easycadcam` all pass but `solidcraft` (#q46), `lcnc` not run,
-  86%.
-* `easycadcam` is totally paused for the whole refactor
-  (`~/public_html/SHARED_NOTES.md` says so); every commit touching
-  both parts is `BOTH=1`.
-* #s09 closed: tutorials are left until they are debugged again (the
-  `move_a_corner` prose is stale; its recorded state is current).
-* Next: the user is choosing (Claude's suggestions given at 16:40:
-  the tour of the new editors first, then #S11/#q75, then ending the
-  pause).
+* Dogfooding began (the user's choice, 18:15): the user writes
+  `layeredtree`'s guide in the GUI, finding where things are alone
+  (never point the user at them), and reports what gets in the way;
+  each a numbered issue, fixed with a failing test first.  Targeted
+  tests only for small fixes (the user: no suites for trivial
+  stuff).  The user edits pages in Emacs.
+* The GUI: `python3 -m layeredtree.example drive start --gui --shown
+  --port 8766` (only `layeredtree`'s content, the user asked).  Start
+  it only when there is a new version to try; an exit with code 0 is
+  the user's [Exit].
+* Committed tonight (one commit, `layeredtree` only): #s22-#s26,
+  #s29-#s31 below, and the user's first edits of the guide
+  (`README.md`, `using/`).  `easycadcam` is still paused (#s18: kept
+  paused through this first round).
+* Open: #s19 `gui_guide`'s name (and off at first); #s20 "not under
+  version control" said of an off shop; #s21 `python3 -m
+  layeredtree.example -h` opens the GUI; #s27 `docs_html` under the
+  example's identity writes `.html` into the example's trees (run
+  `python3 -m easycadcam docs_html`); #s28 Views has two pages
+  (`shipped/views/README.md`, `guide/using/views.md`; Claude
+  recommended merging into the guide's); #s32 the 19:44 GUI's log had
+  `qt.svg` "Cannot open guide/diagrams/{layers,trees}.svg" (they are
+  in `using/diagrams/`), not reproduced.
+* Earlier and still open: #s09 tutorials left until debugged again;
+  the tour of the new editors, #S11/#q75, ending the pause.
+
+## Built While Dogfooding (2026-12-14 evening)
+
+* #s22-#s26: a guide's `SCHEMA.toml` names the top sections' pages
+  (`[sections]`: `schema.Section`, `section_page()`; in
+  `gui/node_pages.py` `SECTIONS`, `guides()`, `section_about()` for
+  the tooltip), the application's guide first; a page a section is
+  given (Views') wins; none named, no page (#q47 closed).
+  `layeredtree/guide/`: tree `README.md`, layers `using/trees.md`,
+  designs `using/designs.md` (a stub).  Test `test_section_pages`.
+* #s29: Qt's Markdown reader dropped only a multi-line comment's first
+  line: `layeredtree/md_comments.py` (`no_comments()`, by
+  `markdown-it`, lines blanked) in `DocBrowser.loadResource()`.
+  Tests `test_md_comments`, `test_doc_viewer.test_comments_hidden`.
+* #s30, #s31: after a save settles, `TreeWatcher.reload()` calls
+  `docs_html.refresh_pages(TOPS)`: each `refreshed()` tree (editable,
+  with its `README.html`) gets its contents, `SUMMARY.md`, `.html`
+  made again, only what changed written, a problem said in red;
+  `TreeWatcher.watch()` watches those trees' directories and `.md`
+  (it watched only shops and the design: #s31).  Tests
+  `RefreshPagesTest`, `test_window_tour.test_guide_saved` (an
+  Emacs-style save, the real signal),
+  `test_watched_pages_refreshed`.
 
 ## Built in #S15-#S18 (2026-12-14)
 
@@ -137,6 +171,9 @@ side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
 
 ## How Claude Works Here (this task)
 
+* Dogfooding (2026-12-14, the user writes `layeredtree`'s docs in
+  the GUI): bring the GUI up and say nothing about where things are;
+  the user finds them alone (finding them is part of the test).
 * The user gives a chunk of steps and a time limit (wall clock by
   `date`); a `git pull --rebase`, commit and push before each step and
   at each pause, the transcript script after each commit.

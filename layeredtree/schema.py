@@ -75,9 +75,35 @@ class Role(StrEnum):
     ASSEMBLY = "assembly"
 
 
+class Section(StrEnum):
+    """A top section of the tree, whose page a guide's schema may
+    name (`[sections]`, `T.ge~4` #s22, #s24).
+
+    Attributes:
+    * `VIEWS`: Views, the views, filters and marks.
+    * `LAYERS`: Layers, a switch per layer.
+    * `TREE`: Tree, the enabled layers' content.
+    * `DESIGNS`: Designs, the designs open.
+    """
+
+    VIEWS = "views"
+    LAYERS = "layers"
+    TREE = "tree"
+    DESIGNS = "designs"
+
+
 # The keys a schema and each of its rules may hold.
 SCHEMA_KEYS: frozenset[str] = frozenset(
-    {formats.KEY, "type", "label", "order", "attributes", "child", "front"}
+    {
+        formats.KEY,
+        "type",
+        "label",
+        "order",
+        "attributes",
+        "child",
+        "front",
+        "sections",
+    }
 )
 RULE_KEYS: frozenset[str] = frozenset(
     {"glob", "type", "label", "role", "attributes"}
@@ -157,10 +183,13 @@ class Schema:  # pylint: disable=too-many-instance-attributes
     * `front` (`str`): The directory's page, relative to it, when it
       is not its `README.md` ("": that one): a layer's front page
       kept elsewhere in the repository (`T.ge~4` #o23a).
+    * `sections` (`tuple[tuple[str, str], ...]`): Each top section
+      it gives a page (a `Section`), with the page, relative to it
+      (`[sections]`, `T.ge~4` #s24).
 
     Constructor:
     * `Schema(path, type, label, order, rules, problems, attributes,
-      front)`
+      front, sections)`
     """
 
     # Constructor arguments:
@@ -172,6 +201,7 @@ class Schema:  # pylint: disable=too-many-instance-attributes
     problems: tuple[str, ...] = field()
     attributes: tuple[str, ...] = field(default=())
     front: str = field(default="")
+    sections: tuple[tuple[str, str], ...] = field(default=())
 
 
 @dataclass(frozen=True, slots=True)
@@ -248,6 +278,38 @@ def _names(
         else:
             names.append(name)
     return tuple(names)
+
+
+def _sections(
+    table: dict[str, object], problems: list[str]
+) -> tuple[tuple[str, str], ...]:
+    """Return the pages a schema gives the top sections, adding its
+    problems (`[sections]`, `T.ge~4` #s24).
+
+    Arguments:
+    * `table` (`dict[str, object]`): The schema, as read.
+    * `problems` (`list[str]`): The problems, added to.
+
+    Returns:
+    * (`tuple[tuple[str, str], ...]`): Each section named, with its
+      page, in the order given; what is wrong left out.
+    """
+    value: object = table.get("sections", {})
+    if not isinstance(value, dict):
+        problems.append("`sections` is not a table")
+        return ()
+    known: set[str] = {str(section) for section in Section}
+    pages: list[tuple[str, str]] = []
+    name: str
+    page: object
+    for name, page in value.items():
+        if name not in known:
+            problems.append(f"[sections]: unknown section `{name}`")
+        elif not isinstance(page, str) or not page.strip():
+            problems.append(f"[sections]: `{name}` is not a page")
+        else:
+            pages.append((name, page))
+    return tuple(pages)
 
 
 def own_attributes(data: dict[str, object]) -> tuple[tuple[str, ...], str]:
@@ -395,7 +457,18 @@ def read_schema(path: Path) -> Schema:
     names: tuple[str, ...] = _names(table, "order", "the file", problems)
     own: tuple[str, ...] = _names(table, ATTRIBUTES, "the file", problems)
     rules: tuple[Rule, ...] = _rules(table, problems)
-    return Schema(path, kind, label, names, rules, tuple(problems), own, front)
+    sections: tuple[tuple[str, str], ...] = _sections(table, problems)
+    return Schema(
+        path,
+        kind,
+        label,
+        names,
+        rules,
+        tuple(problems),
+        own,
+        front,
+        sections,
+    )
 
 
 @lru_cache(maxsize=1024)
@@ -451,6 +524,31 @@ def front_page(directory: Path) -> Path | None:
     if not page.is_relative_to(top) or not page.is_file():
         return None
     return page
+
+
+def section_page(section: Section, guides: list[Path]) -> Path | None:
+    """Return the page of a top section: the first guide whose schema
+    names one (`[sections]`, `T.ge~4` #s22, #s24).  A page must be a
+    file inside its guide.
+
+    Arguments:
+    * `section` (`Section`): The section.
+    * `guides` (`list[Path]`): The guides' directories, the one that
+      wins first (the application's, then the base's).
+
+    Returns:
+    * (`Path | None`): The page; `None` when no guide names one.
+    """
+    guide: Path
+    for guide in guides:
+        found: Schema | None = schema_of(guide)
+        named: dict[str, str] = dict(found.sections) if found else {}
+        if section not in named:
+            continue
+        page: Path = guide / named[section]
+        if page.resolve().is_relative_to(guide.resolve()) and page.is_file():
+            return page
+    return None
 
 
 def facts(path: Path, top: Path) -> Facts:

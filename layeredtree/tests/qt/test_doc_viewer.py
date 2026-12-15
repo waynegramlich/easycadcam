@@ -210,6 +210,22 @@ class DocViewTest(unittest.TestCase):
         self.assertEqual(browser.watched, page)
         self.assertIn(page, doc_viewer.shared().watcher.files())
 
+    def test_comments_hidden(self) -> None:
+        """A comment over several lines shows none of its words
+        (`T.ge~4` #s29: Qt dropped only its first line)."""
+        browser: doc_viewer.DocBrowser = self.view.browser
+        (self.top / "page.md").write_text(
+            "<!-- Created by\nClaude -->\n\n# Top\n\nshown\n\n"
+            "<!-- one\n\ntwo\n-->\n\nlast\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        browser.read_again()
+        qt_app.process_events()
+        self.assertEqual(
+            browser.toPlainText().split(), ["Top", "shown", "last"]
+        )
+
     def test_one_watcher_for_all(self) -> None:
         """Every viewer shares one file watcher, one inotify instance
         however many pages are open; a change reaches each viewer of
