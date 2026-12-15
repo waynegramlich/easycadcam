@@ -1,74 +1,52 @@
 # LLM Agent Context Log
 
-Made 2026-12-10 (#m31-#m36); squeezed 2026-12-14 15:30 (third time).
-The file before this squeeze, with every round since 2026-12-11 logged
-step by step (the fifth to seventh rounds, the coverage experiment,
-the top-down editor #q50-#q80, #S1-#S14 of 2026-12-14, the audit), is
-`hg cat -r 69b018f39de9 layeredtree/TASKS/4_Geometry_Editor/Context.md`;
-before that `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
+Made 2026-12-10 (#m31-#m36); squeezed 2026-12-14 16:40 (fourth time).
+The file before this squeeze, with #S15-#S19 logged step by step, is
+`hg cat -r 50b0f23c3b34 layeredtree/TASKS/4_Geometry_Editor/Context.md`;
+before that `69b018f39de9` (every round since 2026-12-11, the audit),
+`6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
 side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
 #s10).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-14 16:10, #S15-#S19 done in one go)
+## Resume Here (2026-12-14 16:40, before the user's `/clear`)
 
-* The user (15:32): "#S15-19 in one shot".  Committed, `BOTH=1`, and
-  pushed after both parts' full suites (16:05-16:20): `bbf14a4` #S15,
-  `7066066` #S16, `ae1a50f` #S17, `c7bbaf7` #S18.  Suites: `layeredtree`
-  all pass, 91%; `easycadcam` all pass but `solidcraft` (#q46, as
-  before), `lcnc` not run, 86%.
-* `easycadcam` is totally paused for the whole refactor (the user,
-  13:20; `~/public_html/SHARED_NOTES.md` says so).
-* Still uncommitted on purpose: `design_rules.md`'s Circles, redrafted
-  in #S19 with binding, the halo and spreading; the user's to agree
-  (then regenerate its `.html`, `python3 -m layeredtree.example
-  docs_html`, and commit).
-* #s09 closed (the user, 16:15): the `move_a_corner` tutorial's prose
-  (V1 chosen moves with V3 under #s01) is left; every tutorial will be
-  redone when tutorials are debugged again.  Its recorded state was
-  updated, so the test passes.
-* Next: #S11 (#q75): the room above the drawing, with the user's
-  eyes; the rest of the tour (the CAD ⊕, halo, spread circles, Text
-  line all new to the user).
+* Everything is committed and pushed: #S15-#S18 (`bbf14a4`,
+  `7066066`, `ae1a50f`, `c7bbaf7`), #S19 the Circles rules in
+  `design_rules.md` (agreed by the user, 16:40).  The user on
+  #S15-#S18: "Excellent."  Suites (16:05): `layeredtree` all pass,
+  91%; `easycadcam` all pass but `solidcraft` (#q46), `lcnc` not run,
+  86%.
+* `easycadcam` is totally paused for the whole refactor
+  (`~/public_html/SHARED_NOTES.md` says so); every commit touching
+  both parts is `BOTH=1`.
+* #s09 closed: tutorials are left until they are debugged again (the
+  `move_a_corner` prose is stale; its recorded state is current).
+* Next: the user is choosing (Claude's suggestions given at 16:40:
+  the tour of the new editors first, then #S11/#q75, then ending the
+  pause).
 
-## The Round of #S15-#S19 (2026-12-14 15:32-)
+## Built in #S15-#S18 (2026-12-14)
 
-* #S15 (`bbf14a4`): `OutlineView` on the base's choosing:
-  `press_empty()` (origin, axis, else the base's; the cut view only
-  pans), `after_release()` (the base's, then `released()`), `choose()`
-  restyles, `move_chosen()` refreshes and follows, `move_riders()`
-  moves holes; `corner_moved()` takes all chosen when its corner is
-  (`snapped_corner()` first); `make_middles()` a ⊕ per polygon (a
-  chosen shape gone is let go); `clear_selection()` lets shapes go;
-  `circle_radius()` the formula as drawn (base hook, used by
-  `thing_at()`, `thing_path()`, `shape_layout()`); `looks_chosen`
-  False (labels and arrows only drawn, #s06).  `Hole.on` (an anchor's
-  text), outline format 7.3 (the 12 shipped outlines' line moved on),
-  read after the shapes; holes bound to nothing bound once at load
-  (`bind_holes()`, after the fit: the reach is on screen).  MCP state
-  "chosen shapes: [...]".  Fixed: `polygon_middle()` divided by zero
-  on a corner given twice.  Test `easycadcam/tests/qt/
-  test_cad_choosing.py`.
-* #S16 (`7066066`): `LooksItem.paint_halo()` (a band in the handle
-  yellow, wider than the thickest line, a light fill; `HALO_PIXELS`,
-  `HALO_ALPHA`, `BOUND_ALPHA`), `paint_bold()` (`BOLD`);
-  `bound_path()` (shapes standing on a chosen one, riders,
-  `rider_paths()` the hook, CAD adding holes), both paths the winding
-  rule; the item's box takes in the halo.  Tests `HaloTest`
-  (`BoxAndArrow` the shared fixture of it and `BindingTest`).
-* #S17 (`ae1a50f`): `layeredtree/drawing/spots.py` (no Qt: `Placed`,
-  `Wanted`, `clear()`, `spread()`, `along()`, `around()`); the view's
-  `spread_circles()` after every `place_handles()` (zoom too):
-  `fixed_circles()`, `nudged_circles()` (edges, arrow middles, labels,
-  ⊕ last), `nudge_choices()`; `handle_spot()` a label's circle left of
-  its text (#q90).  `CIRCLE_GAP` 2, `NUDGE_RINGS` 3.
-* #S18: `add_text_line()` ("Text:", the field, [Set Text] on the tab
-  line), `show_set_text()` (greyed, saying why); [Draw] keeps only the
-  corner's name.  Test `TextLineTest`.
-* Mutation checks: every survivor got a case, but one: `choose()`
-  calling `item.refresh()` (`prepareGeometryChange()`, Qt's rule for
-  an item whose box changes; offscreen paints regardless).  Mind:
-  `mut.py` with both parts' tests in one process fails on the identity
-  and counts as killed; run each part's apart.
+* CAD on the base's choosing: `OutlineView.press_empty()`,
+  `after_release()` extend the base's; ⊕ per polygon
+  (`make_middles()`); a chosen corner's drag takes all chosen
+  (`snapped_corner()`); `circle_radius()` the base hook (formulas as
+  drawn); `looks_chosen` False (#s06); `Hole.on`, outline format 7.3,
+  `bind_holes()` once at load; MCP state "chosen shapes".  Test
+  `easycadcam/tests/qt/test_cad_choosing.py`.
+* The halo: `LooksItem.paint_halo()`, `paint_bold()`,
+  `GeometryView.bound_path()`, `rider_paths()` (CAD adds holes).
+  Tests `HaloTest` (fixture `BoxAndArrow`).
+* Circles apart: `layeredtree/drawing/spots.py` (no Qt), the view's
+  `spread_circles()`, `fixed_circles()`, `nudged_circles()`,
+  `nudge_choices()`, `handle_spot()` (a label's circle left of its
+  text).  Tests `test_spots.py`, `test_cad_choosing`,
+  `HaloTest.test_label_circle_left`.
+* The Text line: `add_text_line()`, `show_set_text()`.  Test
+  `TextLineTest`.
+* Known: `choose()`'s `item.refresh()` an untested survivor (Qt's
+  rule); `mut.py` must run each part's tests apart (one process fails
+  on the identity and counts as killed).
 
 ## Decided (2026-12-14, in force)
 
