@@ -814,6 +814,47 @@ def preview_edit(window_number: int = 0) -> dict[str, object]:
     return {"what": target.what, "opened": str(target.file)}
 
 
+# Function `preview_button()`:
+@exposed.changes
+def preview_button(label: str, window_number: int = 0) -> str:
+    """Press the button `label` on the Preview's bar, or under it
+    ([New Diagram]), as a person does (`T.ge~4` #u34): what the
+    recorder records for a press there.
+
+    Arguments:
+    * `label` (`str`): The button's label (e.g. "Next Page").
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "pressed LABEL".
+
+    Raises:
+    * `ExposedError`: When there is no such button, or it is hidden or
+      greyed (its tooltip).
+    """
+    pane: PreviewPane = _window(window_number).preview_pane
+    found: list[QAbstractButton] = [
+        button
+        for button in pane.findChildren(QAbstractButton)
+        if button.text() == label and button.isVisibleTo(pane)
+    ]
+    if not found:
+        shown: str = ", ".join(
+            sorted(
+                {
+                    button.text()
+                    for button in pane.findChildren(QAbstractButton)
+                    if button.text() and button.isVisibleTo(pane)
+                }
+            )
+        )
+        raise ExposedError(f"no button `{label}`; there are: {shown}")
+    if not found[0].isEnabled():
+        raise ExposedError(found[0].toolTip() or f"`{label}` is greyed")
+    found[0].click()
+    return f"pressed {label}"
+
+
 # Function `preview_new_diagram()`:
 @exposed.changes
 def preview_new_diagram(window_number: int = 0) -> dict[str, object]:

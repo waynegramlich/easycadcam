@@ -55,9 +55,16 @@ QUIET_MS: int = 300
 
 
 class Call(StrEnum):
-    """The MCP calls a recording holds (`window_exposed.py`)."""
+    """The MCP calls a recording holds (`window_exposed.py`, and the
+    drawing editors' in `editor_exposed.py`, `T.ge~4` #u34)."""
 
     DOC_PAGE = "doc_page"
+    EDITOR_BUTTON = "button"
+    EDITOR_MOUSE = "editor_mouse"
+    EDITOR_TAB = "editor_tab"
+    EDITOR_WHEEL = "editor_wheel"
+    PREVIEW_BUTTON = "preview_button"
+    TOP_BUTTON = "top_button"
     VIEW_CHOOSE = "view_choose"
     FILTER_SWITCH = "filter_switch"
     FILTER_RANK = "filter_rank"

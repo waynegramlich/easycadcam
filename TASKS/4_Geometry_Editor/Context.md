@@ -91,6 +91,20 @@ side's counter, `TASKS/Issue_Counter.md` (#s series; next
   Preview, MCP `preview_new_diagram`; [Show in Page] in the diagram
   editor, `Window.show_in_page()`), committed as one after both
   suites.  Next: #S9 (the user's tour, mutation checks), #S10.
+* 2026-12-16 11:50, round done (the user: all in one go, 2.5 h from
+  11:22): #S10 `480c45f`; #S11 `5fc7b72` (#u35 agreed: overriding
+  #s34/#s36, every diagram has both drawings, no [Dark Image]; #u35b1
+  the rewrite at each pass, GUI and `pre-commit`; #u35c the block's
+  comment line); #S12 (#u34b-d): the audit (a probe clicking every
+  control shown) found 49 unrecorded (the diagram editor's 41 tabs
+  and buttons, the Preview's bar, the top line, a form's [×]); now
+  recorded (`recorded_actions.py`; new calls `editor_mouse`,
+  `editor_wheel`, `preview_button`; editors named as made,
+  `geometry_editor.MADE`), `tests/qt/test_recorded_everything.py`
+  failing on any control not recorded.  Left: #u36 (a hang seen once
+  in the probe, clicking the editor's [Draw] tab in a recorded run,
+  not reproduced in 5 runs since); #u37 (a one-open row's tab
+  circles and drags not recorded); `easycadcam`'s side by a note.
 * #S5-#S8 committed (`06cef21`).  #S9 (tour, 10:54): every
   mutation survivor got a case (one dead check dropped).  From the
   tour: #u33 agreed (a): a click on the open (green) tab of a

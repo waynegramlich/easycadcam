@@ -2889,6 +2889,12 @@ class Window(QWidget):
                 | Call.KEY_PRESS
                 | Call.PAGE_MOUSE
                 | Call.OBSERVED
+                | Call.EDITOR_BUTTON
+                | Call.EDITOR_MOUSE
+                | Call.EDITOR_TAB
+                | Call.EDITOR_WHEEL
+                | Call.PREVIEW_BUTTON
+                | Call.TOP_BUTTON
             ):
                 # Recorded by `recorded_actions`, `observe()` or the
                 # preview tab, never by a method.

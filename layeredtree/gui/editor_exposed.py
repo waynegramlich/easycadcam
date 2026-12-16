@@ -24,13 +24,18 @@ from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..exposed.handles import Handles
 from ..packages import require
-from .geometry_editor import OPEN, GeometryEditor, GeometryView
+from .geometry_editor import MADE, OPEN, GeometryEditor, GeometryView
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
 from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QToolButton, QWidget  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QToolButton,
+    QWidget,
+)
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
@@ -43,6 +48,12 @@ EDITORS: weakref.WeakSet[object] = weakref.WeakSet()
 
 # How many moves a gliding drag makes (`GeometryView.glide_ms`).
 GLIDE_STEPS: int = 20
+
+# Every editor named as it is made, in order (`T.ge~4` #u34).
+MADE.append(HANDLES.handle)
+
+# A mouse event's kinds, as `editor_mouse` takes them.
+MOUSE_KINDS: tuple[str, ...] = ("press", "move", "release")
 
 
 @exposed.reads
@@ -130,6 +141,62 @@ def drag(editor: str, target: str, *, to: str) -> str:
     QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
     QTest.qWait(1)
     return state(editor)
+
+
+@exposed.changes
+def editor_mouse(editor: str, kind: str, x: int, y: int) -> str:
+    """{kind} the mouse at pixel ({x}, {y}) of {editor}'s drawing, as
+    the recorder records a person's presses, drags and releases there
+    (`T.ge~4` #u34)."""
+    # A move holds the left button down, as a drag's moves do.
+    shown: GeometryEditor = editor_of(editor)
+    port: QWidget = shown.view_shown().viewport()
+    spot: QPoint = QPoint(x, y)
+    match kind:
+        case "press":
+            QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=spot)
+        case "move":
+            QTest.mouseMove(port, spot)
+        case "release":
+            QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=spot)
+        case _:
+            kinds: str = ", ".join(MOUSE_KINDS)
+            raise ExposedError(f"no mouse kind `{kind}`; there are: {kinds}")
+    QTest.qWait(1)
+    return state(editor)
+
+
+@exposed.changes
+def editor_wheel(editor: str, x: int, y: int, delta: int) -> str:
+    """Turn the wheel by {delta} (120 a notch) at pixel ({x}, {y}) of
+    {editor}'s drawing: it zooms about there (`T.ge~4` #u34)."""
+    turn_wheel(editor_of(editor).view_shown().viewport(), x, y, delta)
+    QTest.qWait(1)
+    return state(editor)
+
+
+# Function `turn_wheel()`:
+def turn_wheel(port: QWidget, x: int, y: int, delta: int) -> None:
+    """Turn the wheel over a widget, as a person does.
+
+    Arguments:
+    * `port` (`QWidget`): The widget (a drawing's viewport).
+    * `x` (`int`): Where, across, in its pixels.
+    * `y` (`int`): Where, down.
+    * `delta` (`int`): How far (120 a notch; up is more).
+    """
+    spot: QPointF = QPointF(x, y)
+    turned: QWheelEvent = QWheelEvent(
+        spot,
+        QPointF(port.mapToGlobal(spot.toPoint())),
+        QPoint(0, 0),
+        QPoint(0, delta),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QApplication.sendEvent(port, turned)
 
 
 @exposed.changes

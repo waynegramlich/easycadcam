@@ -14,7 +14,13 @@ recorded, records it where it is pressed:
   the name beside [Copy to my shop]: `panel_copy_name name=`;
 * every key pressed, with the box it went to: `key_press target=
   key= text= modifiers=` (`T.d~8` #e82);
-* a mouse press, drag or release in a page: `page_mouse kind= x= y=`.
+* a mouse press, drag or release in a page: `page_mouse kind= x= y=`;
+* a window's top line button: `top_button label=`; a button on the
+  Preview's bar: `preview_button label=` (`T.ge~4` #u34);
+* a drawing editor's button: `button editor= word=`; its mode tab:
+  `editor_tab editor= name=`; a mouse press, drag or release in its
+  drawing: `editor_mouse editor= kind= x= y=`; the wheel there:
+  `editor_wheel editor= x= y= delta=` (#u34).
 
 Each press is made inside its step, so that what it calls is not
 recorded again.
@@ -26,8 +32,12 @@ from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
+from .editor_exposed import HANDLES
+from .geometry_editor import GeometryEditor, GeometryView
 from .mode_tabs import ModeTab
 from .panel_tabs import PanelTabs
+from .prompt import FloatingBox
+from .tree_preview import PreviewPane
 from .views import Panel
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -35,7 +45,7 @@ require("PySide6")
 
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import QEvent, QObject, Qt  # noqa: E402
-from PySide6.QtGui import QKeyEvent, QMouseEvent  # noqa: E402
+from PySide6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QComboBox,
@@ -47,6 +57,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QTabBar,
     QTabWidget,
     QTextBrowser,
+    QToolButton,
     QWidget,
 )
 
@@ -147,21 +158,32 @@ class ActionWatcher(QObject):
         Returns:
         * (`bool`): True when the press was made here.
         """
+        # One return: what each case's handler says (R0911).
+        made: bool = False
         if gui_recorder.recording() is None or not isinstance(
             watched, QWidget
         ):
-            return False
+            return made
         match event.type():
+            case QEvent.Type.MouseButtonRelease if (
+                isinstance(watched, QToolButton)
+                and ancestor(watched, GeometryEditor) is not None
+            ):
+                made = self.editor_button(watched, event)
+            case QEvent.Type.MouseButtonRelease if isinstance(
+                watched, QToolButton
+            ) and isinstance(watched.parentWidget(), FloatingBox):
+                made = self.box_close(watched, event)
             case QEvent.Type.MouseButtonRelease if isinstance(
                 watched, QPushButton
             ):
-                return self.button(watched, event)
+                made = self.button(watched, event)
             case QEvent.Type.MouseButtonPress if isinstance(watched, QTabBar):
-                return self.tab(watched, event)
+                made = self.tab(watched, event)
             case QEvent.Type.MouseButtonRelease if isinstance(
                 watched, ModeTab
             ):
-                return self.mode_tab(watched, event)
+                made = self.mode_tab(watched, event)
             case QEvent.Type.FocusOut if isinstance(
                 watched, (QLineEdit, QComboBox)
             ):
@@ -176,7 +198,169 @@ class ActionWatcher(QObject):
                 watched.parentWidget(), QTextBrowser
             ):
                 self.page_mouse(watched, event)
-        return False
+            case (
+                QEvent.Type.MouseButtonPress
+                | QEvent.Type.MouseButtonRelease
+                | QEvent.Type.MouseMove
+            ) if isinstance(event, QMouseEvent) and isinstance(
+                watched.parentWidget(), GeometryView
+            ):
+                self.editor_mouse(watched, event)
+            case QEvent.Type.Wheel if isinstance(
+                event, QWheelEvent
+            ) and isinstance(watched.parentWidget(), GeometryView):
+                self.editor_wheel(watched, event)
+        return made
+
+    def editor_mouse(self, viewport: QWidget, event: QMouseEvent) -> None:
+        """Record a mouse press, drag or release in a drawing editor's
+        drawing, in its viewport's pixels; a drag's moves are one step,
+        the last place kept (`T.ge~4` #u34).
+
+        Arguments:
+        * `viewport` (`QWidget`): The drawing's viewport.
+        * `event` (`QMouseEvent`): The press, move or release.
+        """
+        editor: GeometryEditor | None = ancestor(viewport, GeometryEditor)
+        if editor is None or event.button() not in (
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.NoButton,
+        ):
+            return
+        kind: str
+        match event.type():
+            case QEvent.Type.MouseButtonPress:
+                kind = "press"
+            case QEvent.Type.MouseButtonRelease:
+                kind = "release"
+            case _:
+                if not event.buttons() & Qt.MouseButton.LeftButton:
+                    return
+                kind = "move"
+        place = event.position().toPoint()
+        handle: str = HANDLES.handle(editor)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {
+                "editor": handle,
+                "kind": kind,
+                "x": place.x(),
+                "y": place.y(),
+            }
+
+        with gui_recorder.step(
+            Call.EDITOR_MOUSE,
+            arguments,
+            key="editor drag" if kind == "move" else "",
+        ):
+            pass
+
+    def editor_wheel(self, viewport: QWidget, event: QWheelEvent) -> None:
+        """Record the wheel turned in a drawing editor's drawing
+        (`T.ge~4` #u34).
+
+        Arguments:
+        * `viewport` (`QWidget`): The drawing's viewport.
+        * `event` (`QWheelEvent`): The turn.
+        """
+        editor: GeometryEditor | None = ancestor(viewport, GeometryEditor)
+        if editor is None:
+            return
+        place = event.position().toPoint()
+        delta: int = event.angleDelta().y()
+        handle: str = HANDLES.handle(editor)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {
+                "editor": handle,
+                "x": place.x(),
+                "y": place.y(),
+                "delta": delta,
+            }
+
+        with gui_recorder.step(Call.EDITOR_WHEEL, arguments):
+            pass
+
+    def box_close(self, pressed: QToolButton, event: QEvent) -> bool:
+        """Record and make a press of a floating form's [×], which
+        closes it as [Cancel] does: as `form_press label=Cancel`
+        (`T.ge~4` #u34).
+
+        Arguments:
+        * `pressed` (`QToolButton`): The [×] released on.
+        * `event` (`QEvent`): The release.
+
+        Returns:
+        * (`bool`): True when it was pressed here.
+        """
+        box: QWidget | None = pressed.parentWidget()
+        if (
+            not isinstance(box, FloatingBox)
+            or not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+            or not pressed.isDown()
+            or not any(
+                button.text() == "Cancel"
+                for button in box.dialog.findChildren(QPushButton)
+            )
+        ):
+            return False
+        number: int = self.number(pressed)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"label": "Cancel", "window_number": number}
+
+        with gui_recorder.step(Call.FORM_PRESS, arguments):
+            pressed.setDown(False)
+            pressed.click()
+        return True
+
+    def editor_button(self, pressed: QToolButton, event: QEvent) -> bool:
+        """Record and make a press of a drawing editor's button
+        (`T.ge~4` #u34).
+
+        Arguments:
+        * `pressed` (`QToolButton`): The button released on.
+        * `event` (`QEvent`): The release.
+
+        Returns:
+        * (`bool`): True when it was pressed here.
+        """
+        editor: GeometryEditor | None = ancestor(pressed, GeometryEditor)
+        if (
+            editor is None
+            or not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+            or not pressed.rect().contains(event.position().toPoint())
+            or not pressed.isDown()
+        ):
+            return False
+        # A word shown in several modes has a button in each, all for
+        # its one action.
+        word: str = next(
+            (
+                name
+                for name, action in editor.button_actions.items()
+                if action is pressed.defaultAction()
+                or editor.buttons.get(name) is pressed
+            ),
+            "",
+        )
+        if not word:
+            return False
+        handle: str = HANDLES.handle(editor)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments."""
+            return {"editor": handle, "word": word}
+
+        with gui_recorder.step(Call.EDITOR_BUTTON, arguments):
+            pressed.setDown(False)
+            pressed.click()
+        return True
 
     def key(self, watched: QWidget, event: QKeyEvent) -> None:
         """Record a key pressed, once, where it went: the widget with
@@ -266,8 +450,15 @@ class ActionWatcher(QObject):
         call: Call
         if ancestor(pressed, QDialog) is not None:
             call = Call.FORM_PRESS
+        elif ancestor(pressed, PreviewPane) is not None:
+            call = Call.PREVIEW_BUTTON
         elif ancestor(pressed, Panel) is not None:
             call = Call.PANEL_BUTTON
+        elif any(
+            pressed in getattr(top, "buttons", {}).values()
+            for top in self.windows
+        ):
+            call = Call.TOP_BUTTON
         else:
             return False
         label: str = pressed.text()
@@ -336,12 +527,25 @@ class ActionWatcher(QObject):
         ):
             return False
 
-        # Only a panel's inner tabs are recorded here.
-        tabs: QWidget | None = tab.owner.parentWidget()
-        if not isinstance(tabs, PanelTabs) or ancestor(tabs, Panel) is None:
-            return False
+        # A drawing editor's mode tab (`T.ge~4` #u34), else only a
+        # panel's inner tabs are recorded here.
         label: str = tab.owner.strip.names[tab.place]
         if tab.owner.policy.click_problem(tab.owner.strip, tab.place):
+            return False
+        editor: GeometryEditor | None = ancestor(tab, GeometryEditor)
+        if editor is not None and tab.owner is editor.mode_tabs:
+            handle: str = HANDLES.handle(editor)
+
+            def editor_arguments() -> dict[str, object]:
+                """Return the call's arguments."""
+                return {"editor": handle, "name": label}
+
+            tab.pressed = None
+            with gui_recorder.step(Call.EDITOR_TAB, editor_arguments):
+                tab.owner.click(tab.place)
+            return True
+        tabs: QWidget | None = tab.owner.parentWidget()
+        if not isinstance(tabs, PanelTabs) or ancestor(tabs, Panel) is None:
             return False
         number: int = self.number(tab)
 

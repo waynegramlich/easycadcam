@@ -3751,6 +3751,10 @@ LETTERS_HEIGHT: int = 160
 # The open editors, for their MCP calls (`editor_exposed.py`).
 OPEN: weakref.WeakSet[GeometryEditor] = weakref.WeakSet()
 
+# Told of each editor as it is made (`T.ge~4` #u34): MCP names it
+# then, so that a replay names its editors as the run did.
+MADE: list[Callable[[GeometryEditor], object]] = []
+
 
 # Function `_show_nowhere()`:
 def _show_nowhere(_path: Path) -> None:
@@ -3928,6 +3932,9 @@ class GeometryEditor(QWidget):
         self.show_buttons()
         self.resize(800, 600)
         OPEN.add(self)
+        told: Callable[[GeometryEditor], object]
+        for told in MADE:
+            told(self)
 
     # Method `GeometryEditor.exposed_state()`:
     def exposed_state(self) -> str:
