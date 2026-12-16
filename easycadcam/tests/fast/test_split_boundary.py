@@ -2,8 +2,9 @@
 
 The generic GUI is `layeredtree/`, beside `easycadcam/` (#S3); it
 never imports `easycadcam`.  The GUI's modules still inside
-`easycadcam/program/` (`layeredtree/TASKS/1_GUI/Split_Inventory.md`) are named
-here until they move: one may import a CAD/CAM module only when
+`easycadcam/program/` (`layeredtree`'s
+`TASKS/1_GUI/Split_Inventory.md`) are named here until they move: one
+may import a CAD/CAM module only when
 `ALLOWED` names the pair.  #S5 and #S6 empty `ALLOWED` and the list,
 and #S9 checks that both are empty.
 

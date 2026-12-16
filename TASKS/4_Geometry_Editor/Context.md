@@ -1,0 +1,162 @@
+# LLM Agent Context Log
+
+Made 2026-12-10 (#m31-#m36); squeezed 2026-12-15 13:15 (sixth time) and
+13:40 (seventh, #s54: the Built sections and the code map).  The
+file before, with them, is `hg cat -r be1f62102382
+layeredtree/TASKS/4_Geometry_Editor/Context.md`; before that
+`a8ed42434ceb`, `c0d4879663cc`, `50b0f23c3b34` (#S15-#S19),
+`69b018f39de9`, `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this
+side's counter, `TASKS/Issue_Counter.md` (#s series; next
+#s52).  Steps are #Sn, new each round.
+
+## Resume Here (2026-12-15 13:15, before the user's `/clear`)
+
+* 2026-12-15 evening: the top directory's clean out (#s75-#s91)
+  moved to `T.pr~6`, worked on before this task.
+* 2026-12-15 14:00: the startup context trimmed (#s52-#s74; the
+  commit's message says what changed).
+* Committed and pushed (one `BOTH=1` commit): #s40, #s42, #s49 (see
+  The Tests' Frozen Guide), the notes of #s33-#s51, the PyPI task
+  `T.pr~6`.  `easycadcam` is still paused (told in `SHARED_NOTES.md`).
+* Next, the user's order: close the open issues below that block
+  the light and dark images (#s46, #s47; then build #s33-#s45), and
+  only then the older dogfooding issues (#s19-#s32).
+* Waiting on the user: #s46 (the CAD editor's [SVG] tab: a, keep it
+  (Claude's pick), or b, [Light Image] alone, `BOTH=1`); #s47 (move
+  the guide's `diagrams/` to the new layout: a sources to
+  `_diagrams/`, b seven links in five pages, c `pages.md` and
+  `filters.md`'s text (Claude drafts), d the shipped filter "Hide
+  diagram drawings" hides `_diagrams/`); #s50 (a link to a section's
+  page selects the section, `/(tree)`, `/(layers)`: intended?).
+* #s69 (to talk over with the user): whether more of this task's
+  decisions (the editor's layout, the tab rows, binding's details) or
+  of `T.d~3`'s belong in the design rules (`R.ldr`, from
+  `layeredtree/guide/building/design_rules.md`).
+* Open, not blocking: #s44 (a link to an image elsewhere needs
+  `<!-- SVG OK -->` before it, else the checker reports it: agreed,
+  later); #s51 (one `easycadcam` coverage run gave 66%, the next 86%:
+  the Qt group's data lost once).
+* The user will bring all the documentation up to snuff later (a long
+  job); their guide edits no longer break tests (#s42).
+* Older, after the above: #s19 `gui_guide`'s name (and off at first);
+  #s20 "not under version control" said of an off shop; #s21
+  `python3 -m layeredtree.example -h` opens the GUI; #s27 `docs_html`
+  under the example's identity writes `.html` into the example's
+  trees; #s28 Views has two pages (Claude: merge into the guide's);
+  #s32 `qt.svg` "Cannot open guide/diagrams/..." once, not
+  reproduced; #s09 tutorials; the tour of the new editors
+  (#S11/#q75), ending the pause.
+* The GUI: `python3 -m layeredtree.example drive start --gui --shown
+  --port 8766`; start it only for a new version to try; exit code 0
+  is the user's [Exit].  The user edits pages in Emacs.
+
+## Light and Dark Images (agreed 2026-12-15, not yet built)
+
+* Files (#s33, #s45a): a diagram's source is
+  `_diagrams/NAME.diagram.toml` in the page's directory; its images,
+  `NAME.svg` (light) and `NAME.dark.svg`, are written beside the page,
+  so the user types only `![LABEL](NAME.svg)`.  Program directories
+  start with `_` (#s45: names starting with a letter are the user's;
+  `:` is refused on Windows); `easycadcam`'s renamed when that change
+  is made.  A rule for the design rules page once #s45 is built.
+* The editor (#s34, #s36): [SVG] becomes [Light Image] [Dark Image];
+  a box "Dark image" per diagram (in its `.diagram.toml`), on at
+  first when the desktop is dark, off when light; [Dark Image] always
+  shown, greyed while the box is off.  The dark image is made from
+  the drawing with a dark palette (#s35).
+* Pages (#s36, #s37): with the box ticked, the pass after a save
+  (#s30) rewrites each `![LABEL](NAME.svg)` linking it into
+  `<picture>` (`<source media="(prefers-color-scheme: dark)"
+  srcset="NAME.dark.svg">`, `<img alt="LABEL" src="NAME.svg">`);
+  unticked, the file goes and the blocks turn back.  Only `alt=` is
+  edited by hand.  The exception is written in `T.d~3` Details.md.
+* The Preview (#s38) rewrites a `<picture>` block to the image of the
+  desktop's scheme (`gui/theme.py` `dark()`), switching with it.
+* #s45c: a page's image with no diagram shows red "No diagram NAME"
+  and [New Diagram: NAME] in the Preview.  #s45b (rewriting links to
+  `_diagrams/`) dropped.  #s39 (PyPI's `readme_renderer` and
+  `<picture>`) is in `T.pr~6`.
+
+## The Tests' Frozen Guide (built 2026-12-15, #s40-#s43, #s49)
+
+* `tests/guide/` is a frozen copy of the GUI's guide
+  (`LAYEREDTREE_GUIDE`); only property tests read the user's guide
+  (`test_page_titles`, `test_docs_html`, the release dry run).
+* A page outside it that a test reads carries "Used by the NAME test
+  suite." (#s49, `md_comments.used_by()`, `test_used_by`).
+* #s43: before a commit touching a guide, run the tests that read
+  the guides.
+
+## Decided (2026-12-14, in force)
+
+(Tabs, modes, choosing, binding, halos and messages are in the design
+rules, `R.ldr`; the full text that was here: `hg cat -r be1f62102382`
+of this file.  #s69: whether more of this belongs there.)
+
+* The editor (#q50-#q80): entered from the page bar's [Edit: Diagram]
+  (or [Edit: Mechdraw]); read top down: mode tabs, the open mode's
+  controls, one message line, the drawing.  Order and last mode kept
+  per user and editor kind (#q63, #q73).  The CAD editor's row:
+  [Drawing] [SVG] [Most Common] [Draw] [View] (#q79); the diagram
+  editor's: [SVG] [Most Common] [Draw] [Ink] [Fill] [View] [Letters].
+  Undo, Redo, Delete, Fit on the tab line (#q68).
+* Binding details (#q86-#q99, #s03-#s08): an edge anchor is its two
+  corners and how far along (a shared edge belongs to neither);
+  `locate()` reaches `REACH_PIXELS` (6); a shape's parent is its own
+  `on` (diagram 1.3, outline 7.2).  Cases not foreseen in what
+  stretches (#q93 A): each a numbered issue, a failing test first.
+  One foundation for both editors, CAD adopting it now (#q94-#q95).
+
+## Where Things Are
+
+(The full map: `hg cat -r be1f62102382` of this file.)
+
+* No Qt: `layeredtree/tab_policy.py`, `kept_tabs.py`,
+  `drawing/anchors.py`, `drawing/bindings.py`, `drawing/values.py`,
+  `drawing/spots.py`, `geometry_file.py`.
+* Qt: `layeredtree/gui/geometry_editor.py` (`GeometryView`,
+  `GeometryEditor`), `gui/mode_tabs.py`, `gui/panel_tabs.py`,
+  `gui/message_line.py`, `gui/tab_bar.py`, `gui/editor_exposed.py`
+  (MCP); CAD: `easycadcam/program/gui/outline_editor.py`
+  (`OutlineView`, `CADEditor`), `outline_file.py`.
+* Tests: `tests/qt/test_diagram_editor.py`,
+  `tests/fast/test_bindings.py`, `test_diagram_file.py`;
+  `easycadcam/tests/qt/test_outline_editor.py`,
+  `test_cad_choosing.py`.
+
+## How Claude Works Here (this task)
+
+* Dogfooding (2026-12-14, the user writes `layeredtree`'s docs in
+  the GUI): bring the GUI up and say nothing about where things are;
+  the user finds them alone (finding them is part of the test).
+* The user gives a chunk of steps and a time limit (wall clock by
+  `date`); a `git pull --rebase`, commit and push before each step and
+  at each pause, the transcript script after each commit.
+* Each step: targeted tests; every new test mutation-checked (the
+  scratchpad `mut.py TEST[,TEST2] FILE OLD NEW`, gone at a new session:
+  replace once, run `python3 -B` with a 120 s timeout, restore in
+  `finally`); survivors get a case, or dead code goes.  Both parts'
+  full suites (`python3 -m layeredtree.example coverage`, `python3 -m
+  easycadcam coverage`, ~10 min, in the background) before a commit
+  that changes shared behaviour or formats.
+* Known in the suites: `easycadcam`'s `solidcraft` group fails
+  (#q46), `lcnc` not run here; coverage `layeredtree` 90%,
+  `easycadcam` 86%.  A pre-existing pylint finding:
+  `test_outline_editor.py:1911` W0621 (`strip`).
+* Drafting scripts in the scratchpad and applying them is fast; a
+  `ruff format` run reflows code, so re-read before patching again.
+  The two parts' tests never share a process.
+
+## Open, Not Yet Planned
+
+* #j67 the GUI exits unseen (found exited three times on 2026-12-14).
+* #q49 `test_tab_bar.PanelTest.test_long_message_shortened`, flaky.
+* #o70 `test_outline_exposed.test_editors` after `test_diagram_panel`
+  in one run; #o74 a long label hides its issue mark in a narrow tree.
+* #m76 CAD labels and arrows (no buttons; its `.svg` leaves them
+  out); #m77, #m82 views turning features on and off; #m98 the Keep
+  rule for whole layers; #q70 the letters table under the drawing
+  (Claude's pick, kept).
+* The tour items of 2026-12-13 not yet seen by the user: the
+  Preview's bar, links, Back/Forward, [Edit], the renamed buttons
+  (#o58-#o63).

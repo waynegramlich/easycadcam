@@ -2,8 +2,9 @@
 # Set up a clone of the repository for one side (`T.g~6` #m24):
 #     sh git_hooks/setup_clone.sh SIDE PORT
 # SIDE is `layeredtree` or `easycadcam`, PORT its GUI's MCP port
-# (8766, 8767).  Writes `.clone.toml`, runs the hooks in `git_hooks/`,
-# and makes the `hg` repository Claude checkpoints into.
+# (8766, 8767).  Writes `.clone.toml` and `.mcp.json`, runs the hooks
+# in `git_hooks/`, and makes the `hg` repository Claude checkpoints
+# into.
 set -e
 side=$1
 port=$2
@@ -21,6 +22,18 @@ cat > .clone.toml <<END
 side = "$side"
 port = $port
 state = ".state"
+END
+# This clone's MCP server, named by its side, at its GUI's port
+# (`T.pr~6` #s99); not in git, as each clone serves its own.
+cat > .mcp.json <<END
+{
+  "mcpServers": {
+    "$side": {
+      "type": "http",
+      "url": "http://127.0.0.1:$port/mcp"
+    }
+  }
+}
 END
 git config core.hooksPath git_hooks
 # The remote is called `github` here (the user's `remote.pushDefault`).

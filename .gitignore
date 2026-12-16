@@ -35,6 +35,8 @@ untracked/
 
 # The session id, for resuming on another account (#k68).
 CLAUDE_SESSION.id
-# A clone's side and its own state (`T.g~6` #m25).
+# A clone's side, its own state and MCP server (`T.g~6` #m25,
+# `T.pr~6` #s99).
 .clone.toml
 .state/
+.mcp.json

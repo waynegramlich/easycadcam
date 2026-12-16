@@ -1,6 +1,6 @@
 """Tests of a diagram's [Diagram] tab in a shop's panel (`T.ge~4`
 #S4); the editor's own tests are `layeredtree`'s
-(`layeredtree/tests/qt/test_diagram_editor.py`)."""
+(`layeredtree`'s `tests/qt/test_diagram_editor.py`)."""
 
 import tempfile
 import unittest

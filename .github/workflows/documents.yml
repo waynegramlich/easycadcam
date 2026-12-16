@@ -29,12 +29,12 @@ jobs:
 
       - name: The documents of layeredtree
         run: >
-          python -m unittest layeredtree.tests.fast.test_docs_html
-          layeredtree.tests.fast.test_doc_contents
-          layeredtree.tests.fast.test_doc_check
-          layeredtree.tests.fast.test_doc_links
-          layeredtree.tests.fast.test_dir_order
-          layeredtree.tests.fast.test_books
+          python -m unittest tests.fast.test_docs_html
+          tests.fast.test_doc_contents
+          tests.fast.test_doc_check
+          tests.fast.test_doc_links
+          tests.fast.test_dir_order
+          tests.fast.test_books
 
       - name: The documents of easycadcam
         working-directory: easycadcam

@@ -44,7 +44,7 @@ jobs:
 
       - name: tests.fast
         # Each part from its own top (`T.pr~6` #s88).
-        run: (cd easycadcam && python -m unittest discover -s tests/fast -t .) && python -m unittest discover -s layeredtree/tests/fast -t .
+        run: (cd easycadcam && python -m unittest discover -s tests/fast -t .) && python -m unittest discover -s tests/fast -t .
 
   install:
     name: ${{ matrix.os }}
@@ -81,7 +81,7 @@ jobs:
           python --version
 
       - name: Offline tests
-        run: python -m unittest tests.fast.test_install_linuxcnc tests.fast.test_lcnc_bridge && (cd .. && python -m unittest layeredtree.tests.fast.test_home)
+        run: python -m unittest tests.fast.test_install_linuxcnc tests.fast.test_lcnc_bridge && (cd .. && python -m unittest tests.fast.test_home)
 
       - name: install_linuxcnc --yes
         id: install

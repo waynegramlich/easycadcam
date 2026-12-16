@@ -6,6 +6,7 @@ import shutil
 import unittest
 from pathlib import Path
 
+import layeredtree
 from layeredtree.exposed import exposed
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -40,9 +41,11 @@ RECORDING: Path = (
 
 
 # The test suites of both parts, searched for each call's name
-# (`layeredtree`'s own Qt tests call the base's, `T.ge~4` #m67).
+# (`layeredtree`'s own Qt tests call the base's, `T.ge~4` #m67):
+# `layeredtree`'s beside its package, in its checkout (`T.pr~6` #s77;
+# not in its wheel, #u05).
 TESTS: Path = Path(__file__).resolve().parent.parent
-BASE_TESTS: Path = TESTS.parent.parent / "layeredtree" / "tests"
+BASE_TESTS: Path = Path(layeredtree.__file__).resolve().parents[1] / "tests"
 
 
 # Function `untested()`:

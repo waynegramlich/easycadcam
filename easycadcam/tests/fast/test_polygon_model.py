@@ -1,15 +1,16 @@
 """Tests for `polygon_model.py`: a rounded polygon sketched and
 modeled through SolidCraft (`layeredtree.drawing.geometry`'s own tests
-moved to `layeredtree/tests/fast/test_geometry.py`, `T.t~5` #S7)."""
+moved to `layeredtree`'s `tests/fast/test_geometry.py`, `T.t~5` #S7)."""
 
 import types
 import unittest
 from collections.abc import Sequence
 from typing import cast
 
+from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
+
 from easycadcam.program import polygon_model
 from easycadcam.program.pybind.scraftpybind import PyBind
-from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
 
 
 # Function `box()`:

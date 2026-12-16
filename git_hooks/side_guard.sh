@@ -2,10 +2,10 @@
 # Refuse a commit that stages a file outside this clone's side (the
 # Split Project Rules, `T.g~6` #m29, #m30).  The side is `side` in
 # `.clone.toml` at the clone's top; with no such file nothing is
-# checked.  The `easycadcam` clone may change only `easycadcam/` and
-# the top-level `README.md` (its front page's copy, `T.ge~4` #o21);
-# the `layeredtree` clone (the base) anything else, unless `BOTH=1` is
-# set for an interface change, which changes both.
+# checked.  The `easycadcam` clone may change only `easycadcam/`; the
+# `layeredtree` clone (the base) anything else, unless `BOTH=1` is set
+# for an interface change, which changes both.  The top-level
+# `README.md` is `layeredtree`'s front page (`T.pr~6` #s79b).
 top=$(git rev-parse --show-toplevel) || exit 0
 [ -f "$top/.clone.toml" ] || exit 0
 side=$(sed -n 's/^side *= *"\(.*\)".*/\1/p' "$top/.clone.toml" | head -n 1)
@@ -19,10 +19,10 @@ esac
 refused=$(git -C "$top" diff --cached --name-only --no-renames | while read -r path; do
     case "$side" in
         easycadcam)
-            case "$path" in easycadcam/*|README.md) ;; *) echo "$path" ;; esac ;;
+            case "$path" in easycadcam/*) ;; *) echo "$path" ;; esac ;;
         layeredtree)
             if [ -z "$BOTH" ]; then
-                case "$path" in "$other"*|README.md) echo "$path" ;; esac
+                case "$path" in "$other"*) echo "$path" ;; esac
             fi ;;
     esac
 done)

@@ -96,20 +96,17 @@ def sources(top: Path, part: str) -> list[str]:
 
 
 # Function `tests_of()`:
-def tests_of(top: Path, part: str) -> Path:
-    """Return a part's `tests/`: beside its package, at the part's
-    top (`T.pr~6` #s88); else, until `layeredtree`'s move (#S4), in
-    the package.
+def tests_of(top: Path) -> Path:
+    """Return a part's `tests/`, beside its package at the part's top
+    (`T.pr~6` #s88, #s77).
 
     Arguments:
     * `top` (`Path`): The part's top (`Identity.project`).
-    * `part` (`str`): The part's package.
 
     Returns:
     * (`Path`): The directory.
     """
-    beside: Path = top / "tests"
-    return beside if beside.is_dir() else top / part / "tests"
+    return top / "tests"
 
 
 # Function `groups()`:
@@ -307,7 +304,7 @@ def run_groups(
     settings: dict[str, str] = environment(fakes(out), site, rc_file)
     lines: list[str] = []
     group: Group
-    for group in groups(tests_of(top, part), chosen):
+    for group in groups(tests_of(top), chosen):
         start: float = time.monotonic()
         done: subprocess.CompletedProcess[str] = subprocess.run(
             group_command(group, top),
@@ -474,7 +471,7 @@ def report(part: str, combined: Path, out: Path) -> str:
     """
     top: Path = identity.current().project
     settings: dict[str, str] = environment(fakes(out))
-    parked: dict[str, str] = parked_of(tests_of(top, part))
+    parked: dict[str, str] = parked_of(tests_of(top))
     only: list[str] = [
         f"--include={part}/*",
         "--omit=" + ",".join(["*/tests/*", *parked]),
@@ -782,7 +779,7 @@ def main(arguments: Sequence[str]) -> int:
     failed: list[str] = [
         line for line in lines if not passed(line) and not not_run(line)
     ]
-    short: str = under_mark(text, mark_of(tests_of(top, part)))
+    short: str = under_mark(text, mark_of(tests_of(top)))
     if failed or short:
         print("\n".join([*(f"Failed: {line}" for line in failed), short]))
         return 1
