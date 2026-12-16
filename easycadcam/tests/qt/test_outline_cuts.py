@@ -4,6 +4,10 @@ import math
 import unittest
 from dataclasses import replace
 
+from layeredtree.drawing.appearance import Hatch
+from layeredtree.drawing.diagram import LINE, Stroke, Weight, polyline
+from layeredtree.drawing.geometry import ArcSegment, Point
+
 from easycadcam.program.gui.hides import HIDE_X, HIDE_Y, Hide
 from easycadcam.program.gui.outline_cuts import (
     GAP,
@@ -12,9 +16,6 @@ from easycadcam.program.gui.outline_cuts import (
     shift_at,
 )
 from easycadcam.program.gui.outline_file import Outline
-from layeredtree.drawing.appearance import Hatch
-from layeredtree.drawing.diagram import LINE, Stroke, Weight, polyline
-from layeredtree.drawing.geometry import ArcSegment, Point
 
 # A tall counter-clockwise 2 x 10 rectangle, its middle hidden.
 TALL: list[tuple[float, float]] = [

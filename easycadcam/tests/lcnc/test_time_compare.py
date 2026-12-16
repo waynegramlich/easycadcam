@@ -22,9 +22,10 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
+from layeredtree.overrides import override
+
 from easycadcam.program.lcnc import time_compare
 from easycadcam.program.lcnc.time_compare import Comparison
-from layeredtree.overrides import override
 
 # How far LinuxCNC may be from ours, as a fraction of ours, by kind:
 # at 1x, and at 10x (where acceleration shows).

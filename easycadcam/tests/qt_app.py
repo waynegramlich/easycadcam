@@ -10,6 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from layeredtree import books, notes
+from layeredtree.gui import app, prompt, window
 from PySide6.QtWidgets import QApplication
 
 from easycadcam.program import doc_pages
@@ -19,8 +21,6 @@ from easycadcam.program.hmi import machine_panel
 from easycadcam.program.hmi.hmi_machine import HMIMachine
 from easycadcam.program.make_pat import make_pat
 from easycadcam.program.shops import EXAMPLE_SHOP
-from layeredtree import books, notes
-from layeredtree.gui import app, prompt, window
 
 # Offscreen, before the one `QApplication` is made; the HMI's
 # questions answered from `prompt.ANSWERS`.

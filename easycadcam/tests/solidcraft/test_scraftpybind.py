@@ -955,12 +955,15 @@ class TestGenerator(unittest.TestCase):
         * `folder` (`Path`): An empty scratch folder.
         * `arguments` (`str`): The generator's arguments.
         """
-        # Copy what the generator reads and writes (`ruff.toml` too,
-        # which sets the line length that `ruff format` uses).
+        # Copy what the generator reads and writes, with a `ruff.toml`
+        # setting the line length that `ruff format` uses (the part's
+        # own is in its `pyproject.toml`, `T.pr~6` #s83).
         name: str
         for name in ("scraftpybind.py", "scraftpybind_commands.json"):
             shutil.copy(HERE / name, folder / name)
-        shutil.copy(ROOT / "ruff.toml", folder / "ruff.toml")
+        (folder / "ruff.toml").write_text(
+            "line-length = 79\n", encoding="utf-8"
+        )
 
         # Point the generator at the copies, and run it.
         output: io.StringIO = io.StringIO()

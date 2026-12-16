@@ -1,9 +1,0 @@
-# Configuration for `ruff`.  Python 3.11 is the floor that
-# `scraftpybind` names.
-target-version = "py311"
-line-length = 79
-
-[lint]
-# The Python Coding Rules' selection: `flake8-bugbear` (`B`) and the
-# `pycodestyle` errors and warnings (`E`, `W`).
-extend-select = ["B", "E", "W"]

@@ -1,8 +1,11 @@
 # The `easycadcam` package for PyPI: 3-axis CNC milling for SolidCraft,
 # with its GUI, `python3 -m easycadcam` (installed as `easycadcam`).
-# Nothing outside the standard library is needed to install it: the
-# packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
-# by hash in `easycadcam/data/pins.toml`, into `~/.easycadcam/packages/` the
+# It needs `layeredtree`, the base it is built on (a dependency, never
+# bundled, `T.pr~6` #s89c; run from a checkout or a `.zip`,
+# `easycadcam/bootstrap.py` finds or fetches it).  Nothing else outside
+# the standard library is needed to install it: the packages it needs
+# (PySide6, markdown-it-py, ...) are fetched, pinned by hash in
+# `easycadcam/data/pins.toml`, into `~/.easycadcam/packages/` the
 # first time they are used (`layeredtree.packages.require()`).
 #
 # A release is made by `python3 -m easycadcam release VERSION` (only
@@ -17,7 +20,8 @@
 # (a developer's switch, `T.toasl~6.8` #717) never ships: the glob
 # `*` passes over files whose names start with a dot.
 #
-# The checkers keep their own files (`ruff.toml`, `mypy.ini`).
+# The checkers' settings are here too (`T.pr~6` #s83), for this part
+# alone, run from here (#s95).
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -29,6 +33,7 @@ dynamic = ["version"]
 description = "3-axis CNC milling for SolidCraft: shops, tools, setups, G-code and LinuxCNC"
 readme = "README.md"
 requires-python = ">=3.13"
+dependencies = ["layeredtree"]
 license = "MIT-0"
 license-files = ["LICENSE"]
 authors = [{ name = "Wayne C. Gramlich" }]
@@ -72,3 +77,100 @@ namespaces = true
 
 [tool.setuptools.dynamic]
 version = { attr = "easycadcam.version.__version__" }
+
+# `ruff`: the Python Coding Rules' selection, `flake8-bugbear` (`B`)
+# and the `pycodestyle` errors and warnings (`E`, `W`); `layeredtree`
+# a third party package, as it is to `pylint` here.  Python 3.11 is the
+# floor that `scraftpybind` names.
+[tool.ruff]
+target-version = "py311"
+line-length = 79
+src = ["."]
+
+[tool.ruff.lint]
+extend-select = ["B", "E", "W"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["layeredtree"]
+
+# `mypy --strict` is the norm everywhere (the user, 2026-11-03), so a
+# plain `mypy` here checks what the Python Coding Rules require.
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+enable_error_code = [
+    "ignore-without-code",
+    "redundant-expr",
+    "truthy-bool",
+    "explicit-override",
+]
+files = ["easycadcam"]
+explicit_package_bases = true
+# This part's top first, so that its `tests` is found before the
+# top's; then `layeredtree`, beside it in the checkout until the parts
+# split (#s95); then `PySide6`, `markdown_it` and `coverage`, where
+# `layeredtree.packages` installs them: a directory per Python, each
+# listed, since `mypy` can not work out which.  Those not there are
+# passed over; the newest come first, as `mypy` takes the first found.
+# No symbolic link (`T.cps~3.5` #g76).  A new Python adds its lines.
+# If `mypy` can not find one, `python3 -c "import easycadcam; from
+# layeredtree import packages; packages.require('PySide6')"` (or
+# `'markdown_it'`, `'coverage'`) installs it.
+mypy_path = [
+    "$MYPY_CONFIG_FILE_DIR",
+    "$MYPY_CONFIG_FILE_DIR/..",
+    "$HOME/.easycadcam/packages/cpython-314/PySide6",
+    "$HOME/.easycadcam/packages/cpython-314/markdown_it",
+    "$HOME/.easycadcam/packages/cpython-314/coverage",
+    "$HOME/.easycadcam/packages/cpython-313/PySide6",
+    "$HOME/.easycadcam/packages/cpython-313/markdown_it",
+    "$HOME/.easycadcam/packages/cpython-313/coverage",
+    "$HOME/.easycadcam/packages/cpython-312/PySide6",
+    "$HOME/.easycadcam/packages/cpython-312/markdown_it",
+    "$HOME/.easycadcam/packages/cpython-312/coverage",
+]
+
+# `scraftpybind.py` is generated, and checked by its own tests; it
+# stands alone (SolidCraft's binding), so it imports no
+# `layeredtree.overrides` for `explicit-override` (#j91).
+[[tool.mypy.overrides]]
+module = ["easycadcam.program.pybind.scraftpybind"]
+follow_imports = "silent"
+disable_error_code = ["explicit-override"]
+
+# Errors in `PySide6`'s own stubs (and `markdown_it`'s code) are not
+# ours to fix (being on `mypy_path`, they would be checked as if they
+# were).
+[[tool.mypy.overrides]]
+module = ["PySide6.*", "shiboken6.*", "markdown_it.*", "mdurl.*", "coverage.*"]
+ignore_errors = true
+
+# `pylint`, from here.
+[tool.pylint.main]
+# This part's top first, `layeredtree` beside it in the checkout last
+# (until the parts split, #s95), and `PySide6`, `markdown_it` and
+# `coverage` where `layeredtree.packages` installs them for this
+# Python (its `cache_tag`, as `cpython-314`; see `mypy` above if
+# `pylint` can not find one).
+init-hook = 'import pathlib, sys; current = pathlib.Path.home() / ".easycadcam/packages" / sys.implementation.cache_tag; sys.path[0:0] = [str(current / "PySide6"), str(current / "markdown_it"), str(current / "coverage")]; sys.path.append(str(pathlib.Path.cwd().parent))'
+# `PySide6` is compiled, so `pylint` may load it to see its names
+# (agreed with the user, 2026-11-12).
+extension-pkg-allow-list = ["PySide6"]
+
+[tool.pylint.format]
+# Long single file programs (e.g. `catxtract.py`) are fine (the user,
+# 2026-11-07).
+max-module-lines = 10000
+
+[tool.pylint.typecheck]
+# Qt's signals are made by `shiboken6` at run time, so `pylint` sees
+# no `connect` (or `emit`, `disconnect`) on them; `mypy` checks them
+# from `PySide6`'s stubs (agreed with the user, 2026-11-12).
+generated-members = ["connect", "disconnect", "emit"]
+
+[tool.pylint.basic]
+# `unittest` calls a module's `setUpModule()` by that name; the rest
+# are `pylint`'s own defaults, which this list replaces (agreed with
+# the user, 2026-11-24, #642).
+good-names = ["i", "j", "k", "ex", "Run", "_", "setUpModule"]

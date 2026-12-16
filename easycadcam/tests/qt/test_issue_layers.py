@@ -8,12 +8,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
 from layeredtree import page_locks
 from layeredtree.gui.app import App
 from layeredtree.notes import read_notes
 from layeredtree.settings import copies_home
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
 
 
 class IssueLayersTest(unittest.TestCase):

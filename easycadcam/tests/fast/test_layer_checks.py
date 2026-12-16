@@ -8,8 +8,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program import places
-from easycadcam.program.shop_checks import CHECKS
 from layeredtree import docs_html
 from layeredtree.check_layers import main
 from layeredtree.drawing.diagram_file import Diagram, diagram_text
@@ -19,6 +17,9 @@ from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.notes import Note, notes_text
 from layeredtree.overlay.checks import Issue, Severity, check_layers
 from layeredtree.overrides import override
+
+from easycadcam.program import places
+from easycadcam.program.shop_checks import CHECKS
 
 
 class ChecksTest(unittest.TestCase):

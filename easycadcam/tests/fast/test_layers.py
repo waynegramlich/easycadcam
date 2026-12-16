@@ -8,11 +8,12 @@
 import unittest
 
 import layeredtree
-from easycadcam.program import places
 from layeredtree.layers import (
     Layer,
     package_layers,
 )
+
+from easycadcam.program import places
 
 
 class UnionTest(unittest.TestCase):

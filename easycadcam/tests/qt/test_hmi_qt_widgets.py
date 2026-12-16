@@ -16,12 +16,12 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from layeredtree.gui import prompt
+from layeredtree.overrides import override
 from PySide6.QtCore import QMessageLogContext, QtMsgType
 from PySide6.QtWidgets import QApplication
 
 from easycadcam.program.hmi import hmi_machine, machine_panel
-from layeredtree.gui import prompt
-from layeredtree.overrides import override
 
 # Offscreen, before the one `QApplication` is made.
 prompt.use_headless(unattended=True)

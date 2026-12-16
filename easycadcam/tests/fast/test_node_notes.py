@@ -11,12 +11,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.shop_checks import CHECKS
 from layeredtree import notes
 from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.notes import Note
 from layeredtree.overlay.checks import check_layers
 from layeredtree.overrides import override
+
+from easycadcam.program.shop_checks import CHECKS
 
 # A page key, and a node note on it.
 PAGE: str = "guide/basics.md"

@@ -12,7 +12,8 @@ is `hg cat -r 9420b1fc5eed TASKS/6_PyPI_Releases/Context.md`.
 * Done and pushed: #S1 `cae4f2b`, #S2 `c2265c5` (the audit), #S3a
   `60db99e`, #S3b `28bbf3f`, #S3c `d99ef86`, #S4 `1db7af4` (what each
   built: its commit message).
-* Next: #S5.  The user gives each chunk of steps a time limit (wall
+* Next: #S6 (#S5 done: the suites as known, `layeredtree` 91%,
+  `easycadcam` 86%).  The user gives each chunk of steps a time limit (wall
   clock by `date`); a `git pull --rebase`, commit and push between
   steps, the transcript script after each commit.
 * Waiting on the user: #u04 (the Split Project Rules redraft,
@@ -24,18 +25,22 @@ is `hg cat -r 9420b1fc5eed TASKS/6_PyPI_Releases/Context.md`.
 
 ## The Steps Left
 
-* #S5 (#s79, #s83, #s89c, #s89f, #s95, #u05), about 1.75 h: both
-  `pyproject.toml`s (the top `layeredtree`'s, `mypy.ini`, `.pylintrc`
-  and `ruff.toml` folded in per part, so that each part's checkers
-  run from its own top and `MYPYPATH=.:..` goes, #s95, the user:
-  must go here); `easycadcam`'s declaring `layeredtree`;
-  `layeredtree/version.py`; the top `README.md` generated from the
-  guide's; `packages.py` reading `layeredtree/data/pins.toml`
-  (#s89a's other half) and its docstring's `~/.easycadcam/packages/`;
-  #u05 (agreed: `layeredtree` ships a list of the exposed calls its
-  own tests cover, made by a test or `docs_html`-like pass, and
-  `easycadcam`'s `test_mcp_audit` reads it instead of `layeredtree`'s
-  `tests/`); both release dry runs.
+* #S5 built (2026-12-15 18:40-19:00, #s79, #s83, #s89c, #s89f, #s95,
+  #u05): the top `pyproject.toml` (`layeredtree`, its version from
+  `layeredtree/version.py`, the script `layeredtree` =
+  `example.__main__:console`, the checkers' settings);
+  `easycadcam/pyproject.toml` declares `layeredtree` and holds its
+  checkers' settings (`mypy_path` its own top first, then `..`);
+  `mypy.ini`, `.pylintrc`, both `ruff.toml` gone; 26 pre-existing
+  import orders in `easycadcam` fixed (`test_release.py` keeps its
+  order: `isort: skip_file`); the example's identity names
+  `layeredtree/guide/README.md` its front page, so the top
+  `README.md` is made from it; `layeredtree/tested_calls.py` writes
+  the shipped `data/tested_calls.toml`, kept current by
+  `tests/qt/test_tested_calls.py`, read by `easycadcam`'s
+  `test_mcp_audit` (#u05); both release dry runs ready (`--worktree`).
+  `packages.py` already read its own pins (#s89a done).  #s27 found
+  done (the example's `.html` committed).
 * #S6 (#s89d-e, #s98), about 2.5-3 h: the daily release check (`uv
   build`, `uvx twine check`, a fresh venv, a `git archive` `.zip`,
   `.pyz`, the wheel just built served by `--find-links`),
@@ -54,10 +59,9 @@ is `hg cat -r 9420b1fc5eed TASKS/6_PyPI_Releases/Context.md`.
 
 ## How to Run Here
 
-* `easycadcam` from `easycadcam/`: tests `tests.GROUP...`; `mypy`:
-  `MYPYPATH=.:.. mypy --config-file ../mypy.ini --strict` (`.` first,
-  until #S5); `pylint`: `PYTHONPATH=.. pylint --rcfile ../.pylintrc`.
-  `layeredtree` from the top: tests `tests.GROUP...`.
+* Each part from its own top, its checkers' settings in its
+  `pyproject.toml` (#S5): plain `ruff check`, `ruff format`, `mypy`,
+  `pylint`; tests `python3 -m unittest tests.GROUP...`.
 * Both suites ~10 min (`python3 -m layeredtree.example coverage` at
   the top, `python3 -m easycadcam coverage` in `easycadcam/`), in the
   background, before a `BOTH=1` commit that changes shared code.
@@ -77,6 +81,12 @@ is `hg cat -r 9420b1fc5eed TASKS/6_PyPI_Releases/Context.md`.
   caused here; to raise with the user.
 * #s97 (agreed): no real `easycadcam` release before the split; its
   dry run builds from a scratch repository of `easycadcam/` alone.
+* #u07 (#S5): the checkers keep the 3.11 floor (`target-version`,
+  `python_version`) though both parts need 3.13 (the design rules'
+  Running): with 3.13, ruff's `UP` rules ask for the new type
+  parameter syntax (PEP 695) in about 20 places, and
+  `overrides.py`'s 3.11 shim goes.  To raise with the user (a small
+  refactor of its own).
 * #s96 built in #S3b (`docs_html` once per part, each writing only
   trees inside its top); whether the example's trees' `.html` are
   committed (`T.ge~4` #s27) to check in #S5.

@@ -3,7 +3,6 @@
 
 import unittest
 
-from easycadcam.program.gui.cad_units import FIRST_UNIT, value_problem
 from layeredtree.drawing.letters import (
     Letter,
     fillet_kind_problem,
@@ -11,6 +10,8 @@ from layeredtree.drawing.letters import (
     next_letter,
     use_problem,
 )
+
+from easycadcam.program.gui.cad_units import FIRST_UNIT, value_problem
 
 
 class LettersTest(unittest.TestCase):

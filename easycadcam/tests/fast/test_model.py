@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+from layeredtree.overrides import override
+
 from easycadcam.program.model import (
     ORIGIN,
     Angle,
@@ -18,7 +20,6 @@ from easycadcam.program.model import (
     meta,
     parse_number,
 )
-from layeredtree.overrides import override
 
 
 # Function `close()`:

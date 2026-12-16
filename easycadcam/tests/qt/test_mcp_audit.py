@@ -1,12 +1,11 @@
 """Every control the GUI shows has an MCP call (the user's rule,
 `T.g~6` #0, #b34): a new button or slider with no MCP route fails here."""
 
-import re
 import shutil
 import unittest
 from pathlib import Path
 
-import layeredtree
+from layeredtree import tested_calls
 from layeredtree.exposed import exposed
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -40,50 +39,29 @@ RECORDING: Path = (
 )
 
 
-# The test suites of both parts, searched for each call's name
-# (`layeredtree`'s own Qt tests call the base's, `T.ge~4` #m67):
-# `layeredtree`'s beside its package, in its checkout (`T.pr~6` #s77;
-# not in its wheel, #u05).
+# This part's tests, searched for each call's name; `layeredtree`'s
+# calls named by its own tests are in the list it ships
+# (`tested_calls`, `T.ge~4` #m67, `T.pr~6` #u05).
 TESTS: Path = Path(__file__).resolve().parent.parent
-BASE_TESTS: Path = Path(layeredtree.__file__).resolve().parents[1] / "tests"
 
 
 # Function `untested()`:
 def untested() -> list[str]:
     """Return each exposed call that no test, recording or tutorial
-    names (`T.g~6` #j41).
-
-    A name counts when it is called (`X_exposed.NAME(`), quoted
-    (`"NAME"`), a recording's step (`do: NAME`) or a client's `call
-    NAME`; a name that only appears in passing does not.
+    names (`T.g~6` #j41): neither this part's (`tested_calls.named()`)
+    nor, for `layeredtree`'s, its own (`tested_calls.read()`).
 
     Returns:
     * (`list[str]`): The calls' full names.
     """
-    # Every test file's text, this audit's route table left out: it
-    # names calls without calling them.
-    texts: list[str] = [
-        path.read_text(encoding="utf-8")
-        for path in sorted([*TESTS.rglob("*"), *BASE_TESTS.rglob("*")])
-        if path.is_file() and path.suffix in (".py", ".md", ".toml")
+    text: str = tested_calls.tests_text([TESTS])
+    base: frozenset[str] = tested_calls.read()
+    return [
+        full
+        for full in sorted(exposed.REGISTRY)
+        if full not in base
+        and not tested_calls.named(full.rsplit(".", 1)[1], text)
     ]
-    text: str = "\n".join(texts)
-    table: re.Pattern[str] = re.compile(
-        r"^def route\(.*?^def missing\(", re.MULTILINE | re.DOTALL
-    )
-    text = table.sub("", text)
-
-    # Each call looked for by its short name.
-    missed: list[str] = []
-    for full in sorted(exposed.REGISTRY):
-        name: str = full.rsplit(".", 1)[1]
-        pattern: str = (
-            rf"(_exposed\.{name}\(|[\"']{name}[\"']|do: {name}\b"
-            rf"|\bcall {name}\b)"
-        )
-        if not re.search(pattern, text):
-            missed.append(full)
-    return missed
 
 
 # Function `inside()`:

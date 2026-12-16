@@ -9,17 +9,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.shops import (
-    ALLOW_EDITS,
-    EXAMPLE_SHOP_FILE,
-    is_read_only,
-)
 from layeredtree.overrides import override
 from layeredtree.settings import (
     Settings,
     read_settings,
     settings_file,
     start_shop,
+)
+
+from easycadcam.program.shops import (
+    ALLOW_EDITS,
+    EXAMPLE_SHOP_FILE,
+    is_read_only,
 )
 
 

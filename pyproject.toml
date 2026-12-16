@@ -1,0 +1,155 @@
+# The `layeredtree` package for PyPI: a GUI for layered trees of
+# documents, with notes, issues, views and diagrams, on which
+# applications (`easycadcam`) are built; its own example,
+# `python3 -m layeredtree.example` (installed as `layeredtree`).
+# Nothing outside the standard library is needed to install it: the
+# packages it needs (PySide6, markdown-it-py, ...) are fetched, pinned
+# by hash in `layeredtree/data/pins.toml`, into the application's
+# `~/.NAME/packages/` the first time they are used
+# (`layeredtree.packages.require()`; the design rules' Running).
+#
+# This repository's top is `layeredtree`'s (`T.pr~6` #s75): the
+# package `layeredtree/`, its `tests/` (not shipped), and
+# `easycadcam/`, a guest with its own `pyproject.toml`, left out of
+# this one until the parts split.
+#
+# A release is made by `python3 -m layeredtree.example release
+# VERSION` (only `--dry-run` is built): one commit, never merged into
+# `main`, that sets the version and points `readme` at `PYPI.md`, the
+# front page with its links made complete URLs to the release's tag.
+# The front page, `README.md`, is generated from
+# `layeredtree/guide/README.md` (`python3 -m layeredtree.example
+# docs_html`, #s79b).
+#
+# The checkers' settings are here too (#s83), for this part alone:
+# each part's checkers run from its own top (#s95).
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "layeredtree"
+dynamic = ["version"]
+description = "A GUI for layered trees of documents, notes, issues and diagrams, to build applications on"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT-0"
+license-files = ["LICENSE"]
+authors = [{ name = "Wayne C. Gramlich" }]
+keywords = ["documentation", "gui", "markdown", "notes", "qt", "tree"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: User Interfaces",
+]
+
+[project.scripts]
+layeredtree = "layeredtree.example.__main__:console"
+
+[project.urls]
+Homepage = "https://github.com/waynegramlich/easycadcam"
+Documentation = "https://github.com/waynegramlich/easycadcam/blob/main/layeredtree/guide/README.md"
+Issues = "https://github.com/waynegramlich/easycadcam/issues"
+
+# Every directory of the package (code, data or pages) is a package,
+# found by setuptools, so that moving one needs no edit here.  Only
+# `layeredtree` ships: not `tests/`, nor the guest `easycadcam/`.
+# Build releases from a clean checkout: a build in place also takes
+# untracked files.
+[tool.setuptools.packages.find]
+include = ["layeredtree*"]
+exclude = ["*.__pycache__"]
+namespaces = true
+
+# The files beside the code, and every page and drawing.
+[tool.setuptools.package-data]
+"*" = ["*.toml", "*.md", "*.html", "*.svg"]
+
+[tool.setuptools.dynamic]
+version = { attr = "layeredtree.version.__version__" }
+
+# `ruff`: the Python Coding Rules' selection, `flake8-bugbear` (`B`)
+# and the `pycodestyle` errors and warnings (`E`, `W`).
+# The checkers keep the 3.11 floor they had (`T.pr~6` #u07): 3.13's
+# would ask for the new type parameter syntax in about 20 places.
+[tool.ruff]
+target-version = "py311"
+line-length = 79
+# `easycadcam/` keeps its own settings in its own `pyproject.toml`.
+extend-exclude = ["easycadcam"]
+
+[tool.ruff.lint]
+extend-select = ["B", "E", "W"]
+
+# `mypy --strict` is the norm everywhere (the user, 2026-11-03), so a
+# plain `mypy` at the top checks what the Python Coding Rules require.
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+enable_error_code = [
+    "ignore-without-code",
+    "redundant-expr",
+    "truthy-bool",
+    "explicit-override",
+]
+files = ["layeredtree"]
+explicit_package_bases = true
+# `PySide6`, `markdown_it` and `coverage`, where `layeredtree.packages`
+# installs them for the example (`~/.tree_example/packages/`): a
+# directory per Python, each listed, since `mypy` can not work out
+# which.  Those not there are passed over; the newest come first, as
+# `mypy` takes the first found.  No symbolic link (`T.cps~3.5` #g76).
+# A new Python adds its lines.  If `mypy` can not find one, `python3
+# -c "import layeredtree.example; from layeredtree import packages;
+# packages.require('PySide6')"` (or `'markdown_it'`, `'coverage'`)
+# installs it.
+mypy_path = [
+    "$HOME/.tree_example/packages/cpython-314/PySide6",
+    "$HOME/.tree_example/packages/cpython-314/markdown_it",
+    "$HOME/.tree_example/packages/cpython-314/coverage",
+    "$HOME/.tree_example/packages/cpython-313/PySide6",
+    "$HOME/.tree_example/packages/cpython-313/markdown_it",
+    "$HOME/.tree_example/packages/cpython-313/coverage",
+]
+
+# Errors in `PySide6`'s own stubs (and `markdown_it`'s code) are not
+# ours to fix (being on `mypy_path`, they would be checked as if they
+# were).
+[[tool.mypy.overrides]]
+module = ["PySide6.*", "shiboken6.*", "markdown_it.*", "mdurl.*", "coverage.*"]
+ignore_errors = true
+
+# `pylint`, from the top.
+[tool.pylint.main]
+# `PySide6`, `markdown_it` and `coverage`, where `layeredtree.packages`
+# installs them for the example, for this Python (its `cache_tag`, as
+# `cpython-314`; no symbolic link, `T.cps~3.5` #g76; see `mypy` above
+# if `pylint` can not find one).
+init-hook = 'import pathlib, sys; current = pathlib.Path.home() / ".tree_example/packages" / sys.implementation.cache_tag; sys.path[0:0] = [str(current / "PySide6"), str(current / "markdown_it"), str(current / "coverage")]'
+# `PySide6` is compiled, so `pylint` may load it to see its names
+# (agreed with the user, 2026-11-12).
+extension-pkg-allow-list = ["PySide6"]
+
+[tool.pylint.format]
+# Long single file programs are fine (the user, 2026-11-07).
+max-module-lines = 10000
+
+[tool.pylint.typecheck]
+# Qt's signals are made by `shiboken6` at run time, so `pylint` sees
+# no `connect` (or `emit`, `disconnect`) on them; `mypy` checks them
+# from `PySide6`'s stubs (agreed with the user, 2026-11-12).
+generated-members = ["connect", "disconnect", "emit"]
+
+[tool.pylint.basic]
+# `unittest` calls a module's `setUpModule()` by that name; the rest
+# are `pylint`'s own defaults, which this list replaces (agreed with
+# the user, 2026-11-24, #642).
+good-names = ["i", "j", "k", "ex", "Run", "_", "setUpModule"]

@@ -12,9 +12,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program import application, shops
 from layeredtree import clone, identity
 from layeredtree.overrides import override
+
+from easycadcam.program import application, shops
 
 
 class CheckoutEditsTest(unittest.TestCase):

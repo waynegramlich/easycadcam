@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program import application
 from layeredtree.overrides import override
+
+from easycadcam.program import application
 
 
 class DrawingSourceTest(unittest.TestCase):

@@ -11,7 +11,6 @@ import time
 import unittest
 from pathlib import Path, PurePosixPath
 
-from easycadcam.program.shop_checks import CHECKS
 from layeredtree import books, notes
 from layeredtree.issues import (
     Checker,
@@ -21,6 +20,8 @@ from layeredtree.issues import (
 from layeredtree.layers import Layer, LayerKind, package_layers
 from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
+
+from easycadcam.program.shop_checks import CHECKS
 
 
 class IssuesTest(unittest.TestCase):

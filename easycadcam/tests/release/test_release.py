@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-# Imported first, to name the application.
+# Imported first, to name the application; the imports keep this order.
+# isort: skip_file
 import easycadcam  # noqa: F401  # pylint: disable=unused-import
 from layeredtree import release
 

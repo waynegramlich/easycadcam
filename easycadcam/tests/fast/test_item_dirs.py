@@ -8,11 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree import copies
+from layeredtree.overrides import override
+
 from easycadcam.program import item_dirs, shops
 from easycadcam.program.item_dirs import tool_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from layeredtree import copies
-from layeredtree.overrides import override
 
 
 def flatten(shop: Path) -> None:

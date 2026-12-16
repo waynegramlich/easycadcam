@@ -120,5 +120,16 @@ def main(arguments: list[str]) -> int:
     )
 
 
+# Function `console()`:
+def console() -> int:
+    """Run the example as the installed `layeredtree` command
+    (`pyproject.toml`, `T.pr~6` #s79).
+
+    Returns:
+    * (`int`): The exit status.
+    """
+    return main(sys.argv[1:])
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(console())

@@ -26,6 +26,9 @@ identity.use(
         project=PACKAGE.parent,
         pins_file=PACKAGE / "data" / "pins.toml",
         main_module="layeredtree.example",
+        # The repository's front page, the top-level `README.md`, is
+        # made from the guide's (`T.pr~6` #s79b).
+        front_page="layeredtree/guide/README.md",
         shipped=(
             identity.Shipped("guide", GUIDE),
             identity.Shipped("gui_guide", layeredtree.GUIDE),

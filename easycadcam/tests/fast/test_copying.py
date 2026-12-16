@@ -5,10 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program import copying, template_id
-from easycadcam.program.template_id import DEFINING
 from layeredtree import copies
 from layeredtree.overrides import override
+
+from easycadcam.program import copying, template_id
+from easycadcam.program.template_id import DEFINING
 
 # A From shop: a drill kind, one drill, its material.
 FROM: dict[str, str] = {
