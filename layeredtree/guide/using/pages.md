@@ -33,7 +33,13 @@ browser (a `.html` is made besides each `.md`).
   beside the pages.  A page shows one with `![text](NAME.svg)`; a
   diagram no page shows is reported as an issue.  (A directory whose
   name starts with `_` is the program's; names starting with a letter
-  are yours.)
+  are yours.)  With [Dark Image] pressed in the diagram editor, a
+  dark drawing, `NAME.dark.svg`, is written too, and each
+  `![text](NAME.svg)` becomes a `<picture>` block, so that GitHub
+  and browsers show the drawing of the reader's scheme (only its
+  `alt=` is yours to edit); the Preview shows your desktop's.  An
+  image with no diagram is said in red over the Preview, with [New
+  Diagram]; [Show in Page] in the editor shows the diagram's page.
 * **Links** go only to the same directory or below, so that a
   directory copied elsewhere keeps working; going up is the tree's
   job.

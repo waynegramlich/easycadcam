@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -26,10 +27,12 @@ from PySide6.QtWidgets import (
 )
 
 from layeredtree import page_locks
-from layeredtree.gui import doc_viewer
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.gui import doc_viewer, tree_preview, window, window_exposed
 from layeredtree.gui.doc_viewer import DocBrowser
 from layeredtree.gui.theme import colors
 from layeredtree.overrides import override
+from layeredtree.pictures import picture_block
 from tests import FROZEN_GUIDE, qt_app
 
 # A drawing of the frozen guide's, shown by the pages below.
@@ -77,6 +80,29 @@ def image_count(document: QTextDocument) -> int:
             fragments += 1
         block = block.next()
     return count
+
+
+# Function `image_names()`:
+def image_names(document: QTextDocument) -> list[str]:
+    """Return the names of a laid out page's images, in order.
+
+    Arguments:
+    * `document` (`QTextDocument`): The page.
+
+    Returns:
+    * (`list[str]`): Each image's name, as the page names it.
+    """
+    found: list[str] = []
+    block: QTextBlock = document.begin()
+    while block.isValid():
+        fragments: QTextBlock.iterator = block.begin()
+        while not fragments.atEnd():
+            fragment: QTextFragment = fragments.fragment()
+            if fragment.charFormat().isImageFormat():
+                found.append(fragment.charFormat().toImageFormat().name())
+            fragments += 1
+        block = block.next()
+    return found
 
 
 class DocImagesTest(unittest.TestCase):
@@ -474,6 +500,136 @@ class EditButtonTest(unittest.TestCase):
             if item is not None
         ]
         self.assertEqual(last, [self.button, self.button.what])
+
+
+class SchemeTest(unittest.TestCase):
+    """The Preview shows a `<picture>` block's drawing of the desktop's
+    scheme, and the other once it switches (`T.ge~4` #s38)."""
+
+    def test_switch(self) -> None:
+        """Light: `layers.svg`; dark: `layers.dark.svg`; a switch of
+        the desktop reads every page again."""
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        place: Path = Path(scratch)
+        shutil.copy(DRAWING, place / "layers.svg")
+        shutil.copy(DRAWING, place / "layers.dark.svg")
+        page: Path = place / "page.md"
+        page.write_text(
+            "# Page\n\n" + picture_block("Layers", "layers") + "\n",
+            encoding="utf-8",
+        )
+        browser: DocBrowser = DocBrowser()
+        self.addCleanup(browser.deleteLater)
+        browser.notes_shown = False
+        with mock.patch.object(doc_viewer, "dark", return_value=False):
+            browser.show_file(page)
+            qt_app.process_events()
+        self.assertEqual(image_names(browser.document()), ["layers.svg"])
+        with mock.patch.object(doc_viewer, "dark", return_value=True):
+            browser.read_again()
+            qt_app.process_events()
+        self.assertEqual(image_names(browser.document()), ["layers.dark.svg"])
+
+    def test_windows_read_again(self) -> None:
+        """A switch of the desktop reads each window's shown page
+        again, and no other."""
+        top: window.Window = qt_app.example_window(self)[1]
+        with mock.patch.object(DocBrowser, "read_again") as again:
+            window.redraw_windows()
+        self.assertEqual(
+            again.call_count,
+            sum(
+                1
+                for each in top.findChildren(DocBrowser)
+                if each.source().isLocalFile()
+            ),
+        )
+
+
+class MissingDiagramTest(unittest.TestCase):
+    """An image with no diagram: red "No diagram NAME" and [New
+    Diagram] in the Preview (`T.ge~4` #s45c, #u24)."""
+
+    @override
+    def setUp(self) -> None:
+        """A page showing `layers.svg` (there) and `plan.svg` (not), in
+        a Preview with its page bar."""
+        # pylint: disable-next=consider-using-with
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.place: Path = Path(scratch)
+        shutil.copy(DRAWING, self.place / "layers.svg")
+        self.page: Path = self.place / "page.md"
+        self.page.write_text(
+            "# Page\n\n![L](layers.svg)\n\n![Plan](plan.svg)\n",
+            encoding="utf-8",
+        )
+        self.view: tree_preview.TreePreview = tree_preview.TreePreview()
+        self.view.page_of = Path
+        self.view.file_of = Path
+        self.pane: tree_preview.PreviewPane = tree_preview.PreviewPane(
+            self.view
+        )
+        self.addCleanup(self.pane.deleteLater)
+        self.opened: list[str] = []
+        self.pane.drawing.connect(self.opened.append)
+        self.view.show_node(str(self.page))
+        qt_app.process_events()
+
+    def test_said_and_made(self) -> None:
+        """Said in red; [New Diagram] makes `_diagrams/plan.diagram.toml`
+        and `plan.svg`, opens it, and the line goes."""
+        self.assertTrue(self.pane.missing.isVisibleTo(self.pane))
+        self.assertEqual(self.pane.missing_line.text(), "No diagram plan")
+        self.assertEqual(self.pane.new_button.text(), "New Diagram")
+        self.pane.new_button.click()
+        made: Path = self.place / "_diagrams" / "plan.diagram.toml"
+        self.assertTrue(made.is_file())
+        self.assertTrue((self.place / "plan.svg").is_file())
+        self.assertEqual(self.opened, [str(made)])
+        self.assertFalse(self.pane.missing.isVisibleTo(self.pane))
+
+    def test_read_only(self) -> None:
+        """A page that may not change: [New Diagram] greyed, saying
+        why; a press makes nothing."""
+        page_locks.LOCKED_TREES[self.place] = "Read only: test"
+        self.addCleanup(page_locks.LOCKED_TREES.pop, self.place)
+        self.pane.show_state()
+        self.assertFalse(self.pane.new_button.isEnabled())
+        self.assertEqual(self.pane.new_button.toolTip(), "Read only: test")
+        self.pane.make_missing()
+        self.assertFalse((self.place / "_diagrams").exists())
+
+    def test_none_missing(self) -> None:
+        """Every image there: nothing said."""
+        self.page.write_text("# Page\n\n![L](layers.svg)\n", "utf-8")
+        self.pane.show_state()
+        self.assertFalse(self.pane.missing.isVisibleTo(self.pane))
+        self.assertEqual(self.pane.missing_name, "")
+
+
+class NewDiagramCallTest(unittest.TestCase):
+    """`window_exposed.preview_new_diagram()` (`T.ge~4` #s45c)."""
+
+    def test_call(self) -> None:
+        """Pressed over MCP in a window: the diagram is made; pressed
+        again, refused, every image having its diagram."""
+        place: Path
+        top: window.Window
+        place, top = qt_app.example_window(self)
+        page: Path = place / "plan.md"
+        page.write_text("# Plan\n\n![Plan](plan.svg)\n", encoding="utf-8")
+        top.model.reload_tree()
+        if not top.preview_box.isChecked():
+            top.preview_box.click()
+        top.preview_click(str(page))
+        qt_app.process_events()
+        self.assertEqual(
+            window_exposed.preview_new_diagram(), {"name": "plan"}
+        )
+        self.assertTrue((place / "_diagrams" / "plan.diagram.toml").is_file())
+        with self.assertRaisesRegex(ExposedError, "has its diagram"):
+            window_exposed.preview_new_diagram()
 
 
 if __name__ == "__main__":

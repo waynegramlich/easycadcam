@@ -58,6 +58,7 @@ from .drawing.diagram_file import (
 )
 from .drawing.diagram_svg import diagram_svg
 from .drawing.geometry_file import GeometryError
+from .pictures import dark_images, with_pictures
 
 # `markdown_it` is put on `sys.path` before it is imported.
 packages.require("markdown_it")
@@ -437,6 +438,13 @@ def generate(top: Path) -> Generated:
         if page == contents:
             continue
         markdown: str = page.read_text(encoding="utf-8")
+
+        # A diagram with a dark drawing as a `<picture>` block, and
+        # back (`T.ge~4` #s36).
+        pictured: str = with_pictures(markdown, dark_images(page.parent))
+        if pictured != markdown:
+            markdown = pictured
+            files[page] = markdown
         if is_tutorial(page):
             markdown = with_box(markdown)
             files[page] = markdown

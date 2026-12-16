@@ -83,6 +83,14 @@ side's counter, `TASKS/Issue_Counter.md` (#s series; next
 * Commits too slow (the user): #u30 agreed and #u31 kept (`R.vcr`,
   `R.ccsr` changed, `aicontexts` `7afccc8`); #u29 (one yes for a
   round's commits) not taken: each commit is still asked.
+* Progress (2026-12-16 09:50): #S1 `15a7ae9`, #S2+#S3 `98fb094`
+  (#u32 a: the filter selector `drawing = true`, so Tidy keeps a new
+  diagram), #S4 `44e3e22`; #S5-#S8 built (`layeredtree/pictures.py`:
+  `<picture>` rewrite, `scheme_images()` for the Preview,
+  `missing_diagrams()`, `owning_page()`; [New Diagram] over the
+  Preview, MCP `preview_new_diagram`; [Show in Page] in the diagram
+  editor, `Window.show_in_page()`), committed as one after both
+  suites.  Next: #S9 (the user's tour, mutation checks), #S10.
 * This round's steps (renumbered again 2026-12-16, #u25; each:
   basic tests, code, checkers, commit; estimates): #S1 fixed button
   labels #u19-#u23 (25 min); #S2 `_diagrams/` move #s47, #s45a (20);

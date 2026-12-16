@@ -54,6 +54,7 @@ from ..doc_editor import (
     choices,
     edit,
 )
+from ..drawing.diagram_file import SUFFIX as DIAGRAM_SUFFIX
 from ..exposed import steps
 from ..exposed.exposed import ExposedError
 from ..filters import (
@@ -78,7 +79,7 @@ from ..filters import (
 )
 from ..gui import gui_recorder, measure, prompt, tab_bar, theme, tree_preview
 from ..gui.controls import MachineControl, is_active
-from ..gui.doc_viewer import DocView
+from ..gui.doc_viewer import DocBrowser, DocView
 from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from ..gui.gui_recorder import Call
 from ..gui.layout import layout_path, read_layout, save_layout
@@ -133,6 +134,7 @@ from ..overrides import override
 from ..packages import require
 from ..page_search import Glob
 from ..page_states import PageState
+from ..pictures import owning_page
 from ..seen import Fresh
 from ..settings import (
     Settings,
@@ -360,6 +362,13 @@ def redraw_windows() -> None:
         panel: Panel
         for panel in top.panels:
             panel.restyle()
+
+        # Each page read again: its `<picture>` blocks show the new
+        # scheme's drawings (`T.ge~4` #s38).
+        browser: DocBrowser
+        for browser in top.findChildren(DocBrowser):
+            if browser.source().isLocalFile():
+                browser.read_again()
 
 
 # Function `add_root_label()`:
@@ -2134,6 +2143,7 @@ class Window(QWidget):
         panel.controls = machine_controls
         panel.open_machine = self.open_machine
         panel.open_path = self.open_path
+        panel.show_page = self.show_in_page
         panel.say = functools.partial(self.model.say, problem=True)
         panel.tell = functools.partial(self.model.say, problem=False)
         panel.edit_file = functools.partial(self.edit, panel)
@@ -4829,6 +4839,54 @@ class Window(QWidget):
         if item is not None:
             self.tree.setCurrentItem(item)
             self.select_item(item)
+
+    def show_in_page(self, diagram: Path) -> None:
+        """[Show in Page] (`T.ge~4` #u16): the window with the
+        diagram's page's tab (else this one, the tab opened here) to
+        the front, the page chosen, "Preview" ticked, the drawing
+        scrolled wholly into view.
+
+        Arguments:
+        * `diagram` (`Path`): The `NAME.diagram.toml`.
+        """
+        # Its page (#u16b); the node standing for it in the tree.
+        page: Path | None = owning_page(diagram)
+        if page is None:
+            self.model.say(
+                f"No page shows {diagram.name}: it is not in a"
+                " directory with a page",
+                problem=True,
+            )
+            return
+
+        # The window holding its tab, else this one (#u16c).
+        node: Path = page.parent if page.name == "README.md" else page
+        found: tuple[int, int] | None = self.model.tabs.find(str(node))
+        holder: Window = self
+        if found is not None:
+            holder = next(
+                (
+                    top
+                    for top in WINDOWS
+                    if top.tab_holder is self.model.tabs.windows[found[0]]
+                ),
+                self,
+            )
+        # "Preview" ticked, then the page shown in it and chosen in
+        # the tree, as a link to it is followed (#u16d).
+        if not holder.preview_box.isChecked():
+            holder.preview_box.click()
+        holder.preview_link(QUrl.fromLocalFile(str(page)).toString())
+        holder.to_front(None)
+
+        # The drawing wholly in view, once the page is laid out (#u16e).
+        name: str = diagram.name.removesuffix(DIAGRAM_SUFFIX)
+        qt_app: QApplication | None = cast(
+            "QApplication | None", QApplication.instance()
+        )
+        if qt_app is not None:
+            qt_app.processEvents()
+        holder.preview.page.show_image((f"{name}.svg", f"{name}.dark.svg"))
 
     def connected_name(self, node: Node) -> str:
         """Return the name of the connected machine an item is, if any.

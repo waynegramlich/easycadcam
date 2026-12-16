@@ -399,6 +399,15 @@ def no_machine(_name: str) -> None:
     until the window's."""
 
 
+# Function `no_page()`:
+def no_page(_path: Path) -> None:
+    """Do nothing: a panel's `show_page` until the window's.
+
+    Arguments:
+    * `_path` (`Path`): The diagram (unused).
+    """
+
+
 # Function `no_status()`:
 def no_status(_path: Path) -> tuple[str, bool]:
     """Say nothing: a panel's `copy_status` until the window's.
@@ -860,6 +869,9 @@ class Panel(QFrame):
     * `open_path` (`Callable[[str], None]`): Shows the tree item at
       a path (the window's), as a tool's link to its outline (#757).
     * `outline_path` (`Path | None`): Its outline file.
+    * `show_page` (`Callable[[Path], None]`): Shows a diagram's page in
+      the window's Preview ([Show in Page], the window's, `T.ge~4`
+      #u16).
     * `outlined` (`bool`): True when the item is a tool with an
       outline: its lettered fields show read only (#b46).
     * `outline_waiting` (`QWidget | None`): The stand in for a tool's
@@ -904,6 +916,7 @@ class Panel(QFrame):
         self.controls: Callable[[], list[MachineControl]] = no_controls
         self.open_machine: Callable[[str], None] = no_machine
         self.open_path: Callable[[str], None] = no_machine
+        self.show_page: Callable[[Path], None] = no_page
         self.editing: bool = False
         self.follow_up: QWidget | None = None  # A template's.
         self.say: Callable[[str], None] = no_machine
@@ -1905,6 +1918,7 @@ class Panel(QFrame):
         except GeometryError as error:
             self.say(str(error))
             return
+        editor.show_in_page = self.show_page
         self.diagram = editor
         self.tabs.addTab(editor, "Diagram")
         self.tabs.setCurrentWidget(editor)
@@ -3638,13 +3652,15 @@ def diagrams_place(node: Node) -> Path | None:
 
 
 # Function `new_diagram()`:
-def new_diagram(place: Path) -> Path:
+def new_diagram(place: Path, name: str = "") -> Path:
     """Make an empty diagram in a directory's `_diagrams/`, its `.svg`
     in the directory (`T.ge~4` #s45a): `diagram1.diagram.toml`, or the
     first number unused by either.
 
     Arguments:
     * `place` (`Path`): The directory.
+    * `name` (`str`): Its name, a page's image's (`T.ge~4` #s45c);
+      "" for the first `diagramN` unused.
 
     Returns:
     * (`Path`): The new `.diagram.toml`.
@@ -3655,11 +3671,12 @@ def new_diagram(place: Path) -> Path:
     folder: Path = place / DIAGRAMS
     folder.mkdir(parents=True, exist_ok=True)
     number: int = 1
-    while (folder / f"diagram{number}{SUFFIX}").exists() or (
-        place / f"diagram{number}{DRAWING_SUFFIX}"
-    ).exists():
+    while not name and (
+        (folder / f"diagram{number}{SUFFIX}").exists()
+        or (place / f"diagram{number}{DRAWING_SUFFIX}").exists()
+    ):
         number += 1
-    made: Path = folder / f"diagram{number}{SUFFIX}"
+    made: Path = folder / f"{name or f'diagram{number}'}{SUFFIX}"
     # Its dark drawing made at first on a dark desktop (`T.ge~4` #s36).
     empty: Diagram = Diagram(dark_image=dark())
     made.write_text(diagram_text(empty), encoding="utf-8", newline="\n")

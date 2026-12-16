@@ -62,7 +62,13 @@ each <code>NAME.diagram.toml</code>; its drawing, <code>NAME.svg</code>, is writ
 beside the pages.  A page shows one with <code>![text](NAME.svg)</code>; a
 diagram no page shows is reported as an issue.  (A directory whose
 name starts with <code>_</code> is the program's; names starting with a letter
-are yours.)</li>
+are yours.)  With [Dark Image] pressed in the diagram editor, a
+dark drawing, <code>NAME.dark.svg</code>, is written too, and each
+<code>![text](NAME.svg)</code> becomes a <code>&lt;picture&gt;</code> block, so that GitHub
+and browsers show the drawing of the reader's scheme (only its
+<code>alt=</code> is yours to edit); the Preview shows your desktop's.  An
+image with no diagram is said in red over the Preview, with [New
+Diagram]; [Show in Page] in the editor shows the diagram's page.</li>
 <li><strong>Links</strong> go only to the same directory or below, so that a
 directory copied elsewhere keeps working; going up is the tree's
 job.</li>

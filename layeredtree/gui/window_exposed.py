@@ -814,6 +814,32 @@ def preview_edit(window_number: int = 0) -> dict[str, object]:
     return {"what": target.what, "opened": str(target.file)}
 
 
+# Function `preview_new_diagram()`:
+@exposed.changes
+def preview_new_diagram(window_number: int = 0) -> dict[str, object]:
+    """Press [New Diagram] under the Preview's bar (`T.ge~4` #s45c):
+    the page's first image with no diagram gets one, opened in its tab.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`dict[str, object]`): `name`, the image's name, without `.svg`.
+
+    Raises:
+    * `ExposedError`: When no image lacks a diagram, or the button is
+      greyed (its reason).
+    """
+    pane: PreviewPane = _window(window_number).preview_pane
+    name: str = pane.missing_name
+    if not name or not pane.missing.isVisibleTo(pane):
+        raise ExposedError("Every image on the page has its diagram")
+    if not pane.new_button.isEnabled():
+        raise ExposedError(pane.new_button.toolTip())
+    pane.new_button.click()
+    return {"name": name}
+
+
 # Function `preview_play()`:
 @exposed.changes
 def preview_play(window_number: int = 0) -> dict[str, object]:

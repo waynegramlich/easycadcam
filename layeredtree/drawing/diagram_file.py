@@ -162,8 +162,9 @@ def dark_drawing_path(path: Path) -> Path:
 
 # Function `source_path()`:
 def source_path(drawing: Path) -> Path:
-    """Return where a page's drawing's diagram is: `NAME.svg`'s is
-    `_diagrams/NAME.diagram.toml` beside it (`T.ge~4` #s45a).
+    """Return where a page's drawing's diagram is: `NAME.svg`'s (and
+    `NAME.dark.svg`'s) is `_diagrams/NAME.diagram.toml` beside it
+    (`T.ge~4` #s45a, #s38).
 
     Arguments:
     * `drawing` (`Path`): The drawing, `NAME.svg`.
@@ -171,7 +172,8 @@ def source_path(drawing: Path) -> Path:
     Returns:
     * (`Path`): Its diagram's file, there or not.
     """
-    return drawing.parent / DIAGRAMS / (drawing.stem + SUFFIX)
+    name: str = drawing.stem.removesuffix(".dark")
+    return drawing.parent / DIAGRAMS / (name + SUFFIX)
 
 
 # Function `is_diagram()`:

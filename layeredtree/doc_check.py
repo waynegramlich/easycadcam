@@ -62,6 +62,17 @@ FOOTNOTE: re.Pattern[str] = re.compile(r"\[\^[^\]]+\]")
 ALERT: re.Pattern[str] = re.compile(
     r"^ {0,3}>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]", re.IGNORECASE
 )
+# A diagram's `<picture>` block, as the pass after a save writes it
+# (`pictures.picture_block()`, `T.ge~4` #s36, #s37): the one HTML
+# allowed besides comments.
+PICTURE_BLOCK: re.Pattern[str] = re.compile(
+    r"^<picture>\n"
+    r'<source media="\(prefers-color-scheme: dark\)"'
+    r' srcset="(?P<dark>[A-Za-z0-9_.-]+)\.dark\.svg">\n'
+    r'<img alt="(?P<label>[^"]*)" src="(?P<name>[A-Za-z0-9_.-]+)\.svg">\n'
+    r"</picture>$",
+    re.MULTILINE,
+)
 HTML_BLOCK: re.Pattern[str] = re.compile(r"^ {0,3}<(/?[A-Za-z]|!(?!--))")
 HTML_TAG: re.Pattern[str] = re.compile(
     r"</?[A-Za-z][A-Za-z0-9-]*(\s[^>]*)?/?>"
@@ -297,6 +308,13 @@ def syntax_problems(path: Path, text: str) -> list[Problem]:
     Returns:
     * (`list[Problem]`): one per line found.
     """
+    # A `<picture>` block's lines are allowed (#s37).
+    allowed: set[int] = {
+        text.count("\n", 0, found.start()) + 1 + offset
+        for found in PICTURE_BLOCK.finditer(text)
+        for offset in range(4)
+    }
+
     # Fences name their language; other syntax is found in the prose.
     problems: list[Problem] = []
     number: int
@@ -308,7 +326,7 @@ def syntax_problems(path: Path, text: str) -> list[Problem]:
                 Problem(path, number, f"`{language}` code: GitHub only")
             )
             continue
-        if language:
+        if language or number in allowed:
             continue
         prose: str = CODE_SPAN.sub(blank, line)
         if FOOTNOTE.search(prose):

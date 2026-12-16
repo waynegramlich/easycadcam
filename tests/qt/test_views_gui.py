@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QScrollBar, QTreeWidgetItem
 
 import layeredtree.application
 import layeredtree.example
-from layeredtree import GUIDE, identity
+from layeredtree import GUIDE, identity, pictures
 from layeredtree.exposed import exposed, steps
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.exposed.steps import Recording, Step
@@ -38,6 +38,7 @@ from layeredtree.gui import (
 )
 from layeredtree.gui.app import App
 from layeredtree.gui.doc_viewer import EditButton
+from layeredtree.gui.geometry_editor import SHOW_WORD, GeometryEditor
 from layeredtree.gui.page_find import descendants
 from layeredtree.gui.tree import (
     ROOT_PATH,
@@ -269,6 +270,29 @@ class PreviewImagesTest(unittest.TestCase):
     """The yellow circles of a page's images in the Preview (`T.ge~4`
     #o65a), over MCP."""
 
+    def check_show_in_page(
+        self, top: window.Window, editor: GeometryEditor, source: Path
+    ) -> None:
+        """[Show in Page] (`T.ge~4` #u16): with the Preview gone and
+        another page chosen, the diagram's page is chosen again and
+        "Preview" ticked.
+
+        Arguments:
+        * `top` (`window.Window`): The window.
+        * `editor` (`GeometryEditor`): The diagram's editor.
+        * `source` (`Path`): Its `.diagram.toml`.
+        """
+        top.open_path(str(GUIDE / "using" / "trees.md"))
+        top.preview_box.click()
+        qt_app.process_events()
+        self.assertFalse(top.preview_box.isChecked())
+        editor.button_actions[SHOW_WORD].trigger()
+        qt_app.process_events()
+        self.assertTrue(top.preview_box.isChecked())
+        self.assertEqual(
+            top.preview.shown_file(), pictures.owning_page(source)
+        )
+
     def test_circles(self) -> None:
         """The guide's `trees.md`: each drawing once (#o64), each with
         its circle; a click chooses one, another lets it go."""
@@ -316,6 +340,7 @@ class PreviewImagesTest(unittest.TestCase):
             self.assertIsNotNone(panel.diagram)
             assert panel.diagram is not None
             self.assertFalse(panel.diagram.read_only)
+            self.check_show_in_page(top, panel.diagram, source)
 
         # A node of the whole tree is found as it is there; a file no
         # tree holds gets its own; nothing for no file.

@@ -58,6 +58,7 @@ calls = [
     "layeredtree.gui.window_exposed.preview_image_click",
     "layeredtree.gui.window_exposed.preview_images",
     "layeredtree.gui.window_exposed.preview_link",
+    "layeredtree.gui.window_exposed.preview_new_diagram",
     "layeredtree.gui.window_exposed.preview_play",
     "layeredtree.gui.window_exposed.preview_toggle",
     "layeredtree.gui.window_exposed.quit_all",

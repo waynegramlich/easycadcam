@@ -18,6 +18,7 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QFontDatabase, QWheelEvent
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
@@ -26,8 +27,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..drawing.diagram_file import DIAGRAMS, SUFFIX
 from ..overrides import override
 from ..page_locks import page_lock
+from ..pictures import missing_diagrams
 from .doc_viewer import (
     BookButtons,
     BrowseButton,
@@ -38,6 +41,8 @@ from .doc_viewer import (
     button_row,
     home_shown,
 )
+from .theme import colors
+from .views import new_diagram
 
 # The Preview's page bar's history buttons (`T.ge~4` #o29, #o40).
 BACK: str = "◀ Back"
@@ -51,6 +56,9 @@ NO_PAGE: str = "No documentation present"
 
 # Shown before a node is clicked.
 NO_NODE: str = "Click a tree node to preview it."
+
+# The button making a page's missing diagram (`T.ge~4` #s45c, #u24).
+NEW_DIAGRAM: str = "New Diagram"
 
 
 def _no_lines(_node: str) -> list[str]:
@@ -360,6 +368,14 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     * `player` (`PlayButton`): [▶ Play], shown on a tutorial's page.
     * `view` (`TreePreview`): The Preview.
     * `where` (`PathLabel`): The file shown, shortened to fit.
+    * `missing` (`QWidget`): Shown while the page shows an image with
+      no diagram (`T.ge~4` #s45c): `missing_line`, red, then
+      `new_button`.
+    * `missing_line` (`QLabel`): "No diagram NAME", red.
+    * `new_button` (`QPushButton`): [New Diagram]: makes it and opens
+      its editor; greyed, saying why, on a page that may not change.
+    * `missing_name` (`str`): The first image with no diagram; "" for
+      none.
     * `edit` (`Signal`): Asks for a page to be edited (`str`).
     * `drawing` (`Signal`): Asks for a drawing's source to be opened
       in its tab (`str`).
@@ -397,6 +413,21 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         self.browse: BrowseButton = BrowseButton(self)  # type: ignore[arg-type]
         self.where: PathLabel = PathLabel()
 
+        # An image with no diagram: said in red, with [New Diagram]
+        # (`T.ge~4` #s45c, #u24).
+        self.missing: QWidget = QWidget()
+        missing_row: QHBoxLayout = QHBoxLayout(self.missing)
+        missing_row.setContentsMargins(0, 0, 0, 0)
+        self.missing_line: QLabel = QLabel()
+        self.missing_line.setStyleSheet(f"color: {colors().problem}")
+        self.new_button: QPushButton = QPushButton(NEW_DIAGRAM)
+        self.new_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.new_button.clicked.connect(self.make_missing)
+        missing_row.addWidget(self.missing_line)
+        missing_row.addWidget(self.new_button)
+        missing_row.addStretch(1)
+        self.missing_name: str = ""
+
         # The buttons wrap onto more lines when the tab is narrow, as
         # a page tab's (`T.d~8` #e48); the path on its own line.
         widgets: tuple[QWidget, ...] = (
@@ -416,6 +447,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(row)
         layout.addWidget(self.where)
+        layout.addWidget(self.missing)
         layout.addWidget(view, 1)
         view.shown = self.show_state
         self.show_state()
@@ -439,6 +471,49 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
             self.browse.setEnabled(False)
             self.browse.setToolTip("Not a page: no HTML copy to open")
         self.edit_button.show_state()
+        self.show_missing(file if page else None)
+
+    def show_missing(self, file: Path | None) -> None:
+        """Say the page's first image with no diagram, in red, with
+        [New Diagram] (`T.ge~4` #s45c); hide them when there is none.
+
+        Arguments:
+        * `file` (`Path | None`): The page shown; `None` for none.
+        """
+        names: list[str] = []
+        if file is not None:
+            try:
+                names = missing_diagrams(
+                    file, file.read_text(encoding="utf-8")
+                )
+            except (OSError, UnicodeDecodeError):
+                names = []
+        self.missing_name = names[0] if names else ""
+        self.missing.setVisible(bool(names))
+        if not names:
+            return
+        assert file is not None
+        self.missing_line.setText(f"No diagram {self.missing_name}")
+        why: str = page_lock(file)
+        self.new_button.setEnabled(not why)
+        self.new_button.setToolTip(
+            why or f"Make {DIAGRAMS}/{self.missing_name}{SUFFIX} and draw it"
+        )
+
+    def make_missing(self) -> None:
+        """[New Diagram]: make the missing diagram beside the page and
+        open it in its tab; the page shows its drawing (#s45c)."""
+        file: Path | None = self.view.shown_file()
+        if file is None or not self.missing_name or page_lock(file):
+            return
+        try:
+            made: Path = new_diagram(file.parent, self.missing_name)
+        except OSError as error:
+            self.problem.emit(str(error))
+            return
+        self.browser.read_again()
+        self.show_state()
+        self.drawing.emit(str(made))
 
     def page_file(self) -> tuple[Path | None, str]:
         """Return the page shown, for [Edit]: Markdown.

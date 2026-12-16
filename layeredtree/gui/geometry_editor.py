@@ -3616,6 +3616,7 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Italic",
     "New Letter",
     "Dark Image",
+    "Show in Page",
     *(f"Ink {name}" for name in INKS),
     *(f"Fill {name}" for name in FILLS),
 )
@@ -3630,10 +3631,15 @@ DARK_MODE: str = "Dark Preview"
 DARK_WORD: str = "Dark Image"
 NO_DARK_IMAGE: str = "No dark image: press [Dark Image] in [Light Preview]"
 
+# [Show in Page]: the diagram's page, in its window's Preview (`T.ge~4`
+# #u16), and why it is greyed for a drawing with no file.
+SHOW_WORD: str = "Show in Page"
+NO_FILE: str = "Not in a file: no page shows it"
+
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Look only (`T.ge~4` #q53, #s34): the drawing as its `.svg`s.
-    (LIGHT_MODE, (DARK_WORD,)),
-    (DARK_MODE, ()),
+    (LIGHT_MODE, (DARK_WORD, SHOW_WORD)),
+    (DARK_MODE, (SHOW_WORD,)),
     (
         "Most Common",
         (
@@ -3676,7 +3682,7 @@ BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
 CHANGE_WORDS: tuple[str, ...] = tuple(
     word
     for word in BUTTON_WORDS
-    if word not in ("Fit", "Grid", "Snap", "Names", "Middles")
+    if word not in ("Fit", "Grid", "Snap", "Names", "Middles", SHOW_WORD)
 )
 
 
@@ -3707,6 +3713,8 @@ BUTTON_HELP: dict[str, str] = {
     "Font -": "make the chosen text smaller.",
     "Italic": "make the chosen text italic, or upright again.",
     "New Letter": "add a letter to the letters table.",
+    SHOW_WORD: "show the page this diagram belongs to, in its"
+    " window's Preview, scrolled to the drawing.",
     DARK_WORD: "make the dark drawing, NAME.dark.svg, beside the light"
     " one; pages show the one of the reader's scheme.",
     **{
@@ -3754,6 +3762,15 @@ LETTERS_HEIGHT: int = 160
 OPEN: weakref.WeakSet[GeometryEditor] = weakref.WeakSet()
 
 
+# Function `_show_nowhere()`:
+def _show_nowhere(_path: Path) -> None:
+    """Show no page: an editor no panel holds (`T.ge~4` #u16).
+
+    Arguments:
+    * `_path` (`Path`): The diagram's file (unused).
+    """
+
+
 # Class `GeometryEditor`:
 # An editor holds its buttons, view, file and text field together,
 # and answers MCP's calls (R0902, R0904).
@@ -3789,6 +3806,9 @@ class GeometryEditor(QWidget):
       nothing changes (a class attribute).
     * `picture` (`QSvgWidget`): The drawing as its `.svg`, in [Light
       Preview] or [Dark Preview] (`T.ge~4` #q53, #s34).
+    * `show_in_page` (`Callable[[Path], None]`): Shows the
+      diagram's page in its window's Preview ([Show in Page], set by
+      the panel holding it, `T.ge~4` #u16).
     * `stack` (`QStackedWidget`): The view, or the picture (a
       subclass that `draws_itself` makes its own).
     * `held_read_only` (`bool`): Read only whatever the mode (the
@@ -3830,6 +3850,8 @@ class GeometryEditor(QWidget):
     draws_itself: ClassVar[bool] = False
 
     # Method `GeometryEditor.__init__()`:
+    # The editor builds all of its widgets here, in order (R0915).
+    # pylint: disable-next=too-many-statements
     def __init__(
         self,
         drawing: Geometry | None = None,
@@ -3910,7 +3932,10 @@ class GeometryEditor(QWidget):
         self.layout_box.addWidget(self.stack, 1)
         self.layout_box.addWidget(self.letters)
         self.set_read_only(read_only)
-        self.show_dark()
+
+        # [Show in Page] is the panel's to wire (`T.ge~4` #u16).
+        self.show_in_page: Callable[[Path], None] = _show_nowhere
+        self.show_buttons()
         self.resize(800, 600)
         OPEN.add(self)
 
@@ -4136,6 +4161,7 @@ class GeometryEditor(QWidget):
             "Italic": self.view.toggle_italic,
             "New Letter": self.letters.new_letter,
             DARK_WORD: self.toggle_dark_image,
+            SHOW_WORD: self.press_show_in_page,
         }
         name: str
         color: str
@@ -4449,6 +4475,25 @@ class GeometryEditor(QWidget):
         self.view.remember()
         self.drawing.dark_image = not self.drawing.dark_image
         self.view.drawing_changed()
+
+    # Method `GeometryEditor.show_buttons()`:
+    def show_buttons(self) -> None:
+        """Show [Dark Image] and [Dark Preview] (`show_dark()`), and
+        grey [Show in Page] for a drawing in no file, saying why."""
+        self.show_dark()
+        action: QAction | None = self.button_actions.get(SHOW_WORD)
+        if action is not None:
+            action.setEnabled(self.path is not None)
+            action.setToolTip("" if self.path is not None else NO_FILE)
+
+    # Method `GeometryEditor.press_show_in_page()`:
+    def press_show_in_page(self) -> None:
+        """[Show in Page] (`T.ge~4` #u16): the window shows the
+        diagram's page (`show_in_page`, set by its panel)."""
+        if self.path is None:
+            self.say_problem(NO_FILE)
+            return
+        self.show_in_page(self.path)
 
     # Method `GeometryEditor.show_dark()`:
     def show_dark(self) -> None:

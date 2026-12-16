@@ -67,6 +67,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollBar,
     QSizePolicy,
     QTextBrowser,
     QToolTip,
@@ -86,7 +87,7 @@ from ..doc_links import one_line_images  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
 from ..docs_html import refresh_shop  # noqa: E402
 from ..gui.flow_layout import FlowLayout  # noqa: E402
-from ..gui.theme import colors  # noqa: E402
+from ..gui.theme import colors, dark  # noqa: E402
 from ..md_comments import no_comments  # noqa: E402
 from ..notes import (  # noqa: E402
     Note,
@@ -97,6 +98,7 @@ from ..notes import (  # noqa: E402
 from ..overlay.switches import MINE  # noqa: E402
 from ..overlay.switches import shown as layer_shown  # noqa: E402
 from ..page_locks import page_lock  # noqa: E402
+from ..pictures import scheme_images  # noqa: E402
 from .note_bar import NoteBar  # noqa: E402
 from .tab_bar import CIRCLE, paint_circle  # noqa: E402
 
@@ -410,7 +412,9 @@ class DocBrowser(QTextBrowser):
                 followed: list[tuple[str, Note]] = shown_followed(page)
                 if found or followed:
                     text = with_notes(text, found, followed)
-            return one_line_images(no_comments(text))
+            # A `<picture>` block as the desktop's scheme's image
+            # (`T.ge~4` #s38).
+            return one_line_images(scheme_images(no_comments(text), dark()))
 
         # Relative URLs are taken from the page's own directory.
         if kind != QTextDocument.ResourceType.ImageResource.value or not (
@@ -528,6 +532,42 @@ class DocBrowser(QTextBrowser):
         # The reverse of `larger()`.
         self.zoomOut(1)
         self.zoom_drawings(-1.0)
+
+    def show_image(self, names: Sequence[str]) -> bool:
+        """Scroll so that the first image named one of `names` is
+        wholly in view, else its top at the top (`T.ge~4` #u16e).
+
+        Arguments:
+        * `names` (`Sequence[str]`): The image's URLs, as the page may
+          name it (its light and dark drawing).
+
+        Returns:
+        * (`bool`): False when the page shows none of them.
+        """
+        at: int = next(
+            (
+                place
+                for place, name, _box in self.image_circles()
+                if name in names
+            ),
+            -1,
+        )
+        if at < 0:
+            return False
+
+        # Its line's box in the document; scrolled only when not all
+        # of it shows.
+        block: QTextBlock = self.document().findBlock(at)
+        line: QRectF = (
+            self.document().documentLayout().blockBoundingRect(block)
+        )
+        scroll: QScrollBar = self.verticalScrollBar()
+        room: int = self.viewport().height()
+        top: int = round(line.top())
+        bottom: int = round(line.bottom())
+        if top < scroll.value() or bottom > scroll.value() + room:
+            scroll.setValue(top if bottom - top > room else bottom - room)
+        return True
 
     def image_circles(self) -> list[tuple[int, str, QRectF]]:
         """Return each image's circle, where it is drawn now.
