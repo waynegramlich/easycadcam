@@ -2422,10 +2422,10 @@ def polygon_middle(corners: Sequence[Point]) -> Point:
         return average
 
     # What is left a little short of the farthest: its middle.
-    left: list[Loop] = inset([loop], low * 0.9, "middle")
-    if not left:
+    remaining: list[Loop] = inset([loop], low * 0.9, "middle")
+    if not remaining:
         return average
-    starts: list[Point] = [segment.start for segment in left[0].segments]
+    starts: list[Point] = [segment.start for segment in remaining[0].segments]
     return (
         sum(x for x, _ in starts) / len(starts),
         sum(y for _, y in starts) / len(starts),

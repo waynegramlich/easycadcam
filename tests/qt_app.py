@@ -49,6 +49,23 @@ def close_every_window() -> None:
     window.SELECTION.clear()
 
 
+# Function `scratch_top()`:
+def scratch_top(test: unittest.TestCase) -> Path:
+    """Return a scratch directory for a test's files, removed after the
+    test, every window the test made closed first (`T.pr~6` #u06).
+
+    Arguments:
+    * `test` (`unittest.TestCase`): The test.
+
+    Returns:
+    * (`Path`): The scratch directory.
+    """
+    test.addCleanup(close_every_window)
+    # `enterContext()` is the `with`; pylint does not know it.
+    # pylint: disable-next=consider-using-with
+    return Path(test.enterContext(tempfile.TemporaryDirectory()))
+
+
 # Function `example_window()`:
 def example_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     """Show a window on a scratch copy of the example tree, which the

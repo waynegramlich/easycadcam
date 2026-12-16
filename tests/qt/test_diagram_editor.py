@@ -72,14 +72,8 @@ class DiagramEditorTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """An editor on a new file in a scratch directory."""
-        self.addCleanup(qt_app.close_every_window)
-        # Removed by `addCleanup()`, as `setUp()` can not use `with`.
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.path: Path = Path(scratch.name) / "layers.diagram.toml"
+        scratch: Path = qt_app.scratch_top(self)
+        self.path: Path = scratch / "layers.diagram.toml"
         self.editor: GeometryEditor = open_diagram(self.path)
         self.editor.show()
         qt_app.process_events()
@@ -556,13 +550,8 @@ class BoxAndArrow(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """A 4 by 2 box, and an arrow to its right, bound to nothing."""
-        self.addCleanup(qt_app.close_every_window)
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.path: Path = Path(scratch.name) / "a.diagram.toml"
+        scratch: Path = qt_app.scratch_top(self)
+        self.path: Path = scratch / "a.diagram.toml"
         self.editor: GeometryEditor = open_diagram(self.path)
         self.editor.show()
         self.handle: str = editor_exposed.HANDLES.handle(self.editor)
@@ -1110,13 +1099,8 @@ class ModeTabsTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """An editor on a new file, its tabs kept in a scratch file."""
-        self.addCleanup(qt_app.close_every_window)
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.top: Path = Path(scratch.name)
+        scratch: Path = qt_app.scratch_top(self)
+        self.top: Path = scratch
         keeping = mock.patch.object(
             kept_tabs, "FILE", self.top / "editor_tabs.toml"
         )
@@ -1216,15 +1200,8 @@ class SvgModeTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """An editor on a new file with a box."""
-        self.addCleanup(qt_app.close_every_window)
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.editor: GeometryEditor = open_diagram(
-            Path(scratch.name) / "a.diagram.toml"
-        )
+        scratch: Path = qt_app.scratch_top(self)
+        self.editor: GeometryEditor = open_diagram(scratch / "a.diagram.toml")
         self.editor.show()
         self.handle: str = editor_exposed.HANDLES.handle(self.editor)
         editor_exposed.button(self.handle, "New Box")
@@ -1284,15 +1261,9 @@ class CircleLookTest(unittest.TestCase):
     def setUp(self) -> None:
         """An editor with a new box (four corners, four edges, its
         middle circle), nothing chosen."""
-        self.addCleanup(qt_app.close_every_window)
-        # Removed by `addCleanup()`, as `setUp()` can not use `with`.
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
+        scratch: Path = qt_app.scratch_top(self)
         self.editor: GeometryEditor = open_diagram(
-            Path(scratch.name) / "look.diagram.toml"
+            scratch / "look.diagram.toml"
         )
         self.editor.show()
         qt_app.process_events()

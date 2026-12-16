@@ -11,7 +11,7 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
 
 * Done and pushed: #S1-#S6 (what each built: its commit's message;
   #S6 is the commit after `9a6df44`).
-* Next: #S7, then #S8.  The user gives each chunk of steps a time
+* Next: #S8 (#S7 done).  The user gives each chunk of steps a time
   limit (wall clock by `date`); a `git pull --rebase`, commit and
   push between steps, the transcript script after each commit.
 * The `easycadcam` clone is still paused; `SHARED_NOTES.md` tells it
@@ -41,20 +41,16 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
 
 ## The Steps Left
 
-* #S7 (#s80, #u06, #u02), about 1 h: delete `demo.ngc`,
-  `sim_positions.txt`; the Shars files to `untracked/`;
-  `README.md.old` out of git; `post-commit` also cleans
-  `easycadcam/build/` and deletes files before empty directories (its
-  `find -delete` warns); #u06 pylint R0801 between
-  `tests/qt/test_diagram_editor.py` and `test_message_line.py` (a
-  shared helper in `tests/qt_app.py`), and the pre-existing
-  `gui/recorded_actions.py` R0916, `drawing/geometry.py` W0621
-  (`left`) and `gui/app.py` R0914 (`App` method near line 1314);
-  #u02 `pdfplumber`'s pin (`easycadcam/data/pins.toml`, today
-  `"pdfplumber>=0.11" = []`) given an exact version and SHA-256
-  digests (`python3 -m layeredtree.packages pdfplumber==X.Y ...`, run
-  under an application's identity); `coverage` and `readme_renderer`
-  in `layeredtree/data/pins.toml` likewise.
+* #S7 done 2026-12-15 21:19-21:25 (its commit's message says what):
+  the leftovers gone or in `untracked/` (the Shars files in
+  `untracked/shars/`), the top `.gitignore`'s stale entries dropped;
+  `post-commit` cleans both parts' `build/`, `*.egg-info/` and
+  `scratch/` (files, then empty directories); #u06 pylint clean
+  (`tests/qt_app.scratch_top()`, `App.package_layers()`); #u02 every
+  package pinned by digest with its whole dependency closure
+  (resolved by `uv pip compile --universal --python-version 3.13`,
+  digests by `layeredtree.packages.pins()` under the example's
+  identity).
 * #S8 (#s86, approved), about 30 min: `gh repo rename layeredtree`
   (confirm with the user right before), the URLs (both
   `pyproject.toml`s' `[project.urls]`, the front page's link to
@@ -92,6 +88,10 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
 
 ## Open Issues
 
+* #u11 (agreed 2026-12-15): `easycadcam`'s own GitHub URLs (its
+  `pyproject.toml`, its guide's `git clone`, the example shop's
+  `#:schema` lines) name its future repository; left as they are
+  (GitHub redirects the old name until the split).
 * #s97 (agreed): no real `easycadcam` release before the split; its
   dry run builds from a scratch repository of `easycadcam/` alone.
 * `~/.claude_transcripts/` is a git repository (no remote); new

@@ -1375,7 +1375,46 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
 
         # The package's: the Guide, the example shop, its notes.
-        found.append(("guide", guide_node(roots.root_page, roots.documents)))
+        found.extend(self.package_layers(roots, library_shown))
+
+        # Each a layer node, with its box.
+        layers: list[Node] = [
+            layer_node(
+                node,
+                name,
+                layer_types(name, node),
+                switched_on=layer_shown(name),
+                # A shop by its own name (`shop.toml`'s).
+                title=node.name
+                if node.path.name == application.current().root_file()
+                else "",
+                editable=layer_editable(node),
+            )
+            for name, node in found
+        ]
+        first: Node | None = self.first_shop()
+        return layers if first is None else [first, *layers]
+
+    def package_layers(
+        self, roots: PageRoots, library_shown: bool
+    ) -> list[tuple[str, Node]]:
+        """Return the package's layers, each by its name, in order: the
+        Guide, the GUI's own pages, the example shop, the notes shipped
+        with the application (split from `top_layers()`, `T.pr~6`
+        #u06).
+
+        Arguments:
+        * `roots` (`PageRoots`): Where the Guide is read from.
+        * `library_shown` (`bool`): True when one's shop is the
+          example, shown here rather than among one's shops.
+
+        Returns:
+        * (`list[tuple[str, Node]]`): Each layer's name and top node.
+        """
+        # The Guide.
+        found: list[tuple[str, Node]] = [
+            ("guide", guide_node(roots.root_page, roots.documents))
+        ]
 
         # Other shipped pages: the GUI's own (`T.g~6` #S8).
         shipped: identity.Shipped
@@ -1409,22 +1448,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                     ),
                 )
             )
-        layers: list[Node] = [
-            layer_node(
-                node,
-                name,
-                layer_types(name, node),
-                switched_on=layer_shown(name),
-                # A shop by its own name (`shop.toml`'s).
-                title=node.name
-                if node.path.name == application.current().root_file()
-                else "",
-                editable=layer_editable(node),
-            )
-            for name, node in found
-        ]
-        first: Node | None = self.first_shop()
-        return layers if first is None else [first, *layers]
+        return found
 
     def private_notes(self) -> Node | None:
         """Return Private Notes' node: a child per page with one's own

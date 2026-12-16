@@ -326,16 +326,19 @@ class ActionWatcher(QObject):
         Returns:
         * (`bool`): True when the tab was clicked here.
         """
-        tabs: QWidget | None = tab.owner.parentWidget()
+        # Only a left click on the name, not a drag, is a click.
         if (
             not isinstance(event, QMouseEvent)
             or event.button() != Qt.MouseButton.LeftButton
             or tab.pressed is None
             or tab.dragging
             or tab.on_circle(event.position().toPoint())
-            or not isinstance(tabs, PanelTabs)
-            or ancestor(tabs, Panel) is None
         ):
+            return False
+
+        # Only a panel's inner tabs are recorded here.
+        tabs: QWidget | None = tab.owner.parentWidget()
+        if not isinstance(tabs, PanelTabs) or ancestor(tabs, Panel) is None:
             return False
         label: str = tab.owner.strip.names[tab.place]
         if tab.owner.policy.click_problem(tab.owner.strip, tab.place):

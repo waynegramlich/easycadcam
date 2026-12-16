@@ -1,7 +1,6 @@
 """Tests of `layeredtree/gui/message_line.py`, alone and in the diagram
 editor (`T.ge~4` #q61, #o98b)."""
 
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -193,15 +192,8 @@ class EditorLineTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         """An editor on a new file in a scratch directory."""
-        self.addCleanup(qt_app.close_every_window)
-        scratch: tempfile.TemporaryDirectory[str] = (
-            # pylint: disable-next=consider-using-with
-            tempfile.TemporaryDirectory()
-        )
-        self.addCleanup(scratch.cleanup)
-        self.editor: GeometryEditor = open_diagram(
-            Path(scratch.name) / "a.diagram.toml"
-        )
+        scratch: Path = qt_app.scratch_top(self)
+        self.editor: GeometryEditor = open_diagram(scratch / "a.diagram.toml")
         self.editor.show()
         qt_app.process_events()
 
