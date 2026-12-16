@@ -878,7 +878,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         self.assertEqual(
             self.editor.mode_tabs.strip.names,
-            ["Drawing", "SVG", "Most Common", "Draw", "View"],
+            ["Drawing", "Light Preview", "Most Common", "Draw", "View"],
         )
         self.assertEqual(self.editor.mode(), "Most Common")
         self.assertEqual(self.editor.mode_pages.currentIndex(), 2)
@@ -1893,11 +1893,12 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         qt_app.process_events()
         self.assertTrue(editor.status.problem)
 
-        # [SVG]: a press on the picture says it only shows.
-        editor.show_tab(ViewTab.SVG)
+        # [Light Preview]: a press on the picture says it only shows.
+        editor.show_tab(ViewTab.LIGHT_PREVIEW)
         QTest.mouseClick(editor.picture, Qt.MouseButton.LeftButton)
         self.assertEqual(
-            editor.status.text(), LOOK_ONLY_MESSAGE.format(mode="SVG")
+            editor.status.text(),
+            LOOK_ONLY_MESSAGE.format(mode="Light Preview"),
         )
         self.assertTrue(editor.status.problem)
 

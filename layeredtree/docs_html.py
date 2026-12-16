@@ -52,6 +52,7 @@ from .doc_tutorials import is_tutorial, with_box
 from .drawing.diagram_file import (
     SUFFIX,
     Diagram,
+    dark_drawing_path,
     diagram_from_text,
     drawing_path,
 )
@@ -498,6 +499,9 @@ def diagram_drawings(top: Path, problems: list[str]) -> dict[Path, str]:
             problems.append(str(error))
             continue
         drawings[drawing_path(path)] = diagram_svg(diagram)
+        if diagram.dark_image:
+            # Its dark drawing too (`T.ge~4` #s36).
+            drawings[dark_drawing_path(path)] = diagram_svg(diagram, dark=True)
     return drawings
 
 

@@ -362,12 +362,13 @@ class ViewTab(StrEnum):
 
     Attributes:
     * `DRAWING`: The working view, hide strips cut out; look only.
-    * `SVG`: The diagram the outline makes.
+    * `LIGHT_PREVIEW`: The diagram the outline makes, as its `.svg`
+      (`T.ge~4` #u17).
     * `EDIT`: The whole drawing, strips shaded; where it is changed.
     """
 
     DRAWING = "Drawing"
-    SVG = "SVG"
+    LIGHT_PREVIEW = "Light Preview"
     EDIT = "Edit"
 
 
@@ -376,7 +377,7 @@ class ViewTab(StrEnum):
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Look only (`T.ge~4` #q79): the working view, and its `.svg`.
     ("Drawing", ()),
-    ("SVG", ()),
+    (ViewTab.LIGHT_PREVIEW.value, ()),
     (
         "Most Common",
         ("Undo", "Redo", "Delete", "Dimension", "Fit", "Rotate Diagram"),
@@ -3757,7 +3758,7 @@ class CADEditor(GeometryEditor):
       #783h, `T.ge~4` #q79).
     * `moved` (`Callable[[Path], None] | None`): Shows the outline at
       its new place.
-    * `picture` (`QSvgWidget`): The diagram, in [SVG].
+    * `picture` (`QSvgWidget`): The diagram, in [Light Preview].
     * `splitter` (`QSplitter`): The drawing over the table.
     * `letters` (`ValuesTable`): The letters' table, its tabs and
       problems (`outline_values.py`).
@@ -3967,7 +3968,7 @@ class CADEditor(GeometryEditor):
     def drawing_tabs(self) -> QWidget:
         """Return the drawing's view and its SVG, one shown by the mode
         (`ViewTab`, #755, `T.ge~4` #q79): [Drawing] the working view,
-        cut out; [SVG] the diagram it makes; the changing modes the
+        cut out; [Light Preview] the diagram it makes; the changing modes the
         whole view.  [Drawing]'s controls (`fill_tab()`): [Solid], the
         link to a tool's kind's outline (#757), its users, its place.
 
@@ -3999,7 +4000,7 @@ class CADEditor(GeometryEditor):
 
     # Method `CADEditor.tab()`:
     def tab(self) -> ViewTab:
-        """Return what the mode shows: [Drawing], [SVG], or the whole
+        """Return what the mode shows: [Drawing], [Light Preview], or the whole
         drawing to change ([Edit]: the other modes).
 
         Returns:
@@ -4009,8 +4010,8 @@ class CADEditor(GeometryEditor):
         return (
             ViewTab.DRAWING
             if mode == ViewTab.DRAWING.value
-            else ViewTab.SVG
-            if mode == ViewTab.SVG.value
+            else ViewTab.LIGHT_PREVIEW
+            if mode == ViewTab.LIGHT_PREVIEW.value
             else ViewTab.EDIT
         )
 
@@ -4045,7 +4046,7 @@ class CADEditor(GeometryEditor):
         the diagram; changes only in a changing mode (#755, #759)."""
         tab: ViewTab = self.tab()
         match tab:
-            case ViewTab.SVG:
+            case ViewTab.LIGHT_PREVIEW:
                 self.stack.setCurrentWidget(self.picture)
                 self.show_svg()
             case ViewTab.DRAWING | ViewTab.EDIT:
@@ -4113,7 +4114,7 @@ class CADEditor(GeometryEditor):
     # Method `CADEditor.show_svg()`:
     @override
     def show_svg(self) -> None:
-        """Draw the [SVG] tab again when it is chosen: the outline's
+        """Draw the [Light Preview] tab again when it is chosen: the outline's
         diagram (`outline_sheet()`), in the theme's ink and paper."""
         colors: theme.Colors = theme.colors()
         self.picture.load(

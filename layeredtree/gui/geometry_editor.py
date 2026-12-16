@@ -34,6 +34,7 @@ from layeredtree.drawing.bindings import (
 from layeredtree.drawing.diagram import FONT_STEP, TEXT_FRACTION, Stroke
 from layeredtree.drawing.diagram_file import (
     Diagram,
+    dark_drawing_path,
     diagram_text,
     drawing_path,
     writable,
@@ -3614,16 +3615,25 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Font -",
     "Italic",
     "New Letter",
+    "Dark Image",
     *(f"Ink {name}" for name in INKS),
     *(f"Fill {name}" for name in FILLS),
 )
-# The mode showing the drawing as its `.svg`, look only (`T.ge~4`
-# #q53).
-SVG_MODE: str = "SVG"
+# The modes showing the drawing as its light and its dark `.svg`, look
+# only (`T.ge~4` #q53, #s34, #s46).
+LIGHT_MODE: str = "Light Preview"
+DARK_MODE: str = "Dark Preview"
+
+# The box "Dark image": whether the dark drawing is made (`T.ge~4`
+# #s36), a button that stays down, and why [Dark Preview] is barred
+# while it is up.
+DARK_WORD: str = "Dark Image"
+NO_DARK_IMAGE: str = "No dark image: press [Dark Image] in [Light Preview]"
 
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    # Look only (`T.ge~4` #q53): the drawing as its `.svg`.
-    (SVG_MODE, ()),
+    # Look only (`T.ge~4` #q53, #s34): the drawing as its `.svg`s.
+    (LIGHT_MODE, (DARK_WORD,)),
+    (DARK_MODE, ()),
     (
         "Most Common",
         (
@@ -3697,6 +3707,8 @@ BUTTON_HELP: dict[str, str] = {
     "Font -": "make the chosen text smaller.",
     "Italic": "make the chosen text italic, or upright again.",
     "New Letter": "add a letter to the letters table.",
+    DARK_WORD: "make the dark drawing, NAME.dark.svg, beside the light"
+    " one; pages show the one of the reader's scheme.",
     **{
         f"Ink {name}": f"draw what is chosen in {name.lower()}."
         for name in INKS
@@ -3720,7 +3732,13 @@ REACH_PIXELS: float = 6.0
 ALWAYS_WORDS: tuple[str, ...] = ("Undo", "Redo", "Delete", "Fit")
 
 # The buttons that stay down while on.
-TOGGLE_WORDS: tuple[str, ...] = ("Grid", "Snap", "Names", "Middles")
+TOGGLE_WORDS: tuple[str, ...] = (
+    "Grid",
+    "Snap",
+    "Names",
+    "Middles",
+    DARK_WORD,
+)
 
 # A spot as a gesture names it (`T.ge~4` #m72): `(x, y)`, or
 # `background (x, y)` as the outline editor's recordings write it.
@@ -3769,8 +3787,8 @@ class GeometryEditor(QWidget):
       ("": the first tab; a class attribute).
     * `look_only_modes` (`tuple[str, ...]`): The modes in which
       nothing changes (a class attribute).
-    * `picture` (`QSvgWidget`): The drawing as its `.svg`, in [SVG]
-      (`T.ge~4` #q53).
+    * `picture` (`QSvgWidget`): The drawing as its `.svg`, in [Light
+      Preview] or [Dark Preview] (`T.ge~4` #q53, #s34).
     * `stack` (`QStackedWidget`): The view, or the picture (a
       subclass that `draws_itself` makes its own).
     * `held_read_only` (`bool`): Read only whatever the mode (the
@@ -3808,7 +3826,7 @@ class GeometryEditor(QWidget):
     button_help: ClassVar[dict[str, str]] = BUTTON_HELP
     editor_kind: ClassVar[str] = "diagram"
     first_mode: ClassVar[str] = "Most Common"
-    look_only_modes: ClassVar[tuple[str, ...]] = (SVG_MODE,)
+    look_only_modes: ClassVar[tuple[str, ...]] = (LIGHT_MODE, DARK_MODE)
     draws_itself: ClassVar[bool] = False
 
     # Method `GeometryEditor.__init__()`:
@@ -3892,6 +3910,7 @@ class GeometryEditor(QWidget):
         self.layout_box.addWidget(self.stack, 1)
         self.layout_box.addWidget(self.letters)
         self.set_read_only(read_only)
+        self.show_dark()
         self.resize(800, 600)
         OPEN.add(self)
 
@@ -4116,6 +4135,7 @@ class GeometryEditor(QWidget):
             "Font -": partial(self.view.grow_text, -1),
             "Italic": self.view.toggle_italic,
             "New Letter": self.letters.new_letter,
+            DARK_WORD: self.toggle_dark_image,
         }
         name: str
         color: str
@@ -4348,6 +4368,11 @@ class GeometryEditor(QWidget):
             self.stack.setCurrentWidget(self.view)
         read_only: bool = self.held_read_only or look_only
         self.lock_changes(read_only)
+
+        # [Dark Image] works in a look only mode: it changes the files,
+        # not the drawing shown (`T.ge~4` #s36).
+        if DARK_WORD in self.button_actions:
+            self.button_actions[DARK_WORD].setEnabled(not self.held_read_only)
         self.text.setEnabled(not read_only)
         self.show_message()
 
@@ -4374,8 +4399,10 @@ class GeometryEditor(QWidget):
     # Method `GeometryEditor.show_svg()`:
     def show_svg(self) -> None:
         """Draw the picture afresh: the drawing's `.svg`, as it is
-        written, kept to its shape."""
-        self.picture.load(self.drawing_svg().encode("utf-8"))
+        written, kept to its shape; in [Dark Preview] its dark one
+        (`T.ge~4` #s34)."""
+        dark: bool = self.mode() == DARK_MODE
+        self.picture.load(self.drawing_svg(dark=dark).encode("utf-8"))
         # Kept to its shape: each load resets this.
         self.picture.renderer().setAspectRatioMode(
             Qt.AspectRatioMode.KeepAspectRatio
@@ -4391,19 +4418,54 @@ class GeometryEditor(QWidget):
         return diagram_text(self.drawing)
 
     # Method `GeometryEditor.drawing_svg()`:
-    def drawing_svg(self) -> str:
+    def drawing_svg(self, *, dark: bool = False) -> str:
         """Return the drawing's `.svg` (a diagram's here).
+
+        Arguments:
+        * `dark` (`bool`): True for its dark one (`T.ge~4` #s35).
 
         Returns:
         * (`str`): The SVG text.
         """
-        return diagram_svg(self.drawing)
+        return diagram_svg(self.drawing, dark=dark)
+
+    # Method `GeometryEditor.dark_image()`:
+    def dark_image(self) -> bool:
+        """Return whether the dark drawing is made (`T.ge~4` #s36).
+
+        Returns:
+        * (`bool`): The diagram's `dark_image`; False for any other
+          drawing.
+        """
+        return isinstance(self.drawing, Diagram) and self.drawing.dark_image
+
+    # Method `GeometryEditor.toggle_dark_image()`:
+    def toggle_dark_image(self) -> None:
+        """[Dark Image] (`T.ge~4` #s36): make the dark drawing, or no
+        longer, as one change (undone with [Undo])."""
+        if self.held_read_only or not isinstance(self.drawing, Diagram):
+            self.show_dark()
+            return
+        self.view.remember()
+        self.drawing.dark_image = not self.drawing.dark_image
+        self.view.drawing_changed()
+
+    # Method `GeometryEditor.show_dark()`:
+    def show_dark(self) -> None:
+        """Show whether the dark drawing is made: [Dark Image] down or
+        up, [Dark Preview] open to it or barred, saying why."""
+        if DARK_WORD not in self.button_actions:
+            return
+        made: bool = self.dark_image()
+        self.button_actions[DARK_WORD].setChecked(made)
+        self.mode_tabs.set_barred(DARK_MODE, "" if made else NO_DARK_IMAGE)
 
     # Method `GeometryEditor.save()`:
     def save(self) -> None:
         """Write the diagram and its `.svg` (when it has a file and
-        may be written), then show the status."""
-        if self.path is not None and not self.read_only:
+        may be written: a look only mode's [Dark Image] is written),
+        then show the status."""
+        if self.path is not None and not self.held_read_only:
             text: str = self.drawing_text()
             old: str = (
                 self.path.read_text(encoding="utf-8")
@@ -4415,4 +4477,19 @@ class GeometryEditor(QWidget):
                 drawing_path(self.path).write_text(
                     self.drawing_svg(), encoding="utf-8", newline="\n"
                 )
+
+                # A diagram's dark drawing beside it, or none (`T.ge~4`
+                # #s36).
+                dark: Path = dark_drawing_path(self.path)
+                if not isinstance(self.drawing, Diagram):
+                    pass
+                elif self.dark_image():
+                    dark.write_text(
+                        self.drawing_svg(dark=True),
+                        encoding="utf-8",
+                        newline="\n",
+                    )
+                else:
+                    dark.unlink(missing_ok=True)
+        self.show_dark()
         self.show_message()

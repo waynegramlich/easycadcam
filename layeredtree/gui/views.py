@@ -34,6 +34,7 @@ from ..drawing.diagram_file import (
     DRAWING_SUFFIX,
     SUFFIX,
     Diagram,
+    dark_drawing_path,
     diagram_text,
     drawing_path,
     is_diagram,
@@ -51,7 +52,7 @@ from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
 from ..gui.page_edit import PageEdit
 from ..gui.panel_tabs import PanelTabs
-from ..gui.theme import colors, sketch_text
+from ..gui.theme import colors, dark, sketch_text
 from ..gui.tree import (
     BOOK,
     DOCUMENT,
@@ -3659,11 +3660,16 @@ def new_diagram(place: Path) -> Path:
     ).exists():
         number += 1
     made: Path = folder / f"diagram{number}{SUFFIX}"
-    empty: Diagram = Diagram()
+    # Its dark drawing made at first on a dark desktop (`T.ge~4` #s36).
+    empty: Diagram = Diagram(dark_image=dark())
     made.write_text(diagram_text(empty), encoding="utf-8", newline="\n")
     drawing_path(made).write_text(
         diagram_svg(empty), encoding="utf-8", newline="\n"
     )
+    if empty.dark_image:
+        dark_drawing_path(made).write_text(
+            diagram_svg(empty, dark=True), encoding="utf-8", newline="\n"
+        )
     return made
 
 

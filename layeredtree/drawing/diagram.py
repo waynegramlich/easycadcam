@@ -866,7 +866,7 @@ def svg(
 
     Files are black on white whatever the viewer's theme, the
     standard for drawings (#285; #287's dark style rule is gone);
-    the editor's [SVG] tab passes its theme's `ink` and `paper`.
+    the editor's [Light Preview] tab passes its theme's `ink` and `paper`.
 
     Arguments:
     * `sheet` (`Sheet`): The sheet.

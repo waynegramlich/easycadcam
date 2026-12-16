@@ -65,13 +65,13 @@ class DiagramFileTest(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written reads back the same, and writes the same."""
         text: str = diagram_text(BOX)
-        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.3"'))
+        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.4"'))
         back: Diagram = diagram_from_text(text, "box.diagram.toml")
         self.assertEqual(back, BOX)
         self.assertEqual(diagram_text(back), text)
         self.assertTrue(writable(text))
-        self.assertFalse(writable(text.replace('"1.3"', '"1.9"')))
-        self.assertTrue(writable(text.replace('"1.3"', '"1.1"')))
+        self.assertFalse(writable(text.replace('"1.4"', '"1.9"')))
+        self.assertTrue(writable(text.replace('"1.4"', '"1.1"')))
 
     def test_letters_and_dimensions(self) -> None:
         """A diagram's letters and dimensions (format 1.1, `T.ge~4`

@@ -210,7 +210,7 @@ class EditorLineTest(unittest.TestCase):
 
     def test_refusal_red(self) -> None:
         """A refused tab click is red; a chosen box is not."""
-        self.editor.mode_tabs.click(1)
+        self.editor.mode_tabs.click_name("Most Common")
         self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
         self.assertTrue(self.editor.status.problem)
         handle: str = editor_exposed.HANDLES.handle(self.editor)
@@ -219,9 +219,9 @@ class EditorLineTest(unittest.TestCase):
 
     def test_tab_click_clears(self) -> None:
         """A tab click that works clears a refused one's message."""
-        self.editor.mode_tabs.click(1)
+        self.editor.mode_tabs.click_name("Most Common")
         self.assertTrue(self.editor.status.problem)
-        self.editor.mode_tabs.click(2)
+        self.editor.mode_tabs.click_name("Draw")
         self.assertFalse(self.editor.status.problem)
         self.assertEqual(self.editor.status.text(), "")
 

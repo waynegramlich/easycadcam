@@ -54,7 +54,7 @@ needs no fonts.  A circle's `diameter` is a number, in grid steps.
 """
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from layeredtree import formats
@@ -82,7 +82,8 @@ KIND: str = "diagram"
 # (`styles`, `rounding`), `labels`, `arrows` and `show_dimensions`
 # (#m78).
 # 1.3: a shape's `on`, the shape it stands on (`T.ge~4` #q97).
-FORMAT: formats.Format = formats.Format(1, 3)
+# 1.4: `dark_image`, whether its dark drawing is made (#s36).
+FORMAT: formats.Format = formats.Format(1, 4)
 
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"
@@ -105,12 +106,18 @@ class Diagram(Geometry):
 
     Attributes:
     * As `Geometry`'s.
+    * `dark_image` (`bool`): True when its dark drawing,
+      `NAME.dark.svg`, is made beside its light one (the box "Dark
+      image", `T.ge~4` #s36).
 
     Constructor:
     * `Diagram(points, names, polygons, circles, text_height, turns,
       letters, dimensions, note_radius, show_dimensions, styles,
-      labels, arrows)`
+      labels, arrows, dark_image)`
     """
+
+    # Constructor arguments:
+    dark_image: bool = field(init=True, default=False)
 
     # Method `Diagram.fill_polygons()`:
     @override
@@ -201,6 +208,8 @@ def diagram_text(diagram: Geometry) -> str:
         lines.append(f"text_height = {toml_number(diagram.text_height)}")
     if not diagram.show_dimensions:
         lines.append("show_dimensions = false")
+    if isinstance(diagram, Diagram) and diagram.dark_image:
+        lines.append("dark_image = true")
     letter: Letter
     for letter in diagram.letters:
         lines += letter_lines(letter)
@@ -318,6 +327,11 @@ class _Reader(GeometryReader):
             note_radius=note,
             show_dimensions=self.shown_dimensions(data),
         )
+        dark: object = data.get("dark_image", False)
+        if not isinstance(dark, bool):
+            self.note("dark_image", "is not true or false")
+            dark = False
+        diagram.dark_image = dark
         diagram.polygons.clear()
         polygons: object = data.get("polygons", [])
         if polygons != []:

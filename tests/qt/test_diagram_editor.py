@@ -16,23 +16,27 @@ from layeredtree import kept_tabs
 from layeredtree.drawing.diagram_file import (
     diagram_from_text,
 )
-from layeredtree.drawing.diagram_svg import label_box
+from layeredtree.drawing.diagram_svg import DARK_PAPER, label_box
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.looks import (
     Heads,
     LineStyle,
 )
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import editor_exposed
+from layeredtree.gui import editor_exposed, views
 from layeredtree.gui.diagram_editor import (
     open_diagram,
 )
 from layeredtree.gui.geometry_editor import (
     ALWAYS_WORDS,
     BUTTON_TABS,
+    DARK_MODE,
+    DARK_WORD,
     LABEL,
+    LIGHT_MODE,
     LOOK_ONLY_MESSAGE,
     MIDDLE,
+    NO_DARK_IMAGE,
     POLYGON,
     SQUARE_PIXELS,
     CornerCircle,
@@ -1058,7 +1062,9 @@ class TextLineTest(BoxAndArrow):
     (`T.ge~4` #q88)."""
 
     def test_every_mode(self) -> None:
-        """The field and the button show whatever the mode."""
+        """The field and the button show whatever the mode ([Dark
+        Preview] opened by [Dark Image])."""
+        editor_exposed.button(self.handle, DARK_WORD)
         title: str
         for title, _words in BUTTON_TABS:
             editor_exposed.editor_tab(self.handle, title)
@@ -1134,7 +1140,7 @@ class ModeTabsTest(unittest.TestCase):
         self.assertIn("mode: Most Common", editor_exposed.state(self.handle))
         self.assertEqual(
             self.shown_words(self.editor),
-            [w for w in BUTTON_TABS[1][1] if w not in ALWAYS_WORDS],
+            [w for w in BUTTON_TABS[2][1] if w not in ALWAYS_WORDS],
         )
 
     def test_always_on_tab_line(self) -> None:
@@ -1170,12 +1176,12 @@ class ModeTabsTest(unittest.TestCase):
 
     def test_refusal_said(self) -> None:
         """A click on the open tab is said on the status line."""
-        self.editor.mode_tabs.click(1)
+        self.editor.mode_tabs.click(2)
         self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
 
     def test_order_kept(self) -> None:
         """A move alone is kept too."""
-        self.editor.mode_tabs.drop(1, 7)
+        self.editor.mode_tabs.drop(2, 8)
         self.editor.close()
         again: GeometryEditor = self.opened()
         self.assertEqual(again.mode_tabs.strip.names[-1], "Most Common")
@@ -1183,19 +1189,21 @@ class ModeTabsTest(unittest.TestCase):
 
     def test_kept(self) -> None:
         """The order and mode come back in the next editor (#q63)."""
-        self.editor.mode_tabs.drop(5, 0)
+        self.editor.mode_tabs.drop(6, 0)
         editor_exposed.editor_tab(self.handle, "Ink")
         self.editor.close()
         again: GeometryEditor = self.opened()
         self.assertEqual(
-            again.mode_tabs.strip.names[:3], ["View", "SVG", "Most Common"]
+            again.mode_tabs.strip.names[:3],
+            ["View", "Light Preview", "Dark Preview"],
         )
         self.assertEqual(again.mode(), "Ink")
-        self.assertEqual(self.shown_words(again), list(BUTTON_TABS[3][1]))
+        self.assertEqual(self.shown_words(again), list(BUTTON_TABS[4][1]))
 
 
 class SvgModeTest(unittest.TestCase):
-    """[SVG]: the drawing as its `.svg`, look only (`T.ge~4` #q53)."""
+    """[Light Preview]: the drawing as its `.svg`, look only (`T.ge~4`
+    #q53, #s34)."""
 
     @override
     def setUp(self) -> None:
@@ -1207,13 +1215,13 @@ class SvgModeTest(unittest.TestCase):
         editor_exposed.button(self.handle, "New Box")
 
     def test_svg_shown(self) -> None:
-        """[SVG] shows the picture of the drawing's `.svg`, its
+        """[Light Preview] shows the picture of the drawing's `.svg`, its
         changes greyed; back in a mode, the drawing, changes allowed."""
         loaded: list[bytes] = []
         with mock.patch.object(
             self.editor.picture, "load", side_effect=loaded.append
         ):
-            editor_exposed.editor_tab(self.handle, "SVG")
+            editor_exposed.editor_tab(self.handle, LIGHT_MODE)
         self.assertEqual(loaded, [self.editor.drawing_svg().encode("utf-8")])
         self.assertIs(self.editor.stack.currentWidget(), self.editor.picture)
         self.assertTrue(self.editor.read_only)
@@ -1226,30 +1234,119 @@ class SvgModeTest(unittest.TestCase):
 
     def test_press_refused(self) -> None:
         """A press on the picture says, in red, that it only shows."""
-        editor_exposed.editor_tab(self.handle, "SVG")
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
         qt_app.process_events()
         self.assertFalse(self.editor.status.problem)
         QTest.mouseClick(self.editor.picture, Qt.MouseButton.LeftButton)
         self.assertEqual(
-            self.editor.status.text(), LOOK_ONLY_MESSAGE.format(mode="SVG")
+            self.editor.status.text(),
+            LOOK_ONLY_MESSAGE.format(mode=LIGHT_MODE),
         )
         self.assertTrue(self.editor.status.problem)
 
     def test_read_only_kept(self) -> None:
-        """A read only drawing stays so out of [SVG]."""
+        """A read only drawing stays so out of [Light Preview]."""
         self.editor.set_read_only(True)
-        editor_exposed.editor_tab(self.handle, "SVG")
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
         editor_exposed.editor_tab(self.handle, "Draw")
         self.assertTrue(self.editor.read_only)
         self.assertFalse(self.editor.button_actions["New Box"].isEnabled())
 
     def test_kept_shape(self) -> None:
         """The picture keeps the drawing's shape."""
-        editor_exposed.editor_tab(self.handle, "SVG")
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
         self.assertEqual(
             self.editor.picture.renderer().aspectRatioMode(),
             Qt.AspectRatioMode.KeepAspectRatio,
         )
+
+
+class DarkPreviewTest(unittest.TestCase):
+    """[Dark Image] and [Dark Preview] (`T.ge~4` #s34-#s36)."""
+
+    @override
+    def setUp(self) -> None:
+        """An editor on a new file with a box, in its `_diagrams/`."""
+        scratch: Path = qt_app.scratch_top(self)
+        (scratch / "_diagrams").mkdir()
+        self.path: Path = scratch / "_diagrams" / "a.diagram.toml"
+        self.editor: GeometryEditor = open_diagram(self.path)
+        self.editor.show()
+        self.handle: str = editor_exposed.HANDLES.handle(self.editor)
+        editor_exposed.button(self.handle, "New Box")
+        self.dark: Path = scratch / "a.dark.svg"
+
+    def test_barred_at_first(self) -> None:
+        """No dark image: [Dark Preview] refused, saying why; no
+        `a.dark.svg`."""
+        self.assertFalse(self.editor.button_actions[DARK_WORD].isChecked())
+        self.assertEqual(
+            self.editor.mode_tabs.click_name(DARK_MODE), NO_DARK_IMAGE
+        )
+        self.assertNotEqual(self.editor.mode(), DARK_MODE)
+        self.assertFalse(self.dark.exists())
+        self.assertTrue((self.path.parent.parent / "a.svg").is_file())
+
+    def test_made_and_shown(self) -> None:
+        """[Dark Image], pressed in [Light Preview] (look only, yet it
+        works): `a.dark.svg` written, `dark_image = true` in the file,
+        [Dark Preview] shows the dark drawing; [Undo] takes it away."""
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
+        self.assertTrue(self.editor.button_actions[DARK_WORD].isEnabled())
+        editor_exposed.button(self.handle, DARK_WORD)
+        self.assertTrue(self.editor.button_actions[DARK_WORD].isChecked())
+        self.assertIn("dark_image = true", self.path.read_text("utf-8"))
+        self.assertEqual(
+            self.dark.read_text("utf-8"),
+            self.editor.drawing_svg(dark=True),
+        )
+        self.assertIn(DARK_PAPER, self.dark.read_text("utf-8"))
+        loaded: list[bytes] = []
+        with mock.patch.object(
+            self.editor.picture, "load", side_effect=loaded.append
+        ):
+            editor_exposed.editor_tab(self.handle, DARK_MODE)
+        self.assertEqual(self.editor.mode(), DARK_MODE)
+        self.assertEqual(
+            loaded, [self.editor.drawing_svg(dark=True).encode("utf-8")]
+        )
+
+        # Undone: the file gone, [Dark Preview] barred again.
+        editor_exposed.editor_tab(self.handle, "Draw")
+        editor_exposed.button(self.handle, "Undo")
+        self.assertFalse(self.dark.exists())
+        self.assertFalse(self.editor.button_actions[DARK_WORD].isChecked())
+        self.assertEqual(
+            self.editor.mode_tabs.click_name(DARK_MODE), NO_DARK_IMAGE
+        )
+
+    def test_unticked_in_dark(self) -> None:
+        """Unticked while [Dark Preview] is open: it hands over."""
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
+        editor_exposed.button(self.handle, DARK_WORD)
+        editor_exposed.editor_tab(self.handle, DARK_MODE)
+        self.editor.button_actions[DARK_WORD].trigger()
+        self.assertNotEqual(self.editor.mode(), DARK_MODE)
+        self.assertFalse(self.dark.exists())
+
+    def test_read_only(self) -> None:
+        """A read only drawing: [Dark Image] greyed."""
+        self.editor.set_read_only(True)
+        editor_exposed.editor_tab(self.handle, LIGHT_MODE)
+        self.assertFalse(self.editor.button_actions[DARK_WORD].isEnabled())
+
+    def test_new_diagram_follows_desktop(self) -> None:
+        """[New Diagram] on a dark desktop: the dark drawing made."""
+        place: Path = self.path.parent.parent / "node"
+        place.mkdir()
+        with mock.patch.object(views, "dark", return_value=True):
+            made: Path = new_diagram(place)
+        self.assertIn("dark_image = true", made.read_text("utf-8"))
+        self.assertTrue((place / "diagram1.dark.svg").is_file())
+        with mock.patch.object(views, "dark", return_value=False):
+            light: Path = new_diagram(place)
+        self.assertNotIn("dark_image", light.read_text("utf-8"))
+        self.assertFalse((place / "diagram2.dark.svg").exists())
 
 
 class CircleLookTest(unittest.TestCase):
