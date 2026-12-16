@@ -16,12 +16,12 @@ told which tool to put in.
 """
 
 from dataclasses import dataclass, field
-from typing import Literal, TypeAlias, get_args
+from typing import Literal, get_args
 
 # The kinds of tools.
 # Closed set: already a `Literal`; dispatching with `match` ending
 # in `assert_never()` would let mypy catch a missed value (#762).
-ToolKind: TypeAlias = Literal[
+type ToolKind = Literal[
     "end mill",
     "roughing end mill",
     "ball end mill",
@@ -35,7 +35,7 @@ ToolKind: TypeAlias = Literal[
 # pecking with full retracts), or the pecks written out as moves.
 # Closed set: already a `Literal`; dispatching with `match` ending
 # in `assert_never()` would let mypy catch a missed value (#762).
-DrillCycle: TypeAlias = Literal["G81", "G73", "G83", "moves"]
+type DrillCycle = Literal["G81", "G73", "G83", "moves"]
 
 
 # Class `ToolEntry`:
@@ -107,7 +107,7 @@ class ToolEntry:  # pylint: disable=too-many-instance-attributes
         where: str = f"tool {self.number}"
         if self.number <= 0:
             raise ValueError(f"{where}: its number must be positive")
-        if self.kind not in get_args(ToolKind):
+        if self.kind not in get_args(ToolKind.__value__):
             raise ValueError(f"{where}: unknown kind {self.kind!r}")
         name: str
         for name in ("diameter", "rpm", "feed", "plunge"):

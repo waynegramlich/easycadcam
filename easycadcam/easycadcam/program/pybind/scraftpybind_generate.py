@@ -38,11 +38,10 @@ import sys
 import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeAlias
 
 # A JSON value, as `json.loads` returns it.  (The name is all capitals,
 # not `pylint`'s `T`-prefixed type alias style.)
-JSON: TypeAlias = (  # pylint: disable=invalid-name
+type JSON = (  # pylint: disable=invalid-name
     dict[str, "JSON"] | list["JSON"] | str | int | float | bool | None
 )
 

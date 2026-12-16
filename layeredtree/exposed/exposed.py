@@ -21,13 +21,11 @@ import types
 import typing
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Literal, TypeVar
+from typing import Literal
 
 # The two kinds of exposed function (#489).
 Kind = Literal["reads", "changes"]
 
-# Any function, kept as it is by the decorators.
-Function = TypeVar("Function", bound=Callable[..., object])
 
 # What every call runs inside, each made fresh per call: the GUI
 # marks its History's changes as made over MCP (`T.g~6` #a28).
@@ -71,7 +69,9 @@ class Exposed:
 REGISTRY: dict[str, Exposed] = {}
 
 
-def _register(function: Function, kind: Kind) -> Function:
+def _register[Function: Callable[..., object]](
+    function: Function, kind: Kind
+) -> Function:
     """Add `function` to `REGISTRY` and give it back unchanged.
 
     Arguments:
@@ -101,7 +101,7 @@ def _register(function: Function, kind: Kind) -> Function:
     return function
 
 
-def reads(function: Function) -> Function:
+def reads[Function: Callable[..., object]](function: Function) -> Function:
     """Expose `function` as one that only looks.
 
     Arguments:
@@ -114,7 +114,7 @@ def reads(function: Function) -> Function:
     return _register(function, "reads")
 
 
-def changes(function: Function) -> Function:
+def changes[Function: Callable[..., object]](function: Function) -> Function:
     """Expose `function` as one that changes something.
 
     Arguments:

@@ -17,7 +17,6 @@ is one too many (over-dimensioned).
 import math
 import re
 from dataclasses import dataclass, field
-from typing import TypeAlias
 
 from layeredtree.overrides import override
 
@@ -43,11 +42,11 @@ AXES: tuple[int, ...] = (X_AXIS, Y_AXIS)
 
 # An edge by the corners it leaves and reaches (`T.sa~6.11` #797);
 # an axis is `(X_AXIS, -1)` or `(Y_AXIS, -1)`.
-Edge: TypeAlias = tuple[int, int]
+type Edge = tuple[int, int]
 
 # Each polygon's corners in order (`Outline.loops()`); `None` is one
 # ring through every corner in order.
-Loops: TypeAlias = list[list[int]] | None
+type Loops = list[list[int]] | None
 
 
 # Function `ring_edges()`:

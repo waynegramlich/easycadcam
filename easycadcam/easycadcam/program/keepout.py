@@ -25,7 +25,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal, TypeAlias
+from typing import Literal
 
 from layeredtree.drawing.geometry import (
     ArcSegment,
@@ -57,7 +57,7 @@ from .tooling.tools import GRID_PLATE, Cylinder, Point, Prism
 # What a violation can be.
 # Closed set: already a `Literal`; dispatching with `match` ending
 # in `assert_never()` would let mypy catch a missed value (#762).
-ViolationKind: TypeAlias = Literal["keep out", "rapid", "unchecked"]
+type ViolationKind = Literal["keep out", "rapid", "unchecked"]
 
 # The demonstration plate's setup.
 DEMO_SETUP: Path = places.PROJECT / ("easycadcam/data/setups/demo_plate.json")

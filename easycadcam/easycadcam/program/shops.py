@@ -38,7 +38,7 @@ import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, TypeAlias, cast
+from typing import Any, cast
 
 from layeredtree import application, formats
 from layeredtree.drawing.appearance import color_problem, hatch_problem
@@ -59,7 +59,7 @@ from .template_id import template_dir, template_kind
 FORMAT_VERSION: str = str(formats.CURRENT)
 
 # Where a value is in a file: its keys, and its indices in lists.
-KeyPath: TypeAlias = tuple[str | int, ...]
+type KeyPath = tuple[str | int, ...]
 
 # Every measurement in a shop file has a unit, such as "0.25 in" or
 # "6 mm": these are the units each kind of measurement takes, and what

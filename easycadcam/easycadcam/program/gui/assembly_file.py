@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from fractions import Fraction
 from pathlib import Path
-from typing import TypeAlias, assert_never
+from typing import assert_never
 
 from layeredtree import formats
 from layeredtree.drawing import geometry
@@ -270,7 +270,7 @@ class Nested:
 
 
 # What a part is made from, other than a `.step`.
-Body: TypeAlias = Outline | Nested
+type Body = Outline | Nested
 
 
 # Function `assembly_from_text()`:

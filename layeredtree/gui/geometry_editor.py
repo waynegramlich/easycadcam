@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
+from typing import TYPE_CHECKING, ClassVar
 
 from layeredtree.drawing.anchors import Anchor
 from layeredtree.drawing.bindings import (
@@ -251,10 +251,6 @@ ZOOM_PER_NOTCH: float = 1.25
 ZOOM_LIMITS: tuple[float, float] = (1e-3, 1e5)
 
 
-# What a history keeps: a subclass's snapshot of its drawing.
-T = TypeVar("T")
-
-
 # An edge handle's size, smaller than a corner's circle (#235), and
 # the least length on screen of an edge that shows one (pixels).
 HANDLE_PIXELS: float = 7.0
@@ -429,7 +425,7 @@ def snap(point: QPointF, step: float) -> QPointF:
 
 # Class `History`:
 @dataclass(slots=True)
-class History(Generic[T]):
+class History[T]:
     """The drawing before each change, for undo and redo.
 
     Attributes (alphabetized):

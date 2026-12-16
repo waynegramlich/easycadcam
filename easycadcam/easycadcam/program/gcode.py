@@ -22,7 +22,7 @@ import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, TypeAlias
+from typing import Literal
 
 from layeredtree.drawing.geometry import (
     EPSILON,
@@ -53,7 +53,7 @@ from .machine import Machine, ToolEntry
 # `{"G": 1, "X": 10.0}`).  The key `comment` holds a comment line's
 # text, and `note` a comment at the end of a line of words (e.g. the
 # tool's name on its tool change).
-RS274: TypeAlias = dict[str, float | int | str]
+type RS274 = dict[str, float | int | str]
 
 # How a pocket's ring is cut at each depth: ramped down into along
 # itself (nothing inside it is cut first), plunged into down a drilled
@@ -62,13 +62,13 @@ RS274: TypeAlias = dict[str, float | int | str]
 # after the ring around it).
 # Closed set: already a `Literal`; dispatching with `match` ending
 # in `assert_never()` would let mypy catch a missed value (#762).
-CutMode: TypeAlias = Literal["ramp", "drilled", "lead", "plain"]
+type CutMode = Literal["ramp", "drilled", "lead", "plain"]
 
 # How much of a cut a pass makes: all of it, with one tool ("full"); or
 # with a roughing end mill that leaves the machine's `finish_allowance`
 # on the walls and floors ("rough"), and then an end mill that cuts
 # them to size at full depth in one pass ("finish").
-Stage: TypeAlias = Literal["full", "rough", "finish"]
+type Stage = Literal["full", "rough", "finish"]
 
 # How many times a profile's leads may be halved to fit (see
 # `_fitted_path()`).

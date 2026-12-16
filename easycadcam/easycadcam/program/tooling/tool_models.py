@@ -27,7 +27,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import ModuleType
-from typing import TypeAlias
 
 from layeredtree.drawing.geometry import ArcSegment, RoundedPolygon, XYSegment
 
@@ -192,7 +191,7 @@ class Radius:
 
 
 # What a sketch marks a size with.
-Mark: TypeAlias = Dimension | Angle | Radius
+type Mark = Dimension | Angle | Radius
 
 
 # Class `ModelPage`:

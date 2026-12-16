@@ -21,7 +21,6 @@ recorded again.
 """
 
 from collections.abc import Sequence
-from typing import TypeVar
 
 from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
@@ -53,12 +52,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
-# A kind of widget looked for.
-W = TypeVar("W", bound=QWidget)
-
 
 # Function `ancestor()`:
-def ancestor(widget: QWidget, kind: type[W]) -> W | None:
+def ancestor[W: QWidget](widget: QWidget, kind: type[W]) -> W | None:
     """Return a widget's nearest ancestor of a kind (itself included).
 
     Arguments:

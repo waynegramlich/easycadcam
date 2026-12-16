@@ -80,12 +80,16 @@ version = { attr = "easycadcam.version.__version__" }
 
 # `ruff`: the Python Coding Rules' selection, `flake8-bugbear` (`B`)
 # and the `pycodestyle` errors and warnings (`E`, `W`); `layeredtree`
-# a third party package, as it is to `pylint` here.  Python 3.11 is the
-# floor that `scraftpybind` names.
+# a third party package, as it is to `pylint` here.  The floor is the
+# package's, 3.13 (`T.pr~6` #u07), but for `scraftpybind.py`, the
+# generated SolidCraft binding, which stands alone on 3.11.
 [tool.ruff]
-target-version = "py311"
+target-version = "py313"
 line-length = 79
 src = ["."]
+
+[tool.ruff.per-file-target-version]
+"easycadcam/program/pybind/scraftpybind.py" = "py311"
 
 [tool.ruff.lint]
 extend-select = ["B", "E", "W"]
@@ -96,7 +100,7 @@ known-third-party = ["layeredtree"]
 # `mypy --strict` is the norm everywhere (the user, 2026-11-03), so a
 # plain `mypy` here checks what the Python Coding Rules require.
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 strict = true
 warn_unreachable = true
 enable_error_code = [

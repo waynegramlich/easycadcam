@@ -10,9 +10,6 @@ each underscore of a key as a space.
 
 import re
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
-
-T = TypeVar("T")
 
 # What a key may not hold: anything but lower case letters and digits.
 _NOT_KEY: re.Pattern[str] = re.compile(r"[^a-z0-9]+")
@@ -35,7 +32,7 @@ def key(name: str) -> str:
 
 # Class `Registry`:
 @dataclass(slots=True)
-class Registry(Generic[T]):
+class Registry[T]:
     """The objects of one class, by key.
 
     Attributes:

@@ -59,7 +59,6 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeVar
 
 # The Debian image of the box.
 IMAGE: str = "docker.io/library/debian:trixie"
@@ -165,10 +164,6 @@ HALRUN: str = (
     f" 'loadrt threads name1={HAL_THREAD} period1=1000000'"
     " 'show thread' | timeout 120 halrun 2>&1"
 )
-
-
-# A value returned through `retry()`.
-T = TypeVar("T")
 
 
 # Class `InstallStep`:
@@ -568,7 +563,7 @@ def version_key(version: str) -> tuple[int, tuple[int, ...]]:
 
 
 # Function `retry()`:
-def retry(what: str, action: Callable[[], T]) -> T:
+def retry[T](what: str, action: Callable[[], T]) -> T:
     """Do something that uses the network, trying again if it fails.
 
     Arguments:

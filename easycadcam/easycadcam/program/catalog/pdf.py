@@ -16,12 +16,12 @@ import importlib
 import io
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 from layeredtree.packages import require
 
 # A word: (x0, y0, x1, y1, text).
-Word: TypeAlias = tuple[float, float, float, float, str]
+type Word = tuple[float, float, float, float, str]
 
 
 # Class `Rect`:

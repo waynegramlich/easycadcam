@@ -15,7 +15,7 @@ few open ones.  Lengths are in millimeters.
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TypeAlias, assert_never
+from typing import assert_never
 
 from layeredtree.drawing.geometry import (
     ArcSegment,
@@ -89,7 +89,7 @@ class Arc:
 
 
 # One segment's kind.
-Step: TypeAlias = Line | Arc
+type Step = Line | Arc
 
 
 # Class `Path2D`:

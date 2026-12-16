@@ -18,10 +18,9 @@ loops (one region can become several).
 import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import TypeAlias
 
 # A point in the XY plane, `(x, y)`.
-Point: TypeAlias = tuple[float, float]
+type Point = tuple[float, float]
 
 # Lengths shorter than this are treated as zero.
 EPSILON: float = 1e-9
@@ -134,7 +133,7 @@ class ArcSegment:
 
 
 # One piece of an outline.
-XYSegment: TypeAlias = LineSegment | ArcSegment
+type XYSegment = LineSegment | ArcSegment
 
 
 # Class `Corner`:

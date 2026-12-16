@@ -24,7 +24,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias, TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from layeredtree.drawing.geometry import RoundedPolygon, point_at
 
@@ -41,11 +41,11 @@ TEMPLATE: Path = places.PLOT_TEMPLATE
 ARC_STEP: float = math.radians(5.0)
 
 # A point in 3D, `[x, y, z]`.
-SpacePoint: TypeAlias = list[float]
+type SpacePoint = list[float]
 
 # One step of an `engine.batch` request: `{"command": ..., "params":
 # {...}}`.
-InstallStep: TypeAlias = "dict[str, JSON]"
+type InstallStep = "dict[str, JSON]"
 
 # The most points `sketch.line3d` takes in one call.
 MAX_POINTS: int = 500

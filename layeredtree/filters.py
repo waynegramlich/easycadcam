@@ -59,7 +59,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Generic, Protocol, Self, TypeVar, assert_never
+from typing import Protocol, Self, assert_never
 
 from . import application, expressions, formats, identity, schema
 
@@ -305,12 +305,8 @@ def _names(
     return tuple(str(name).strip() for name in names)
 
 
-# Any enumeration `_choices()` reads.
-E = TypeVar("E", bound=StrEnum)
-
-
 # Function `_choices()`:
-def _choices(
+def _choices[E: StrEnum](
     names: tuple[str, ...], kind: type[E], key: str, path: Path
 ) -> tuple[E, ...]:
     """Return names as the values of an enumeration.
@@ -483,12 +479,8 @@ def read_mark(path: Path) -> Mark:
     return Mark(_filter_of(data, Verb.SHOW, path), sign, colour, first)
 
 
-# Any file's reading.
-T = TypeVar("T", Filter, View, Mark)
-
-
 # Function `_read_all()`:
-def _read_all(
+def _read_all[T: (Filter, View, Mark)](
     directories: Sequence[Path], suffix: str, reader: Callable[[Path], T]
 ) -> list[T]:
     """Read the files of some directories, each loose or in a
@@ -981,13 +973,9 @@ class FilterNode(Protocol):
         """Return its kind (`"directory"` for a directory)."""
 
 
-# Any kind of node `apply()` is given.
-N = TypeVar("N", bound="FilterNode")
-
-
 # Class `Filtered`:
 @dataclass(slots=True)
-class Filtered(Generic[N]):
+class Filtered[N: "FilterNode"]:
     """A tree as a view's filters leave it.
 
     Attributes:
@@ -1358,7 +1346,7 @@ def _first_hider(
 
 
 # Function `apply()`:
-def apply(
+def apply[N: "FilterNode"](
     root: N,
     filters: Sequence[Filter],
     *,
@@ -1403,7 +1391,9 @@ def apply(
 
 
 # Function `_built()`:
-def _built(node: N, anchor: Path, run: _Run, filtered: Filtered[N]) -> list[N]:
+def _built[N: "FilterNode"](
+    node: N, anchor: Path, run: _Run, filtered: Filtered[N]
+) -> list[N]:
     """Return a node's children as the filters leave them.
 
     Arguments:
@@ -1438,7 +1428,9 @@ def _built(node: N, anchor: Path, run: _Run, filtered: Filtered[N]) -> list[N]:
 
 
 # Function `_hide()`:
-def _hide(node: N, anchor: Path, run: _Run, filtered: Filtered[N]) -> None:
+def _hide[N: "FilterNode"](
+    node: N, anchor: Path, run: _Run, filtered: Filtered[N]
+) -> None:
     """Note a hidden node, and everything under it, as hidden (#k34):
     each by its own filter when one hid it, else by the node's.
 

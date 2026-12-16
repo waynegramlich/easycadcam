@@ -8,25 +8,40 @@ fetch it).
 
 import importlib.util
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
 
 from layeredtree.overrides import override
-from layeredtree.packages import PACKAGES_DIRECTORY
+from layeredtree.packages import require
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
-# Look where `layeredtree.packages` puts the PDF packages.
-PDF_DIRECTORY: Path = PACKAGES_DIRECTORY / "pdfplumber"
-if str(PDF_DIRECTORY) not in sys.path:
-    sys.path.insert(0, str(PDF_DIRECTORY))
-READY: bool = all(
-    importlib.util.find_spec(name) is not None
-    for name in ("pdfplumber", "pypdfium2")
-)
+
+# Function `fetched()`:
+def fetched() -> str:
+    """Fetch the PDF packages as the program does, the first time
+    (`layeredtree.packages.require()`, `T.pr~6` #u02).
+
+    Returns:
+    * (`str`): "" when they import, else why not (no network, ...).
+    """
+    try:
+        require("pdfplumber")
+    except SystemExit as error:
+        return f"pdfplumber could not be fetched: {error}"
+    missing: list[str] = [
+        name
+        for name in ("pdfplumber", "pypdfium2")
+        if importlib.util.find_spec(name) is None
+    ]
+    return f"{', '.join(missing)} missing" if missing else ""
+
+
+# Why the PDF tests can not run here ("": they can).
+NOT_READY: str = fetched()
+READY: bool = not NOT_READY
 
 # The page: US letter, in points.
 WIDTH: float = 612.0
@@ -137,7 +152,7 @@ def write_pdf(path: Path) -> None:
     path.write_bytes(bytes(data))
 
 
-@unittest.skipUnless(READY, "pdfplumber or pypdfium2 missing")
+@unittest.skipUnless(READY, NOT_READY)
 class PdfTest(unittest.TestCase):
     """Tests of `Document`, `Page` and `catxtract`'s use of them."""
 
@@ -236,7 +251,7 @@ class PdfTest(unittest.TestCase):
         self.assertEqual(int.from_bytes(part[20:24], "big"), 40)
 
 
-@unittest.skipUnless(READY, "pdfplumber or pypdfium2 missing")
+@unittest.skipUnless(READY, NOT_READY)
 class AppTest(unittest.TestCase):
     """Tests of `catxtract`'s window, drawn offscreen by Qt."""
 

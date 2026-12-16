@@ -19,7 +19,7 @@ from easycadcam.program.gui.catalog_windows import index_start
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.gui.shop_dialogs import NewCatalogDialog
 from tests import qt_app
-from tests.qt.test_catalog_pdf import READY, write_pdf
+from tests.qt.test_catalog_pdf import NOT_READY, READY, write_pdf
 
 # The example shop.
 SHOP: Path = shops.EXAMPLE_SHOP
@@ -143,7 +143,7 @@ class OpenPagesTest(unittest.TestCase):
             index_start({"index_pages": [7, [9, 10]], "page_offset": 4}), 11
         )
 
-    @unittest.skipUnless(READY, "pdfplumber or pypdfium2 missing")
+    @unittest.skipUnless(READY, NOT_READY)
     def test_open_pages(self) -> None:
         """Beside [Edit TOML File] for a catalog; one window each."""
         with tempfile.TemporaryDirectory() as temporary:
