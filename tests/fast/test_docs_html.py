@@ -363,6 +363,30 @@ class FrontCopyTest(unittest.TestCase):
                 self.assertEqual(docs_html.main([]), 0)
             self.assertEqual(copy.read_text(encoding="utf-8"), "# Copy\n")
 
+    def test_after_trees(self) -> None:
+        """The copy is made after the trees' files are written, so a
+        table of contents changed in this run is in it (#u47)."""
+        with tempfile.TemporaryDirectory() as scratch:
+            page: Path = Path(scratch) / "page.md"
+            seen: list[bool] = []
+
+            # The front copy notes whether the tree's page was there.
+            def front() -> docs_html.Generated:
+                seen.append(page.exists())
+                return docs_html.Generated({}, ())
+
+            tree: docs_html.Generated = docs_html.Generated(
+                {page: "# Page\n"}, ()
+            )
+            with (
+                mock.patch.object(docs_html, "TOPS", (Path(scratch),)),
+                mock.patch.object(docs_html, "generate", return_value=tree),
+                mock.patch.object(docs_html, "front_copy", side_effect=front),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(docs_html.main([]), 0)
+            self.assertEqual(seen, [True])
+
 
 if __name__ == "__main__":
     unittest.main()

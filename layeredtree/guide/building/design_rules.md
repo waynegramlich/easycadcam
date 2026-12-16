@@ -50,11 +50,8 @@ here; change it here only.
 * A prompt appears in the panel or tab that needs the answer (a
   table's in the tab holding the table), greying only that, never in
   a pop-up over the whole screen.
-* Every action in the GUI can also be done over MCP.  It is done
-  through its MCP call and recorded as that call, so that any session
-  can be replayed to find and fix a problem (and played as a
-  tutorial).  An action with no recorded call is a bug, which a test
-  finds.
+* Every action in the GUI can also be done over MCP, and is recorded
+  as that call (the [Testing Rules](testing_rules.md)).
 
 ## Messages
 

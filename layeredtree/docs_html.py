@@ -700,11 +700,26 @@ def main(arguments: Sequence[str]) -> int:
     Returns:
     * (`int`): 0 when written (or nothing changed), 1 on problems.
     """
-    # Each tree; problems stop everything.
+    # Each tree, then the front page's copy, made from the trees as
+    # written (its table of contents may just have changed, #u47).
     tops: tuple[Path, ...] = (Path(arguments[0]),) if arguments else TOPS
-    results: list[Generated] = [generate(top) for top in tops]
-    if not arguments:
-        results.append(front_copy())
+    status: int = _write([generate(top) for top in tops])
+    if status == 0 and not arguments:
+        status = _write([front_copy()])
+    return status
+
+
+def _write(results: Sequence[Generated]) -> int:
+    """Write what changed in `results`, unless any has problems.
+
+    Arguments:
+    * `results` (`Sequence[Generated]`):
+      The generated files.
+
+    Returns:
+    * (`int`): 0 when written (or nothing changed), 1 on problems.
+    """
+    # Problems stop everything.
     problems: list[str] = [
         problem for generated in results for problem in generated.problems
     ]

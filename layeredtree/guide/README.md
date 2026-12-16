@@ -17,14 +17,15 @@ Table of Contents:
   * [Views: Present Selected Tree Portions](using/views.md)
   * [Node Structure:](using/pages.md)
   * [Designs](using/designs.md)
-* [Building Trees](building/README.md) (5 pages)
+* [Building Trees](building/README.md) (6 pages)
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)
   * [Filters](building/filters.md)
   * [Design Rules](building/design_rules.md)
   * [Documentation Rules](building/documentation_rules.md)
+  * [Testing Rules](building/testing_rules.md)
 
-<!-- Fingerprint: f441dfbc -->
+<!-- Fingerprint: 00b29852 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

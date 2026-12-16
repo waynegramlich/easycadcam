@@ -15,3 +15,4 @@
   * [Filters](building/filters.md)
   * [Design Rules](building/design_rules.md)
   * [Documentation Rules](building/documentation_rules.md)
+  * [Testing Rules](building/testing_rules.md)

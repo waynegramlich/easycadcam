@@ -40,7 +40,8 @@ drives the machines (the LinuxCNC simulator today).
 Moved 2026-12-13 (`T.ge~4` #o85-#o90) to
 `layeredtree/guide/building/design_rules.md`, the one place for the
 rules of every application built on `layeredtree`; both sides load it
-as the rule `R.ldr`.
+as the rule `R.ldr`.  The testing rules (2026-12-16, #u40):
+`layeredtree/guide/building/testing_rules.md`, the rule `R.ltr`.
 
 ## Schemas, Filters and Views
 

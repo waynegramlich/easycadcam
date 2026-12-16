@@ -29,7 +29,9 @@ in scope, done means done).
   rules (#u39e-n, #u38) move to a rule page, `testing_rules.md`
   (`R.ltr`), in `T.ge~4`'s #S13; the infrastructure steps #S14-#S18
   (hang guard, parallel runs, affected tests, one window per class)
-  are planned there.
+  are planned there.  Built (#S13): the rule page is
+  `layeredtree/guide/building/testing_rules.md`, `R.ltr`; it now
+  holds the policy below, which stays here only as history.
 
 ## Testing Policy (agreed with the user, 2026-12-13, #q24-#q36)
 

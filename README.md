@@ -19,14 +19,15 @@ Table of Contents:
   * [Views: Present Selected Tree Portions](layeredtree/guide/using/views.md)
   * [Node Structure:](layeredtree/guide/using/pages.md)
   * [Designs](layeredtree/guide/using/designs.md)
-* [Building Trees](layeredtree/guide/building/README.md) (5 pages)
+* [Building Trees](layeredtree/guide/building/README.md) (6 pages)
   * [Making a Tree](layeredtree/guide/building/trees.md)
   * [Schemas](layeredtree/guide/building/schemas.md)
   * [Filters](layeredtree/guide/building/filters.md)
   * [Design Rules](layeredtree/guide/building/design_rules.md)
   * [Documentation Rules](layeredtree/guide/building/documentation_rules.md)
+  * [Testing Rules](layeredtree/guide/building/testing_rules.md)
 
-<!-- Fingerprint: f441dfbc -->
+<!-- Fingerprint: 00b29852 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

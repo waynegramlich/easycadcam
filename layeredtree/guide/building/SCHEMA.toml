@@ -8,4 +8,5 @@ order = [
     "filters.md",
     "design_rules.md",
     "documentation_rules.md",
+    "testing_rules.md",
 ]

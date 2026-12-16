@@ -7,8 +7,9 @@
 * [Filters](filters.md)
 * [Design Rules](design_rules.md)
 * [Documentation Rules](documentation_rules.md)
+* [Testing Rules](testing_rules.md)
 
-<!-- Fingerprint: 4b5ffb8a -->
+<!-- Fingerprint: f5c38469 -->
 <!-- Auto generated table of contents ends here. -->
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)

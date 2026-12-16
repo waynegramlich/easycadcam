@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing Rules</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="documentation_rules.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">Layered Trees</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Testing Rules</span></nav>
+<main>
+<h1 id="testing-rules">Testing Rules</h1>
+<p>(Drafted by Claude, 2026-12-16, <code>T.ge~4</code> #u39, #u40, from <code>T.t~5</code>'s
+Testing Policy, #q24-#q36, and #u39e-n; the user's to rewrite.)</p>
+<p>How every application built on <code>layeredtree</code>, and <code>layeredtree</code>
+itself, is tested.  Claude loads this page on every side as a rule
+(<code>RULES/</code>), a copy refreshed from here; change it here only.</p>
+<h2 id="why">Why</h2>
+<p>Refactors go on for a long time; good suites make them easier and
+safer, and keep the code from rotting.  What prevents rot, in order:</p>
+<ul>
+<li>Suites that actually run: a group that can not run here is
+reported as not run, never silently skipped.</li>
+<li>Suites run regularly against changing dependencies.</li>
+<li>Tests that check behaviour: every new test is mutation-checked.</li>
+<li>Coverage, only as a proxy.  Each part's mark (<code>tests/ coverage.toml</code>) is a ratchet: raised after a round, never lowered.</li>
+</ul>
+<h2 id="what-a-test-checks">What a Test Checks</h2>
+<ul>
+<li>Every action in the GUI can also be done over MCP.  It is done
+through its MCP call and recorded as that call, so that any session
+can be replayed to find and fix a problem (and played as a
+tutorial).  An action with no recorded call is a bug, which a test
+finds.</li>
+<li>A GUI test names its targets semantically (a node's tree path, a
+button's label, a corner's name), never by pixels or widget
+internals.</li>
+<li>It checks what MCP reports, never screenshots.</li>
+<li>Logic lives in modules without Qt, tested in the <code>fast</code> group; the
+Qt tests check only what needs Qt.</li>
+<li>Before refactoring a module below its part's mark, tests pinning
+what it does today come first.  When polishing the GUI breaks a
+test, fix it or delete it.</li>
+</ul>
+<h2 id="time">Time</h2>
+<ul>
+<li>No <code>sleep</code> in a test: timers are patched, and a test waits for an
+event, never for time.</li>
+<li>A hang guard: each test module's typical run time is kept per
+machine in the part's home; a module running over 5 times it (30
+seconds at least) is stopped, printing where it hung.  Modules much
+slower than usual are reported.</li>
+<li>A flaky test is a numbered issue, fixed or shown as not run; never
+retried until it passes.</li>
+</ul>
+<h2 id="running">Running</h2>
+<ul>
+<li>One window per Qt test class, made once and reset between tests.</li>
+<li>The groups run in parallel, their coverage combined.</li>
+<li>During a step, only the tests covering the changed modules run;
+every group runs before a commit that changes shared behaviour or
+formats, and daily.</li>
+<li>Window sizes are varied only in the daily run.</li>
+<li>Mutation checks are batched in one step at a round's end, in a
+scratch <code>git worktree</code>; a survivor gets a case, or the dead code
+goes.</li>
+</ul>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="documentation_rules.html">Prev</a> <span class="off">Next</span> <span class="path"><a href="../README.html">Layered Trees</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Testing Rules</span></nav>
+</body>
+</html>

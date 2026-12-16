@@ -6,3 +6,4 @@
 @7_Split_Project_Rules/Details.md
 @8_Layeredtree_Design_Rules/Details.md
 @9_Layeredtree_Documentation_Rules/Details.md
+@10_Layeredtree_Testing_Rules/Details.md
