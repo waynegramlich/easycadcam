@@ -9,11 +9,13 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
 
 ## Resume Here (2026-12-15 20:50, before the user's `/clear`)
 
-* Done and pushed: #S1-#S6 (what each built: its commit's message;
+* Done and pushed: #S1-#S8 (what each built: its commit's message;
   #S6 is the commit after `9a6df44`).
-* Next: #S8 (#S7 done).  The user gives each chunk of steps a time
-  limit (wall clock by `date`); a `git pull --rebase`, commit and
-  push between steps, the transcript script after each commit.
+* Next: none planned; the Done When left to prove is the daily
+  release check passing for both parts on all paths.  The user gives
+  each chunk of steps a time limit (wall clock by `date`); a `git
+  pull --rebase`, commit and push between steps, the transcript
+  script after each commit.
 * The `easycadcam` clone is still paused; `SHARED_NOTES.md` tells it
   what changed for it.
 * Nothing waits on the user.
@@ -51,11 +53,10 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
   (resolved by `uv pip compile --universal --python-version 3.13`,
   digests by `layeredtree.packages.pins()` under the example's
   identity).
-* #S8 (#s86, approved), about 30 min: `gh repo rename layeredtree`
-  (confirm with the user right before), the URLs (both
-  `pyproject.toml`s' `[project.urls]`, the front page's link to
-  `layeredtree`'s guide), both clones' remotes; a note in
-  `SHARED_NOTES.md`.
+* #S8 done 2026-12-15 21:33-21:36: the repository renamed
+  `waynegramlich/layeredtree`; both clones' remotes; `layeredtree`'s
+  `[project.urls]`, the front page's link to its guide; told in
+  `SHARED_NOTES.md`.  The release dry run's links name it.
 
 ## How to Run Here
 

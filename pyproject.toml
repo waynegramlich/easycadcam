@@ -54,9 +54,9 @@ classifiers = [
 layeredtree = "layeredtree.example.__main__:console"
 
 [project.urls]
-Homepage = "https://github.com/waynegramlich/easycadcam"
-Documentation = "https://github.com/waynegramlich/easycadcam/blob/main/layeredtree/guide/README.md"
-Issues = "https://github.com/waynegramlich/easycadcam/issues"
+Homepage = "https://github.com/waynegramlich/layeredtree"
+Documentation = "https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide/README.md"
+Issues = "https://github.com/waynegramlich/layeredtree/issues"
 
 # Every directory of the package (code, data or pages) is a package,
 # found by setuptools, so that moving one needs no edit here.  Only

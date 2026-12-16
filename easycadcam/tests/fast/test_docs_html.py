@@ -70,7 +70,7 @@ class FrontCopyTest(unittest.TestCase):
         it is; no link goes up."""
         text: str = next(iter(docs_html.front_copy().files.values()))
         self.assertIn(
-            "(https://github.com/waynegramlich/easycadcam/blob/main/"
+            "(https://github.com/waynegramlich/layeredtree/blob/main/"
             "layeredtree/guide/README.md)",
             text,
         )

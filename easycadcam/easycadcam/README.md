@@ -20,7 +20,7 @@ editing a file by hand.
 shop, the example shop and these pages alike, is a tree of files,
 and you need a basic understanding of how those trees are shown.
 Please read
-[LayeredTree Brief Introduction](https://github.com/waynegramlich/easycadcam/blob/main/layeredtree/guide/README.md)
+[LayeredTree Brief Introduction](https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide/README.md)
 first.
 
 ## Next
