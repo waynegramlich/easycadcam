@@ -213,7 +213,6 @@ class EditorGestureTest(unittest.TestCase):
         self.editor: GeometryEditor = GeometryEditor(
             path=scratch / "g.diagram.toml"
         )
-        self.addCleanup(self.editor.deleteLater)
         self.editor.show()
         qt_app.process_events()
         self.handle: str = editor_exposed.HANDLES.handle(self.editor)

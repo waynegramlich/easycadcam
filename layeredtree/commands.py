@@ -24,6 +24,7 @@ from collections.abc import Sequence
 # Each command's word, and the module it runs as `__main__`.
 COMMANDS: dict[str, str] = {
     "--generate-zipapp": "layeredtree.zipapps",
+    "affected": "layeredtree.affected_tests",
     "check_layers": "layeredtree.check_layers",
     "coverage": "layeredtree.coverage_run",
     "diagram": "layeredtree.gui.diagram_editor",

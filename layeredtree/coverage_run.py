@@ -31,10 +31,11 @@ import sys
 import time
 import tomllib
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import identity
+from . import hang_guard, identity
 from .packages import PACKAGES_DIRECTORY, require
 
 # The programs the tests may start, replaced by ones doing nothing.
@@ -188,6 +189,9 @@ def measuring(out: Path, top: Path, part: str) -> tuple[Path, Path]:
             [
                 "[run]",
                 "parallel = True",
+                # Which test reached each line: the affected tests
+                # (`T.ge~4` #u39m).
+                "dynamic_context = test_function",
                 f"source = {','.join(sources(top, part))}",
                 f"data_file = {out / 'groups' / DATA_NAME}",
                 "",
@@ -248,18 +252,158 @@ def group_command(group: Group, top: Path) -> list[str]:
     Returns:
     * (`list[str]`): The command.
     """
-    # `-v`: each skip with its reason (`skips()`).
+    # `-v`: each skip with its reason (`skips()`); under the hang
+    # guard (`R.ltr`, `T.ge~4` #u39h).
+    return guarded_command(
+        sys.executable, group.directory, top, times_file(group.name)
+    )
+
+
+# Function `times_file()`:
+def times_file(name: str) -> Path:
+    """Return where the hang guard keeps a group's test times: one
+    file per group, since the groups run at once.
+
+    Arguments:
+    * `name` (`str`): The group's name (`qt`; `venv_qt` for an
+      install's).
+
+    Returns:
+    * (`Path`): `test_times/NAME.toml` in the part's home
+      (`~/.NAME/`).
+    """
+    return identity.current().cache_directory() / "test_times" / f"{name}.toml"
+
+
+# Class `Job`:
+@dataclass(frozen=True, slots=True)
+class Job:
+    """A command to run beside others.
+
+    Attributes:
+    * `name` (`str`): Its name.
+    * `command` (`list[str]`): Its command line.
+    * `directory` (`Path`): Where it runs.
+    * `settings` (`dict[str, str]`): Its environment.
+
+    Constructor:
+    * `Job(name, command, directory, settings)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    command: list[str] = field(init=True)
+    directory: Path = field(init=True)
+    settings: dict[str, str] = field(init=True)
+
+
+# Class `Run`:
+@dataclass(frozen=True, slots=True)
+class Run:
+    """How a `Job` ran.
+
+    Attributes:
+    * `name` (`str`): The job's name.
+    * `seconds` (`float`): How long it ran.
+    * `code` (`int`): Its exit status.
+    * `output` (`str`): Its standard output.
+    * `errors` (`str`): Its standard error.
+
+    Constructor:
+    * `Run(name, seconds, code, output, errors)`
+    """
+
+    # Constructor arguments:
+    name: str = field(init=True)
+    seconds: float = field(init=True)
+    code: int = field(init=True)
+    output: str = field(init=True)
+    errors: str = field(init=True)
+
+
+# Function `run_job()`:
+def run_job(job: Job) -> Run:
+    """Run a job, timing it.
+
+    Arguments:
+    * `job` (`Job`): The job.
+
+    Returns:
+    * (`Run`): How it ran.
+    """
+    start: float = time.monotonic()
+    done: subprocess.CompletedProcess[str] = subprocess.run(
+        job.command,
+        cwd=job.directory,
+        env=job.settings,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return Run(
+        job.name,
+        time.monotonic() - start,
+        done.returncode,
+        done.stdout,
+        done.stderr,
+    )
+
+
+# Function `run_parallel()`:
+def run_parallel(jobs: Sequence[Job]) -> list[Run]:
+    """Run jobs at once, as many as the computer has processors
+    (`R.ltr`, `T.ge~4` #u39l).
+
+    Arguments:
+    * `jobs` (`Sequence[Job]`): The jobs.
+
+    Returns:
+    * (`list[Run]`): How each ran, in the jobs' order.
+    """
+    if not jobs:
+        return []
+    workers: int = max(1, min(len(jobs), os.cpu_count() or 1))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(run_job, jobs))
+
+
+# Function `guarded_command()`:
+def guarded_command(
+    python: str,
+    directory: Path | None,
+    top: Path,
+    times: Path,
+    names: Sequence[str] = (),
+) -> list[str]:
+    """Return the command line running tests under the hang guard
+    (`hang_guard.py`, run as a file, so that any install runs it).
+
+    Arguments:
+    * `python` (`str`): The Python to run.
+    * `directory` (`Path | None`): The tests' directory, all found
+      in it run; `None` to run `names`.
+    * `top` (`Path`): Where imports start.
+    * `times` (`Path`): The guard's times file.
+    * `names` (`Sequence[str]`): The test modules to run, when no
+      directory.
+
+    Returns:
+    * (`list[str]`): The command.
+    """
+    chosen: list[str] = (
+        list(names) if directory is None else ["-s", str(directory)]
+    )
     return [
-        sys.executable,
+        python,
         "-B",
-        "-m",
-        "unittest",
-        "discover",
+        "-P",
+        hang_guard.__file__,
         "-v",
-        "-s",
-        str(group.directory),
+        "--times",
+        str(times),
         "-t",
         str(top),
+        *chosen,
     ]
 
 
@@ -302,25 +446,21 @@ def run_groups(
     rc_file: Path
     site, rc_file = measuring(out, top, part)
     settings: dict[str, str] = environment(fakes(out), site, rc_file)
+    found: list[Group] = groups(tests_of(top), chosen)
+    runs: list[Run] = run_parallel(
+        [
+            Job(group.name, group_command(group, top), top, settings)
+            for group in found
+        ]
+    )
     lines: list[str] = []
-    group: Group
-    for group in groups(tests_of(top), chosen):
-        start: float = time.monotonic()
-        done: subprocess.CompletedProcess[str] = subprocess.run(
-            group_command(group, top),
-            cwd=top,
-            env=settings,
-            capture_output=True,
-            text=True,
-            check=False,
+    run: Run
+    for run in runs:
+        (out / f"{run.name}.log").write_text(
+            run.output + run.errors, encoding="utf-8"
         )
-        (out / f"{group.name}.log").write_text(
-            done.stdout + done.stderr, encoding="utf-8"
-        )
-        ending: str = outcome(done.stderr, done.returncode)
-        lines.append(
-            f"{group.name}: {time.monotonic() - start:.0f} s, {ending}"
-        )
+        ending: str = outcome(run.errors, run.code)
+        lines.append(f"{run.name}: {run.seconds:.0f} s, {ending}")
 
     # Combined, kept apart from the groups' files.
     combined: Path = out / f"{part}.cov"
@@ -351,8 +491,12 @@ def ended(errors: str, code: int) -> str:
     * `code` (`int`): Its exit status.
 
     Returns:
-    * (`str`): Its last `OK` or `FAILED` line, else the status.
+    * (`str`): Where it hung (`hang_guard.hung()`), else its last
+      `OK` or `FAILED` line, else the status.
     """
+    where: str = hang_guard.hung(errors)
+    if where:
+        return where
     line: str
     for line in reversed(errors.splitlines()):
         if line.startswith(("OK", "FAILED")):

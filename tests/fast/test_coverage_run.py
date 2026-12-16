@@ -2,12 +2,13 @@
 runs and how it reads the results, without running `coverage.py`."""
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from layeredtree import coverage_run
+from layeredtree import coverage_run, hang_guard
 from layeredtree.coverage_run import Group
 from layeredtree.overrides import override
 
@@ -66,11 +67,19 @@ class CoverageRunTest(unittest.TestCase):
         self.assertEqual([group.name for group in chosen], ["fast", "lcnc"])
 
     def test_command(self) -> None:
-        """A group runs as `unittest -v` from the top (each skip with
-        its reason)."""
+        """A group runs under the hang guard, `-v`, from the top (each
+        skip with its reason), its times in the part's home."""
         group: Group = Group("fast", self.top / "alpha" / "tests" / "fast")
         command: list[str] = coverage_run.group_command(group, self.top)
-        self.assertEqual(command[-7:-4], ["unittest", "discover", "-v"])
+        self.assertEqual(command[1:5], ["-B", "-P", hang_guard.__file__, "-v"])
+        self.assertEqual(
+            command[command.index("--times") + 1],
+            str(coverage_run.times_file("fast")),
+        )
+        self.assertEqual(
+            coverage_run.times_file("fast").parts[-2:],
+            ("test_times", "fast.toml"),
+        )
         self.assertEqual(
             command[command.index("-s") + 1], str(group.directory)
         )
@@ -93,6 +102,7 @@ class CoverageRunTest(unittest.TestCase):
         )
         text: str = settings.read_text(encoding="utf-8")
         self.assertIn("parallel = True", text)
+        self.assertIn("dynamic_context = test_function", text)
         sources: str = ",".join(coverage_run.sources(self.top, "alpha"))
         self.assertIn(f"source = {sources}\n", text)
         self.assertIn(f"data_file = {out / 'groups' / 'run.covdata'}", text)
@@ -120,6 +130,43 @@ class CoverageRunTest(unittest.TestCase):
         )
         self.assertTrue((fakes / "xdg-open").stat().st_mode & 0o100)
 
+    def test_parallel(self) -> None:
+        """Jobs run at once (each waits for the other's file, so one
+        at a time would fail), each timed, in the jobs' order."""
+        # Each writes its flag, then waits up to 30 s for the other's.
+        waiting: str = (
+            "import pathlib, sys, time\n"
+            "pathlib.Path(sys.argv[1]).touch()\n"
+            "end = time.monotonic() + 30\n"
+            "while not pathlib.Path(sys.argv[2]).exists():\n"
+            "    if time.monotonic() > end: sys.exit(5)\n"
+            "    time.sleep(0.01)\n"
+            "print(sys.argv[1][-6:])\n"
+            "sys.exit(int(sys.argv[3]))\n"
+        )
+        one: str = str(self.top / "one.flag")
+        two: str = str(self.top / "two.flag")
+        jobs: list[coverage_run.Job] = [
+            coverage_run.Job(
+                name,
+                [sys.executable, "-c", waiting, mine, theirs, code],
+                self.top,
+                dict(os.environ),
+            )
+            for name, mine, theirs, code in [
+                ("a", one, two, "0"),
+                ("b", two, one, "3"),
+            ]
+        ]
+        with mock.patch.object(os, "cpu_count", return_value=8):
+            runs: list[coverage_run.Run] = coverage_run.run_parallel(jobs)
+        self.assertEqual(
+            [(run.name, run.code, run.output) for run in runs],
+            [("a", 0, "e.flag\n"), ("b", 3, "o.flag\n")],
+        )
+        self.assertTrue(all(run.seconds > 0 for run in runs))
+        self.assertEqual(coverage_run.run_parallel([]), [])
+
     def test_ended(self) -> None:
         """The last result line, else the exit status."""
         self.assertEqual(
@@ -133,6 +180,14 @@ class CoverageRunTest(unittest.TestCase):
         self.assertEqual(
             coverage_run.ended("Segmentation fault\n", -11),
             "no result (exit -11)",
+        )
+        self.assertEqual(
+            coverage_run.ended(
+                "OK\nTimeout (0:00:30)!\n"
+                '  File "/t/tests/qt/test_x.py", line 7 in test_y\n',
+                1,
+            ),
+            "hung in test_x.py:7 (test_y)",
         )
 
     def test_mark(self) -> None:

@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 
 from layeredtree import notes
@@ -45,6 +46,9 @@ def close_every_window() -> None:
         top.close()
         top.deleteLater()
     process_events()
+    # `processEvents()` never deletes outside an event loop; left
+    # alive, every test's widgets slowed each later one (#u48).
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     notes.use_notes(None)
     window.SELECTION.clear()
 

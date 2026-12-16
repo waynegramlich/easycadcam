@@ -256,35 +256,36 @@ def group_lines(
         changed["PYTHONPATH"] = os.pathsep.join(
             [install.path, changed.get("PYTHONPATH", "")]
         )
+    # The groups at once, each under the hang guard (`R.ltr`).
+    found: list[coverage_run.Group] = coverage_run.groups(
+        install.top / "tests", chosen
+    )
+    runs: list[coverage_run.Run] = coverage_run.run_parallel(
+        [
+            coverage_run.Job(
+                group.name,
+                coverage_run.guarded_command(
+                    str(install.python),
+                    group.directory,
+                    install.top,
+                    coverage_run.times_file(f"{install.name}_{group.name}"),
+                ),
+                install.top,
+                changed,
+            )
+            for group in found
+        ]
+    )
     lines: list[str] = []
-    group: coverage_run.Group
-    for group in coverage_run.groups(install.top / "tests", chosen):
-        start: float = time.monotonic()
-        done: subprocess.CompletedProcess[str] = subprocess.run(
-            [
-                str(install.python),
-                "-B",
-                "-m",
-                "unittest",
-                "discover",
-                "-v",
-                "-s",
-                str(group.directory),
-                "-t",
-                str(install.top),
-            ],
-            cwd=install.top,
-            env=changed,
-            capture_output=True,
-            text=True,
-            check=False,
+    each: coverage_run.Run
+    for each in runs:
+        (out / f"{install.name}_{each.name}.log").write_text(
+            each.output + each.errors, encoding="utf-8"
         )
-        (out / f"{install.name}_{group.name}.log").write_text(
-            done.stdout + done.stderr, encoding="utf-8"
+        ending: str = coverage_run.outcome(each.errors, each.code)
+        lines.append(
+            f"{install.name} {each.name}: {each.seconds:.0f} s, {ending}"
         )
-        ending: str = coverage_run.outcome(done.stderr, done.returncode)
-        seconds: float = time.monotonic() - start
-        lines.append(f"{install.name} {group.name}: {seconds:.0f} s, {ending}")
     return lines
 
 

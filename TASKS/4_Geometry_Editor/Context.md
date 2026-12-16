@@ -69,6 +69,36 @@ TASKS/4_Geometry_Editor/Context.md` (the round's step-by-step log,
   recorded run, not reproduced); #u37 (tab circles and drags not
   recorded); #s44, #s19-#s32 older (see Open, Not Yet Planned).
 
+### Block A (2026-12-16 12:38-15:08, the user's limit 2 h 30)
+
+* #S13 `5eb4db2`: `testing_rules.md` as `R.ltr`, #u41 moved, pointer
+  in `1_GUI/Details.md`; #u47 fixed (`docs_html` made the front copy
+  before the trees were written: two runs needed).
+* #S14: `layeredtree/hang_guard.py` (stdlib only, run as a file with
+  `-P`, so any install runs it): each module under 5x its median of
+  the last 5 runs (floor 30 s, 300 s never timed), `faulthandler`
+  prints where it hung, `coverage_run.ended()` says `hung in
+  FILE:LINE (NAME)`; slow modules reported.  Times in the part's home
+  `test_times/GROUP.toml` (`release_check`: `INSTALL_GROUP.toml`).
+* #S15: `coverage_run.run_parallel()` (`Job`, `Run`): the groups at
+  once, coverage and `release_check`.  `layeredtree` ~5 min,
+  `easycadcam` 9.5 min (its `qt` 569 s).
+* #S16: `python3 -m APPLICATION affected [--list] [FILE...]`
+  (`layeredtree/affected_tests.py`): changed files (git) -> test
+  modules, by coverage contexts (`dynamic_context = test_function`,
+  now on) else by name; each group's modules in one guarded process.
+* #S17 replaced (#u48): the Qt tests' slowness was a leak, not window
+  making: `close_every_window()`'s `deleteLater()` never ran (no
+  event loop); 30,000 widgets alive after `test_tab_bar`;
+  `test_tab_looks` 2 s alone, 50 s after the others.  Fixed in
+  `tests/qt_app.py` (`sendPostedEvents(DeferredDelete)`), test
+  `tests/qt/test_qt_app.py`; `easycadcam`'s bench has the same leak
+  (a note for it).  #u48b open: the rule "one window per Qt class".
+* #S18: #u36 not reproduced in 10 guarded runs (15 in all); the
+  guard now names where it hangs.  #u49: `test_tab_bar.LeastWidthTest`
+  "That window is closed" once, in the parallel run before the leak
+  fix; passed 3 times since.
+
 ### The Plan (agreed blocks; estimates)
 
 | Step | What | Min |
