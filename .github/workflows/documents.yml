@@ -1,12 +1,14 @@
 # Check the documents (`T.d~8` #c59): links, names and syntax
-# (`easycadcam.program.doc_check`), and that the generated files
-# (`easycadcam/layers/SUMMARY.md`, tables of contents, `.html`) are up to date.
-# The tests fetch `markdown-it-py` themselves (`easycadcam.program.packages`).
+# (`layeredtree.doc_check`), and that the generated files (`SUMMARY.md`,
+# tables of contents, `.html`) are up to date.  The tests fetch
+# `markdown-it-py` themselves (`layeredtree.packages`).
+#
+# Run only when asked, never on a push (`T.t~5` #q32a, `T.pr~6` #s87).
+# The two parts' tests never share a process (each names the
+# application once), so each part has its own step.
 name: documents
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -25,8 +27,16 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Document tests
+      - name: The documents of layeredtree
+        run: >
+          python -m unittest layeredtree.tests.fast.test_docs_html
+          layeredtree.tests.fast.test_doc_contents
+          layeredtree.tests.fast.test_doc_check
+          layeredtree.tests.fast.test_doc_links
+          layeredtree.tests.fast.test_dir_order
+          layeredtree.tests.fast.test_books
+
+      - name: The documents of easycadcam
         run: >
           python -m unittest easycadcam.tests.fast.test_docs_html
-          easycadcam.tests.fast.test_doc_contents easycadcam.tests.fast.test_doc_check
-          layeredtree.tests.fast.test_dir_order layeredtree.tests.fast.test_books
+          easycadcam.tests.fast.test_used_by

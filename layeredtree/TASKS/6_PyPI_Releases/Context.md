@@ -13,8 +13,10 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
 * The user said: go do the coding.  The steps, agreed in order, each a
   `git pull --rebase`, commit and push (`BOTH=1` where both parts
   change, both full suites green first):
-  * #S1 (#s87): `documents.yml` `workflow_dispatch` only; fix its
-    `RuntimeError: The application is already 'easycadcam'.`
+  * #S1 (#s87), done 2026-12-15: `documents.yml` `workflow_dispatch`
+    only; the error came from both parts' tests in one process (and
+    two modules moved to `layeredtree`): one step per part now.  Not
+    yet run on GitHub (only when the user asks).
   * #S2: the audit (rule 6): every path string into what moves
     (`CLAUDE.md`, `git_hooks/side_guard.sh`, `identity`, `docs_html`,
     the guides' maps, tests, `coverage.toml`, workflows,
@@ -44,10 +46,8 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
   * #S8 (#s86, approved): `gh repo rename layeredtree`, the URLs in
     the tree, both clones' remotes, the description; a note in
     `SHARED_NOTES.md`.
-* Also waiting on the user: the transcripts' repository
-  (`~/.claude_transcripts/`, `git init` done, all staged, no remote):
-  its first commit grew `.git/` 3.0 MB, over the 2 MB rule, so it was
-  undone; commit once the user says the growth is intended.
+* `~/.claude_transcripts/` is a git repository (no remote), first
+  commit `8b04b36`; new transcripts are not committed by themselves.
 * Seen: `python3 -m layeredtree.example docs_html` writes `.html` into
   the example's trees (#s27); regenerate a guide page's `.html` some
   other way (the `pre-commit` hook) and check `git status`.
