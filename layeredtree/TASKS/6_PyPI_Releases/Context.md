@@ -17,11 +17,8 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
     only; the error came from both parts' tests in one process (and
     two modules moved to `layeredtree`): one step per part now.  Not
     yet run on GitHub (only when the user asks).
-  * #S2: the audit (rule 6): every path string into what moves
-    (`CLAUDE.md`, `git_hooks/side_guard.sh`, `identity`, `docs_html`,
-    the guides' maps, tests, `coverage.toml`, workflows,
-    `.gitattributes`' comment); surprises go to the user as numbered
-    issues before any file moves.
+  * #S2, done 2026-12-15: the audit (rule 6); its issues, #s93-#u01,
+    in The Audit below, waiting on the user before #S3.
   * #S3 (#s88, #s89a-b, #s90, #s85): `easycadcam/easycadcam/` the
     package; `easycadcam/tests/` (`easycadcam.tests.` becomes
     `tests.`; the table editor's tests in `tests/table_editor/`, its
@@ -51,3 +48,66 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
 * Seen: `python3 -m layeredtree.example docs_html` writes `.html` into
   the example's trees (#s27); regenerate a guide page's `.html` some
   other way (the `pre-commit` hook) and check `git status`.
+
+## The Audit (#S2, 2026-12-15)
+
+Issues raised to the user, each with Claude's pick:
+
+* #s93 `Identity.project` means both the part's top and the
+  checkout's (`.clone.toml`, `.state/`, `release.scratch_copy()`'s
+  `git clone`, `editable_in_checkout`).  After #S3 `easycadcam`'s is
+  `easycadcam/`: its GUI loses the clone's port and state, its
+  release dry run fails.  Pick: a new `Identity.checkout`, found by
+  walking up to `.git`; `project` stays the part's top.
+* #s94 Paths in a part's files count from that part's own top: the
+  77 files inside `easycadcam/` naming `easycadcam/program/...` stay
+  right unchanged; only top files (`CLAUDE.md`, `.gitignore`, hooks,
+  workflows) say `easycadcam/easycadcam/`.  Old notes stay as history.
+* #s95 Two top-level packages named `tests` (the top's and
+  `easycadcam/tests/`): fine apart, but one `mypy`/`pylint` run over
+  both sees a duplicate module.  Pick: checkers run per part from its
+  top with its own config (with #s83); `coverage_run.groups()` reads
+  `project / "tests"`.
+* #s96 The `pre-commit` hook runs one `python3 -m easycadcam
+  docs_html` for both parts (it writes `layeredtree`'s guide too, as
+  `gui_guide`).  Pick: one run per part, `easycadcam`'s skipping trees
+  outside its top; the example's trees get their `.html` committed
+  like the example shop's, closing #s27.
+* #s97 Tags (`vX.Y.Z`) and the front page's absolute links
+  (`raw/vX.Y.Z/PATH`) collide while both parts share a repository.
+  Pick: no real `easycadcam` release before the split; its dry run
+  builds from a scratch repository made of `easycadcam/` alone (a
+  rehearsal of the split).
+* #s98 `layeredtree` is not on PyPI (#k81 deferred), yet #s89b's last
+  fallback and the daily check's venv and `.zip` paths for
+  `easycadcam` need it.  Pick: the daily check serves the wheel just
+  built (`pip --find-links`, the bootstrap pointed at it); PyPI or
+  test.pypi only when the user says.
+* #s99 `.mcp.json` is tracked, names `easycadcam` at port 8765 (the
+  other clone's); this clone serves 8766, so the server never
+  connects here.  Pick: `setup_clone.sh` writes an untracked
+  `.mcp.json` named by side, at the clone's port; `easycadcam/` gets
+  its own `.claude/` (`step-worker` names `easycadcam`).
+* #u01 The table editor's `1_Table_Editor` (tag `te`, suspended)
+  becomes `easycadcam/TASKS/9_Table_Editor`, keeping its tag; its
+  collection's `AI_Contexts_Rules.md` and `Startup.md` go.
+
+Found, done within the steps, no decision needed:
+
+* #S3: `easycadcam/__main__.py:51` puts the top on `sys.path` (the
+  bootstrap goes there); about 12 tests count `parents[3]` to the top
+  (use one `TOP` in `tests/__init__.py`); `.gitignore`'s two
+  `easycadcam/` paths; `probe_linuxcnc.yml`; the frozen guide read
+  through `layeredtree.__file__` (#s90).
+* #S4: `side_guard.sh` lets the `easycadcam` side change the top
+  `README.md` (to drop: it becomes `layeredtree`'s, #s79b);
+  `CLAUDE.md`'s "`~/.easycadcam/` holds all we write" (the example
+  writes `~/.tree_example/`); `aic` works with `TASKS/`, `ISSUES/`
+  and `RULES/` side by side (tried in a scratch copy).
+* #S5: `mypy.ini`, `.pylintrc`, `packages.py`'s docstring name
+  `~/.easycadcam/packages/`; `layeredtree/data/pins.toml` exists
+  already (#s89a half done: `packages.py` still reads the
+  application's).
+* `post-commit`: also clean `easycadcam/build/`; its `find -delete`
+  warns on directories holding newer files (delete files, then empty
+  directories).
