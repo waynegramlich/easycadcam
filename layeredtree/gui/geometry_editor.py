@@ -506,6 +506,8 @@ class GeometryView(QGraphicsView):
       presses still choose, and the view still pans.
     * `read_only_message` (`str`): What a refused change says.
     * `snap_on` (`bool`): Whether drags snap to the grid.
+    * `step_held` (`float`): The grid step a replayed gesture snaps to,
+      as recorded, whatever the zoom (`T.ge~4` #u38m); 0: the zoom's.
     * `chosen_points` (`list[int]`): The selected corners, latest
       last (`T.ge~4` #m48f).
     * `chosen_edges` (`list[Edge]`): The selected edges, latest last.
@@ -597,6 +599,7 @@ class GeometryView(QGraphicsView):
         self.read_only: bool = False
         self.read_only_message: str = read_only_message
         self.snap_on: bool = True
+        self.step_held: float = 0.0
         self.chosen_points: list[int] = []
         self.chosen_edges: list[Edge] = []
         self.dragged: int = -1
@@ -698,8 +701,9 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.step()`:
     def step(self) -> float:
-        """Return the grid step at the current zoom."""
-        return grid_step(self.zoom())
+        """Return the grid step at the current zoom, or the one a
+        replayed gesture holds (`T.ge~4` #u38m)."""
+        return self.step_held or grid_step(self.zoom())
 
     # Method `GeometryView.content_box()`:
     def content_box(self) -> QRectF:
@@ -2629,16 +2633,294 @@ class GeometryView(QGraphicsView):
             found.append((label.name, label.at))
         arrow: Arrow
         for arrow in drawing.arrows:
-            found.append(
-                (
-                    arrow.name,
-                    (
-                        (arrow.start[0] + arrow.end[0]) / 2.0,
-                        (arrow.start[1] + arrow.end[1]) / 2.0,
-                    ),
-                )
-            )
+            found.append((arrow.name, middle_of(arrow.start, arrow.end)))
         return found
+
+    # Method `GeometryView.part_of()`:
+    def part_of(  # pylint: disable=too-many-return-statements
+        self, item: QGraphicsItem | None, at: Point
+    ) -> str:
+        """Return the name of what a press grabs (`T.ge~4` #u38i): a
+        circle's part (`Corner V3`, `Edge V3-V4`, `Middle P2`, `Label
+        L1`, `Arrow A1 end 2`, `Arrow A1`), else the thing under the
+        press (`Shape C1`, `Label L1`, `Arrow A1`), else `Empty (x,
+        y)`, from the origin in the drawing's units.
+
+        Arguments:
+        * `item` (`QGraphicsItem | None`): The item under the press.
+        * `at` (`Point`): The press, in the drawing's units.
+
+        Returns:
+        * (`str`): The name; "" for an item with no name (a subclass's
+          own circles).
+        """
+        # A circle: by its class.
+        names: list[str] = self.shown_drawing().names
+        if isinstance(item, CornerCircle):
+            return f"Corner {names[item.index]}"
+        if isinstance(item, EdgeHandle):
+            return f"Edge {names[item.index]}-{names[item.end]}"
+        if isinstance(item, MiddleCircle):
+            return f"Middle {self.drawing.polygons[item.index].name}"
+        if isinstance(item, LookHandle):
+            return self.handle_part(item)
+        if isinstance(item, QGraphicsEllipseItem):
+            return ""
+
+        # Else the thing under it, or nothing.
+        thing: tuple[str, int] | None = self.thing_at(at)
+        if thing is None:
+            return f"Empty {spot_text(at)}"
+        kind: str
+        index: int
+        kind, index = thing
+        if kind == POLYGON:
+            return f"Shape {self.drawing.polygons[index].name}"
+        if kind == CIRCLE:
+            return f"Shape {self.drawing.circles[index].name}"
+        if kind == LABEL:
+            return f"Label {self.drawing.labels[index].name}"
+        if kind == ARROW:
+            return f"Arrow {self.drawing.arrows[index].name}"
+        return ""
+
+    # Method `GeometryView.handle_part()`:
+    def handle_part(self, handle: LookHandle) -> str:
+        """Return the name of a label's or an arrow's handle (`T.ge~4`
+        #u38i).
+
+        Arguments:
+        * `handle` (`LookHandle`): The handle.
+
+        Returns:
+        * (`str`): `Label L1`, `Arrow A1 end 1`, `Arrow A1 end 2` or
+          `Arrow A1` (its middle grabs the whole arrow).
+        """
+        if handle.kind == MIDDLE:
+            return f"Label {self.drawing.labels[handle.index].name}"
+        name: str = self.drawing.arrows[handle.index].name
+        if handle.kind == START:
+            return f"Arrow {name} end 1"
+        if handle.kind == END:
+            return f"Arrow {name} end 2"
+        return f"Arrow {name}"
+
+    # Method `GeometryView.part_at()`:
+    def part_at(self, at: Point) -> str:
+        """Return the name of what a press at a point grabs
+        (`part_of()`), as the view shows it now.
+
+        Arguments:
+        * `at` (`Point`): The point, in the drawing's units.
+
+        Returns:
+        * (`str`): The name, or "".
+        """
+        pixel: QPoint = self.mapFromScene(QPointF(*at))
+        return self.part_of(self.itemAt(pixel), at)
+
+    # Method `GeometryView.part_point()`:
+    def part_point(self, name: str) -> Point | None:
+        """Return where a press grabs a named part (`part_of()`), so
+        that a replay grabs the same thing at any zoom: its circle,
+        else a point of it no circle covers.
+
+        Arguments:
+        * `name` (`str`): The part's name.
+
+        Returns:
+        * (`Point | None`): The point, in the drawing's units; None
+          when nothing there has that name now.
+        """
+        # Empty: the point itself, when still empty.
+        if name.startswith("Empty"):
+            spot: Point | None = read_spot(name.removeprefix("Empty"))
+            if spot is None:
+                return None
+            return spot if self.part_at(spot).startswith("Empty") else None
+
+        # A circle of that name, else a point of the thing's own.
+        candidate: Point
+        for candidate in self.part_candidates(name):
+            if self.part_at(candidate) == name:
+                return candidate
+        return None
+
+    # Method `GeometryView.part_candidates()`:
+    def part_candidates(self, name: str) -> list[Point]:
+        """Return the points where a part may be grabbed: its circles'
+        places, then points of the thing (a shape's middle, around a
+        circle's center, a label's middle, an arrow's middle).
+
+        Arguments:
+        * `name` (`str`): The part's name.
+
+        Returns:
+        * (`list[Point]`): The points, to be tried in order.
+        """
+        found: list[Point] = []
+        item: QGraphicsEllipseItem
+        for item in [
+            *self.corner_circles,
+            *self.edge_handles,
+            *self.middle_circles,
+            *self.look_handles,
+        ]:
+            if self.part_of(item, (0.0, 0.0)) == name:
+                found.append((item.scenePos().x(), item.scenePos().y()))
+        words: list[str] = name.split()
+        if len(words) == 2:
+            found.extend(self.body_points(words[1]))
+        return found
+
+    # Method `GeometryView.body_points()`:
+    def body_points(self, name: str) -> list[Point]:
+        """Return points of a thing's own where a press may grab it: a
+        polygon's middle and halfway to each corner, around a circle's
+        center, a label's middle, an arrow's middle.
+
+        Arguments:
+        * `name` (`str`): The shape's, label's or arrow's name.
+
+        Returns:
+        * (`list[Point]`): The points.
+        """
+        found: list[Point] = []
+        drawing: Geometry = self.drawing
+        index: int
+        loops: list[list[int]] = drawing.loops()
+        for index, polygon in enumerate(drawing.polygons):
+            if polygon.name == name:
+                middle: Point = self.shape_middle(POLYGON, index)
+                found.append(middle)
+                found.extend(
+                    middle_of(middle, drawing.points[corner])
+                    for corner in loops[index]
+                )
+        circle: Circle
+        for circle in drawing.circles:
+            if circle.name == name and circle.center in drawing.names:
+                center: Point = drawing.points[
+                    drawing.names.index(circle.center)
+                ]
+                radius: float = self.circle_radius(circle) / 2.0
+                turn: int
+                for turn in range(8):
+                    angle: float = turn * math.pi / 4.0
+                    found.append(
+                        (
+                            center[0] + radius * math.cos(angle),
+                            center[1] + radius * math.sin(angle),
+                        )
+                    )
+        label: Label
+        for label in drawing.labels:
+            if label.name == name:
+                found.append(label.at)
+        arrow: Arrow
+        for arrow in drawing.arrows:
+            if arrow.name == name:
+                found.append(middle_of(arrow.start, arrow.end))
+        return found
+
+    # Method `GeometryView.named_thing()`:
+    def named_thing(
+        self, name: str
+    ) -> Label | Arrow | Polygon | Circle | None:
+        """Return the label, arrow or shape a part's name names
+        (`part_of()`).
+
+        Arguments:
+        * `name` (`str`): The part's name.
+
+        Returns:
+        * (`Label | Arrow | Polygon | Circle | None`): The thing; None
+          for a corner, an edge, empty space, or one not there.
+        """
+        words: list[str] = name.split()
+        if len(words) < 2:
+            return None
+        things: list[Label] | list[Arrow] | list[Polygon | Circle]
+        match words[0]:
+            case "Label":
+                things = self.drawing.labels
+            case "Arrow":
+                things = self.drawing.arrows
+            case "Middle" | "Shape":
+                things = self.drawing.shapes()
+            case _:
+                return None
+        thing: Label | Arrow | Polygon | Circle
+        for thing in things:
+            if thing.name == words[1]:
+                return thing
+        return None
+
+    # Method `GeometryView.bound_of()`:
+    def bound_of(self, name: str) -> str:
+        """Return what a part is bound to, as its file says it
+        (`T.ge~4` #u38k): a label's `inside`, an arrow end's `start_on`
+        or `end_on` (a whole arrow's both, `, ` between), a shape's
+        `on`; "" for anything else, or a part not there.
+
+        Arguments:
+        * `name` (`str`): The part's name (`part_of()`).
+
+        Returns:
+        * (`str`): The anchor's text.
+        """
+        thing: Label | Arrow | Polygon | Circle | None = self.named_thing(name)
+        match thing:
+            case Label():
+                return thing.inside
+            case Arrow():
+                if name.endswith(" end 1"):
+                    return thing.start_on
+                if name.endswith(" end 2"):
+                    return thing.end_on
+                return f"{thing.start_on}, {thing.end_on}"
+            case Polygon() | Circle():
+                return thing.on
+            case None:
+                return ""
+
+    # Method `GeometryView.where_of()`:
+    def where_of(self, name: str) -> Point | None:
+        """Return where a part is now (`T.ge~4` #u38k): a corner's
+        point, a label's middle, an arrow end's point or an arrow's
+        start, a shape's middle (a circle's center).
+
+        Arguments:
+        * `name` (`str`): The part's name (`part_of()`).
+
+        Returns:
+        * (`Point | None`): The point; None for an edge, empty space,
+          or a part not there.
+        """
+        drawing: Geometry = self.shown_drawing()
+        corner: str = name.removeprefix("Corner ")
+        if corner != name:
+            return (
+                drawing.points[drawing.names.index(corner)]
+                if corner in drawing.names
+                else None
+            )
+        thing: Label | Arrow | Polygon | Circle | None = self.named_thing(name)
+        match thing:
+            case Label():
+                return thing.at
+            case Arrow():
+                return thing.end if name.endswith(" end 2") else thing.start
+            case Polygon():
+                return self.shape_middle(
+                    POLYGON, self.drawing.polygons.index(thing)
+                )
+            case Circle():
+                return self.shape_middle(
+                    CIRCLE, self.drawing.circles.index(thing)
+                )
+            case None:
+                return None
 
     # Method `GeometryView.drawForeground()`:
     @override
@@ -2792,6 +3074,46 @@ class GeometryView(QGraphicsView):
                 self.content_box(), Qt.AspectRatioMode.KeepAspectRatio
             )
         self.place_handles()
+
+    # Method `GeometryView.shown_box()`:
+    def shown_box(self) -> str:
+        """Return what the view shows (`T.ge~4` #u38l): the drawing's
+        box in sight, as `(x0, y0) (x1, y1)`, its corners in the
+        drawing's units, lowest first.
+
+        Returns:
+        * (`str`): The box.
+        """
+        box: QRectF = self.mapToScene(self.viewport().rect()).boundingRect()
+        return (
+            f"{spot_text((box.left(), box.top()))}"
+            f" {spot_text((box.right(), box.bottom()))}"
+        )
+
+    # Method `GeometryView.show_box()`:
+    def show_box(self, shows: str) -> bool:
+        """Show a box of the drawing whole, as large as the window
+        lets it be (`T.ge~4` #u38l): what a recording's view showed,
+        at whatever size this window is.
+
+        Arguments:
+        * `shows` (`str`): The box, as `shown_box()` writes it.
+
+        Returns:
+        * (`bool`): False when `shows` is not a box.
+        """
+        corners: list[str] = re.findall(r"\([^()]*\)", shows)
+        spots: list[Point | None] = [read_spot(each) for each in corners]
+        if len(spots) != 2 or spots[0] is None or spots[1] is None:
+            return False
+        low: Point = spots[0]
+        high: Point = spots[1]
+        self.fitInView(
+            QRectF(QPointF(*low), QPointF(*high)).normalized(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+        )
+        self.place_handles()
+        return True
 
     # Method `GeometryView.wheelEvent()`:
     @override
@@ -3792,6 +4114,59 @@ TOGGLE_WORDS: tuple[str, ...] = (
 SPOT: re.Pattern[str] = re.compile(
     r"^(?:background )?\((?P<x>[^,()]+),(?P<y>[^,()]+)\)$"
 )
+
+# Places kept in a spot a gesture names (`T.ge~4` #u38j).
+SPOT_PLACES: int = 3
+
+
+# Function `spot_text()`:
+def spot_text(point: Point) -> str:
+    """Return a point as a gesture names it: `(x, y)`, in the drawing's
+    units from its origin, to `SPOT_PLACES` places (`T.ge~4` #u38j).
+
+    Arguments:
+    * `point` (`Point`): The point.
+
+    Returns:
+    * (`str`): The text.
+    """
+    x: float = round(point[0], SPOT_PLACES) + 0.0  # No `-0`.
+    y: float = round(point[1], SPOT_PLACES) + 0.0
+    return f"({x:g}, {y:g})"
+
+
+# Function `read_spot()`:
+def read_spot(text: str) -> Point | None:
+    """Read a point as `spot_text()` writes it.
+
+    Arguments:
+    * `text` (`str`): The text.
+
+    Returns:
+    * (`Point | None`): The point; None when it is not one.
+    """
+    found: re.Match[str] | None = SPOT.match(text.strip())
+    if found is None:
+        return None
+    try:
+        return float(found.group("x")), float(found.group("y"))
+    except ValueError:
+        return None
+
+
+# Function `middle_of()`:
+def middle_of(start: Point, end: Point) -> Point:
+    """Return the point halfway between two.
+
+    Arguments:
+    * `start` (`Point`): One end.
+    * `end` (`Point`): The other.
+
+    Returns:
+    * (`Point`): The middle.
+    """
+    return (start[0] + end[0]) / 2.0, (start[1] + end[1]) / 2.0
+
 
 # The letters table's most height, in pixels: the drawing takes the
 # rest.

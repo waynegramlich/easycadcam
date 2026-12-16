@@ -440,6 +440,8 @@ def replay(file: str, upto: int = 0) -> list[str]:
             exposed.call(str(call), arguments)
         except ExposedError as error:
             told.append(f"{line}: refused: {error}")
+            if str(error).startswith(editor_exposed.STOPPED):
+                break  # It checked itself (`T.ge~4` #u38k).
             continue
         QApplication.processEvents()
         now: list[str] = window.problems_now()

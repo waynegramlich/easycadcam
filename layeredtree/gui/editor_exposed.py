@@ -1,7 +1,7 @@
 """Every drawing editor's functions reached over MCP (`T.ge~4` #m72):
 the diagram editor's and the application's (`easycadcam`'s outline
 editor) under one set of names, `editors`, `state`, `click`, `drag`,
-`button` and `label`.
+`gesture`, `button` and `label`.
 
 Importing this module registers them (the GUI's `window_exposed`
 does).  Every one runs on Qt's main thread and names an editor by its
@@ -17,6 +17,7 @@ from __future__ import annotations
 # `require()` must run between `layeredtree.packages` and its Qt
 # modules, which splits the package's imports (C0412).
 # pylint: disable=ungrouped-imports
+import math
 import typing
 import weakref
 from collections.abc import Callable
@@ -26,7 +27,16 @@ from ..exposed import exposed
 from ..exposed.exposed import ExposedError
 from ..exposed.handles import Handles
 from ..packages import require
-from .geometry_editor import MADE, OPEN, GeometryEditor, GeometryView
+from . import gui_recorder
+from .geometry_editor import (
+    MADE,
+    OPEN,
+    GeometryEditor,
+    GeometryView,
+    read_spot,
+    spot_text,
+)
+from .gui_recorder import Call
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
@@ -149,9 +159,13 @@ def state(editor: str) -> str:
 @exposed.changes
 def click(editor: str, target: str) -> str:
     """Click {target} in {editor}."""
-    # A press and release at one pixel; then the events it caused.
+    # A named part: a gesture's click (`T.ge~4` #u38m).
     shown: GeometryEditor = editor_of(editor)
     view: GeometryView = shown.view_shown()
+    if view.part_point(target) is not None:
+        return gesture(editor, target)
+
+    # Else a press and release at one pixel; then the events it caused.
     QTest.mouseClick(
         view.viewport(),
         Qt.MouseButton.LeftButton,
@@ -164,10 +178,14 @@ def click(editor: str, target: str) -> str:
 @exposed.changes
 def drag(editor: str, target: str, *, to: str) -> str:
     """Drag {target} in {editor} to {to}."""
-    # Pressed, moved through the middle (a drag starts only once the
-    # pointer moves), then released where the drop is now.
+    # A named part dropped at a spot: a gesture (`T.ge~4` #u38m).
     shown: GeometryEditor = editor_of(editor)
     view: GeometryView = shown.view_shown()
+    if view.part_point(target) is not None and read_spot(to) is not None:
+        return gesture(editor, target, drop=to)
+
+    # Else pressed, moved through the middle (a drag starts only once
+    # the pointer moves), then released where the drop is now.
     start: QPoint = at(view, shown.exposed_point(target))
     end: QPoint = at(view, shown.exposed_drop(to))
     port: QWidget = view.viewport()
@@ -184,6 +202,130 @@ def drag(editor: str, target: str, *, to: str) -> str:
     QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
     QTest.qWait(1)
     return state(editor)
+
+
+# How a replay that checked itself and found a difference begins
+# saying so (`T.ge~4` #u38k): the replay stops there.
+STOPPED: str = "Replay stopped:"
+
+# What a gesture's `bound` and `lands` are when not to be checked.
+UNCHECKED: str = "*"
+
+# How far a replayed thing may land from where it was recorded
+# landing, in the drawing's units.
+LANDS_TOLERANCE: float = 1e-3
+
+
+@exposed.changes
+def gesture(  # pylint: disable=too-many-arguments
+    editor: str,
+    grab: str,
+    *,
+    drop: str = "",
+    grid: str = "1",
+    bound: str = UNCHECKED,
+    lands: str = UNCHECKED,
+) -> str:
+    """In {editor}, grab {grab} and drop it at {drop}, in the
+    drawing's units from its origin, snapped to a grid of {grid} ("":
+    not snapped; no drop: a click); then check that it is bound to
+    {bound} and lands at {lands}, as recorded (`T.ge~4` #u38g-k), the
+    same at any zoom, origin or window size."""
+    # What to grab, found by its name where the view shows it now.
+    shown: GeometryEditor = editor_of(editor)
+    view: GeometryView = shown.view_shown()
+    found: tuple[float, float] | None = view.part_point(grab)
+    if found is None:
+        raise ExposedError(f"{STOPPED} no `{grab}` in `{editor}`.")
+    start: QPoint = at(view, QPointF(*found))
+
+    # A click, or a drag to the drop.
+    port: QWidget = view.viewport()
+    if not drop:
+        QTest.mouseClick(port, Qt.MouseButton.LeftButton, pos=start)
+    else:
+        spot: tuple[float, float] | None = read_spot(drop)
+        if spot is None:
+            raise ExposedError(f"`{drop}` is not `(x, y)`")
+        end: QPoint = at(view, QPointF(*spot))
+
+        # Snapped to the grid recorded, not the zoom's: a pixel's
+        # error, at any zoom, snaps back to the drop (`T.ge~4` #u38m).
+        snapping: bool = view.snap_on
+        step: float = read_step(grid)
+        view.snap_on = step > 0.0
+        view.step_held = step
+        try:
+            QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
+            QTest.mouseMove(port, (start + end) / 2)
+            QTest.mouseMove(port, end)
+            QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
+        finally:
+            view.snap_on = snapping
+            view.step_held = 0.0
+    QTest.qWait(1)
+
+    # The replay checks itself, and stops saying why.
+    check_replay(view, grab, bound=bound, lands=lands)
+    return state(editor)
+
+
+# Function `read_step()`:
+def read_step(grid: str) -> float:
+    """Read a gesture's grid step.
+
+    Arguments:
+    * `grid` (`str`): The step, in the drawing's units; "" for none.
+
+    Returns:
+    * (`float`): The step; 0 for none.
+
+    Raises:
+    * `ExposedError`: When it is not a number above 0, or "".
+    """
+    if not grid:
+        return 0.0
+    try:
+        step: float = float(grid)
+    except ValueError as error:
+        raise ExposedError(f"grid `{grid}` is not a number") from error
+    if step <= 0.0 or math.isnan(step):
+        raise ExposedError(f"grid `{grid}` is not above 0")
+    return step
+
+
+# Function `check_replay()`:
+def check_replay(
+    view: GeometryView, grab: str, *, bound: str, lands: str
+) -> None:
+    """Check that a replayed gesture did what was recorded (`T.ge~4`
+    #u38k): what it grabbed is bound to `bound` and lies at `lands`
+    (`UNCHECKED` for either: not checked).
+
+    Arguments:
+    * `view` (`GeometryView`): The editor's view.
+    * `grab` (`str`): What was grabbed.
+    * `bound` (`str`): What it was bound to, as recorded.
+    * `lands` (`str`): Where it landed, `(x, y)`, as recorded.
+
+    Raises:
+    * `ExposedError`: When it differs, saying how.
+    """
+    now: str = view.bound_of(grab)
+    if bound not in (UNCHECKED, now):
+        raise ExposedError(
+            f"{STOPPED} `{grab}` is bound to `{now or 'nothing'}`,"
+            f" recorded `{bound or 'nothing'}`."
+        )
+    wanted: tuple[float, float] | None = read_spot(lands)
+    if lands == UNCHECKED or wanted is None:
+        return
+    landed: tuple[float, float] | None = view.where_of(grab)
+    if landed is None or math.dist(landed, wanted) > LANDS_TOLERANCE:
+        where: str = "nowhere" if landed is None else spot_text(landed)
+        raise ExposedError(
+            f"{STOPPED} `{grab}` landed at {where}, recorded {lands}."
+        )
 
 
 @exposed.changes
@@ -205,6 +347,22 @@ def editor_mouse(editor: str, kind: str, x: int, y: int) -> str:
         case _:
             kinds: str = ", ".join(MOUSE_KINDS)
             raise ExposedError(f"no mouse kind `{kind}`; there are: {kinds}")
+    QTest.qWait(1)
+    return state(editor)
+
+
+@exposed.changes
+def editor_view(editor: str, shows: str) -> str:
+    """Show the box {shows} of {editor}'s drawing whole, as a
+    recording's pan or zoom left it (`T.ge~4` #u38l), at any window
+    size."""
+    view: GeometryView = editor_of(editor).view_shown()
+    with gui_recorder.step(
+        Call.EDITOR_VIEW, lambda: {"editor": editor, "shows": shows}
+    ):
+        shown: bool = view.show_box(shows)
+    if not shown:
+        raise ExposedError(f"`{shows}` is not `(x0, y0) (x1, y1)`")
     QTest.qWait(1)
     return state(editor)
 
@@ -254,7 +412,10 @@ def button(editor: str, word: str) -> str:
         raise ExposedError(f"no button [{word}]; there are: {words}")
     if not found.isEnabled():
         raise ExposedError(f"[{word}] is not enabled now")
-    found.click()
+    with gui_recorder.step(
+        Call.EDITOR_BUTTON, lambda: {"editor": editor, "word": word}
+    ):
+        found.click()  # No mouse event: recorded here (`T.ge~4` #u52).
     QTest.qWait(1)
     return state(editor)
 
@@ -265,8 +426,11 @@ def label(editor: str, text: str) -> str:
     shown: GeometryEditor = editor_of(editor)
     if shown.draws_itself or not shown.text.isEnabled():
         raise ExposedError("the label field is not enabled now")
-    shown.text.setText(text)
-    shown.text.returnPressed.emit()
+    with gui_recorder.step(
+        Call.EDITOR_LABEL, lambda: {"editor": editor, "text": text}
+    ):
+        shown.text.setText(text)
+        shown.text.returnPressed.emit()
     QTest.qWait(1)
     return state(editor)
 
@@ -278,7 +442,10 @@ def editor_tab(editor: str, name: str) -> str:
     if name not in shown.mode_tabs.strip.names:
         names: str = ", ".join(shown.mode_tabs.strip.names)
         raise ExposedError(f"no tab [{name}]; there are: {names}")
-    refused: str = shown.mode_tabs.click_name(name)
+    with gui_recorder.step(
+        Call.EDITOR_TAB, lambda: {"editor": editor, "name": name}
+    ):
+        refused: str = shown.mode_tabs.click_name(name)
     if refused:
         raise ExposedError(refused)
     QTest.qWait(1)

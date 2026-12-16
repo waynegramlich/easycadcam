@@ -46,8 +46,10 @@ RECORDINGS: Path = Path("/tmp")
 NAME_FORMAT: str = f"{APP}_%Y-%m-%d_%H:%M.rec"
 
 # The file's own version: 2 since views became lists of filters
-# (`T.g~6` #S5, #k65): the view calls of 1 are gone.
-FORMAT: int = 2
+# (`T.g~6` #S5, #k65): the view calls of 1 are gone; 3 since a drawing
+# editor's drags are `gesture` steps, named by their parts and the
+# editor's tree path (`T.ge~4` #u38g-k, #u43b).
+FORMAT: int = 3
 
 # How long Qt must be quiet before a step is written (a handle's or
 # a window edge's drag is one step, however many moves it takes).
@@ -60,8 +62,11 @@ class Call(StrEnum):
 
     DOC_PAGE = "doc_page"
     EDITOR_BUTTON = "button"
+    EDITOR_GESTURE = "gesture"
+    EDITOR_LABEL = "label"
     EDITOR_MOUSE = "editor_mouse"
     EDITOR_TAB = "editor_tab"
+    EDITOR_VIEW = "editor_view"
     EDITOR_WHEEL = "editor_wheel"
     PREVIEW_BUTTON = "preview_button"
     TOP_BUTTON = "top_button"
@@ -106,9 +111,12 @@ class Step:
     * `key` (`str`): What a later move of the same drag shares, ""
       for a step that never merges.
     * `time` (`float`): Seconds from the start, when it began.
+    * `finish` (`Callable[[], dict[str, object]] | None`): Gives the
+      arguments known only once Qt has settled (what a gesture's
+      thing is bound to, `T.ge~4` #u38k), when it is written.
 
     Constructor:
-    * `Step(call, arguments, key, time)`
+    * `Step(call, arguments, key, time, finish)`
     """
 
     # Constructor arguments:
@@ -116,6 +124,7 @@ class Step:
     arguments: dict[str, object] = field()
     key: str = field()
     time: float = field()
+    finish: Callable[[], dict[str, object]] | None = field(default=None)
 
 
 @dataclass(slots=True)
@@ -167,6 +176,7 @@ class Recording:
         pending: Step | None = self.pending
         if pending is not None and taken.key and taken.key == pending.key:
             pending.arguments = taken.arguments
+            pending.finish = taken.finish
         else:
             self.flush()
             self.pending = taken
@@ -179,6 +189,11 @@ class Recording:
         if written is None:
             return
         self.pending = None
+        if written.finish is not None:
+            try:
+                written.arguments.update(written.finish())
+            except RuntimeError:
+                pass  # Its editor is gone: written as it began.
         lines: list[str] = [
             "",
             "[[steps]]",
@@ -285,6 +300,7 @@ def step(
     arguments: Callable[[], dict[str, object]],
     *,
     key: str = "",
+    finish: Callable[[], dict[str, object]] | None = None,
 ) -> Iterator[None]:
     """Record an action done inside the `with`, unless it is part of
     another: what it calls inside is not recorded again.
@@ -294,6 +310,8 @@ def step(
     * `arguments` (`Callable[[], dict[str, object]]`): Gives its
       arguments, as they are before the action.
     * `key` (`str`): Shared by the moves of one drag, "" for none.
+    * `finish` (`Callable[[], dict[str, object]] | None`): Gives the
+      arguments known only once Qt has settled, if any.
 
     Yields:
     * (`None`): While the action runs.
@@ -301,7 +319,13 @@ def step(
     made: Recording | None = recording()
     if made is not None:
         made.note(
-            Step(call, arguments(), key, time.monotonic() - made.started)
+            Step(
+                call,
+                arguments(),
+                key,
+                time.monotonic() - made.started,
+                finish,
+            )
         )
     with quiet():
         yield

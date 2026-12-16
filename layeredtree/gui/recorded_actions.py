@@ -19,8 +19,10 @@ recorded, records it where it is pressed:
   Preview's bar: `preview_button label=` (`T.ge~4` #u34);
 * a drawing editor's button: `button editor= word=`; its mode tab:
   `editor_tab editor= name=`; a mouse press, drag or release in its
-  drawing: `editor_mouse editor= kind= x= y=`; the wheel there:
-  `editor_wheel editor= x= y= delta=` (#u34).
+  drawing: `gesture editor= grab= drop= bound= lands=` (#u38g-k), a
+  pan or the wheel: `editor_view editor= shows=` (#u38l), a press on
+  a subclass's own circle: `editor_mouse editor= kind= x= y=`
+  (#u34).
 
 Each press is made inside its step, so that what it calls is not
 recorded again.
@@ -28,12 +30,17 @@ recorded again.
 
 from collections.abc import Sequence
 
+from ..drawing.geometry import Point
 from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
-from .editor_exposed import editor_name
-from .geometry_editor import GeometryEditor, GeometryView
+from .editor_exposed import UNCHECKED, editor_name
+from .geometry_editor import (
+    GeometryEditor,
+    GeometryView,
+    spot_text,
+)
 from .mode_tabs import ModeTab
 from .panel_tabs import PanelTabs
 from .prompt import FloatingBox
@@ -44,7 +51,7 @@ from .views import Panel
 require("PySide6")
 
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QEvent, QObject, Qt  # noqa: E402
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -107,6 +114,28 @@ def field_label(field: QWidget) -> str:
     return ""
 
 
+# Function `mouse_kind()`:
+def mouse_kind(event: QMouseEvent) -> str:
+    """Return what a mouse event in a drawing is, as recorded.
+
+    Arguments:
+    * `event` (`QMouseEvent`): A press, release or move.
+
+    Returns:
+    * (`str`): `press`, `release` or `move` (a drag's); "" for a
+      move with no button down.
+    """
+    match event.type():
+        case QEvent.Type.MouseButtonPress:
+            return "press"
+        case QEvent.Type.MouseButtonRelease:
+            return "release"
+        case _:
+            if not event.buttons() & Qt.MouseButton.LeftButton:
+                return ""
+            return "move"
+
+
 # Class `ActionWatcher`:
 class ActionWatcher(QObject):
     """Records presses in panels and forms while a run is recorded.
@@ -114,6 +143,22 @@ class ActionWatcher(QObject):
     Attributes:
     * `windows` (`Sequence[QWidget]`): The windows, numbered by place
       (`window.WINDOWS`).
+    * `grabbing` (`tuple[str, Point, Point] | None`): The gesture under
+      way in a drawing editor: what it grabbed, where the press was,
+      and where that thing is grabbed (`T.ge~4` #u38g); None.
+    * `gestures` (`int`): How many gestures began, so that each one's
+      moves are its own step.
+    * `grabbed_at` (`Point | None`): Where what the gesture under way
+      grabbed lay at its press (`GeometryView.where_of()`), None for
+      an edge or empty space.
+    * `free` (`bool`): Whether Shift was held during the gesture under
+      way, so that it was not snapped.
+    * `free` (`bool`): Whether Shift was held during the gesture under
+      way, so that it was not snapped.
+    * `panned` (`bool`): Whether the gesture under way on empty space
+      has moved, panning (`T.ge~4` #u38l).
+    * `pressed_pixel` (`QPoint`): Where its press was, in the
+      viewport.
 
     Constructor:
     * `ActionWatcher(windows)`
@@ -127,6 +172,12 @@ class ActionWatcher(QObject):
         """
         super().__init__()
         self.windows: Sequence[QWidget] = windows
+        self.grabbing: tuple[str, Point, Point] | None = None
+        self.gestures: int = 0
+        self.panned: bool = False
+        self.free: bool = False
+        self.grabbed_at: Point | None = None
+        self.pressed_pixel: QPoint = QPoint()
 
     def number(self, widget: QWidget) -> int:
         """Return the number of the window a widget is in (0 if none).
@@ -214,30 +265,199 @@ class ActionWatcher(QObject):
 
     def editor_mouse(self, viewport: QWidget, event: QMouseEvent) -> None:
         """Record a mouse press, drag or release in a drawing editor's
-        drawing, in its viewport's pixels; a drag's moves are one step,
-        the last place kept (`T.ge~4` #u34).
+        drawing as what it did: a `gesture` grabbing a named part (a
+        circle, a shape, a label, an arrow, or empty space: a click),
+        in the drawing's units (`T.ge~4` #u38g-k); a pan, as the
+        `editor_view` it left (#u38l); a press on a subclass's own
+        circle, in the viewport's pixels (#u34).
 
         Arguments:
         * `viewport` (`QWidget`): The drawing's viewport.
         * `event` (`QMouseEvent`): The press, move or release.
         """
         editor: GeometryEditor | None = ancestor(viewport, GeometryEditor)
-        if editor is None or event.button() not in (
-            Qt.MouseButton.LeftButton,
-            Qt.MouseButton.NoButton,
+        view: QWidget | None = viewport.parentWidget()
+        if (
+            editor is None
+            or not isinstance(view, GeometryView)
+            or event.button()
+            not in (Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton)
         ):
             return
-        kind: str
-        match event.type():
-            case QEvent.Type.MouseButtonPress:
-                kind = "press"
-            case QEvent.Type.MouseButtonRelease:
-                kind = "release"
-            case _:
-                if not event.buttons() & Qt.MouseButton.LeftButton:
-                    return
-                kind = "move"
-        place = event.position().toPoint()
+        kind: str = mouse_kind(event)
+        if not kind:
+            return
+
+        # Where, in the drawing; a press names what it grabs.
+        pixel: QPoint = event.position().toPoint()
+        scene: QPointF = view.mapToScene(pixel)
+        point: Point = (scene.x(), scene.y())
+        if kind == "press":
+            self.press_part(view, point, pixel)
+        if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            self.free = True  # Not snapped: no grid recorded.
+        if self.grabbing is None:
+            self.editor_pixels(editor, kind, pixel)
+            return
+        grabbed: str
+        pressed: Point
+        start: Point
+        grabbed, pressed, start = self.grabbing
+        if kind == "release":
+            self.grabbing = None
+
+        # Empty space dragged pans: what the view shows then.
+        if grabbed.startswith("Empty"):
+            if pixel != self.pressed_pixel:
+                self.panned = True
+            if self.panned:
+                self.editor_shows(editor, view)
+            elif kind == "release":
+                self.editor_gesture(editor, view, grabbed, None, start)
+            return
+        self.editor_gesture(
+            editor,
+            view,
+            grabbed,
+            (
+                None
+                if point == pressed
+                else (
+                    start[0] + point[0] - pressed[0],
+                    start[1] + point[1] - pressed[1],
+                )
+            ),
+            start,
+        )
+
+    def press_part(
+        self, view: GeometryView, point: Point, pixel: QPoint
+    ) -> None:
+        """Begin a gesture at a press: what it grabs, and where that
+        is grabbed; none for a subclass's own circle.
+
+        Arguments:
+        * `view` (`GeometryView`): The drawing.
+        * `point` (`Point`): The press, in the drawing's units.
+        * `pixel` (`QPoint`): The press, in the viewport.
+        """
+        self.grabbing = None
+        self.panned = False
+        self.free = False
+        self.pressed_pixel = pixel
+        part: str = view.part_at(point)
+        self.grabbed_at = view.where_of(part)
+        grab: Point | None = (
+            point if part.startswith("Empty") else view.part_point(part)
+        )
+        if part and grab is not None:
+            self.gestures += 1
+            self.grabbing = (part, point, grab)
+
+    def editor_gesture(
+        self,
+        editor: GeometryEditor,
+        view: GeometryView,
+        grabbed: str,
+        drop: Point | None,
+        start: Point,
+    ) -> None:
+        """Record a gesture, or its later moves (one step): what it
+        grabbed, where it is dropped (none: a click), and, once Qt has
+        settled, what it is bound to and where it lies, for the replay
+        to check (`T.ge~4` #u38k).
+
+        Arguments:
+        * `editor` (`GeometryEditor`): The editor.
+        * `view` (`GeometryView`): Its drawing.
+        * `grabbed` (`str`): What was grabbed (`part_of()`).
+        * `drop` (`Point | None`): Where, so far; None: not moved.
+        * `start` (`Point`): Where it was grabbed.
+        """
+        name: str = editor_name(editor)
+        grid: str = (
+            f"{view.step():g}" if view.snap_on and not self.free else ""
+        )
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments, as far as known."""
+            return {
+                "editor": name,
+                "grab": grabbed,
+                "drop": "" if drop is None else spot_text(drop),
+                "grid": grid,
+                "bound": UNCHECKED,
+                "lands": UNCHECKED,
+            }
+
+        before: Point | None = self.grabbed_at
+
+        def finish() -> dict[str, object]:
+            """Return what the gesture did, once Qt has settled: the
+            drop where it moved, snapped (an edge's, its new corner)."""
+            lies: Point | None = view.where_of(grabbed)
+            done: dict[str, object] = {
+                "bound": view.bound_of(grabbed),
+                "lands": UNCHECKED if lies is None else spot_text(lies),
+            }
+            if drop is None:
+                return done
+            points: list[Point] = view.shown_drawing().points
+            if lies is not None and before is not None:
+                done["drop"] = spot_text(
+                    (
+                        start[0] + lies[0] - before[0],
+                        start[1] + lies[1] - before[1],
+                    )
+                )
+            elif grabbed.startswith("Edge") and points:
+                done["drop"] = spot_text(points[-1])  # Made last.
+            return done
+
+        with gui_recorder.step(
+            Call.EDITOR_GESTURE,
+            arguments,
+            key=f"editor gesture {self.gestures}",
+            finish=finish,
+        ):
+            pass
+
+    def editor_shows(self, editor: GeometryEditor, view: GeometryView) -> None:
+        """Record what a drawing editor's view shows after a pan or a
+        turn of the wheel, once Qt has settled (`T.ge~4` #u38l); a run
+        of them is one step.
+
+        Arguments:
+        * `editor` (`GeometryEditor`): The editor.
+        * `view` (`GeometryView`): Its drawing.
+        """
+        name: str = editor_name(editor)
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments, as far as known."""
+            return {"editor": name, "shows": view.shown_box()}
+
+        def finish() -> dict[str, object]:
+            """Return what the view shows, once Qt has settled."""
+            return {"shows": view.shown_box()}
+
+        with gui_recorder.step(
+            Call.EDITOR_VIEW, arguments, key="editor view", finish=finish
+        ):
+            pass
+
+    def editor_pixels(
+        self, editor: GeometryEditor, kind: str, place: QPoint
+    ) -> None:
+        """Record a press, drag or release on a subclass's own circle,
+        in the viewport's pixels; a drag's moves are one step, the
+        last place kept (`T.ge~4` #u34).
+
+        Arguments:
+        * `editor` (`GeometryEditor`): The editor.
+        * `kind` (`str`): `press`, `move` or `release`.
+        * `place` (`QPoint`): Where, in the viewport.
+        """
         handle: str = editor_name(editor)
 
         def arguments() -> dict[str, object]:
@@ -257,31 +477,19 @@ class ActionWatcher(QObject):
             pass
 
     def editor_wheel(self, viewport: QWidget, event: QWheelEvent) -> None:
-        """Record the wheel turned in a drawing editor's drawing
-        (`T.ge~4` #u34).
+        """Record the wheel turned in a drawing editor's drawing, as
+        what the view shows then (`T.ge~4` #u34, #u38l).
 
         Arguments:
         * `viewport` (`QWidget`): The drawing's viewport.
         * `event` (`QWheelEvent`): The turn.
         """
         editor: GeometryEditor | None = ancestor(viewport, GeometryEditor)
-        if editor is None:
+        view: QWidget | None = viewport.parentWidget()
+        if editor is None or not isinstance(view, GeometryView):
             return
-        place = event.position().toPoint()
-        delta: int = event.angleDelta().y()
-        handle: str = editor_name(editor)
-
-        def arguments() -> dict[str, object]:
-            """Return the call's arguments."""
-            return {
-                "editor": handle,
-                "x": place.x(),
-                "y": place.y(),
-                "delta": delta,
-            }
-
-        with gui_recorder.step(Call.EDITOR_WHEEL, arguments):
-            pass
+        del event  # Only what it left counts.
+        self.editor_shows(editor, view)
 
     def box_close(self, pressed: QToolButton, event: QEvent) -> bool:
         """Record and make a press of a floating form's [×], which

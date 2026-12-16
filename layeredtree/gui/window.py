@@ -2890,8 +2890,11 @@ class Window(QWidget):
                 | Call.PAGE_MOUSE
                 | Call.OBSERVED
                 | Call.EDITOR_BUTTON
+                | Call.EDITOR_GESTURE
+                | Call.EDITOR_LABEL
                 | Call.EDITOR_MOUSE
                 | Call.EDITOR_TAB
+                | Call.EDITOR_VIEW
                 | Call.EDITOR_WHEEL
                 | Call.PREVIEW_BUTTON
                 | Call.TOP_BUTTON
