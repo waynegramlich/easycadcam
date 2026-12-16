@@ -414,7 +414,7 @@ class DocBrowser(QTextBrowser):
                     text = with_notes(text, found, followed)
             # A `<picture>` block as the desktop's scheme's image
             # (`T.ge~4` #s38).
-            return one_line_images(scheme_images(no_comments(text), dark()))
+            return one_line_images(no_comments(scheme_images(text, dark())))
 
         # Relative URLs are taken from the page's own directory.
         if kind != QTextDocument.ResourceType.ImageResource.value or not (

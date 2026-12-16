@@ -1,4 +1,4 @@
-"""A page's diagrams with a dark drawing as `<picture>` blocks
+"""A page's diagrams as `<picture>` blocks
 (`T.ge~4` #s36, #s37)."""
 
 import tempfile
@@ -21,6 +21,7 @@ PAGE: str = (
 BLOCK: str = (
     "# Page\n\n"
     "<picture>\n"
+    '<!-- Written from ![LABEL](trees.svg): edit only alt="..." -->\n'
     '<source media="(prefers-color-scheme: dark)"'
     ' srcset="trees.dark.svg">\n'
     '<img alt="A tree, and its layers" src="trees.svg">\n'
@@ -71,15 +72,14 @@ class GenerateTest(unittest.TestCase):
     """The pass after a save writes the page and its `.html`."""
 
     def test_generated(self) -> None:
-        """A diagram ticked: the page rewritten, its `.html` holding
-        the block; unticked: the page back as written."""
+        """A diagram: the page rewritten, its `.html` holding the
+        block, both drawings made (`T.ge~4` #u35); the diagram gone:
+        the page back as written."""
         with tempfile.TemporaryDirectory() as scratch:
             top: Path = Path(scratch)
             (top / "_diagrams").mkdir()
             source: Path = top / "_diagrams" / "trees.diagram.toml"
-            source.write_text(
-                diagram_text(Diagram(dark_image=True)), encoding="utf-8"
-            )
+            source.write_text(diagram_text(Diagram()), encoding="utf-8")
             page: Path = top / "README.md"
             page.write_text(PAGE, encoding="utf-8")
             other: Path = top / "other.md"
@@ -94,10 +94,11 @@ class GenerateTest(unittest.TestCase):
                 'srcset="trees.dark.svg"', files[page.with_suffix(".html")]
             )
             self.assertIn(top / "trees.dark.svg", files)
+            self.assertIn(top / "trees.svg", files)
 
-            # Unticked: the page as it was, no dark drawing made.
+            # The diagram gone: the page as it was.
             page.write_text(BLOCK, encoding="utf-8")
-            source.write_text(diagram_text(Diagram()), encoding="utf-8")
+            source.unlink()
             files = docs_html.generate(top).files
             self.assertIn("![A tree, and its layers](trees.svg)", files[page])
             self.assertNotIn(top / "trees.dark.svg", files)

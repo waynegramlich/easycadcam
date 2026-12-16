@@ -20,7 +20,11 @@ Every node may have a page: its directory's `README.md`, written in
 Markdown.  The same page is read in the GUI, on GitHub, and in any
 browser (a `.html` is made besides each `.md`).
 
-![A page, the drawings it shows, and where it is read](pages.svg)
+<picture>
+<!-- Written from ![LABEL](pages.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="pages.dark.svg">
+<img alt="A page, the drawings it shows, and where it is read" src="pages.svg">
+</picture>
 
 * **Reading.**  Click a node: its tab shows its page.  With
   "Preview" ticked, a click shows it beside the tree instead.

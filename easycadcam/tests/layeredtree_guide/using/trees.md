@@ -7,7 +7,11 @@ the user's own text, kept as written.)
 Data is kept in separate hierarchical trees, and the trees stay
 separate: the GUI shows one tree-like view of selected parts of each.
 
-![Separate trees, and one view of parts of each](trees.svg)
+<picture>
+<!-- Written from ![LABEL](trees.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="trees.dark.svg">
+<img alt="Separate trees, and one view of parts of each" src="trees.svg">
+</picture>
 
 ## Layers
 
@@ -17,8 +21,11 @@ program ships (its guides and examples).  Nothing is merged on disk:
 each layer is its own top node of the one tree, and only one's own
 trees and notes are ever written.
 
-![Layers: one's shop and notes, those followed, and those shipped, each
-a top node of the one tree](layers.svg)
+<picture>
+<!-- Written from ![LABEL](layers.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="layers.dark.svg">
+<img alt="Layers: one&#x27;s shop and notes, those followed, and those shipped, each a top node of the one tree" src="layers.svg">
+</picture>
 
 * The tree's **Layers** section has a box per layer: untick one to
   leave it out of the tree.

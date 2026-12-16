@@ -5,7 +5,11 @@
 A tree is a directory: its subdirectories and files are its nodes.
 Shown in the GUI, it is a layer.
 
-![A tree is a directory, its nodes its files](trees.svg)
+<picture>
+<!-- Written from ![LABEL](trees.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="trees.dark.svg">
+<img alt="A tree is a directory, its nodes its files" src="trees.svg">
+</picture>
 
 * **Its nodes.**  Every object is a directory, its page that
   directory's `README.md`; its data is in files beside it.

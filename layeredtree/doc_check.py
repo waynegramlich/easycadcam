@@ -67,6 +67,8 @@ ALERT: re.Pattern[str] = re.compile(
 # allowed besides comments.
 PICTURE_BLOCK: re.Pattern[str] = re.compile(
     r"^<picture>\n"
+    r"<!-- Written from !\[LABEL\]\((?P<from>[A-Za-z0-9_.-]+)\.svg\):"
+    r' edit only alt="\.\.\." -->\n'
     r'<source media="\(prefers-color-scheme: dark\)"'
     r' srcset="(?P<dark>[A-Za-z0-9_.-]+)\.dark\.svg">\n'
     r'<img alt="(?P<label>[^"]*)" src="(?P<name>[A-Za-z0-9_.-]+)\.svg">\n'
@@ -312,7 +314,7 @@ def syntax_problems(path: Path, text: str) -> list[Problem]:
     allowed: set[int] = {
         text.count("\n", 0, found.start()) + 1 + offset
         for found in PICTURE_BLOCK.finditer(text)
-        for offset in range(4)
+        for offset in range(5)
     }
 
     # Fences name their language; other syntax is found in the prose.

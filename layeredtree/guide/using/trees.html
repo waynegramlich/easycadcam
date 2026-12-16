@@ -29,15 +29,21 @@ and &quot;The Tree&quot;; the user's to rewrite.  &quot;Windows and Tabs&quot; b
 the user's own text, kept as written.)</p>
 <p>Data is kept in separate hierarchical trees, and the trees stay
 separate: the GUI shows one tree-like view of selected parts of each.</p>
-<p><img src="trees.svg" alt="Separate trees, and one view of parts of each" /></p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="trees.dark.svg">
+<img alt="Separate trees, and one view of parts of each" src="trees.svg">
+</picture>
 <h2 id="layers">Layers</h2>
 <p>Every tree the GUI shows is a layer with the same layout: one's own
 trees and notes, the trees and notes one follows, and what the
 program ships (its guides and examples).  Nothing is merged on disk:
 each layer is its own top node of the one tree, and only one's own
 trees and notes are ever written.</p>
-<p><img src="layers.svg" alt="Layers: one's shop and notes, those followed, and those shipped, each
-a top node of the one tree" /></p>
+<picture>
+<!-- Written from ![LABEL](layers.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="layers.dark.svg">
+<img alt="Layers: one&#x27;s shop and notes, those followed, and those shipped, each a top node of the one tree" src="layers.svg">
+</picture>
 <ul>
 <li>The tree's <strong>Layers</strong> section has a box per layer: untick one to
 leave it out of the tree.</li>

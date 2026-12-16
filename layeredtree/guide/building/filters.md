@@ -5,7 +5,11 @@
 A filter picks nodes and says one verb about them; a view is a named
 list of filters (see [Views](../using/views.md)).
 
-![A filter: what it picks, and one verb](filters.svg)
+<picture>
+<!-- Written from ![LABEL](filters.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="filters.dark.svg">
+<img alt="A filter: what it picks, and one verb" src="filters.svg">
+</picture>
 
 * **Show**: what it picks is shown.
 * **Hide**: what it picks is hidden.

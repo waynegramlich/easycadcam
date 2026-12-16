@@ -1,22 +1,24 @@
-"""A page's diagrams with a dark drawing as `<picture>` blocks
-(`T.ge~4` #s36, #s37), no Qt.
+"""A page's diagrams as `<picture>` blocks (`T.ge~4` #s36, #s37,
+#u35), no Qt.
 
-A page shows a diagram's drawing as `![LABEL](NAME.svg)`.  When its
-diagram, `_diagrams/NAME.diagram.toml` beside the page, makes a dark
-drawing too (`dark_image`), the pass after a save rewrites the image,
-when it is a paragraph of its own, as a block that a browser and
-GitHub show in the reader's scheme:
+A page shows a diagram's drawing as `![LABEL](NAME.svg)`.  Every
+diagram, `_diagrams/NAME.diagram.toml` beside the page, has a light
+and a dark drawing, so each pass (the GUI's after a save, and
+`docs_html` in the `pre-commit` hook, #u35b) rewrites the image, when
+it is a paragraph of its own, as a block that a browser and GitHub
+show in the reader's scheme:
 
 ```html
 <picture>
+<!-- Written from ![LABEL](NAME.svg): edit only alt="..." -->
 <source media="(prefers-color-scheme: dark)" srcset="NAME.dark.svg">
 <img alt="LABEL" src="NAME.svg">
 </picture>
 ```
 
-and turns the block back into `![LABEL](NAME.svg)` once it no longer
-does.  Only `alt=` is edited by hand (the documentation rules'
-exception to "no HTML").
+and turns the block back into `![LABEL](NAME.svg)` once the diagram
+is gone.  Only `alt=` is edited by hand (the documentation rules'
+exception to "no HTML"), as the comment says (#u35c).
 """
 
 import html
@@ -58,11 +60,12 @@ def picture_block(label: str, name: str) -> str:
     * `name` (`str`): The drawing's name, without `.svg`.
 
     Returns:
-    * (`str`): The block, four lines.
+    * (`str`): The block, five lines.
     """
     alt: str = html.escape(" ".join(label.split()), quote=True)
     return (
         "<picture>\n"
+        f'<!-- Written from ![LABEL]({name}.svg): edit only alt="..." -->\n'
         '<source media="(prefers-color-scheme: dark)"'
         f' srcset="{name}.dark.svg">\n'
         f'<img alt="{alt}" src="{name}.svg">\n'
@@ -73,26 +76,28 @@ def picture_block(label: str, name: str) -> str:
 # Function `dark_images()`:
 def dark_images(directory: Path) -> Callable[[str], bool]:
     """Return a test of whether a drawing beside a page has a dark
-    one: its diagram in `_diagrams/` says `dark_image = true`.
+    one: its diagram is in `_diagrams/` and can be read (`T.ge~4`
+    #u35: every diagram has both).
 
     Arguments:
     * `directory` (`Path`): The page's directory.
 
     Returns:
     * (`Callable[[str], bool]`): Given a drawing's name (without
-      `.svg`), True when its diagram makes a dark drawing; False for
-      none, or one that can not be read.
+      `.svg`), True when it has a diagram; False for none, or one
+      that can not be read.
     """
     known: dict[str, bool] = {}
 
     def has_dark(name: str) -> bool:
-        """Tell whether a drawing's diagram makes a dark one."""
+        """Tell whether a drawing has a diagram, and so a dark one."""
         if name not in known:
             source: Path = directory / DIAGRAMS / f"{name}{SUFFIX}"
             try:
-                known[name] = diagram_from_text(
+                diagram_from_text(
                     source.read_text(encoding="utf-8"), str(source)
-                ).dark_image
+                )
+                known[name] = True
             except (OSError, UnicodeDecodeError, GeometryError):
                 known[name] = False
         return known[name]
@@ -102,10 +107,11 @@ def dark_images(directory: Path) -> Callable[[str], bool]:
 
 # Function `with_pictures()`:
 def with_pictures(markdown: str, has_dark: Callable[[str], bool]) -> str:
-    """Return a page with each image whose drawing has a dark one as a
-    `<picture>` block, and each block whose drawing no longer has one
-    as an image again (`T.ge~4` #s36).  Only a paragraph that is the
-    image (or the block) alone is touched; code blocks never.
+    """Return a page with each image whose drawing has a dark one (a
+    diagram) as a `<picture>` block, and each block whose drawing no
+    longer has one as an image again (`T.ge~4` #s36, #u35).  Only a
+    paragraph that is the image (or the block) alone is touched; code
+    blocks never.
 
     Arguments:
     * `markdown` (`str`): The page.

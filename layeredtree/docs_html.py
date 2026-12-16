@@ -507,9 +507,8 @@ def diagram_drawings(top: Path, problems: list[str]) -> dict[Path, str]:
             problems.append(str(error))
             continue
         drawings[drawing_path(path)] = diagram_svg(diagram)
-        if diagram.dark_image:
-            # Its dark drawing too (`T.ge~4` #s36).
-            drawings[dark_drawing_path(path)] = diagram_svg(diagram, dark=True)
+        # Its dark drawing too, always (`T.ge~4` #u35).
+        drawings[dark_drawing_path(path)] = diagram_svg(diagram, dark=True)
     return drawings
 
 

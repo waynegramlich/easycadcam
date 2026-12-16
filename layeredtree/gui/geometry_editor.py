@@ -3615,7 +3615,6 @@ BUTTON_WORDS: tuple[str, ...] = (
     "Font -",
     "Italic",
     "New Letter",
-    "Dark Image",
     "Show in Page",
     *(f"Ink {name}" for name in INKS),
     *(f"Fill {name}" for name in FILLS),
@@ -3625,12 +3624,6 @@ BUTTON_WORDS: tuple[str, ...] = (
 LIGHT_MODE: str = "Light Preview"
 DARK_MODE: str = "Dark Preview"
 
-# The box "Dark image": whether the dark drawing is made (`T.ge~4`
-# #s36), a button that stays down, and why [Dark Preview] is barred
-# while it is up.
-DARK_WORD: str = "Dark Image"
-NO_DARK_IMAGE: str = "No dark image: press [Dark Image] in [Light Preview]"
-
 # [Show in Page]: the diagram's page, in its window's Preview (`T.ge~4`
 # #u16), and why it is greyed for a drawing with no file.
 SHOW_WORD: str = "Show in Page"
@@ -3638,7 +3631,7 @@ NO_FILE: str = "Not in a file: no page shows it"
 
 BUTTON_TABS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # Look only (`T.ge~4` #q53, #s34): the drawing as its `.svg`s.
-    (LIGHT_MODE, (DARK_WORD, SHOW_WORD)),
+    (LIGHT_MODE, (SHOW_WORD,)),
     (DARK_MODE, (SHOW_WORD,)),
     (
         "Most Common",
@@ -3715,8 +3708,6 @@ BUTTON_HELP: dict[str, str] = {
     "New Letter": "add a letter to the letters table.",
     SHOW_WORD: "show the page this diagram belongs to, in its"
     " window's Preview, scrolled to the drawing.",
-    DARK_WORD: "make the dark drawing, NAME.dark.svg, beside the light"
-    " one; pages show the one of the reader's scheme.",
     **{
         f"Ink {name}": f"draw what is chosen in {name.lower()}."
         for name in INKS
@@ -3745,7 +3736,6 @@ TOGGLE_WORDS: tuple[str, ...] = (
     "Snap",
     "Names",
     "Middles",
-    DARK_WORD,
 )
 
 # A spot as a gesture names it (`T.ge~4` #m72): `(x, y)`, or
@@ -4160,7 +4150,6 @@ class GeometryEditor(QWidget):
             "Font -": partial(self.view.grow_text, -1),
             "Italic": self.view.toggle_italic,
             "New Letter": self.letters.new_letter,
-            DARK_WORD: self.toggle_dark_image,
             SHOW_WORD: self.press_show_in_page,
         }
         name: str
@@ -4394,11 +4383,6 @@ class GeometryEditor(QWidget):
             self.stack.setCurrentWidget(self.view)
         read_only: bool = self.held_read_only or look_only
         self.lock_changes(read_only)
-
-        # [Dark Image] works in a look only mode: it changes the files,
-        # not the drawing shown (`T.ge~4` #s36).
-        if DARK_WORD in self.button_actions:
-            self.button_actions[DARK_WORD].setEnabled(not self.held_read_only)
         self.text.setEnabled(not read_only)
         self.show_message()
 
@@ -4455,32 +4439,9 @@ class GeometryEditor(QWidget):
         """
         return diagram_svg(self.drawing, dark=dark)
 
-    # Method `GeometryEditor.dark_image()`:
-    def dark_image(self) -> bool:
-        """Return whether the dark drawing is made (`T.ge~4` #s36).
-
-        Returns:
-        * (`bool`): The diagram's `dark_image`; False for any other
-          drawing.
-        """
-        return isinstance(self.drawing, Diagram) and self.drawing.dark_image
-
-    # Method `GeometryEditor.toggle_dark_image()`:
-    def toggle_dark_image(self) -> None:
-        """[Dark Image] (`T.ge~4` #s36): make the dark drawing, or no
-        longer, as one change (undone with [Undo])."""
-        if self.held_read_only or not isinstance(self.drawing, Diagram):
-            self.show_dark()
-            return
-        self.view.remember()
-        self.drawing.dark_image = not self.drawing.dark_image
-        self.view.drawing_changed()
-
     # Method `GeometryEditor.show_buttons()`:
     def show_buttons(self) -> None:
-        """Show [Dark Image] and [Dark Preview] (`show_dark()`), and
-        grey [Show in Page] for a drawing in no file, saying why."""
-        self.show_dark()
+        """Grey [Show in Page] for a drawing in no file, saying why."""
         action: QAction | None = self.button_actions.get(SHOW_WORD)
         if action is not None:
             action.setEnabled(self.path is not None)
@@ -4495,21 +4456,10 @@ class GeometryEditor(QWidget):
             return
         self.show_in_page(self.path)
 
-    # Method `GeometryEditor.show_dark()`:
-    def show_dark(self) -> None:
-        """Show whether the dark drawing is made: [Dark Image] down or
-        up, [Dark Preview] open to it or barred, saying why."""
-        if DARK_WORD not in self.button_actions:
-            return
-        made: bool = self.dark_image()
-        self.button_actions[DARK_WORD].setChecked(made)
-        self.mode_tabs.set_barred(DARK_MODE, "" if made else NO_DARK_IMAGE)
-
     # Method `GeometryEditor.save()`:
     def save(self) -> None:
-        """Write the diagram and its `.svg` (when it has a file and
-        may be written: a look only mode's [Dark Image] is written),
-        then show the status."""
+        """Write the drawing and its `.svg`s (when it has a file and
+        may be written), then show the status."""
         if self.path is not None and not self.held_read_only:
             text: str = self.drawing_text()
             old: str = (
@@ -4523,18 +4473,12 @@ class GeometryEditor(QWidget):
                     self.drawing_svg(), encoding="utf-8", newline="\n"
                 )
 
-                # A diagram's dark drawing beside it, or none (`T.ge~4`
-                # #s36).
-                dark: Path = dark_drawing_path(self.path)
-                if not isinstance(self.drawing, Diagram):
-                    pass
-                elif self.dark_image():
-                    dark.write_text(
+                # A diagram's dark drawing beside it, always (`T.ge~4`
+                # #u35).
+                if isinstance(self.drawing, Diagram):
+                    dark_drawing_path(self.path).write_text(
                         self.drawing_svg(dark=True),
                         encoding="utf-8",
                         newline="\n",
                     )
-                else:
-                    dark.unlink(missing_ok=True)
-        self.show_dark()
         self.show_message()

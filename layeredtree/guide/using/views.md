@@ -5,8 +5,11 @@
 A view decides what the tree shows, in one window.  Nothing on disk
 changes: another view shows the files again.
 
-![A view runs its filters top to bottom; the last to speak of a node
-decides](views.svg)
+<picture>
+<!-- Written from ![LABEL](views.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="views.dark.svg">
+<img alt="A view runs its filters top to bottom; the last to speak of a node decides" src="views.svg">
+</picture>
 
 * The tree's first section, **Views**, lists them.  One click makes a
   view the active one; the tree's tab names it, "TREE (Tidy)".

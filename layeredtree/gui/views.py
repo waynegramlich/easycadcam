@@ -52,7 +52,7 @@ from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
 from ..gui.page_edit import PageEdit
 from ..gui.panel_tabs import PanelTabs
-from ..gui.theme import colors, dark, sketch_text
+from ..gui.theme import colors, sketch_text
 from ..gui.tree import (
     BOOK,
     DOCUMENT,
@@ -3677,16 +3677,15 @@ def new_diagram(place: Path, name: str = "") -> Path:
     ):
         number += 1
     made: Path = folder / f"{name or f'diagram{number}'}{SUFFIX}"
-    # Its dark drawing made at first on a dark desktop (`T.ge~4` #s36).
-    empty: Diagram = Diagram(dark_image=dark())
+    # Its light and dark drawings (`T.ge~4` #u35).
+    empty: Diagram = Diagram()
     made.write_text(diagram_text(empty), encoding="utf-8", newline="\n")
     drawing_path(made).write_text(
         diagram_svg(empty), encoding="utf-8", newline="\n"
     )
-    if empty.dark_image:
-        dark_drawing_path(made).write_text(
-            diagram_svg(empty, dark=True), encoding="utf-8", newline="\n"
-        )
+    dark_drawing_path(made).write_text(
+        diagram_svg(empty, dark=True), encoding="utf-8", newline="\n"
+    )
     return made
 
 

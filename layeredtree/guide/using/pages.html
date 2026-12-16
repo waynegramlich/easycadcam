@@ -49,7 +49,11 @@ by Markdown files</li>
 <p>Every node may have a page: its directory's <code>README.md</code>, written in
 Markdown.  The same page is read in the GUI, on GitHub, and in any
 browser (a <code>.html</code> is made besides each <code>.md</code>).</p>
-<p><img src="pages.svg" alt="A page, the drawings it shows, and where it is read" /></p>
+<picture>
+<!-- Written from ![LABEL](pages.svg): edit only alt="..." -->
+<source media="(prefers-color-scheme: dark)" srcset="pages.dark.svg">
+<img alt="A page, the drawings it shows, and where it is read" src="pages.svg">
+</picture>
 <ul>
 <li><strong>Reading.</strong>  Click a node: its tab shows its page.  With
 &quot;Preview&quot; ticked, a click shows it beside the tree instead.</li>
@@ -62,11 +66,12 @@ each <code>NAME.diagram.toml</code>; its drawing, <code>NAME.svg</code>, is writ
 beside the pages.  A page shows one with <code>![text](NAME.svg)</code>; a
 diagram no page shows is reported as an issue.  (A directory whose
 name starts with <code>_</code> is the program's; names starting with a letter
-are yours.)  With [Dark Image] pressed in the diagram editor, a
-dark drawing, <code>NAME.dark.svg</code>, is written too, and each
-<code>![text](NAME.svg)</code> becomes a <code>&lt;picture&gt;</code> block, so that GitHub
-and browsers show the drawing of the reader's scheme (only its
-<code>alt=</code> is yours to edit); the Preview shows your desktop's.  An
+are yours.)  Each diagram has a dark drawing too,
+<code>NAME.dark.svg</code>, and each <code>![text](NAME.svg)</code> you type becomes a
+<code>&lt;picture&gt;</code> block (at the next save in the GUI, or commit), so
+that GitHub and browsers show the drawing of the reader's scheme;
+only its <code>alt=</code> is yours to edit, as its comment says.  The
+Preview shows your desktop's.  An
 image with no diagram is said in red over the Preview, with [New
 Diagram]; [Show in Page] in the editor shows the diagram's page.</li>
 <li><strong>Links</strong> go only to the same directory or below, so that a

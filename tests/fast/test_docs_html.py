@@ -250,7 +250,7 @@ class GenerateTest(ScratchDirTest):
         self.write("layers.diagram.toml", label.replace("Tree", "Trees"))
         self.assertEqual(
             docs_html.stale(docs_html.generate(self.top)),
-            [self.top / "layers.svg"],
+            [self.top / "layers.dark.svg", self.top / "layers.svg"],
         )
         self.write("layers.diagram.toml", 'kind = "outline"\n')
         generated: docs_html.Generated = docs_html.generate(self.top)
