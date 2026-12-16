@@ -20,7 +20,7 @@ from easycadcam.program.pybind.scraftpybind import (
     PyBind,
 )
 
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 CLI: Path = SOLIDCRAFT_CLI
 PROGRAM: str | None = shutil.which("solidcraft-cli") or (
     str(CLI) if CLI.exists() else None

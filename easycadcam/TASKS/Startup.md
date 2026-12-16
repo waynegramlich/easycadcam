@@ -10,6 +10,7 @@
 @6_Outline_Editor/Details.md
 @7_Tools_from_Outlines/Details.md
 @8_Support_Assemblies/Details.md
+@9_Table_Editor/Details.md
 @2_Document_a_Shop/Summary.md
 @../ISSUES/2_Archive_Merged_GitHub_Repositories/Summary.md
 @../ISSUES/3_Main_Part_Goes_Translucent_in_show_demo/Summary.md

@@ -11,9 +11,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program import shops
-from easycadcam.program.gui import shop_app
-from easycadcam.tests import qt_app
 from layeredtree import books
 from layeredtree.gui import app, tree
 from layeredtree.gui.fetching import Fetcher
@@ -24,6 +21,10 @@ from layeredtree.settings import (
     start_shop,
     write_settings,
 )
+
+from easycadcam.program import shops
+from easycadcam.program.gui import shop_app
+from tests import qt_app
 
 
 class FindShopTest(unittest.TestCase):

@@ -3,7 +3,6 @@
 import math
 import unittest
 
-from easycadcam.tests.qt.shapes import HOUSE
 from layeredtree.drawing.dimensions import (
     HORIZONTAL,
     ORIGIN,
@@ -27,6 +26,8 @@ from layeredtree.drawing.values import (
     set_letters,
     values_cross,
 )
+
+from tests.qt.shapes import HOUSE
 
 # A plate W by H from the origin, its top corners rounded.
 PLATE: list[tuple[float, float]] = [

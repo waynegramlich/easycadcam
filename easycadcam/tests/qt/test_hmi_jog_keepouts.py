@@ -2,10 +2,11 @@
 
 import unittest
 
-from easycadcam.program.hmi import hmi_machine
-from easycadcam.tests.qt_app import make_hmi
 from layeredtree.drawing.geometry import Corner, RoundedPolygon
 from layeredtree.overrides import override
+
+from easycadcam.program.hmi import hmi_machine
+from tests.qt_app import make_hmi
 
 
 def clamp(x0: float, x1: float, top: float) -> RoundedPolygon:

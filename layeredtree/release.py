@@ -29,6 +29,7 @@ commit) rather than `HEAD`, for the tests.
 
 import argparse
 import importlib
+import os
 import re
 import shutil
 import subprocess
@@ -319,9 +320,17 @@ def stale_documents(repository: Path) -> list[str]:
     Returns:
     * (`list[str]`): A problem per stale file.
     """
+    # The `layeredtree` this runs with, last on the path: an
+    # application's part alone has none beside it (`T.pr~6` #s97).
+    base: str = str(Path(__file__).resolve().parent.parent)
+    environment: dict[str, str] = dict(os.environ)
+    environment["PYTHONPATH"] = os.pathsep.join(
+        path for path in (environment.get("PYTHONPATH", ""), base) if path
+    )
     subprocess.run(
         [sys.executable, "-m", APP.main_module, "docs_html"],
         cwd=repository,
+        env=environment,
         check=True,
         capture_output=True,
     )

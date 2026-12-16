@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.drawing.diagram import Stroke
+from layeredtree.drawing.geometry import ArcSegment, XYSegment
 from PySide6.QtWidgets import QComboBox, QTableWidgetItem, QWidget
 
 from easycadcam.program.gui import outline_values
@@ -42,9 +44,7 @@ from easycadcam.program.gui.outline_values import (
 )
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.program.solid import SolidAssembly
-from easycadcam.tests import qt_app
-from layeredtree.drawing.diagram import Stroke
-from layeredtree.drawing.geometry import ArcSegment, XYSegment
+from tests import qt_app
 
 # The shipped vise block and the Z setter's block, with attachments.
 VISES: Path = EXAMPLE_SHOP / "tooling" / "vise"

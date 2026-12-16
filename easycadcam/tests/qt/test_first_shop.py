@@ -8,15 +8,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.gui import window
+from layeredtree.gui.app import FIRST_SHOP, LIBRARY, App
+from layeredtree.gui.views import TreeView
 from PySide6.QtCore import QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.gui import window
-from layeredtree.gui.app import FIRST_SHOP, LIBRARY, App
-from layeredtree.gui.views import TreeView
+from tests import qt_app
 
 
 class FirstShopTest(unittest.TestCase):

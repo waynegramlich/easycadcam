@@ -8,10 +8,11 @@ Run alone with `python3 -m unittest tests.qt.test_layer_switches`.
 import unittest
 from pathlib import Path
 
-from easycadcam.tests import qt_app
-from easycadcam.tests.qt.test_mcp_audit import missing
 from layeredtree.gui import window
 from layeredtree.gui.app import App
+
+from tests import qt_app
+from tests.qt.test_mcp_audit import missing
 
 
 class RoutedTest(unittest.TestCase):

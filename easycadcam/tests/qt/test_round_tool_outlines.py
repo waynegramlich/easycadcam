@@ -15,22 +15,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from layeredtree.drawing.geometry import Corner
+
 from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE, read
 from easycadcam.program.tooling.cutter_models import (
     ARC_STEPS,
     profile,
     shop_tools,
 )
-from easycadcam.tests.qt.test_drill_outline import (
+from tests.qt.test_drill_outline import (
     MM,
     assert_same,
     revolved_tool,
     turned,
 )
-from layeredtree.drawing.geometry import Corner
 
 # The example shop, where the kinds' outlines are.
-TOOLS: Path = Path(__file__).resolve().parents[3] / EXAMPLE_SHOP / "tools"
+TOOLS: Path = Path(__file__).resolve().parents[2] / EXAMPLE_SHOP / "tools"
 
 # A countersink's shop keys and its outline's letters.
 COUNTERSINK: dict[str, str] = {

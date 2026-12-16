@@ -1,0 +1,31 @@
+# Files to ignore in `easycadcam`, its own repository's top once the
+# parts split (`T.pr~6` #s88); paths from here.
+*~
+*.pdf
+# Ignore emacs open files
+\#*
+.#*
+.hg/
+.hgignore
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+# What the LinuxCNC simulator and the demonstration write.
+sim_positions.txt
+demo.ngc
+demo.html
+# Python packaging output.
+*.egg-info/
+build/
+dist/
+# STEP files written by the pybind examples.
+easycadcam/program/pybind/examples/*.step
+# Files for the browser to read (snap Firefox cannot read dot directories).
+scratch/
+# Lets the GUI edit the example shop; never committed (T.toasl~6.8 #717).
+easycadcam/layers/example_shop/.allow_edits
+# Files the user keeps but never versions.
+untracked/
+# A clone's side and its own state (`T.g~6` #m25).
+.clone.toml
+.state/

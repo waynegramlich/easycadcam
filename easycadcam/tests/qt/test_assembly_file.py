@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
+from layeredtree.drawing.geometry import RoundedPolygon
+from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
 from PySide6.QtWidgets import QWidget
 
 from easycadcam.program.gui import solid_viewer
@@ -36,9 +38,7 @@ from easycadcam.program.model import Placement
 from easycadcam.program.model_cache import Cacheable
 from easycadcam.program.shops import EXAMPLE_SHOP
 from easycadcam.program.solid import Solid, SolidAssembly
-from easycadcam.tests import qt_app
-from layeredtree.drawing.geometry import RoundedPolygon
-from layeredtree.gui.tree import ASSEMBLY, Node, shop_children
+from tests import qt_app
 
 # The shipped Z setter: a block and a plunger standing on it.
 Z_SETTERS: Path = EXAMPLE_SHOP / "tooling" / "z_setter"

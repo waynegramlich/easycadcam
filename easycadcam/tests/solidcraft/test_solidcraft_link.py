@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import cast
 
 from layeredtree.overrides import override
+
 from easycadcam.program.model import (
     Angle,
     Length,
@@ -30,7 +31,7 @@ from easycadcam.program.solidcraft_link import (
     solidcraft_lengths,
 )
 from easycadcam.program.tooling.jaw_plate import JawPlate
-from easycadcam.tests.solidcraft.test_jaw_plate import body_facts
+from tests.solidcraft.test_jaw_plate import body_facts
 
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None
 

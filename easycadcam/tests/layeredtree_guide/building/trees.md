@@ -1,0 +1,30 @@
+# Making a Tree
+
+(Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
+
+A tree is a directory: its subdirectories and files are its nodes.
+Shown in the GUI, it is a layer.
+
+![A tree is a directory, its nodes its files](diagrams/trees.svg)
+
+* **Its nodes.**  Every object is a directory, its page that
+  directory's `README.md`; its data is in files beside it.
+* **Its schema.**  A `SCHEMA.toml` says what the nodes are (see
+  [Schemas](schemas.md)); without one, a directory reads
+  "(directory)".
+* **Its history.**  Each tree is under version control of its own
+  (`git`), so that it can be followed by others, and changes undone.
+* **Names** follow Windows' rules, so that a tree works everywhere:
+  none of `< > : " / \ | ? *`, no reserved name (`CON`, `NUL`, ...),
+  no trailing space or dot, paths well under 260 characters.  Names
+  differing only in case are the same name.
+* **Formats.**  Every TOML file says its format, `format = "N.M"`: N
+  changes when an older program can not read it, M when something is
+  only added.
+
+A tree is added as a layer with [Add Source] on the tree's top line:
+a directory, or a `git` URL to follow.
+
+The checker looks over every layer and reports what it finds as
+issues on the nodes, never fixing anything: bad names, unreadable
+files, a missing page, a stale `.html`, a diagram no page shows.

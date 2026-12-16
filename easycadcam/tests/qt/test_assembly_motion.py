@@ -18,7 +18,7 @@ from easycadcam.program.gui.solid_viewer import SolidViewer, ViewerError
 from easycadcam.program.model_cache import Cacheable, InsertedModel
 from easycadcam.program.pybind.scraftpybind import JSON
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
+from tests import qt_app
 
 # The shipped vise, whose moving jaw slides with OPEN.
 VISE: Path = EXAMPLE_SHOP / "tooling" / "vise" / "vise.assembly.toml"

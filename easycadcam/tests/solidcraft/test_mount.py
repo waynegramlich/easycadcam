@@ -8,17 +8,18 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from unittest import mock
 
+from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
+
 from easycadcam.program import polygon_model
 from easycadcam.program.pybind.scraftpybind import HeadlessTransport, PyBind
 from easycadcam.program.shops import read
 from easycadcam.program.tooling import mount, tools
 from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.solidcraft_checks import assert_apart
-from layeredtree.drawing.geometry import Corner, Hole, RoundedPolygon
+from tests.solidcraft_checks import assert_apart
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 CLI: Path = HERE / "solidcraft/squashfs-root/usr/bin/solidcraft-cli"
 
 TABLE = tools.MILL_TABLES[1]

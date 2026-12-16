@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
+from layeredtree.exposed import client as mcp_client
+from layeredtree.gui import prompt
+from layeredtree.overrides import override
 from PySide6.QtWidgets import QWidget
 
 from easycadcam.program import shops, sim_controller
@@ -23,13 +26,10 @@ from easycadcam.program.hmi import hmi_machine, machine_panel
 from easycadcam.program.lcnc.lcnc_client import BridgeError
 from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.qt_app import make_hmi
-from layeredtree.exposed import client as mcp_client
-from layeredtree.gui import prompt
-from layeredtree.overrides import override
+from tests.qt_app import make_hmi
 
 # The project's top, its example shop and its demo program.
-TOP: Path = Path(__file__).resolve().parents[3]
+TOP: Path = Path(__file__).resolve().parents[2]
 SHOP_TOML: Path = shops.EXAMPLE_SHOP_FILE
 DEMO: Path = TOP / "demo.ngc"
 

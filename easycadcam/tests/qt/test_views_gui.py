@@ -9,16 +9,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtWidgets import QTreeWidgetItem
-
-from easycadcam.program import places
-from easycadcam.tests import qt_app
 from layeredtree import GUIDE, filters
 from layeredtree.gui import (
     window,
     window_exposed,
 )
 from layeredtree.gui.tree import ROOT_PATH, TREE_PATH, Node
+from PySide6.QtWidgets import QTreeWidgetItem
+
+from easycadcam.program import places
+from tests import qt_app
 
 
 class DocumentationTest(unittest.TestCase):

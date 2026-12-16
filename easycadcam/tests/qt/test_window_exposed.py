@@ -10,9 +10,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
 from layeredtree.exposed import client, exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import window, window_exposed
@@ -24,6 +21,10 @@ from layeredtree.settings import (
     settings_file,
     start_shop,
 )
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
 
 # What the module exposes, under the names a caller uses.
 NAMES: tuple[str, ...] = (

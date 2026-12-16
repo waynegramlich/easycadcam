@@ -18,10 +18,10 @@ from easycadcam.program.shops import read
 from easycadcam.program.tooling import tools
 from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.solidcraft_checks import assert_apart
+from tests.solidcraft_checks import assert_apart
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 CLI: Path = SOLIDCRAFT_CLI
 
 # Where the live test puts the vise's jaws (millimeters).

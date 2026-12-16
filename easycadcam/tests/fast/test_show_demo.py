@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from layeredtree.overrides import override
+
 from easycadcam.program import show_demo
 from easycadcam.program.pybind import headless_server
-from layeredtree.overrides import override
 
 
 class TestLeftovers(unittest.TestCase):
@@ -80,7 +81,7 @@ class TestChecks(unittest.TestCase):
                 mock.patch.object(
                     show_demo,
                     "SERVER_PROJECT",
-                    Path(__file__).parents[3],
+                    Path(__file__).parents[2],
                 ),
                 self.assertRaisesRegex(
                     show_demo.DemoShowFailed, "for SolidCraft"

@@ -13,20 +13,6 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
-from PySide6.QtGui import QDragMoveEvent, QDropEvent
-from PySide6.QtWidgets import QPushButton
-
-from easycadcam.program import run
-from easycadcam.program.gui.machines import MachineTab
-from easycadcam.program.gui.outline_panel import (
-    READ_ONLY_OUTLINE,
-    OutlinePanel,
-)
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.item_dirs import item_home, tool_at
-from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
-from easycadcam.tests import qt_app
 from layeredtree import launches
 from layeredtree.doc_editor import BUILT_IN, OTHER_NAME
 from layeredtree.gui import prompt
@@ -44,6 +30,20 @@ from layeredtree.gui.window import (
 from layeredtree.overrides import override
 from layeredtree.seen import Seen
 from layeredtree.settings import Settings, settings_file, write_settings
+from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
+from PySide6.QtGui import QDragMoveEvent, QDropEvent
+from PySide6.QtWidgets import QPushButton
+
+from easycadcam.program import run
+from easycadcam.program.gui.machines import MachineTab
+from easycadcam.program.gui.outline_panel import (
+    READ_ONLY_OUTLINE,
+    OutlinePanel,
+)
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.item_dirs import item_home, tool_at
+from easycadcam.program.shops import EXAMPLE_SHOP, EXAMPLE_SHOP_FILE
+from tests import qt_app
 
 
 # Function `settle()`:

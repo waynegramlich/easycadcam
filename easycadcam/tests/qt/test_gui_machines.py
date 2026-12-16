@@ -6,15 +6,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QLabel, QWidget
-
-from easycadcam.program.gui import machines
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.gui.shop_dialogs import NewMachineDialog
-from easycadcam.program.gui.shop_panel import ShopPanel
-from easycadcam.program.item_dirs import item_at
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
 from layeredtree.gui import tree
 from layeredtree.gui.app import App
 from layeredtree.gui.controls import (
@@ -25,6 +16,15 @@ from layeredtree.gui.controls import (
 )
 from layeredtree.gui.views import Panel, ShopAction
 from layeredtree.gui.window import Window
+from PySide6.QtWidgets import QLabel, QWidget
+
+from easycadcam.program.gui import machines
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.gui.shop_dialogs import NewMachineDialog
+from easycadcam.program.gui.shop_panel import ShopPanel
+from easycadcam.program.item_dirs import item_at
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
 
 # The example shop, and its `machines/` directory's item.
 SHOP: Path = EXAMPLE_SHOP

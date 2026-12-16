@@ -13,14 +13,6 @@ import stat
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QTextBlock, QTextCursor
-from PySide6.QtTest import QTest
-
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import books, notes
 from layeredtree.gui import (
     window,
@@ -31,6 +23,14 @@ from layeredtree.gui.note_bar import NoteBar
 from layeredtree.gui.note_edit import NoteEdit
 from layeredtree.notes import Note
 from layeredtree.overrides import override
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QTextBlock, QTextCursor
+from PySide6.QtTest import QTest
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
+from tests.scratch_dir import ScratchDirTest
 
 
 class ShownLineTest(unittest.TestCase):

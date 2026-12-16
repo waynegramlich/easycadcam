@@ -7,6 +7,13 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from layeredtree.drawing.appearance import Color
+from layeredtree.drawing.dimensions import RADIUS, Dimension
+from layeredtree.drawing.geometry import Corner
+from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.values import letter_values, real_corners
+
 from easycadcam.program.gui.outline_file import (
     Hole,
     Outline,
@@ -33,13 +40,7 @@ from easycadcam.program.solid import (
     SolidRevolved,
     SolidRoundedPolygon,
 )
-from easycadcam.tests.solidcraft_checks import totals
-from layeredtree.drawing.appearance import Color
-from layeredtree.drawing.dimensions import RADIUS, Dimension
-from layeredtree.drawing.geometry import Corner
-from layeredtree.drawing.geometry_file import Polygon
-from layeredtree.drawing.letters import Letter
-from layeredtree.drawing.values import letter_values, real_corners
+from tests.solidcraft_checks import totals
 
 # The example drill's outline file.
 DRILL: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"

@@ -1,4 +1,5 @@
-# Files to ignore.
+# Files to ignore (`easycadcam/` has its own `.gitignore`, `T.pr~6`
+# #s88).
 *~
 *.pdf
 # Ignore emacs open files
@@ -27,12 +28,8 @@ SharsMD
 *.egg-info/
 build/
 dist/
-# STEP files written by the pybind examples.
-easycadcam/program/pybind/examples/*.step
 # Files for the browser to read (snap Firefox cannot read dot directories).
 scratch/
-# Lets the GUI edit the example shop; never committed (T.toasl~6.8 #717).
-easycadcam/layers/example_shop/.allow_edits
 # Files the user keeps but never versions.
 untracked/
 

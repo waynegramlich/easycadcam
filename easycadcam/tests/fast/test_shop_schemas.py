@@ -5,10 +5,11 @@ Views"), and the application's hooks reading them."""
 import unittest
 from pathlib import Path
 
+from layeredtree import schema
+
 from easycadcam.program.application import EasycadcamApplication
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests.scratch_dir import ScratchDirTest
-from layeredtree import schema
+from tests.scratch_dir import ScratchDirTest
 
 # Example shop paths, and the type and attributes each has.
 EXPECTED: dict[str, tuple[str, tuple[str, ...]]] = {

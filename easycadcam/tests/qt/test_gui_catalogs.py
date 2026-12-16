@@ -6,6 +6,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from layeredtree.gui import prompt
+from layeredtree.gui.app import App
+from layeredtree.gui.views import Panel, ShopAction
+from layeredtree.gui.window import Window
+
 from easycadcam.program import shops
 from easycadcam.program.catalog.catxtract import App as Pages
 from easycadcam.program.gui import catalog_windows as window_module
@@ -13,12 +18,8 @@ from easycadcam.program.gui import shop_app
 from easycadcam.program.gui.catalog_windows import index_start
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.gui.shop_dialogs import NewCatalogDialog
-from easycadcam.tests import qt_app
-from easycadcam.tests.qt.test_catalog_pdf import READY, write_pdf
-from layeredtree.gui import prompt
-from layeredtree.gui.app import App
-from layeredtree.gui.views import Panel, ShopAction
-from layeredtree.gui.window import Window
+from tests import qt_app
+from tests.qt.test_catalog_pdf import READY, write_pdf
 
 # The example shop.
 SHOP: Path = shops.EXAMPLE_SHOP

@@ -12,8 +12,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import filters
 from layeredtree.filters import (
     Filter,
@@ -24,6 +22,9 @@ from layeredtree.filters import (
     Verb,
     View,
 )
+
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests.scratch_dir import ScratchDirTest
 
 # The tree's root.
 TOP: Path = Path("/shop")

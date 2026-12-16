@@ -45,7 +45,7 @@ class TestExposed(unittest.TestCase):
             found,
             [
                 (
-                    "easycadcam.tests.fast.test_exposed.drag (changes): "
+                    "tests.fast.test_exposed.drag (changes): "
                     "Drag corner {index} to {x}, {y}."
                 )
             ],

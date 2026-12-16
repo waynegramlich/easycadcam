@@ -10,6 +10,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from layeredtree.gui import tab_bar as tab_bar_module
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.drags import DROP_TAKEN
+from layeredtree.gui.tab_bar import (
+    DRAG_INSIDE,
+    TabBar,
+    TabFrame,
+)
+from layeredtree.gui.tree import ROOT_PATH, Node
+from layeredtree.gui.views import Panel
+from layeredtree.overrides import override
 from PySide6.QtCore import (
     QEvent,
     QMimeData,
@@ -34,20 +46,8 @@ from PySide6.QtWidgets import (
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.item_dirs import tool_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from easycadcam.tests.qt.test_gui_machines import control
-from layeredtree.gui import tab_bar as tab_bar_module
-from layeredtree.gui import window, window_exposed
-from layeredtree.gui.app import App
-from layeredtree.gui.drags import DROP_TAKEN
-from layeredtree.gui.tab_bar import (
-    DRAG_INSIDE,
-    TabBar,
-    TabFrame,
-)
-from layeredtree.gui.tree import ROOT_PATH, Node
-from layeredtree.gui.views import Panel
-from layeredtree.overrides import override
+from tests import qt_app
+from tests.qt.test_gui_machines import control
 
 # Class `FakeDrag`:
 # A callable stand in needs no other public method.

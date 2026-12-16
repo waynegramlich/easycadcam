@@ -9,11 +9,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
 from layeredtree.exposed import exposed
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
+
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
 
 
 class PanelMenuTest(unittest.TestCase):

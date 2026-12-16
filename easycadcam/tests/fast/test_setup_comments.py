@@ -11,7 +11,7 @@ from easycadcam.program.assembly import Assembly, AssemblyItem
 from easycadcam.program.shops import read
 from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.fast.test_assembly import assert_same
+from tests.fast.test_assembly import assert_same
 
 
 # Function `setUpModule()`:

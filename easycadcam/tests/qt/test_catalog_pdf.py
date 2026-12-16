@@ -14,11 +14,10 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtTest import QTest
-
 from layeredtree.overrides import override
 from layeredtree.packages import PACKAGES_DIRECTORY
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 
 # Look where `layeredtree.packages` puts the PDF packages.
 PDF_DIRECTORY: Path = PACKAGES_DIRECTORY / "pdfplumber"
@@ -249,7 +248,7 @@ class AppTest(unittest.TestCase):
         # the `QApplication` only when a window test runs.
         # pylint: disable=import-outside-toplevel
         from easycadcam.program.catalog import catxtract
-        from easycadcam.tests import qt_app
+        from tests import qt_app
 
         # pylint: enable=import-outside-toplevel
 

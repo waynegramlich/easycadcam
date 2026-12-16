@@ -7,9 +7,9 @@ python3 -m layeredtree.example coverage --worklist OTHER.cov
 ```
 
 The part is the application's package (`layeredtree` for its
-example, `easycadcam`).  Each of its test groups (`PART/tests/GROUP/`,
-and any other `tests/` directory inside the part, such as
-`easycadcam/table_editor/tests/`) runs in its own process under
+example, `easycadcam`).  Each of its test groups (`tests/GROUP/` at
+the part's top, beside its package, `T.pr~6` #s88; the table editor's
+is `tests/table_editor/`) runs in its own process under
 `coverage.py`, offscreen, with no-op stand-ins for the editors and
 browsers first on `PATH`; the groups' data are combined into
 `DIR/PART.cov`, and the report counts only the part's own modules,
@@ -79,30 +79,45 @@ def part_name() -> str:
     return identity.current().main_module.split(".")[0]
 
 
-# Function `parts()`:
-def parts(top: Path) -> list[str]:
-    """Return every part's package at the repository's top, each
-    measured so that the worklist can be made.
+# Function `sources()`:
+def sources(top: Path, part: str) -> list[str]:
+    """Return the directories every process measures: the part's
+    package and `layeredtree`'s, so that the worklist can be made.
 
     Arguments:
-    * `top` (`Path`): The repository's top.
+    * `top` (`Path`): The part's top (`Identity.project`).
+    * `part` (`str`): The part's package.
 
     Returns:
-    * (`list[str]`): The packages, in name order.
+    * (`list[str]`): The directories, in name order, each once.
     """
-    return sorted(
-        directory.name
-        for directory in top.iterdir()
-        if (directory / "__init__.py").is_file()
-    )
+    base: Path = Path(__file__).resolve().parent
+    return sorted({str(base), str((top / part).resolve())})
+
+
+# Function `tests_of()`:
+def tests_of(top: Path, part: str) -> Path:
+    """Return a part's `tests/`: beside its package, at the part's
+    top (`T.pr~6` #s88); else, until `layeredtree`'s move (#S4), in
+    the package.
+
+    Arguments:
+    * `top` (`Path`): The part's top (`Identity.project`).
+    * `part` (`str`): The part's package.
+
+    Returns:
+    * (`Path`): The directory.
+    """
+    beside: Path = top / "tests"
+    return beside if beside.is_dir() else top / part / "tests"
 
 
 # Function `groups()`:
-def groups(part: Path, chosen: Sequence[str] = ()) -> list[Group]:
+def groups(tests: Path, chosen: Sequence[str] = ()) -> list[Group]:
     """Return a part's test groups, in name order.
 
     Arguments:
-    * `part` (`Path`): The part's directory.
+    * `tests` (`Path`): The part's `tests/` (`tests_of()`).
     * `chosen` (`Sequence[str]`): The groups to keep, by name; none
       for all (`T.t~5` #S7: those this computer can not run skip
       themselves, reported as not run).
@@ -110,16 +125,11 @@ def groups(part: Path, chosen: Sequence[str] = ()) -> list[Group]:
     Returns:
     * (`list[Group]`): The groups holding test modules.
     """
-    # `PART/tests/GROUP/`, then other `tests/` directories in the part.
     found: list[Group] = []
-    top: Path = part / "tests"
     directory: Path
-    for directory in sorted(top.iterdir()) if top.is_dir() else []:
+    for directory in sorted(tests.iterdir()) if tests.is_dir() else []:
         if directory.is_dir() and any(directory.glob("test_*.py")):
             found.append(Group(directory.name, directory))
-    for directory in sorted(part.glob("*/tests")):
-        if any(directory.glob("test_*.py")):
-            found.append(Group(directory.parent.name, directory))
     if chosen:
         return [group for group in found if group.name in chosen]
     return found
@@ -160,12 +170,13 @@ coverage.process_startup()
 
 
 # Function `measuring()`:
-def measuring(out: Path, top: Path) -> tuple[Path, Path]:
+def measuring(out: Path, top: Path, part: str) -> tuple[Path, Path]:
     """Write what makes every process of a run measure itself.
 
     Arguments:
     * `out` (`Path`): Where the run's files go.
-    * `top` (`Path`): The repository's top.
+    * `top` (`Path`): The part's top.
+    * `part` (`str`): The part's package.
 
     Returns:
     * (`tuple[Path, Path]`): The directory holding `sitecustomize.py`,
@@ -180,7 +191,7 @@ def measuring(out: Path, top: Path) -> tuple[Path, Path]:
             [
                 "[run]",
                 "parallel = True",
-                f"source = {','.join(parts(top))}",
+                f"source = {','.join(sources(top, part))}",
                 f"data_file = {out / 'groups' / DATA_NAME}",
                 "",
             ]
@@ -292,11 +303,11 @@ def run_groups(
         old.unlink()
     site: Path
     rc_file: Path
-    site, rc_file = measuring(out, top)
+    site, rc_file = measuring(out, top, part)
     settings: dict[str, str] = environment(fakes(out), site, rc_file)
     lines: list[str] = []
     group: Group
-    for group in groups(top / part, chosen):
+    for group in groups(tests_of(top, part), chosen):
         start: float = time.monotonic()
         done: subprocess.CompletedProcess[str] = subprocess.run(
             group_command(group, top),
@@ -463,7 +474,7 @@ def report(part: str, combined: Path, out: Path) -> str:
     """
     top: Path = identity.current().project
     settings: dict[str, str] = environment(fakes(out))
-    parked: dict[str, str] = parked_of(top / part)
+    parked: dict[str, str] = parked_of(tests_of(top, part))
     only: list[str] = [
         f"--include={part}/*",
         "--omit=" + ",".join(["*/tests/*", *parked]),
@@ -627,16 +638,16 @@ MARK_FILE: str = "coverage.toml"
 
 
 # Function `mark_of()`:
-def mark_of(part: Path) -> float:
+def mark_of(tests: Path) -> float:
     """Return the coverage a part's own suites must keep.
 
     Arguments:
-    * `part` (`Path`): The part's directory.
+    * `tests` (`Path`): The part's `tests/` (`tests_of()`).
 
     Returns:
     * (`float`): The percent; 0 when the part keeps none.
     """
-    kept: Path = part / "tests" / MARK_FILE
+    kept: Path = tests / MARK_FILE
     if not kept.is_file():
         return 0.0
     with kept.open("rb") as file:
@@ -645,13 +656,13 @@ def mark_of(part: Path) -> float:
 
 
 # Function `parked_of()`:
-def parked_of(part: Path) -> dict[str, str]:
+def parked_of(tests: Path) -> dict[str, str]:
     """Return the modules a part keeps but leaves out of its numbers
     (#q31): `[[parked]]` entries of `tests/coverage.toml`, each a
-    `module` (its path from the repository's top) and `why`.
+    `module` (its path from the part's top) and `why`.
 
     Arguments:
-    * `part` (`Path`): The part's directory.
+    * `tests` (`Path`): The part's `tests/` (`tests_of()`).
 
     Returns:
     * (`dict[str, str]`): Each parked module's path and why.
@@ -659,7 +670,7 @@ def parked_of(part: Path) -> dict[str, str]:
     Raises:
     * `ValueError`: when an entry lacks its module or its reason.
     """
-    kept: Path = part / "tests" / MARK_FILE
+    kept: Path = tests / MARK_FILE
     if not kept.is_file():
         return {}
     with kept.open("rb") as file:
@@ -771,7 +782,7 @@ def main(arguments: Sequence[str]) -> int:
     failed: list[str] = [
         line for line in lines if not passed(line) and not not_run(line)
     ]
-    short: str = under_mark(text, mark_of(top / part))
+    short: str = under_mark(text, mark_of(tests_of(top, part)))
     if failed or short:
         print("\n".join([*(f"Failed: {line}" for line in failed), short]))
         return 1

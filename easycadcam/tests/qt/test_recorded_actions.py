@@ -5,9 +5,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from easycadcam.program.doc_pages import SHIPPED_SHOP
-from easycadcam.program.item_dirs import tool_at
-from easycadcam.tests import qt_app
 from layeredtree.doc_editor import BUILT_IN
 from layeredtree.exposed import exposed
 from layeredtree.gui import (
@@ -20,6 +17,10 @@ from layeredtree.gui.mode_tabs import ModeTab, ModeTabs
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
 from layeredtree.packages import require
+
+from easycadcam.program.doc_pages import SHIPPED_SHOP
+from easycadcam.program.item_dirs import tool_at
+from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")

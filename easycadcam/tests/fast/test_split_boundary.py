@@ -14,10 +14,13 @@ import ast
 import unittest
 from pathlib import Path
 
-# The checkout, the GUI's package, and easycadcam's code with the
-# dotted prefix of its absolute imports.
-TOP: Path = Path(__file__).resolve().parents[3]
-GUI_PACKAGE: Path = TOP / "layeredtree"
+import layeredtree
+
+# The part's top, the GUI's package (wherever it is, `T.pr~6` #s89b),
+# and easycadcam's code with the dotted prefix of its absolute
+# imports.
+TOP: Path = Path(__file__).resolve().parents[2]
+GUI_PACKAGE: Path = Path(layeredtree.__file__).resolve().parent
 PROGRAM: Path = TOP / "easycadcam" / "program"
 PREFIX: str = "easycadcam.program"
 

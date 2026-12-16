@@ -36,6 +36,7 @@ from typing import Any
 from unittest import mock
 
 from layeredtree.overrides import override
+
 from easycadcam.program.pybind import scraftpybind, scraftpybind_generate
 from easycadcam.program.pybind.scraftpybind import (
     JSON,
@@ -48,7 +49,7 @@ from easycadcam.program.pybind.scraftpybind import (
 )
 
 # Where things are.
-ROOT: Path = Path(__file__).resolve().parents[3]
+ROOT: Path = Path(__file__).resolve().parents[2]
 HERE: Path = ROOT / "easycadcam" / "program" / "pybind"
 MODULE: Path = HERE / "scraftpybind.py"
 GENERATOR: Path = HERE / "scraftpybind_generate.py"

@@ -7,16 +7,16 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from PySide6.QtCore import Qt
-
-from easycadcam.program import copying
-from easycadcam.program.doc_pages import SHIPPED_SHOP, node_page
-from easycadcam.tests import qt_app
 from layeredtree import copies, launches
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.views import COPY_PAGE, Panel
 from layeredtree.overrides import override
+from PySide6.QtCore import Qt
+
+from easycadcam.program import copying
+from easycadcam.program.doc_pages import SHIPPED_SHOP, node_page
+from tests import qt_app
 
 
 class PageCopyTest(unittest.TestCase):

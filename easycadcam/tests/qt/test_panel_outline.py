@@ -5,6 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.exposed import steps
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.gui.tree import OUTLINE as OUTLINE_KIND
+from layeredtree.gui.views import item_text
+from layeredtree.overrides import override
+from layeredtree.tab_policy import TabStrip
 from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
@@ -24,13 +30,7 @@ from easycadcam.program.gui.outline_values import ToolValues
 from easycadcam.program.gui.shop_panel import ShopPanel, outline_of
 from easycadcam.program.item_dirs import item_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.exposed import steps
-from layeredtree.gui.tree import FILE, Node
-from layeredtree.gui.tree import OUTLINE as OUTLINE_KIND
-from layeredtree.gui.views import item_text
-from layeredtree.overrides import override
-from layeredtree.tab_policy import TabStrip
+from tests import qt_app
 
 # The example shop's tools, an end mill and its kind's outline.
 TOOLS: Path = EXAMPLE_SHOP / "tools/end_mill"
@@ -272,7 +272,7 @@ class ReplayInPanelTest(unittest.TestCase):
     """Each kept recording replays in a panel's editor (#579, #593)."""
 
     def test_every_recording(self) -> None:
-        """Every `easycadcam/tests/steps/*.steps.md` matches in a panel."""
+        """Every `tests/steps/*.steps.md` matches in a panel."""
 
         paths: list[Path] = sorted(RECORDINGS.glob("*.steps.md"))
         self.assertTrue(paths)

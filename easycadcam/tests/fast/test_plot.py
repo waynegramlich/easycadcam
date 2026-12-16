@@ -7,6 +7,8 @@ import re
 import unittest
 from typing import Any, cast
 
+from layeredtree.drawing.geometry import ArcSegment
+
 from easycadcam.program.gcode import CNC
 from easycadcam.program.plot import (
     MAX_POINTS,
@@ -20,9 +22,8 @@ from easycadcam.program.plot import (
     sketch_path,
     sketch_steps,
 )
-from easycadcam.tests.fast.plates import square
-from easycadcam.tests.fast.test_gcode import milling
-from layeredtree.drawing.geometry import ArcSegment
+from tests.fast.plates import square
+from tests.fast.test_gcode import milling
 
 
 # Class `TestPlot`:

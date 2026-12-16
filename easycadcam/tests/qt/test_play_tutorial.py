@@ -6,9 +6,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from easycadcam.program.gui import outline_exposed, shop_exposed
-from easycadcam.program.gui.outline_editor import CADEditor
-from easycadcam.tests import qt_app
 from layeredtree.gui import narration, window, window_exposed
 from layeredtree.gui.narration import NarrationPanel
 from layeredtree.gui.tutorial_mouse import (
@@ -20,6 +17,10 @@ from layeredtree.gui.tutorial_mouse import (
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
 from layeredtree.packages import require
+
+from easycadcam.program.gui import outline_exposed, shop_exposed
+from easycadcam.program.gui.outline_editor import CADEditor
+from tests import qt_app
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -65,9 +66,7 @@ class PlayTest(unittest.TestCase):
             self.top.panels.index(page_tab) + 1,
         )
         player: NarrationPanel = self.panel().findChildren(NarrationPanel)[0]
-        editor: CADEditor = self.panel().findChildren(
-            CADEditor
-        )[0]
+        editor: CADEditor = self.panel().findChildren(CADEditor)[0]
         points: list[tuple[float, float]] = list(editor.view.drawing.points)
 
         # A window far smaller than the recording's: scaled (#c97).
@@ -104,9 +103,7 @@ class PlayTest(unittest.TestCase):
         window_exposed.select(str(self.page))
         window_exposed.panel_button("▶ Play")
         player: NarrationPanel = self.panel().findChildren(NarrationPanel)[0]
-        editor: CADEditor = self.panel().findChildren(
-            CADEditor
-        )[0]
+        editor: CADEditor = self.panel().findChildren(CADEditor)[0]
         watcher: MouseWatcher = editor.view.findChildren(MouseWatcher)[0]
         self.assertGreater(editor.view.glide_ms, 0)
 

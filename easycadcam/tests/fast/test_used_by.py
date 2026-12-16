@@ -7,10 +7,11 @@ its test modules, so that a test renamed or gone is found.
 import unittest
 from pathlib import Path
 
-import easycadcam
 import layeredtree
-from easycadcam.tests import FROZEN_GUIDE
 from layeredtree import identity, md_comments
+
+import easycadcam
+from tests import FROZEN_GUIDE
 
 # The package, and its tests.
 PACKAGE: Path = Path(easycadcam.__file__).resolve().parent

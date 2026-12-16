@@ -8,6 +8,34 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+from layeredtree.drawing.appearance import STANDARD_HATCHES
+from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.dimension_diagram import fillet_arcs
+from layeredtree.drawing.dimensions import (
+    ANGLE,
+    DIAMETER,
+    HORIZONTAL,
+    LENGTH,
+    ORIGIN,
+    RADIUS,
+    VERTICAL,
+    X_AXIS,
+    Y_AXIS,
+    Dimension,
+    Edge,
+    drawn_marks,
+    placement_problem,
+    tip_on_origin,
+)
+from layeredtree.drawing.geometry import ArcSegment, LineSegment
+from layeredtree.drawing.geometry_file import Polygon
+from layeredtree.drawing.letters import Letter
+from layeredtree.drawing.looks import Arrow, Label
+from layeredtree.drawing.values import crossings
+from layeredtree.gui import dimension_items, geometry_editor, theme
+from layeredtree.gui.geometry_editor import LOOK_ONLY_MESSAGE
+from layeredtree.overrides import override
+from layeredtree.tab_policy import TabStrip
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QWheelEvent
 from PySide6.QtTest import QTest
@@ -49,36 +77,8 @@ from easycadcam.program.gui.outline_file import (
 )
 from easycadcam.program.model_cache import Cacheable
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from easycadcam.tests.qt.shapes import HOUSE
-from layeredtree.drawing.appearance import STANDARD_HATCHES
-from layeredtree.drawing.diagram import TEXT, Stroke, Weight
-from layeredtree.drawing.dimension_diagram import fillet_arcs
-from layeredtree.drawing.dimensions import (
-    ANGLE,
-    DIAMETER,
-    HORIZONTAL,
-    LENGTH,
-    ORIGIN,
-    RADIUS,
-    VERTICAL,
-    X_AXIS,
-    Y_AXIS,
-    Dimension,
-    Edge,
-    drawn_marks,
-    placement_problem,
-    tip_on_origin,
-)
-from layeredtree.drawing.geometry import ArcSegment, LineSegment
-from layeredtree.drawing.geometry_file import Polygon
-from layeredtree.drawing.letters import Letter
-from layeredtree.drawing.looks import Arrow, Label
-from layeredtree.drawing.values import crossings
-from layeredtree.gui import dimension_items, geometry_editor, theme
-from layeredtree.gui.geometry_editor import LOOK_ONLY_MESSAGE
-from layeredtree.overrides import override
-from layeredtree.tab_policy import TabStrip
+from tests import qt_app
+from tests.qt.shapes import HOUSE
 
 
 # Function `cell()`:

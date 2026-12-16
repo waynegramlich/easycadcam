@@ -10,7 +10,7 @@ from pathlib import Path
 from types import ModuleType
 
 # The repository's top.
-TOP: Path = Path(__file__).resolve().parents[3]
+TOP: Path = Path(__file__).resolve().parents[2]
 
 
 def places(root: Path, prefix: tuple[str, ...]) -> list[str]:
@@ -81,7 +81,6 @@ class PackagesTest(unittest.TestCase):
         )
         expected: list[str] = [
             *places(TOP / "easycadcam", ("easycadcam",)),
-            *places(TOP / "layeredtree", ("layeredtree",)),
         ]
         self.assertEqual(sorted(found), sorted(expected))
 

@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.tests import qt_app
 from layeredtree.gui import editor_exposed, window
 from layeredtree.gui.views import Panel
+
+from easycadcam.program.gui.shop_app import ShopApp
+from tests import qt_app
 
 
 class DiagramPanelTest(unittest.TestCase):

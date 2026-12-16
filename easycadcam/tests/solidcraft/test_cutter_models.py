@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import cast
 
 from layeredtree.overrides import override
+
 from easycadcam.program import shops
 from easycadcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
@@ -21,7 +22,7 @@ from easycadcam.program.tooling.shop_registries import use_shop
 
 # The example shop, and an extracted `solidcraft-cli` (as the demo
 # uses) for the live test.
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 SHOP: Path = shops.EXAMPLE_SHOP_FILE
 CLI: Path = SOLIDCRAFT_CLI
 

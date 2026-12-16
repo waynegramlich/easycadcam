@@ -25,7 +25,7 @@ class LaunchesTest(unittest.TestCase):
         """`tests/__init__.py` blocks starts; each names its test."""
         self.assertTrue(launches.BLOCKED[0])
         self.assertTrue(launches.blocked(["konsole", "-e", "vim", "x.md"]))
-        test: str = "easycadcam.tests.fast.test_launches.LaunchesTest"
+        test: str = "tests.fast.test_launches.LaunchesTest"
         self.assertEqual(
             launches.report(),
             [f"{test}.test_blocked_in_tests: konsole -e vim x.md"],

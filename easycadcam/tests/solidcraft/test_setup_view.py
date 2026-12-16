@@ -12,6 +12,7 @@ from typing import Any, cast
 from unittest.mock import patch
 
 from layeredtree.overrides import override
+
 from easycadcam.program.assembly import (
     Assembly,
     AssemblyItem,
@@ -40,11 +41,11 @@ from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.mount import ParallelLayer
 from easycadcam.program.tooling.shop_registries import use_shop
 from easycadcam.program.tooling.tools import GridPlate, Point, quarter_turn
-from easycadcam.tests.flat_plate import FLAT_PLATE
+from tests.flat_plate import FLAT_PLATE
 
 # The demonstration's setup file.
 DEMO_STACK: Path = (
-    Path(__file__).resolve().parents[3]
+    Path(__file__).resolve().parents[2]
     / "easycadcam"
     / "data"
     / "setups"

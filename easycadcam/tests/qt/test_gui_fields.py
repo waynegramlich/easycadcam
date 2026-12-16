@@ -7,15 +7,15 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.overrides import override
 from PySide6.QtWidgets import QLineEdit
 
 from easycadcam.program.gui import fields
 from easycadcam.program.gui.shop_panel import ShopPanel, bad_style
 from easycadcam.program.item_dirs import tool_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.gui.tree import FILE, Node
-from layeredtree.overrides import override
+from tests import qt_app
 
 # An example tool, copied before it is edited.
 TOOL: Path = EXAMPLE_SHOP / tool_at(

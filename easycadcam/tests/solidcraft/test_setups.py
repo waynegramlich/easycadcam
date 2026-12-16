@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from layeredtree.overrides import override
+
 from easycadcam.program import setups
 from easycadcam.program.pybind.scraftpybind import (
     SOLIDCRAFT_CLI,
@@ -19,10 +20,10 @@ from easycadcam.program.shops import grid_plates, read
 from easycadcam.program.tooling import tools
 from easycadcam.program.tooling.mount import MachineViseLayer, ParallelLayer
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.flat_plate import FLAT_PLATE, use_flat_plate
+from tests.flat_plate import FLAT_PLATE, use_flat_plate
 
 # An extracted `solidcraft-cli` (as the demo uses) for the live test.
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 CLI: Path = SOLIDCRAFT_CLI
 INCH = 25.4
 

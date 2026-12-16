@@ -16,7 +16,7 @@ from easycadcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )
-from easycadcam.tests.qt.test_drill_outline import (
+from tests.qt.test_drill_outline import (
     MM,
     assert_same,
     revolved_tool,
@@ -24,7 +24,7 @@ from easycadcam.tests.qt.test_drill_outline import (
 )
 
 # The kind's outline drawing.
-CHAMFER_MILL: Path = Path(__file__).resolve().parents[3] / (
+CHAMFER_MILL: Path = Path(__file__).resolve().parents[2] / (
     EXAMPLE_SHOP / "tools/chamfer_mill/chamfer_mill.mechdraw.toml"
 )
 

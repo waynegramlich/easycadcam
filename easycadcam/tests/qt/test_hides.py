@@ -11,7 +11,7 @@ from easycadcam.program.gui.hides import (
     minus,
     strip,
 )
-from easycadcam.tests.qt.shapes import HOUSE
+from tests.qt.shapes import HOUSE
 
 # Half a drill: tip at the origin, shoulder at 1.2, shank to 8.
 DRILL: list[tuple[float, float]] = [

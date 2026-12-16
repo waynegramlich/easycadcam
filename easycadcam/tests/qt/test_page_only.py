@@ -3,16 +3,16 @@
 import unittest
 from pathlib import Path
 
+from layeredtree.gui import window
+from layeredtree.gui.tree import ROOT_PATH
+from layeredtree.gui.views import Panel
+from layeredtree.overrides import override
 from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.gui import window
-from layeredtree.gui.tree import ROOT_PATH
-from layeredtree.gui.views import Panel
-from layeredtree.overrides import override
+from tests import qt_app
 
 
 class PageOnlyTest(unittest.TestCase):

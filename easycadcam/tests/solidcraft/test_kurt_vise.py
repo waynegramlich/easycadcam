@@ -7,7 +7,7 @@ from easycadcam.program.model import Length
 from easycadcam.program.pybind.scraftpybind import JSON, PyBind, connect
 from easycadcam.program.solid import Leaf, SolidAssembly
 from easycadcam.program.tooling.kurt_vise import kurt_dx6
-from easycadcam.tests.solidcraft_checks import totals
+from tests.solidcraft_checks import totals
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

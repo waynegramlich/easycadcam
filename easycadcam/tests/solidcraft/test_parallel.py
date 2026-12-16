@@ -13,7 +13,7 @@ from easycadcam.program.pybind.scraftpybind import PyBind, connect
 from easycadcam.program.solid import Region
 from easycadcam.program.solidcraft_link import SolidCraftLink
 from easycadcam.program.tooling.parallel import Parallel
-from easycadcam.tests.solidcraft.test_jaw_plate import body_facts
+from tests.solidcraft.test_jaw_plate import body_facts
 
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None
 

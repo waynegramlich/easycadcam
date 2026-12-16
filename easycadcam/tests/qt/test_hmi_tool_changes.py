@@ -10,8 +10,8 @@ from easycadcam.program import demo, shops
 from easycadcam.program.hmi import hmi_machine
 from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.qt.test_machine_panel import RUNNING, client_machine
-from easycadcam.tests.qt_app import make_hmi
+from tests.qt.test_machine_panel import RUNNING, client_machine
+from tests.qt_app import make_hmi
 
 
 class TestToolChangePause(unittest.TestCase):

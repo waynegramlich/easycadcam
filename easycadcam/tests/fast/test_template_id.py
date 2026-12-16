@@ -5,11 +5,12 @@ import shutil
 import unittest
 from pathlib import Path
 
+from layeredtree.overrides import override
+
 from easycadcam.program import shops, template_id
 from easycadcam.program.shop_writer import item_file_text
 from easycadcam.program.shops import EXAMPLE_SHOP, ShopError
-from easycadcam.tests.scratch_dir import ScratchDirTest
-from layeredtree.overrides import override
+from tests.scratch_dir import ScratchDirTest
 
 
 # Function `kinds_found()`:

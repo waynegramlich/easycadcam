@@ -5,14 +5,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.overrides import override
+
 from easycadcam.program import carousel, demo, shops
 from easycadcam.program.gcode import CNC
 from easycadcam.program.hmi import hmi_machine
 from easycadcam.program.machine import Machine
 from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.qt_app import make_hmi
-from layeredtree.overrides import override
+from tests.qt_app import make_hmi
 
 
 class TestPlan(unittest.TestCase):

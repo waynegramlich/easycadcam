@@ -5,6 +5,15 @@ import re
 import unittest
 from collections.abc import Sequence
 
+from layeredtree.drawing.geometry import (
+    ArcSegment,
+    Corner,
+    Loop,
+    RoundedPolygon,
+    XYSegment,
+    distance_to,
+)
+
 from easycadcam.program.demo import demo_islands, demo_pocket
 from easycadcam.program.gcode import (
     CNC,
@@ -14,15 +23,7 @@ from easycadcam.program.gcode import (
     plan_pocket,
 )
 from easycadcam.program.machine import Machine, ToolEntry
-from easycadcam.tests.fast.plates import dumbbell, square
-from layeredtree.drawing.geometry import (
-    ArcSegment,
-    Corner,
-    Loop,
-    RoundedPolygon,
-    XYSegment,
-    distance_to,
-)
+from tests.fast.plates import dumbbell, square
 
 
 # Function `machine()`:

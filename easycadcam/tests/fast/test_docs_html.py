@@ -8,9 +8,10 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import doc_contents, docs_html
+
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
 END: str = doc_contents.END
@@ -65,9 +66,14 @@ class FrontCopyTest(unittest.TestCase):
     (`T.ge~4` #o08, #S2)."""
 
     def test_links_from_the_top(self) -> None:
-        """Its links are rewritten from the top; no link goes up."""
+        """Its links are rewritten from the top, a complete URL kept as
+        it is; no link goes up."""
         text: str = next(iter(docs_html.front_copy().files.values()))
-        self.assertIn("(layeredtree/guide/README.md)", text)
+        self.assertIn(
+            "(https://github.com/waynegramlich/easycadcam/blob/main/"
+            "layeredtree/guide/README.md)",
+            text,
+        )
         self.assertIn("(easycadcam/layers/guide/downloading.md)", text)
         self.assertIn("(LICENSE)", text)
         self.assertNotIn("](../", text)

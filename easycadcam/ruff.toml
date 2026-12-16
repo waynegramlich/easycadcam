@@ -1,0 +1,16 @@
+# Configuration for `ruff` in `easycadcam`, run from here, its own
+# repository's top once the parts split (`T.pr~6` #s88, #s95): the
+# top's settings, standing alone, with `layeredtree` a third party
+# package, as it is to `pylint` here.  Python 3.11 is the floor that
+# `scraftpybind` names.
+target-version = "py311"
+line-length = 79
+src = ["."]
+
+[lint]
+# The Python Coding Rules' selection: `flake8-bugbear` (`B`) and the
+# `pycodestyle` errors and warnings (`E`, `W`).
+extend-select = ["B", "E", "W"]
+
+[lint.isort]
+known-third-party = ["layeredtree"]

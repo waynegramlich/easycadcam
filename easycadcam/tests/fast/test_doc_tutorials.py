@@ -8,8 +8,9 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import doc_tutorials, docs_html
+
+from tests.scratch_dir import ScratchDirTest
 
 # A tutorial teaching drills, with a recording comment.
 LESSON: str = (

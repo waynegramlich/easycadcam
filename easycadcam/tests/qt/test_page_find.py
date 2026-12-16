@@ -3,16 +3,17 @@
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.settings import copies_home
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
+from tests.scratch_dir import ScratchDirTest
 
 
 class SearchTest(unittest.TestCase):

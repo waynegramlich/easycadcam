@@ -1,11 +1,15 @@
 """Tests for recordings (`layeredtree.exposed.steps`), the narration
-panel and tutorials: every `easycadcam/tests/steps/*.steps.md` is replayed."""
+panel and tutorials: every `tests/steps/*.steps.md` is replayed."""
 
 import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.exposed import steps
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.steps import Recording
+from layeredtree.gui.narration import NarrationPanel
 from PySide6.QtCore import QPoint, QPointF, QSize, Qt
 from PySide6.QtTest import QTest
 
@@ -17,11 +21,7 @@ from easycadcam.program.gui.outline_editor import (
     drawing_from_text,
 )
 from easycadcam.program.gui.recorder import OutlineRecorder
-from easycadcam.tests import qt_app
-from layeredtree.exposed import steps
-from layeredtree.exposed.exposed import ExposedError
-from layeredtree.exposed.steps import Recording
-from layeredtree.gui.narration import NarrationPanel
+from tests import qt_app
 
 # The recordings kept as tests and tutorials.
 RECORDINGS: Path = Path(__file__).parents[1] / "steps"
@@ -47,7 +47,7 @@ class TestRecordings(unittest.TestCase):
     """Each kept recording replays with every state as recorded."""
 
     def test_every_recording(self) -> None:
-        """Every `easycadcam/tests/steps/*.steps.md` matches."""
+        """Every `tests/steps/*.steps.md` matches."""
         paths: list[Path] = sorted(RECORDINGS.glob("*.steps.md"))
         self.assertTrue(paths)
         path: Path

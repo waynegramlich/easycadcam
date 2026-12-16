@@ -6,6 +6,14 @@ import shutil
 import unittest
 from pathlib import Path
 
+from layeredtree.exposed import exposed
+from layeredtree.gui import window, window_exposed
+from layeredtree.gui.app import App
+from layeredtree.gui.geometry_editor import GeometryEditor
+from layeredtree.gui.narration import NarrationPanel
+from layeredtree.gui.tab_bar import TabBar
+from layeredtree.gui.views import HELP_ARROW, Panel
+from layeredtree.overrides import override
 from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
@@ -23,15 +31,7 @@ from easycadcam.program.gui.outline_editor import CADEditor
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.hmi import hmi_exposed
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.exposed import exposed
-from layeredtree.gui import window, window_exposed
-from layeredtree.gui.app import App
-from layeredtree.gui.geometry_editor import GeometryEditor
-from layeredtree.gui.narration import NarrationPanel
-from layeredtree.gui.tab_bar import TabBar
-from layeredtree.gui.views import HELP_ARROW, Panel
-from layeredtree.overrides import override
+from tests import qt_app
 
 # A tutorial to play.
 RECORDING: Path = (

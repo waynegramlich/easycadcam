@@ -31,13 +31,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
-from easycadcam.program import shops
-from easycadcam.program.lcnc import lcnc_client
-from easycadcam.program.plot import PathMove, command_moves, read_gcode
 from layeredtree.exposed import client
 from layeredtree.overrides import override
 
-HERE: Path = Path(__file__).resolve().parents[3]
+from easycadcam.program import shops
+from easycadcam.program.lcnc import lcnc_client
+from easycadcam.program.plot import PathMove, command_moves, read_gcode
+
+HERE: Path = Path(__file__).resolve().parents[2]
 SERVER_DIRECTORY: Path = HERE
 
 # How near a position must be (inches).

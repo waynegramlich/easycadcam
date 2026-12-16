@@ -11,6 +11,8 @@ and boxes must agree.  Ball end mills are drawn separately.
 import unittest
 from pathlib import Path
 
+from layeredtree.drawing.values import set_letters
+
 from easycadcam.program.gui.outline_file import Outline, outline_from_text
 from easycadcam.program.gui.outline_polygon import outline_revolved
 from easycadcam.program.shops import (
@@ -24,11 +26,10 @@ from easycadcam.program.tooling.cutter_models import (
     profile,
     shop_tools,
 )
-from easycadcam.tests.qt.test_drill_outline import MM, assert_same, turned
-from layeredtree.drawing.values import set_letters
+from tests.qt.test_drill_outline import MM, assert_same, turned
 
 # The kind's outline drawing.
-END_MILL: Path = Path(__file__).resolve().parents[3] / (
+END_MILL: Path = Path(__file__).resolve().parents[2] / (
     EXAMPLE_SHOP / "tools/end_mill/end_mill.mechdraw.toml"
 )
 

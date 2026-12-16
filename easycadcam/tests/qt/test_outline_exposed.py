@@ -5,16 +5,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.overrides import override
+
 from easycadcam.program.gui import outline_exposed
 from easycadcam.program.gui.outline_editor import (
     CADEditor,
     Drawing,
     ViewTab,
 )
-from easycadcam.tests import qt_app
-from layeredtree.exposed import exposed
-from layeredtree.exposed.exposed import ExposedError
-from layeredtree.overrides import override
+from tests import qt_app
 
 
 class TestOutlineExposed(unittest.TestCase):

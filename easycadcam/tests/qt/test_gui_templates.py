@@ -6,16 +6,17 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from layeredtree.gui.app import App
+from layeredtree.gui.tree import FILE, Node
+from layeredtree.overrides import override
+
 from easycadcam.program.gui import templates
 from easycadcam.program.gui.fields import read_item
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.gui.shop_panel import ShopPanel
 from easycadcam.program.item_dirs import item_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from layeredtree.gui.app import App
-from layeredtree.gui.tree import FILE, Node
-from layeredtree.overrides import override
+from tests import qt_app
 
 # The example shop, and the new `tool_change` the tests give LinuxCNC.
 SHOP: Path = EXAMPLE_SHOP

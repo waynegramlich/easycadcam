@@ -47,3 +47,21 @@ class ImportAloneTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CommandAloneTest(unittest.TestCase):
+    """A command module run with no application (moved from
+    `easycadcam`'s `test_commands`, `T.pr~6` #S3)."""
+
+    def test_alone_says_how(self) -> None:
+        """A command module run alone says how to run it."""
+        done: subprocess.CompletedProcess[str] = subprocess.run(
+            [sys.executable, "-m", "layeredtree.check_layers"],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=PACKAGE.parent,
+            timeout=60,
+        )
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("python3 -m APPLICATION COMMAND", done.stderr)

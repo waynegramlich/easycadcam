@@ -14,6 +14,7 @@ from typing import Any
 from unittest import mock
 
 from layeredtree.overrides import override
+
 from easycadcam.program import model_cache, setups
 from easycadcam.program.assembly import AssemblyItem
 from easycadcam.program.pybind.scraftpybind import (
@@ -25,9 +26,9 @@ from easycadcam.program.pybind.scraftpybind import (
 from easycadcam.program.shops import read
 from easycadcam.program.tooling import cutter_models, mount, tools
 from easycadcam.program.tooling.shop_registries import use_shop
-from easycadcam.tests.flat_plate import use_flat_plate
+from tests.flat_plate import use_flat_plate
 
-HERE: Path = Path(__file__).resolve().parents[3]
+HERE: Path = Path(__file__).resolve().parents[2]
 CLI: Path = SOLIDCRAFT_CLI
 STACK: Path = HERE / "easycadcam/data/setups/demo_stack.json"
 INCH = 25.4

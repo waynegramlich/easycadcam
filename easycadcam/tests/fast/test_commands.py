@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 # The checkout, where `python3 -m` finds both packages.
-TOP: Path = Path(__file__).resolve().parents[3]
+TOP: Path = Path(__file__).resolve().parents[2]
 
 # A small tree to check.
 EXAMPLE_TREE: Path = TOP / "layeredtree" / "example" / "tree"
@@ -18,7 +18,7 @@ EXAMPLE_TREE: Path = TOP / "layeredtree" / "example" / "tree"
 
 # Function `run()`:
 def run(*arguments: str) -> subprocess.CompletedProcess[str]:
-    """Run `python3 ARGUMENTS...` at the checkout's top.
+    """Run `python3 ARGUMENTS...` at the part's top.
 
     Arguments:
     * `arguments` (`str`):
@@ -67,10 +67,11 @@ class CommandsTest(unittest.TestCase):
         self.assertNotIn("Traceback", done.stderr)
 
     def test_launchers(self) -> None:
-        """`easycadcam.py` and `layeredtree.py`, run as files from
-        anywhere, start `easycadcam` (`T.g~6` #m27, #m28)."""
+        """`easycadcam.py`, run as a file from anywhere, starts
+        `easycadcam` (`T.g~6` #m27, #m28; `layeredtree.py` starts the
+        example, tested on its side, `T.pr~6` #s89f)."""
         name: str
-        for name in ("easycadcam.py", "layeredtree.py"):
+        for name in ("easycadcam.py",):
             with self.subTest(name=name):
                 launcher: Path = TOP / name
                 self.assertTrue(launcher.stat().st_mode & 0o100)
@@ -89,14 +90,6 @@ class CommandsTest(unittest.TestCase):
                 )
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertIn("usage: easycadcam", done.stdout)
-
-    def test_alone_says_how(self) -> None:
-        """A command module run alone says how to run it."""
-        done: subprocess.CompletedProcess[str] = run(
-            "-m", "layeredtree.check_layers"
-        )
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn("python3 -m APPLICATION COMMAND", done.stderr)
 
 
 if __name__ == "__main__":

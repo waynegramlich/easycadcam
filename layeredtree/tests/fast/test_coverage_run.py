@@ -38,21 +38,38 @@ class CoverageRunTest(unittest.TestCase):
             "", encoding="utf-8"
         )
 
-    def test_parts(self) -> None:
-        """Every package at the top, nothing else."""
-        self.assertEqual(coverage_run.parts(self.top), ["alpha", "beta"])
+    def test_sources(self) -> None:
+        """The part's package and `layeredtree`'s, each once."""
+        base: Path = Path(coverage_run.__file__).resolve().parent
+        self.assertEqual(
+            coverage_run.sources(self.top, "alpha"),
+            sorted([str(base), str((self.top / "alpha").resolve())]),
+        )
+        self.assertEqual(
+            coverage_run.sources(base.parent, "layeredtree"), [str(base)]
+        )
+
+    def test_tests_of(self) -> None:
+        """A part's `tests/` beside its package (`T.pr~6` #s88), else
+        in it."""
+        self.assertEqual(
+            coverage_run.tests_of(self.top, "alpha"),
+            self.top / "alpha" / "tests",
+        )
+        (self.top / "tests").mkdir()
+        self.assertEqual(
+            coverage_run.tests_of(self.top, "alpha"), self.top / "tests"
+        )
 
     def test_groups(self) -> None:
-        """The groups with tests, a sub-package's `tests/` too, every
-        one (#S7: those that can not run here say so themselves);
-        only those named when some are."""
-        names: list[str] = [
-            group.name for group in coverage_run.groups(self.top / "alpha")
-        ]
-        self.assertEqual(names, ["fast", "lcnc", "qt", "table"])
-        chosen: list[Group] = coverage_run.groups(
-            self.top / "alpha", ["lcnc", "fast"]
-        )
+        """The groups with tests, every one (#S7: those that can not
+        run here say so themselves), not a sub-package's `tests/`
+        (`T.pr~6` #u01); only those named when some are."""
+        tests: Path = self.top / "alpha" / "tests"
+        names: list[str] = [group.name for group in coverage_run.groups(tests)]
+        self.assertEqual(names, ["fast", "lcnc", "qt"])
+        self.assertEqual(coverage_run.groups(self.top / "none"), [])
+        chosen: list[Group] = coverage_run.groups(tests, ["lcnc", "fast"])
         self.assertEqual([group.name for group in chosen], ["fast", "lcnc"])
 
     def test_command(self) -> None:
@@ -76,14 +93,15 @@ class CoverageRunTest(unittest.TestCase):
         out: Path = self.top / "out"
         site: Path
         settings: Path
-        site, settings = coverage_run.measuring(out, self.top)
+        site, settings = coverage_run.measuring(out, self.top, "alpha")
         self.assertIn(
             "coverage.process_startup()",
             (site / "sitecustomize.py").read_text(encoding="utf-8"),
         )
         text: str = settings.read_text(encoding="utf-8")
         self.assertIn("parallel = True", text)
-        self.assertIn("source = alpha,beta", text)
+        sources: str = ",".join(coverage_run.sources(self.top, "alpha"))
+        self.assertIn(f"source = {sources}\n", text)
         self.assertIn(f"data_file = {out / 'groups' / 'run.covdata'}", text)
         environment: dict[str, str] = coverage_run.environment(
             coverage_run.fakes(out), site, settings
@@ -126,26 +144,36 @@ class CoverageRunTest(unittest.TestCase):
 
     def test_mark(self) -> None:
         """The mark a part keeps in `tests/coverage.toml`; none, 0."""
-        self.assertEqual(coverage_run.mark_of(self.top / "beta"), 0.0)
+        self.assertEqual(
+            coverage_run.mark_of(self.top / "beta" / "tests"), 0.0
+        )
         (self.top / "alpha" / "tests" / "coverage.toml").write_text(
             'format = "1.0"\nmark = 68.5\n', encoding="utf-8"
         )
-        self.assertEqual(coverage_run.mark_of(self.top / "alpha"), 68.5)
+        self.assertEqual(
+            coverage_run.mark_of(self.top / "alpha" / "tests"), 68.5
+        )
 
     def test_parked(self) -> None:
         """Parked modules and why (#q31); none without the file or
         the key; an entry without its reason refused; the report's
         lines naming each."""
-        self.assertEqual(coverage_run.parked_of(self.top / "beta"), {})
+        self.assertEqual(
+            coverage_run.parked_of(self.top / "beta" / "tests"), {}
+        )
         kept: Path = self.top / "alpha" / "tests" / "coverage.toml"
         kept.write_text('format = "1.0"\nmark = 1\n', encoding="utf-8")
-        self.assertEqual(coverage_run.parked_of(self.top / "alpha"), {})
+        self.assertEqual(
+            coverage_run.parked_of(self.top / "alpha" / "tests"), {}
+        )
         kept.write_text(
             'mark = 1\n[[parked]]\nmodule = "alpha/b.py"\nwhy = "old"\n'
             '[[parked]]\nmodule = "alpha/a.py"\nwhy = "later"\n',
             encoding="utf-8",
         )
-        parked: dict[str, str] = coverage_run.parked_of(self.top / "alpha")
+        parked: dict[str, str] = coverage_run.parked_of(
+            self.top / "alpha" / "tests"
+        )
         self.assertEqual(parked, {"alpha/b.py": "old", "alpha/a.py": "later"})
         self.assertEqual(
             coverage_run.parked_lines(parked),
@@ -157,10 +185,10 @@ class CoverageRunTest(unittest.TestCase):
             '[[parked]]\nmodule = "alpha/a.py"\n', encoding="utf-8"
         )
         with self.assertRaisesRegex(ValueError, "says no `why`"):
-            coverage_run.parked_of(self.top / "alpha")
+            coverage_run.parked_of(self.top / "alpha" / "tests")
         kept.write_text('[[parked]]\nwhy = "x"\n', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "no `module`"):
-            coverage_run.parked_of(self.top / "alpha")
+            coverage_run.parked_of(self.top / "alpha" / "tests")
 
     def test_report_omits_parked(self) -> None:
         """The report's `--omit` names every parked module, and its

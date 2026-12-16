@@ -5,11 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
 from layeredtree.gui import window, window_exposed
 from layeredtree.overrides import override
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
 
 # The MCP calls are registered when their module is imported.
 EXPOSED: object = window_exposed

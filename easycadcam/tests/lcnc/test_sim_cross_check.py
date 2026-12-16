@@ -16,14 +16,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
+from layeredtree.overrides import override
+
 from easycadcam.program import shops
 from easycadcam.program.hmi import hmi_machine
 from easycadcam.program.sim_controller import SimulatedController, sim_machine
-from easycadcam.tests.lcnc.test_lcnc_end_to_end import (
+from tests.lcnc.test_lcnc_end_to_end import (
     start_server,
     stop_server,
 )
-from layeredtree.overrides import override
 
 # The program: a tool change, a rapid, slow feeds (so that LinuxCNC's
 # acceleration is a small part of the time), an arc and a drilled hole.

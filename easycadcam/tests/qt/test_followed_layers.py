@@ -5,10 +5,6 @@ Run alone with `python3 -m unittest tests.qt.test_followed_layers`.
 
 from pathlib import Path
 
-from easycadcam.program.gui.shop_app import ShopApp
-from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests import qt_app
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import books, notes
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
@@ -16,6 +12,11 @@ from layeredtree.gui.note_bar import NoteBar, layer_color
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from layeredtree.settings import read_settings
+
+from easycadcam.program.gui.shop_app import ShopApp
+from easycadcam.program.shops import EXAMPLE_SHOP
+from tests import qt_app
+from tests.scratch_dir import ScratchDirTest
 
 
 class FollowedLayersTest(ScratchDirTest):

@@ -1,20 +1,26 @@
-* Run everything from the top directory with `python3 -m`; nothing
-  is installed.  `~/.easycadcam/` holds all we write (the package is
-  read only).  Tests: `python3 -m unittest PART.tests.GROUP.test_NAME`, `PART`
-  being `layeredtree` or `easycadcam`, `GROUP` being `fast`, `qt`,
-  `solidcraft`, `lcnc` or `release` (what they need; `layeredtree`
-  has `fast` and `qt`; `release`, the release's dry run, runs with
-  the full suites).
-* `easycadcam/layers/guide/README.md` ("The Files") maps the package;
-  read it when needed.  The generic GUI is `layeredtree/`, beside
-  `easycadcam/` (`layeredtree/TASKS/1_GUI/Context.md`, The Split).
+* Run each part from its own top with `python3 -m`; nothing is
+  installed.  `layeredtree` from the top directory (`python3 -m
+  layeredtree.example ...`; tests `python3 -m unittest
+  layeredtree.tests.GROUP.test_NAME`, `GROUP` `fast` or `qt`);
+  `easycadcam` from `easycadcam/`, its own repository's top once the
+  parts split (`T.pr~6` #s88; the package is
+  `easycadcam/easycadcam/`, `layeredtree` found beside it by
+  `easycadcam/easycadcam/bootstrap.py`; tests `python3 -m unittest
+  tests.GROUP.test_NAME`, `GROUP` `fast`, `qt`, `solidcraft`,
+  `lcnc`, `release` or `table_editor`, as they need).  Paths in a
+  part's files count from that part's top (#s94).  `~/.easycadcam/`
+  and `~/.tree_example/` hold all we write (the packages are read
+  only).
+* `easycadcam/easycadcam/layers/guide/README.md` ("The Files") maps
+  that package; read it when needed.  The generic GUI is
+  `layeredtree/` (`layeredtree/TASKS/1_GUI/Context.md`, The Split).
 * The daily run (`T.t~5` #q32b, #q36): in the `layeredtree` clone,
   at the first session of each new day in California time (see
   `layeredtree/TASKS/5_Testing/Context.md`, "Last daily run"), before
   other work: fetch SolidCraft if a newer release is out, then run
   every group of both parts with coverage in the background
-  (`python3 -m layeredtree.example coverage`, `python3 -m easycadcam
-  coverage`), report the groups that did not run, and note the
+  (`python3 -m layeredtree.example coverage` at the top, `python3 -m
+  easycadcam coverage` in `easycadcam/`), report the groups that did not run, and note the
   result and the date there.
 
 Two parts, each with its own `TASKS/` and `ISSUES/` (run `aic` from
@@ -25,7 +31,8 @@ git) says this clone's `side`: edit only that part's directory (the
 interface change), the `pre-commit` hook refuses the rest.  The GUI
 keeps this clone's state in its `.state/` and serves MCP on its
 `port`.  A new clone: `sh git_hooks/setup_clone.sh SIDE PORT`.
-`./easycadcam.py` (or `./layeredtree.py`) starts the program.
+`easycadcam/easycadcam.py` starts `easycadcam`, `./layeredtree.py`
+the example.
 
 `~/public_html/SHARED_NOTES.md` (imported below) is where the two
 clones' sessions leave each other notes: read it again before each

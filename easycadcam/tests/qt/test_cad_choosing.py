@@ -5,6 +5,10 @@ it, a dropped shape stands on the smallest one holding it."""
 
 import unittest
 
+from layeredtree.drawing.dimensions import ORIGIN
+from layeredtree.drawing.looks import Arrow, Label
+from layeredtree.gui.geometry_editor import CIRCLE, POLYGON
+from layeredtree.overrides import override
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
@@ -15,12 +19,8 @@ from easycadcam.program.gui.outline_editor import (
     drawing_from_text,
 )
 from easycadcam.program.gui.outline_file import PLAIN, outline_text
-from easycadcam.tests import qt_app
-from easycadcam.tests.qt.test_outline_tree import VISE_BLOCK
-from layeredtree.drawing.dimensions import ORIGIN
-from layeredtree.drawing.looks import Arrow, Label
-from layeredtree.gui.geometry_editor import CIRCLE, POLYGON
-from layeredtree.overrides import override
+from tests import qt_app
+from tests.qt.test_outline_tree import VISE_BLOCK
 
 # Two squares side by side sharing the edge V2-V3, a small one inside
 # the left, and a hole in the small one.

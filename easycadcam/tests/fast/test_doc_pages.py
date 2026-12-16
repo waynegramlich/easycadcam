@@ -4,11 +4,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from layeredtree import doc_contents, page_states
+
 from easycadcam.program import doc_pages, template_id
 from easycadcam.program.item_dirs import tool_at
 from easycadcam.program.shops import EXAMPLE_SHOP
-from easycadcam.tests.scratch_dir import ScratchDirTest
-from layeredtree import doc_contents, page_states
+from tests.scratch_dir import ScratchDirTest
 
 SHIPPED_SHOP: Path = doc_pages.SHIPPED_SHOP
 

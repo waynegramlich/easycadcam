@@ -12,7 +12,7 @@ from easycadcam.program.model import Length
 from easycadcam.program.pybind.scraftpybind import PyBind, connect
 from easycadcam.program.tooling.jaw_plate import JawPlate
 from easycadcam.program.tooling.tools import KURT_JAW_PLATE
-from easycadcam.tests.solidcraft_checks import totals
+from tests.solidcraft_checks import totals
 
 # Whether a headless SolidCraft can be run.
 HAVE_SOLIDCRAFT: bool = shutil.which("solidcraft-cli") is not None

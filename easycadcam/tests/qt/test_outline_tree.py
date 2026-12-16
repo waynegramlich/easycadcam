@@ -5,6 +5,18 @@ import unittest
 from pathlib import Path
 from typing import cast
 
+from layeredtree.drawing.appearance import STANDARD_HATCHES
+from layeredtree.drawing.diagram import TEXT, Stroke, Weight
+from layeredtree.drawing.geometry_file import Circle
+from layeredtree.drawing.looks import Style
+from layeredtree.drawing.values import (
+    circle_in_loop,
+    evaluate,
+    formula_names,
+    poking_out,
+    real_corners,
+)
+
 from easycadcam.program.gui.outline_diagram import outline_sheet
 from easycadcam.program.gui.outline_editor import (
     CADEditor,
@@ -34,18 +46,7 @@ from easycadcam.program.solid import (
     SolidAssembly,
     SolidRoundedPolygon,
 )
-from easycadcam.tests import qt_app
-from layeredtree.drawing.appearance import STANDARD_HATCHES
-from layeredtree.drawing.diagram import TEXT, Stroke, Weight
-from layeredtree.drawing.geometry_file import Circle
-from layeredtree.drawing.looks import Style
-from layeredtree.drawing.values import (
-    circle_in_loop,
-    evaluate,
-    formula_names,
-    poking_out,
-    real_corners,
-)
+from tests import qt_app
 
 # The shipped vise block: a block, a slot, two counterbored holes and
 # a cut line through them.

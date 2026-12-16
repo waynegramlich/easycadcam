@@ -14,10 +14,11 @@ shop's root, so that every shop holding the page shares its notes.
 import unittest
 from pathlib import Path
 
-from easycadcam.tests.scratch_dir import ScratchDirTest
 from layeredtree import notes
 from layeredtree.notes import Note
 from layeredtree.overrides import override
+
+from tests.scratch_dir import ScratchDirTest
 
 
 class NotePathsTest(ScratchDirTest):

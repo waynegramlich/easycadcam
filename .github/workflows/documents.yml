@@ -37,6 +37,7 @@ jobs:
           layeredtree.tests.fast.test_books
 
       - name: The documents of easycadcam
+        working-directory: easycadcam
         run: >
-          python -m unittest easycadcam.tests.fast.test_docs_html
-          easycadcam.tests.fast.test_used_by
+          python -m unittest tests.fast.test_docs_html
+          tests.fast.test_used_by

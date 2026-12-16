@@ -5,7 +5,7 @@ from pathlib import Path
 
 from easycadcam.program.machine import Machine, ToolEntry
 from easycadcam.program.shops import EXAMPLE_SHOP_FILE, cnc_machine, read
-from easycadcam.tests.fast.test_gcode import machine
+from tests.fast.test_gcode import machine
 
 # The example shop.
 SHOP_FILE: Path = EXAMPLE_SHOP_FILE
