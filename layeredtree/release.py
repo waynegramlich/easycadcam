@@ -90,9 +90,37 @@ def git(repository: Path, *arguments: str) -> str:
     return done.stdout
 
 
+# Function `part_copy()`:
+def part_copy(into: Path, *, worktree: bool) -> Path:
+    """Make the scratch repository of the application's part.
+
+    Arguments:
+    * `into` (`Path`):
+      The scratch directory; the repository is its `repository/`.
+    * `worktree` (`bool`):
+      True for the working tree, False for `HEAD`.
+
+    Returns:
+    * (`Path`): The scratch repository, the part at its top.
+    """
+    checkout: Path = APP.checkout()
+    return scratch_copy(
+        checkout,
+        into,
+        worktree=worktree,
+        part=APP.project.relative_to(checkout),
+    )
+
+
 # Function `scratch_copy()`:
-def scratch_copy(top: Path, into: Path, *, worktree: bool) -> Path:
+def scratch_copy(
+    top: Path, into: Path, *, worktree: bool, part: Path = Path()
+) -> Path:
     """Make the scratch repository a release is made in.
+
+    A part below the checkout's top (two parts sharing one checkout
+    before they split) becomes a repository of its own, its files
+    moved up to the top, as the split will make it (`T.pr~6` #s97).
 
     Arguments:
     * `top` (`Path`):
@@ -102,28 +130,41 @@ def scratch_copy(top: Path, into: Path, *, worktree: bool) -> Path:
     * `worktree` (`bool`):
       True for the working tree's files that `git add -A` would
       commit, committed once;
-      False for a clone of `HEAD`.
+      False for `HEAD`'s.
+    * `part` (`Path`):
+      The part's directory, relative to `top`; `Path()` for all.
 
     Returns:
     * (`Path`): The scratch repository.
     """
+    # The whole of `HEAD`: a clone.
     repository: Path = into / "repository"
-    if not worktree:
+    if not worktree and part == Path():
         git(into, "clone", "--quiet", str(top), str(repository))
         return repository
 
-    # Every file `git add -A` would commit, as it is now.
+    # The files to copy: `HEAD`'s (from a clone), or every file
+    # `git add -A` would commit, as it is now.
+    source: Path = top
+    listed: str
+    if worktree:
+        listed = git(
+            top, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+        )
+    else:
+        source = into / "head"
+        git(into, "clone", "--quiet", str(top), str(source))
+        listed = git(source, "ls-files", "-z")
+
+    # The part's files, moved up to the repository's top.
     repository.mkdir()
     name: str
-    listed: str = git(
-        top, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
-    )
     for name in listed.split("\0"):
-        source: Path = top / name
-        if name and source.is_file():
-            target: Path = repository / name
+        path: Path = source / name
+        if name and path.is_file() and Path(name).is_relative_to(part):
+            target: Path = repository / Path(name).relative_to(part)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+            shutil.copy2(path, target)
     git(repository, "init", "--quiet")
     git(repository, "add", "-A")
     git(repository, "commit", "--quiet", "-m", "The working tree")
@@ -457,7 +498,7 @@ def dry_run(version: str, into: Path, *, worktree: bool = False) -> list[str]:
     Returns:
     * (`list[str]`): The problems found (none: it would release).
     """
-    repository: Path = scratch_copy(APP.project, into, worktree=worktree)
+    repository: Path = part_copy(into, worktree=worktree)
     problems: list[str] = stale_documents(repository)
     git(repository, "checkout", "--quiet", ".")
     problems += release_commit(repository, version)

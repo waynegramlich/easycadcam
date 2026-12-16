@@ -18,7 +18,11 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
     two modules moved to `layeredtree`): one step per part now.  Not
     yet run on GitHub (only when the user asks).
   * #S2, done 2026-12-15: the audit (rule 6); its issues, #s93-#u01,
-    in The Audit below, waiting on the user before #S3.
+    in The Audit below, all picks approved.
+  * #S3, in chunks: #S3a done 2026-12-15 16:35 (#s93
+    `Identity.checkout()`, `release.part_copy()`; #s89a pins: the
+    application's table, else `layeredtree`'s own); #S3b the move;
+    #S3c no writes into the current directory (#s85).
   * #S3 (#s88, #s89a-b, #s90, #s85): `easycadcam/easycadcam/` the
     package; `easycadcam/tests/` (`easycadcam.tests.` becomes
     `tests.`; the table editor's tests in `tests/table_editor/`, its
@@ -51,7 +55,8 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
 
 ## The Audit (#S2, 2026-12-15)
 
-Issues raised to the user, each with Claude's pick:
+Issues raised to the user, each with Claude's pick; every pick
+approved by the user, 2026-12-15 16:20:
 
 * #s93 `Identity.project` means both the part's top and the
   checkout's (`.clone.toml`, `.state/`, `release.scratch_copy()`'s
@@ -111,3 +116,7 @@ Found, done within the steps, no decision needed:
 * `post-commit`: also clean `easycadcam/build/`; its `find -delete`
   warns on directories holding newer files (delete files, then empty
   directories).
+* #u02 (found in #S3a's run): 11 `qt` tests (`test_catalog_pdf`,
+  `test_gui_catalogs`) skip, "pdfplumber or pypdfium2 missing":
+  `pdfplumber` was never fetched into this cache, and the tests only
+  look whether it imports.  Not caused here; to raise with the user.

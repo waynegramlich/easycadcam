@@ -1893,7 +1893,7 @@ class Panel(QFrame):
                     (
                         node.layer
                         and not editable_in_checkout(
-                            path, identity.current().project
+                            path, identity.current().checkout()
                         )
                     )
                     or application.current().read_only(path)

@@ -31,8 +31,8 @@ HOME_DIRECTORY: Path = APP.cache_directory()
 # recordings, screenshots): the clone's, in a clone with a
 # `.clone.toml`, so two clones' GUIs run at once (`T.g~6` #m25); else
 # `HOME_DIRECTORY`.
-CLONE: clone.Clone | None = clone.read(APP.project)
-STATE_DIRECTORY: Path = clone.state_directory(APP.project, HOME_DIRECTORY)
+CLONE: clone.Clone | None = clone.read(APP.checkout())
+STATE_DIRECTORY: Path = clone.state_directory(APP.checkout(), HOME_DIRECTORY)
 
 # Where pictures of the screen are saved, to look at while debugging
 # (#567, `T.g~6` #c35).

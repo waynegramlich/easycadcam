@@ -179,3 +179,90 @@ class ToyReleaseTest(ScratchDirTest):
         """A git command that fails raises, saying what it said."""
         with self.assertRaises(subprocess.CalledProcessError):
             release.git(self.toy, "no-such-command")
+
+
+class PartCopyTest(ScratchDirTest):
+    """A part below its checkout's top, copied as a repository of its
+    own, as the split will make it (`T.pr~6` #s93, #s97)."""
+
+    @override
+    def setUp(self) -> None:
+        """A checkout `outer` holding the part `toy`, committed, then
+        a file added to the part and one changed outside it."""
+        super().setUp()
+        self.outer: Path = self.top / "outer"
+        self.write("outer/toy/a.txt", "a\n")
+        self.write("outer/other.txt", "other\n")
+        release.git(self.outer, "init", "--quiet")
+        release.git(self.outer, "add", "-A")
+        release.git(
+            self.outer, *release.GIT_USER, "commit", "--quiet", "-m", "Toy"
+        )
+        self.write("outer/toy/new.txt", "new\n")
+        self.into: Path = self.top / "into"
+        self.into.mkdir()
+
+    def files(self, repository: Path) -> list[str]:
+        """Return the files committed in a scratch repository.
+
+        Arguments:
+        * `repository` (`Path`): The repository.
+
+        Returns:
+        * (`list[str]`): Its `HEAD`'s files, sorted.
+        """
+        return sorted(release.git(repository, "ls-files").split())
+
+    def test_head(self) -> None:
+        """`HEAD`'s files of the part, at the top: not the file added
+        since, nor the checkout's other files."""
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=False, part=Path("toy")
+        )
+        self.assertEqual(self.files(repository), ["a.txt"])
+
+    def test_worktree(self) -> None:
+        """The working tree's files of the part, at the top."""
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=True, part=Path("toy")
+        )
+        self.assertEqual(self.files(repository), ["a.txt", "new.txt"])
+
+    def test_whole(self) -> None:
+        """No part: the whole checkout, in place."""
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=True
+        )
+        self.assertEqual(
+            self.files(repository), ["other.txt", "toy/a.txt", "toy/new.txt"]
+        )
+
+    def test_part_copy(self) -> None:
+        """The application's part is found below its checkout."""
+        toy: object = dataclasses.replace(
+            release.APP, project=self.outer / "toy"
+        )
+        with mock.patch.object(release, "APP", toy):
+            repository: Path = release.part_copy(self.into, worktree=True)
+        self.assertEqual(self.files(repository), ["a.txt", "new.txt"])
+
+    def test_checkout(self) -> None:
+        """A part's checkout is the nearest of it and the directories
+        above it with a `.git`; with none, the part itself."""
+        part: Path = self.outer / "toy"
+        self.assertEqual(
+            dataclasses.replace(release.APP, project=part).checkout(),
+            self.outer,
+        )
+        (part / ".git").mkdir()
+        self.assertEqual(
+            dataclasses.replace(release.APP, project=part).checkout(), part
+        )
+        alone: Path = self.top / "alone"
+        alone.mkdir()
+        if any((place / ".git").exists() for place in alone.parents):
+            self.skipTest("the scratch directory is inside a checkout")
+        self.assertEqual(
+            dataclasses.replace(release.APP, project=alone).checkout(),
+            alone,
+        )

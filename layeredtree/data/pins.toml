@@ -1,6 +1,7 @@
 # The packages the layered tree GUI fetches on first use, pinned by
-# hash (`layeredtree.packages`): the same tables as the
-# applications built on it ship, so that one cache serves both.
+# hash (`layeredtree.packages`).  An application's own `pins.toml`
+# lists only what it alone needs; a table it lists too is its own
+# (`T.pr~6` #s89a).
 
 [PySide6]
 "PySide6-Essentials==6.12.0" = [

@@ -149,7 +149,7 @@ def editable_in_checkout(path: Path, project: Path) -> bool:
     * `path` (`Path`):
       The file or directory.
     * `project` (`Path`):
-      The checkout's top (`Identity.project`).
+      The checkout's top (`Identity.checkout()`).
 
     Returns:
     * (`bool`): True when it may be changed for that reason.

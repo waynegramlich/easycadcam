@@ -78,7 +78,7 @@ class Application:
         pushless: str = path_lock(where)
         if pushless:
             return pushless
-        if editable_in_checkout(where, identity.current().project):
+        if editable_in_checkout(where, identity.current().checkout()):
             return ""
         shipped: identity.Shipped
         for shipped in identity.current().shipped:

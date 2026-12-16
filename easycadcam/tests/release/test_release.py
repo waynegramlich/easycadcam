@@ -25,9 +25,7 @@ class DryRunTest(unittest.TestCase):
     def test_missing_link(self) -> None:
         """A link to a file not in the release is a problem."""
         with tempfile.TemporaryDirectory() as into:
-            repository: Path = release.scratch_copy(
-                release.APP.project, Path(into), worktree=True
-            )
+            repository: Path = release.part_copy(Path(into), worktree=True)
             readme: Path = repository / "README.md"
             readme.write_text(
                 readme.read_text(encoding="utf-8") + "\n[gone](gone.md)\n",

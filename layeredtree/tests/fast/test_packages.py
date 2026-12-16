@@ -17,6 +17,16 @@ from unittest import mock
 from layeredtree import packages
 from layeredtree.overrides import override
 
+# `layeredtree`'s own `pins.toml`: one module of its own, one the
+# application pins too.
+OWN_PINS: str = """\
+[own]
+"own==3" = []
+
+[unchecked]
+"unchecked==9" = []
+"""
+
 # A `pins.toml` with a checked and an unchecked module.
 PINS: str = """\
 [checked]
@@ -49,9 +59,12 @@ class TestPackages(unittest.TestCase):
         self.top: Path = Path(self.enterContext(directory))
         pins_file: Path = self.top / "pins.toml"
         pins_file.write_text(PINS, encoding="utf-8", newline="\n")
+        own_file: Path = self.top / "own.toml"
+        own_file.write_text(OWN_PINS, encoding="utf-8", newline="\n")
         self.packages_directory: Path = self.top / "packages" / "tag"
         patches: list[Any] = [
             mock.patch.object(packages, "PINS_FILE", pins_file),
+            mock.patch.object(packages, "OWN_PINS_FILE", own_file),
             mock.patch.object(
                 packages, "PACKAGES_DIRECTORY", self.packages_directory
             ),
@@ -128,6 +141,17 @@ class TestPackages(unittest.TestCase):
         self.assertEqual(packages.requirements("unchecked"), "unchecked>=1\n")
         with self.assertRaises(ValueError):
             packages.requirements("mixed")
+
+    # Method `TestPackages.test_own_pins()`:
+    def test_own_pins(self) -> None:
+        """A module the application does not pin is `layeredtree`'s
+        own; one both pin is the application's (`T.pr~6` #s89a)."""
+        self.assertEqual(packages.requirements("own"), "own==3\n")
+        self.assertEqual(packages.requirements("unchecked"), "unchecked>=1\n")
+        packages.PINS_FILE.unlink()
+        self.assertEqual(packages.requirements("unchecked"), "unchecked==9\n")
+        with self.assertRaises(KeyError):
+            packages.requirements("nothing")
 
     # Method `TestPackages.test_install_once()`:
     def test_install_once(self) -> None:

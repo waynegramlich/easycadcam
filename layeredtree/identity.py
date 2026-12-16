@@ -51,7 +51,9 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     * `guide` (`Path`):
       The directory of the Guide's pages (a `SUMMARY.md` at its top).
     * `project` (`Path`):
-      The checkout above the package (only meaningful in a checkout).
+      The part's top, above the package (only meaningful in a
+      checkout): its own repository's top once the parts are split;
+      the git checkout's top is `checkout()` (`T.pr~6` #s93).
     * `pins_file` (`Path`):
       The pinned packages the program fetches (`packages.py`).
     * `version` (`str`):
@@ -114,6 +116,24 @@ class Identity:  # pylint: disable=too-many-instance-attributes
         """Refuse a name that can not name a directory."""
         if not self.name or not self.name.isidentifier():
             raise ValueError(f"Bad application name {self.name!r}.")
+
+    def checkout(self) -> Path:
+        """Return the git checkout's top holding `project`.
+
+        Two parts may share one checkout before they split: each
+        part's `project` is its own top, the checkout's `.clone.toml`,
+        `.state/` and `.git/` are above it (`T.pr~6` #s93).
+
+        Returns:
+        * (`Path`): The nearest of `project` and its parents with a
+          `.git`; `project` itself when there is none (an installed
+          package).
+        """
+        place: Path
+        for place in (self.project, *self.project.parents):
+            if (place / ".git").exists():
+                return place
+        return self.project
 
     def cache_directory(self) -> Path:
         """Return `~/.NAME/`, where the program caches what it makes."""

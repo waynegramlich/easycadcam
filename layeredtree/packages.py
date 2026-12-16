@@ -1,10 +1,10 @@
 """Packages from PyPI, fetched the first time they are needed.
 
-`easycadcam` needs nothing outside the standard library, except for a
-few parts (such as the catalog extractor, which needs `pdfplumber`,
-and the HMI, which needs `PySide6`).  What each needs is listed in
-`pins.toml`.  Each module's packages are installed by `pip` into a
-directory of their own, `~/.easycadcam/packages/TAG/MODULE/` (`TAG` is
+An application needs nothing outside the standard library, except
+for a few parts (such as the GUI, which needs `PySide6`).  What each
+needs is listed in a `pins.toml`: the application's, else
+`layeredtree`'s own.  Each module's packages are installed by `pip`
+into a directory of their own, `~/.NAME/packages/TAG/MODULE/` (`TAG` is
 e.g. `cpython-312`, since some packages are compiled for one Python),
 never into the Python installation.  `pip` itself can not be assumed
 (Ubuntu's Python has none), so its wheel is fetched from PyPI too,
@@ -45,8 +45,11 @@ PACKAGES_DIRECTORY: Path = (
     HOME_DIRECTORY / "packages" / sys.implementation.cache_tag
 )
 
-# What `require()` installs for each module.
+# What `require()` installs for each module: the application's table
+# for it, else `layeredtree`'s own, so that each part pins only what
+# it alone needs (`T.pr~6` #s89a).
 PINS_FILE: Path = identity.current().pins_file
+OWN_PINS_FILE: Path = Path(__file__).resolve().parent / "data" / "pins.toml"
 
 # The file in a module's directory that says what is installed there,
 # written last, once `pip` has finished.
@@ -140,24 +143,34 @@ def requirements(module: str) -> str:
 
     Arguments:
     * `module` (`str`):
-      The module to import, a table of `PINS_FILE`.
+      The module to import, a table of `PINS_FILE` or `OWN_PINS_FILE`.
 
     Returns:
     * (`str`): One line per requirement, with its `--hash` options.
 
     Raises:
-    * `KeyError`: If `PINS_FILE` has no table for `module`.
+    * `KeyError`: If neither file has a table for `module`.
     * `ValueError`: If only some of its requirements have digests.
     """
-    # Read the module's table.
-    with PINS_FILE.open("rb") as pins_file:
-        table: dict[str, list[str]] = tomllib.load(pins_file)[module]
+    # Read the module's table, the application's first.
+    found: Path = Path()
+    table: dict[str, list[str]] = {}
+    path: Path
+    for path in (PINS_FILE, OWN_PINS_FILE):
+        if path.is_file():
+            with path.open("rb") as pins_file:
+                tables: dict[str, Any] = tomllib.load(pins_file)
+            if module in tables:
+                found, table = path, tables[module]
+                break
+    else:
+        raise KeyError(module)
 
     # All requirements are checked, or none.
     checked: set[bool] = {bool(digests) for digests in table.values()}
     if len(checked) > 1:
         raise ValueError(
-            f"{PINS_FILE}: [{module}]: some requirements have no digests"
+            f"{found}: [{module}]: some requirements have no digests"
         )
 
     # One line each.
@@ -197,7 +210,7 @@ def install(module: str, text: str) -> None:
 
     Arguments:
     * `module` (`str`):
-      The module to import, a table of `PINS_FILE`.
+      The module to import, a table of a pins file (`requirements()`).
     * `text` (`str`):
       Its requirements file (from `requirements()`).
 
@@ -319,7 +332,7 @@ def require(module: str) -> None:
 
     Arguments:
     * `module` (`str`):
-      The module to import, a table of `PINS_FILE` (e.g.
+      The module to import, a table of a pins file (e.g.
       `pdfplumber`).
 
     Raises:
