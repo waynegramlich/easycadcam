@@ -6,74 +6,64 @@ Made 2026-12-10 (#m31-#m36); squeezed nine times, last 2026-12-16
 that `82e37d9506bf` (#u16-#u32), `be1f62102382` (Built sections, code
 map), `a8ed42434ceb`, `c0d4879663cc`, `50b0f23c3b34`, `69b018f39de9`,
 `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this side's counter,
-`TASKS/Issue_Counter.md` (next #u51).  Steps are #Sn, new each round.
+`TASKS/Issue_Counter.md` (next #u53).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-16 13:15, before the user's `/clear`)
+## Resume Here (2026-12-16 15:50, before the user's `/clear`)
 
-* Pushed today: #S1-#S12 (buttons, `<picture>` dark drawings, open
-  tab does nothing, every action recorded; up to `c5ee654`); Block A
-  12:38-13:12: #S13 `5eb4db2` (`R.ltr` = `layeredtree/guide/
-  building/testing_rules.md`; #u47 `docs_html` front copy), #S14-#S18
-  `be1694e` (`hang_guard.py`, groups at once via
-  `coverage_run.run_parallel()`, `affected` command
-  (`affected_tests.py`, coverage contexts on), the Qt bench's widget
-  leak fixed (#u48), #u36 not reproduced in 15 runs).
-* Full suites at `be1694e`: `layeredtree` all pass, 91%, 3.4 min;
-  `easycadcam` 87%, `solidcraft` failing (#q46), `lcnc` not run,
-  9.5 min.
-* `easycadcam` still PAUSED; its notes in `SHARED_NOTES.md` (#u23,
-  #u34, `R.ltr`, the leak #u48 in its `tests/qt_app.py`).
+* Session of 14:10 (the user's limit 6 h, to 20:10; #S22-#S26 go
+  on after the `/clear`; the user's tour #S27 last, when they ask).
+* Pushed: #S19 `b7cb041` (label/arrow names, `names_given` counter,
+  diagram 1.5, outline 7.4, [Names] shows all, editors named by tree
+  path `/(LAYER)/PATH`, `tree_paths.py`); `9d7f294` (`R.ltr` #u48b
+  reworded, agreed); #S20+#S21 `a9901e3` (`gesture` call: part names
+  `Corner V3`, `Edge V3-V4`, `Middle P2`, `Shape C1`, `Label L1`,
+  `Arrow A1 end 2`, `Empty (x, y)`; drop in drawing units, snapped
+  to the recorded `grid`; self-check `bound`/`lands`, "Replay
+  stopped:"; `editor_view shows=` for pans and wheel; GUI recording
+  format 3, old `/tmp/*.rec` deleted; #u52 MCP tab/button/label
+  recorded; a script replayed at 3 window sizes gives one file).
+* Full suites at `a9901e3`: layeredtree 91% all pass; easycadcam
+  87%, `solidcraft` failing as known (#q46), `lcnc` not run.
+* Decided this session: #u48b agreed (done); #s50b (a link selects
+  the page's own node, #S24); #u45 `uv` updated to 0.13.17; #u36
+  not reproduced in a live MCP run ([Draw] answered at once).
+* Pre-existing pylint: `layeredtree/gui/window.py:578` R0912.
 
-### Waiting on the user
+### Next: #S22 (tutorials on gestures, #u38n), planned
 
-* #u50: go-ahead for #S19+#S20 (~85 min; 1 h 56 of Block A's limit
-  left at 13:12), or Block B whole.
-* #u48b: replace `R.ltr`'s "one window per Qt test class" (#u39k)
-  with "every widget a test makes is deleted before the next; one
-  window per class only where a profile shows the window is the cost"
-  (Claude's pick; window making is ~0.7 s, the leak was the cost).
-* #s50 (a link to a section's page selects `/(tree)` or
-  `/(layers)`: a keep, b select the page's own node, Claude's pick).
-* #u45: `uv` 0.13.15 -> 0.13.16 not updated (`mypy` 2.5.0 done).
+* `layeredtree/gui/recorder.py` (`Recorder.eventFilter`, the
+  tutorial recorder): for a `GeometryView`, name the press with
+  `view.part_at()` and write `gesture` steps (`grab`, `drop` where
+  it moved, as `recorded_actions.editor_gesture()`'s `finish()`
+  does), not `click`/`drag`; `OutlineRecorder.snapped()` then idle.
+* `easycadcam/easycadcam/program/gui/outline_exposed.py` imports
+  `gesture` (and `editor_view`) from `editor_exposed` beside
+  `click`, `drag` (shared `HANDLES`, `EDITORS`).
+* Convert `easycadcam/tests/steps/move_a_corner.steps.md` (`click
+  Vertex V1`, `drag Vertex V3 -> (1, 6)`) to `gesture Corner V1`,
+  `gesture Corner V3 -> (1, 6)`; its states' `call` lines too; run
+  `tests.qt.test_steps`, `test_panel_outline`, `test_mcp_audit`.
 
 ### Open
 
-* #u49: `test_tab_bar.LeastWidthTest.test_least_width` "That window
-  is closed" once (parallel run, before the leak fix); passed 4 times
-  since.  A flaky test is an issue (`R.ltr`): watch.
-* #u36: a hang once in a recorded run against the live GUI (MCP),
-  clicking the editor's [Draw] tab; next: a recorded run against the
-  GUI.  #u37: tab circles and drags not recorded (#S23).
-
-### Agreed, to build next (Block B and C)
-
-* #u38 semantic gestures: g one gesture call (grab, drop, bound),
-  working whatever the replaying screen's zoom, origin and scale; h a
-  recording names the node once by its tree path
-  (`/(guide)/using/trees`), then names relative to it (`Box 1/Corner
-  V3`), replacing handle numbers; i each circle names its part
-  (`Corner V3`, `Edge V3-V4`, `Middle Box 1`, `Label 2`, `Arrow 1 end
-  2`), Empty's form open (from the origin, Claude's pick, or x%/y%);
-  j drops in drawing units from the origin; k the replay checks
-  itself and stops saying why; l pans and zooms recorded as what the
-  view shows; m `click`/`drag` become forms of it, one test at three
-  sizes; n both editors and the tutorials.
-* #u43: a names never reused (counter in the file); b recording
-  format 3, the old `/tmp/*.rec` deleted (#S20); c [Names] shows
-  shapes', labels', arrows' names; d cost accepted.
+* #u51: a plain click saves the file (`GeometryView.choose()` calls
+  `changed()`), upgrading an older diagram just by choosing; low.
+* #u49: `test_tab_bar.LeastWidthTest.test_least_width`, flaky once;
+  watch to the session's end (the user), report at #S26.
+* #u37: tab circles and drags not recorded (#S23).
+* `python3 -m layeredtree.example -h` opens the GUI (#s21, #S24).
 
 | Step | What | Min |
 |---|---|---|
-| #S19 | stable names, format 1.5, node paths (#u38h, #u43a,c) | 35 |
-| #S20 | gesture call, self-checks, format 3 (#u38g,i-k, #u43b) | 50 |
-| #S21 | view actions, click/drag via gestures, 3 sizes (#u38l,m) | 30 |
 | #S22 | tutorials on gestures (#u38n) | 30 |
 | #S23 | record tab circles and drags (#u37) | 15 |
-| #S24 | #s21 (`-h` opens the GUI), #s50 | 25 |
-| #S25 | the user's tour; batched mutation checks (Block A's new tests too) | 30 |
-| #S26 | tour fixes, survivors, full suites, notes, commit | 20 |
+| #S24 | #s21 (`-h` opens the GUI), #s50b | 25 |
+| #S25 | batched mutation checks (Block A's and #S19-#S24's tests) | 30 |
+| #S26 | survivors, full suites, notes, commit, #u49 report | 20 |
+| #S27 | the user's tour, when they ask | - |
 
-Commits after #S19, #S21, #S23, #S26.
+Commits after #S23, #S26 (full suites of both parts first, ~25 min
+in turn).  Estimate given the user: #S26 ends ~17:30.
 
 ### Light and Dark Images (built 2026-12-16)
 
