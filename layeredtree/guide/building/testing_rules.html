@@ -69,7 +69,9 @@ retried until it passes.</li>
 </ul>
 <h2 id="running">Running</h2>
 <ul>
-<li>One window per Qt test class, made once and reset between tests.</li>
+<li>Every widget a test makes is deleted before the next test; one
+window per Qt test class, made once and reset between tests,
+only where a profile shows the window is the cost.</li>
 <li>The groups run in parallel, their coverage combined.</li>
 <li>During a step, only the tests covering the changed modules run;
 every group runs before a commit that changes shared behaviour or

@@ -49,7 +49,9 @@ safer, and keep the code from rotting.  What prevents rot, in order:
 
 ## Running
 
-* One window per Qt test class, made once and reset between tests.
+* Every widget a test makes is deleted before the next test; one
+  window per Qt test class, made once and reset between tests,
+  only where a profile shows the window is the cost.
 * The groups run in parallel, their coverage combined.
 * During a step, only the tests covering the changed modules run;
   every group runs before a commit that changes shared behaviour or
