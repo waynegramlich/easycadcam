@@ -124,6 +124,7 @@ from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtSvgWidgets import QSvgWidget  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -170,6 +171,8 @@ class ShopAction(StrEnum):
 
 # [Edit TOML File]'s label (#148).
 EDIT: str = "Edit TOML File"
+# The box on an item of a shop one copies from (`T.ge~4` #u20).
+HIDDEN_BOX: str = "Hidden"
 
 # [Copy to my shop]'s label, on a page we ship (`T.d~8` #c89a).
 COPY_PAGE: str = "Copy to my shop"
@@ -794,7 +797,7 @@ class Panel(QFrame):
       too (set by the window).
     * `settle_copy` (`Callable[[Path, bool], None]`): Takes theirs or
       keeps mine (set by the window).
-    * `hide_button` (`QPushButton`): [Hide], or [Unhide] for a hidden
+    * `hidden_box` (`QCheckBox`): "Hidden", ticked for a hidden
       item, on an item of a shop one copies from (#G7).
     * `source_button` (`QPushButton`): [Update Source] on a followed
       source's root (#G8; [Add Source] is on the switch row, `T.d~8`
@@ -982,7 +985,7 @@ class Panel(QFrame):
         self.edit_button: QPushButton = QPushButton(EDIT)
         self.pages_button: QPushButton = QPushButton(OPEN_PAGES)
         self.remove_button: QPushButton = QPushButton("Remove from Tree")
-        self.hide_button: QPushButton = QPushButton("Hide")
+        self.hidden_box: QCheckBox = QCheckBox(HIDDEN_BOX)
         self.source_button: QPushButton = QPushButton("Add Source")
         self.unfollow_button: QPushButton = self._unfollow_button()
         self.shop_buttons: dict[ShopAction, QPushButton] = {
@@ -1192,10 +1195,9 @@ class Panel(QFrame):
         )
         self.remove_button.clicked.connect(self._press_remove)
         self.remove_button.hide()
-        self.hide_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.hide_button.clicked.connect(self._press_hide)
-        narrow(self.hide_button, "Unhide")
-        self.hide_button.hide()
+        self.hidden_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hidden_box.clicked.connect(self._press_hide)
+        self.hidden_box.hide()
         self.source_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.source_button.clicked.connect(self._press_source)
         narrow(self.source_button, "Update Source")
@@ -1216,7 +1218,7 @@ class Panel(QFrame):
         line.addWidget(self.edit_button)
         line.addWidget(self.pages_button)
         line.addWidget(self.remove_button)
-        line.addWidget(self.hide_button)
+        line.addWidget(self.hidden_box)
         line.addWidget(self.source_button)
         line.addWidget(self.unfollow_button)
         for button in self.shop_buttons.values():
@@ -1304,19 +1306,18 @@ class Panel(QFrame):
         )
 
     def show_hide_button(self) -> None:
-        """Show [Hide], or [Unhide] for a hidden item, on an item of a
-        shop one copies from (#G7)."""
+        """Show the box "Hidden", ticked for a hidden item, on an item
+        of a shop one copies from (#G7, `T.ge~4` #u20)."""
         state: bool | None = (
             None
             if self.node is None or self.node.kind == HIDDEN
             else self.hide_state(self.node.path)
         )
-        self.hide_button.setVisible(state is not None)
-        self.hide_button.setText("Unhide" if state else "Hide")
-        self.hide_button.setToolTip(
-            "Show it in its place again"
-            if state
-            else "Put it with the hidden items at the end of its directory"
+        self.hidden_box.setVisible(state is not None)
+        self.hidden_box.setChecked(bool(state))
+        self.hidden_box.setToolTip(
+            "Ticked: it is with the hidden items at the end of its"
+            " directory; untick to show it in its place again"
         )
 
     def act(self, action: ShopAction) -> None:
@@ -1358,9 +1359,9 @@ class Panel(QFrame):
         self.remove_source()
 
     def _press_hide(self) -> None:
-        """Hide the item, or show it again ([Hide], [Unhide])."""
+        """Hide the item, or show it again, as "Hidden" was ticked."""
         if self.node is not None:
-            self.set_hidden(self.node.path, self.hide_button.text() == "Hide")
+            self.set_hidden(self.node.path, self.hidden_box.isChecked())
 
     def show_comparison(self) -> None:
         """Show a copy beside its original when that changed (#a33):

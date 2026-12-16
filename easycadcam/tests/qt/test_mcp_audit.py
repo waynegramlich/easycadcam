@@ -131,8 +131,11 @@ def route(top: window.Window, control: QWidget) -> str:
         ),
         (inside(control, CADEditor), "button"),
         (inside(control, GeometryEditor), "button"),
+        # A panel's buttons, and its boxes ("Hidden", `T.ge~4` #u20).
         (
-            inside(control, Panel) and isinstance(control, QPushButton),
+            inside(control, Panel)
+            and isinstance(control, (QPushButton, QCheckBox))
+            and bool(control.text()),
             "panel_button",
         ),
     ]

@@ -42,6 +42,10 @@ easier and safer, and keep the code from rotting.
   when polishing the GUI breaks them, fix or delete them.  Before
   refactoring a module below its part's mark, tests pinning what it
   does today come first.
+* Mutation checks batched (2026-12-16, `T.ge~4` #u25): a round's
+  steps write basic tests and code; every new test is mutation-checked
+  in one step at the round's end, in a scratch `git worktree`, while
+  the user tours the GUI.
 * Hooks in the base that do nothing or refuse hid three bugs in
   #S10-#S12 (the dimension drop, a bare `*` step, a machine never
   shown): look for them first.
@@ -50,11 +54,12 @@ easier and safer, and keep the code from rotting.
     `layeredtree` clone, at the first session of each new day in
     California time, every group of both parts with coverage, in the
     background, SolidCraft fetched first if a newer release is out
-    (#q24); the result noted here.  Last daily run: 2026-12-15 (SolidCraft
-    0.65.0 in `untracked/solidcraft/`; `layeredtree` 90%,
-    `easycadcam` 86%; `lcnc` not run, `solidcraft` failing (#q46);
-    three failures from the guide's new titles in `6eec2a9`, taken
-    up by the frozen guide, `T.ge~4` #s40-#s42).
+    (#q24); the result noted here.  Last daily run: 2026-12-16 (SolidCraft
+    0.66.0 fetched into `untracked/solidcraft/`, checked against
+    `SHA256SUMS.txt`; `layeredtree` 90%, every group passes;
+    `easycadcam` 87%, `lcnc` not run (`EASYCADCAM_LINUXCNC` not set),
+    `solidcraft` failing (#q46: 8 failures, 77 errors); both release
+    checks pass on every path (venv, zip, pyz), closing `T.pr~6`).
   * The daily run also runs each part's release check (`T.pr~6`
     #S6, `release_check`: wheel, venv, `.zip`, `.pyz`).
   * Weekly at most (#q29): the suites against the newest pinned

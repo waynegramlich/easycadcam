@@ -5613,8 +5613,10 @@ def show_problem(dialog: QDialog, text: str) -> None:
 class AddShopDialog(CopyShopDialog):
     """Which shop [Add Shop] adds to the tree (#G2): a place that
     holds a shop adds it; a new one makes an empty shop there, in the
-    units chosen (`T.d~8` #S11c).  The form follows what is at the
-    place: [Add] or [Make], the units greyed for a shop that is there.
+    units chosen (`T.d~8` #S11c).  Its button is always [Add Shop]
+    (`T.ge~4` #u22); the line under the name says whether the shop
+    there is added or a new one made, the units greyed for a shop that
+    is there.
 
     Attributes:
     * `units` (`QComboBox`): A new tree's units
@@ -5639,6 +5641,7 @@ class AddShopDialog(CopyShopDialog):
             "name for an empty shop."
         )
         self.name.setPlaceholderText("e.g. garage")
+        self.copy_button.setText(add_root_label())
         form: QLayout | None = self.layout()
         # The units only for an application with units (`T.t~5` #q15).
         if isinstance(form, QFormLayout) and model.UNITS_CHOICES:
@@ -5666,10 +5669,9 @@ class AddShopDialog(CopyShopDialog):
 
     @override
     def check(self) -> None:
-        """[Add] for a shop that is there; else [Make], with what is
-        wrong with the place."""
+        """Say whether the shop there is added or a new one made, with
+        what is wrong with the place."""
         there: bool = self.is_there()
-        self.copy_button.setText("Add" if there else "Make")
         self.units.setEnabled(not there)
         self.units.setToolTip(
             "A shop that is there keeps its own units" if there else ""
@@ -5687,13 +5689,15 @@ class AddShopDialog(CopyShopDialog):
                 )
             )
             self.problem.setText(clash)
-            self.target.setText(f"Adds {self.place()}")
+            self.target.setText(f"Adds the shop that is at {self.place()}")
             self.copy_button.setEnabled(not clash)
             return
         super().check()
         self.problem.setText(
             self.problem.text().replace("the copy", "the shop")
         )
+        if self.target.text():
+            self.target.setText(f"Makes a new, empty shop at {self.place()}")
 
     @override
     def copy_shop(self) -> None:

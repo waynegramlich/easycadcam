@@ -52,6 +52,49 @@ side's counter, `TASKS/Issue_Counter.md` (#s series; next
 
 ## Light and Dark Images (agreed 2026-12-15, not yet built)
 
+* 2026-12-16, resumed (the user): #s47 agreed (a-d).  #s46: the
+  tabs are [Light Preview] [Dark Preview], not [Light Image] [Dark
+  Image] ("SVG" is not the right word); open: #u16 (the clash with
+  the page's Preview), #u17 (the CAD editor's tabs).
+* #u17 agreed: the CAD editor's [SVG] becomes [Light Preview] alone.
+* #u16 agreed: [Show in Page] in the diagram editor (#u16a: no
+  `: NAME`); the page owning the diagram (#u16b); the window with
+  its tab raised, else its tab opened in the current window
+  (#u16c); the page chosen, "Preview" ticked (#u16d); the image
+  wholly in view, else its top (#u16e); the window takes focus, the
+  pointer stays (#u16f); the desktop's scheme only (#u16g).
+* #u18 decided 2026-12-16 (the user changed their mind): a button's
+  label never changes but for translation; a changing text may follow
+  the last button of a row (`[Edit]: Markdown`).  `R.ldr`'s Buttons
+  rewritten (`design_rules.md`, refreshed).  Buttons to change: #u19
+  [Edit: X] (`doc_viewer.py` `EditButton`), #u20 [Hide]/[Unhide]
+  (`views.py`), #u21 [Delete]/[Undelete] (`notes_manager.py`), #u22
+  [Add]/[Make] (`window.py`, the shop dialog), #u23 `easycadcam`'s
+  [New KIND] (`shop_panel.py`), #u24 #s45c's [New Diagram].
+* #u19-#u22 agreed (2026-12-16): [Edit] last on the page bar,
+  ": Markdown"/": Diagram" after it; "Hidden" and "Deleted" check
+  boxes; [Add Shop], the line under it saying added or made.  #u23
+  (`easycadcam`'s [New]: KIND, left to it by a note) agreed.
+* Time (the user: too much testing?): about 115 min coding, 63
+  writing tests, 52 running them, 45 checkers and commits.  Open:
+  #u25 decided: mutation checks batched at the round's end (#S9); #u26 full
+  suites as now (background); #u27 commits ~3 min; #u28 one test per
+  behaviour, edge cases when a bug shows.
+* Commits too slow (the user): #u30 agreed and #u31 kept (`R.vcr`,
+  `R.ccsr` changed, `aicontexts` `7afccc8`); #u29 (one yes for a
+  round's commits) not taken: each commit is still asked.
+* This round's steps (renumbered again 2026-12-16, #u25; each:
+  basic tests, code, checkers, commit; estimates): #S1 fixed button
+  labels #u19-#u23 (25 min); #S2 `_diagrams/` move #s47, #s45a (20);
+  #S3 dark palette, `NAME.dark.svg` #s33, #s35 (20); #S4 [Light
+  Preview] [Dark Preview], box, CAD [Light Preview] #s34, #s36, #s46,
+  #u17, `BOTH=1`, both full suites first (30); #S5 `<picture>`
+  rewrite #s36, #s37 (30); #S6 Preview follows the desktop #s38 (15);
+  #S7 missing diagram #s45c, #u24 (20); #S8 [Show in Page] #u16 (30);
+  #S9 the user's GUI tour while Claude runs every mutation check in a
+  scratch `git worktree` (45); #S10 tour fixes, survivors' cases, full
+  suites, commit (30).
+
 * Files (#s33, #s45a): a diagram's source is
   `_diagrams/NAME.diagram.toml` in the page's directory; its images,
   `NAME.svg` (light) and `NAME.dark.svg`, are written beside the page,
@@ -130,15 +173,19 @@ of this file.  #s69: whether more of this belongs there.)
   the GUI): bring the GUI up and say nothing about where things are;
   the user finds them alone (finding them is part of the test).
 * The user gives a chunk of steps and a time limit (wall clock by
-  `date`); a `git pull --rebase`, commit and push before each step and
-  at each pause, the transcript script after each commit.
-* Each step: targeted tests; every new test mutation-checked (the
-  scratchpad `mut.py TEST[,TEST2] FILE OLD NEW`, gone at a new session:
-  replace once, run `python3 -B` with a 120 s timeout, restore in
-  `finally`); survivors get a case, or dead code goes.  Both parts'
-  full suites (`python3 -m layeredtree.example coverage`, `python3 -m
-  easycadcam coverage`, ~10 min, in the background) before a commit
-  that changes shared behaviour or formats.
+  `date`); a commit and push after each step (`git pull --rebase`
+  first), the transcript script after each commit; `Context.md`
+  brought up to date at the round's end and before a `/clear`
+  (`R.vcr`, `R.ccsr`, 2026-12-16).
+* Each step: basic tests with the code.  Mutation checks batched in
+  one step at the round's end (#u25), in a scratch `git worktree`,
+  while the user tours (the scratchpad `mut.py TEST[,TEST2] FILE OLD
+  NEW`, gone at a new session: replace once, run `python3 -B` with a
+  120 s timeout, restore in `finally`); survivors get a case, or dead
+  code goes.  Both parts' full suites (`python3 -m layeredtree.example
+  coverage`, `python3 -m easycadcam coverage`, ~10 min, in the
+  background) before a commit that changes shared behaviour or
+  formats.
 * Known in the suites: `easycadcam`'s `solidcraft` group fails
   (#q46), `lcnc` not run here; coverage `layeredtree` 90%,
   `easycadcam` 86%.  A pre-existing pylint finding:

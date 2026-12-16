@@ -345,7 +345,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     """The preview tab: the page bar above the Preview, the same as a
     page tab's (`T.ge~4` #o43a, #o44): ◀ Back and Forward ▶ (#o40),
     [Prev Page] [Up] [Next Page] in a book, [▶ Play] on a tutorial,
-    [Edit: WHAT] (#o41, #o75-#o80), [Open in Browser], and where the
+    [Edit]: WHAT (#o41, #o75-#o80), [Open in Browser], and where the
     page is.
 
     Attributes:
@@ -354,7 +354,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
     * `browse` (`BrowseButton`): [Open in Browser].
     * `browser` (`DocBrowser`): The page (as a `DocView`'s, for
       [Open in Browser] and [▶ Play]).
-    * `edit_button` (`EditButton`): [Edit: WHAT], the page or the
+    * `edit_button` (`EditButton`): [Edit]: WHAT, the page or the
       chosen image's source, greyed with why.
     * `forward` (`QPushButton`): Forward ▶ (the window's to wire).
     * `player` (`PlayButton`): [▶ Play], shown on a tutorial's page.
@@ -404,8 +404,9 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
             self.forward,
             self.book,
             self.player,
-            self.edit_button,
             self.browse,
+            self.edit_button,
+            self.edit_button.what,
         )
         widget: QWidget
         for widget in widgets:
@@ -440,7 +441,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         self.edit_button.show_state()
 
     def page_file(self) -> tuple[Path | None, str]:
-        """Return the page shown, for [Edit: Markdown].
+        """Return the page shown, for [Edit]: Markdown.
 
         Returns:
         * (`tuple[Path | None, str]`): Its file, and why it may not be

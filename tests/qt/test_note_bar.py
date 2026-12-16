@@ -28,6 +28,7 @@ from layeredtree.gui import (
 from layeredtree.gui.app import App
 from layeredtree.gui.note_bar import NOTE_TEXT_COLOR, NoteBar, shown_line
 from layeredtree.gui.note_edit import NoteEdit
+from layeredtree.gui.notes_manager import NoteRow
 from layeredtree.notes import Note
 from layeredtree.overrides import override
 from tests import qt_app
@@ -238,7 +239,7 @@ class NoteBarTest(ScratchDirTest):
 
     def test_manager(self) -> None:
         """The manager lists the page's notes in page order, narrows
-        them by a filter, [→] edits one, [Delete] and [Undelete]
+        them by a filter, [→] edits one, "Deleted"
         until dismissed, [Change Words] moves one, Esc dismisses
         (#e95-#e97, #f01-#f03, #f09, #f23)."""
         later: str = self.words(2, 6)
@@ -263,10 +264,14 @@ class NoteBarTest(ScratchDirTest):
         self.assertEqual([row["visible"] for row in filtered], [False, True])
         window_exposed.notes_filter("")
 
-        # [Delete], then [Undelete]: back as it was.
+        # "Deleted" ticked, then unticked: back as it was (#u21).
         window_exposed.notes_row(1, "delete")
         self.assertEqual(self.texts(), ["Earlier."])
+        row: NoteRow = window_exposed.shown_notes(0).manager.rows[1]
+        self.assertTrue(row.deleted_box.isChecked())
+        self.assertEqual(row.deleted_box.text(), "Deleted")
         window_exposed.notes_row(1, "delete")
+        self.assertFalse(row.deleted_box.isChecked())
         self.assertEqual(sorted(self.texts()), ["Earlier.", "Later."])
 
         # [→]: the note editor on it.

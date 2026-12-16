@@ -100,7 +100,7 @@ class ExposedTest(unittest.TestCase):
             # [Add Shop] is on the top line (`T.d~8` #i03).
             exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
-            exposed.call("form_press", {"label": "Make"})
+            exposed.call("form_press", {"label": "Add Shop"})
             # Always in the user's shops (`T.d~8` #L5).
             mine: Path = top / "easycadcam" / "shops" / "mine" / "shop.toml"
             self.assertTrue(mine.is_file())
@@ -126,7 +126,7 @@ class ExposedTest(unittest.TestCase):
             # [Add Shop] is on the top line (`T.d~8` #i03).
             exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
-            exposed.call("form_press", {"label": "Make"})
+            exposed.call("form_press", {"label": "Add Shop"})
             mine: Path = top / "easycadcam" / "shops" / "mine"
             first: Path = mine / "tools" / "a.toml"
             first.parent.mkdir(parents=True, exist_ok=True)

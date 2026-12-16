@@ -137,11 +137,12 @@ one of very few ways, and within a way, every tab alike.
 ## Buttons
 
 * A button has all four corners rounded.
-* A button says exactly what a press does.  When what it acts on
-  changes, its label says what: `[Edit: Markdown]`, or `[Edit:
-  Diagram]` with a drawing chosen.  There is one such button, never a
-  second for the other case.
-* A button whose label changes is as wide as its widest label, so
-  that nothing around it moves.
+* A button says exactly what a press does, and its label never
+  changes (but for its translation), so that nothing around it
+  moves.
+* When what a press acts on changes, a text after the button says
+  what (`[Edit]: Markdown`, or `[Edit]: Diagram` with a drawing
+  chosen), only when the button is the last of its row, so that the
+  changing text moves no other button.
 * Resting on a button says what it does, on the message line (see
   Messages).

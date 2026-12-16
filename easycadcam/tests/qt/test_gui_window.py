@@ -610,8 +610,8 @@ class HideTest(unittest.TestCase):
             assert item is not None
             window.select_item(item)
             panel: Panel = window.panels[window.current]
-            self.assertEqual(panel.hide_button.text(), "Hide")
-            panel.hide_button.click()
+            self.assertFalse(panel.hidden_box.isChecked())
+            panel.hidden_box.click()
 
             # Under "1 hidden", the last item of its directory,
             # `instances/` (shown, `T.d~8` #i99).
@@ -625,8 +625,8 @@ class HideTest(unittest.TestCase):
             item = window.item_at(drill)
             assert item is not None
             window.select_item(item)
-            self.assertEqual(panel.hide_button.text(), "Unhide")
-            panel.hide_button.click()
+            self.assertTrue(panel.hidden_box.isChecked())
+            panel.hidden_box.click()
             self.assertIsNone(window.item_at(holder / "(hidden)"))
             model.history.undo()
             model.reload_tree()
@@ -888,13 +888,16 @@ class NewShopTest(unittest.TestCase):
             self.assertTrue(window.buttons["Add Shop"].isVisibleTo(window))
             dialog: AddShopDialog = AddShopDialog(window, model)
 
-            # In: always the user's shops (`T.d~8` #L5); [Make] greyed
+            # In: always the user's shops (`T.d~8` #L5); [Add Shop] greyed
             # until named, then the place shown in full (#a60).
             shops: Path = top / "easycadcam" / "shops"
             self.assertEqual(dialog.holder, str(shops))
             self.assertFalse(dialog.copy_button.isEnabled())
             dialog.name.setText("garage")
-            self.assertEqual(dialog.target.text(), f"Makes {shops / 'garage'}")
+            self.assertEqual(
+                dialog.target.text(),
+                f"Makes a new, empty shop at {shops / 'garage'}",
+            )
             dialog.units.setCurrentText("mm")
             dialog.copy_button.click()
 
@@ -915,7 +918,8 @@ class NewShopTest(unittest.TestCase):
             (other / "shop.toml").write_text('name = "bench"\n')
             adding: AddShopDialog = AddShopDialog(window, model)
             adding.name.setText("bench")
-            self.assertEqual(adding.copy_button.text(), "Add")
+            self.assertEqual(adding.copy_button.text(), "Add Shop")
+            self.assertIn("Adds the shop that is at", adding.target.text())
             self.assertFalse(adding.units.isEnabled())
             adding.copy_button.click()
             self.assertEqual(

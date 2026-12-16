@@ -2215,7 +2215,7 @@ def notes_row(
     Arguments:
     * `row` (`int`): The row, from 0, in page order.
     * `button` (`str`): "go" ([→]), "change" ([Change Words]) or
-      "delete" ([Delete] or [Undelete]).
+      "delete" (clicks the box "Deleted": deletes, or brings back).
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2228,10 +2228,10 @@ def notes_row(
     if not 0 <= row < len(manager.rows):
         raise ExposedError(f"no row {row} in the notes manager")
     found: NoteRow = manager.rows[row]
-    buttons: dict[str, QPushButton] = {
+    buttons: dict[str, QAbstractButton] = {
         "go": found.go_button,
         "change": found.change_button,
-        "delete": found.delete_button,
+        "delete": found.deleted_box,
     }
     if button not in buttons:
         raise ExposedError(f"no button {button!r}: go, change or delete")
@@ -2507,10 +2507,11 @@ def tutorial_speed(value: int, window_number: int = 0) -> str:
 # Function `panel_button()`:
 @exposed.changes
 def panel_button(label: str, window_number: int = 0) -> str:
-    """Press a button showing in the current panel (e.g. "Add Shop").
+    """Press a button showing in the current panel (e.g. "Add Shop"),
+    or click a box there (e.g. "Hidden", `T.ge~4` #u20).
 
     Arguments:
-    * `label` (`str`): The button's label.
+    * `label` (`str`): The button's or the box's label.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2521,12 +2522,12 @@ def panel_button(label: str, window_number: int = 0) -> str:
       opens a menu (use `panel_menu`).
     """
     panel: Panel = _panel(window_number)
-    shown: list[QPushButton] = [
+    shown: list[QAbstractButton] = [
         button
-        for button in panel.findChildren(QPushButton)
-        if button.isVisibleTo(panel)
+        for button in panel.findChildren(QAbstractButton)
+        if button.isVisibleTo(panel) and button.text()
     ]
-    found: list[QPushButton] = [
+    found: list[QAbstractButton] = [
         button for button in shown if button.text() == label
     ]
     if not found:
@@ -2536,7 +2537,7 @@ def panel_button(label: str, window_number: int = 0) -> str:
         )
     if not found[0].isEnabled():
         raise ExposedError(f"`{label}` is greyed: {found[0].toolTip()}")
-    if found[0].menu() is not None:
+    if isinstance(found[0], QPushButton) and found[0].menu() is not None:
         raise ExposedError(f"`{label}` opens a menu: use `panel_menu`")
     found[0].click()
     return f"pressed {label}; {_model().latest().text}"

@@ -19,6 +19,7 @@ from PySide6.QtGui import (
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QLayout,
     QPushButton,
     QToolTip,
     QWidget,
@@ -335,7 +336,7 @@ class ImageCirclesTest(unittest.TestCase):
 
 
 class EditButtonTest(unittest.TestCase):
-    """The one [Edit: WHAT] (`T.ge~4` #o75-#o80): the page's Markdown,
+    """The one [Edit]: WHAT (`T.ge~4` #o75-#o80): the page's Markdown,
     or the chosen image's source, saying which; greyed with why."""
 
     @override
@@ -373,8 +374,8 @@ class EditButtonTest(unittest.TestCase):
         ]
 
     def test_markdown(self) -> None:
-        """No image chosen: [Edit: Markdown], the page."""
-        self.assertEqual(self.button.text(), "Edit: Markdown")
+        """No image chosen: [Edit]: Markdown, the page."""
+        self.assertEqual(self.button.what.text(), ": Markdown")
         self.assertTrue(self.button.isEnabled())
         self.assertIn("page.md", self.button.toolTip())
         self.button.click()
@@ -388,19 +389,19 @@ class EditButtonTest(unittest.TestCase):
             for button in self.view.findChildren(QPushButton)
             if button.text().startswith("Edit")
         ]
-        self.assertEqual(labels, ["Edit: Markdown"])
+        self.assertEqual(labels, ["Edit"])
 
     def test_no_source(self) -> None:
         """A drawing made elsewhere is never chosen: still Markdown."""
         self.view.browser.choose_image(self.places[1])
         self.assertEqual(self.view.browser.chosen_at, -1)
-        self.assertEqual(self.button.text(), "Edit: Markdown")
+        self.assertEqual(self.button.what.text(), ": Markdown")
 
     def test_opens(self) -> None:
-        """A diagram chosen: [Edit: Diagram], its source opened as a
+        """A diagram chosen: [Edit]: Diagram, its source opened as a
         link out is."""
         self.view.browser.choose_image(self.places[0])
-        self.assertEqual(self.button.text(), "Edit: Diagram")
+        self.assertEqual(self.button.what.text(), ": Diagram")
         self.assertTrue(self.button.isEnabled())
         self.assertIn("layers.diagram.toml", self.button.toolTip())
         self.button.click()
@@ -415,7 +416,7 @@ class EditButtonTest(unittest.TestCase):
         page_locks.LOCKED_TREES[self.place] = "Read only: test"
         self.addCleanup(page_locks.LOCKED_TREES.pop, self.place)
         self.view.browser.choose_image(self.places[0])
-        self.assertEqual(self.button.text(), "Edit: Diagram")
+        self.assertEqual(self.button.what.text(), ": Diagram")
         self.assertFalse(self.button.isEnabled())
         self.assertEqual(self.button.toolTip(), "Read only: test")
         self.button.click()
@@ -435,7 +436,7 @@ class EditButtonTest(unittest.TestCase):
             self.view.browser, no_page
         )
         self.addCleanup(button.deleteLater)
-        self.assertEqual(button.text(), "Edit: Markdown")
+        self.assertEqual(button.what.text(), ": Markdown")
         self.assertFalse(button.isEnabled())
         self.assertEqual(button.toolTip(), why)
 
@@ -443,23 +444,26 @@ class EditButtonTest(unittest.TestCase):
         """Letting the image go is Markdown again."""
         self.view.browser.choose_image(self.places[0])
         self.view.browser.let_go()
-        self.assertEqual(self.button.text(), "Edit: Markdown")
+        self.assertEqual(self.button.what.text(), ": Markdown")
 
-    def test_width(self) -> None:
-        """The button is as wide for every word, so the bar never
-        jumps."""
-        wide: int = self.button.width()
+    def test_label_fixed(self) -> None:
+        """The label never changes (`T.ge~4` #u19): what it opens is
+        the text after it, last on the bar, so nothing moves."""
         self.view.browser.choose_image(self.places[0])
         qt_app.process_events()
-        self.assertEqual(self.button.width(), wide)
-        self.button.setText("Edit: Markdown")
-        self.assertGreaterEqual(
-            self.button.minimumWidth(), self.button.sizeHint().width()
-        )
-        self.button.setText("Edit: Drawing")
-        self.assertGreaterEqual(
-            self.button.minimumWidth(), self.button.sizeHint().width()
-        )
+        self.assertEqual(self.button.text(), "Edit")
+        self.assertEqual(self.button.what.text(), ": Diagram")
+        row: QWidget | None = self.button.parentWidget()
+        assert row is not None
+        layout: QLayout | None = row.layout()
+        assert layout is not None
+        count: int = layout.count()
+        last: list[QWidget | None] = [
+            item.widget()
+            for item in (layout.itemAt(count - 2), layout.itemAt(count - 1))
+            if item is not None
+        ]
+        self.assertEqual(last, [self.button, self.button.what])
 
 
 if __name__ == "__main__":

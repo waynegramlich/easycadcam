@@ -4,7 +4,8 @@
 It sits over the page, greying only it: what to do, a filter (page
 search's glob rules), this page's notes in page order, the detached
 last and greyed, each with [→] (the note editor on it), [Change
-Words] and [Delete] ([Undelete] until the manager is dismissed), and
+Words] and the box "Deleted" (unticked again until the manager is
+dismissed, `T.ge~4` #u21), and
 [Done] (Esc).
 """
 
@@ -13,6 +14,7 @@ import html
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -45,7 +47,8 @@ class NoteRow(QWidget):
     * `label` (`QLabel`): Its words and first line.
     * `go_button` (`QPushButton`): [→], the note editor on it.
     * `change_button` (`QPushButton`): [Change Words].
-    * `delete_button` (`QPushButton`): [Delete], or [Undelete].
+    * `deleted_box` (`QCheckBox`): "Deleted", ticked to delete the
+      note, unticked to bring it back.
     """
 
     def __init__(self, note: Note, detached: bool, color: str) -> None:
@@ -81,13 +84,16 @@ class NoteRow(QWidget):
         self.change_button.setToolTip(
             "Highlight other words of the page for this note"
         )
-        self.delete_button: QPushButton = QPushButton("Delete")
+        self.deleted_box: QCheckBox = QCheckBox("Deleted")
+        self.deleted_box.setToolTip(
+            "Ticked: the note is deleted; untick to bring it back"
+        )
         row: QHBoxLayout = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.label, 1)
         row.addWidget(self.go_button)
         row.addWidget(self.change_button)
-        row.addWidget(self.delete_button)
+        row.addWidget(self.deleted_box)
 
     def matches(self, glob: Glob | None) -> bool:
         """Return whether the filter keeps the row.
@@ -139,8 +145,8 @@ class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
     * `done_button` (`QPushButton`): [Done] (Esc).
     * `go` (`Signal`): [→] on a row (`object`: its `Note`).
     * `change` (`Signal`): [Change Words] on a row (`object`).
-    * `delete` (`Signal`): [Delete] on a row (`object`).
-    * `undelete` (`Signal`): [Undelete] on a row (`object`).
+    * `delete` (`Signal`): "Deleted" ticked on a row (`object`).
+    * `undelete` (`Signal`): "Deleted" unticked on a row (`object`).
     * `color` (`str`): The notes' blue.
     """
 
@@ -235,7 +241,7 @@ class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
             row: NoteRow = NoteRow(note, detached, self.color)
             row.go_button.clicked.connect(self._pressed)
             row.change_button.clicked.connect(self._pressed)
-            row.delete_button.clicked.connect(self._pressed)
+            row.deleted_box.clicked.connect(self._pressed)
             self.holder.insertWidget(len(self.rows), row)
             self.rows.append(row)
 
@@ -250,17 +256,17 @@ class NotesManager(QFrame):  # pylint: disable=too-many-instance-attributes
             elif button is row.change_button:
                 self.hide()
                 self.change.emit(row.note)
-            elif button is row.delete_button:
+            elif button is row.deleted_box:
                 self.toggle_deleted(row)
 
     def toggle_deleted(self, row: NoteRow) -> None:
-        """[Delete] a row's note, or [Undelete] it (#f01).
+        """Delete a row's note, or bring it back, as "Deleted" was
+        ticked (#f01, `T.ge~4` #u21).
 
         Arguments:
         * `row` (`NoteRow`): The row.
         """
-        row.deleted = not row.deleted
-        row.delete_button.setText("Undelete" if row.deleted else "Delete")
+        row.deleted = row.deleted_box.isChecked()
         row.label.setEnabled(not row.deleted)
         row.go_button.setEnabled(not row.deleted)
         row.change_button.setEnabled(not row.deleted)

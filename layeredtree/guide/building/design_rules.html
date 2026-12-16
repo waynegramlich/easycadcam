@@ -159,11 +159,13 @@ empty space pans and lets everything go, and the wheel zooms.</li>
 <h2 id="buttons">Buttons</h2>
 <ul>
 <li>A button has all four corners rounded.</li>
-<li>A button says exactly what a press does.  When what it acts on
-changes, its label says what: <code>[Edit: Markdown]</code>, or <code>[Edit: Diagram]</code> with a drawing chosen.  There is one such button, never a
-second for the other case.</li>
-<li>A button whose label changes is as wide as its widest label, so
-that nothing around it moves.</li>
+<li>A button says exactly what a press does, and its label never
+changes (but for its translation), so that nothing around it
+moves.</li>
+<li>When what a press acts on changes, a text after the button says
+what (<code>[Edit]: Markdown</code>, or <code>[Edit]: Diagram</code> with a drawing
+chosen), only when the button is the last of its row, so that the
+changing text moves no other button.</li>
 <li>Resting on a button says what it does, on the message line (see
 Messages).</li>
 </ul>

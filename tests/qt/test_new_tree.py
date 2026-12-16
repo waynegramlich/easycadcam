@@ -23,7 +23,7 @@ class NewTreeTest(unittest.TestCase):
         self.model.settings = place.parent / "home" / "settings.toml"
 
     def test_dialog_makes_a_tree(self) -> None:
-        """[Add Tree]'s dialog has no units; [Make] makes the tree,
+        """[Add Tree]'s dialog has no units; [Add Tree] makes the tree,
         its root file naming it, shown first; [Undo] takes it away."""
         dialog: window.AddShopDialog = window.AddShopDialog(
             self.top, self.model
@@ -32,7 +32,8 @@ class NewTreeTest(unittest.TestCase):
         self.assertEqual(self.model.UNITS_CHOICES, ())
         self.assertFalse(dialog.units.isVisibleTo(dialog))
         dialog.name.setText("garden")
-        self.assertEqual(dialog.copy_button.text(), "Make")
+        self.assertEqual(dialog.copy_button.text(), "Add Tree")
+        self.assertIn("Makes a new, empty shop", dialog.target.text())
         dialog.copy_button.click()
         qt_app.process_events()
 

@@ -291,11 +291,11 @@ class PreviewImagesTest(unittest.TestCase):
             GUIDE / "using" / "diagrams" / "layers.svg",
         )
 
-        # [Edit: Diagram]: greyed on the shipped guide, saying why; in
+        # [Edit]: Diagram: greyed on the shipped guide, saying why; in
         # its author's checkout, the diagram's editor in a tab beside
         # the Preview.
         button: EditButton = top.preview_pane.edit_button
-        self.assertEqual(button.text(), "Edit: Diagram")
+        self.assertEqual(button.what.text(), ": Diagram")
         self.assertFalse(button.isEnabled())
         self.assertIn("Read only", button.toolTip())
         with self.assertRaisesRegex(ExposedError, "Read only"):
@@ -324,7 +324,7 @@ class PreviewImagesTest(unittest.TestCase):
         self.assertIsNone(top.model_node(str(source.with_name("none"))))
 
         # Clicked again, the circle keeps the image (#o80); a click
-        # anywhere else on the page lets it go: [Edit: Markdown].
+        # anywhere else on the page lets it go: [Edit]: Markdown.
         chosen = window_exposed.preview_image_click(1)
         self.assertEqual([image["chosen"] for image in chosen], [False, True])
         spot: object = chosen[1]["at"]
@@ -339,7 +339,7 @@ class PreviewImagesTest(unittest.TestCase):
         self.assertFalse(
             any(image["chosen"] for image in window_exposed.preview_images())
         )
-        self.assertEqual(button.text(), "Edit: Markdown")
+        self.assertEqual(button.what.text(), ": Markdown")
         with self.assertRaises(ExposedError):
             window_exposed.preview_image_click(2)
 

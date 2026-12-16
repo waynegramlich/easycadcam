@@ -72,7 +72,7 @@ class RecordedPressesTest(unittest.TestCase):
         )
         self.assertIs(panel.tabs.currentWidget(), panel.page_view)
 
-        # [Edit: Markdown], the built-in editor chosen.
+        # [Edit]: Markdown, the built-in editor chosen.
         assert panel.page_view is not None
         with mock.patch.object(
             self.top, "editor_command", return_value=BUILT_IN
@@ -94,7 +94,7 @@ class RecordedPressesTest(unittest.TestCase):
         )
         self.assertEqual(
             recorded[2]["arguments"],
-            {"label": "Edit: Markdown", "window_number": 0},
+            {"label": "Edit", "window_number": 0},
         )
 
     def test_field_label(self) -> None:

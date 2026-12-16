@@ -1171,7 +1171,7 @@ MARKDOWN: str = "Markdown"
 # Class `EditTarget`:
 @dataclass(frozen=True, slots=True)
 class EditTarget:
-    """What [Edit: WHAT] opens now (`T.ge~4` #o75-#o80).
+    """What [Edit]: WHAT opens now (`T.ge~4` #o75-#o80).
 
     Attributes:
     * `what` (`str`): The word on the button: `MARKDOWN`, or the
@@ -1192,18 +1192,25 @@ class EditTarget:
     drawing: bool = field(init=True)
 
 
+# The page bar's [Edit], whatever it opens (`T.ge~4` #u19).
+EDIT_LABEL: str = "Edit"
+
+
 # Class `EditButton`:
 class EditButton(QPushButton):
-    """The one [Edit] on a page's bar (`T.ge~4` #o75-#o80), saying
-    what a press opens: [Edit: Markdown], the page, in the editor
-    chosen; with an image chosen, [Edit: KIND], its source, in its
-    editor's tab.  Greyed, saying why, when it may not be changed.
-    As wide for every word, so that the bar never jumps.
+    """The one [Edit] on a page's bar (`T.ge~4` #o75-#o80), last on
+    its row, the text after it saying what a press opens: ": Markdown",
+    the page, in the editor chosen; with an image chosen, ": KIND",
+    its source, in its editor's tab.  Greyed, saying why, when it may
+    not be changed.  Its label never changes (`R.ldr` Buttons,
+    `T.ge~4` #u18, #u19).
 
     Attributes:
     * `browser` (`DocBrowser`): The page.
     * `page_file` (`Callable[[], tuple[Path | None, str]]`): The page
       shown, and why it may not be edited ("" when it may).
+    * `what` (`QLabel`): The text after it, ": WHAT"; its row puts it
+      last, after the button.
     * `page` (`Signal`): Asks for the page to be edited (`str`).
     * `drawing` (`Signal`): Asks for a drawing's source to be opened
       in its tab (`str`).
@@ -1225,16 +1232,11 @@ class EditButton(QPushButton):
         * `page_file` (`Callable[[], tuple[Path | None, str]]`): The
           page shown, and why it may not be edited.
         """
-        # As wide as its widest word.
-        super().__init__()
+        # One label for ever; what it opens said after it.
+        super().__init__(EDIT_LABEL)
         self.browser: DocBrowser = browser
         self.page_file: Callable[[], tuple[Path | None, str]] = page_file
-        widest: int = 0
-        word: str
-        for word in (MARKDOWN, *application.current().edit_words()):
-            self.setText(f"Edit: {word}")
-            widest = max(widest, self.sizeHint().width())
-        self.setMinimumWidth(widest)
+        self.what: QLabel = QLabel()
         browser.image_chosen.connect(self.show_state)
         self.clicked.connect(self.ask)
         self.show_state()
@@ -1268,8 +1270,9 @@ class EditButton(QPushButton):
     def show_state(self) -> None:
         """Say what a press opens, greyed with why when it may not."""
         target: EditTarget = self.target()
-        self.setText(f"Edit: {target.what}")
+        self.what.setText(f": {target.what}")
         self.setEnabled(target.file is not None and not target.why)
+        self.what.setEnabled(self.isEnabled())
         name: str = "" if target.file is None else target.file.name
         self.setToolTip(
             target.why
@@ -1300,7 +1303,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
     * `back` (`QPushButton`):
       Goes back a page.
     * `edit_button` (`EditButton`):
-      [Edit: WHAT], the page or the image chosen's source, greyed
+      [Edit]: WHAT, the page or the image chosen's source, greyed
       with why where the GUI does not change it (`T.d~8` #L7, #j46;
       `T.ge~4` #o75-#o80).
     * `notes` (`NoteBar`):
@@ -1386,9 +1389,10 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
                 self.home,
                 self.book,
                 player,
-                self.edit_button,
                 self.notes.note_button,
                 browse,
+                self.edit_button,
+                self.edit_button.what,
             )
         )
         layout: QVBoxLayout = QVBoxLayout(self)
@@ -1411,7 +1415,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
         self.edit_button.show_state()
 
     def page_file(self) -> tuple[Path, str]:
-        """Return the page shown, for [Edit: Markdown].
+        """Return the page shown, for [Edit]: Markdown.
 
         Returns:
         * (`tuple[Path, str]`): Its file, and why it may not be edited
@@ -1426,7 +1430,7 @@ class DocView(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def _open_drawing(self, source: str) -> None:
         """Open a drawing's source in its tab, as a link to it does
-        ([Edit: KIND]).
+        ([Edit]: KIND).
 
         Arguments:
         * `source` (`str`): Its path.

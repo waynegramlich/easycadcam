@@ -111,7 +111,7 @@ class RecordedActionsTest(unittest.TestCase):
         )
         self.assertEqual(
             recorded[2]["arguments"],
-            {"label": "Edit: Markdown", "window_number": 0},
+            {"label": "Edit", "window_number": 0},
         )
         self.assertEqual(
             recorded[3]["arguments"],

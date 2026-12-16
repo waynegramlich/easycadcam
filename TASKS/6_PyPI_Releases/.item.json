@@ -1,7 +1,7 @@
 {
-  "state": "Open",
+  "state": "Closed",
   "created": "2026-12-15T19:21:00Z",
-  "updated": "2026-12-15T23:35:55Z",
+  "updated": "2026-12-16T15:23:06Z",
   "history": [
     {
       "state": "Pending",
@@ -10,6 +10,10 @@
     {
       "state": "Open",
       "time": "2026-12-15T23:35:55Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-12-16T15:23:06Z"
     }
   ],
   "tag": "pr"

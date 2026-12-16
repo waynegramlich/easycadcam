@@ -439,7 +439,7 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.guide_row.start()
 
     def _delete_note(self, note: object) -> None:
-        """[Delete] in the manager: the note goes (#f01).
+        """A note deleted ("Deleted" ticked) in the manager: it goes (#f01).
 
         Arguments:
         * `note` (`object`): The `Note`.
@@ -453,7 +453,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
             self.reload_page()
 
     def _undelete_note(self, note: object) -> None:
-        """[Undelete], while the manager is shown (#f01).
+        """A note brought back ("Deleted" unticked), while the manager is
+        shown (#f01).
 
         Arguments:
         * `note` (`object`): The `Note`.
