@@ -26,12 +26,13 @@ from easycadcam.program.hmi import hmi_machine, machine_panel
 from easycadcam.program.lcnc.lcnc_client import BridgeError
 from easycadcam.program.setups import SHOP as EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
+from tests import TOP
 from tests.qt_app import make_hmi
 
-# The project's top, its example shop and its demo program.
-TOP: Path = Path(__file__).resolve().parents[2]
+# The example shop, and a short program, written into a scratch
+# directory by the test that runs it (never the current one, #s85).
 SHOP_TOML: Path = shops.EXAMPLE_SHOP_FILE
-DEMO: Path = TOP / "demo.ngc"
+DEMO_TEXT: str = "G21 G90\nG0 X0 Y0 Z5\nM2\n"
 
 # The constants that `FakeClient` answers with.
 IDLE = 1
@@ -1098,17 +1099,29 @@ class TestHeadlessProgram(unittest.TestCase):
             for key, value in os.environ.items()
             if key not in ("DISPLAY", "WAYLAND_DISPLAY")
         }
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [str(TOP), *filter(None, [os.environ.get("PYTHONPATH")])]
+        )
         code = (
             "import sys; sys.modules['tkinter'] = None; "
             "from easycadcam.program import run; "
             "sys.exit(run.main(sys.argv[1:]))"
         )
+        # A scratch directory to run in; `enterContext()` closes it,
+        # which `pylint` does not know.
+        directory: tempfile.TemporaryDirectory[str] = (
+            tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        )
+        scratch: Path = Path(self.enterContext(directory))
+        demo: Path = scratch / "demo.ngc"
+        demo.write_text(DEMO_TEXT, encoding="utf-8")
         with subprocess.Popen(
             [sys.executable, "-c", code, "--headless", "--dry-run",
-             "--program", str(DEMO), "--mcp", str(port)],
+             "--program", str(demo), "--mcp", str(port)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             env=environment,
+            cwd=scratch,
         ) as panel:  # fmt: skip
             try:
                 # The shop, over MCP, starts the waiting HMI (#718).
@@ -1131,6 +1144,12 @@ class TestHeadlessProgram(unittest.TestCase):
                 panel.kill()
             assert panel.stderr is not None
             self.assertEqual(panel.stderr.read(), b"")
+
+        # Nothing is written where it runs (#s85).
+        self.assertEqual(
+            sorted(path.name for path in scratch.iterdir()),
+            ["demo.ngc"],
+        )
 
 
 def call_until_up(port: int, name: str, **arguments: object) -> str:

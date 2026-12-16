@@ -59,6 +59,8 @@ from operator import methodcaller
 from pathlib import Path
 from typing import Any, Protocol
 
+from layeredtree.home import HOME_DIRECTORY
+
 from ..pybind.scraftpybind import SolidCraftError
 from ..shops import EXAMPLE_SHOP_FILE, read, tool_table_text
 from . import sim_solidcraft
@@ -402,6 +404,7 @@ class Simulator:
         tick: float = start
         samples: int = 0
         time.sleep(4 * POLL)
+        out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8", newline="\n") as samples_file:
             while True:
                 # Write a sample, and print one each second.
@@ -718,8 +721,9 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("sim_positions.txt"),
-        help="where the samples go (default: sim_positions.txt)",
+        default=HOME_DIRECTORY / "sim_positions.txt",
+        help="where the samples go (default: "
+        "~/.easycadcam/sim_positions.txt; never the current directory)",
     )
     parser.add_argument(
         "--origin",

@@ -69,9 +69,11 @@ IMAGE: str = "docker.io/library/debian:trixie"
 REPOSITORY: str = "https://linuxcnc.org/dists/trixie/2.9-uspace"
 PACKAGE: str = "linuxcnc-uspace"
 
-# Where downloads are kept.  A `distrobox` box shares the home
+# Where downloads are kept, in the application's home
+# (`layeredtree.home.HOME_DIRECTORY`, not imported: this runs alone,
+# in Windows' own Python too).  A `distrobox` box shares the home
 # directory, so it sees the same files.
-CACHE: Path = Path.home() / ".cache" / "scraftlinuxcnc"
+CACHE: Path = Path.home() / ".easycadcam" / "linuxcnc"
 
 # What goes into the target, from this package, and where (under the
 # target user's home).  LinuxCNC writes files next to its INI file, so

@@ -23,7 +23,7 @@ HMI's slider starts at `SPEED`.  Closing the GUI (or SolidCraft, or
 Control-C here) closes everything; the GUI does not close until the
 machine is stopped with its spindle off (`T.g~6` #56).
 What each program prints goes to
-`~/.cache/easycadcam/show/`, and the end of it is shown after a failure.
+`~/.easycadcam/show/`, and the end of it is shown after a failure.
 
 It will not disturb what is already running: a port in use stops it,
 with a message.  SolidCraft has no command to quit, so it gets a
@@ -49,6 +49,7 @@ from types import FrameType
 from typing import Any, assert_never, cast
 
 from layeredtree.exposed import client
+from layeredtree.home import HOME_DIRECTORY
 
 from . import places
 from .controller import ControllerKind
@@ -64,7 +65,7 @@ PROJECT: Path = places.PROJECT
 PROGRAM: str = places.PROGRAM_NAME
 SERVER_PROJECT: Path = PROJECT
 SOLIDCRAFT_BESIDE: Path = SOLIDCRAFT_APPIMAGE
-WORK: Path = Path.home() / ".cache" / "easycadcam" / "show"
+WORK: Path = HOME_DIRECTORY / "show"
 SOLIDCRAFT_DATA: Path = Path.home() / ".local" / "share" / "solidcraft"
 
 # The shop the demonstration is made in.

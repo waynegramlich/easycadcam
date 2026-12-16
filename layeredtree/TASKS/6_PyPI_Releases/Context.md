@@ -15,16 +15,17 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
   `git show --stat HEAD` and its message).  #u03: the move's `hg`
   checkpoint grew `.hg/store` 3.4 MB (moved files stored anew);
   the user said commit, taken as the growth intended.
-* Next, #S3c (#s85, `easycadcam` only, targeted tests, no full
-  suites): no writes into the current directory.  Found:
-  `program/lcnc/sim_linuxcnc.py` `--out` defaults to
-  `sim_positions.txt` in the current directory; `show_demo.py`
-  writes `~/.cache/easycadcam/show/`, `lcnc/install_linuxcnc.py`
-  `~/.cache/scraftlinuxcnc/` (both to go under `~/.easycadcam/`,
-  `layeredtree.home.HOME_DIRECTORY`); `demo.py`'s usage says
-  `> demo.ngc` (an `--output`?); `tests/qt/test_machine_panel.py`
-  names `TOP / "demo.ngc"` (a scratch path instead); then `git
-  status` for strays after the groups run.
+* #S3c done (2026-12-15 17:20, #s85): `sim_linuxcnc --out`
+  defaults to `~/.easycadcam/sim_positions.txt`; `show_demo`'s logs
+  go to `~/.easycadcam/show/`, `install_linuxcnc`'s downloads to
+  `~/.easycadcam/linuxcnc/` (spelled out: it runs alone, Windows'
+  Python too); `TestHeadlessProgram` runs in a scratch directory
+  with a scratch `demo.ngc` and checks nothing else is written there
+  (mutation-checked).  `demo.py` prints to stdout (the user's `>`
+  chooses the file): unchanged.  The old `~/.cache/scraftlinuxcnc/`
+  and `~/.cache/easycadcam/` are left alone (downloads are fetched
+  again).
+* The user's chunk now: #S3c and #S4, 3 hours from 17:15 (to 20:15).
 * Then #S4-#S8 as below; Left for #S4/#S5 is in #S3b's notes.
 * Run `easycadcam` from `easycadcam/` (tests `tests.GROUP...`;
   `mypy`: `MYPYPATH=.. mypy --config-file ../mypy.ini --strict`;
@@ -42,7 +43,7 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
 
 ## The Steps
 
-* #S1-#S3b done (above).  #S3c next.
+* #S1-#S3c done (above).  #S4 next.
 * #S4 (#s76, #s77): `TASKS/`, `ISSUES/` to the top; `tests/` to the
   top (`coverage_run.tests_of()`'s fallback goes); the Split Project
   Rules redrafted for the user; `CLAUDE.md`; #s99 (`.mcp.json`).
