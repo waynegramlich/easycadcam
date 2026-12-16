@@ -7,18 +7,20 @@ release check (#s75-#s91, moved here from `T.ge~4`).  Issue numbers:
 before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
 (#S5, #u02, #u07 in full); before that `9420b1fc5eed`.
 
-## Resume Here (2026-12-15 20:50, before the user's `/clear`)
+## Resume Here (2026-12-15 22:00, before the user's `/clear`)
 
-* Done and pushed: #S1-#S8 (what each built: its commit's message;
-  #S6 is the commit after `9a6df44`).
-* Next: none planned; the Done When left to prove is the daily
-  release check passing for both parts on all paths.  The user gives
-  each chunk of steps a time limit (wall clock by `date`); a `git
-  pull --rebase`, commit and push between steps, the transcript
-  script after each commit.
-* The `easycadcam` clone is still paused; `SHARED_NOTES.md` tells it
-  what changed for it.
-* Nothing waits on the user.
+* Done and pushed: #S1-#S8, #u14, #u15 (what each built: its
+  commit's message; the last is `5465612`).
+* Next (the user's): #u12 at tomorrow's daily run, the first proving
+  `layeredtree` alone (#u15) and the `venv` path on a fresh wheel:
+  when both parts' release checks pass on every path, write
+  `Summary.md` and close this task.  Then #u13: back to `T.ge~4`
+  (#s46, #s47, #s50 wait on the user).
+* The user gives each chunk of steps a time limit (wall clock by
+  `date`); a `git pull --rebase`, commit and push between steps, the
+  transcript script after each commit.
+* The `easycadcam` clone is still paused (its remote already set to
+  the renamed repository); `SHARED_NOTES.md` tells it what changed.
 
 ## The Release Check (#S6, built 2026-12-15)
 
