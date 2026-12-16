@@ -624,6 +624,12 @@ class NewDiagramCallTest(unittest.TestCase):
             top.preview_box.click()
         top.preview_click(str(page))
         qt_app.process_events()
+        page_locks.LOCKED_TREES[place] = "Read only: test"
+        with self.assertRaisesRegex(ExposedError, "Read only: test"):
+            top.preview_pane.show_state()
+            window_exposed.preview_new_diagram()
+        page_locks.LOCKED_TREES.pop(place)
+        top.preview_pane.show_state()
         self.assertEqual(
             window_exposed.preview_new_diagram(), {"name": "plan"}
         )

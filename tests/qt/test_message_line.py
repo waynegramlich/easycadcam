@@ -10,7 +10,12 @@ from PySide6.QtWidgets import QApplication, QToolButton
 
 from layeredtree.gui import editor_exposed
 from layeredtree.gui.diagram_editor import open_diagram
-from layeredtree.gui.geometry_editor import BUTTON_HELP, GeometryEditor
+from layeredtree.gui.geometry_editor import (
+    BUTTON_HELP,
+    DARK_MODE,
+    NO_DARK_IMAGE,
+    GeometryEditor,
+)
 from layeredtree.gui.message_line import (
     FADE_END,
     FADE_LEAST,
@@ -20,7 +25,6 @@ from layeredtree.gui.message_line import (
 )
 from layeredtree.gui.theme import colors
 from layeredtree.overrides import override
-from layeredtree.tab_policy import ALWAYS_ONE
 from tests import qt_app
 
 
@@ -209,9 +213,10 @@ class EditorLineTest(unittest.TestCase):
         self.assertEqual(set(self.editor.buttons) - set(BUTTON_HELP), set())
 
     def test_refusal_red(self) -> None:
-        """A refused tab click is red; a chosen box is not."""
-        self.editor.mode_tabs.click_name("Most Common")
-        self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
+        """A refused tab click (a barred tab) is red; a chosen box is
+        not."""
+        self.editor.mode_tabs.click_name(DARK_MODE)
+        self.assertEqual(self.editor.status.text(), NO_DARK_IMAGE)
         self.assertTrue(self.editor.status.problem)
         handle: str = editor_exposed.HANDLES.handle(self.editor)
         editor_exposed.button(handle, "New Box")
@@ -219,7 +224,7 @@ class EditorLineTest(unittest.TestCase):
 
     def test_tab_click_clears(self) -> None:
         """A tab click that works clears a refused one's message."""
-        self.editor.mode_tabs.click_name("Most Common")
+        self.editor.mode_tabs.click_name(DARK_MODE)
         self.assertTrue(self.editor.status.problem)
         self.editor.mode_tabs.click_name("Draw")
         self.assertFalse(self.editor.status.problem)

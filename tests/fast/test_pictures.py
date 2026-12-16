@@ -82,8 +82,14 @@ class GenerateTest(unittest.TestCase):
             )
             page: Path = top / "README.md"
             page.write_text(PAGE, encoding="utf-8")
+            other: Path = top / "other.md"
+            other.write_text(PAGE, encoding="utf-8")
+            plain: Path = top / "plain.md"
+            plain.write_text("# Plain\n", encoding="utf-8")
             files: dict[Path, str] = docs_html.generate(top).files
-            self.assertEqual(files[page], BLOCK)
+            self.assertIn(BLOCK.split("\n\n", 1)[1], files[page])
+            self.assertEqual(files[other], BLOCK)
+            self.assertNotIn(plain, files)
             self.assertIn(
                 'srcset="trees.dark.svg"', files[page.with_suffix(".html")]
             )
@@ -161,14 +167,19 @@ class OwningPageTest(unittest.TestCase):
             (place / "_diagrams").mkdir()
             diagram: Path = place / "_diagrams" / "plan.diagram.toml"
             self.assertIsNone(pictures.owning_page(diagram))
-            self.assertIsNone(pictures.owning_page(place / "x.diagram.toml"))
             readme: Path = place / "README.md"
             readme.write_text("# Top\n", encoding="utf-8")
+            (place / "other").mkdir()
+            self.assertIsNone(
+                pictures.owning_page(place / "other" / "x.diagram.toml")
+            )
             self.assertEqual(pictures.owning_page(diagram), readme)
             (place / "b.md").write_text("![P](plan.svg)\n", "utf-8")
             (place / "a.md").write_text("![P](plan.dark.svg)\n", "utf-8")
             (place / "c.md").write_text("![P](planned.svg)\n", "utf-8")
             self.assertEqual(pictures.owning_page(diagram), place / "a.md")
+            (place / "A.md").write_text("![P](plan.svg)\n", "utf-8")
+            self.assertEqual(pictures.owning_page(diagram), place / "A.md")
             readme.write_text('<img alt="P" src="plan.svg">\n', "utf-8")
             self.assertEqual(pictures.owning_page(diagram), readme)
 

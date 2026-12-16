@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QGraphicsEllipseItem, QToolButton, QWidget
 
 from layeredtree import kept_tabs
 from layeredtree.drawing.diagram_file import (
+    Diagram,
     diagram_from_text,
 )
 from layeredtree.drawing.diagram_svg import DARK_PAPER, label_box
@@ -37,7 +38,9 @@ from layeredtree.gui.geometry_editor import (
     LOOK_ONLY_MESSAGE,
     MIDDLE,
     NO_DARK_IMAGE,
+    NO_FILE,
     POLYGON,
+    SHOW_WORD,
     SQUARE_PIXELS,
     CornerCircle,
     EdgeHandle,
@@ -51,7 +54,6 @@ from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import DIRECTORY, FILE, Node, shop_children
 from layeredtree.gui.views import diagrams_place, new_diagram
 from layeredtree.overrides import override
-from layeredtree.tab_policy import ALWAYS_ONE
 from tests import qt_app
 
 
@@ -1162,22 +1164,29 @@ class ModeTabsTest(unittest.TestCase):
 
     def test_editor_tab(self) -> None:
         """MCP `editor_tab` changes the mode and its controls; the
-        open one, or an unknown one, is refused."""
+        open one changes nothing (`T.ge~4` #u33); a barred or unknown
+        one is refused."""
         said: str = editor_exposed.editor_tab(self.handle, "View")
         self.assertIn("mode: View", said)
         self.assertEqual(
             self.shown_words(self.editor),
             ["Grid", "Snap", "Names", "Middles"],
         )
-        with self.assertRaisesRegex(ExposedError, ALWAYS_ONE):
-            editor_exposed.editor_tab(self.handle, "View")
+        self.assertIn(
+            "mode: View", editor_exposed.editor_tab(self.handle, "View")
+        )
+        with self.assertRaisesRegex(ExposedError, "No dark image"):
+            editor_exposed.editor_tab(self.handle, DARK_MODE)
         with self.assertRaisesRegex(ExposedError, "no tab"):
             editor_exposed.editor_tab(self.handle, "Nothing")
 
     def test_refusal_said(self) -> None:
-        """A click on the open tab is said on the status line."""
-        self.editor.mode_tabs.click(2)
-        self.assertEqual(self.editor.status.text(), ALWAYS_ONE)
+        """A click on a barred tab is said on the status line; on the
+        open one, nothing is (`T.ge~4` #u33)."""
+        self.editor.mode_tabs.click_name(self.editor.mode())
+        self.assertEqual(self.editor.status.text(), "")
+        self.editor.mode_tabs.click_name(DARK_MODE)
+        self.assertEqual(self.editor.status.text(), NO_DARK_IMAGE)
 
     def test_order_kept(self) -> None:
         """A move alone is kept too."""
@@ -1275,6 +1284,24 @@ class DarkPreviewTest(unittest.TestCase):
         self.handle: str = editor_exposed.HANDLES.handle(self.editor)
         editor_exposed.button(self.handle, "New Box")
         self.dark: Path = scratch / "a.dark.svg"
+
+    def test_opened_dark(self) -> None:
+        """A diagram saved with its dark image opens with [Dark Image]
+        ticked and [Dark Preview] open to it."""
+        self.editor.button_actions[DARK_WORD].trigger()
+        qt_app.process_events()
+        again: GeometryEditor = open_diagram(self.path, read_only=True)
+        self.addCleanup(again.deleteLater)
+        self.assertTrue(again.button_actions[DARK_WORD].isChecked())
+        self.assertEqual(again.mode_tabs.click_name(DARK_MODE), "")
+
+    def test_no_file(self) -> None:
+        """An editor on no file: [Show in Page] greyed, saying why."""
+        alone: GeometryEditor = GeometryEditor(Diagram())
+        self.addCleanup(alone.deleteLater)
+        self.assertFalse(alone.button_actions[SHOW_WORD].isEnabled())
+        self.assertEqual(alone.button_actions[SHOW_WORD].toolTip(), NO_FILE)
+        self.assertTrue(self.editor.button_actions[SHOW_WORD].isEnabled())
 
     def test_barred_at_first(self) -> None:
         """No dark image: [Dark Preview] refused, saying why; no

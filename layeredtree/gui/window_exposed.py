@@ -832,7 +832,7 @@ def preview_new_diagram(window_number: int = 0) -> dict[str, object]:
     """
     pane: PreviewPane = _window(window_number).preview_pane
     name: str = pane.missing_name
-    if not name or not pane.missing.isVisibleTo(pane):
+    if not name:
         raise ExposedError("Every image on the page has its diagram")
     if not pane.new_button.isEnabled():
         raise ExposedError(pane.new_button.toolTip())

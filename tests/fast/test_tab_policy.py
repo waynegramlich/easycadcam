@@ -74,8 +74,8 @@ class OneOpenTest(unittest.TestCase):
             ([3], [False, False, False, True], "Text", ""),
             ([1, 2], [False, False, True, False], "Arrows", ""),
             ([1, 0], [True, False, False, False], "Choose", ""),
-            ([0], [True, False, False, False], "Choose", ALWAYS_ONE),
-            ([2, 2], [False, False, True, False], "Arrows", ALWAYS_ONE),
+            ([0], [True, False, False, False], "Choose", ""),
+            ([2, 2], [False, False, True, False], "Arrows", ""),
         ]
         policy: OneOpen = OneOpen()
         clicks: list[int]
@@ -87,8 +87,9 @@ class OneOpenTest(unittest.TestCase):
                 strip: TabStrip = started(policy)
                 said: str = ""
                 for place in clicks:
+                    self.assertEqual(policy.click_problem(strip, place), "")
                     self.assertEqual(
-                        policy.click_problem(strip, place),
+                        policy.tip(strip, place),
                         ALWAYS_ONE if strip.opened[place] else "",
                     )
                     try:

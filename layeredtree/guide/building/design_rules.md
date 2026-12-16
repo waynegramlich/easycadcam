@@ -50,7 +50,11 @@ here; change it here only.
 * A prompt appears in the panel or tab that needs the answer (a
   table's in the tab holding the table), greying only that, never in
   a pop-up over the whole screen.
-* Every action in the GUI can also be done over MCP.
+* Every action in the GUI can also be done over MCP.  It is done
+  through its MCP call and recorded as that call, so that any session
+  can be replayed to find and fix a problem (and played as a
+  tutorial).  An action with no recorded call is a bug, which a test
+  finds.
 
 ## Messages
 
@@ -121,8 +125,8 @@ one of very few ways, and within a way, every tab alike.
     desktop.
   * One open, every other row of tabs (a drawing editor's modes, a
     panel's [Fields] [Diagram]): exactly one tab is open, a click on
-    another opens it instead, and a click on the open one is refused,
-    saying why.
+    another opens it instead, and a click on the open one (green)
+    does nothing, quietly, its tooltip saying why.
 * Every tab is coloured by its state (closed light red, open light
   yellow, open and focused green) and carries a yellow circle; tabs
   are dragged to a new order, every chosen one together.

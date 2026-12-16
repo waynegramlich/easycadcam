@@ -91,6 +91,20 @@ side's counter, `TASKS/Issue_Counter.md` (#s series; next
   Preview, MCP `preview_new_diagram`; [Show in Page] in the diagram
   editor, `Window.show_in_page()`), committed as one after both
   suites.  Next: #S9 (the user's tour, mutation checks), #S10.
+* #S5-#S8 committed (`06cef21`).  #S9 (tour, 10:54): every
+  mutation survivor got a case (one dead check dropped).  From the
+  tour: #u33 agreed (a): a click on the open (green) tab of a
+  one-open row does nothing, quietly, its tooltip saying why
+  (`OneOpen.tip()`, `R.ldr` Tabs).  #u34 agreed (a-d): every GUI
+  action is done through its MCP call and recorded as that call
+  (replays to find bugs; tutorials), a test finding any that is not
+  (`R.ldr` Seeing and Doing); today only `window.py` records (19
+  actions): the editors, their tabs and the CAD editor record
+  nothing.  #S10 = the tour's fixes (#u33, the survivors' cases,
+  #u34a's rule).  #S11 = #u34, in sub-steps: #S11a audit (#u34b, the
+  list to the user before fixing), #S11b the failing test (#u34c, in
+  the MCP audit), #S11c... the fixes area by area (#u34d), estimated
+  after the audit; `easycadcam`'s by a note.
 * This round's steps (renumbered again 2026-12-16, #u25; each:
   basic tests, code, checkers, commit; estimates): #S1 fixed button
   labels #u19-#u23 (25 min); #S2 `_diagrams/` move #s47, #s45a (20);

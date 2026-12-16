@@ -282,7 +282,11 @@ class PreviewImagesTest(unittest.TestCase):
         * `editor` (`GeometryEditor`): The diagram's editor.
         * `source` (`Path`): Its `.diagram.toml`.
         """
-        top.open_path(str(GUIDE / "using" / "trees.md"))
+        top.preview_click(str(GUIDE / "using" / "views.md"))
+        qt_app.process_events()
+        self.assertNotEqual(
+            top.preview.shown_file(), pictures.owning_page(source)
+        )
         top.preview_box.click()
         qt_app.process_events()
         self.assertFalse(top.preview_box.isChecked())

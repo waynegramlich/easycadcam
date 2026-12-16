@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 from layeredtree.gui.mode_tabs import ModeTab, ModeTabs
 from layeredtree.gui.panel_tabs import PanelTabs
 from layeredtree.overrides import override
-from layeredtree.tab_policy import ALWAYS_ONE, TabPolicyError
+from layeredtree.tab_policy import TabPolicyError
 from tests import qt_app
 
 
@@ -64,7 +64,7 @@ class PanelTabsTest(unittest.TestCase):
         self.press("Page")
         self.assertIs(self.tabs.currentWidget(), self.page)
         self.assertEqual(self.changes, [0, 1])
-        self.assertEqual(self.tabs.click_label("Page"), ALWAYS_ONE)
+        self.assertEqual(self.tabs.click_label("Page"), "")
         self.assertEqual(self.changes, [0, 1])
 
     def test_set_current(self) -> None:

@@ -140,7 +140,7 @@ class ModeTab(QFrame):
             strip.names[place], KEPT_LETTERS
         )
         problem: str = owner.policy.click_problem(strip, place)
-        self.name.setToolTip(problem or OPEN_TAB)
+        self.name.setToolTip(owner.policy.tip(strip, place) or OPEN_TAB)
         if problem:
             self.name.setCursor(Qt.CursorShape.ForbiddenCursor)
         if strip.barred[place]:
@@ -304,11 +304,19 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`str`): Why it is refused, "" when it is not.
         """
+        # A click changing nothing (the open tab of a row with one
+        # open) does nothing, quietly (`T.ge~4` #u33).
+        before: tuple[list[bool], int] = (
+            list(self.strip.opened),
+            self.strip.focus,
+        )
         try:
             self.policy.click(self.strip, place)
         except TabPolicyError as error:
             self.on_refused(str(error))
             return str(error)
+        if (self.strip.opened, self.strip.focus) == before:
+            return ""
         self.redraw()
         self.on_change(self.focused())
         self.focus_changed.emit(self.focused())

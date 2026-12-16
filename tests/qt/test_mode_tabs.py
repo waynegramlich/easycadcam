@@ -103,12 +103,14 @@ class ModeTabsTest(unittest.TestCase):
             self.tab("Choose").property("fill"), colors().closed_tab
         )
 
-    def test_open_one_refused(self) -> None:
-        """A click on the open tab is refused, saying why."""
+    def test_open_one_quiet(self) -> None:
+        """A click on the open tab does nothing, quietly; its tooltip
+        says why (`T.ge~4` #u33)."""
         self.press_name("Choose")
         self.assertEqual(self.row.focused(), "Choose")
         self.assertEqual(self.changes, [])
-        self.assertEqual(self.refusals, [ALWAYS_ONE])
+        self.assertEqual(self.refusals, [])
+        self.assertEqual(self.tab("Choose").name.toolTip(), ALWAYS_ONE)
 
     def test_circle_chooses(self) -> None:
         """A click on a circle chooses (filled), again lets go; the
@@ -202,7 +204,7 @@ class ModeTabsTest(unittest.TestCase):
     def test_click_name(self) -> None:
         """A tab is clicked by its name (MCP)."""
         self.assertEqual(self.row.click_name("Text"), "")
-        self.assertEqual(self.row.click_name("Text"), ALWAYS_ONE)
+        self.assertEqual(self.row.click_name("Text"), "")
         self.assertEqual(self.row.focused(), "Text")
 
 

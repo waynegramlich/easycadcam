@@ -11,8 +11,8 @@ and draws the strip.
 * `OneOpen` (the drawing editors' tabs, #q58, #q59): exactly one tab
   is open, and it has the focus; a tab is a mode.  A click on a
   closed tab opens it and closes the one open; a click on the open
-  one is refused, saying why, since one tab always stays open (as
-  the window's last open tab, `tabs.LAST_EYE`).
+  one does nothing, quietly, its tooltip saying why (`T.ge~4` #u33):
+  it is no mistake, and its green says it is open.
 
 The window's own rules stay in `tabs.py` for now (#q74).  This
 module knows nothing of Qt.
@@ -22,8 +22,9 @@ from dataclasses import dataclass, field
 
 from .overrides import override
 
-# Why the open tab of a `OneOpen` row can not be closed (#q58).
-ALWAYS_ONE: str = "One tab is always open: click another to change modes."
+# The tooltip of the open tab of a `OneOpen` row, whose click does
+# nothing (#q58, `T.ge~4` #u33).
+ALWAYS_ONE: str = "Open: click another tab to change modes"
 
 
 class TabPolicyError(Exception):
@@ -152,6 +153,20 @@ class TabPolicy:
           line: here only why it is barred.
         """
         return strip.barred[place]
+
+    # Method `TabPolicy.tip()`:
+    def tip(self, strip: TabStrip, place: int) -> str:
+        """Return a tab's tooltip, "" for the usual one: here why a
+        click is refused.
+
+        Arguments:
+        * `strip` (`TabStrip`): The row.
+        * `place` (`int`): The tab's place.
+
+        Returns:
+        * (`str`): The tooltip, or "".
+        """
+        return self.click_problem(strip, place)
 
     # Method `TabPolicy.set_barred()`:
     def set_barred(self, strip: TabStrip, place: int, why: str) -> None:
@@ -303,15 +318,30 @@ class OneOpen(TabPolicy):
     # Method `OneOpen.click_problem()`:
     @override
     def click_problem(self, strip: TabStrip, place: int) -> str:
-        """Refuse a click on the open tab: one always stays open.
+        """Refuse a click on a barred tab; a click on the open one is
+        no mistake, and does nothing (`T.ge~4` #u33).
 
         Arguments:
         * `strip` (`TabStrip`): The row.
         * `place` (`int`): The tab's place.
 
         Returns:
-        * (`str`): Why it is barred; else `ALWAYS_ONE` on the open
-          tab; else "".
+        * (`str`): Why it is barred; else "".
+        """
+        return strip.barred[place]
+
+    # Method `OneOpen.tip()`:
+    @override
+    def tip(self, strip: TabStrip, place: int) -> str:
+        """Return a tab's tooltip: why it is barred, or `ALWAYS_ONE` on
+        the open one (`T.ge~4` #u33).
+
+        Arguments:
+        * `strip` (`TabStrip`): The row.
+        * `place` (`int`): The tab's place.
+
+        Returns:
+        * (`str`): The tooltip; "" for the usual one.
         """
         if strip.barred[place]:
             return strip.barred[place]
@@ -327,7 +357,7 @@ class OneOpen(TabPolicy):
         * `place` (`int`): The tab's place.
 
         Raises:
-        * `TabPolicyError`: on the open tab (`ALWAYS_ONE`).
+        * `TabPolicyError`: on a barred tab (why).
         """
         problem: str = self.click_problem(strip, place)
         if problem:
