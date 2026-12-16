@@ -25,6 +25,12 @@ in scope, done means done).
 * `easycadcam`'s: #q46 (the `solidcraft` group fails: the stale
   `~/.local/bin/solidcraft-cli`, rotted tests), #m62, #q34, #q28.
 
+* 2026-12-16 (`T.ge~4` #u39, #u40): this policy and the GUI testing
+  rules (#u39e-n, #u38) move to a rule page, `testing_rules.md`
+  (`R.ltr`), in `T.ge~4`'s #S13; the infrastructure steps #S14-#S18
+  (hang guard, parallel runs, affected tests, one window per class)
+  are planned there.
+
 ## Testing Policy (agreed with the user, 2026-12-13, #q24-#q36)
 
 Why: refactors will go on for a long time; good suites make them
