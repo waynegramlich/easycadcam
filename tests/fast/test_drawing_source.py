@@ -1,5 +1,6 @@
 """A page's drawing and the file it was made from (`T.ge~4` #o65a):
-the default hook, a diagram's `NAME.svg` -> `NAME.diagram.toml`."""
+the default hook, a diagram's `NAME.svg` -> `_diagrams/NAME.diagram.toml`
+(#s45a)."""
 
 import tempfile
 import unittest
@@ -14,13 +15,19 @@ class DrawingSourceTest(unittest.TestCase):
 
     @override
     def setUp(self) -> None:
-        """A scratch `diagrams/` with one diagram and a plain `.svg`."""
+        """A scratch page directory: one diagram, in `_diagrams/`, and a
+        plain `.svg`."""
         # `enterContext()` is the `with`; pylint does not know it.
         # pylint: disable-next=consider-using-with
         scratch: str = self.enterContext(tempfile.TemporaryDirectory())
         self.place: Path = Path(scratch)
         name: str
-        for name in ("layers.svg", "layers.diagram.toml", "plain.svg"):
+        (self.place / "_diagrams").mkdir()
+        for name in (
+            "layers.svg",
+            "_diagrams/layers.diagram.toml",
+            "plain.svg",
+        ):
             (self.place / name).write_text("", encoding="utf-8")
         self.hooks: application.Application = application.Application()
 
@@ -28,7 +35,7 @@ class DrawingSourceTest(unittest.TestCase):
         """A diagram's drawing: its `.diagram.toml`."""
         self.assertEqual(
             self.hooks.drawing_source(self.place / "layers.svg"),
-            self.place / "layers.diagram.toml",
+            self.place / "_diagrams" / "layers.diagram.toml",
         )
 
     def test_none(self) -> None:

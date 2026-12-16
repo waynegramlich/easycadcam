@@ -33,7 +33,25 @@ from layeredtree.overrides import override
 from tests import FROZEN_GUIDE, qt_app
 
 # A drawing of the frozen guide's, shown by the pages below.
-DRAWING: Path = FROZEN_GUIDE / "using" / "diagrams" / "layers.svg"
+DRAWING: Path = FROZEN_GUIDE / "using" / "layers.svg"
+# Its diagram, in `_diagrams/` beside it (`T.ge~4` #s45a).
+SOURCE: Path = FROZEN_GUIDE / "using" / "_diagrams" / "layers.diagram.toml"
+
+
+# Function `copy_source()`:
+def copy_source(place: Path, name: str) -> Path:
+    """Copy the diagram into a page directory's `_diagrams/`.
+
+    Arguments:
+    * `place` (`Path`): The page's directory.
+    * `name` (`str`): The drawing's name, without `.svg`.
+
+    Returns:
+    * (`Path`): The copy.
+    """
+    folder: Path = place / "_diagrams"
+    folder.mkdir(exist_ok=True)
+    return Path(shutil.copy(SOURCE, folder / f"{name}.diagram.toml"))
 
 
 # Function `image_count()`:
@@ -135,10 +153,7 @@ class ImageCirclesTest(unittest.TestCase):
         name: str
         for name in ("layers", "other"):
             shutil.copy(DRAWING, self.place / f"{name}.svg")
-            shutil.copy(
-                DRAWING.with_name("layers.diagram.toml"),
-                self.place / f"{name}.diagram.toml",
-            )
+            copy_source(self.place, name)
         shutil.copy(DRAWING, self.place / "plain.svg")
         self.page: Path = self.place / "page.md"
         self.page.write_text(
@@ -254,10 +269,7 @@ class ImageCirclesTest(unittest.TestCase):
     def test_source_made(self) -> None:
         """A source made later counts once the page is shown again."""
         self.assertFalse(self.browser.has_source("plain.svg"))
-        shutil.copy(
-            DRAWING.with_name("layers.diagram.toml"),
-            self.place / "plain.diagram.toml",
-        )
+        copy_source(self.place, "plain")
         other: Path = self.place / "other.md"
         other.write_text("# Other\n", encoding="utf-8")
         self.browser.show_file(other)
@@ -341,7 +353,7 @@ class EditButtonTest(unittest.TestCase):
 
     @override
     def setUp(self) -> None:
-        """A page with a diagram (its source beside it) and a drawing
+        """A page with a diagram (its source in `_diagrams/`) and a drawing
         with none, in a page tab whose edits and links out are
         recorded."""
         # `enterContext()` is the `with`; pylint does not know it.
@@ -349,10 +361,7 @@ class EditButtonTest(unittest.TestCase):
         scratch: str = self.enterContext(tempfile.TemporaryDirectory())
         self.place: Path = Path(scratch)
         shutil.copy(DRAWING, self.place / "layers.svg")
-        shutil.copy(
-            DRAWING.with_name("layers.diagram.toml"),
-            self.place / "layers.diagram.toml",
-        )
+        copy_source(self.place, "layers")
         shutil.copy(DRAWING, self.place / "plain.svg")
         self.page: Path = self.place / "page.md"
         self.page.write_text(
@@ -406,7 +415,8 @@ class EditButtonTest(unittest.TestCase):
         self.assertIn("layers.diagram.toml", self.button.toolTip())
         self.button.click()
         self.assertEqual(
-            self.opened, [str(self.place / "layers.diagram.toml")]
+            self.opened,
+            [str(self.place / "_diagrams" / "layers.diagram.toml")],
         )
         self.assertEqual(self.edited, [])
 

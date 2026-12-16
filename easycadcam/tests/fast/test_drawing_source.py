@@ -31,8 +31,9 @@ class DrawingSourceTest(unittest.TestCase):
             "renamed.outline.toml",
             "lost.mechdraw.svg",
             "layers.svg",
-            "layers.diagram.toml",
+            "_diagrams/layers.diagram.toml",
         ):
+            (self.place / name).parent.mkdir(exist_ok=True)
             (self.place / name).write_text("", encoding="utf-8")
         self.hooks: application.EasycadcamApplication = (
             application.EasycadcamApplication()
@@ -74,7 +75,8 @@ class DrawingSourceTest(unittest.TestCase):
     def test_diagram(self) -> None:
         """A diagram's drawing, as the base says."""
         self.assertEqual(
-            self.source("layers.svg"), self.place / "layers.diagram.toml"
+            self.source("layers.svg"),
+            self.place / "_diagrams" / "layers.diagram.toml",
         )
 
     def test_kind(self) -> None:
@@ -86,7 +88,9 @@ class DrawingSourceTest(unittest.TestCase):
                 self.hooks.drawing_kind(self.place / name), "Mechdraw"
             )
         self.assertEqual(
-            self.hooks.drawing_kind(self.place / "layers.diagram.toml"),
+            self.hooks.drawing_kind(
+                self.place / "_diagrams" / "layers.diagram.toml"
+            ),
             "Diagram",
         )
         self.assertIn("Mechdraw", self.hooks.edit_words())

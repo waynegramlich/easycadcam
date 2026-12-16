@@ -6,6 +6,7 @@ written as SVG here and painted by the `GeometryEditor`, so the two
 never differ.  Sizes are in grid steps; a printed step is `STEP_MM`.
 """
 
+import colorsys
 import math
 from dataclasses import dataclass, field
 from html import escape
@@ -41,6 +42,54 @@ DASHES: dict[LineStyle, tuple[float, ...]] = {
 
 # How many straight pieces draw a rounded corner (`T.ge~4` #m55).
 ROUND_STEPS: int = 8
+
+# The backgrounds of the light and the dark drawing (`T.ge~4` #s35):
+# the dark one's is GitHub's dark page, so the drawing sits on it.
+LIGHT_PAPER: str = "white"
+DARK_PAPER: str = "#0d1117"
+
+# A dark drawing's colours keep their hue, their lightness turned
+# around and kept within these bounds, so that no line vanishes into
+# the paper and no fill glares (`T.ge~4` #s35).
+DARK_LIGHTNESS: tuple[float, float] = (0.12, 0.92)
+
+
+# Function `dark_color()`:
+def dark_color(color: str) -> str:
+    """Return a colour for the dark drawing (`T.ge~4` #s35): the same
+    hue, its lightness turned around (black becomes near white, a pale
+    fill a deep one).
+
+    Arguments:
+    * `color` (`str`): A `#rrggbb` colour; anything else (`""`, a
+      name) is kept.
+
+    Returns:
+    * (`str`): Its dark drawing's `#rrggbb`.
+    """
+    # Only `#rrggbb`: a colour by name is left as it is.
+    if len(color) != 7 or not color.startswith("#"):
+        return color
+    try:
+        red, green, blue = (
+            int(color[at : at + 2], 16) / 255.0 for at in (1, 3, 5)
+        )
+    except ValueError:
+        return color
+
+    # The lightness turned around, within the bounds.
+    hue: float
+    lightness: float
+    saturation: float
+    hue, lightness, saturation = colorsys.rgb_to_hls(red, green, blue)
+    low: float
+    high: float
+    low, high = DARK_LIGHTNESS
+    turned: float = min(high, max(low, 1.0 - lightness))
+    channels: tuple[float, float, float] = colorsys.hls_to_rgb(
+        hue, turned, saturation
+    )
+    return "#" + "".join(f"{round(each * 255):02x}" for each in channels)
 
 
 # Class `Mark`:
@@ -385,11 +434,14 @@ def bounds(found: list[Mark]) -> tuple[Point, Point]:
 
 
 # Function `diagram_svg()`:
-def diagram_svg(diagram: Geometry) -> str:
-    """Return a diagram as SVG text, on white, sized in millimeters.
+def diagram_svg(diagram: Geometry, *, dark: bool = False) -> str:
+    """Return a diagram as SVG text, on white, sized in millimeters;
+    or its dark drawing, on `DARK_PAPER`, each colour `dark_color()`'s
+    (`T.ge~4` #s35).
 
     Arguments:
     * `diagram` (`Geometry`): The diagram.
+    * `dark` (`bool`): True for the dark drawing.
 
     Returns:
     * (`str`): The SVG document.
@@ -397,6 +449,19 @@ def diagram_svg(diagram: Geometry) -> str:
     # The view box is the marks' box plus a margin; SVG's Y runs down,
     # so each Y is negated.
     found: list[Mark] = marks(diagram)
+    if dark:
+        found = [
+            Mark(
+                mark.points,
+                mark.closed,
+                dark_color(mark.color),
+                dark_color(mark.fill),
+                mark.width,
+                mark.line,
+            )
+            for mark in found
+        ]
+    paper: str = DARK_PAPER if dark else LIGHT_PAPER
     low: Point
     high: Point
     low, high = bounds(found)
@@ -413,7 +478,7 @@ def diagram_svg(diagram: Geometry) -> str:
         ),
         (
             f'<rect x="{_n(left)}" y="{_n(top)}" width="{_n(width)}"'
-            f' height="{_n(height)}" fill="white"/>'
+            f' height="{_n(height)}" fill="{paper}"/>'
         ),
     ]
 

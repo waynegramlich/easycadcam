@@ -19,10 +19,12 @@ lift = ["instances"]      # framework directories lifted away
 
 It picks by `attribute` (a node carrying it), `type`, `role`, `glob`
 (the file name, case ignored; one with `/` the path's last names,
-`diagrams/*.svg`), `state` (new, changed, important,
+`_diagrams/*.toml`), `state` (new, changed, important,
 issues), `where` (a read only expression over an item's values,
-`expressions`), or `section` (a top section, `designs`).  Each but
-`where` may be one name or a list (any of them); every selector given
+`expressions`), `section` (a top section, `designs`), or `drawing`
+(`true`: a diagram's drawing, `NAME.svg` or `NAME.dark.svg` with its
+source in `_diagrams/`, `T.ge~4` #u32).  Each but `where` and
+`drawing` may be one name or a list (any of them); every selector given
 must match, and a filter giving none picks every node.  What it picks
 it picks with everything under it.  The names are the schemas' data,
 never the code's (#k62).
@@ -83,7 +85,16 @@ LISTED: tuple[str, ...] = (
 
 # The keys a filter and a view may hold.
 FILTER_KEYS: frozenset[str] = frozenset(
-    {formats.KEY, "name", "description", "verb", "where", "lift", *LISTED}
+    {
+        formats.KEY,
+        "name",
+        "description",
+        "verb",
+        "where",
+        "lift",
+        "drawing",
+        *LISTED,
+    }
 )
 VIEW_KEYS: frozenset[str] = frozenset(
     {formats.KEY, "name", "description", "filters"}
@@ -186,10 +197,12 @@ class Filter:  # pylint: disable=too-many-instance-attributes
     * `lift` (`tuple[str, ...]`): The names (globs) of framework
       directories lifted away.
     * `path` (`Path`): Its file.
+    * `drawing` (`bool`): True to pick only diagrams' drawings
+      (`is_drawing()`, `T.ge~4` #u32).
 
     Constructor:
     * `Filter(name, description, verb, attribute, type, role, glob,
-      state, where, section, lift, path)`
+      state, where, section, lift, path, drawing)`
     """
 
     # Constructor arguments:
@@ -205,6 +218,7 @@ class Filter:  # pylint: disable=too-many-instance-attributes
     section: tuple[Section, ...] = field(init=True, default=())
     lift: tuple[str, ...] = field(init=True, default=())
     path: Path = field(init=True, default=Path())
+    drawing: bool = field(init=True, default=False)
 
 
 # Class `View`:
@@ -279,6 +293,27 @@ def _text(data: Mapping[str, object], key: str, path: Path) -> str:
     if not isinstance(value, str):
         raise FilterError(f"{path}: `{key}` is not text")
     return value.strip()
+
+
+# Function `_flag()`:
+def _flag(data: Mapping[str, object], key: str, path: Path) -> bool:
+    """Return a file's true or false value (false when absent).
+
+    Arguments:
+    * `data` (`Mapping[str, object]`): The file, as read.
+    * `key` (`str`): The key.
+    * `path` (`Path`): The file, for the message.
+
+    Returns:
+    * (`bool`): The value.
+
+    Raises:
+    * `FilterError`: When it is not `true` or `false`.
+    """
+    value: object = data.get(key, False)
+    if not isinstance(value, bool):
+        raise FilterError(f"{path}: `{key}` is not true or false")
+    return value
 
 
 # Function `_names()`:
@@ -392,6 +427,7 @@ def _filter_of(data: dict[str, object], verb: Verb, path: Path) -> Filter:
         _choices(_names(data, "section", path), Section, "section", path),
         _names(data, "lift", path),
         path,
+        _flag(data, "drawing", path),
     )
 
 
@@ -1084,6 +1120,8 @@ class _Run:  # pylint: disable=too-many-instance-attributes
                 glob_matches(glob, path) for glob in each.glob
             ):
                 continue
+            if each.drawing and not is_drawing(path):
+                continue
             if each.attribute or each.type or each.role or each.where:
                 facts = self.describe(path) if facts is None else facts
                 if not _picks(each, path, facts):
@@ -1206,11 +1244,31 @@ class _Run:  # pylint: disable=too-many-instance-attributes
         return shown or below
 
 
+# Function `is_drawing()`:
+def is_drawing(path: Path) -> bool:
+    """Tell whether a file is a diagram's drawing (`T.ge~4` #u32):
+    `NAME.svg` or `NAME.dark.svg` whose source,
+    `_diagrams/NAME.diagram.toml`, is beside it (as
+    `drawing.diagram_file`'s names, which need the application at
+    import).
+
+    Arguments:
+    * `path` (`Path`): The node's file.
+
+    Returns:
+    * (`bool`): Whether it is one.
+    """
+    if path.suffix != ".svg":
+        return False
+    name: str = path.name.removesuffix(".svg").removesuffix(".dark")
+    return (path.parent / "_diagrams" / f"{name}.diagram.toml").is_file()
+
+
 # Function `glob_matches()`:
 def glob_matches(glob: str, path: Path) -> bool:
     """Tell whether a filter's glob picks a path, case ignored: its
     file name, or, for a glob with `/`, as many of its last names
-    (`diagrams/*.svg`, `T.ge~4` #m91).
+    (`_diagrams/*.toml`, `T.ge~4` #m91).
 
     Arguments:
     * `glob` (`str`): The glob.

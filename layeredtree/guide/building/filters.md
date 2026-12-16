@@ -5,7 +5,7 @@
 A filter picks nodes and says one verb about them; a view is a named
 list of filters (see [Views](../using/views.md)).
 
-![A filter: what it picks, and one verb](diagrams/filters.svg)
+![A filter: what it picks, and one verb](filters.svg)
 
 * **Show**: what it picks is shown.
 * **Hide**: what it picks is hidden.
@@ -14,18 +14,19 @@ list of filters (see [Views](../using/views.md)).
   one whose top it does not pick is hidden whole.
 
 It picks by `attribute`, `type`, `role` (the schemas' words), `glob`
-(the file name; with `/`, the path's last names, `diagrams/*.svg`),
-`state` (new, changed, issues), `where` (an expression over an
+(the file name; with `/`, the path's last names, `_diagrams/*.toml`),
+`drawing` (`true`: a diagram's drawing), `state` (new, changed,
+issues), `where` (an expression over an
 item's values), or `section` (a top section).  Every selector given
 must match; what it picks, it picks with everything under it.
 
 ```toml
 # hide_diagram_drawings.filter.toml
-format = "1.0"
+format = "1.1"
 name = "Hide Diagram Drawings"
-description = "Each diagram's `.svg` in `diagrams/`."
+description = "Each diagram's drawing beside the pages."
 verb = "hide"
-glob = "diagrams/*.svg"
+drawing = true
 ```
 
 ```toml

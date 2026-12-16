@@ -88,16 +88,16 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(clashes[0][1], "Important")
 
     def test_missing_readme(self) -> None:
-        """A node directory with no page; `docs/` and `diagrams/` need
+        """A node directory with no page; `docs/` and `_diagrams/` need
         none (`T.ge~4` #m60)."""
         layer: Layer = self.plain()
         (layer.root / "tools").mkdir()
         (layer.root / "docs").mkdir()
-        (layer.root / "diagrams").mkdir()
+        (layer.root / "_diagrams").mkdir()
         found: list[tuple[str, str, str]] = self.found([layer])
         self.assertIn(("tools", "Internal", "No page"), found)
         self.assertNotIn(("docs", "Internal", "No page"), found)
-        self.assertNotIn(("diagrams", "Internal", "No page"), found)
+        self.assertNotIn(("_diagrams", "Internal", "No page"), found)
 
     def test_unreadable_toml(self) -> None:
         """A `.toml` that is not TOML, or of another N."""
@@ -285,14 +285,14 @@ class ChecksTest(unittest.TestCase):
         self.assertIn(("tools/README.html", "Other", "Stale"), found)
 
         # A diagram's `.svg` too (`T.ge~4` #m56).
-        place: Path = layer.root / "tools" / "diagrams"
+        place: Path = layer.root / "tools" / "_diagrams"
         place.mkdir()
         made: Path = place / "overview.diagram.toml"
         made.write_text(diagram_text(Diagram()), encoding="utf-8")
-        drawing: Path = place / "overview.svg"
+        drawing: Path = place.parent / "overview.svg"
         drawing.write_text(diagram_svg(Diagram()), encoding="utf-8")
         self.assertNotIn(
-            ("tools/diagrams/overview.svg", "Other", "Stale"),
+            ("tools/overview.svg", "Other", "Stale"),
             self.found([layer]),
         )
         made.write_text(
@@ -300,7 +300,7 @@ class ChecksTest(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertIn(
-            ("tools/diagrams/overview.svg", "Other", "Stale"),
+            ("tools/overview.svg", "Other", "Stale"),
             self.found([layer]),
         )
 

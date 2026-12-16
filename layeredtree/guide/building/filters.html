@@ -27,7 +27,7 @@ nav.bar .path { margin-left: 1em; }
 <p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
 <p>A filter picks nodes and says one verb about them; a view is a named
 list of filters (see <a href="../using/views.html">Views</a>).</p>
-<p><img src="diagrams/filters.svg" alt="A filter: what it picks, and one verb" /></p>
+<p><img src="filters.svg" alt="A filter: what it picks, and one verb" /></p>
 <ul>
 <li><strong>Show</strong>: what it picks is shown.</li>
 <li><strong>Hide</strong>: what it picks is hidden.</li>
@@ -36,16 +36,17 @@ Keep also decides the layers that are not filtered (guides, notes):
 one whose top it does not pick is hidden whole.</li>
 </ul>
 <p>It picks by <code>attribute</code>, <code>type</code>, <code>role</code> (the schemas' words), <code>glob</code>
-(the file name; with <code>/</code>, the path's last names, <code>diagrams/*.svg</code>),
-<code>state</code> (new, changed, issues), <code>where</code> (an expression over an
+(the file name; with <code>/</code>, the path's last names, <code>_diagrams/*.toml</code>),
+<code>drawing</code> (<code>true</code>: a diagram's drawing), <code>state</code> (new, changed,
+issues), <code>where</code> (an expression over an
 item's values), or <code>section</code> (a top section).  Every selector given
 must match; what it picks, it picks with everything under it.</p>
 <pre><code class="language-toml"># hide_diagram_drawings.filter.toml
-format = &quot;1.0&quot;
+format = &quot;1.1&quot;
 name = &quot;Hide Diagram Drawings&quot;
-description = &quot;Each diagram's `.svg` in `diagrams/`.&quot;
+description = &quot;Each diagram's drawing beside the pages.&quot;
 verb = &quot;hide&quot;
-glob = &quot;diagrams/*.svg&quot;
+drawing = true
 </code></pre>
 <pre><code class="language-toml"># documentation.view.toml
 format = &quot;1.0&quot;

@@ -281,14 +281,14 @@ class PreviewImagesTest(unittest.TestCase):
         images: list[dict[str, object]] = window_exposed.preview_images()
         self.assertEqual(
             [image["image"] for image in images],
-            ["diagrams/trees.svg", "diagrams/layers.svg"],
+            ["trees.svg", "layers.svg"],
         )
         self.assertFalse(any(image["chosen"] for image in images))
         chosen: list[dict[str, object]] = window_exposed.preview_image_click(1)
         self.assertEqual([image["chosen"] for image in chosen], [False, True])
         self.assertEqual(
             top.preview.page.chosen_image(),
-            GUIDE / "using" / "diagrams" / "layers.svg",
+            GUIDE / "using" / "layers.svg",
         )
 
         # [Edit]: Diagram: greyed on the shipped guide, saying why; in
@@ -300,7 +300,7 @@ class PreviewImagesTest(unittest.TestCase):
         self.assertIn("Read only", button.toolTip())
         with self.assertRaisesRegex(ExposedError, "Read only"):
             window_exposed.preview_edit()
-        source: Path = GUIDE / "using" / "diagrams" / "layers.diagram.toml"
+        source: Path = GUIDE / "using" / "_diagrams" / "layers.diagram.toml"
         with mock.patch.object(
             layeredtree.application, "editable_in_checkout", return_value=True
         ):
@@ -368,12 +368,12 @@ class ShippedViewsTest(unittest.TestCase):
         return str(path) in self.top.tree.nodes
 
     def test_diagram_drawings(self) -> None:
-        """Tidy hides a diagram's drawing in `diagrams/`, not its
-        source, nor an `.svg` elsewhere; Everything shows it (`T.ge~4`
-        #m91)."""
-        place: Path = self.place / "machines" / "diagrams"
+        """Tidy hides a diagram's drawing beside the pages, not its
+        source in `_diagrams/`, nor an `.svg` with no diagram;
+        Everything shows it (`T.ge~4` #m91, #u32)."""
+        place: Path = self.place / "machines" / "_diagrams"
         place.mkdir()
-        drawing: Path = place / "overview.svg"
+        drawing: Path = place.parent / "overview.svg"
         drawing.write_text("<svg/>\n", encoding="utf-8")
         source: Path = place / "overview.diagram.toml"
         source.write_text('kind = "diagram"\nformat = "1.1"\n', "utf-8")

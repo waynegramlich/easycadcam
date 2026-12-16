@@ -33,7 +33,7 @@ Minimal Language&quot;.</li>
 <li>Possibly a documentation file (Frequently called <code>README.md</code>.)</li>
 <li>Sometimes there are further sub-directories containing more information:
 <ul>
-<li><code>diagrams/</code></li>
+<li><code>_diagrams/</code></li>
 </ul>
 </li>
 <li>Additional files as needed.  For example:
@@ -49,7 +49,7 @@ by Markdown files</li>
 <p>Every node may have a page: its directory's <code>README.md</code>, written in
 Markdown.  The same page is read in the GUI, on GitHub, and in any
 browser (a <code>.html</code> is made besides each <code>.md</code>).</p>
-<p><img src="diagrams/pages.svg" alt="A page, the drawings it shows, and where it is read" /></p>
+<p><img src="pages.svg" alt="A page, the drawings it shows, and where it is read" /></p>
 <ul>
 <li><strong>Reading.</strong>  Click a node: its tab shows its page.  With
 &quot;Preview&quot; ticked, a click shows it beside the tree instead.</li>
@@ -57,10 +57,12 @@ browser (a <code>.html</code> is made besides each <code>.md</code>).</p>
 Vim, VS Code, ...), chosen once.  Until you choose one, a plain
 text tab is offered.  The page shown is read again at each save,
 within a second.</li>
-<li><strong>Diagrams.</strong>  A node's drawings are in its <code>diagrams/</code> directory,
-each <code>NAME.diagram.toml</code> with its drawing <code>NAME.svg</code>.  A page shows
-one with <code>![text](diagrams/NAME.svg)</code>; a drawing no page shows is
-reported as an issue.</li>
+<li><strong>Diagrams.</strong>  A node's diagrams are in its <code>_diagrams/</code> directory,
+each <code>NAME.diagram.toml</code>; its drawing, <code>NAME.svg</code>, is written
+beside the pages.  A page shows one with <code>![text](NAME.svg)</code>; a
+diagram no page shows is reported as an issue.  (A directory whose
+name starts with <code>_</code> is the program's; names starting with a letter
+are yours.)</li>
 <li><strong>Links</strong> go only to the same directory or below, so that a
 directory copied elsewhere keeps working; going up is the tree's
 job.</li>

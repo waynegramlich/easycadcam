@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from . import identity, schema
 from .clone import editable_in_checkout
 from .drawing.diagram_file import SUFFIX as DIAGRAM_SUFFIX
+from .drawing.diagram_file import source_path
 from .home import HOME_DIRECTORY
 from .overlay.checks import Check
 from .push_lock import path_lock
@@ -128,7 +129,8 @@ class Application:
     def drawing_source(self, drawing: Path) -> Path | None:
         """Return the file a page's drawing was made from, which its
         editor opens ([Edit: WHAT], `T.ge~4` #o65a, #o78): by default
-        a diagram's, `NAME.diagram.toml` beside `NAME.svg`.
+        a diagram's, `_diagrams/NAME.diagram.toml` beside `NAME.svg`
+        (`T.ge~4` #s45a).
 
         Arguments:
         * `drawing` (`Path`): The drawing a page shows.
@@ -139,7 +141,7 @@ class Application:
         """
         if drawing.suffix != ".svg":
             return None
-        source: Path = drawing.with_name(drawing.stem + DIAGRAM_SUFFIX)
+        source: Path = source_path(drawing)
         return source if source.is_file() else None
 
     def drawing_kind(self, source: Path) -> str:

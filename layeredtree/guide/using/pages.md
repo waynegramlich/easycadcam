@@ -7,7 +7,7 @@ The directory typicall contains:
   Minimal Language".
 * Possibly a documentation file (Frequently called `README.md`.)
 * Sometimes there are further sub-directories containing more information:
-  * `diagrams/` 
+  * `_diagrams/` 
 * Additional files as needed.  For example:
   * `.md` files: Extra Markdown files are allowed in addition to `README.md`.
   * 
@@ -20,7 +20,7 @@ Every node may have a page: its directory's `README.md`, written in
 Markdown.  The same page is read in the GUI, on GitHub, and in any
 browser (a `.html` is made besides each `.md`).
 
-![A page, the drawings it shows, and where it is read](diagrams/pages.svg)
+![A page, the drawings it shows, and where it is read](pages.svg)
 
 * **Reading.**  Click a node: its tab shows its page.  With
   "Preview" ticked, a click shows it beside the tree instead.
@@ -28,10 +28,12 @@ browser (a `.html` is made besides each `.md`).
   Vim, VS Code, ...), chosen once.  Until you choose one, a plain
   text tab is offered.  The page shown is read again at each save,
   within a second.
-* **Diagrams.**  A node's drawings are in its `diagrams/` directory,
-  each `NAME.diagram.toml` with its drawing `NAME.svg`.  A page shows
-  one with `![text](diagrams/NAME.svg)`; a drawing no page shows is
-  reported as an issue.
+* **Diagrams.**  A node's diagrams are in its `_diagrams/` directory,
+  each `NAME.diagram.toml`; its drawing, `NAME.svg`, is written
+  beside the pages.  A page shows one with `![text](NAME.svg)`; a
+  diagram no page shows is reported as an issue.  (A directory whose
+  name starts with `_` is the program's; names starting with a letter
+  are yours.)
 * **Links** go only to the same directory or below, so that a
   directory copied elsewhere keeps working; going up is the tree's
   job.

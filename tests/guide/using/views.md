@@ -6,7 +6,7 @@ A view decides what the tree shows, in one window.  Nothing on disk
 changes: another view shows the files again.
 
 ![A view runs its filters top to bottom; the last to speak of a node
-decides](diagrams/views.svg)
+decides](views.svg)
 
 * The tree's first section, **Views**, lists them.  One click makes a
   view the active one; the tree's tab names it, "TREE (Tidy)".

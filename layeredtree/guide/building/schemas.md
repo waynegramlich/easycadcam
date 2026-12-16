@@ -5,7 +5,7 @@
 A schema says what things are, never what to show.  It is a
 directory's `SCHEMA.toml`.
 
-![A schema gives a node its type, attributes, label and role](diagrams/schemas.svg)
+![A schema gives a node its type, attributes, label and role](schemas.svg)
 
 * A node has one **type** (what it is) and any number of
   **attributes** (what it is like).  Deeper schemas add attributes;

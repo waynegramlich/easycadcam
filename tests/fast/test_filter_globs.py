@@ -1,6 +1,7 @@
 """A filter's glob: a file name, or a path's last names (`T.ge~4`
 #m91)."""
 
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,7 @@ class GlobTest(unittest.TestCase):
             if each.name == "Hide Diagram Drawings"
         )
         self.assertEqual(hide.verb, filters.Verb.HIDE)
+        self.assertTrue(hide.drawing)
         name: str
         for name in ("Tidy", "Documentation"):
             view: filters.View | None = catalog.view(name)
@@ -49,6 +51,42 @@ class GlobTest(unittest.TestCase):
         everything: filters.View | None = catalog.view("Everything")
         assert everything is not None
         self.assertNotIn(hide.name, everything.filters)
+
+
+class DrawingTest(unittest.TestCase):
+    """`drawing = true`: a diagram's drawing (`T.ge~4` #u32)."""
+
+    def test_is_drawing(self) -> None:
+        """`NAME.svg` and `NAME.dark.svg` with `_diagrams/` holding
+        `NAME.diagram.toml`; not a plain `.svg`, nor the source."""
+        with tempfile.TemporaryDirectory() as scratch:
+            place: Path = Path(scratch)
+            (place / "_diagrams").mkdir()
+            source: Path = place / "_diagrams" / "a.diagram.toml"
+            source.write_text("", encoding="utf-8")
+            self.assertTrue(filters.is_drawing(place / "a.svg"))
+            self.assertTrue(filters.is_drawing(place / "a.dark.svg"))
+            self.assertFalse(filters.is_drawing(place / "logo.svg"))
+            self.assertFalse(filters.is_drawing(source))
+
+    def test_read(self) -> None:
+        """Read from a filter's file; anything but true or false is
+        refused."""
+        with tempfile.TemporaryDirectory() as scratch:
+            path: Path = Path(scratch) / "f.filter.toml"
+            path.write_text(
+                'format = "1.1"\nname = "F"\nverb = "hide"\n'
+                "drawing = true\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(filters.read_filter(path).drawing)
+            path.write_text(
+                'format = "1.1"\nname = "F"\nverb = "hide"\n'
+                'drawing = "yes"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(filters.FilterError, "true or"):
+                filters.read_filter(path)
 
 
 if __name__ == "__main__":

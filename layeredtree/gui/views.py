@@ -31,6 +31,7 @@ from ..clone import editable_in_checkout
 from ..docs_html import TOPS, refresh_pages, refreshed
 from ..drawing.diagram_file import (
     DIAGRAMS,
+    DRAWING_SUFFIX,
     SUFFIX,
     Diagram,
     diagram_text,
@@ -1036,8 +1037,8 @@ class Panel(QFrame):
         self.diagram_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.diagram_button.clicked.connect(self._press_new_diagram)
         self.diagram_button.setToolTip(
-            "Draw a new diagram of this node, in its diagrams/ "
-            "(`![text](diagrams/NAME.svg)` shows it in a page)"
+            "Draw a new diagram of this node, in its _diagrams/ "
+            "(`![text](NAME.svg)` shows it in a page)"
         )
         self.diagram_button.hide()
         new_line.addWidget(self.diagram_button)
@@ -3614,9 +3615,9 @@ class TreeView(QTreeWidget):
 
 # Function `diagrams_place()`:
 def diagrams_place(node: Node) -> Path | None:
-    """Return the directory whose `diagrams/` a node's new diagram goes
-    in (`T.ge~4` #m60): its own, its item's, or the one its
-    `diagrams/` is in; `None` when it may not be written (another
+    """Return the directory whose `_diagrams/` a node's new diagram goes
+    in (`T.ge~4` #m60, #s45a): its own, its item's, or the one its
+    `_diagrams/` is in; `None` when it may not be written (another
     layer's, or read only).
 
     Arguments:
@@ -3637,8 +3638,9 @@ def diagrams_place(node: Node) -> Path | None:
 
 # Function `new_diagram()`:
 def new_diagram(place: Path) -> Path:
-    """Make an empty diagram, and its `.svg`, in a directory's
-    `diagrams/`: `diagram1.diagram.toml`, or the first number unused.
+    """Make an empty diagram in a directory's `_diagrams/`, its `.svg`
+    in the directory (`T.ge~4` #s45a): `diagram1.diagram.toml`, or the
+    first number unused by either.
 
     Arguments:
     * `place` (`Path`): The directory.
@@ -3652,7 +3654,9 @@ def new_diagram(place: Path) -> Path:
     folder: Path = place / DIAGRAMS
     folder.mkdir(parents=True, exist_ok=True)
     number: int = 1
-    while (folder / f"diagram{number}{SUFFIX}").exists():
+    while (folder / f"diagram{number}{SUFFIX}").exists() or (
+        place / f"diagram{number}{DRAWING_SUFFIX}"
+    ).exists():
         number += 1
     made: Path = folder / f"diagram{number}{SUFFIX}"
     empty: Diagram = Diagram()

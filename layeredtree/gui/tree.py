@@ -1329,12 +1329,12 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
 
 # Function `diagrams_node()`:
 def diagrams_node(directory: Path) -> Node:
-    """Return a node's `diagrams/` directory as "Diagrams (N)", N its
-    diagrams (`T.ge~4` #m60, #m61): each `NAME.diagram.toml`, drawn in
-    the diagram editor, with its `NAME.svg` beside it.
+    """Return a node's `_diagrams/` directory as "Diagrams (N)", N its
+    diagrams (`T.ge~4` #m60, #m61, #s45a): each `NAME.diagram.toml`,
+    drawn in the diagram editor, its `NAME.svg` beside the pages.
 
     Arguments:
-    * `directory` (`Path`): The `diagrams/` directory.
+    * `directory` (`Path`): The `_diagrams/` directory.
 
     Returns:
     * (`Node`): The node, its entries its children.
@@ -1345,8 +1345,8 @@ def diagrams_node(directory: Path) -> Node:
     node.shown = f"Diagrams ({count})"
     node.about = (
         "The diagrams of the node above: each one's [Diagram] tab draws "
-        "it; its .svg, beside it, is what pages show "
-        "(![text](diagrams/NAME.svg))."
+        "it; its .svg, beside the pages, is what they show "
+        "(![text](NAME.svg))."
     )
     return node
 

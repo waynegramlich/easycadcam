@@ -365,7 +365,7 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
         if (layer.root / relative).is_dir()
     ]
     for relative in directories:
-        # A `docs/` or `diagrams/` belongs to its node (`T.ge~4` #m60).
+        # A `docs/` or `_diagrams/` belongs to its node (`T.ge~4` #m60).
         if relative.name in NOT_NODES or any(
             part in ("docs", DIAGRAMS) for part in relative.parts
         ):

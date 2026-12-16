@@ -132,7 +132,7 @@ class PreviewTest(unittest.TestCase):
         )
         drawing: object = browser.document().resource(
             QTextDocument.ResourceType.ImageResource.value,
-            browser.source().resolved(QUrl("diagrams/layers.svg")),
+            browser.source().resolved(QUrl("layers.svg")),
         )
         self.assertIsInstance(drawing, QImage)
         assert isinstance(drawing, QImage)

@@ -1,5 +1,5 @@
-format = "1.0"
+format = "1.1"
 name = "Hide Diagram Drawings"
-description = "Each diagram's `.svg` in `diagrams/`: a page shows it, and its `.diagram.toml` is what is edited."
+description = "Each diagram's drawing, `NAME.svg` and `NAME.dark.svg` beside the pages: a page shows it, and its source in `_diagrams/` is what is edited."
 verb = "hide"
-glob = "diagrams/*.svg"
+drawing = true

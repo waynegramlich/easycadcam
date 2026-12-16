@@ -8,6 +8,7 @@ function from a layer (and every layer, for checks across them) to
 its issues.
 """
 
+import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -222,10 +223,11 @@ def name_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     return report.issues
 
 
-# A node's diagrams' directory and a drawing's suffix: as
+# A node's diagrams' directory, a diagram's suffix and a drawing's: as
 # `drawing.diagram_file`'s, which needs the application at import
 # (`test_checks` keeps them the same).
-DIAGRAMS: str = "diagrams"
+DIAGRAMS: str = "_diagrams"
+DIAGRAM_SUFFIX: str = ".diagram.toml"
 DRAWING_SUFFIX: str = ".svg"
 
 
@@ -233,7 +235,8 @@ DRAWING_SUFFIX: str = ".svg"
 def diagram_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     """Check that every diagram's drawing is shown by a page: an `.svg`
     is seen only through a `.md` referencing it (`T.ge~4` #m84), so a
-    `diagrams/NAME.svg` that no `.md` beside `diagrams/` names is Other.
+    `_diagrams/NAME.diagram.toml` whose `NAME.svg` no `.md` beside
+    `_diagrams/` names is Other (#s45a).
 
     Arguments:
     * `layer` (`Layer`): The layer.
@@ -246,14 +249,13 @@ def diagram_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     pages: dict[PurePosixPath, str] = {}
     relative: PurePosixPath
     for relative in walk(layer):
-        # Only a drawing in a `diagrams/` directory.
-        if (
-            relative.parent.name != DIAGRAMS
-            or relative.suffix != DRAWING_SUFFIX
+        # Only a diagram in a `_diagrams/` directory.
+        if relative.parent.name != DIAGRAMS or not relative.name.endswith(
+            DIAGRAM_SUFFIX
         ):
             continue
 
-        # The pages of the node holding `diagrams/`, read once.
+        # The pages of the node holding `_diagrams/`, read once.
         node: PurePosixPath = relative.parent.parent
         if node not in pages:
             pages[node] = "\n".join(
@@ -261,8 +263,9 @@ def diagram_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
                 for page in sorted((layer.root / node).glob("*.md"))
                 if page.is_file()
             )
-        shown: str = f"{DIAGRAMS}/{relative.name}"
-        if shown not in pages[node]:
+        name: str = relative.name.removesuffix(DIAGRAM_SUFFIX)
+        shown: str = name + DRAWING_SUFFIX
+        if not re.search(rf"[(\"]{re.escape(shown)}[)\"]", pages[node]):
             report.other(
                 relative,
                 f"Unshown diagram: no page beside `{DIAGRAMS}/` shows "

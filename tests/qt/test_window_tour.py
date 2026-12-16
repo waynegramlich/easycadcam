@@ -646,19 +646,19 @@ class WindowActionsTest(ExampleWindow):
 
     def test_new_diagram(self) -> None:
         """[New Diagram] on a group (`T.t~5` #S5): `diagram1` made in
-        its `diagrams/` and shown; a second press, `diagram2`; one that
+        its `_diagrams/` and shown; a second press, `diagram2`; one that
         can not be written, said."""
         fruit: Path = self.place / "fruit"
         window_exposed.select(str(fruit))
         window_exposed.panel_button("New Diagram")
-        made: Path = fruit / "diagrams" / "diagram1.diagram.toml"
+        made: Path = fruit / "_diagrams" / "diagram1.diagram.toml"
         self.assertTrue(made.is_file())
-        self.assertTrue(made.with_name("diagram1.svg").is_file())
+        self.assertTrue((fruit / "diagram1.svg").is_file())
         self.assertIn(str(made), str(window_exposed.tabs()))
         window_exposed.select(str(fruit))
         window_exposed.panel_button("New Diagram")
         self.assertTrue(
-            (fruit / "diagrams" / "diagram2.diagram.toml").is_file()
+            (fruit / "_diagrams" / "diagram2.diagram.toml").is_file()
         )
 
         # Not written: said on the top line.

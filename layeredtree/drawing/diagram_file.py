@@ -87,10 +87,13 @@ FORMAT: formats.Format = formats.Format(1, 3)
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"
 DRAWING_SUFFIX: str = ".svg"
+# A dark drawing's, `NAME.dark.svg` beside `NAME.svg` (`T.ge~4` #s33).
+DARK_DRAWING_SUFFIX: str = ".dark.svg"
 
-# A node's diagrams are in its directory's `diagrams/` (`T.ge~4` #m60,
-# #m61), pages showing them as `![text](diagrams/NAME.svg)`.
-DIAGRAMS: str = "diagrams"
+# A node's diagrams are in its directory's `_diagrams/` (`T.ge~4` #m60,
+# #m61, #s45a), their drawings beside the pages showing them as
+# `![text](NAME.svg)`; a program's directory starts with `_` (#s45).
+DIAGRAMS: str = "_diagrams"
 
 
 # Class `Diagram`:
@@ -118,8 +121,9 @@ class Diagram(Geometry):
 
 # Function `drawing_path()`:
 def drawing_path(path: Path) -> Path:
-    """Return where a diagram's drawing goes: `NAME.svg` beside
-    `NAME.diagram.toml`.
+    """Return where a diagram's drawing goes: `NAME.svg` beside the
+    pages, for `_diagrams/NAME.diagram.toml` (`T.ge~4` #s45a); else
+    beside `NAME.diagram.toml`.
 
     Arguments:
     * `path` (`Path`): The diagram's file.
@@ -129,7 +133,38 @@ def drawing_path(path: Path) -> Path:
     """
     name: str = path.name
     name = name.removesuffix(SUFFIX)
+    if path.parent.name == DIAGRAMS:
+        return path.parent.parent / (name + DRAWING_SUFFIX)
     return path.with_name(name + DRAWING_SUFFIX)
+
+
+# Function `dark_drawing_path()`:
+def dark_drawing_path(path: Path) -> Path:
+    """Return where a diagram's dark drawing goes: `NAME.dark.svg`
+    beside its light `NAME.svg` (`T.ge~4` #s33).
+
+    Arguments:
+    * `path` (`Path`): The diagram's file.
+
+    Returns:
+    * (`Path`): Its dark `.svg`.
+    """
+    light: Path = drawing_path(path)
+    return light.with_name(light.stem + DARK_DRAWING_SUFFIX)
+
+
+# Function `source_path()`:
+def source_path(drawing: Path) -> Path:
+    """Return where a page's drawing's diagram is: `NAME.svg`'s is
+    `_diagrams/NAME.diagram.toml` beside it (`T.ge~4` #s45a).
+
+    Arguments:
+    * `drawing` (`Path`): The drawing, `NAME.svg`.
+
+    Returns:
+    * (`Path`): Its diagram's file, there or not.
+    """
+    return drawing.parent / DIAGRAMS / (drawing.stem + SUFFIX)
 
 
 # Function `is_diagram()`:
