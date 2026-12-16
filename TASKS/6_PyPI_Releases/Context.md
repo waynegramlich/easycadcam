@@ -58,6 +58,15 @@ before is `hg cat -r 2dc6c7717660 TASKS/6_PyPI_Releases/Context.md`
   `[project.urls]`, the front page's link to its guide; told in
   `SHARED_NOTES.md`.  The release dry run's links name it.
 
+* #u14 (2026-12-15 21:39): `layeredtree`'s `fast` and `qt` pass in
+  a clone with `easycadcam/` deleted, 90% as with it.  #u15: the
+  release check (and the release) copy a part without its guests
+  (`release.guests()`: directories below it with a `pyproject.toml`
+  of their own), so the daily run proves `layeredtree` alone.
+  Its first run found the `venv` path testing a stale wheel (`uv`'s
+  cache keeps an older build of the same version): `--no-cache`.
+  #u12 (close after a passing daily run), #u13 (then `T.ge~4`).
+
 ## How to Run Here
 
 * Each part from its own top, its checkers' settings in its

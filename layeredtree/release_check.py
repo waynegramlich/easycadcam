@@ -8,7 +8,8 @@ python3 -m easycadcam release_check [--worktree] [--groups G,...]
 ```
 
 Run from the part's top.  It works on the part as its own repository
-(`release.part_copy()`, as the split will make it, #s97), `HEAD` or,
+(`release.part_copy()`, as the split will make it, #s97; without
+its guests, the parts that will split off from it, #u15), `HEAD` or,
 with `--worktree`, the working tree, and:
 
 1. builds its sdist and wheel (`uv build`, the wheel from the sdist)
@@ -307,7 +308,9 @@ def installs(
     Raises:
     * `subprocess.CalledProcessError`: When one can not be made.
     """
-    # A fresh virtual environment, from the wheels just built alone.
+    # A fresh virtual environment, from the wheels just built alone:
+    # never `uv`'s cache, which keeps an older build of the same
+    # version under the same name (#u15).
     venv: Path = work / "venv"
     shutil.rmtree(venv, ignore_errors=True)
     run(["uv", "venv", "--quiet", "-p", sys.executable, venv], work, log)
@@ -318,6 +321,7 @@ def installs(
             "pip",
             "install",
             "--quiet",
+            "--no-cache",
             "-p",
             python,
             "--no-index",

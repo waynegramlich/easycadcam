@@ -122,6 +122,9 @@ def scratch_copy(
     A part below the checkout's top (two parts sharing one checkout
     before they split) becomes a repository of its own, its files
     moved up to the top, as the split will make it (`T.pr~6` #s97).
+    Its guests, the parts below it that will split off (`guests()`),
+    are left out, so that the part is checked as if they were gone
+    (#u15).
 
     Arguments:
     * `top` (`Path`):
@@ -138,10 +141,23 @@ def scratch_copy(
     Returns:
     * (`Path`): The scratch repository.
     """
-    # The whole of `HEAD`: a clone.
+    # The whole of `HEAD`: a clone, less its guests.
     repository: Path = into / "repository"
     if not worktree and part == Path():
         git(into, "clone", "--quiet", str(top), str(repository))
+        left_out: list[str] = guests(
+            git(repository, "ls-files", "-z").split("\0"), part
+        )
+        if left_out:
+            git(repository, "rm", "-r", "--quiet", "--", *left_out)
+            git(
+                repository,
+                *GIT_USER,
+                "commit",
+                "--quiet",
+                "-m",
+                "Without the parts that will split off",
+            )
         return repository
 
     # The files to copy: `HEAD`'s (from a clone), or every file
@@ -157,12 +173,20 @@ def scratch_copy(
         git(into, "clone", "--quiet", str(top), str(source))
         listed = git(source, "ls-files", "-z")
 
-    # The part's files, moved up to the repository's top.
+    # The part's files, but its guests', moved up to the repository's
+    # top.
+    names: list[str] = listed.split("\0")
+    away: list[str] = guests(names, part)
     repository.mkdir()
     name: str
-    for name in listed.split("\0"):
+    for name in names:
         path: Path = source / name
-        if name and path.is_file() and Path(name).is_relative_to(part):
+        if (
+            name
+            and path.is_file()
+            and Path(name).is_relative_to(part)
+            and not any(Path(name).is_relative_to(guest) for guest in away)
+        ):
             target: Path = repository / Path(name).relative_to(part)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
@@ -170,6 +194,29 @@ def scratch_copy(
     git(repository, "add", "-A")
     git(repository, "commit", "--quiet", "-m", "The working tree")
     return repository
+
+
+# Function `guests()`:
+def guests(names: list[str], part: Path) -> list[str]:
+    """Return a part's guests: the directories below it holding a
+    `pyproject.toml` of their own, parts that will split off into
+    repositories of their own (`easycadcam/` in `layeredtree`'s,
+    `T.pr~6` #u15).
+
+    Arguments:
+    * `names` (`list[str]`): The checkout's files, from its top.
+    * `part` (`Path`): The part's directory, from the top.
+
+    Returns:
+    * (`list[str]`): The guests' directories, from the top, sorted.
+    """
+    return sorted(
+        str(Path(name).parent)
+        for name in names
+        if Path(name).name == "pyproject.toml"
+        and Path(name).parent != part
+        and Path(name).parent.is_relative_to(part)
+    )
 
 
 # Function `set_version()`:

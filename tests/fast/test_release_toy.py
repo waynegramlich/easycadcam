@@ -237,6 +237,45 @@ class PartCopyTest(ScratchDirTest):
             self.files(repository), ["other.txt", "toy/a.txt", "toy/new.txt"]
         )
 
+    def guest(self) -> None:
+        """Make `toy` a guest, committed: a part that will split off,
+        with a `pyproject.toml` of its own."""
+        self.write("outer/toy/pyproject.toml", "")
+        release.git(self.outer, "add", "-A")
+        release.git(
+            self.outer, *release.GIT_USER, "commit", "--quiet", "-m", "Guest"
+        )
+
+    def test_guest_left_out_of_head(self) -> None:
+        """A guest is left out of the whole checkout's `HEAD` (`T.pr~6`
+        #u15)."""
+        self.guest()
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=False
+        )
+        self.assertEqual(self.files(repository), ["other.txt"])
+        self.assertFalse((repository / "toy").exists())
+
+    def test_guest_left_out_of_worktree(self) -> None:
+        """A guest is left out of the whole working tree (#u15)."""
+        self.guest()
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=True
+        )
+        self.assertEqual(self.files(repository), ["other.txt"])
+
+    def test_guest_itself(self) -> None:
+        """A guest copied as a part keeps everything, its own
+        `pyproject.toml` included, its host having one too (#u15)."""
+        self.write("outer/pyproject.toml", "")
+        self.guest()
+        repository: Path = release.scratch_copy(
+            self.outer, self.into, worktree=True, part=Path("toy")
+        )
+        self.assertEqual(
+            self.files(repository), ["a.txt", "new.txt", "pyproject.toml"]
+        )
+
     def test_part_copy(self) -> None:
         """The application's part is found below its checkout."""
         toy: object = dataclasses.replace(
