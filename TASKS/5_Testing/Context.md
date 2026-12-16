@@ -25,13 +25,13 @@ in scope, done means done).
 * `easycadcam`'s: #q46 (the `solidcraft` group fails: the stale
   `~/.local/bin/solidcraft-cli`, rotted tests), #m62, #q34, #q28.
 
-* 2026-12-16 (`T.ge~4` #u39, #u40): this policy and the GUI testing
-  rules (#u39e-n, #u38) move to a rule page, `testing_rules.md`
-  (`R.ltr`), in `T.ge~4`'s #S13; the infrastructure steps #S14-#S18
-  (hang guard, parallel runs, affected tests, one window per class)
-  are planned there.  Built (#S13): the rule page is
-  `layeredtree/guide/building/testing_rules.md`, `R.ltr`; it now
-  holds the policy below, which stays here only as history.
+* 2026-12-16 (`T.ge~4` #S13-#S18): the policy below is now the rule
+  `R.ltr` (`layeredtree/guide/building/testing_rules.md`), kept here
+  as history.  Built: the hang guard (`layeredtree/hang_guard.py`,
+  times in the part's home `test_times/`), groups at once, `python3
+  -m APPLICATION affected [--list]`, coverage records each line's
+  test; the Qt bench's widget leak fixed (#u48; `easycadcam`'s by a
+  note).
 
 ## Testing Policy (agreed with the user, 2026-12-13, #q24-#q36)
 
@@ -83,7 +83,8 @@ easier and safer, and keep the code from rotting.
 
 ## Where It Stands
 
-* `layeredtree` 90% (mark 90), `easycadcam` 86% (mark 71, #q48).
+* `layeredtree` 91% (mark 90), `easycadcam` 87% (mark 71, #q48);
+  full runs ~3.4 min and ~9.5 min (2026-12-16).
 * Measure: `python3 -m layeredtree.example coverage`, `python3 -m
   easycadcam coverage` (reports in `scratch/coverage/PART/
   report.txt`; `--worklist` lists `layeredtree` lines only
@@ -107,6 +108,8 @@ easier and safer, and keep the code from rotting.
   with `python3 -B` and a 120 s timeout, a hang counts as killed,
   restore in `finally`).
 * `ls` is aliased to `ls -l`; use `\ls` in scripts.
+* `pkill -f PATTERN` from a Bash call matches that call's own shell
+  and kills it: stop processes by PID.
 * Take an `hg` checkpoint before any state-changing `git` command.
 * Coverage data is per source text: after editing a module, its
   missed lines from older data are nonsense (`analysis2()` parses the
