@@ -6,7 +6,7 @@ single hierarchical tree
 
 ![]:
 
-1. [Layers](tree.md):
+1. Layers:
    A layer is directory tree located somewhere in your file system.
    Each separate tree is called a "layer" that you can independently included
    excluded from the merge.  In general, each directory is represented as one

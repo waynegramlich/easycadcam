@@ -28,6 +28,7 @@ from easycadcam.program.gui.outline_file import (
     outline_text,
     writable,
 )
+from tests import PACKAGE
 
 # Half a drill point, revolved: a tip angle from the Y axis and a
 # radius from the origin, one dimension that has been a length too.
@@ -94,8 +95,7 @@ class OutlineFileTest(unittest.TestCase):
         """Every shipped outline file reads and writes back byte for
         byte, its corners, polygons and circles by the base
         (`T.ge~4` #S2)."""
-        package: Path = Path(__file__).resolve().parents[2]
-        paths: list[Path] = sorted(package.rglob("*.mechdraw.toml"))
+        paths: list[Path] = sorted(PACKAGE.rglob("*.mechdraw.toml"))
         self.assertGreater(len(paths), 5)
         path: Path
         for path in paths:

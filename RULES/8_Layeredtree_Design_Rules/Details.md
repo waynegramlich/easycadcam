@@ -19,8 +19,8 @@ here; change it here only.
   later): download the repository's `.zip` from GitHub, unpack it,
   and run `python3 NAME.py` at its top.  No `pip`, `uv` or virtual
   environment, and nothing installed into Python.
-* `python3 NAME.py --generate-zipapp` writes `NAME.pyz`, one file
-  that runs the same way: `python3 NAME.pyz`.
+* `python3 NAME.py --generate-zipapp=NAME.pyz` writes `NAME.pyz`,
+  one file that runs the same way: `python3 NAME.pyz`.
 * Our own code is pure Python: no compiled parts and no build step.
 * Everything else (the base `layeredtree` included, for an
   application) is fetched from PyPI by the program itself, the first

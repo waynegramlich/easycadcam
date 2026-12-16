@@ -71,6 +71,8 @@ namespaces = true
 # The files beside the code, and every page and drawing.
 [tool.setuptools.package-data]
 "*" = ["*.toml", "*.json", "*.md", "*.html", "*.svg", "*.ini", "*.tbl"]
+# The license beside the front page that links it (`T.pr~6` #u09).
+"easycadcam" = ["LICENSE"]
 # A shop item is a directory (`T.d~8` #L1); one whose name starts
 # with a digit is no package, so its files are its parent's data.
 "easycadcam.layers.example_shop" = ["**/*.toml", "**/*.svg", "**/*.md", "**/*.html"]

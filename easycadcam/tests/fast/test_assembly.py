@@ -20,6 +20,7 @@ from easycadcam.program.shops import read
 from easycadcam.program.tooling.cutter_models import EXAMPLE_SHOP
 from easycadcam.program.tooling.shop_registries import use_shop
 from easycadcam.program.tooling.tools import GridPlate
+from tests import PACKAGE
 
 
 # Function `setUpModule()`:
@@ -222,7 +223,7 @@ class TestResolve(unittest.TestCase):
     def test_demo_items(self) -> None:
         """Each tooling call gives the layer `demo_stack.json` gives."""
         # The layers from the JSON, in the same order as `_TOOLING`.
-        path: Path = Path("easycadcam/data/setups/demo_stack.json")
+        path: Path = PACKAGE / "data" / "setups" / "demo_stack.json"
         setup: Setup = Setup(json.loads(path.read_text("utf-8")))
         # The demonstration's grid plate is unchamfered (`chamfer=False`).
         expected: list[Any] = [

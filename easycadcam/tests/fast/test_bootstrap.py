@@ -101,15 +101,22 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(sys.path[-1], str(self.unpacked))
         init: Path = self.unpacked / "layeredtree" / "__init__.py"
         self.assertEqual(init.read_text(encoding="utf-8"), "new = 1")
+        newest: Path = wheels / "layeredtree-0.2.0-py3-none-any.whl"
         self.assertEqual(
             (self.unpacked / bootstrap.STAMP).read_text(encoding="utf-8"),
-            "layeredtree-0.2.0-py3-none-any.whl",
+            f"{newest.name} {hashlib.sha256(newest.read_bytes()).hexdigest()}",
         )
 
         # The same wheel: left as it is.
         init.write_text("kept", encoding="utf-8")
         bootstrap.find()
         self.assertEqual(init.read_text(encoding="utf-8"), "kept")
+
+        # A wheel of the same name, built anew: unpacked again
+        # (`T.pr~6` #S6, the daily check's wheel).
+        make_wheel(newest, "rebuilt = 1")
+        bootstrap.find()
+        self.assertEqual(init.read_text(encoding="utf-8"), "rebuilt = 1")
 
         # Another wheel: unpacked afresh, nothing of the old left.
         (wheels / "layeredtree-0.2.0-py3-none-any.whl").unlink()

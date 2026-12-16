@@ -55,6 +55,8 @@ easier and safer, and keep the code from rotting.
     `easycadcam` 86%; `lcnc` not run, `solidcraft` failing (#q46);
     three failures from the guide's new titles in `6eec2a9`, taken
     up by the frozen guide, `T.ge~4` #s40-#s42).
+  * The daily run also runs each part's release check (`T.pr~6`
+    #S6, `release_check`: wheel, venv, `.zip`, `.pyz`).
   * Weekly at most (#q29): the suites against the newest pinned
     packages (PySide6 first), saying what breaks before a pin moves.
   * GitHub (#q32a): a workflow run only when the user asks, at most

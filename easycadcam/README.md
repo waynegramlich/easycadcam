@@ -30,4 +30,4 @@ first.
 * [Downloading Easy CAD/CAM](easycadcam/layers/guide/downloading.md)
 * [The Guide](easycadcam/layers/guide/README.md): the longer pages, being
   rewritten.
-* [The License](LICENSE) (MIT No Attribution).
+* [The License](easycadcam/LICENSE) (MIT No Attribution).

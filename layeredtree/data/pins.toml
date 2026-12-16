@@ -43,3 +43,11 @@
 # (`layeredtree.release`, `T.t~5` #q20).
 [readme_renderer]
 "readme-renderer[md]>=44" = []
+
+# The release's build (`layeredtree.release`), its tests and the daily
+# release check: setuptools' own hooks, fetched as everything beyond
+# the standard library is (`T.pr~6` #S6), not assumed in Python.
+[setuptools]
+"setuptools==84.2.1" = [
+    "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+]

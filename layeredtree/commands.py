@@ -12,6 +12,8 @@ python3 -m easycadcam docs_html [...]
 python3 -m easycadcam doc_check [...]
 python3 -m easycadcam drive start --gui --shown [SHOP]
 python3 -m easycadcam release VERSION --dry-run
+python3 -m easycadcam release_check [--worktree] [--groups G,...]
+python3 -m easycadcam --generate-zipapp=FILE
 ```
 """
 
@@ -21,6 +23,7 @@ from collections.abc import Sequence
 
 # Each command's word, and the module it runs as `__main__`.
 COMMANDS: dict[str, str] = {
+    "--generate-zipapp": "layeredtree.zipapps",
     "check_layers": "layeredtree.check_layers",
     "coverage": "layeredtree.coverage_run",
     "diagram": "layeredtree.gui.diagram_editor",
@@ -28,6 +31,7 @@ COMMANDS: dict[str, str] = {
     "docs_html": "layeredtree.docs_html",
     "drive": "layeredtree.exposed.client",
     "release": "layeredtree.release",
+    "release_check": "layeredtree.release_check",
 }
 
 
@@ -42,14 +46,30 @@ def is_command(arguments: Sequence[str]) -> bool:
     Returns:
     * (`bool`): Whether its first word is a command's.
     """
-    return bool(arguments) and arguments[0] in COMMANDS
+    return bool(arguments) and word(arguments[0]) in COMMANDS
+
+
+# Function `word()`:
+def word(argument: str) -> str:
+    """Return a command line's first word without its value: an
+    option's command takes it as `--NAME=VALUE`
+    (`--generate-zipapp=FILE`, `T.pr~6` #u08).
+
+    Arguments:
+    * `argument` (`str`): The first word.
+
+    Returns:
+    * (`str`): The word, up to its `=` (no command's word has one).
+    """
+    return argument.partition("=")[0]
 
 
 # Function `run()`:
 def run(arguments: Sequence[str]) -> int:
     """Run the command a command line names, as its own `__main__`.
 
-    The command's module sees the rest of the line as its arguments.
+    The command's module sees the rest of the line as its arguments,
+    an option's value (`--NAME=VALUE`) first.
     A command that ends with `SystemExit` ends this one too.
 
     Arguments:
@@ -61,7 +81,11 @@ def run(arguments: Sequence[str]) -> int:
     * (`int`): 0 when the command returned without exiting.
     """
     # The module runs as it would with `python3 -m`.
-    module: str = COMMANDS[arguments[0]]
-    sys.argv = [module, *arguments[1:]]
+    first: str = word(arguments[0])
+    value: list[str] = (
+        [arguments[0].partition("=")[2]] if first != arguments[0] else []
+    )
+    module: str = COMMANDS[first]
+    sys.argv = [module, *value, *arguments[1:]]
     runpy.run_module(module, run_name="__main__", alter_sys=True)
     return 0

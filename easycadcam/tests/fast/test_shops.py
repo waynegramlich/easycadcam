@@ -13,6 +13,7 @@ from layeredtree.overrides import override
 
 from easycadcam.program import shop_writer, shops
 from easycadcam.program.item_dirs import item_at, tool_at
+from tests import PACKAGE
 
 # A `kind` line that does not belong in a location.
 KIND_MACHINE: str = 'kind = "machine"'
@@ -975,9 +976,7 @@ class TestMarkdown(unittest.TestCase):
 
     def test_shops_md_is_current(self) -> None:
         """`Shops.md` is what `shops.py markdown` writes now."""
-        written = (
-            Path(__file__).parents[2] / "easycadcam" / "docs" / "Shops.md"
-        ).read_text(encoding="utf-8")
+        written = (PACKAGE / "docs" / "Shops.md").read_text(encoding="utf-8")
         self.assertEqual(
             written,
             shops.markdown(),

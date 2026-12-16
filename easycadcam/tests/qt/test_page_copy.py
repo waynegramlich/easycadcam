@@ -91,6 +91,10 @@ class PageCopyTest(unittest.TestCase):
     def test_open_in_browser(self) -> None:
         """[Open in Browser] opens the page's `.html` where it is when
         its path is not hidden (`T.d~8` #D13)."""
+        # A zipapp's copy is in the hidden `~/.easycadcam/` (`T.pr~6`
+        # #S6): copied out first, which other tests cover.
+        if any(part.startswith(".") for part in self.page.resolve().parts):
+            self.skipTest("the package is in a hidden directory")
         window_exposed.select(str(self.drills))
         window_exposed.panel_tab("Page")
         with mock.patch(

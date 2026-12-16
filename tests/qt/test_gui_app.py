@@ -1,10 +1,12 @@
 """Tests of `layeredtree.gui.app`."""
 
+import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from layeredtree import identity
 from layeredtree.gui import app
 
 
@@ -41,6 +43,31 @@ class VersionControlTest(unittest.TestCase):
             (top / "shop").mkdir()
             self.assertTrue(app.in_repository(top / "shop"))
             self.assertEqual(app.version_control_hint(top / "shop"), "")
+
+    def test_shipped(self) -> None:
+        """A tree shipped with the program (the example, installed or
+        a zipapp's copy, `T.pr~6` #S6) gets no hint: it is not the
+        user's to keep."""
+        with tempfile.TemporaryDirectory() as temporary:
+            top: Path = Path(temporary)
+            (top / "example" / "tree").mkdir(parents=True)
+            shipped: identity.Shipped = identity.Shipped(
+                "example_tree", top / "example"
+            )
+            with mock.patch("shutil.which", return_value="/usr/bin/git"):
+                self.assertIn("`git init`", app.version_control_hint(top))
+                with mock.patch.object(
+                    identity,
+                    "current",
+                    return_value=dataclasses.replace(
+                        identity.current(), shipped=(shipped,)
+                    ),
+                ):
+                    self.assertEqual(
+                        app.version_control_hint(top / "example" / "tree"),
+                        "",
+                    )
+                    self.assertIn("`git init`", app.version_control_hint(top))
 
 
 class AppTest(unittest.TestCase):

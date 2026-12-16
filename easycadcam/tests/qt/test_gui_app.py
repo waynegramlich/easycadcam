@@ -24,7 +24,7 @@ from layeredtree.settings import (
 
 from easycadcam.program import shops
 from easycadcam.program.gui import shop_app
-from tests import qt_app
+from tests import EXAMPLE_EDITABLE, qt_app
 
 
 class FindShopTest(unittest.TestCase):
@@ -91,7 +91,7 @@ class AppTest(unittest.TestCase):
                     "Garage (layer shop, editable, empty)",
                     "guide (layer pages)",
                     "gui_guide (layer pages)",
-                    "Home shop (layer shop, editable)",
+                    f"Home shop (layer shop{EXAMPLE_EDITABLE})",
                     "easycadcam (layer notes)",
                 ],
             )
@@ -113,7 +113,7 @@ class AppTest(unittest.TestCase):
             # A layer by its shop's name; read only is no longer in the
             # label (`T.d~8` #j46, #j50).
             self.assertEqual(
-                library.label(), "Home shop (layer shop, editable)"
+                library.label(), f"Home shop (layer shop{EXAMPLE_EDITABLE})"
             )
 
             self.assertNotIn(
@@ -123,7 +123,8 @@ class AppTest(unittest.TestCase):
         self.assertIsNone(alone.library_root)
         assert alone.shop_root is not None
         self.assertEqual(
-            alone.shop_root.label(), "Home shop (layer shop, editable)"
+            alone.shop_root.label(),
+            f"Home shop (layer shop{EXAMPLE_EDITABLE})",
         )
         self.assertNotIn(
             tree.BOOK, [child.kind for child in alone.shop_root.children]

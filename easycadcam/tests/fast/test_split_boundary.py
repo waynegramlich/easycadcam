@@ -17,12 +17,13 @@ from pathlib import Path
 
 import layeredtree
 
+from tests import PACKAGE
+
 # The part's top, the GUI's package (wherever it is, `T.pr~6` #s89b),
 # and easycadcam's code with the dotted prefix of its absolute
 # imports.
-TOP: Path = Path(__file__).resolve().parents[2]
 GUI_PACKAGE: Path = Path(layeredtree.__file__).resolve().parent
-PROGRAM: Path = TOP / "easycadcam" / "program"
+PROGRAM: Path = PACKAGE / "program"
 PREFIX: str = "easycadcam.program"
 
 # What an import from above `program/` counts as (`from ... import

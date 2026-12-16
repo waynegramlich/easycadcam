@@ -15,6 +15,7 @@ from layeredtree.overrides import override
 
 from easycadcam.program import show_demo
 from easycadcam.program.pybind import headless_server
+from tests import PACKAGE
 
 
 class TestLeftovers(unittest.TestCase):
@@ -81,7 +82,7 @@ class TestChecks(unittest.TestCase):
                 mock.patch.object(
                     show_demo,
                     "SERVER_PROJECT",
-                    Path(__file__).parents[2],
+                    PACKAGE.parent,
                 ),
                 self.assertRaisesRegex(
                     show_demo.DemoShowFailed, "for SolidCraft"

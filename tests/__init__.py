@@ -23,6 +23,12 @@ import layeredtree.example  # noqa: E402  (names the application)
 # pylint: disable-next=wrong-import-position
 from layeredtree import clone, kept_tabs, launches  # noqa: E402
 
+# The repository's top, and whether the package tested is installed
+# elsewhere (the daily release check's `venv` and `pyz`, `T.pr~6`
+# #S6): tests of the repository itself are skipped then.
+TOP: Path = Path(__file__).resolve().parent.parent
+INSTALLED: bool = Path(layeredtree.__file__).resolve().parents[1] != TOP
+
 # No test puts an editor, Emacs or a browser on the screen (#j92).
 launches.block()
 

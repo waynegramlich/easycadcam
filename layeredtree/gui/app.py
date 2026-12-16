@@ -227,10 +227,15 @@ def version_control_hint(directory: Path) -> str:
 
     Returns:
     * (`str`): One line suggesting `git` or `hg`, or "" when the shop
-      is already in a repository.
+      is already in a repository or shipped with the program.
     """
-    # Already in a repository: nothing to say.
-    if in_repository(directory):
+    # Already in a repository, or shipped with the program (the
+    # example, in an installed package or a zipapp's copy, `T.pr~6`
+    # #S6): nothing to say.
+    if in_repository(directory) or any(
+        directory.resolve().is_relative_to(shipped.path.resolve())
+        for shipped in identity.current().shipped
+    ):
         return ""
 
     # Not installed at all, or installed and not used yet.

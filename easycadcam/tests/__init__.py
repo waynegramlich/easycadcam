@@ -26,12 +26,28 @@ FROZEN_GUIDE: Path = Path(__file__).resolve().parent / "layeredtree_guide"
 os.environ["LAYEREDTREE_GUIDE"] = str(FROZEN_GUIDE)
 
 # pylint: disable=wrong-import-position,wrong-import-order
-import easycadcam  # noqa: E402,F401  (names the application)
+import easycadcam  # noqa: E402  (names the application)
 
 from layeredtree import clone, kept_tabs, launches  # noqa: E402
 from layeredtree.packages import require  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
+
+# The package the suites test: the part's own, or one installed
+# elsewhere (the daily release check's `venv` and `pyz`, `T.pr~6`
+# #S6), whose part's top holds no package; tests of the repository
+# itself (its launcher) are skipped then.
+PACKAGE: Path = Path(str(easycadcam.__file__)).resolve().parent
+INSTALLED: bool = PACKAGE.parent != TOP
+
+# The example shop is editable only in a developer's checkout holding
+# its `.allow_edits` (`T.toasl~6.8` #717), never in git: a label
+# saying so says it only then (`T.pr~6` #S6).
+EXAMPLE_EDITABLE: str = (
+    ", editable"
+    if (PACKAGE / "layers" / "example_shop" / ".allow_edits").is_file()
+    else ""
+)
 
 # No test puts an editor, Emacs or a browser on the screen (#j92).
 launches.block()

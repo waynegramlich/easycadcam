@@ -21,8 +21,10 @@
   other work: fetch SolidCraft if a newer release is out, then run
   every group of both parts with coverage in the background
   (`python3 -m layeredtree.example coverage` at the top, `python3 -m
-  easycadcam coverage` in `easycadcam/`), report the groups that did
-  not run, and note the result and the date there.
+  easycadcam coverage` in `easycadcam/`), and each part's release
+  check (`release_check`, the same way; `T.pr~6` #S6: its wheel, a
+  fresh venv, GitHub's `.zip`, its `.pyz`), report the groups that
+  did not run, and note the result and the date there.
 
 Two parts, each with its own `TASKS/` and `ISSUES/` at its top:
 `layeredtree`'s beside `RULES/` at the top, `easycadcam`'s in

@@ -28,4 +28,4 @@ first.
 * [Downloading Easy CAD/CAM](layers/guide/downloading.md)
 * [The Guide](layers/guide/README.md): the longer pages, being
   rewritten.
-* [The License](../LICENSE) (MIT No Attribution).
+* [The License](LICENSE) (MIT No Attribution).

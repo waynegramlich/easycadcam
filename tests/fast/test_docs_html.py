@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from layeredtree import application, doc_contents, docs_html
+from tests import INSTALLED
 from tests.scratch_dir import ScratchDirTest
 
 START: str = doc_contents.START
@@ -337,6 +338,9 @@ class FrontCopyTest(unittest.TestCase):
     """The top-level `README.md`, GitHub's copy of the front page
     (`T.ge~4` #o08, #S2)."""
 
+    # A property of the repository: an installed package (the daily
+    # release check's `venv`, `pyz`) has no front page beside it.
+    @unittest.skipIf(INSTALLED, "the package is installed, not here")
     def test_current(self) -> None:
         """The committed copy is current, so GitHub shows the front
         page as it is."""

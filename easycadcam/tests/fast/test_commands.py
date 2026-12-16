@@ -9,6 +9,8 @@ import sys
 import unittest
 from pathlib import Path
 
+from tests import INSTALLED
+
 # The checkout, where `python3 -m` finds both packages.
 TOP: Path = Path(__file__).resolve().parents[2]
 
@@ -66,6 +68,7 @@ class CommandsTest(unittest.TestCase):
         self.assertIn("NAME.diagram.toml", done.stderr)
         self.assertNotIn("Traceback", done.stderr)
 
+    @unittest.skipIf(INSTALLED, "the package is installed, not here")
     def test_launchers(self) -> None:
         """`easycadcam.py`, run as a file from anywhere, starts
         `easycadcam` (`T.g~6` #m27, #m28; `layeredtree.py` starts the

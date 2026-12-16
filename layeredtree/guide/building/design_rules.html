@@ -40,8 +40,8 @@ here; change it here only.</p>
 later): download the repository's <code>.zip</code> from GitHub, unpack it,
 and run <code>python3 NAME.py</code> at its top.  No <code>pip</code>, <code>uv</code> or virtual
 environment, and nothing installed into Python.</li>
-<li><code>python3 NAME.py --generate-zipapp</code> writes <code>NAME.pyz</code>, one file
-that runs the same way: <code>python3 NAME.pyz</code>.</li>
+<li><code>python3 NAME.py --generate-zipapp=NAME.pyz</code> writes <code>NAME.pyz</code>,
+one file that runs the same way: <code>python3 NAME.pyz</code>.</li>
 <li>Our own code is pure Python: no compiled parts and no build step.</li>
 <li>Everything else (the base <code>layeredtree</code> included, for an
 application) is fetched from PyPI by the program itself, the first

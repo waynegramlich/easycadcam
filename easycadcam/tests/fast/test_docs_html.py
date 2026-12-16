@@ -75,7 +75,7 @@ class FrontCopyTest(unittest.TestCase):
             text,
         )
         self.assertIn("(easycadcam/layers/guide/downloading.md)", text)
-        self.assertIn("(LICENSE)", text)
+        self.assertIn("(easycadcam/LICENSE)", text)
         self.assertNotIn("](../", text)
         self.assertIn("edit that, not this", text.splitlines()[0])
 

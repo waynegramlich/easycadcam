@@ -41,7 +41,7 @@ UNPACKED: Path = (
     / "layeredtree"
 )
 
-# The file naming the wheel unpacked there.
+# The file naming the wheel unpacked there, and its SHA-256 digest.
 STAMP: str = "wheel.txt"
 
 # The environment variable naming a directory of wheels to use.
@@ -78,8 +78,13 @@ def unpack(wheel: Path) -> None:
     Arguments:
     * `wheel` (`Path`): The wheel.
     """
+    # The wheel's name and digest: each day's check builds a wheel of
+    # the same name, with other contents (`T.pr~6` #S6).
     stamp: Path = UNPACKED / STAMP
-    if stamp.is_file() and stamp.read_text(encoding="utf-8") == wheel.name:
+    named: str = (
+        f"{wheel.name} {hashlib.sha256(wheel.read_bytes()).hexdigest()}"
+    )
+    if stamp.is_file() and stamp.read_text(encoding="utf-8") == named:
         return
     fresh: Path = UNPACKED.with_name("layeredtree.new")
     if fresh.exists():
@@ -87,7 +92,7 @@ def unpack(wheel: Path) -> None:
     fresh.mkdir(parents=True)
     with zipfile.ZipFile(wheel) as unzipped:
         unzipped.extractall(fresh)
-    (fresh / STAMP).write_text(wheel.name, encoding="utf-8")
+    (fresh / STAMP).write_text(named, encoding="utf-8")
     if UNPACKED.exists():
         remove(UNPACKED)
     fresh.rename(UNPACKED)

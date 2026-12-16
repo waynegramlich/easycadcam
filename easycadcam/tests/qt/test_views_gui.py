@@ -18,7 +18,7 @@ from layeredtree.gui.tree import ROOT_PATH, TREE_PATH, Node
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from easycadcam.program import places
-from tests import qt_app
+from tests import EXAMPLE_EDITABLE, qt_app
 
 
 class DocumentationTest(unittest.TestCase):
@@ -49,7 +49,10 @@ class DocumentationTest(unittest.TestCase):
             [
                 "guide (layer pages)",
                 "gui_guide (layer pages)",
-                "Home shop (layer shop, editable, all hidden by the view)",
+                (
+                    f"Home shop (layer shop{EXAMPLE_EDITABLE},"
+                    " all hidden by the view)"
+                ),
                 "easycadcam (layer notes, all hidden by the view)",
             ],
         )

@@ -354,8 +354,19 @@ def build(repository: Path, output: Path) -> tuple[Path, Path]:
     * (`tuple[Path, Path]`): The wheel and the sdist.
     """
     # Each in a process of its own: a wheel's build in the same
-    # process leaves no sdist.
+    # process leaves no sdist.  Setuptools is fetched, never assumed
+    # in Python (the design rules' Running, `T.pr~6` #S6).
     output.mkdir(parents=True, exist_ok=True)
+    packages.require("setuptools")
+    settings: dict[str, str] = dict(os.environ)
+    settings["PYTHONPATH"] = os.pathsep.join(
+        part
+        for part in [
+            str(packages.PACKAGES_DIRECTORY / "setuptools"),
+            settings.get("PYTHONPATH", ""),
+        ]
+        if part
+    )
     built: list[Path] = []
     hook: str
     for hook in ("build_wheel", "build_sdist"):
@@ -371,6 +382,7 @@ def build(repository: Path, output: Path) -> tuple[Path, Path]:
                 str(output),
             ],
             cwd=repository,
+            env=settings,
             check=True,
             capture_output=True,
             text=True,
