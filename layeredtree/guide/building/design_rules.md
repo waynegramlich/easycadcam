@@ -10,6 +10,28 @@ page of its own), never ones that contradict these.  Claude loads
 this page on every side as a rule (`RULES/`), a copy refreshed from
 here; change it here only.
 
+## Running
+
+(Agreed 2026-12-15, `T.pr~6` #s89; the discussion is in its
+`History.md`.)
+
+* Anyone can run an application with nothing but Python (3.13 or
+  later): download the repository's `.zip` from GitHub, unpack it,
+  and run `python3 NAME.py` at its top.  No `pip`, `uv` or virtual
+  environment, and nothing installed into Python.
+* `python3 NAME.py --generate-zipapp` writes `NAME.pyz`, one file
+  that runs the same way: `python3 NAME.pyz`.
+* Our own code is pure Python: no compiled parts and no build step.
+* Everything else (the base `layeredtree` included, for an
+  application) is fetched from PyPI by the program itself, the first
+  time it is needed, pinned by SHA-256, for the machine's platform,
+  into the application's home (`~/.NAME/`), never into Python and
+  never into the zipapp.  Without the network, the program says what
+  it could not fetch and why.
+* `pip install NAME` works too, the usual way.
+* The daily test run proves all of this: a fresh unpacked `.zip`, a
+  generated `.pyz`, and a fresh virtual environment.
+
 ## Seeing and Doing
 
 * Design from what the user sees at the moment of action, not from

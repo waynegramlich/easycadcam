@@ -11,6 +11,8 @@ side's counter, `layeredtree/TASKS/Issue_Counter.md` (#s series; next
 
 ## Resume Here (2026-12-15 13:15, before the user's `/clear`)
 
+* 2026-12-15 evening: the top directory's clean out (#s75-#s91)
+  moved to `T.pr~6`, worked on before this task.
 * 2026-12-15 14:00: the startup context trimmed (#s52-#s74; the
   commit's message says what changed).
 * Committed and pushed (one `BOTH=1` commit): #s40, #s42, #s49 (see

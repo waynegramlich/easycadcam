@@ -32,6 +32,27 @@ rewrite.)</p>
 page of its own), never ones that contradict these.  Claude loads
 this page on every side as a rule (<code>RULES/</code>), a copy refreshed from
 here; change it here only.</p>
+<h2 id="running">Running</h2>
+<p>(Agreed 2026-12-15, <code>T.pr~6</code> #s89; the discussion is in its
+<code>History.md</code>.)</p>
+<ul>
+<li>Anyone can run an application with nothing but Python (3.13 or
+later): download the repository's <code>.zip</code> from GitHub, unpack it,
+and run <code>python3 NAME.py</code> at its top.  No <code>pip</code>, <code>uv</code> or virtual
+environment, and nothing installed into Python.</li>
+<li><code>python3 NAME.py --generate-zipapp</code> writes <code>NAME.pyz</code>, one file
+that runs the same way: <code>python3 NAME.pyz</code>.</li>
+<li>Our own code is pure Python: no compiled parts and no build step.</li>
+<li>Everything else (the base <code>layeredtree</code> included, for an
+application) is fetched from PyPI by the program itself, the first
+time it is needed, pinned by SHA-256, for the machine's platform,
+into the application's home (<code>~/.NAME/</code>), never into Python and
+never into the zipapp.  Without the network, the program says what
+it could not fetch and why.</li>
+<li><code>pip install NAME</code> works too, the usual way.</li>
+<li>The daily test run proves all of this: a fresh unpacked <code>.zip</code>, a
+generated <code>.pyz</code>, and a fresh virtual environment.</li>
+</ul>
 <h2 id="seeing-and-doing">Seeing and Doing</h2>
 <ul>
 <li>Design from what the user sees at the moment of action, not from
