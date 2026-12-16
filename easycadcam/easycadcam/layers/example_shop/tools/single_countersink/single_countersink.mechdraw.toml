@@ -1,6 +1,7 @@
 kind = "outline"
-format = "7.3"
+format = "7.4"
 revolve = true
+names_given = { V = 8 }
 
 [letters.D]
 key = "diameter"

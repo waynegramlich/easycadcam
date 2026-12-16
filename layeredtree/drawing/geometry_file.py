@@ -156,11 +156,14 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
       most; a shape with none is black, unfilled (`T.ge~4` #S7).
     * `labels` (`list[Label]`): The text.
     * `arrows` (`list[Arrow]`): The arrows.
+    * `names_given` (`dict[str, int]`): The highest number given so
+      far to a name of each letter (`V`, `P`, `C`, `L`, `A`), so that
+      a deleted thing's name is never given again (`T.ge~4` #u43a).
 
     Constructor:
     * `Geometry(points, names, polygons, circles, text_height, turns,
       letters, dimensions, note_radius, show_dimensions, styles,
-      labels, arrows)`
+      labels, arrows, names_given)`
     """
 
     # Constructor arguments:
@@ -177,6 +180,7 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
     styles: list[Style] = field(init=True, default_factory=list)
     labels: list[Label] = field(init=True, default_factory=list)
     arrows: list[Arrow] = field(init=True, default_factory=list)
+    names_given: dict[str, int] = field(init=True, default_factory=dict)
 
     # Method `Geometry.__post_init__()`:
     def __post_init__(self) -> None:
@@ -210,8 +214,25 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         used, so a deleted corner's name is not given again.
         """
         del self.names[len(self.points) :]
+        name: str
+        for name in [*self.names, *self.shape_names()]:
+            self.given(name)
         while len(self.names) < len(self.points):
             self.names.append(self.new_name())
+
+        # The labels and arrows: each a name of its own (`T.ge~4`
+        # #u43a), a copy's taken again.
+        prefix: str
+        things: list[Label] | list[Arrow]
+        for prefix, things in (("L", self.labels), ("A", self.arrows)):
+            seen: set[str] = set()
+            thing: Label | Arrow
+            for thing in things:
+                self.given(thing.name)
+            for thing in things:
+                if not thing.name or thing.name in seen:
+                    thing.name = self.next_name(prefix)
+                seen.add(thing.name)
 
     # Method `Geometry.reset_corners()`:
     def reset_corners(self, points: list[tuple[float, float]]) -> None:
@@ -224,6 +245,7 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self.points[:] = points
         self.names.clear()
         self.polygons.clear()
+        self.names_given.pop("V", None)  # A new start (`T.ge~4` #u43a).
         self.fill_names()
         self.fill_polygons()
 
@@ -302,8 +324,8 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
 
     # Method `Geometry._new_name()`:
     def _new_name(self, prefix: str) -> str:
-        """Return `PREFIX2`, `PREFIX3`, ... the first not used by a
-        polygon or circle.
+        """Return `PREFIX2`, `PREFIX3`, ... above every one given
+        (`T.ge~4` #u43a) and not used by a polygon or circle.
 
         Arguments:
         * `prefix` (`str`): The name's letter.
@@ -312,9 +334,42 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         * (`str`): The name.
         """
         used: set[str] = self.shape_names()
-        number: int = 2
+        name: str
+        for name in used:
+            self.given(name)
+        number: int = max(2, self.names_given.get(prefix, 0) + 1)
         while f"{prefix}{number}" in used:
             number += 1
+        self.names_given[prefix] = number
+        return f"{prefix}{number}"
+
+    # Method `Geometry.given()`:
+    def given(self, name: str) -> None:
+        """Count a name as given (`T.ge~4` #u43a): a letter and a
+        number raise its letter's count; any other name is left be.
+
+        Arguments:
+        * `name` (`str`): The name, as `V7`.
+        """
+        prefix: str = name[:1]
+        if prefix.isalpha() and name[1:].isdigit():
+            self.names_given[prefix] = max(
+                self.names_given.get(prefix, 0), int(name[1:])
+            )
+
+    # Method `Geometry.next_name()`:
+    def next_name(self, prefix: str) -> str:
+        """Return a new name of a letter, above every one given
+        (`T.ge~4` #u43a), and count it given.
+
+        Arguments:
+        * `prefix` (`str`): The name's letter.
+
+        Returns:
+        * (`str`): The name, as `L3`.
+        """
+        number: int = self.names_given.get(prefix, 0) + 1
+        self.names_given[prefix] = number
         return f"{prefix}{number}"
 
     # Method `Geometry.shape_names()`:
@@ -871,17 +926,13 @@ class Geometry:  # pylint: disable=too-many-instance-attributes,too-many-public-
         """Return a name for a new corner.
 
         Returns:
-        * (`str`): The next `V` number above every name used.
+        * (`str`): The next `V` number above every one given
+          (`T.ge~4` #u43a).
         """
-        number: int = max(
-            (
-                int(name[1:])
-                for name in self.names
-                if name[:1] == "V" and name[1:].isdigit()
-            ),
-            default=0,
-        )
-        return f"V{number + 1}"
+        name: str
+        for name in self.names:
+            self.given(name)
+        return self.next_name("V")
 
     # Method `Geometry.mirrored()`:
     def mirrored(self) -> bool:
@@ -925,6 +976,7 @@ def look_lines(geometry: Geometry) -> list[str]:
         lines += [
             "",
             "[[labels]]",
+            f"name = {toml_string(label.name)}",
             f"text = {toml_string(label.text)}",
             f"at = {toml_pair(label.at)}",
             f"height = {toml_number(label.height)}",
@@ -939,6 +991,7 @@ def look_lines(geometry: Geometry) -> list[str]:
         lines += [
             "",
             "[[arrows]]",
+            f"name = {toml_string(arrow.name)}",
             f"start = {toml_pair(arrow.start)}",
             f"end = {toml_pair(arrow.end)}",
             f"color = {toml_string(arrow.color)}",
@@ -954,6 +1007,26 @@ def look_lines(geometry: Geometry) -> list[str]:
             if shape:
                 lines.append(f"{end} = {toml_string(shape)}")
     return lines
+
+
+# Function `given_lines()`:
+def given_lines(geometry: Geometry) -> list[str]:
+    """Return the TOML line of a drawing's `names_given` (`T.ge~4`
+    #u43a); none when nothing was named.
+
+    Arguments:
+    * `geometry` (`Geometry`): The drawing, every thing named.
+
+    Returns:
+    * (`list[str]`): The line, or none.
+    """
+    if not geometry.names_given:
+        return []
+    counts: str = ", ".join(
+        f"{prefix} = {number}"
+        for prefix, number in sorted(geometry.names_given.items())
+    )
+    return [f"names_given = {{ {counts} }}"]
 
 
 # Function `toml_pair()`:
@@ -1413,8 +1486,10 @@ class GeometryReader:
                         self.positive(where, table, "width"),
                         float(slant),  # type: ignore[arg-type]  # Checked.
                         self.shape(where, table, "inside", geometry),
+                        self.thing_name(where, table),
                     )
                 )
+        geometry.fill_names()  # Counted, a copy renamed (`T.ge~4` #u43a).
 
     # Method `GeometryReader.arrows()`:
     def arrows(self, found: object, geometry: Geometry) -> None:
@@ -1451,8 +1526,59 @@ class GeometryReader:
                         Heads(heads),
                         self.shape(where, table, "start_on", geometry),
                         self.shape(where, table, "end_on", geometry),
+                        self.thing_name(where, table),
                     )
                 )
+        geometry.fill_names()  # Counted, a copy renamed (`T.ge~4` #u43a).
+
+    # Method `GeometryReader.thing_name()`:
+    def thing_name(self, where: str, table: dict[str, object]) -> str:
+        """Return a label's or an arrow's `name` (`T.ge~4` #u43a; ""
+        when absent, given one when the drawing is made), noting one
+        that is not text.
+
+        Arguments:
+        * `where` (`str`): The entry, for messages.
+        * `table` (`dict[str, object]`): Its table.
+
+        Returns:
+        * (`str`): The name, or "".
+        """
+        name: object = table.get("name", "")
+        if not isinstance(name, str):
+            self.note(where, f"name = {name!r}: is not text")
+            return ""
+        return name.strip()
+
+    # Method `GeometryReader.names_given()`:
+    def names_given(self, found: object) -> dict[str, int]:
+        """Read `names_given` (`T.ge~4` #u43a): each letter's highest
+        number given; a bad entry is noted and left out.
+
+        Arguments:
+        * `found` (`object`): The file's `names_given`.
+
+        Returns:
+        * (`dict[str, int]`): The counts.
+        """
+        given: dict[str, int] = {}
+        if not isinstance(found, dict):
+            self.note("names_given", "is not a table")
+            return given
+        prefix: object
+        number: object
+        for prefix, number in found.items():
+            if (
+                not isinstance(number, int)
+                or isinstance(number, bool)
+                or number < 0
+            ):
+                self.note(
+                    "names_given", f"{prefix} = {number!r}: is not a count"
+                )
+            else:
+                given[str(prefix)] = number
+        return given
 
     # Method `GeometryReader.rounding()`:
     def rounding(self, where: str, table: dict[str, object]) -> float:

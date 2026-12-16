@@ -64,7 +64,7 @@ class OutlineFileTest(unittest.TestCase):
         """What is written reads back the same, and writes the same."""
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(
-            text.startswith('kind = "outline"\nformat = "7.3"\nrevolve = true')
+            text.startswith('kind = "outline"\nformat = "7.4"\nrevolve = true')
         )
         self.assertIn('to = "y_axis"', text)
         self.assertIn('from = "origin"', text)
@@ -128,7 +128,7 @@ class OutlineFileTest(unittest.TestCase):
         text: str = outline_text(HALF_DRILL)
         self.assertTrue(writable(text))
         self.assertFalse(
-            writable(text.replace('format = "7.3"', 'format = "7.4"'))
+            writable(text.replace('format = "7.4"', 'format = "7.5"'))
         )
         self.assertTrue(writable("not = = toml"))
 
@@ -141,20 +141,20 @@ class OutlineFileTest(unittest.TestCase):
         self.assertEqual(outline_from_text(text), HALF_DRILL)
         self.assertEqual(
             outline_from_text(
-                text.replace('format = "7.3"', 'format = "7.4"')
+                text.replace('format = "7.4"', 'format = "7.5"')
             ),
             HALF_DRILL,
         )
         self.assertEqual(
             outline_from_text(
-                text.replace('format = "7.3"', 'format = "7.0"')
+                text.replace('format = "7.4"', 'format = "7.0"')
             ),
             HALF_DRILL,
         )
         old: str
         for old in ('format = "6.0"', 'format = "8.0"', "version = 7", ""):
             with self.assertRaises(OutlineError) as caught:
-                outline_from_text(text.replace('format = "7.3"', old))
+                outline_from_text(text.replace('format = "7.4"', old))
             self.assertIn("format", str(caught.exception))
 
     def test_names(self) -> None:

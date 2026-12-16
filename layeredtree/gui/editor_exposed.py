@@ -19,6 +19,8 @@ from __future__ import annotations
 # pylint: disable=ungrouped-imports
 import typing
 import weakref
+from collections.abc import Callable
+from pathlib import Path
 
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
@@ -52,6 +54,10 @@ GLIDE_STEPS: int = 20
 # Every editor named as it is made, in order (`T.ge~4` #u34).
 MADE.append(HANDLES.handle)
 
+# What gives a drawing's file its tree path (`T.ge~4` #u38h,
+# `tree_paths`), "" when none: the GUI's window calls add theirs.
+TREE_PATHS: list[Callable[[Path], str]] = []
+
 # A mouse event's kinds, as `editor_mouse` takes them.
 MOUSE_KINDS: tuple[str, ...] = ("press", "move", "release")
 
@@ -59,7 +65,29 @@ MOUSE_KINDS: tuple[str, ...] = ("press", "move", "release")
 @exposed.reads
 def editors() -> list[str]:
     """List the open drawing editors."""
-    return sorted(HANDLES.handle(editor) for editor in {*OPEN, *EDITORS})
+    return sorted(editor_name(editor) for editor in {*OPEN, *EDITORS})
+
+
+def editor_name(editor: object) -> str:
+    """Give an editor's name in calls and recordings: its file's tree
+    path (`T.ge~4` #u38h, `/(gui_guide)/using/_diagrams/x.diagram.toml`),
+    the same on every machine; else its handle.
+
+    Arguments:
+    * `editor` (`object`):
+        The editor (a `GeometryEditor`).
+
+    Returns:
+    * (`str`): the name.
+    """
+    path: object = getattr(editor, "path", None)
+    if isinstance(path, Path):
+        namer: Callable[[Path], str]
+        for namer in TREE_PATHS:
+            name: str = namer(path)
+            if name:
+                return name
+    return HANDLES.handle(editor)
 
 
 def editor_of(handle: str) -> GeometryEditor:
@@ -67,14 +95,29 @@ def editor_of(handle: str) -> GeometryEditor:
 
     Arguments:
     * `handle` (`str`):
-        Its handle, as `"GeometryEditor 1"`.
+        Its tree path (`editor_name()`), or its handle, as
+        `"GeometryEditor 1"`.
 
     Returns:
     * (`GeometryEditor`): the editor.
 
     Raises:
-    * `ExposedError`: when no open editor has that handle.
+    * `ExposedError`: when no open editor has that name.
     """
+    # By its tree path: the first open on that file.
+    if handle.startswith("/("):
+        named: list[object] = sorted(
+            (
+                editor
+                for editor in {*OPEN, *EDITORS}
+                if editor_name(editor) == handle
+            ),
+            key=HANDLES.handle,
+        )
+        if not named:
+            raise ExposedError(f"no drawing editor is open on `{handle}`")
+        return typing.cast("GeometryEditor", named[0])
+
     # The class may be `__main__`'s copy, so only membership counts.
     thing: object = HANDLES.find(handle)
     if thing not in OPEN and thing not in EDITORS:

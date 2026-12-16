@@ -120,8 +120,9 @@ class Style:
 
 
 # Class `Label`:
+# A file's table, each key a field (R0902).
 @dataclass(slots=True)
-class Label:
+class Label:  # pylint: disable=too-many-instance-attributes
     """A line of text.
 
     Attributes:
@@ -134,9 +135,11 @@ class Label:
       (`-MOST_SLANT` to `MOST_SLANT`; 0 upright).
     * `inside` (`str`): The shape it is written in, which takes it
       along when moved (`T.ge~4` #m51); "" for none.
+    * `name` (`str`): Its name, `L1`, `L2`, ..., never given again
+      (`T.ge~4` #u43a); "" until its drawing names it.
 
     Constructor:
-    * `Label(text, at, height, color, width, slant, inside)`
+    * `Label(text, at, height, color, width, slant, inside, name)`
     """
 
     # Constructor arguments:
@@ -147,11 +150,13 @@ class Label:
     width: float = field(init=True, default=1.0)
     slant: float = field(init=True, default=0.0)
     inside: str = field(init=True, default="")
+    name: str = field(init=True, default="")
 
 
 # Class `Arrow`:
+# A file's table, each key a field (R0902).
 @dataclass(slots=True)
-class Arrow:
+class Arrow:  # pylint: disable=too-many-instance-attributes
     """A straight arrow (or line).
 
     Attributes:
@@ -163,9 +168,11 @@ class Arrow:
     * `start_on` (`str`): The shape its start is on, which takes it
       along when moved (`T.ge~4` #m50); "" for none.
     * `end_on` (`str`): The shape its end is on; "" for none.
+    * `name` (`str`): Its name, `A1`, `A2`, ..., never given again
+      (`T.ge~4` #u43a); "" until its drawing names it.
 
     Constructor:
-    * `Arrow(start, end, color, width, heads, start_on, end_on)`
+    * `Arrow(start, end, color, width, heads, start_on, end_on, name)`
     """
 
     # Constructor arguments:
@@ -176,3 +183,4 @@ class Arrow:
     heads: Heads = field(init=True, default=Heads.END)
     start_on: str = field(init=True, default="")
     end_on: str = field(init=True, default="")
+    name: str = field(init=True, default="")

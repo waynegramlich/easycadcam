@@ -30,6 +30,7 @@ from layeredtree.filters import (
     read_catalog,
 )
 from layeredtree.gui import (
+    editor_exposed,
     gui_recorder,
     tree_preview,
     views,
@@ -345,6 +346,15 @@ class PreviewImagesTest(unittest.TestCase):
             assert panel.diagram is not None
             self.assertFalse(panel.diagram.read_only)
             self.check_show_in_page(top, panel.diagram, source)
+
+            # Named in calls and recordings by its tree path, the same
+            # on every machine (`T.ge~4` #u38h).
+            name: str = "/(gui_guide)/using/_diagrams/layers.diagram.toml"
+            self.assertEqual(editor_exposed.editor_name(panel.diagram), name)
+            self.assertIn(name, editor_exposed.editors())
+            self.assertIs(editor_exposed.editor_of(name), panel.diagram)
+            with self.assertRaisesRegex(ExposedError, "no drawing editor"):
+                editor_exposed.editor_of("/(gui_guide)/none.diagram.toml")
 
         # A node of the whole tree is found as it is there; a file no
         # tree holds gets its own; nothing for no file.

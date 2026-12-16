@@ -953,6 +953,29 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if problem:
             self.say(problem, problem=True)
 
+    def layer_roots(self) -> dict[str, Path]:
+        """Return each layer's directory by its name, as the tree
+        shows the layers (`T.ge~4` #u38h, `tree_paths`): a layer whose
+        top node is no file's (the Guide's) by its pages' directory.
+
+        Returns:
+        * (`dict[str, Path]`): The directories.
+        """
+        roots: dict[str, Path] = {}
+        if self.root is None:
+            return roots
+        node: Node
+        for node in self.root.walk():
+            if not node.switch or node.switch in roots:
+                continue
+            if not str(node.path).startswith("/("):
+                roots[node.switch] = node.path
+                continue
+            parents: set[Path] = {child.path.parent for child in node.children}
+            if len(parents) == 1:
+                roots[node.switch] = parents.pop()
+        return roots
+
     def node_issues(self) -> dict[str, list[Issue]]:
         """Return the issues on each tree node (`T.d~8` #i08): an
         issue's file or directory, else the nearest node above it (an

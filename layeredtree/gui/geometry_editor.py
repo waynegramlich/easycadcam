@@ -1124,6 +1124,7 @@ class GeometryView(QGraphicsView):
         self.drawing.labels.append(
             Label(text.strip() or "Label", at, inside=inside)
         )
+        self.drawing.fill_names()  # Its name, at once (`T.ge~4` #u43a).
         self.chosen = (LABEL, len(self.drawing.labels) - 1)
         self.also = []
         self.refresh(handles=True)
@@ -1157,6 +1158,7 @@ class GeometryView(QGraphicsView):
         y: float
         x, y = self.middle()
         self.drawing.arrows.append(Arrow((x - 2.0, y), (x + 2.0, y)))
+        self.drawing.fill_names()  # Its name, at once (`T.ge~4` #u43a).
         self.chosen = (ARROW, len(self.drawing.arrows) - 1)
         self.also = []
         self.refresh(handles=True)
@@ -2562,20 +2564,20 @@ class GeometryView(QGraphicsView):
 
     # Method `GeometryView.toggle_names()`:
     def toggle_names(self) -> None:
-        """[Names] (#796): write each corner's name beside it, or not
-        (`T.ge~4` #m48h)."""
+        """[Names] (#796): write each corner's, shape's, label's and
+        arrow's name beside it, or not (`T.ge~4` #m48h, #u43c)."""
         self.names_shown = not self.names_shown
         self.viewport().update()
 
     # Method `GeometryView.draw_names()`:
     def draw_names(self, painter: QPainter) -> None:
         """Write each corner's name up and right of its circle (#796),
-        in screen pixels so it stays one size at every zoom.
+        and each shape's, label's and arrow's at its middle (`T.ge~4`
+        #u43c), in screen pixels so they stay one size at every zoom.
 
         Arguments:
         * `painter` (`QPainter`): What draws, in scene coordinates.
         """
-        drawing: Geometry = self.shown_drawing()
         painter.save()
         painter.resetTransform()
         painter.setPen(QColor(theme.colors().ink))
@@ -2583,13 +2585,60 @@ class GeometryView(QGraphicsView):
         name: str
         x: float
         y: float
-        for name, (x, y) in zip(drawing.names, drawing.points, strict=True):
+        for name, (x, y) in self.named_spots():
             spot: QPoint = self.mapFromScene(QPointF(x, y))
             painter.drawText(
                 QPointF(spot.x() + SQUARE_PIXELS, spot.y() - SQUARE_PIXELS),
                 name,
             )
         painter.restore()
+
+    # Method `GeometryView.named_spots()`:
+    def named_spots(self) -> list[tuple[str, Point]]:
+        """Return each name [Names] writes and where (`T.ge~4` #u43c):
+        the corners', then the shapes' at their middles, the labels'
+        at theirs, the arrows' at theirs.
+
+        Returns:
+        * (`list[tuple[str, Point]]`): The names and their points.
+        """
+        drawing: Geometry = self.shown_drawing()
+        found: list[tuple[str, Point]] = list(
+            zip(drawing.names, drawing.points, strict=True)
+        )
+        loops: list[list[int]] = drawing.loops()  # Polygons made first.
+        loop: list[int]
+        for polygon, loop in zip(drawing.polygons, loops, strict=True):
+            found.append(
+                (
+                    polygon.name,
+                    polygon_middle([drawing.points[at] for at in loop]),
+                )
+            )
+        circle: Circle
+        for circle in drawing.circles:
+            if circle.center in drawing.names:
+                found.append(
+                    (
+                        circle.name,
+                        drawing.points[drawing.names.index(circle.center)],
+                    )
+                )
+        label: Label
+        for label in drawing.labels:
+            found.append((label.name, label.at))
+        arrow: Arrow
+        for arrow in drawing.arrows:
+            found.append(
+                (
+                    arrow.name,
+                    (
+                        (arrow.start[0] + arrow.end[0]) / 2.0,
+                        (arrow.start[1] + arrow.end[1]) / 2.0,
+                    ),
+                )
+            )
+        return found
 
     # Method `GeometryView.drawForeground()`:
     @override
@@ -3688,7 +3737,7 @@ BUTTON_HELP: dict[str, str] = {
     "Fit": "zoom and pan so that the whole drawing shows.",
     "Grid": "show or hide the grid.",
     "Snap": "drags snap to the grid, or move freely.",
-    "Names": "show or hide the corners' names.",
+    "Names": "show or hide the names of corners, shapes, labels and arrows.",
     "Middles": "show or hide the circle in the middle of each box.",
     "New Box": "add a box.",
     "New Circle": "add a circle.",

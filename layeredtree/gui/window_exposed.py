@@ -51,7 +51,8 @@ from ..overlay.switches import shown as layer_shown
 from ..packages import require
 from ..page_states import PageState
 from ..tabs import Tab
-from . import window
+from ..tree_paths import tree_path
+from . import editor_exposed, window
 from .app import App, Message
 from .views import (
     DOC_ROLE,
@@ -2944,6 +2945,33 @@ def tree_drag(onto: str, window_number: int = 0) -> str:
     return f"{'dropped' if accepted else 'refused'}; {_model().latest().text}"
 
 
+# Function `_tree_path()`:
+def _tree_path(path: Path) -> str:
+    """Return a drawing's file's tree path (`T.ge~4` #u38h), for the
+    drawing editors' calls and recordings; the layers' directories
+    read again only when the trees were.
+
+    Arguments:
+    * `path` (`Path`): The file.
+
+    Returns:
+    * (`str`): Its tree path, or "" (no window, or in no layer).
+    """
+    if not window.WINDOWS:
+        return ""
+    model: App = _model()
+    key: tuple[int, int] = (id(model), model.tree_version)
+    if key not in _ROOTS:
+        _ROOTS.clear()
+        _ROOTS[key] = model.layer_roots()
+    return tree_path(path, _ROOTS[key])
+
+
+# The layers' directories `_tree_path()` read last, by model and
+# trees read.
+_ROOTS: dict[tuple[int, int], dict[str, Path]] = {}
+
+
 # The drawing editors' calls (`T.ge~4` #S4, #m72),
 # then the application's own (`T.g~6` #j79k): imported last, since
 # they use this module's helpers; importing registers them.
@@ -2953,3 +2981,4 @@ for _name in (
     *application.current().exposed_modules(),
 ):
     importlib.import_module(_name)
+editor_exposed.TREE_PATHS.append(_tree_path)

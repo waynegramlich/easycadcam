@@ -32,7 +32,7 @@ from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
-from .editor_exposed import HANDLES
+from .editor_exposed import editor_name
 from .geometry_editor import GeometryEditor, GeometryView
 from .mode_tabs import ModeTab
 from .panel_tabs import PanelTabs
@@ -238,7 +238,7 @@ class ActionWatcher(QObject):
                     return
                 kind = "move"
         place = event.position().toPoint()
-        handle: str = HANDLES.handle(editor)
+        handle: str = editor_name(editor)
 
         def arguments() -> dict[str, object]:
             """Return the call's arguments."""
@@ -269,7 +269,7 @@ class ActionWatcher(QObject):
             return
         place = event.position().toPoint()
         delta: int = event.angleDelta().y()
-        handle: str = HANDLES.handle(editor)
+        handle: str = editor_name(editor)
 
         def arguments() -> dict[str, object]:
             """Return the call's arguments."""
@@ -351,7 +351,7 @@ class ActionWatcher(QObject):
         )
         if not word:
             return False
-        handle: str = HANDLES.handle(editor)
+        handle: str = editor_name(editor)
 
         def arguments() -> dict[str, object]:
             """Return the call's arguments."""
@@ -534,7 +534,7 @@ class ActionWatcher(QObject):
             return False
         editor: GeometryEditor | None = ancestor(tab, GeometryEditor)
         if editor is not None and tab.owner is editor.mode_tabs:
-            handle: str = HANDLES.handle(editor)
+            handle: str = editor_name(editor)
 
             def editor_arguments() -> dict[str, object]:
                 """Return the call's arguments."""

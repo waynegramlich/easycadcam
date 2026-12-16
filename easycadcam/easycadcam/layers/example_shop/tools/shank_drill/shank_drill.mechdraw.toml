@@ -1,7 +1,8 @@
 kind = "outline"
-format = "7.3"
+format = "7.4"
 revolve = true
 turns = 1
+names_given = { V = 7 }
 
 [letters.OAL]
 name = "Over All Length"

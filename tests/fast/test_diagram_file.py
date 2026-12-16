@@ -65,13 +65,13 @@ class DiagramFileTest(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written reads back the same, and writes the same."""
         text: str = diagram_text(BOX)
-        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.4"'))
+        self.assertTrue(text.startswith('kind = "diagram"\nformat = "1.5"'))
         back: Diagram = diagram_from_text(text, "box.diagram.toml")
         self.assertEqual(back, BOX)
         self.assertEqual(diagram_text(back), text)
         self.assertTrue(writable(text))
-        self.assertFalse(writable(text.replace('"1.4"', '"1.9"')))
-        self.assertTrue(writable(text.replace('"1.4"', '"1.1"')))
+        self.assertFalse(writable(text.replace('"1.5"', '"1.9"')))
+        self.assertTrue(writable(text.replace('"1.5"', '"1.1"')))
 
     def test_letters_and_dimensions(self) -> None:
         """A diagram's letters and dimensions (format 1.1, `T.ge~4`
@@ -226,6 +226,84 @@ class DiagramFileTest(unittest.TestCase):
         self.assertEqual(diagram.look_of("ring").stroke, "#000000")
         diagram.style_of("ring").fill = "#ffffff"
         self.assertEqual(len(diagram.styles), 1)
+
+
+class NamesGivenTest(unittest.TestCase):
+    """Every label and arrow has a name, and no name is given twice,
+    even after a save and a read (`T.ge~4` #u43a)."""
+
+    def test_named(self) -> None:
+        """A drawing names its labels and arrows; the file keeps the
+        names and the counts."""
+        self.assertEqual(BOX.labels[0].name, "L1")
+        self.assertEqual(BOX.arrows[0].name, "A1")
+        text: str = diagram_text(BOX)
+        self.assertIn("names_given = { A = 1, L = 1, V = 5 }", text)
+        self.assertIn('[[labels]]\nname = "L1"', text)
+        self.assertIn('[[arrows]]\nname = "A1"', text)
+
+    def test_never_again(self) -> None:
+        """A deleted label's, arrow's, corner's or shape's name is not
+        given again, after a save and a read too."""
+        drawing: Diagram = Diagram(
+            [(0.0, 0.0), (4.0, 0.0), (4.0, 2.0), (0.0, 2.0)],
+            polygons=[Polygon("P1", ["V1", "V2", "V3"])],
+            labels=[Label("a", (1.0, 1.0)), Label("b", (2.0, 1.0))],
+            arrows=[Arrow((0.0, 0.0), (1.0, 1.0))],
+        )
+        self.assertEqual([each.name for each in drawing.labels], ["L1", "L2"])
+        self.assertEqual(drawing.new_polygon_name(), "P2")
+        drawing.labels.pop()
+        drawing.arrows.pop()
+        drawing.points.pop()
+        drawing.names.pop()
+        back: Diagram = diagram_from_text(diagram_text(drawing), "d")
+        back.labels.append(Label("c", (3.0, 1.0)))
+        back.arrows.append(Arrow((0.0, 0.0), (2.0, 2.0)))
+        back.fill_names()
+        self.assertEqual(back.labels[-1].name, "L3")
+        self.assertEqual(back.arrows[-1].name, "A2")
+        self.assertEqual(back.new_name(), "V5")
+        self.assertEqual(back.new_polygon_name(), "P3")
+        self.assertEqual(back.new_circle_name(), "C2")
+
+    def test_copies_renamed(self) -> None:
+        """A label with another's name (a copy) is given a new one;
+        a name of its own kept."""
+        drawing: Diagram = Diagram(
+            labels=[
+                Label("a", (1.0, 1.0), name="L7"),
+                Label("b", (2.0, 1.0), name="L7"),
+                Label("c", (2.0, 1.0), name="Title"),
+            ],
+        )
+        self.assertEqual(
+            [each.name for each in drawing.labels], ["L7", "L8", "Title"]
+        )
+
+    def test_older_file(self) -> None:
+        """A 1.4 file, with no names, reads with them given."""
+        text: str = (
+            'kind = "diagram"\nformat = "1.4"\n\n[[labels]]\n'
+            'text = "x"\nat = [1.0, 1.0]\n'
+        )
+        self.assertEqual(diagram_from_text(text, "d").labels[0].name, "L1")
+
+    def test_bad_counts(self) -> None:
+        """A bad `names_given`, or a name that is not text, is
+        refused, saying where."""
+        bad: str
+        for bad in ("names_given = 3", "names_given = { V = -1 }"):
+            with self.assertRaisesRegex(GeometryError, "names_given"):
+                diagram_from_text(
+                    f'kind = "diagram"\nformat = "1.5"\n{bad}\n', "d"
+                )
+        with self.assertRaisesRegex(GeometryError, "is not text"):
+            diagram_from_text(
+                'kind = "diagram"\nformat = "1.5"\n\n[[labels]]\n'
+                'name = 3\ntext = "x"\nat = [1.0, 1.0]\n',
+                "d",
+            )
 
 
 class DiagramSvgTest(unittest.TestCase):

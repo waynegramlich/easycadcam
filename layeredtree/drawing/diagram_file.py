@@ -10,7 +10,8 @@ drawings do not: colour, text and arrows.
 
 ```toml
 kind = "diagram"
-format = "1.1"
+format = "1.5"
+names_given = { A = 1, L = 1, P = 1, V = 4 }   # never given again
 
 [letters.W]                 # sizes, in grid steps (`T.ge~4` #m63)
 name = "Width"
@@ -34,6 +35,7 @@ line = "solid"              # "dashed", "dotted"
 width = 1.0                 # times the thin line
 
 [[labels]]
+name = "L1"
 text = "Layers"
 at = [2.0, 1.0]             # its middle
 height = 1.0                # a capital's height, in grid steps
@@ -42,6 +44,7 @@ width = 1.0                 # its pen, times the thin line
 slant = 0.0                 # "italics": 0.2 leans it right
 
 [[arrows]]
+name = "A1"
 start = [4.0, 1.0]
 end = [8.0, 1.0]
 color = "#000000"
@@ -66,6 +69,7 @@ from .geometry_file import (
     GeometryError,
     GeometryReader,
     dimension_lines,
+    given_lines,
     is_number,
     letter_lines,
     letter_scope_problems,
@@ -84,7 +88,9 @@ KIND: str = "diagram"
 # 1.3: a shape's `on`, the shape it stands on (`T.ge~4` #q97).
 # 1.4: `dark_image`, whether its dark drawing is made (#s36); since
 # #u35 every diagram has its dark drawing, and the key is ignored.
-FORMAT: formats.Format = formats.Format(1, 4)
+# 1.5: each label's and arrow's `name`, and `names_given`, so that no
+# name is given twice (#u43a).
+FORMAT: formats.Format = formats.Format(1, 5)
 
 # A diagram's file ends so, and its drawing `.svg`.
 SUFFIX: str = ".diagram.toml"
@@ -112,7 +118,7 @@ class Diagram(Geometry):
     Constructor:
     * `Diagram(points, names, polygons, circles, text_height, turns,
       letters, dimensions, note_radius, show_dimensions, styles,
-      labels, arrows)`
+      labels, arrows, names_given)`
     """
 
     # Method `Diagram.fill_polygons()`:
@@ -195,7 +201,9 @@ def diagram_text(diagram: Geometry) -> str:
     Returns:
     * (`str`): The file's text.
     """
-    # The header, then the shapes.
+    # The header, then the shapes; every thing named first, so that
+    # `names_given` counts them all (`T.ge~4` #u43a).
+    diagram.fill_names()
     lines: list[str] = [
         f"kind = {toml_string(KIND)}",
         f'{formats.KEY} = "{FORMAT}"',
@@ -206,6 +214,7 @@ def diagram_text(diagram: Geometry) -> str:
         lines.append(f"text_height = {toml_number(diagram.text_height)}")
     if not diagram.show_dimensions:
         lines.append("show_dimensions = false")
+    lines += given_lines(diagram)
     letter: Letter
     for letter in diagram.letters:
         lines += letter_lines(letter)
@@ -322,6 +331,7 @@ class _Reader(GeometryReader):
             letters=self.letters(data.get("letters", {})),
             note_radius=note,
             show_dimensions=self.shown_dimensions(data),
+            names_given=self.names_given(data.get("names_given", {})),
         )
         diagram.polygons.clear()
         polygons: object = data.get("polygons", [])

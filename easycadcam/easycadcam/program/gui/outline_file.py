@@ -80,6 +80,7 @@ from layeredtree.drawing.geometry_file import (
     GeometryError,
     GeometryReader,
     dimension_lines,
+    given_lines,
     is_number,
     letter_lines,
     letter_scope_problems,
@@ -104,13 +105,14 @@ AXES: tuple[str, ...] = ("x", "y")
 # converted once (#773, `outline_convert.py`).
 VERSION: int = 7
 
-# Written as `format = "7.3"` (`T.d~8` #f73a): 7.1 adds the looks
+# Written as `format = "7.4"` (`T.d~8` #f73a): 7.1 adds the looks
 # (`styles`), `labels`, `arrows` and `show_dimensions` (`T.ge~4`
 # #m78); 7.2 moves what a shape stands on from its region (`on`) to
 # the shape itself, as every drawing's (`T.ge~4` #q97, #s03); a 7.1
 # region's `on` is still read; 7.3 adds a hole's `on`, what it rides
-# with (#s04).
-FORMAT: formats.Format = formats.Format(VERSION, 3)
+# with (#s04); 7.4 each label's and arrow's `name`, and
+# `names_given`, so that no name is given twice (`T.ge~4` #u43a).
+FORMAT: formats.Format = formats.Format(VERSION, 4)
 
 
 # Function `writable()`:
@@ -343,7 +345,8 @@ class Outline(Geometry):  # pylint: disable=too-many-instance-attributes,too-man
 
     Constructor:
     * `Outline(points, names, polygons, circles, text_height, turns,
-      letters, dimensions, note_radius, revolve, hides, holes, cuts,
+      letters, dimensions, note_radius, show_dimensions, styles,
+      labels, arrows, names_given, revolve, hides, holes, cuts,
       levels, revolved, attachments)`
     """
 
@@ -696,6 +699,8 @@ def outline_text(outline: Outline) -> str:
         lines.append("show_dimensions = false")
     if outline.turns:
         lines.append(f"turns = {outline.turns}")
+    outline.fill_names()  # Counted in `names_given` (`T.ge~4` #u43a).
+    lines += given_lines(outline)
 
     # The letters, a table each, in the order of the table.
     letter: Letter
@@ -1005,6 +1010,7 @@ class _Reader(GeometryReader):
             revolve=revolve,
             note_radius=note,
             show_dimensions=self.shown_dimensions(data),
+            names_given=self.names_given(data.get("names_given", {})),
         )
         if revolve and any(x < 0.0 for x, _ in outline.points):
             self.note("points", "a revolved outline has a corner at X < 0")

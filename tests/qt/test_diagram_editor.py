@@ -20,6 +20,7 @@ from layeredtree.drawing.diagram_file import (
 from layeredtree.drawing.diagram_svg import DARK_PAPER, label_box
 from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.looks import (
+    Arrow,
     Heads,
     LineStyle,
 )
@@ -503,6 +504,27 @@ class DiagramEditorTest(unittest.TestCase):
             Polygon("P2", list(self.editor.drawing.names[:3]))
         )
         self.assertIn("shared corner", view.removal_problem([0]))
+
+    def test_every_name(self) -> None:
+        """[Names] writes the shapes', labels' and arrows' names too,
+        each at its middle; a new label or arrow is named at once, a
+        deleted one's name not given again (`T.ge~4` #u43a, #u43c)."""
+        self.press("New Box")
+        self.press("New Arrow")
+        self.press("New Arrow")
+        self.editor.view.delete_chosen()
+        self.press("New Arrow")
+        names: list[str] = [name for name, _ in self.editor.view.named_spots()]
+        self.assertEqual(names, ["V1", "V2", "V3", "V4", "P2", "A1", "A3"])
+        arrow: Arrow = self.editor.drawing.arrows[1]
+        self.assertEqual(
+            self.editor.view.named_spots()[-1][1],
+            (
+                (arrow.start[0] + arrow.end[0]) / 2.0,
+                (arrow.start[1] + arrow.end[1]) / 2.0,
+            ),
+        )
+        self.assertIn('name = "A3"', self.path.read_text(encoding="utf-8"))
 
     def test_names(self) -> None:
         """[Names] writes the corners' names; a clicked corner's name
