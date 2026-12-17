@@ -154,6 +154,48 @@ class GenerateTest(ScratchDirTest):
         )
         self.assertEqual(generated.files, {})
 
+    def test_front_listing(self) -> None:
+        """A guide with `[contents]` lists its pages in the front page
+        its schema names, its links from there; not enabled, or a
+        page inside the guide or another part, none (`T.d~3` #u87)."""
+        self.write("__init__.py", "")
+        front: Path = self.write(
+            "README.md", f"# Front\n\n{START}\n{END}\n"
+        ).resolve()
+        guide: Path = self.write("guide/README.md", "# Guide\n").parent
+        self.write("guide/a.md", "# A\n")
+        names: str = '[sections]\ntree = "../README.md"\n'
+        enabled: str = "[contents]\nenable = true\n"
+        here: mock.Mock = mock.Mock(project=self.top)
+        with mock.patch(
+            "layeredtree.docs_html.identity.current", return_value=here
+        ):
+            problems: list[str] = []
+            self.write("guide/SCHEMA.toml", names)
+            self.assertEqual(docs_html.front_listing(guide, problems), {})
+            self.write("guide/SCHEMA.toml", names + enabled)
+            files: dict[Path, str] = docs_html.front_listing(guide, problems)
+            self.assertEqual(list(files), [front])
+            self.assertIn("* [A](guide/a.md)", files[front])
+            self.assertEqual(problems, [])
+            self.assertIn(front, docs_html.generate(guide).files)
+
+            # One edited by hand is said.
+            front.write_text(f"{START}\nMine.\n{END}\n", encoding="utf-8")
+            docs_html.front_listing(guide, problems)
+            self.assertEqual(len(problems), 1)
+            self.assertIn("edited by hand", problems[0])
+
+            # A page inside the guide, or of another part.
+            self.write(
+                "guide/SCHEMA.toml",
+                '[sections]\ntree = "README.md"\n' + enabled,
+            )
+            self.assertEqual(docs_html.front_listing(guide, []), {})
+            self.write("guide/SCHEMA.toml", names + enabled)
+            here.project = guide
+            self.assertEqual(docs_html.front_listing(guide, []), {})
+
     def test_hand_edited_contents(self) -> None:
         """A hand-edited table of contents stops everything."""
         self.write("README.md", "# Top\n\n" + START + "\nMine.\n" + END + "\n")
@@ -193,7 +235,7 @@ class GenerateTest(ScratchDirTest):
     def test_stale(self) -> None:
         """Generated files are stale until written, then current; a
         title changed changes the lists that show it."""
-        self.write("README.md", "# Top\n")
+        self.write("README.md", f"# Top\n\n{START}\n{END}\n")
         self.write("one.md", "# One\n")
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(docs_html.main([str(self.top)]), 0)

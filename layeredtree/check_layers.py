@@ -25,6 +25,7 @@ from .filters import (
     read_catalog,
 )
 from .layers import Layer, LayerKind, package_layers
+from .nags import contents_nags
 from .overlay.checks import Issue, Severity, check_layers
 from .sources import layer_in
 
@@ -64,8 +65,11 @@ def main(arguments: Sequence[str]) -> int:
         else package_layers()
     )
     issues: list[Issue] = check_layers(layers, application.current().checks())
+    layer: Layer
+    for layer in layers:
+        issues += contents_nags(layer)
     issue: Issue
-    for issue in issues:
+    for issue in sorted(issues):
         print(issue)
 
     # The filters picking nothing in the shops checked: hints only

@@ -18,7 +18,7 @@ from layeredtree.drawing.diagram_file import DIAGRAMS
 from layeredtree.layers import Layer, LayerKind
 from layeredtree.overlay.checks import Check, Issue, Report, walk
 from layeredtree.page_search import shown_text
-from layeredtree.schema import SCHEMA_FILE
+from layeredtree.schema import SCHEMA_FILE, contents_of
 
 from . import item_dirs, places
 from .gui.assembly_file import ASSEMBLY_FORMAT
@@ -355,7 +355,11 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     * (`list[Issue]`): What was found.
     """
     report: Report = Report(layer)
-    if layer.kind != LayerKind.SHOP:
+    # One whose `[contents]` nags of it says so itself (`T.d~3` #u97).
+    if (
+        layer.kind != LayerKind.SHOP
+        or contents_of(layer.root).nag_missing_readme
+    ):
         return report.issues
     directories: list[PurePosixPath] = [PurePosixPath(".")]
     relative: PurePosixPath

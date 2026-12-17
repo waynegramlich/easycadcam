@@ -5,14 +5,16 @@ Run alone with `python3 -m unittest tests.qt.test_issue_marks`.
 """
 
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
+from layeredtree import identity
 from layeredtree.gui import window, window_exposed
-from layeredtree.gui.tree import DIRECTORY, FILE, Node
+from layeredtree.gui.tree import DIRECTORY, FILE, ROOT_PATH, Node
 from layeredtree.gui.views import MARK_MARGIN, Panel, TreeView
+from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
 from tests import qt_app
 
@@ -162,6 +164,52 @@ class PanelLinesTest(unittest.TestCase):
         item.setExpanded(False)
         window_exposed.issue_mark(root)
         self.assertTrue(item.isExpanded())
+
+    def test_nags(self) -> None:
+        """What a tree's `[contents]` asks for is marked from the
+        start, the issues layers still off (`T.d~3` #u95), and goes
+        when it is written."""
+        place: Path
+        top: window.Window
+        place, top, _, _ = qt_app.pat_tree(self)
+        page: Path = place / "stub.md"
+        page.write_text("# Stub\n", encoding="utf-8")
+        (place / "notes.md~").write_text("x", encoding="utf-8")
+        (place / "SCHEMA.toml").write_text(
+            "[contents]\nenable = true\nnag_stub = true\n", encoding="utf-8"
+        )
+        top.model.reload_tree()
+        top.redraw()
+        item = top.tree.item_at_path(page.resolve())
+        assert item is not None
+        self.assertTrue(item.text(0).endswith(" (Other:1)!"), item.text(0))
+        self.assertEqual(
+            top.issue_lines(str(page.resolve())),
+            ["Other: Nothing written yet: the page has only a title."],
+        )
+
+        # The backup, an issue but no nag, waits for its layer.
+        every: list[str] = [
+            issue.text
+            for found in top.model.node_issues().values()
+            for issue in found
+        ]
+        self.assertNotIn("An editor's backup file.", every)
+        page.write_text("# Stub\n\nText.\n", encoding="utf-8")
+        top.model.reload_tree()
+        top.redraw()
+        self.assertEqual(top.issue_lines(str(page.resolve())), [])
+
+    def test_guide_top(self) -> None:
+        """An issue on the page of a layer whose top node is no
+        file's (the Guide's) is on that node (`T.d~3` #u95)."""
+        top: window.Window = qt_app.pat_tree(self)[1]
+        guide: Path = identity.current().guide.resolve()
+        issue: Issue = Issue(
+            "guide", PurePosixPath("README.md"), Severity.OTHER, "X.", True
+        )
+        top.model.issue_places = [(guide / "README.md", issue)]
+        self.assertEqual(top.model.node_issues(), {str(ROOT_PATH): [issue]})
 
 
 if __name__ == "__main__":

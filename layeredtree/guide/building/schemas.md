@@ -39,5 +39,20 @@ role = "data"
 attributes = ["favourite"]
 ```
 
+The schema at the top of a collection may also say how complete its
+pages must be.  A key left out is false:
+
+```toml
+[contents]
+enable = true              # false: this whole table is off
+missing_only = true        # list only what a page does not link to
+nag_unlinked = true        # a child its parent's page never links to
+nag_missing_readme = true  # a directory with pages but no README.md
+nag_stub = true            # a page with a title and nothing else
+```
+
+What it nags about is marked in the tree, `(Other:N)!`, and only where
+you may edit.
+
 This guide's own `SCHEMA.toml` gives it the attribute
 `documentation`, which the Documentation view keeps.

@@ -26,11 +26,10 @@ single hierarchical tree
 <!-- Auto generated table of contents starts here. -->
 
 * [Trees: Hierarchical Data Collections](trees.md)
-* [Views: Present Selected Tree Portions](views.md)
 * [Node Structure:](pages.md)
 * [Designs](designs.md)
 
-<!-- Fingerprint: b824e57c -->
+<!-- Fingerprint: 4bde7e59 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Kept by Claude (2026-12-15): your edits inside the generated

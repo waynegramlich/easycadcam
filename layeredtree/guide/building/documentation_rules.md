@@ -44,9 +44,17 @@ How the pages, layers, notes and issues of every application built on
   `_order.toml`) names some first; the GUI's tree uses the same rule.
 * Generated, never edited: `SUMMARY.md`, each `README.md`'s table of
   contents (between the "Auto generated table of contents" comments,
-  two levels), each `.html`'s [Home] [Up] [Prev] [Next].  Titles come
-  from each page's first heading.  Remade after each save of an
-  editable tree; editor files (`*~`, `#*#`, `.#*`) are skipped.
+  one level; the pair may be moved anywhere in the page), each
+  `.html`'s [Home] [Up] [Prev] [Next].  Titles come from each page's
+  first heading.  Remade after each save of an editable tree; editor
+  files (`*~`, `#*#`, `.#*`) are skipped.
+* A collection's owner says in its top `SCHEMA.toml`, under
+  `[contents]`, how complete its pages must be: `enable` (false: the
+  whole table is off), `missing_only` (the lists leave out what their
+  page links to), and `nag_unlinked`, `nag_missing_readme`, `nag_stub`
+  (a child never linked to, a directory without its page, a page with
+  only a title).  Nags are Other issues, marked in the tree from the
+  start, shown only to who can edit the collection.
 
 ## Layers
 

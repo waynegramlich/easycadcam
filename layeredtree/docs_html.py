@@ -7,7 +7,9 @@ them (`docs/` by default) this makes:
 * `SUMMARY.md` at the top: every page in the order of `dir_order`,
   a directory standing for its `README.md` with its pages nested
   under it, each titled by its first heading (#c66).
-* In each directory's `README.md`, its table of contents
+* In each directory's `README.md`, its table of contents, and in a
+  front page outside the tree its guide's (`listing_front()`,
+  `T.d~3` #u87), as the tree's `[contents]` says
   (`doc_contents`, #c67), and in `docs/shop/`'s, its kinds' part
   generated from the software (`doc_pages`, #c49).
 * Beside each diagram (`NAME.diagram.toml`), its drawing `NAME.svg`
@@ -59,6 +61,7 @@ from .drawing.diagram_file import (
 from .drawing.diagram_svg import diagram_svg
 from .drawing.geometry_file import GeometryError
 from .pictures import dark_images, with_pictures
+from .schema import Contents, Section, contents_of, section_page
 
 # `markdown_it` is put on `sys.path` before it is imported.
 packages.require("markdown_it")
@@ -406,6 +409,58 @@ def html_link(target: str) -> str:
     return f"{match[1]}.html{match[2]}" if match else target
 
 
+def listing_front(top: Path) -> Path | None:
+    """Return the front page that lists a guide's pages: the Tree's
+    page its schema names (`[sections]`), when it is outside the
+    guide, in its package and this part (`T.d~3` #u76, #u87).
+
+    Arguments:
+    * `top` (`Path`):
+      The guide's top.
+
+    Returns:
+    * (`Path | None`): The page; `None` for none.
+    """
+    page: Path | None = section_page(Section.TREE, [top])
+    if page is None:
+        return None
+    found: Path = page.resolve()
+    project: Path = identity.current().project.resolve()
+    if found.is_relative_to(top.resolve()) or not found.is_relative_to(
+        project
+    ):
+        return None
+    return found
+
+
+def front_listing(top: Path, problems: list[str]) -> dict[Path, str]:
+    """Return a guide's front page with its list of the guide's pages
+    made again (`T.d~3` #u87).
+
+    Arguments:
+    * `top` (`Path`):
+      The guide's top.
+    * `problems` (`list[str]`):
+      The problems, added to.
+
+    Returns:
+    * (`dict[Path, str]`): The page and its text; empty when there is
+      none outside the guide, or lists are not enabled.
+    """
+    settings: Contents = contents_of(top)
+    front: Path | None = listing_front(top) if settings.enable else None
+    if front is None:
+        return {}
+    text: str
+    why: str
+    text, why = with_contents(
+        front, front.read_text(encoding="utf-8"), settings, top
+    )
+    if why:
+        problems.append(f"{front.name} (the front page): {why}")
+    return {front: text}
+
+
 def generate(top: Path) -> Generated:
     """Return everything generated from a tree of documents.
 
@@ -430,7 +485,9 @@ def generate(top: Path) -> Generated:
     contents: Path = top / CONTENTS
     files: dict[Path, str] = {contents: text}
 
-    # Each `README.md` with its table of contents made again.
+    # Each `README.md` with its table of contents made again, and the
+    # front page's, which lists this tree's.
+    files.update(front_listing(top, problems))
     pages: list[Path] = tree_pages(top)
     texts: dict[Path, str] = {contents: text}
     page: Path
@@ -451,7 +508,7 @@ def generate(top: Path) -> Generated:
         if page.name == README:
             markdown = application.current().regenerated(page, top, markdown)
             problem: str
-            markdown, problem = with_contents(page, markdown)
+            markdown, problem = with_contents(page, markdown, contents_of(top))
             if problem:
                 problems.append(
                     f"{page.relative_to(top).as_posix()}: {problem}"

@@ -272,5 +272,44 @@ class ReadTest(ScratchDirTest):
         )
 
 
+class ContentsTest(ScratchDirTest):
+    """A collection's `[contents]` (`T.d~3` #u97, #u98)."""
+
+    def test_read(self) -> None:
+        """A key left out is false; none at all, or not enabled,
+        turns everything off."""
+        self.assertEqual(schema.contents_of(self.top), schema.NO_CONTENTS)
+        self.write("SCHEMA.toml", 'label = "x"\n')
+        self.assertEqual(schema.contents_of(self.top), schema.NO_CONTENTS)
+        self.write("SCHEMA.toml", "[contents]\nenable=true\nnag_stub=true\n")
+        self.assertEqual(
+            schema.contents_of(self.top),
+            schema.Contents(enable=True, nag_stub=True),
+        )
+        self.write("SCHEMA.toml", "[contents]\nenable = false\nnag_stub=true")
+        self.assertEqual(schema.contents_of(self.top), schema.NO_CONTENTS)
+
+    def test_problems(self) -> None:
+        """An unknown key or a value not true or false is said, the
+        rest kept; so is a `contents` that is no table."""
+        path: Path = self.write(
+            "SCHEMA.toml",
+            '[contents]\nenable = true\nstab = true\nnag_stub = "yes"\n',
+        )
+        found: schema.Schema = schema.read_schema(path)
+        self.assertEqual(found.contents, schema.Contents(enable=True))
+        self.assertEqual(
+            found.problems,
+            (
+                "[contents]: unknown key `stab`",
+                "[contents]: `nag_stub` is not true or false",
+            ),
+        )
+        self.write("SCHEMA.toml", "contents = 1\n")
+        found = schema.read_schema(path)
+        self.assertIsNone(found.contents)
+        self.assertEqual(found.problems, ("`contents` is not a table",))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,12 +39,24 @@ it, and its own schema, add to them, never take any away.  An
 item's own `.toml` may add some too (`attributes = ["favourite"]`,
 format "1.1", #k64; `own_attributes()`).  Problems are listed, never
 raised: the checker reports them.
+
+The schema at a collection's top may say how complete its pages must
+be (`T.d~3` #u93, #u97), a key left out being false:
+
+```toml
+[contents]
+enable = true              # false: this whole table is off
+missing_only = true        # list only what the page does not link to
+nag_unlinked = true        # a child its parent's page never links to
+nag_missing_readme = true  # a directory with pages but no README.md
+nag_stub = true            # a page with a title and nothing else
+```
 """
 
 import fnmatch
 import os
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
@@ -103,6 +115,7 @@ SCHEMA_KEYS: frozenset[str] = frozenset(
         "child",
         "front",
         "sections",
+        "contents",
     }
 )
 RULE_KEYS: frozenset[str] = frozenset(
@@ -165,6 +178,38 @@ class Rule:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class Contents:
+    """How a collection's pages list their children, and what its
+    owner is told is missing (`[contents]`, `T.d~3` #u97).
+
+    Attributes:
+    * `enable` (`bool`): False turns the whole table off (#u98).
+    * `missing_only` (`bool`): A page's table of contents leaves out
+      what the page's own text links to.
+    * `nag_unlinked` (`bool`): Report a child its parent's page never
+      links to.
+    * `nag_missing_readme` (`bool`): Report a directory with pages
+      but no `README.md`.
+    * `nag_stub` (`bool`): Report a page with nothing but a title.
+
+    Constructor:
+    * `Contents(enable, missing_only, nag_unlinked,
+      nag_missing_readme, nag_stub)`
+    """
+
+    # Constructor arguments:
+    enable: bool = field(default=False)
+    missing_only: bool = field(default=False)
+    nag_unlinked: bool = field(default=False)
+    nag_missing_readme: bool = field(default=False)
+    nag_stub: bool = field(default=False)
+
+
+# A collection that says nothing of its contents.
+NO_CONTENTS: Contents = Contents()
+
+
 # One attribute per key a schema may hold.
 @dataclass(frozen=True, slots=True)
 class Schema:  # pylint: disable=too-many-instance-attributes
@@ -186,10 +231,12 @@ class Schema:  # pylint: disable=too-many-instance-attributes
     * `sections` (`tuple[tuple[str, str], ...]`): Each top section
       it gives a page (a `Section`), with the page, relative to it
       (`[sections]`, `T.ge~4` #s24).
+    * `contents` (`Contents | None`): Its `[contents]`, as written;
+      `None` without one.
 
     Constructor:
     * `Schema(path, type, label, order, rules, problems, attributes,
-      front, sections)`
+      front, sections, contents)`
     """
 
     # Constructor arguments:
@@ -202,6 +249,7 @@ class Schema:  # pylint: disable=too-many-instance-attributes
     attributes: tuple[str, ...] = field(default=())
     front: str = field(default="")
     sections: tuple[tuple[str, str], ...] = field(default=())
+    contents: Contents | None = field(default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +358,40 @@ def _sections(
         else:
             pages.append((name, page))
     return tuple(pages)
+
+
+def _contents(
+    table: dict[str, object], problems: list[str]
+) -> Contents | None:
+    """Return a schema's `[contents]`, adding its problems (`T.d~3`
+    #u97).
+
+    Arguments:
+    * `table` (`dict[str, object]`): The schema, as read.
+    * `problems` (`list[str]`): The problems, added to.
+
+    Returns:
+    * (`Contents | None`): It, what is wrong left out (false); `None`
+      when there is none.
+    """
+    if "contents" not in table:
+        return None
+    value: object = table["contents"]
+    if not isinstance(value, dict):
+        problems.append("`contents` is not a table")
+        return None
+    known: set[str] = {each.name for each in fields(Contents)}
+    given: dict[str, bool] = {}
+    name: str
+    setting: object
+    for name, setting in value.items():
+        if name not in known:
+            problems.append(f"[contents]: unknown key `{name}`")
+        elif not isinstance(setting, bool):
+            problems.append(f"[contents]: `{name}` is not true or false")
+        else:
+            given[name] = setting
+    return Contents(**given)
 
 
 def own_attributes(data: dict[str, object]) -> tuple[tuple[str, ...], str]:
@@ -458,6 +540,7 @@ def read_schema(path: Path) -> Schema:
     own: tuple[str, ...] = _names(table, ATTRIBUTES, "the file", problems)
     rules: tuple[Rule, ...] = _rules(table, problems)
     sections: tuple[tuple[str, str], ...] = _sections(table, problems)
+    contents: Contents | None = _contents(table, problems)
     return Schema(
         path,
         kind,
@@ -468,6 +551,7 @@ def read_schema(path: Path) -> Schema:
         own,
         front,
         sections,
+        contents,
     )
 
 
@@ -502,6 +586,22 @@ def schema_of(directory: Path) -> Schema | None:
         return None
     stamp: tuple[int, int] = (found.st_mtime_ns, found.st_size)
     return _cached(path, stamp)
+
+
+def contents_of(top: Path) -> Contents:
+    """Return a collection's `[contents]`, all of it off unless it is
+    enabled (`T.d~3` #u98).
+
+    Arguments:
+    * `top` (`Path`): The collection's top directory.
+
+    Returns:
+    * (`Contents`): It; `NO_CONTENTS` without one, or not enabled.
+    """
+    found: Schema | None = schema_of(top)
+    if found is None or found.contents is None or not found.contents.enable:
+        return NO_CONTENTS
+    return found.contents
 
 
 def front_page(directory: Path) -> Path | None:

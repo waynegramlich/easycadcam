@@ -15,3 +15,12 @@ order = [
 tree = "../README.md"
 layers = "using/trees.md"
 designs = "using/designs.md"
+
+# How the pages list their children, and what their owner is told is
+# missing (`T.d~3` #u97).
+[contents]
+enable = true
+missing_only = true
+nag_unlinked = true
+nag_missing_readme = true
+nag_stub = true

@@ -40,7 +40,7 @@ class Issue:
     """One problem found, on one node.
 
     Constructor:
-    * `Issue(layer, path, severity, text)`
+    * `Issue(layer, path, severity, text, nag)`
 
     Attributes:
     * `layer` (`str`): The layer's name.
@@ -48,6 +48,9 @@ class Issue:
       its root).
     * `severity` (`Severity`): Important or Other.
     * `text` (`str`): What is wrong, as a sentence.
+    * `nag` (`bool`): True for a page its collection's `[contents]`
+      asks to be told of: marked in the tree even while its
+      severity's layer is off (`T.d~3` #u95).
     """
 
     # Constructor arguments:
@@ -55,6 +58,7 @@ class Issue:
     path: PurePosixPath = field(init=True)
     severity: Severity = field(init=True)
     text: str = field(init=True)
+    nag: bool = field(init=True, default=False)
 
     @override
     def __str__(self) -> str:

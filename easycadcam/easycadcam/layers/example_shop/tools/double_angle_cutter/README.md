@@ -3,9 +3,8 @@
 <!-- Auto generated table of contents starts here. -->
 
 * [Double angle cutters: Instances](instances/README.md) (1 section)
-  * [1/4 in 90 deg double angle shank cutter](instances/1_4_in_90_deg_double_angle_shank_cutter/README.md)
 
-<!-- Fingerprint: f56e284b -->
+<!-- Fingerprint: fd957766 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

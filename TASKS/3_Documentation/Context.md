@@ -9,7 +9,7 @@ Issue numbers: this side's counter, `TASKS/Issue_Counter.md`.  How
 Claude works here: `T.g~1`'s `Context.md` (closed, still read),
 How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
 
-## Resume Here (2026-12-16 21:00, the user paused)
+## Resume Here (2026-12-17 08:35)
 
 * Reopened 2026-12-16 for the documentation work.  Done today
   (`125bde1` and the commit after it): each part's front page is its
@@ -21,42 +21,26 @@ How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
   hand-written pages are saved in `untracked/saved_docs/2026-12-16/`
   (`MANIFEST.md`, #u79-#u81).  #u90: `affected` refuses an installed
   part.
-* Next (agreed, to code in a fresh session, the user checking):
-  the table of contents fence (#u82, #u85-#u89, #u91, #u92).  The
-  opening comment documents itself; options are a Markdown list:
-
-  ```
-  <!-- Auto generated table of contents starts here.  The list below,
-  up to the "ends here" comment, is generated: do not edit it.  Move
-  this pair of comments anywhere in the page.
-
-  * enable=on ; off: no list here.
-    * missing_only=off ; on: leave out what this page already links to.
-    * ignore_all_child_dirs=off ; on: leave out every child directory.
-    * ignore=NAME.md ; leave out this page (one line each).
-    * ignore_child_dir=NAME ; leave out this child directory (one line each).
-  -->
-  ```
-
-  * The list: the `.md` pages beside the page and each child
-    directory's `README.md`, one level deep (no second level unless
-    the user asks).  `missing_only=on`: an entry the page's text
-    links to (`x.md`, `./x.md`, `x.md#part` alike) is left out; the
-    leftovers nag the writer to link them; none left, empty list.
-  * `docs_html` keeps the option lines current (new options added as
-    `off`, descriptions rewritten, the user's values kept); an
-    unknown option, a bad value, or an `ignore` naming nothing is a
-    problem.  Old one-line fences become the block on the next run,
-    `enable=on`, the rest off.  The fingerprint rule stays.
-  * #u88/#u89: a fence is added only to a page with child nodes,
-    those with an "appropriate" `.toml` (not yet defined by the
-    user); until then `docs_html` adds no fence on its own.
-  * The front pages (`layeredtree/README.md` and EZ's) get a fence
-    filled from the guide that names them as its Tree page, links
-    prefixed (`guide/`, `layers/guide/`), probably `missing_only=on`.
-  * Open: #u92 an unlinked child also reported by `check_layers` as
-    an Other issue, or the list alone.
-  * The tests' frozen guides keep their old Tree page by design.
+* Done 2026-12-17 (#u82, #u85-#u99): a collection's top
+  `SCHEMA.toml` has `[contents]` (`schema.Contents`): `enable`,
+  `missing_only`, `nag_unlinked`, `nag_missing_readme`, `nag_stub`;
+  a key left out, or no table, is false.  It replaces the options
+  planned in each page's fence (#u82, #u85, #u86, #u91) and answers
+  #u88, #u89 (a fence is added where `[contents]` is enabled and
+  there is something to list) and #u92 (nags).
+  * The fence stays one line; its list is one level deep
+    (`doc_contents.children()`, `linked()`, `unlinked()`).  Fences in
+    collections without `[contents]` (the example shop) are still
+    kept up to date, never added.
+  * The front pages list their guide's pages
+    (`docs_html.front_listing()`, #u87).
+  * Nags: `layeredtree/nags.py`, Other issues with `Issue.nag`,
+    marked while the issue layers are off (#u95), only where
+    `read_only()` gives no reason (#u94), found afresh at each check.
+  * Overriding `[contents]` further down: not yet; one there is
+    reported as ignored.  `format` stays "1.0", as for `[sections]`.
+  * On in `layeredtree/guide/` and EZ's guide; its nags (11 today in
+    `layeredtree`'s) are the user's to mend by linking the pages.
 
 ## Open, Not Checked Since 2026-12-09
 

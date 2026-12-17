@@ -3,9 +3,8 @@
 <!-- Auto generated table of contents starts here. -->
 
 * [Grid plates: Instances](instances/README.md) (1 section)
-  * [Grid plate](instances/grid_plate/README.md)
 
-<!-- Fingerprint: a6cf8cb7 -->
+<!-- Fingerprint: 2f852c62 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

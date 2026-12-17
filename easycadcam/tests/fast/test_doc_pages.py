@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from layeredtree import doc_contents, page_states
+from layeredtree.schema import Contents
 
 from easycadcam.program import doc_pages, template_id
 from easycadcam.program.item_dirs import tool_at
@@ -286,7 +287,9 @@ class GeneratedTest(unittest.TestCase):
         """Only hand text outside the title and generated parts."""
         stub: str = doc_pages.with_generated("# Drills\n", ["drill"])
         listed: str = doc_contents.with_contents(
-            SHIPPED_SHOP / "tools/README.md", "# Tools\n"
+            SHIPPED_SHOP / "tools/README.md",
+            "# Tools\n",
+            Contents(enable=True),
         )[0]
         self.assertFalse(page_states.is_written(stub))
         self.assertFalse(page_states.is_written(listed))

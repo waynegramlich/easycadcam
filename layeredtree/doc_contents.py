@@ -1,27 +1,41 @@
 """The table of contents in each directory's `README.md` (`T.d~8`
-#c67, #c68, #c73).
+#c67, #c68, #c73; `T.d~3` #u82, #u93-#u99).
 
-Near the front of each directory's `README.md`, between `START` and
-`END`, a generated list of what is in the directory, two levels
-deep, in `dir_order`'s order: a page by its title, a directory by its
-`README.md`'s title and its size, "Tools (3 sections, 12 pages)",
-with what is in it one level further in.
+In a directory's `README.md`, between `START` and `END`, a generated
+list of what is in the directory, one level deep, in `dir_order`'s
+order: a page by its title, a directory by its `README.md`'s title
+and its size, "Tools (3 sections, 12 pages)".  With `missing_only`
+(the collection's `[contents]`, `schema.Contents`) an entry the
+page's own text links to is left out, so that what is listed is what
+the writer has not linked yet.
 
 Where the two comments are, the list between them is made again;
-where they are not, they are put just after the page's title (only
-when there is something to list).  Just inside `END` the list's
-fingerprint, a short hash of its lines (#c80a): a list that no
-longer matches it was edited by hand, and is refused, never
-overwritten.  A list without one (written before #c80a) is accepted
-once if every line is one the generator writes.
+move the pair anywhere in the page.  Where they are not, they are put
+just after the page's title, only in a collection whose `[contents]`
+is enabled, and only when there is something to list.  Just inside
+`END` the list's fingerprint, a short hash of its lines (#c80a): a
+list that no longer matches it was edited by hand, and is refused,
+never overwritten.  A list without one (written before #c80a) is
+accepted once if every line is one the generator writes.
 """
 
 import hashlib
+import os
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
 from .dir_order import editors_own, is_code, ordered, pages
-from .doc_check import CONTENTS, HEADING, heading_text, prose_lines
+from .doc_check import (
+    CODE_SPAN,
+    CONTENTS,
+    HEADING,
+    LINK,
+    SCHEME,
+    heading_text,
+    prose_lines,
+)
+from .schema import NO_CONTENTS, Contents
 
 # The comments around the list.
 START: str = "<!-- Auto generated table of contents starts here. -->"
@@ -30,6 +44,14 @@ END: str = "<!-- Auto generated table of contents ends here. -->"
 # The fingerprint's line (#c80a).
 FINGERPRINT: re.Pattern[str] = re.compile(
     r"^<!-- Fingerprint: ([0-9a-f]{8}) -->$"
+)
+
+# HTML comments, whose links no reader sees.
+COMMENT: re.Pattern[str] = re.compile(r"<!--.*?-->", re.DOTALL)
+
+# A link's definition, `[name]: page.md`.
+DEFINITION: re.Pattern[str] = re.compile(
+    r"^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?", re.MULTILINE
 )
 
 # A directory's own page.
@@ -125,41 +147,112 @@ def size(directory: Path) -> str:
     return f"({', '.join(parts)})" if parts else ""
 
 
-def entry_lines(directory: Path, depth: int) -> list[str]:
-    """Return the list's lines for a directory's entries.
+def children(directory: Path) -> list[Path]:
+    """Return the pages a directory's `README.md` should lead to.
 
     Arguments:
     * `directory` (`Path`):
-      The directory whose `README.md` holds the list.
-    * `depth` (`int`):
-      0 for its own entries; 1 for those of a directory in it
-      (indented, and not followed further).
+      The directory.
+
+    Returns:
+    * (`list[Path]`): In `dir_order`'s order, each page in it, and
+      the `README.md` of each directory of pages (one without is left
+      out: `docs_html` refuses it anyway).
+    """
+    found: list[Path] = []
+    entry: Path
+    for entry in ordered(directory).entries:
+        if entry.is_dir():
+            if has_pages(entry) and (entry / README).is_file():
+                found.append(entry / README)
+        elif is_page(entry):
+            found.append(entry)
+    return found
+
+
+def linked(page: Path, text: str) -> set[Path]:
+    """Return the files a page's own text links to: not those in its
+    table of contents, in comments or in code.
+
+    Arguments:
+    * `page` (`Path`):
+      The page.
+    * `text` (`str`):
+      Its text.
+
+    Returns:
+    * (`set[Path]`): The files, resolved; a directory as its
+      `README.md`.
+    """
+    # The list itself, the code and the comments are cut out.  A
+    # link's text may go over a line's end, so lines are joined.
+    lines: list[str] = text.splitlines()
+    if START in lines and END in lines:
+        del lines[lines.index(START) : lines.index(END) + 1]
+    uncommented: str = COMMENT.sub("", "\n".join(lines))
+    prose: str = "\n".join(
+        line for _, line, language in prose_lines(uncommented) if not language
+    )
+    prose = CODE_SPAN.sub("`", prose)
+    targets: list[str] = [
+        match[3] for match in LINK.finditer(prose) if not match[1]
+    ]
+    targets += [match[1] for match in DEFINITION.finditer(prose)]
+
+    # Each one's file, without its `#anchor`.
+    found: set[Path] = set()
+    target: str
+    for target in targets:
+        name: str = unquote(re.split(r"[#?]", target)[0])
+        if not name or SCHEME.match(target):
+            continue
+        path: Path = (page.parent / name).resolve()
+        found.add(path / README if path.is_dir() else path)
+    return found
+
+
+def unlinked(page: Path, text: str, directory: Path) -> list[Path]:
+    """Return a directory's children that a page never links to.
+
+    Arguments:
+    * `page` (`Path`):
+      The page.
+    * `text` (`str`):
+      Its text.
+    * `directory` (`Path`):
+      The directory (the page's own, or a guide's for a front page).
+
+    Returns:
+    * (`list[Path]`): Those of `children()` not `linked()`.
+    """
+    known: set[Path] = linked(page, text)
+    return [
+        child for child in children(directory) if child.resolve() not in known
+    ]
+
+
+def entry_lines(listed: list[Path], start: Path) -> list[str]:
+    """Return the list's lines for some children.
+
+    Arguments:
+    * `listed` (`list[Path]`):
+      The children, as `children()` gives them.
+    * `start` (`Path`):
+      The directory of the page holding the list.
 
     Returns:
     * (`list[str]`): one line per page or directory of pages.
     """
-    # A directory without a `README.md` is left out (`docs_html`
-    # refuses it anyway).
     lines: list[str] = []
-    indent: str = "  " * depth
-    top: Path = directory if depth == 0 else directory.parent
-    entry: Path
-    for entry in ordered(directory).entries:
-        link: str = entry.relative_to(top).as_posix()
-        if entry.is_dir():
-            readme: Path = entry / README
-            if not has_pages(entry) or not readme.is_file():
-                continue
-            title: str = escaped(first_heading(readme))
-            shown: str = f"{indent}* [{title}]({link}/{README})"
-            lines.append(f"{shown} {size(entry)}".rstrip())
-            if depth == 0:
-                lines.extend(entry_lines(entry, 1))
-        elif is_page(entry):
-            lines.append(
-                f"{indent}* [{escaped(first_heading(entry))}]({link})"
-                + (" (tutorial)" if entry.name.endswith(".steps.md") else "")
-            )
+    child: Path
+    for child in listed:
+        link: str = Path(os.path.relpath(child, start)).as_posix()
+        shown: str = f"* [{escaped(first_heading(child))}]({link})"
+        if child.name == README:
+            shown = f"{shown} {size(child.parent)}".rstrip()
+        elif child.name.endswith(".steps.md"):
+            shown += " (tutorial)"
+        lines.append(shown)
     return lines
 
 
@@ -176,14 +269,23 @@ def escaped(title: str) -> str:
     return title.replace("[", r"\[").replace("]", r"\]")
 
 
-def with_contents(readme: Path, text: str) -> tuple[str, str]:
-    """Return a `README.md`'s text with its list made again.
+def with_contents(
+    readme: Path,
+    text: str,
+    contents: Contents = NO_CONTENTS,
+    directory: Path | None = None,
+) -> tuple[str, str]:
+    """Return a page's text with its list made again.
 
     Arguments:
     * `readme` (`Path`):
-      The `README.md`; its directory is listed.
+      The page, most often a `README.md`.
     * `text` (`str`):
       Its text.
+    * `contents` (`Contents`):
+      The collection's settings (`schema.contents_of()`).
+    * `directory` (`Path | None`):
+      The directory listed; `None` for the page's own.
 
     Returns:
     * (`tuple[str, str]`): the new text (the old when nothing is to
@@ -192,7 +294,13 @@ def with_contents(readme: Path, text: str) -> tuple[str, str]:
     """
     # The list, between the two comments.
     lines: list[str] = text.splitlines()
-    items: list[str] = entry_lines(readme.parent, 0)
+    where: Path = readme.parent if directory is None else directory
+    items: list[str] = entry_lines(
+        unlinked(readme, text, where)
+        if contents.missing_only
+        else children(where),
+        readme.parent,
+    )
     mark: str = f"<!-- Fingerprint: {fingerprint(items)} -->"
     block: list[str] = (
         [START, "", *items, "", mark, END] if items else [START, mark, END]
@@ -200,9 +308,10 @@ def with_contents(readme: Path, text: str) -> tuple[str, str]:
     starts: list[int] = [i for i, line in enumerate(lines) if line == START]
     ends: list[int] = [i for i, line in enumerate(lines) if line == END]
 
-    # No comments: put them after the title, if there is a list.
+    # No comments: put them after the title, if there is a list and
+    # the collection wants one.
     if not starts and not ends:
-        if not items:
+        if not items or not contents.enable:
             return text, ""
         return after_title(text, block), ""
 

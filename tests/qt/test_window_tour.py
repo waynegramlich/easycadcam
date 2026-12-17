@@ -195,8 +195,10 @@ class WindowTourTest(ExampleWindow):
             encoding="utf-8",
         )
         (guide / "README.html").write_text("", encoding="utf-8")
-        (guide / "using" / "README.md").write_text(
-            "# Using\n", encoding="utf-8"
+        using: Path = guide / "using" / "README.md"
+        using.write_text(
+            f"# Using\n\n{doc_contents.START}\n{doc_contents.END}\n",
+            encoding="utf-8",
         )
         page: Path = guide / "using" / "trees.md"
         page.write_text("# Trees\n", encoding="utf-8")
@@ -206,7 +208,8 @@ class WindowTourTest(ExampleWindow):
         self.assertIn(str(guide / "using"), watcher.directories())
         self.assertIn(str(page), watcher.files())
         watcher.reload()
-        self.assertIn("[Trees](using/trees.md)", read(guide / "README.md"))
+        self.assertIn("[Using](using/README.md)", read(guide / "README.md"))
+        self.assertIn("[Trees](trees.md)", read(using))
 
         # Saved as Emacs saves; Qt's signal starts the timer.
         saved: Path = guide / "using" / "trees.md.new"
@@ -219,9 +222,7 @@ class WindowTourTest(ExampleWindow):
         self.assertTrue(watcher.timer.isActive())
         watcher.timer.stop()
         watcher.reload()
-        self.assertIn(
-            "[Trees: Hierarchical](using/trees.md)", read(guide / "README.md")
-        )
+        self.assertIn("[Trees: Hierarchical](trees.md)", read(using))
 
         # Read only (an installed package): not watched.
         with mock.patch.object(

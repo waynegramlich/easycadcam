@@ -3,10 +3,8 @@
 <!-- Auto generated table of contents starts here. -->
 
 * [Drills: Instances](instances/README.md) (2 sections)
-  * [15/64 in HSS jobber drill](instances/15_64_in_hss_jobber_drill/README.md)
-  * [1/8 in cobalt jobber drill](instances/1_8_in_cobalt_jobber_drill/README.md)
 
-<!-- Fingerprint: 1e67419d -->
+<!-- Fingerprint: 24b1c987 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

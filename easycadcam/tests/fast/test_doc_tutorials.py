@@ -26,6 +26,7 @@ class TutorialTest(ScratchDirTest):
         """The box on the page, the kind page's link, the contents'
         mark."""
         self.write("README.md", "# Top\n")
+        self.write("SCHEMA.toml", "[contents]\nenable = true\n")
         self.write("lessons/README.md", "# Lessons\n")
         self.write("lessons/drilling.steps.md", LESSON)
         self.write("example_shop/README.md", "# The Shop\n")

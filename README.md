@@ -11,6 +11,14 @@ screen.
 To learn how it all works, read [the guide](layeredtree/guide/README.md): its
 table of contents lists every page.
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Layered Tree Concepts](layeredtree/guide/using/README.md) (4 pages)
+* [Building Trees](layeredtree/guide/building/README.md) (6 pages)
+
+<!-- Fingerprint: a6e88840 -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table
 of contents.
 

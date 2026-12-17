@@ -66,9 +66,17 @@ point only to the same directory or below.</li>
 <code>_order.toml</code>) names some first; the GUI's tree uses the same rule.</li>
 <li>Generated, never edited: <code>SUMMARY.md</code>, each <code>README.md</code>'s table of
 contents (between the &quot;Auto generated table of contents&quot; comments,
-two levels), each <code>.html</code>'s [Home] [Up] [Prev] [Next].  Titles come
-from each page's first heading.  Remade after each save of an
-editable tree; editor files (<code>*~</code>, <code>#*#</code>, <code>.#*</code>) are skipped.</li>
+one level; the pair may be moved anywhere in the page), each
+<code>.html</code>'s [Home] [Up] [Prev] [Next].  Titles come from each page's
+first heading.  Remade after each save of an editable tree; editor
+files (<code>*~</code>, <code>#*#</code>, <code>.#*</code>) are skipped.</li>
+<li>A collection's owner says in its top <code>SCHEMA.toml</code>, under
+<code>[contents]</code>, how complete its pages must be: <code>enable</code> (false: the
+whole table is off), <code>missing_only</code> (the lists leave out what their
+page links to), and <code>nag_unlinked</code>, <code>nag_missing_readme</code>, <code>nag_stub</code>
+(a child never linked to, a directory without its page, a page with
+only a title).  Nags are Other issues, marked in the tree from the
+start, shown only to who can edit the collection.</li>
 </ul>
 <h2 id="layers">Layers</h2>
 <ul>

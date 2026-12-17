@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 from . import books
 from .doc_contents import README
 from .layers import Layer, LayerKind
+from .nags import contents_nags
 from .notes import (
     GUIDE_KEY,
     Note,
@@ -217,6 +218,10 @@ class Checker:
                 found.extend(mine)
             else:
                 found.extend(self.kept[layer.root])
+
+            # What its owner is asked to write changes as they write
+            # it, in a shipped guide too (`T.d~3` #u94).
+            found.extend(contents_nags(layer))
         self.last = sorted(found)
         try:
             write_issues(self.home, self.last, layers)

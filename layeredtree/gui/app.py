@@ -1001,12 +1001,20 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 or path.stem == path.parent.name
             ):
                 index.setdefault(path.parent, str(node.path))
+
+        # A layer whose top node is no file's (the Guide's), by its
+        # pages' directory (`T.d~3` #u95).
+        roots: dict[str, Path] = self.layer_roots()
+        for node in self.root.walk():
+            if node.switch in roots:
+                index.setdefault(roots[node.switch].resolve(), str(node.path))
         found: dict[str, list[Issue]] = {}
         place: Path
         issue: Issue
         for place, issue in self.issue_places:
-            # An issue's mark only while its layer is on (`T.d~8` #j48).
-            if not layer_shown(str(issue.severity)):
+            # An issue's mark only while its layer is on (`T.d~8` #j48),
+            # but for a nag, asked for (`T.d~3` #u95).
+            if not issue.nag and not layer_shown(str(issue.severity)):
                 continue
             where: Path
             for where in (place, *place.parents):

@@ -32,6 +32,17 @@ first.
   rewritten.
 * [The License](easycadcam/LICENSE) (MIT No Attribution).
 
+<!-- Auto generated table of contents starts here. -->
+
+* [Introduction](easycadcam/layers/guide/introduction.md)
+* [easycadcam Basics](easycadcam/layers/guide/basics.md)
+* [Shops](easycadcam/layers/guide/shops.md)
+* [Outline Editor](easycadcam/layers/guide/outline_editor.md)
+* [Tool Models](easycadcam/layers/guide/tool_models/README.md)
+
+<!-- Fingerprint: c460b2cd -->
+<!-- Auto generated table of contents ends here. -->
+
 <!-- Moved here by Claude, 2026-12-16 (`T.d~3` #u83), the user's
 to sort out: the old text of `layers/guide/README.md`, its intro
 and the former top-level README.md appended to it.
