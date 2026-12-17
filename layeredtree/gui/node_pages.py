@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .. import application, identity
 from ..page_states import PageState, plain_page_state
-from ..schema import Section, front_page, section_page
+from ..schema import Section, front_page, package_top, section_page
 from .tree import (
     BOOK,
     DESIGNS_PATH,
@@ -68,6 +68,14 @@ def section_about(path: Path, *, given: bool = False) -> str:
         if page.is_relative_to(shipped.path):
             relative: str = page.relative_to(shipped.path).as_posix()
             return f"Its page: {shipped.name}'s {relative}."
+
+    # A package's front page, above its guide (#u76).
+    guide: Path
+    for guide in guides():
+        top: Path = package_top(guide)
+        if page.resolve().is_relative_to(top):
+            relative = page.resolve().relative_to(top).as_posix()
+            return f"Its page: {top.name}'s {relative}."
     return ""
 
 

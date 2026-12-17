@@ -14,3 +14,9 @@ order = [
     "shops.md",
     "outline_editor.md",
 ]
+
+# The top sections' pages (`T.ge~4` #s22-#s26): the Tree's is the
+# package's front page too, so that every root shows *Easy CAD/CAM*'s
+# own (`T.d~3` #u76); this wins over `layeredtree`'s guide.
+[sections]
+tree = "../../README.md"

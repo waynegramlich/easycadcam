@@ -151,6 +151,32 @@ class SectionPagesTest(unittest.TestCase):
         self.assertIsNone(self.page(TREE_PATH))
         self.assertIsNone(self.page(VIEWS_PATH))
 
+    def test_package_front_page(self) -> None:
+        """A page above its guide but inside its package (the
+        package's front page) is taken, and named in the tooltip;
+        one outside the package is not (`T.d~3` #u76)."""
+        package: Path = self.top / "package"
+        guide: Path = package / "docs" / "guide"
+        guide.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "README.md").write_text("# Front\n", encoding="utf-8")
+        self.assertEqual(schema.package_top(guide), package.resolve())
+        self.assertEqual(schema.package_top(self.mine), self.mine.resolve())
+        self.name(guide, 'tree = "../../README.md"')
+        self.assertEqual(
+            schema.section_page(schema.Section.TREE, [guide]),
+            guide / "../../README.md",
+        )
+        self.enterContext(
+            mock.patch.object(node_pages, "guides", return_value=[guide])
+        )
+        self.assertEqual(
+            node_pages.section_about(TREE_PATH),
+            "Its page: package's README.md.",
+        )
+        self.name(guide, 'tree = "../../../guide/README.md"')
+        self.assertIsNone(schema.section_page(schema.Section.TREE, [guide]))
+
     def test_about(self) -> None:
         """A section's tooltip says whose page it shows."""
         self.name(self.base, 'tree = "README.md"')

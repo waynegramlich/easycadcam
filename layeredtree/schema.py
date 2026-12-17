@@ -526,10 +526,29 @@ def front_page(directory: Path) -> Path | None:
     return page
 
 
+def package_top(guide: Path) -> Path:
+    """Return the top of the package a guide ships in: its nearest
+    ancestor holding `__init__.py` (the package's front page lives
+    there, `T.d~3` #u76), or the guide itself when it is in none.
+
+    Arguments:
+    * `guide` (`Path`): The guide's directory.
+
+    Returns:
+    * (`Path`): The package's top directory, or the guide.
+    """
+    parent: Path
+    for parent in guide.resolve().parents:
+        if (parent / "__init__.py").is_file():
+            return parent
+    return guide.resolve()
+
+
 def section_page(section: Section, guides: list[Path]) -> Path | None:
     """Return the page of a top section: the first guide whose schema
     names one (`[sections]`, `T.ge~4` #s22, #s24).  A page must be a
-    file inside its guide.
+    file inside its guide's package (`package_top()`, so that the
+    package's front page may be the Tree's, `T.d~3` #u76).
 
     Arguments:
     * `section` (`Section`): The section.
@@ -546,7 +565,8 @@ def section_page(section: Section, guides: list[Path]) -> Path | None:
         if section not in named:
             continue
         page: Path = guide / named[section]
-        if page.resolve().is_relative_to(guide.resolve()) and page.is_file():
+        inside: bool = page.resolve().is_relative_to(package_top(guide))
+        if inside and page.is_file():
             return page
     return None
 

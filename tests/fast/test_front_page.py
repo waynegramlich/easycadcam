@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import layeredtree
 from layeredtree import schema
 from layeredtree.gui import node_pages
 from layeredtree.gui.tree import DIRECTORY, Node, guide_node
@@ -87,6 +88,20 @@ class FrontPageTest(unittest.TestCase):
         self.assertIsNone(schema.front_page(self.guide))
         self.name("../../gone.md")
         self.assertIsNone(schema.front_page(self.guide))
+
+
+class ShippedFrontPageTest(unittest.TestCase):
+    """The example's Guide node shows the package's front page,
+    `layeredtree/README.md`, the one GitHub and PyPI show and the
+    real guide names for the Tree (`T.d~3` #u84; the tests' frozen
+    guide keeps its own Tree page)."""
+
+    def test_guide_front_page(self) -> None:
+        """The Guide node's page is the package's front page."""
+        package: Path = Path(layeredtree.__file__).parent
+        page: Path | None = guide_node().page
+        assert page is not None
+        self.assertEqual(page.resolve(), (package / "README.md").resolve())
 
 
 if __name__ == "__main__":

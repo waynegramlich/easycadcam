@@ -18,7 +18,7 @@
 # `main`, that sets the version and points `readme` at `PYPI.md`, the
 # front page with its links made complete URLs to the release's tag.
 # The front page, `README.md`, is generated from
-# `layeredtree/guide/README.md` (`python3 -m layeredtree.example
+# `layeredtree/README.md` (`python3 -m layeredtree.example
 # docs_html`, #s79b).
 #
 # The checkers' settings are here too (#s83), for this part alone:

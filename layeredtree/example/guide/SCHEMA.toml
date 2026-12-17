@@ -1,0 +1,6 @@
+# What this directory holds (`layeredtree.schema`).
+format = "1.0"
+# The Guide's page is the package's own front page, the one GitHub
+# and PyPI show and the Tree's root too (`T.d~3` #u84), as
+# `easycadcam`'s guide does.
+front = "../../README.md"

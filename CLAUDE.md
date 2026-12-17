@@ -12,7 +12,7 @@
   writes only into its home, `~/.easycadcam/` or `~/.tree_example/`
   (the example's), never where it runs (#s85); the packages are read
   only.
-* `easycadcam/easycadcam/layers/guide/README.md` ("The Files") maps
+* `easycadcam/easycadcam/README.md` ("The Files", in its comment) maps
   that package; read it when needed.  The generic GUI is
   `layeredtree/` (`TASKS/1_GUI/Context.md`, The Split).
 * The daily run (`T.t~5` #q32b, #q36): in the `layeredtree` clone,

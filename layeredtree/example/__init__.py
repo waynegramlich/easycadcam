@@ -28,7 +28,7 @@ identity.use(
         main_module="layeredtree.example",
         # The repository's front page, the top-level `README.md`, is
         # made from the guide's (`T.pr~6` #s79b).
-        front_page="layeredtree/guide/README.md",
+        front_page="layeredtree/README.md",
         shipped=(
             identity.Shipped("guide", GUIDE),
             identity.Shipped("gui_guide", layeredtree.GUIDE),

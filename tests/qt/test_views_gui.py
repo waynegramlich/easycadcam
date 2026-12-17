@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QScrollBar, QTreeWidgetItem
 
 import layeredtree.application
 import layeredtree.example
-from layeredtree import GUIDE, identity, pictures
+from layeredtree import GUIDE, identity, pictures, schema
 from layeredtree.exposed import exposed, steps
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.exposed.steps import Recording, Step
@@ -64,9 +64,13 @@ TIDY: list[str] = [
 ]
 
 # The GUI's guide (the tests' frozen copy, #s42) as a link from the
-# example's front page.
+# example's front page, the Guide node's (its schema's `front`, the
+# package's `README.md`, `T.d~3` #u84).
+FRONT: Path | None = schema.front_page(layeredtree.example.GUIDE)
 TO_GUIDE: str = Path(
-    os.path.relpath(GUIDE, layeredtree.example.GUIDE)
+    os.path.relpath(
+        GUIDE, layeredtree.example.GUIDE if FRONT is None else FRONT.parent
+    )
 ).as_posix()
 
 
