@@ -58,8 +58,8 @@ generated <code>.pyz</code>, and a fresh virtual environment.</li>
 <li>Design from what the user sees at the moment of action, not from
 what is easiest to build.</li>
 <li>Prevent a mistake rather than refuse it afterwards: a control that
-would be refused is greyed (or locked) where it is, its tooltip
-saying why.</li>
+would be refused is greyed (or locked) where it is, its hover
+text saying why.</li>
 <li>Modeless: every action is available where its object is shown,
 with no mode to enter or leave.  Occasional exceptions are allowed
 when they earn it.  Modes only for real-world states (a machine
@@ -79,20 +79,31 @@ as that call (the <a href="testing_rules.html">Testing Rules</a>).</li>
 </ul>
 <h2 id="messages">Messages</h2>
 <ul>
-<li>A panel holding tabs has one message line, always there under the
-open tab's controls, so that nothing jumps when a message comes.</li>
+<li>Hover text is what shows while the pointer is parked on something.
+It shows on the message line, never in a pop-up over what the user
+is looking at: the window's, between [Redo] and [Add Tree], or a
+drawing editor's own.</li>
+<li>A message line is one line, always there (a panel holding tabs has
+its own, under the open tab's controls), so that nothing jumps when
+a message comes.  When one gets crowded, its buttons go to another
+row, by design, never by themselves.</li>
 <li>A problem (a refusal, an error) is red.  It goes at the next action
 that works; else it fades from 60 seconds on, to a quarter of its
-contrast at 120 seconds.</li>
-<li>A long message is shortened in the middle, the whole of it in the
-line's tooltip.</li>
+contrast at 120 seconds.  Hover text is in the GUI's own colour, why
+a control is greyed too; only why a drop would be refused is red.</li>
+<li>Hover text changes only once the pointer rests, so that it can pass
+over other things.  When the pointer leaves, a problem the text
+covered comes back; else the text stays, dimmed, until the next
+message or hover text.</li>
+<li>A long message is shortened in the middle; parking the pointer on
+it shows the whole of it in a pop-up, the only one.</li>
 </ul>
 <h2 id="the-tree">The Tree</h2>
 <ul>
 <li>The tree shows only real things.</li>
 <li>No surprises: every node that looks or acts differently says why in
 its label (a layer &quot;off&quot;, &quot;empty&quot; or &quot;all filtered out&quot;, an
-orphaned note), and what to do in its tooltip.</li>
+orphaned note), and what to do in its hover text.</li>
 </ul>
 <h2 id="circles">Circles</h2>
 <p>Every circle that chooses or drags something looks and acts alike:
@@ -146,7 +157,7 @@ desktop.</li>
 <li>One open, every other row of tabs (a drawing editor's modes, a
 panel's [Fields] [Diagram]): exactly one tab is open, a click on
 another opens it instead, and a click on the open one (green)
-does nothing, quietly, its tooltip saying why.</li>
+does nothing, quietly, its hover text saying why.</li>
 </ul>
 </li>
 <li>Every tab is coloured by its state (closed light red, open light
@@ -170,8 +181,7 @@ moves.</li>
 what (<code>[Edit]: Markdown</code>, or <code>[Edit]: Diagram</code> with a drawing
 chosen), only when the button is the last of its row, so that the
 changing text moves no other button.</li>
-<li>Resting on a button says what it does, on the message line (see
-Messages).</li>
+<li>A button's hover text says what it does (see Messages).</li>
 </ul>
 </main>
 <nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="filters.html">Prev</a> <a href="documentation_rules.html">Next</a> <span class="path"><a href="../README.html">The Guide</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Design Rules</span></nav>

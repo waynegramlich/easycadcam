@@ -47,6 +47,8 @@ from ..gui.diagram_editor import open_diagram
 from ..gui.doc_viewer import DocView, PathLabel
 from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
 from ..gui.geometry_editor import GeometryEditor
+from ..gui.hover_text import line_of
+from ..gui.message_line import MessageLine
 from ..gui.node_pages import node_state, own_page, section_about
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -112,6 +114,7 @@ from PySide6.QtGui import (  # noqa: E402
     QBrush,
     QColor,
     QDragEnterEvent,
+    QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
     QFont,
@@ -142,7 +145,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
-    QToolTip,
     QTreeWidget,
     QTreeWidgetItem,
     QTreeWidgetItemIterator,
@@ -3531,7 +3533,7 @@ class TreeView(QTreeWidget):
     @override
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         """Show whether the shop under the mouse takes the item, why
-        not in a tooltip (#a11; Qt's override); a view dragged onto
+        not on the top line (#a11; Qt's override); a view dragged onto
         another goes before it (`T.g~6` #k33).
 
         Arguments:
@@ -3539,15 +3541,12 @@ class TreeView(QTreeWidget):
         """
         ranked: tuple[str, str] | None = self.view_drop(event)
         if ranked is not None:
-            QToolTip.showText(
-                self.viewport().mapToGlobal(event.position().toPoint()),
-                f"Run {ranked[0]} just before {ranked[1]}",
-                self,
-            )
+            self.say_drag(f"Run {ranked[0]} just before {ranked[1]}")
             event.acceptProposedAction()
             return
         found: tuple[list[Path], Path] | None = self.drop_place(event)
         if found is None:
+            self.say_drag("")
             event.ignore()
             return
         # Worked out once per item and place, not on every move: it
@@ -3559,14 +3558,15 @@ class TreeView(QTreeWidget):
         if where not in self.drop_checked:
             self.drop_checked[where] = self.drop_problem(*found)
         problem: str = self.drop_checked[where]
-        QToolTip.showText(
-            self.viewport().mapToGlobal(event.position().toPoint()),
-            problem or f"Copy into {found[1].name}",
-            self,
+        self.say_drag(
+            f"Can not drop here: {problem}"
+            if problem
+            else f"Copy into {found[1].name}",
+            refused=bool(problem),
         )
 
-        # Said on the top line too, once per reason (#a45): a tooltip
-        # may not show while dragging (Wayland).
+        # Said as a message too, once per reason (#a45): it stays
+        # after the drag.
         if problem and problem != self.drop_said:
             self.say_drop(f"Can not drop here: {problem}")
         self.drop_said = problem
@@ -3574,6 +3574,29 @@ class TreeView(QTreeWidget):
             event.ignore()
         else:
             event.acceptProposedAction()
+
+    @override
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """The drag left the tree: nothing would be dropped here (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QDragLeaveEvent`): The leave.
+        """
+        super().dragLeaveEvent(event)
+        self.say_drag("")
+
+    def say_drag(self, text: str, *, refused: bool = False) -> None:
+        """Say on the message line what a drop here would do, as hover
+        text (`T.d~3` #w03).
+
+        Arguments:
+        * `text` (`str`): What; "" takes it away.
+        * `refused` (`bool`): Whether it would be refused (red).
+        """
+        line: MessageLine | None = line_of(self)
+        if line is not None:
+            line.show_hint(text, refused=refused)
 
     @override
     def dropEvent(self, event: QDropEvent) -> None:
@@ -3585,7 +3608,7 @@ class TreeView(QTreeWidget):
         """
         ranked: tuple[str, str] | None = self.view_drop(event)
         found: tuple[list[Path], Path] | None = self.drop_place(event)
-        QToolTip.hideText()
+        self.say_drag("")
         DROP_TAKEN[0] = True
         if ranked is not None:
             event.acceptProposedAction()

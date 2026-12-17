@@ -114,6 +114,13 @@ class StartTest(ScratchDirTest):
                 self.assertIn(
                     '"Mine"', client.tool(port, "call", {"name": "status"})
                 )
+
+                # It has its settings, in that home: its layers are
+                # checked (`T.d~3` #w01).
+                self.assertIn(
+                    "Important (layer notes",
+                    client.tool(port, "call", {"name": "tree"}),
+                )
             finally:
                 process.terminate()
                 process.wait(PATIENCE)

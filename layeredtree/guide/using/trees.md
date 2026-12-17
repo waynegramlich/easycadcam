@@ -128,6 +128,6 @@ view, its filters each have a box: untick one to leave it out, or drag
 it onto another to run it just before that one.  **Marks** are
 switches beside the views: a sign or a colour on the nodes they pick,
 whatever the view.  "Always show Important issues" shows those nodes
-whatever the view hides.  Every node's tooltip says which filter
+whatever the view hides.  Every node's hover text says which filter
 decided it.  A shipped view, filter or mark is read only; [Copy to
 Mine] on its node makes a copy of your own. -->

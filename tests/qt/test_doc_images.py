@@ -8,10 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QColor,
-    QHelpEvent,
     QImage,
     QTextBlock,
     QTextDocument,
@@ -19,10 +18,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QApplication,
     QLayout,
     QPushButton,
-    QToolTip,
     QWidget,
 )
 
@@ -280,17 +277,10 @@ class ImageCirclesTest(unittest.TestCase):
         self.assertEqual(self.browser.chosen_at, -1)
         self.assertEqual(self.sent, [circles[0][0], -1])
         middle: QPoint = grey.center().toPoint()
-        viewport: QWidget = self.browser.viewport()
-        QApplication.sendEvent(
-            viewport,
-            QHelpEvent(
-                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
-            ),
-        )
         self.assertEqual(
-            QToolTip.text(), doc_viewer.NO_SOURCE.format(name="plain.svg")
+            self.browser.hover_text(middle),
+            doc_viewer.NO_SOURCE.format(name="plain.svg"),
         )
-        QToolTip.hideText()
 
     def test_source_made(self) -> None:
         """A source made later counts once the page is shown again."""
@@ -345,23 +335,13 @@ class ImageCirclesTest(unittest.TestCase):
     def test_tooltip(self) -> None:
         """Resting on a circle says what a click does."""
         middle: QPoint = self.browser.image_circles()[0][2].center().toPoint()
-        viewport: QWidget = self.browser.viewport()
-        QApplication.sendEvent(
-            viewport,
-            QHelpEvent(
-                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
-            ),
+        self.assertEqual(
+            self.browser.hover_text(middle), doc_viewer.CHOOSE_IMAGE
         )
-        self.assertEqual(QToolTip.text(), doc_viewer.CHOOSE_IMAGE)
         self.click(QPointF(middle))
-        QApplication.sendEvent(
-            viewport,
-            QHelpEvent(
-                QEvent.Type.ToolTip, middle, viewport.mapToGlobal(middle)
-            ),
+        self.assertEqual(
+            self.browser.hover_text(middle), doc_viewer.CHOSEN_IMAGE
         )
-        self.assertEqual(QToolTip.text(), doc_viewer.CHOSEN_IMAGE)
-        QToolTip.hideText()
 
     def test_new_page(self) -> None:
         """Another page lets the image go."""

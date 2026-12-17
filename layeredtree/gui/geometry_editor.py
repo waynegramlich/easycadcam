@@ -133,7 +133,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 from .. import kept_tabs  # noqa: E402
-from . import theme  # noqa: E402
+from . import hover_text, theme  # noqa: E402
 from .flow_layout import FlowLayout, ShownStack  # noqa: E402
 from .letters_table import LettersTable  # noqa: E402
 from .message_line import MessageLine  # noqa: E402
@@ -4325,6 +4325,7 @@ class GeometryEditor(QWidget):
         )
         self.layout_box.addWidget(self.mode_pages)
         self.status: MessageLine = MessageLine()
+        hover_text.watch()
         self.layout_box.addWidget(self.status)
         self.button_actions: dict[str, QAction] = {}
         self.buttons: dict[str, QToolButton] = {}

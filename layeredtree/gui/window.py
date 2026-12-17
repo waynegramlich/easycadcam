@@ -77,7 +77,15 @@ from ..filters import (
     read_catalog,
     resolve,
 )
-from ..gui import gui_recorder, measure, prompt, tab_bar, theme, tree_preview
+from ..gui import (
+    gui_recorder,
+    hover_text,
+    measure,
+    prompt,
+    tab_bar,
+    theme,
+    tree_preview,
+)
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocBrowser, DocView
 from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
@@ -1106,9 +1114,11 @@ class Window(QWidget):
         # The top line, left to right.
         top: QHBoxLayout = QHBoxLayout()
         self.add_button(top, "Stop All", self.stop_all)
-        # The message, shortened in the middle, in full in its tooltip,
-        # with twice the Undo line's room (#b42).
+        # The message, or the hover text of what the pointer rests on
+        # (`T.d~3` #w02), shortened in the middle, in full in its
+        # pop-up, with twice the Undo line's room (#b42).
         self.message_label: MessageLine = MessageLine()
+        hover_text.watch()
         top.addWidget(self.message_label, 2)
         # [Add Shop], in the application's word (`T.d~8` #i03, #j90).
         self.add_button(top, add_root_label(), self.add_shop)

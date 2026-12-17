@@ -37,8 +37,8 @@ call it `R.ldr`.
 * Design from what the user sees at the moment of action, not from
   what is easiest to build.
 * Prevent a mistake rather than refuse it afterwards: a control that
-  would be refused is greyed (or locked) where it is, its tooltip
-  saying why.
+  would be refused is greyed (or locked) where it is, its hover
+  text saying why.
 * Modeless: every action is available where its object is shown,
   with no mode to enter or leave.  Occasional exceptions are allowed
   when they earn it.  Modes only for real-world states (a machine
@@ -58,20 +58,31 @@ call it `R.ldr`.
 
 ## Messages
 
-* A panel holding tabs has one message line, always there under the
-  open tab's controls, so that nothing jumps when a message comes.
+* Hover text is what shows while the pointer is parked on something.
+  It shows on the message line, never in a pop-up over what the user
+  is looking at: the window's, between [Redo] and [Add Tree], or a
+  drawing editor's own.
+* A message line is one line, always there (a panel holding tabs has
+  its own, under the open tab's controls), so that nothing jumps when
+  a message comes.  When one gets crowded, its buttons go to another
+  row, by design, never by themselves.
 * A problem (a refusal, an error) is red.  It goes at the next action
   that works; else it fades from 60 seconds on, to a quarter of its
-  contrast at 120 seconds.
-* A long message is shortened in the middle, the whole of it in the
-  line's tooltip.
+  contrast at 120 seconds.  Hover text is in the GUI's own colour, why
+  a control is greyed too; only why a drop would be refused is red.
+* Hover text changes only once the pointer rests, so that it can pass
+  over other things.  When the pointer leaves, a problem the text
+  covered comes back; else the text stays, dimmed, until the next
+  message or hover text.
+* A long message is shortened in the middle; parking the pointer on
+  it shows the whole of it in a pop-up, the only one.
 
 ## The Tree
 
 * The tree shows only real things.
 * No surprises: every node that looks or acts differently says why in
   its label (a layer "off", "empty" or "all filtered out", an
-  orphaned note), and what to do in its tooltip.
+  orphaned note), and what to do in its hover text.
 
 ## Circles
 
@@ -126,7 +137,7 @@ one of very few ways, and within a way, every tab alike.
   * One open, every other row of tabs (a drawing editor's modes, a
     panel's [Fields] [Diagram]): exactly one tab is open, a click on
     another opens it instead, and a click on the open one (green)
-    does nothing, quietly, its tooltip saying why.
+    does nothing, quietly, its hover text saying why.
 * Every tab is coloured by its state (closed light red, open light
   yellow, open and focused green) and carries a yellow circle; tabs
   are dragged to a new order, every chosen one together.
@@ -148,5 +159,4 @@ one of very few ways, and within a way, every tab alike.
   what (`[Edit]: Markdown`, or `[Edit]: Diagram` with a drawing
   chosen), only when the button is the last of its row, so that the
   changing text moves no other button.
-* Resting on a button says what it does, on the message line (see
-  Messages).
+* A button's hover text says what it does (see Messages).

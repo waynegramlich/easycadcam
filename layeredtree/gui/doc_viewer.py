@@ -33,9 +33,9 @@ import shiboken6  # noqa: E402
 
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
-    QEvent,
     QFileSystemWatcher,
     QObject,
+    QPoint,
     QPointF,
     QRectF,
     QSize,
@@ -45,10 +45,10 @@ from PySide6.QtCore import (  # noqa: E402
     Signal,
 )
 from PySide6.QtGui import (  # noqa: E402
+    QAbstractTextDocumentLayout,
     QAction,
     QColor,
     QDesktopServices,
-    QHelpEvent,
     QImage,
     QMouseEvent,
     QPainter,
@@ -70,7 +70,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QScrollBar,
     QSizePolicy,
     QTextBrowser,
-    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -743,39 +742,33 @@ class DocBrowser(QTextBrowser):
             return
         event.accept()
 
-    @override
-    def viewportEvent(self, event: QEvent) -> bool:
-        """Say what an image's circle does, as its tooltip (Qt's
-        override).
+    def hover_text(self, at: QPoint) -> str:
+        """Return what an image's circle does, or a link's own hover
+        text (`hover_text.py` shows it on the message line).
 
         Arguments:
-        * `event` (`QEvent`):
-          An event of the viewport.
+        * `at` (`QPoint`):
+          The point, in the viewport.
 
         Returns:
-        * (`bool`): Whether it was handled.
+        * (`str`): The text; "" for none.
         """
-        if event.type() == QEvent.Type.ToolTip and isinstance(
-            event, QHelpEvent
-        ):
-            at: int = self.circle_at(QPointF(event.pos()))
-            spot: int
-            name: str
-            for spot, name, _box in self.image_circles():
-                if spot == at:
-                    QToolTip.showText(
-                        event.globalPos(),
-                        (
-                            CHOSEN_IMAGE
-                            if at == self.chosen_at
-                            else CHOOSE_IMAGE
-                            if self.has_source(name)
-                            else NO_SOURCE.format(name=Path(name).name)
-                        ),
-                        self.viewport(),
-                    )
-                    return True
-        return super().viewportEvent(event)
+        circle: int = self.circle_at(QPointF(at))
+        spot: int
+        name: str
+        for spot, name, _box in self.image_circles():
+            if spot == circle:
+                if circle == self.chosen_at:
+                    return CHOSEN_IMAGE
+                if self.has_source(name):
+                    return CHOOSE_IMAGE
+                return NO_SOURCE.format(name=Path(name).name)
+        where: QPoint = at + QPoint(
+            self.horizontalScrollBar().value(),
+            self.verticalScrollBar().value(),
+        )
+        layout: QAbstractTextDocumentLayout = self.document().documentLayout()
+        return layout.formatAt(QPointF(where)).toCharFormat().toolTip()
 
 
 class SharedWatcher(QObject):

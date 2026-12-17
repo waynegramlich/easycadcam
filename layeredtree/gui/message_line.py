@@ -1,9 +1,10 @@
 """The one message line of a panel holding tabs (`T.ge~4` #q61,
 #o98b): always there, under the open tab's controls, so that nothing
-jumps.  A problem (a refusal, an error) is red; resting on a button
-shows what it does there, until the pointer leaves or a new message
-comes.  Long lines are shortened in the middle, the whole line in the
-tooltip (as the window's top line, `undo_bar.ShortLabel`).
+jumps.  A problem (a refusal, an error) is red; the hover text of what
+the pointer rests on shows there (`hover_text.py`, `T.d~3` #w02), until
+a new message comes: once the pointer leaves, a problem it covered
+comes back, else it stays, dimmed (#w04).  Long lines are shortened in
+the middle, the whole line in the line's own pop-up.
 
 A problem goes at the next action that works (`clear_problem()`, the
 caller's to call); else it fades from `FADE_START` seconds on, to
@@ -20,9 +21,9 @@ require("PySide6")
 
 # PySide6 only after `require()` puts it on the path.
 # pylint: disable=wrong-import-position,wrong-import-order
-from PySide6.QtCore import QEvent, QObject, QTimer  # noqa: E402
+from PySide6.QtCore import QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QPalette  # noqa: E402
-from PySide6.QtWidgets import QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from .theme import colors  # noqa: E402
 from .undo_bar import ShortLabel  # noqa: E402
@@ -39,6 +40,10 @@ FADE_START: float = 60.0
 FADE_END: float = 120.0
 FADE_LEAST: float = 0.25
 FADE_TICK_MS: int = 2000
+
+# The share of its contrast a hover text keeps once the pointer has
+# left what it is about (`T.d~3` #w04).
+DIMMED: float = 0.5
 
 
 # Function `faded()`:
@@ -82,16 +87,19 @@ def contrast_at(age: float) -> float:
 
 
 # Class `MessageLine`:
-class MessageLine(ShortLabel):
+# One attribute per thing said of the message and of the hover text.
+class MessageLine(ShortLabel):  # pylint: disable=too-many-instance-attributes
     """The message line.
 
     Attributes:
     * `message` (`str`): The last message, in full.
     * `problem` (`bool`): Whether it is a problem (red).
-    * `hint` (`str`): What the button under the pointer does; "" for
-      none.
-    * `watcher` (`HintWatcher`): Shows the hints of the widgets it
-      watches.
+    * `hint` (`str`): The hover text shown, or left there dimmed; ""
+      for none.
+    * `resting` (`bool`): Whether the pointer is still on what `hint`
+      is about.
+    * `refused` (`bool`): Whether `hint` is why a drop here would be
+      refused (red).
     * `clock` (`Callable[[], float]`): The time in seconds
       (`time.monotonic`; a test's own).
     * `since` (`float`): When the problem shown was said.
@@ -104,7 +112,8 @@ class MessageLine(ShortLabel):
         self.message: str = ""
         self.problem: bool = False
         self.hint: str = ""
-        self.watcher: HintWatcher = HintWatcher(self)
+        self.resting: bool = False
+        self.refused: bool = False
         self.clock: Callable[[], float] = time.monotonic
         self.since: float = 0.0
         self.fader: QTimer = QTimer(self)
@@ -114,9 +123,10 @@ class MessageLine(ShortLabel):
 
     # Method `MessageLine.say()`:
     def say(self, text: str, *, problem: bool = False) -> None:
-        """Show a message, red when a problem; a hint shown gives way.
-        The same problem said again keeps its age, so that a redraw
-        does not make it new.
+        """Show a message, red when a problem; a hover text shown gives
+        way to a new one.  The same one said again changes nothing (a
+        redraw says it again): a problem keeps its age, a hover text
+        stays.
 
         Arguments:
         * `text` (`str`): The message.
@@ -124,9 +134,9 @@ class MessageLine(ShortLabel):
         """
         if (text, problem) != (self.message, self.problem):
             self.since = self.clock()
+            self.hint = ""
         self.message = text
         self.problem = problem
-        self.hint = ""
         if problem:
             self.fader.start()
         else:
@@ -140,23 +150,39 @@ class MessageLine(ShortLabel):
             self.say("")
 
     # Method `MessageLine.show_hint()`:
-    def show_hint(self, hint: str) -> None:
-        """Show what a button does, or, with "", the message again.
+    def show_hint(self, hint: str, *, refused: bool = False) -> None:
+        """Show the hover text of what the pointer is on, or, with "",
+        the message again.
 
         Arguments:
-        * `hint` (`str`): The hint.
+        * `hint` (`str`): The text.
+        * `refused` (`bool`): Whether it is why a drop here would be
+          refused (red).
         """
         self.hint = hint
+        self.resting = bool(hint)
+        self.refused = refused
+        self.redraw()
+
+    # Method `MessageLine.leave_hint()`:
+    def leave_hint(self) -> None:
+        """The pointer left what the hover text is about: a problem
+        comes back; else the text stays, dimmed (`T.d~3` #w04)."""
+        self.resting = False
+        if self.problem or self.refused:
+            self.hint = ""
         self.redraw()
 
     # Method `MessageLine.redraw()`:
     def redraw(self) -> None:
-        """Show the hint, else the message, red when a problem, faded
-        by its age."""
-        red: bool = self.problem and not self.hint
-        self.show_text(self.hint or self.message)
-        if not red:
-            self.setStyleSheet("")
+        """Show the hover text, dimmed once the pointer left, else the
+        message, red when a problem, faded by its age."""
+        # All on one line; as written in the pop-up.
+        text: str = self.hint or self.message
+        self.show_text(" ".join(text.split()))
+        self.setToolTip(text)
+        if self.hint or not self.problem:
+            self.setStyleSheet(self.hint_style())
             return
         age: float = self.clock() - self.since
         if age >= FADE_END:
@@ -167,6 +193,25 @@ class MessageLine(ShortLabel):
             contrast_at(age),
         )
         self.setStyleSheet(f"color: {colour.name()}")
+
+    # Method `MessageLine.hint_style()`:
+    def hint_style(self) -> str:
+        """Return the style of a hover text, or of a plain message.
+
+        Returns:
+        * (`str`): Red for a refusal, dimmed once the pointer left,
+          else "" (the GUI's own).
+        """
+        if self.hint and self.refused:
+            return f"color: {colors().problem}"
+        if not self.hint or self.resting:
+            return ""
+        dimmed: QColor = faded(
+            QApplication.palette().color(QPalette.ColorRole.WindowText),
+            self.palette().color(QPalette.ColorRole.Window),
+            DIMMED,
+        )
+        return f"color: {dimmed.name()}"
 
     # Method `MessageLine.text()`:
     @override
@@ -188,51 +233,22 @@ class MessageLine(ShortLabel):
         """
         return super().text()
 
+    # Method `MessageLine.shortened()`:
+    def shortened(self) -> bool:
+        """Tell whether some of what is shown does not fit the line.
+
+        Returns:
+        * (`bool`): True when its pop-up shows more than the line.
+        """
+        return self.displayed() != self.toolTip()
+
     # Method `MessageLine.watch()`:
     def watch(self, widget: QWidget, hint: str) -> None:
-        """Show a hint while the pointer rests on a widget.
+        """Show a hint while the pointer rests on a widget
+        (`hover_text.py`).
 
         Arguments:
         * `widget` (`QWidget`): The widget (a button).
         * `hint` (`str`): What it does.
         """
         widget.setProperty(HINT, hint)
-        widget.installEventFilter(self.watcher)
-
-
-# Class `HintWatcher`:
-class HintWatcher(QObject):
-    """Shows a widget's hint on its line while the pointer is on it.
-
-    Attributes:
-    * `line` (`MessageLine`): The line.
-    """
-
-    def __init__(self, line: MessageLine) -> None:
-        """Make the watcher.
-
-        Arguments:
-        * `line` (`MessageLine`): The line.
-        """
-        super().__init__(line)
-        self.line: MessageLine = line
-
-    # Method `HintWatcher.eventFilter()`:
-    @override
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Show the hint on entering, the message again on leaving
-        (Qt's override); the event goes on.
-
-        Arguments:
-        * `watched` (`QObject`): The widget.
-        * `event` (`QEvent`): Its event.
-
-        Returns:
-        * (`bool`): False: never taken.
-        """
-        kind: QEvent.Type = event.type()
-        if kind == QEvent.Type.Enter:
-            self.line.show_hint(str(watched.property(HINT) or ""))
-        elif kind == QEvent.Type.Leave:
-            self.line.show_hint("")
-        return False

@@ -21,7 +21,7 @@ changes: another view shows the files again.
   Both are kept with the window's layout.
 * **Marks** are switches beside the views: a sign or a colour on the
   nodes they pick, whatever the view.
-* Every node's tooltip says which filter decided it.  A search still
+* Every node's hover text says which filter decided it.  A search still
   looks everywhere: a hit in a hidden node names the filter hiding
   it.
 

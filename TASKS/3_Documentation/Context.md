@@ -48,9 +48,14 @@ How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
   `R.ltr`, now only names for those pages) and the frozen guides'
   are gone.  At the split, `easycadcam`'s `CLAUDE.md` must load them
   from `layeredtree`'s guide, wherever it is then.
-* Waiting for the user's answer: #w01 (the example has no settings
-  file, so its GUI checks no layers and shows no nags), #w02-#w05
-  (hover text on the top line instead of a pop-up).
+* Done 2026-12-17 (#w01-#w05): the example keeps settings in
+  `~/.tree_example/settings.toml` (never a clone's `.state/`), so its
+  GUI checks its layers and shows the nags.  Hover text goes to the
+  message line (`layeredtree/gui/hover_text.py`, one watcher on the
+  application; `MessageLine.show_hint()`, `leave_hint()`): the
+  window's, or a drawing editor's own.  Terms, the user's: a *nag* is
+  about the table of contents; *hover text* is what shows when the
+  pointer is parked on something.
 
 ## Open, Not Checked Since 2026-12-09
 

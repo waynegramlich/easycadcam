@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from PySide6.QtCore import QMimeData, QPointF, Qt
-from PySide6.QtGui import QDragMoveEvent, QDropEvent
+from PySide6.QtGui import QDragLeaveEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from layeredtree.gui.app import App
@@ -115,6 +115,30 @@ class TreeDropTest(unittest.TestCase):
             Qt.KeyboardModifier.NoModifier,
         )
         self.top.tree.dragMoveEvent(moving)
+        self.assertTrue(self.top.message_label.refused)
+        self.assertIn("Can not drop here", self.top.message_label.full)
+        self.top.redraw()
+        self.assertTrue(self.top.message_label.refused)
+
+        # The drag gone, why stays as the last problem.
+        self.top.tree.dragLeaveEvent(QDragLeaveEvent())
+        self.assertFalse(self.top.message_label.refused)
+        self.assertIn("Can not drop here", self.top.message_label.full)
+
+        # Where it may be copied, what a drop would do, not red.
+        good: QMimeData = self.drop_data(self.pat / "fruit" / f"{ONLY_PAT}.md")
+        self.top.tree.drop_checked = {}
+        self.top.tree.dragMoveEvent(
+            QDragMoveEvent(
+                moving.position().toPoint(),
+                Qt.DropAction.CopyAction,
+                good,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+        )
+        self.assertFalse(self.top.message_label.refused)
+        self.assertIn("Copy into", self.top.message_label.full)
         self.assertIn("Can not drop here", self.model.latest().text)
         with self.assertRaises(ValueError):
             self.model.copy_item(page, self.place)
