@@ -39,10 +39,7 @@ Context.md`; before that `64a537f68b62`, `82e37d9506bf`,
 
 ### Open
 
-* Waiting on the user: the `R.ltr` line for #u53, "Every test
-  run's output is kept in the part's `scratch/`, the newest few runs
-  only, emptied by the daily run, so that a failure seen once can be
-  read."
+* Done: the `R.ltr` line for #u53 (#u57a, `dd37881`).
 * #u56 (agreed, #S30); #u53 the failure itself, not seen again
   (watch the kept logs); #u49 watched, never failed again.
 
