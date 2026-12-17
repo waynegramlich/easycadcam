@@ -3806,6 +3806,7 @@ class CADEditor(GeometryEditor):
         self.open_user: Callable[[str], None] | None = None
         self.moved: Callable[[Path], None] | None = None
         self.saved: str = file_text(path)
+        self.as_loaded = (outline_text(self.drawing), self.saved)
         self.shop_history: ShopHistory = ShopHistory()
         self.setWindowTitle(
             "Outline Editor" if path is None else f"Outline Editor: {path}"
@@ -4417,6 +4418,7 @@ class CADEditor(GeometryEditor):
             return
         self.path = new
         self.saved = new.read_text(encoding="utf-8")
+        self.as_loaded = (outline_text(self.drawing), self.saved)
         self.view.message = ""
         self.show_message()
         if self.moved is not None:
@@ -4443,7 +4445,13 @@ class CADEditor(GeometryEditor):
             return
         text: str = outline_text(self.drawing)
         picture: Path = svg_path(self.path)
-        if text != self.saved or (self.path.exists() and not picture.exists()):
+        # Only a real change: not the same outline in a newer format
+        # (`T.ge~4` #u51).
+        as_opened: bool = bool(self.saved) and (
+            (text, self.saved) == self.as_loaded
+        )
+        changed: bool = text != self.saved and not as_opened
+        if changed or (self.path.exists() and not picture.exists()):
             # One visit's saves are one entry in the History (#a29).
             with self.shop_history.action(
                 f"edited outline {self.path.name.split('.')[0]}",

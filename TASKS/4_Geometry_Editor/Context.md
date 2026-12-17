@@ -1,61 +1,50 @@
 # LLM Agent Context Log
 
-Made 2026-12-10 (#m31-#m36); squeezed nine times, last 2026-12-16
-13:15.  The file before the last squeeze (Block A step by step):
-`hg cat -r 64a537f68b62 TASKS/4_Geometry_Editor/Context.md`; before
-that `82e37d9506bf` (#u16-#u32), `be1f62102382` (Built sections, code
-map), `a8ed42434ceb`, `c0d4879663cc`, `50b0f23c3b34`, `69b018f39de9`,
-`6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this side's counter,
+Made 2026-12-10 (#m31-#m36); squeezed ten times, last 2026-12-16
+18:25.  The file before the last squeeze (#S22-#S26, #u51-#u56 step
+by step): `hg cat -r 04b73b1bcd4a TASKS/4_Geometry_Editor/
+Context.md`; before that `64a537f68b62`, `82e37d9506bf`,
+`be1f62102382` (Built sections, code map), `a8ed42434ceb`,
+`c0d4879663cc`, `50b0f23c3b34`, `69b018f39de9`, `6cfd82b4fabe`,
+`e24ff45c5c62`.  Issue numbers: this side's counter,
 `TASKS/Issue_Counter.md` (next #u57).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-16 16:50, #S22-#S26 done)
+## Resume Here (2026-12-16 18:25, before the user's `/clear`)
 
-* Session of 15:44 after a `/clear` (the user's limit 20:10;
-  estimate given: #S26 by ~17:55, done ~17:00).  Left: #S27, the
-  user's tour, when they ask.
-* Pushed earlier today: #S19 `b7cb041`, `9d7f294`, #S20+#S21
-  `a9901e3` (`gesture`, `editor_view`, recording format 3); #S22+#S23
-  `55a3f6b`: the tutorial recorder (`gui/recorder.py`) writes a
-  drawing editor's presses as `gesture` steps (a press grabbing
-  nothing named falls back to `click`/`drag`), drafts read "Click
-  Corner V1 ...", `gesture_settled()` shared with the GUI recorder;
-  `part_point()` also tries `where_of()` (the CAD view's corners);
-  `gesture()` glides in a shown tutorial (`press_and_drop()`); new
-  calls `editor_tab_choose`, `editor_tab_move`, `panel_tab_choose`,
-  `panel_tab_move` (#u37), recorded from a person's circle click and
-  drag (`recorded_actions.mode_tab()`).
-* #S24-#S26 (this commit): `python3 -m layeredtree.example -h` says
-  its options and the commands (`commands.epilog()`), an unknown
-  option is refused (#s21); a link selects the page's own node, a
-  top section only when nothing else shows it (#s50b,
-  `Window.page_node()`); #S25 mutation checks over #S19-#S24's code
-  and Block A's (`hang_guard`, `affected_tests`, `coverage_run`'s
-  contexts): every survivor got a case or its dead code went.
+* Session of 15:44 (the user's limit 20:10).  Done and pushed today:
+  #S19-#S26 (`b7cb041`, `a9901e3`, `55a3f6b`, `fcff199`) and the
+  fixes #u51, #u53, #u54 (the commit after this squeeze); `git log`
+  says what each did.  Full suites at that commit: layeredtree 91%
+  all pass; easycadcam 87%, `solidcraft` failing (#q46), `lcnc` not
+  run.
+* In force from this session: drawing editors' presses are
+  `gesture` steps in tutorials too; a one-open tab's circle and drag
+  are recorded (`editor_tab_choose`/`_move`, `panel_tab_choose`/
+  `_move`); a link selects the page's own node (#s50b); editors
+  write only real changes (#u51); `affected` keeps its own times
+  (`test_times/affected_GROUP.toml`, #u55) and its logs
+  (`scratch/affected/logs/`, newest 5, #u53); the daily run empties
+  both parts' `scratch/` first (the user, #u53).
 * Pre-existing pylint: `layeredtree/gui/window.py:578` R0912.
+
+### Next
+
+| Step | What | Min |
+|---|---|---|
+| #S30 | #u56: profile why a Qt module runs 3-6x slower in its whole group than alone (`test_diagram_editor` 35 s vs 8 s; `easycadcam`'s side likely its unfixed #u48 leak in `tests/qt_app.py`, theirs, paused), then fix or report | 40 |
+| #S32 | mutation checks of what #S30 adds, full suites, notes, commit | 30 |
+| #S27 | the user's tour, when they ask | - |
+
+(#S28 #u54, #S29 #u53, #S31 #u51 were done before the `/clear`.)
 
 ### Open
 
-* #u55 (fixed, #S26): the full suites' Qt groups were stopped as
-  hung at 16:42 and 16:55: `affected` runs kept their times in the
-  full runs' tables (`test_times/GROUP.toml`), and a module alone
-  runs several times faster than in its whole group, so the median
-  fell and the limit (5x) became too tight.  Now `affected` keeps
-  `affected_GROUP.toml`; both parts' polluted `fast.toml`,
-  `qt.toml` deleted (a cache, relearned).
-* #u56: a Qt module runs 3-6x slower in its whole group than alone
-  (`test_cad_choosing` 22 s vs 3.8 s, `test_diagram_editor` 35 s vs
-  8 s): something still builds up in the group's process (#u48
-  was one leak); to profile.
-* #u54: `test_views_gui.BackForwardTest` prints "Cannot open file
-  tests/guide/views.svg" (Back from `using/views.md`; a wrong base
-  for its image somewhere); pre-existing; low.
-* #u53: one `layeredtree` Qt failure in one of three `affected`
-  runs at 15:55, output not kept (now every run's output is kept in
-  `/tmp`); maybe #u49.
-* #u51: a plain click saves the file (`GeometryView.choose()` calls
-  `changed()`), upgrading an older diagram just by choosing; low.
-* #u49: `test_tab_bar.LeastWidthTest.test_least_width`, flaky once;
-  watched to the session's end (the user), reported at #S26.
+* Waiting on the user: the `R.ltr` line for #u53, "Every test
+  run's output is kept in the part's `scratch/`, the newest few runs
+  only, emptied by the daily run, so that a failure seen once can be
+  read."
+* #u56 (agreed, #S30); #u53 the failure itself, not seen again
+  (watch the kept logs); #u49 watched, never failed again.
 
 ### Light and Dark Images (built 2026-12-16)
 

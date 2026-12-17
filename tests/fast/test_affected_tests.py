@@ -4,6 +4,7 @@
 import contextlib
 import io
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -254,6 +255,67 @@ class AffectedTest(unittest.TestCase):
                 affected_tests.run_affected(self.top, ["tests.fast.test_a"]),
                 1,
             )
+
+
+class CommandTest(unittest.TestCase):
+    """The command itself, as the application runs it."""
+
+    def test_lists(self) -> None:
+        """`affected --list FILE` names the tests a file reaches."""
+        top: Path = Path(__file__).resolve().parents[2]
+        done: subprocess.CompletedProcess[str] = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "layeredtree.example",
+                "affected",
+                "--list",
+                str(top / "layeredtree" / "tree_paths.py"),
+            ],
+            cwd=top,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("tests.fast.test_tree_paths: tree_paths.py", done.stdout)
+
+
+class KeepLogsTest(unittest.TestCase):
+    """Each run's output kept, the oldest purged (`T.ge~4` #u53)."""
+
+    def test_kept_and_purged(self) -> None:
+        """Each run's groups in a directory of their own; only the
+        newest `KEPT_RUNS` runs stay."""
+        # pylint: disable-next=consider-using-with
+        logs: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        runs: list[coverage_run.Run] = [
+            coverage_run.Run("fast", 1.0, 0, "out\n", "OK\n"),
+            coverage_run.Run("qt", 1.0, 1, "", "FAILED\n"),
+        ]
+        count: int = affected_tests.KEPT_RUNS + 2
+        made: Path = logs
+        index: int
+        for index in range(count):
+            made = affected_tests.keep_logs(
+                logs, runs, stamp=f"2026-12-16_17-00-{index:02d}"
+            )
+        self.assertEqual(
+            (made / "fast.log").read_text(encoding="utf-8"), "out\nOK\n"
+        )
+        self.assertEqual(
+            (made / "qt.log").read_text(encoding="utf-8"), "FAILED\n"
+        )
+        kept: list[str] = sorted(path.name for path in logs.iterdir())
+        self.assertEqual(
+            kept,
+            [f"2026-12-16_17-00-{index:02d}" for index in range(2, count)],
+        )
+        self.assertTrue(
+            affected_tests.keep_logs(logs, runs).name.startswith("20")
+        )
 
 
 if __name__ == "__main__":

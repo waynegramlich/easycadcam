@@ -4237,6 +4237,10 @@ class GeometryEditor(QWidget):
       subclass that `draws_itself` makes its own).
     * `held_read_only` (`bool`): Read only whatever the mode (the
       file's, or the caller's).
+    * `as_loaded` (`tuple[str, str]`): The drawing's text and its
+      file's as it was opened, so that a file not changed is not
+      written again, an older format not upgraded by a mere choice
+      (`T.ge~4` #u51).
     * `mode_tabs` (`ModeTabs`): The modes' tabs, one open (#q58).
     * `mode_pages` (`ShownStack`): Each mode's controls, the open
       one's shown.
@@ -4328,6 +4332,7 @@ class GeometryEditor(QWidget):
         self.picture: QSvgWidget = QSvgWidget()
         self.picture.installEventFilter(self)
         self.held_read_only: bool = False
+        self.as_loaded: tuple[str, str] = ("", "")
         if self.draws_itself:
             return
 
@@ -4356,6 +4361,7 @@ class GeometryEditor(QWidget):
         self.layout_box.addWidget(self.stack, 1)
         self.layout_box.addWidget(self.letters)
         self.set_read_only(read_only)
+        self.as_loaded = (self.drawing_text(), self.file_text())
 
         # [Show in Page] is the panel's to wire (`T.ge~4` #u16).
         self.show_in_page: Callable[[Path], None] = _show_nowhere
@@ -4864,6 +4870,17 @@ class GeometryEditor(QWidget):
         """
         return diagram_text(self.drawing)
 
+    # Method `GeometryEditor.file_text()`:
+    def file_text(self) -> str:
+        """Return the drawing's file's text now.
+
+        Returns:
+        * (`str`): The text; "" with no file.
+        """
+        if self.path is None or not self.path.is_file():
+            return ""
+        return self.path.read_text(encoding="utf-8")
+
     # Method `GeometryEditor.drawing_svg()`:
     def drawing_svg(self, *, dark: bool = False) -> str:
         """Return the drawing's `.svg` (a diagram's here).
@@ -4898,13 +4915,12 @@ class GeometryEditor(QWidget):
         """Write the drawing and its `.svg`s (when it has a file and
         may be written), then show the status."""
         if self.path is not None and not self.held_read_only:
+            # Only a real change: not the same drawing in a newer
+            # format (`T.ge~4` #u51).
             text: str = self.drawing_text()
-            old: str = (
-                self.path.read_text(encoding="utf-8")
-                if self.path.is_file()
-                else ""
-            )
-            if text != old:
+            old: str = self.file_text()
+            as_opened: bool = bool(old) and (text, old) == self.as_loaded
+            if text != old and not as_opened:
                 self.path.write_text(text, encoding="utf-8", newline="\n")
                 drawing_path(self.path).write_text(
                     self.drawing_svg(), encoding="utf-8", newline="\n"

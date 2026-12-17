@@ -38,7 +38,7 @@ from layeredtree.gui import (
     window_exposed,
 )
 from layeredtree.gui.app import App
-from layeredtree.gui.doc_viewer import EditButton
+from layeredtree.gui.doc_viewer import DocBrowser, EditButton
 from layeredtree.gui.geometry_editor import SHOW_WORD, GeometryEditor
 from layeredtree.gui.page_find import descendants
 from layeredtree.gui.tree import (
@@ -154,6 +154,33 @@ class BackForwardTest(unittest.TestCase):
             window_exposed.preview_back()
         top.preview_box.click()
         self.assertTrue(top.preview_pane.back.isEnabled())
+
+    def test_no_stray_images(self) -> None:
+        """Back from a page with a drawing asks for no image where
+        there is none: the old page's drawings are not looked for at
+        the new page's place (`T.ge~4` #u54)."""
+        # Patched before the window is made: Qt finds the override then.
+        missing: list[str] = []
+        real = DocBrowser.loadResource
+
+        def load(browser: DocBrowser, kind: int, name: QUrl | str) -> object:
+            """Note an image asked for where there is none."""
+            local: str = QUrl(name).toLocalFile()
+            if local.endswith(".svg") and not Path(local).is_file():
+                missing.append(local)
+            return real(browser, kind, name)
+
+        self.enterContext(mock.patch.object(DocBrowser, "loadResource", load))
+        with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
+            top: window.Window = qt_app.example_window(self)[1]
+        qt_app.process_events()
+        window_exposed.preview_link(f"{TO_GUIDE}/README.md")
+        window_exposed.preview_link("using/views.md")
+        qt_app.process_events()
+        window_exposed.preview_back()
+        qt_app.process_events()
+        self.assertEqual(missing, [])
+        self.assertEqual(top.preview.node, str(GUIDE))
 
 
 class PreviewBarTest(unittest.TestCase):

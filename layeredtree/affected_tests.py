@@ -19,8 +19,10 @@ lists them.
 
 import argparse
 import re
+import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -268,6 +270,9 @@ def run_affected(top: Path, found: Iterable[str]) -> int:
             for group, names in by_group.items()
         ]
     )
+    # Each run's output kept, so that a failure seen once can be read
+    # (`T.ge~4` #u53).
+    logs: Path = keep_logs(top / "scratch" / "affected" / "logs", runs)
     run: coverage_run.Run
     failed: bool = False
     for run in runs:
@@ -276,7 +281,46 @@ def run_affected(top: Path, found: Iterable[str]) -> int:
         if not ending.startswith("OK"):
             failed = True
             print(run.errors[-4000:], file=sys.stderr)
+    print(f"Logs: {logs}")
     return 1 if failed else 0
+
+
+# How many runs' logs `affected` keeps (`T.ge~4` #u53).
+KEPT_RUNS: int = 5
+
+
+# Function `keep_logs()`:
+def keep_logs(
+    logs: Path, runs: Sequence[coverage_run.Run], *, stamp: str = ""
+) -> Path:
+    """Write a run's groups' output into a directory of its own under
+    `logs`, and remove all but the newest `KEPT_RUNS` runs' (#u53).
+
+    Arguments:
+    * `logs` (`Path`): Where the runs' directories are.
+    * `runs` (`Sequence[coverage_run.Run]`): The groups' runs.
+    * `stamp` (`str`): The directory's name; "" for the time now
+      (`YYYY-MM-DD_HH-MM-SS`, so that names sort by time).
+
+    Returns:
+    * (`Path`): The run's directory.
+    """
+    # This run's, each group's output and errors in one file.
+    made: Path = logs / (stamp or time.strftime("%Y-%m-%d_%H-%M-%S"))
+    made.mkdir(parents=True, exist_ok=True)
+    run: coverage_run.Run
+    for run in runs:
+        (made / f"{run.name}.log").write_text(
+            run.output + run.errors, encoding="utf-8"
+        )
+
+    # The oldest purged.
+    old: Path
+    for old in sorted(path for path in logs.iterdir() if path.is_dir())[
+        :-KEPT_RUNS
+    ]:
+        shutil.rmtree(old)
+    return made
 
 
 if __name__ == "__main__":

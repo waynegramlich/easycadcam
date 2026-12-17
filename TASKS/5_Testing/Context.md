@@ -70,6 +70,9 @@ easier and safer, and keep the code from rotting.
     checks pass on every path (venv, zip, pyz), closing `T.pr~6`).
   * The daily run also runs each part's release check (`T.pr~6`
     #S6, `release_check`: wheel, venv, `.zip`, `.pyz`).
+  * The daily run first empties both parts' `scratch/` (the
+    `affected` logs and old coverage, `T.ge~4` #u53, the user
+    2026-12-16): nothing there outlives a day.
   * Weekly at most (#q29): the suites against the newest pinned
     packages (PySide6 first), saying what breaks before a pin moves.
   * GitHub (#q32a): a workflow run only when the user asks, at most

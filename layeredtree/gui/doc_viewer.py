@@ -253,6 +253,10 @@ class DocBrowser(QTextBrowser):
         if url.path() != self.page.path() and self.chosen_at >= 0:
             self.chosen_at = -1
             self.image_chosen.emit()
+        # Another page: the old one's images are never asked for again
+        # at the new page's place (`T.ge~4` #u54).
+        if url.path() != self.page.path():
+            self.document().clear()
         self.page = url
         self.watch()
         super().doSetSource(url, kind)
