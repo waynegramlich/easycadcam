@@ -1,7 +1,7 @@
 {
-  "state": "Open",
+  "state": "Closed",
   "created": "2026-12-13T16:00:18Z",
-  "updated": "2026-12-13T19:42:20Z",
+  "updated": "2026-12-17T02:36:42Z",
   "history": [
     {
       "state": "Pending",
@@ -18,6 +18,10 @@
     {
       "state": "Open",
       "time": "2026-12-13T19:42:20Z"
+    },
+    {
+      "state": "Closed",
+      "time": "2026-12-17T02:36:42Z"
     }
   ],
   "tag": "t"
