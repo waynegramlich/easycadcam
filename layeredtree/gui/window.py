@@ -84,7 +84,7 @@ from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from ..gui.gui_recorder import Call
 from ..gui.layout import layout_path, read_layout, save_layout
 from ..gui.message_line import MessageLine
-from ..gui.node_pages import node_state, own_page
+from ..gui.node_pages import SECTIONS, node_state, own_page
 from ..gui.note_bar import ELSEWHERE
 from ..gui.page_find import (
     HIT_COLOR,
@@ -1531,7 +1531,9 @@ class Window(QWidget):
     def page_node(self, page: Path) -> str:
         """Return the node of this window's tree whose page is a file,
         the first in the tree's order: a directory before its own
-        `README.md`, which it stands for (`T.ge~4` #o28).
+        `README.md`, which it stands for (`T.ge~4` #o28); a top
+        section showing the page (`/(tree)`, `/(layers)`) only when
+        no other node does, the page's own node chosen (#s50b).
 
         Arguments:
         * `page` (`Path`): The page, resolved.
@@ -1539,12 +1541,15 @@ class Window(QWidget):
         Returns:
         * (`str`): The node's path; "" for none.
         """
+        found: list[str] = []
         path: str
         for path in self.tree.nodes:
             shown: Path | None = self.preview_page(path)
             if shown is not None and shown.resolve() == page:
-                return path
-        return ""
+                if Path(path) not in SECTIONS:
+                    return path
+                found.append(path)
+        return found[0] if found else ""
 
     @recorded(Call.SELECT)
     def preview_click(self, node: str) -> None:

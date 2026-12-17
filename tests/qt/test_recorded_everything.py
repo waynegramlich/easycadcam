@@ -292,6 +292,33 @@ class EditorGestureTest(unittest.TestCase):
             editor_exposed.gesture(self.handle, "Label L9")
         with self.assertRaisesRegex(ExposedError, "is not `"):
             editor_exposed.gesture(self.handle, "Corner V1", drop="here")
+        bad: str
+        for bad in ("0", "-1", "nan", "x"):
+            with self.assertRaisesRegex(ExposedError, f"grid `{bad}`"):
+                editor_exposed.gesture(
+                    self.handle, "Corner V1", drop="(1, 1)", grid=bad
+                )
+
+    def test_gesture_grid(self) -> None:
+        """A gesture's drop snaps to the grid it names, or not at all
+        with none, whatever the view's own snapping, which is left as
+        it was (`T.ge~4` #u38m)."""
+        view = self.editor.view
+        view.snap_on = False
+        editor_exposed.gesture(
+            self.handle, "Corner V1", drop="(0.3, 0.7)", grid="1"
+        )
+        self.assertEqual(view.where_of("Corner V1"), (0.0, 1.0))
+        self.assertFalse(view.snap_on)
+        view.snap_on = True
+        editor_exposed.gesture(
+            self.handle, "Corner V1", drop="(0.3, 0.7)", grid=""
+        )
+        spot: tuple[float, float] | None = view.where_of("Corner V1")
+        assert spot is not None
+        self.assertAlmostEqual(spot[0], 0.3, places=1)
+        self.assertAlmostEqual(spot[1], 0.7, places=1)
+        self.assertTrue(view.snap_on)
 
     def test_gesture_recorded(self) -> None:
         """A person's drag of a corner is one `gesture` step: what was
@@ -395,6 +422,18 @@ class EditorGestureTest(unittest.TestCase):
         QTest.mouseRelease(tab, Qt.MouseButton.LeftButton, pos=end)
         qt_app.process_events()
         self.assertEqual(row.strip.names[0], last)
+        self.assertTrue(row.mark.isHidden())
+
+        # A barred tab's name clicked: refused, nothing recorded.
+        barred: str = next(
+            name for name in before if name not in (last, self.editor.mode())
+        )
+        row.set_barred(barred, "Barred for the test.")
+        shown: ModeTab = row.tabs[row.strip.place(barred)]
+        middle: QPoint = shown.name.geometry().center()
+        QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=middle)
+        qt_app.process_events()
+        row.set_barred(barred, "")
         gui_recorder.RECORDING[0].flush()
         self.assertEqual(
             [

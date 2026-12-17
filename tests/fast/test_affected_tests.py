@@ -67,6 +67,18 @@ class AffectedTest(unittest.TestCase):
             "tests.fast.test_a",
         )
         self.assertEqual(affected_tests.module_of("other.C.t", modules), "")
+        self.assertEqual(
+            affected_tests.module_of(
+                "tests.fast.test_ab.C.t", ["tests.fast.test_a"]
+            ),
+            "",
+        )
+        self.assertEqual(
+            affected_tests.module_of(
+                "tests.fast.test_a.C.t", ["tests", "tests.fast.test_a"]
+            ),
+            "tests.fast.test_a",
+        )
 
     def test_changed_test(self) -> None:
         """A changed test module is affected itself."""
@@ -189,6 +201,24 @@ class AffectedTest(unittest.TestCase):
             ],
         )
 
+    def test_main_nothing_affected(self) -> None:
+        """With nothing affected, nothing runs."""
+        with (
+            mock.patch.object(
+                identity,
+                "current",
+                return_value=mock.Mock(project=self.top),
+            ),
+            mock.patch.object(coverage_run, "part_name", return_value="part"),
+            mock.patch.object(affected_tests, "run_affected") as running,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            code: int = affected_tests.main(
+                [str(self.top / "part" / "nothing.py")]
+            )
+        self.assertEqual(code, 0)
+        running.assert_not_called()
+
     def test_run_affected(self) -> None:
         """Each group's modules run in one guarded process."""
         done: coverage_run.Run = coverage_run.Run("fast", 1.0, 0, "", "OK\n")
@@ -208,6 +238,8 @@ class AffectedTest(unittest.TestCase):
         self.assertEqual(
             jobs[0].command[-2:], ["tests.fast.test_a", "tests.fast.test_b"]
         )
+        times: str = jobs[0].command[jobs[0].command.index("--times") + 1]
+        self.assertEqual(Path(times).name, "affected_fast.toml")
         failed: coverage_run.Run = coverage_run.Run(
             "qt", 1.0, 1, "", "FAILED\n"
         )

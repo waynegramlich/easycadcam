@@ -2,6 +2,7 @@
 ```
 python3 -m layeredtree.example [--headless] [--mcp PORT [--wait]]
 python3 -m layeredtree.example --check
+python3 -m layeredtree.example -h
 ```
 `--mcp PORT` serves MCP, the port opened before Qt is imported (as
 `easycadcam`'s, `T.g~6` #a48); with `--wait`, start-up waits for
@@ -10,9 +11,12 @@ MCP's `start`, which may name the tree to show (`T.t~5` #q09).
 view and the tree's labels in it, the labels in Everything, the
 window's text (#j90), any module of `easycadcam` loaded (none: the
 GUI runs alone) and any program it tried to start (none:
-`--check` blocks them, #j94); the tests run it.
+`--check` blocks them, #j94); the tests run it.  `-h` says all
+this and the GUI's commands, and an unknown option is refused, the
+GUI not opened (`T.ge~4` #s21).
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -72,6 +76,39 @@ def check() -> int:
     return 0
 
 
+# Function `parser()`:
+def parser() -> argparse.ArgumentParser:
+    """Return the command line's parser: the GUI's options, its
+    commands named under them (`T.ge~4` #s21).
+
+    Returns:
+    * (`argparse.ArgumentParser`): The parser.
+    """
+    made: argparse.ArgumentParser = argparse.ArgumentParser(
+        prog="python3 -m layeredtree.example",
+        description="Show the layered tree GUI on its example tree.",
+        epilog=commands.epilog(),
+    )
+    made.add_argument("--headless", action="store_true", help="draw offscreen")
+    made.add_argument(
+        "--mcp",
+        metavar="PORT",
+        type=int,
+        help="serve MCP on PORT, opened before Qt starts",
+    )
+    made.add_argument(
+        "--wait",
+        action="store_true",
+        help="with --mcp, wait for MCP's `start`, which may name the tree",
+    )
+    made.add_argument(
+        "--check",
+        action="store_true",
+        help="build the window offscreen and print what it shows (JSON)",
+    )
+    return made
+
+
 # Function `start_tree()`:
 def start_tree(server: early.EarlyServer | None) -> Path:
     """Return the tree's root file to show: the one MCP's `start`
@@ -100,10 +137,12 @@ def main(arguments: list[str]) -> int:
     Returns:
     * (`int`): Qt's exit status.
     """
-    # One of the GUI's own commands, run for this application (#k79).
+    # One of the GUI's own commands, run for this application (#k79);
+    # else the options, `-h` or a mistake ending here (`T.ge~4` #s21).
     if commands.is_command(arguments):
         return commands.run(arguments)
-    if "--check" in arguments:
+    options: argparse.Namespace = parser().parse_args(arguments)
+    if options.check:
         return check()
 
     # The port first (with `--wait`, until `start`); then Qt.
@@ -115,7 +154,7 @@ def main(arguments: list[str]) -> int:
     model: App = App(start_tree(server), None)
     return run(
         model,
-        headless="--headless" in arguments,
+        headless=bool(options.headless),
         mcp_port=int(port) if server is not None else 0,
     )
 

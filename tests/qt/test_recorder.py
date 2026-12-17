@@ -6,15 +6,16 @@ recorder ran it."""
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QGraphicsView
 
 from layeredtree.exposed.steps import Recording, View, load
 from layeredtree.gui import editor_exposed
 from layeredtree.gui.diagram_editor import open_diagram
-from layeredtree.gui.geometry_editor import GeometryEditor
+from layeredtree.gui.geometry_editor import GeometryEditor, spot_text
 from layeredtree.gui.recorder import Recorder
 from layeredtree.overrides import override
 from tests import qt_app
@@ -146,20 +147,70 @@ class RecorderTest(unittest.TestCase):
         self.assertTrue(str(grab).startswith("Empty ("), grab)
 
     def test_shift_not_snapped(self) -> None:
-        """A drag with Shift held is not snapped: no grid."""
+        """A drag with Shift held at its press, or only at its release,
+        is not snapped: no grid; one without Shift has its grid."""
         port = self.editor.view.viewport()
         middle: QPoint = port.rect().center()
         shift = Qt.KeyboardModifier.ShiftModifier
-        QTest.mousePress(port, Qt.MouseButton.LeftButton, shift, middle)
-        QTest.mouseMove(port, middle + QPoint(20, 3))
-        QTest.mouseMove(port, middle + QPoint(40, 7))
-        QTest.mouseRelease(
-            port, Qt.MouseButton.LeftButton, shift, middle + QPoint(40, 7)
-        )
-        qt_app.process_events()
+        none = Qt.KeyboardModifier.NoModifier
+        held: tuple[Qt.KeyboardModifier, Qt.KeyboardModifier]
+        for held in ((shift, none), (none, shift), (none, none)):
+            end: QPoint = middle + QPoint(40, 7)
+            QTest.mousePress(port, Qt.MouseButton.LeftButton, held[0], middle)
+            QTest.mouseMove(port, middle + QPoint(20, 3))
+            QTest.mouseMove(port, end)
+            QTest.mouseRelease(port, Qt.MouseButton.LeftButton, held[1], end)
+            qt_app.process_events()
+            middle = end
         self.recorder.finish()
         recording: Recording = load(self.path)
-        self.assertEqual(recording.steps[0].arguments["grid"], "")
+        grids: list[object] = [
+            step.arguments["grid"] for step in recording.steps
+        ]
+        self.assertEqual(grids[:2], ["", ""])
+        self.assertNotEqual(grids[2], "")
+
+    def test_drop_settled(self) -> None:
+        """A corner dragged is recorded dropped where it snapped; an
+        edge dragged, where its new corner is (`gesture_settled()`)."""
+        view = self.editor.view
+        part: str
+        for part in ("Corner V1", "Edge V2-V3"):
+            spot: tuple[float, float] | None = view.part_point(part)
+            assert spot is not None, part
+            start: QPoint = view.mapFromScene(QPointF(*spot))
+            self.drag(start, start + QPoint(37, 23))
+        self.recorder.finish()
+        recording: Recording = load(self.path)
+        steps: list[dict[str, object]] = [
+            step.arguments for step in recording.steps
+        ]
+        self.assertEqual(
+            [step["grab"] for step in steps], ["Corner V1", "Edge V2-V3"]
+        )
+        self.assertEqual(steps[0]["drop"], steps[0]["lands"])
+        newest: tuple[float, float] = view.shown_drawing().points[-1]
+        self.assertEqual(steps[1]["drop"], spot_text(newest))
+
+    def test_unnamed_press(self) -> None:
+        """A press grabbing nothing named (a subclass's own circle) is
+        a `click` or `drag` step naming its point, as before
+        gestures."""
+        port = self.editor.view.viewport()
+        middle: QPoint = port.rect().center()
+        with mock.patch.object(
+            self.editor.view, "part_point", return_value=None
+        ):
+            QTest.mouseClick(port, Qt.MouseButton.LeftButton, pos=middle)
+            qt_app.process_events()
+            self.drag(middle, middle + QPoint(40, 0))
+        self.recorder.finish()
+        recording: Recording = load(self.path)
+        self.assertEqual(
+            [step.call for step in recording.steps], ["click", "drag"]
+        )
+        target: object = recording.steps[0].arguments["target"]
+        self.assertTrue(str(target).startswith("("), target)
 
     def drag(self, start: QPoint, end: QPoint) -> None:
         """Drag the left button in the view from `start` to `end`.

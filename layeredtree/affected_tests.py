@@ -45,11 +45,11 @@ def changed_files(top: Path) -> list[Path]:
         ["git", "diff", "--name-only", "--relative", "HEAD", "--", "."],
         ["git", "ls-files", "--others", "--exclude-standard", "--", "."],
     ):
+        # Outside a checkout, `git` fails, printing nothing.
         done: subprocess.CompletedProcess[str] = subprocess.run(
             command, cwd=top, capture_output=True, text=True, check=False
         )
-        if done.returncode == 0:
-            names.update(done.stdout.split())
+        names.update(done.stdout.split())
     return sorted(
         (top / name).resolve()
         for name in names
@@ -257,7 +257,9 @@ def run_affected(top: Path, found: Iterable[str]) -> int:
                     sys.executable,
                     None,
                     top,
-                    coverage_run.times_file(group),
+                    # Their own times: a few modules alone run much
+                    # faster than in a whole group (`T.ge~4` #u55).
+                    coverage_run.times_file(f"affected_{group}"),
                     names,
                 ),
                 top,

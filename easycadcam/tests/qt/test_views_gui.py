@@ -14,7 +14,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
-from layeredtree.gui.tree import ROOT_PATH, TREE_PATH, Node
+from layeredtree.gui.tree import ROOT_PATH, Node
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from easycadcam.program import places
@@ -86,20 +86,20 @@ class DocumentationTest(unittest.TestCase):
         # A link to LayeredTree's guide: that guide's node shown in the
         # Preview and selected (`T.ge~4` #o28).  The tests read a
         # frozen copy of it (#s42), linked here from the front page;
-        # its front page is the Tree section's, shown as that section
-        # (#s22).
+        # its front page, though the Tree section shows it too, is its
+        # own node's (`T.ge~4` #s50b).
         front_page: Path | None = top.preview_page(top.preview.node)
         assert front_page is not None
         window_exposed.preview_link(
             os.path.relpath(GUIDE / "README.md", front_page.parent)
         )
         qt_app.process_events()
-        self.assertEqual(top.preview.node, str(TREE_PATH))
+        self.assertEqual(top.preview.node, str(GUIDE))
         current: QTreeWidgetItem | None = top.tree.currentItem()
         assert current is not None
         chosen: Node | None = top.tree.node_of(current)
         assert chosen is not None
-        self.assertEqual(chosen.path, TREE_PATH)
+        self.assertEqual(chosen.path, GUIDE)
         self.assertEqual(
             [panel.node.path for panel in top.panels if panel.node], []
         )

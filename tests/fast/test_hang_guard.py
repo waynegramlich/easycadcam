@@ -181,6 +181,18 @@ class ModulesTest(unittest.TestCase):
         )
         self.assertEqual(parts[0][1].countTestCases(), 6)
 
+    def test_stopped(self) -> None:
+        """A run told to stop (Ctrl+C) starts no further module."""
+        loader: unittest.TestLoader = unittest.TestLoader()
+        guarded: hang_guard.GuardedSuite = hang_guard.GuardedSuite(
+            hang_guard.modules(loader.loadTestsFromTestCase(LimitTest)), {}
+        )
+        result: unittest.TestResult = unittest.TestResult()
+        result.stop()
+        guarded.run(result)
+        self.assertEqual(result.testsRun, 0)
+        self.assertEqual(guarded.ran, {})
+
 
 class RunTest(unittest.TestCase):
     """The guard run as a file, on scratch test modules."""
@@ -250,6 +262,21 @@ class RunTest(unittest.TestCase):
         self.assertEqual(
             list(next(iter(times.values()))), ["tests.test_passing"]
         )
+
+    def test_failing_exits_1(self) -> None:
+        """A failing module makes the run exit 1."""
+        top: Path = self.scratch(
+            {"test_failing": PASSING.replace("True)", "False)")}
+        )
+        done: subprocess.CompletedProcess[str] = self.run_guard(top)
+        self.assertEqual(done.returncode, 1, done.stderr)
+
+    def test_nothing_run_no_times(self) -> None:
+        """A run of no tests writes no times."""
+        top: Path = self.scratch({})
+        done: subprocess.CompletedProcess[str] = self.run_guard(top)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse((top / "times.toml").exists())
 
     def test_hang_stopped(self) -> None:
         """A module over its limit is stopped, saying where it hung."""

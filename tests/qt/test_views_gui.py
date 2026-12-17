@@ -109,16 +109,15 @@ class BackForwardTest(unittest.TestCase):
         scroll.setValue(spot)
         branches: list[str] = sorted(top.tree.opened())
         window_exposed.preview_link(f"{TO_GUIDE}/README.md")
-        # A page that is no top section's (`trees.md` is the Layers
-        # section's page, shown as that section, #s22).
+        # A page that is no top section's.
         window_exposed.preview_link("using/views.md")
         views_page: str = str(GUIDE / "using" / "views.md")
         self.assertEqual(top.preview.node, views_page)
 
         # Back, Back: the front page as it was, selected; Back greyed.
-        # The guide's `README.md` is the Tree section's page, shown as
-        # that section (#s22).
-        self.assertEqual(window_exposed.preview_back()["node"], str(TREE_PATH))
+        # The guide's `README.md`, though the Tree section shows it
+        # too, is its own node's (`T.ge~4` #s50b).
+        self.assertEqual(window_exposed.preview_back()["node"], str(GUIDE))
         said: dict[str, object] = window_exposed.preview_back()
         self.assertEqual(said, {"node": front, "back": False, "forward": True})
         self.assertEqual(scroll.value(), spot)
@@ -130,11 +129,19 @@ class BackForwardTest(unittest.TestCase):
             window_exposed.preview_back()
 
         # Forward: the page after; a new page drops what was forward.
-        self.assertEqual(
-            window_exposed.preview_forward()["node"], str(TREE_PATH)
-        )
+        self.assertEqual(window_exposed.preview_forward()["node"], str(GUIDE))
         window_exposed.preview_link("building/schemas.md")
         self.assertFalse(top.preview_pane.forward.isEnabled())
+
+        # A page only a top section shows: that section (#s50b).
+        readme: Path = (GUIDE / "README.md").resolve()
+        alone: dict[str, object] = {
+            path: node
+            for path, node in top.tree.nodes.items()
+            if path.startswith("/(")
+        }
+        with mock.patch.object(top.tree, "nodes", alone):
+            self.assertEqual(top.page_node(readme), str(TREE_PATH))
 
         # Preview off: the buttons leave with its tab, Alt+← does
         # nothing; on again, the history as it was (#o37, #o40).

@@ -68,5 +68,4 @@ def file_path(path: str, roots: dict[str, Path]) -> Path | None:
     name, _, rest = path[len(OPEN) :].partition(CLOSE)
     if name not in roots or (rest and not rest.startswith("/")):
         return None
-    inside: str = rest.lstrip("/")
-    return roots[name] / inside if inside else roots[name]
+    return roots[name] / rest.lstrip("/")

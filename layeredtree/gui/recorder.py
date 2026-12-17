@@ -109,11 +109,11 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
     * `seen` (`View`):
         The view when the latest gesture began (#566), restored
         before its step is replayed.
-    * `grabbing` (`tuple[str, Point, Point, Point | None] | None`):
+    * `grabbing` (`tuple[str, Point, Point | None] | None`):
         In a drawing editor's view, what the held press grabs
-        (`part_at()`), where it was pressed, where the part is
-        grabbed, and where the part lay (`where_of()`); None for a
-        subclass's own circle, or no press held.
+        (`part_at()`), where the part is grabbed, and where it lay
+        (`where_of()`); None for a subclass's own circle, or no press
+        held.
     * `free` (`bool`):
         Shift was held during the gesture: not snapped, no grid.
     * `settling` (`tuple[str, Point | None, Point, Point | None] |
@@ -164,7 +164,7 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
         self.seen: View = ()
         self.target: str = ""
         self.code: int | None = None
-        self.grabbing: tuple[str, Point, Point, Point | None] | None = None
+        self.grabbing: tuple[str, Point, Point | None] | None = None
         self.free: bool = False
         self.settling: tuple[str, Point | None, Point, Point | None] | None = (
             None
@@ -261,8 +261,10 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
         ):
             at: QPoint = event.position().toPoint()
             view: QGraphicsView = self.view()
-            if isinstance(view, GeometryView):
-                self.gesture_event(view, event, at)
+            if isinstance(view, GeometryView) and self.gesture_event(
+                view, event, at
+            ):
+                pass
             elif event.type() == QEvent.Type.MouseButtonPress:
                 # Named before the press can move or renumber it.
                 self.pressed = at
@@ -297,7 +299,7 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
 
     def gesture_event(
         self, view: GeometryView, event: QMouseEvent, at: QPoint
-    ) -> None:
+    ) -> bool:
         """Turn a drawing editor's press and release into a `gesture`
         step (`T.ge~4` #u38n), as the GUI recorder does
         (`recorded_actions`): the part pressed, by name, dropped in
@@ -308,6 +310,10 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
         * `view` (`GeometryView`): The drawing.
         * `event` (`QMouseEvent`): The left button's press or release.
         * `at` (`QPoint`): Where, in the viewport.
+
+        Returns:
+        * (`bool`): False when the press grabs nothing named (a
+          subclass's own circle): a `click` or `drag` step then.
         """
         # A press names what it grabs, before it can move.
         x: float
@@ -320,39 +326,33 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
             self.pressed = at
             self.free = shift
             part: str = view.part_at((x, y))
-            grab: Point | None = (
-                (x, y) if part.startswith("Empty") else view.part_point(part)
-            )
-            self.grabbing = (
-                None
-                if not part or grab is None
-                else (part, (x, y), grab, view.where_of(part))
-            )
-            return
+            grab: Point | None = view.part_point(part)
+            if grab is None:
+                self.grabbing = None
+                return False
+            self.grabbing = (part, grab, view.where_of(part))
+            return True
+        if self.grabbing is None:
+            return False
         if (
             event.type() != QEvent.Type.MouseButtonRelease
             or self.pressed is None
-            or self.grabbing is None
         ):
-            return
+            return True
 
         # A click, a drag of a part, or a pan (no step).
         self.free = self.free or shift
-        pressed: Point
         before: Point | None
-        part, pressed, grab, before = self.grabbing
+        part, grab, before = self.grabbing
         self.grabbing = None
         moved: bool = (
             at - self.pressed
         ).manhattanLength() > QApplication.startDragDistance()
         self.pressed = None
         if moved and part.startswith("Empty"):
-            return
-        drop: Point | None = (
-            (grab[0] + x - pressed[0], grab[1] + y - pressed[1])
-            if moved
-            else None
-        )
+            return True
+        # Where it is dropped, `gesture_settled()` giving it exactly.
+        drop: Point | None = (x, y) if moved else None
         snapped: bool = view.snap_on and not self.free
         grid: str = f"{view.step():g}" if snapped else ""
         self.later(
@@ -366,6 +366,7 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
             },
         )
         self.settling = (part, drop, grab, before)
+        return True
 
     def scene(self, pixel: QPoint) -> tuple[float, float]:
         """Give the scene point under a viewport pixel.
@@ -422,7 +423,6 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
                     **arguments,
                     **gesture_settled(view, part, drop, grab, before),
                 }
-            self.settling = None
             state: str = self.state()
             # A placeholder for the person to rewrite (#520).
             placeholder: str = self.placeholder(call, arguments)

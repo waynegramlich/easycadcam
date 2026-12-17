@@ -36,6 +36,21 @@ COMMANDS: dict[str, str] = {
 }
 
 
+# Function `epilog()`:
+def epilog() -> str:
+    """Return what an application's `-h` says of these commands
+    (`T.ge~4` #s21).
+
+    Returns:
+    * (`str`): One line naming them.
+    """
+    words: list[str] = [
+        f"{word}=FILE" if word.startswith("--") else word
+        for word in sorted(COMMANDS)
+    ]
+    return "Commands, given first: " + ", ".join(words) + "."
+
+
 # Function `is_command()`:
 def is_command(arguments: Sequence[str]) -> bool:
     """Tell whether a command line asks for one of `COMMANDS`.

@@ -6,64 +6,56 @@ Made 2026-12-10 (#m31-#m36); squeezed nine times, last 2026-12-16
 that `82e37d9506bf` (#u16-#u32), `be1f62102382` (Built sections, code
 map), `a8ed42434ceb`, `c0d4879663cc`, `50b0f23c3b34`, `69b018f39de9`,
 `6cfd82b4fabe`, `e24ff45c5c62`.  Issue numbers: this side's counter,
-`TASKS/Issue_Counter.md` (next #u53).  Steps are #Sn, new each round.
+`TASKS/Issue_Counter.md` (next #u57).  Steps are #Sn, new each round.
 
-## Resume Here (2026-12-16 15:50, before the user's `/clear`)
+## Resume Here (2026-12-16 16:50, #S22-#S26 done)
 
-* Session of 14:10 (the user's limit 6 h, to 20:10; #S22-#S26 go
-  on after the `/clear`; the user's tour #S27 last, when they ask).
-* Pushed: #S19 `b7cb041` (label/arrow names, `names_given` counter,
-  diagram 1.5, outline 7.4, [Names] shows all, editors named by tree
-  path `/(LAYER)/PATH`, `tree_paths.py`); `9d7f294` (`R.ltr` #u48b
-  reworded, agreed); #S20+#S21 `a9901e3` (`gesture` call: part names
-  `Corner V3`, `Edge V3-V4`, `Middle P2`, `Shape C1`, `Label L1`,
-  `Arrow A1 end 2`, `Empty (x, y)`; drop in drawing units, snapped
-  to the recorded `grid`; self-check `bound`/`lands`, "Replay
-  stopped:"; `editor_view shows=` for pans and wheel; GUI recording
-  format 3, old `/tmp/*.rec` deleted; #u52 MCP tab/button/label
-  recorded; a script replayed at 3 window sizes gives one file).
-* Full suites at `a9901e3`: layeredtree 91% all pass; easycadcam
-  87%, `solidcraft` failing as known (#q46), `lcnc` not run.
-* Decided this session: #u48b agreed (done); #s50b (a link selects
-  the page's own node, #S24); #u45 `uv` updated to 0.13.17; #u36
-  not reproduced in a live MCP run ([Draw] answered at once).
+* Session of 15:44 after a `/clear` (the user's limit 20:10;
+  estimate given: #S26 by ~17:55, done ~17:00).  Left: #S27, the
+  user's tour, when they ask.
+* Pushed earlier today: #S19 `b7cb041`, `9d7f294`, #S20+#S21
+  `a9901e3` (`gesture`, `editor_view`, recording format 3); #S22+#S23
+  `55a3f6b`: the tutorial recorder (`gui/recorder.py`) writes a
+  drawing editor's presses as `gesture` steps (a press grabbing
+  nothing named falls back to `click`/`drag`), drafts read "Click
+  Corner V1 ...", `gesture_settled()` shared with the GUI recorder;
+  `part_point()` also tries `where_of()` (the CAD view's corners);
+  `gesture()` glides in a shown tutorial (`press_and_drop()`); new
+  calls `editor_tab_choose`, `editor_tab_move`, `panel_tab_choose`,
+  `panel_tab_move` (#u37), recorded from a person's circle click and
+  drag (`recorded_actions.mode_tab()`).
+* #S24-#S26 (this commit): `python3 -m layeredtree.example -h` says
+  its options and the commands (`commands.epilog()`), an unknown
+  option is refused (#s21); a link selects the page's own node, a
+  top section only when nothing else shows it (#s50b,
+  `Window.page_node()`); #S25 mutation checks over #S19-#S24's code
+  and Block A's (`hang_guard`, `affected_tests`, `coverage_run`'s
+  contexts): every survivor got a case or its dead code went.
 * Pre-existing pylint: `layeredtree/gui/window.py:578` R0912.
-
-### Next: #S22 (tutorials on gestures, #u38n), planned
-
-* `layeredtree/gui/recorder.py` (`Recorder.eventFilter`, the
-  tutorial recorder): for a `GeometryView`, name the press with
-  `view.part_at()` and write `gesture` steps (`grab`, `drop` where
-  it moved, as `recorded_actions.editor_gesture()`'s `finish()`
-  does), not `click`/`drag`; `OutlineRecorder.snapped()` then idle.
-* `easycadcam/easycadcam/program/gui/outline_exposed.py` imports
-  `gesture` (and `editor_view`) from `editor_exposed` beside
-  `click`, `drag` (shared `HANDLES`, `EDITORS`).
-* Convert `easycadcam/tests/steps/move_a_corner.steps.md` (`click
-  Vertex V1`, `drag Vertex V3 -> (1, 6)`) to `gesture Corner V1`,
-  `gesture Corner V3 -> (1, 6)`; its states' `call` lines too; run
-  `tests.qt.test_steps`, `test_panel_outline`, `test_mcp_audit`.
 
 ### Open
 
+* #u55 (fixed, #S26): the full suites' Qt groups were stopped as
+  hung at 16:42 and 16:55: `affected` runs kept their times in the
+  full runs' tables (`test_times/GROUP.toml`), and a module alone
+  runs several times faster than in its whole group, so the median
+  fell and the limit (5x) became too tight.  Now `affected` keeps
+  `affected_GROUP.toml`; both parts' polluted `fast.toml`,
+  `qt.toml` deleted (a cache, relearned).
+* #u56: a Qt module runs 3-6x slower in its whole group than alone
+  (`test_cad_choosing` 22 s vs 3.8 s, `test_diagram_editor` 35 s vs
+  8 s): something still builds up in the group's process (#u48
+  was one leak); to profile.
+* #u54: `test_views_gui.BackForwardTest` prints "Cannot open file
+  tests/guide/views.svg" (Back from `using/views.md`; a wrong base
+  for its image somewhere); pre-existing; low.
+* #u53: one `layeredtree` Qt failure in one of three `affected`
+  runs at 15:55, output not kept (now every run's output is kept in
+  `/tmp`); maybe #u49.
 * #u51: a plain click saves the file (`GeometryView.choose()` calls
   `changed()`), upgrading an older diagram just by choosing; low.
 * #u49: `test_tab_bar.LeastWidthTest.test_least_width`, flaky once;
-  watch to the session's end (the user), report at #S26.
-* #u37: tab circles and drags not recorded (#S23).
-* `python3 -m layeredtree.example -h` opens the GUI (#s21, #S24).
-
-| Step | What | Min |
-|---|---|---|
-| #S22 | tutorials on gestures (#u38n) | 30 |
-| #S23 | record tab circles and drags (#u37) | 15 |
-| #S24 | #s21 (`-h` opens the GUI), #s50b | 25 |
-| #S25 | batched mutation checks (Block A's and #S19-#S24's tests) | 30 |
-| #S26 | survivors, full suites, notes, commit, #u49 report | 20 |
-| #S27 | the user's tour, when they ask | - |
-
-Commits after #S23, #S26 (full suites of both parts first, ~25 min
-in turn).  Estimate given the user: #S26 ends ~17:30.
+  watched to the session's end (the user), reported at #S26.
 
 ### Light and Dark Images (built 2026-12-16)
 

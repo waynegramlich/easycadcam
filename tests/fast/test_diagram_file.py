@@ -267,6 +267,15 @@ class NamesGivenTest(unittest.TestCase):
         self.assertEqual(back.new_polygon_name(), "P3")
         self.assertEqual(back.new_circle_name(), "C2")
 
+    def test_named_when_written(self) -> None:
+        """A label added without a name is named as the file is
+        written, and counted."""
+        drawing: Diagram = diagram_from_text(diagram_text(BOX), "d")
+        drawing.labels.append(Label("new", (1.0, 1.0)))
+        text: str = diagram_text(drawing)
+        self.assertIn('name = "L2"', text)
+        self.assertIn("L = 2", text)
+
     def test_copies_renamed(self) -> None:
         """A label with another's name (a copy) is given a new one;
         a name of its own kept."""
