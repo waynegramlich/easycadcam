@@ -57,6 +57,9 @@ safer, and keep the code from rotting.  What prevents rot, in order:
   every group runs before a commit that changes shared behaviour or
   formats, and daily.
 * Window sizes are varied only in the daily run.
+* Every test run's output is kept in the part's `scratch/`, the
+  newest few runs only, emptied by the daily run, so that a failure
+  seen once can be read.
 * Mutation checks are batched in one step at a round's end, in a
   scratch `git worktree`; a survivor gets a case, or the dead code
   goes.

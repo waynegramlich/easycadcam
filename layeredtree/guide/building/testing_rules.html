@@ -77,6 +77,9 @@ only where a profile shows the window is the cost.</li>
 every group runs before a commit that changes shared behaviour or
 formats, and daily.</li>
 <li>Window sizes are varied only in the daily run.</li>
+<li>Every test run's output is kept in the part's <code>scratch/</code>, the
+newest few runs only, emptied by the daily run, so that a failure
+seen once can be read.</li>
 <li>Mutation checks are batched in one step at a round's end, in a
 scratch <code>git worktree</code>; a survivor gets a case, or the dead code
 goes.</li>
