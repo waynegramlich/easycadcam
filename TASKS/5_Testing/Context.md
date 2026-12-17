@@ -10,7 +10,23 @@ Issue numbers: this side's counter, `TASKS/Issue_Counter.md`
 Code Session Rules: a workaround is an issue; refactors: audit first,
 in scope, done means done).
 
-## Resume Here (2026-12-15)
+## Resume Here (2026-12-16)
+
+* Moved here from `T.ge~4` when it closed (#u58, #u59):
+  * #u56 (agreed): a Qt module runs 3-6x slower in its whole group
+    than alone (`test_diagram_editor` 35 s vs 8 s).  #S30: profile
+    why, then fix or report (~40 min; `easycadcam`'s side is likely
+    its unfixed #u48 leak in `tests/qt_app.py`, theirs, paused);
+    #S32: mutation checks of what #S30 adds, full suites, notes,
+    commit (~30 min).
+  * #q49 `test_tab_bar.PanelTest.test_long_message_shortened`,
+    flaky; #o70 `test_outline_exposed.test_editors` fails after
+    `test_diagram_panel` in one run.
+  * Known: `easycadcam`'s `solidcraft` group fails (#q46), `lcnc`
+    not run here; a pre-existing pylint finding,
+    `easycadcam/tests/qt/test_outline_editor.py:1911` W0621.
+
+## Before (2026-12-15)
 
 * Squeezed 2026-12-15 (#s56); the round of 2026-12-13 and its
   reminders are in `hg cat -r be1f62102382` of this file.

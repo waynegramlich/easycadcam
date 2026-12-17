@@ -1,39 +1,46 @@
 # 1 GUI
 
-(Draft by Claude, 2026-11-20, when the GUI became a top-level task;
-brought up to date 2026-11-22.)
+(Redrafted by Claude, 2026-12-16, `T.ge~4` #u63, when the Geometry
+Editor task closed and this task became `layeredtree`'s GUI task
+again; the user's to revise.  The draft before, written for the one
+shop program of 2026-11 (shops, machines, catalogs, tools), is `git
+show ad79850:TASKS/1_GUI/Details.md`; that part is now
+`easycadcam`'s.)
 
-One program, `python3 -m scraftcam.run`, through which a user sets up
-and runs a shop without editing TOML or writing Python: it manages the
-shop's files (in the user's own version controlled directories) and
-drives the machines (the LinuxCNC simulator today).
+`layeredtree`'s generic GUI: everything an application built on it
+gets without writing GUI code of its own, shown by its example
+(`python3 -m layeredtree.example`, `./layeredtree.py`).
 
 ## What It Holds
 
-* **Windows and panels**: any number of windows, each a tree of the
-  shop and the design driving panels; [Stop All] and [Exit] on every
-  window; never close while a machine runs.
-* **Shop data entry**: one panel per item, its fields checked as
-  typed (never written bad), with its sketch, letters and help.
-* **Machines**: the machines list and each machine's panel (Setup,
-  Tools, G-code, Job, Execute), replacing the HMI (`lcnc_hmi.py`).
-* **Outline editor and its SVG** (`T.oe~6.2`): parametric 2D outlines
-  with letters, the diagrams in panels and documents.
-* **Tools from outlines** (`T.tfo~6.5`) and hooking them into the
-  shop (`T.tkis~6.7`).
-* **Catalogs** (`T.c~6.3`): vendors' catalogs, marked with
-  `catxtract`, from which shop items are made.
-* Later: the GUI starting LinuxCNC itself, several simulators at once
-  (`T.rslsao~5.8`), a job's carousel plan (`T.cpfj~5.7`), operator
-  instructions and the time to the next intervention.
+* **Windows and tabs**: any number of windows of tabs, the tree tab
+  glued at the left; one-open tab rows in panels and editors; one
+  message line per panel (`R.ldr` Tabs, Messages).
+* **The tree**: its top sections (Views, Layers, Tree), schemas,
+  filters, views and marks; issue counts in the labels; nothing but
+  real things, each state saying itself (`R.ldr` The Tree).
+* **Pages**: the Preview, links, Back and Forward, [Edit], notes and
+  issues after their paragraph, layers read only where shipped
+  (`R.ldr2`).
+* **Drawing editors**: `GeometryEditor` and `DiagramEditor`, built in
+  `T.ge~4`; the guide's diagrams, light and dark.
+* **MCP and recording**: every action an MCP call, recorded, replayed
+  as a test or played as a tutorial (`R.ltr`).
+* **Hooks**: `Application` and `Identity`, all an application needs
+  to supply; `layeredtree` never imports an application.
+
+Not here: `easycadcam`'s shop, machines, catalogs, tools and CAD
+editor (`CADEditor`), in its own tasks; testing and coverage
+(`T.t~5`); releases (`T.pr~6`, closed).
 
 ## Done When
 
-* A new user can make a shop, add machines and tools (from a catalog
-  or the outline editor), load a job and run it on the simulator, all
-  from the GUI.
-* `lcnc_hmi.py` is gone, and `scraftcam/gui/README.md` describes the
-  GUI.
+* Every rule of `R.ldr` holds across the GUI, each checked by a test
+  or open as a numbered issue.
+* The example shows every feature an application can use, and its
+  guide (`layeredtree/guide/`) says how to build one.
+* The GUI's open issues are fixed, or parked with the user's
+  agreement.
 
 ## Design Rules
 
