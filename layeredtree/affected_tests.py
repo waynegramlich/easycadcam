@@ -198,7 +198,8 @@ def main(arguments: Sequence[str]) -> int:
       program's name.
 
     Returns:
-    * (`int`): 0 when every affected group passed (or only listed).
+    * (`int`): 0 when every affected group passed (or only listed);
+      1 when one failed, or the part is not a checkout.
     """
     # What changed, and what that reaches.
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
@@ -209,6 +210,15 @@ def main(arguments: Sequence[str]) -> int:
     parser.add_argument("files", nargs="*", type=Path)
     options: argparse.Namespace = parser.parse_args(list(arguments))
     top: Path = identity.current().project
+
+    # Only a checkout has tests to run, coverage data and a place to
+    # keep logs: an installed part has none of them (#u90).
+    if not (top / "tests").is_dir():
+        print(
+            f"affected needs a checkout of the part: no `tests/` at {top}",
+            file=sys.stderr,
+        )
+        return 1
     part: str = coverage_run.part_name()
     changed: list[Path] = (
         [file.resolve() for file in options.files]

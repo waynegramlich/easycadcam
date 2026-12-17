@@ -13,6 +13,7 @@ from unittest import mock
 from layeredtree import affected_tests, coverage_run, identity
 from layeredtree.overrides import override
 from layeredtree.packages import require
+from tests import INSTALLED
 
 
 class AffectedTest(unittest.TestCase):
@@ -202,6 +203,31 @@ class AffectedTest(unittest.TestCase):
             ],
         )
 
+    def test_main_not_a_checkout(self) -> None:
+        """An installed part (no `tests/` beside it) is refused, saying
+        why, with nothing listed, run or written (#u90)."""
+        bare: Path = self.top / "site-packages"
+        bare.mkdir()
+        out: io.StringIO = io.StringIO()
+        error: io.StringIO = io.StringIO()
+        with (
+            mock.patch.object(
+                identity, "current", return_value=mock.Mock(project=bare)
+            ),
+            mock.patch.object(affected_tests, "run_affected") as running,
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(error),
+        ):
+            code: int = affected_tests.main(["--list", str(self.source)])
+        self.assertEqual(code, 1)
+        running.assert_not_called()
+        self.assertEqual(out.getvalue(), "")
+        self.assertEqual(
+            error.getvalue(),
+            f"affected needs a checkout of the part: no `tests/` at {bare}\n",
+        )
+        self.assertEqual(list(bare.iterdir()), [])
+
     def test_main_nothing_affected(self) -> None:
         """With nothing affected, nothing runs."""
         with (
@@ -260,6 +286,7 @@ class AffectedTest(unittest.TestCase):
 class CommandTest(unittest.TestCase):
     """The command itself, as the application runs it."""
 
+    @unittest.skipIf(INSTALLED, "the package is installed, not here")
     def test_lists(self) -> None:
         """`affected --list FILE` names the tests a file reaches."""
         top: Path = Path(__file__).resolve().parents[2]
