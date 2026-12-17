@@ -5,9 +5,9 @@ move one, and take the move back.
 
 * Click the lower left corner to choose it: the buttons that act
   on corners now act on it.
-  <!-- do: click Vertex V1 -->
+  <!-- do: gesture Corner V1 -->
 * Drag the top corner up and to the right.  The edges follow it.
-  <!-- do: drag Vertex V3 -> (1, 6) -->
+  <!-- do: gesture Corner V3 -> (1, 6) -->
 * Press [Undo] to take the move back: the corner goes back.
   <!-- do: button Undo -->
 
@@ -19,7 +19,7 @@ viewport = [1278, 500]
 
 [[states]]
 step = 1
-call = "click Vertex V1"
+call = "gesture Corner V1"
 state = '''
 file: (new)
 revolve: False
@@ -40,7 +40,7 @@ undo depth: 0
 
 [[states]]
 step = 2
-call = "drag Vertex V3 -> (1, 6)"
+call = "gesture Corner V3 -> (1, 6)"
 state = '''
 file: (new)
 revolve: False

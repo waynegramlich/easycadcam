@@ -28,6 +28,8 @@ from ..gui.doc_viewer import (
     EditTarget,
     PlayButton,
 )
+from ..gui.editor_exposed import tab_at, tab_place
+from ..gui.mode_tabs import ModeTabs
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
 from ..gui.note_edit import NoteEdit
@@ -2400,6 +2402,82 @@ def panel_tab(label: str, window_number: int = 0) -> str:
         raise ExposedError(f"no tab `{label}`; there are: {', '.join(labels)}")
     panel.tabs.setCurrentIndex(shown[labels.index(label)])
     return f"showing {label}"
+
+
+# Function `panel_row()`:
+def panel_row(window_number: int) -> ModeTabs:
+    """Give the row of tabs of a window's current panel.
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`ModeTabs`): The row.
+
+    Raises:
+    * `ExposedError`: when the panel shows no row of tabs.
+    """
+    top: window.Window = _window(window_number)
+    row: ModeTabs | None = top.panels[top.current].tabs.row
+    if row is None:
+        raise ExposedError("the current panel shows no tabs")
+    return row
+
+
+# Function `panel_tab_choose()`:
+@exposed.changes
+def panel_tab_choose(label: str, window_number: int = 0) -> str:
+    """Click the circle of the `label` tab of window `window_number`'s
+    current panel: chosen, or let go (`T.ge~4` #u37).
+
+    Arguments:
+    * `label` (`str`): The tab's label.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "chosen LABEL" or "let go LABEL".
+
+    Raises:
+    * `ExposedError`: If the current panel has no such tab.
+    """
+    row: ModeTabs = panel_row(window_number)
+    place: int = tab_place(row, label)
+    with gui_recorder.step(
+        gui_recorder.Call.PANEL_TAB_CHOOSE,
+        lambda: {"label": label, "window_number": window_number},
+    ):
+        row.choose(place)
+    chosen: bool = row.strip.chosen[row.strip.place(label)]
+    return f"{'chosen' if chosen else 'let go'} {label}"
+
+
+# Function `panel_tab_move()`:
+@exposed.changes
+def panel_tab_move(label: str, to: int, window_number: int = 0) -> str:
+    """Drag the `label` tab of window `window_number`'s current panel,
+    with every chosen one when it is chosen, to place `to` (`T.ge~4`
+    #u37).
+
+    Arguments:
+    * `label` (`str`): The tab's label.
+    * `to` (`int`): The place, from 0, counted before it leaves.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The tabs in their new order, by comma.
+
+    Raises:
+    * `ExposedError`: If the current panel has no such tab, or `to`
+      is outside the row.
+    """
+    row: ModeTabs = panel_row(window_number)
+    place: int = tab_place(row, label)
+    with gui_recorder.step(
+        gui_recorder.Call.PANEL_TAB_MOVE,
+        lambda: {"label": label, "to": to, "window_number": window_number},
+    ):
+        row.drop(place, tab_at(row, to))
+    return ", ".join(row.strip.names)
 
 
 # Function `open_machine()`:

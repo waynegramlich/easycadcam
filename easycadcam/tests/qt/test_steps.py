@@ -76,7 +76,7 @@ class TestRecordings(unittest.TestCase):
         found: list[str] = tutorial.mismatches(editor, recording)
         self.assertEqual(len(found), 1)
         lines: list[str] = found[0].splitlines()
-        self.assertEqual(lines[0], "step 1: click Vertex V1")
+        self.assertEqual(lines[0], "step 1: gesture Corner V1")
         self.assertTrue(lines[1].startswith("  * Click the lower left"))
         # Only the line that changed.
         self.assertEqual(
@@ -93,7 +93,7 @@ class TestRecordings(unittest.TestCase):
         """A step that fails ends the run, named with its error."""
         recording: Recording = steps.load(FIRST)
         gone: steps.Step = dataclasses.replace(
-            recording.steps[0], arguments={"target": "Vertex V9"}
+            recording.steps[0], arguments={"grab": "Corner V9"}
         )
         recording = dataclasses.replace(
             recording, steps=(gone, *recording.steps[1:])
@@ -101,10 +101,8 @@ class TestRecordings(unittest.TestCase):
         editor: CADEditor = editor_for(recording)
         found: list[str] = tutorial.mismatches(editor, recording)
         self.assertEqual(len(found), 1)
-        self.assertTrue(found[0].startswith("step 1: click Vertex V9\n"))
-        self.assertIn(
-            "failed: no Vertex V9: the vertices are V1, V2, V3", found[0]
-        )
+        self.assertTrue(found[0].startswith("step 1: gesture Corner V9\n"))
+        self.assertIn("failed: Replay stopped: no `Corner V9`", found[0])
         editor.deleteLater()
         qt_app.process_events()
 
@@ -178,7 +176,8 @@ class TestRecorder(unittest.TestCase):
     """What a user does is written as steps that replay the same."""
 
     def test_record_then_replay(self) -> None:
-        """A click, a drag and two buttons, recorded."""
+        """A click, a drag and two buttons, recorded: the click and the
+        drag as gestures naming the corner (`T.ge~4` #u38n)."""
 
         # The user's gestures, as Qt events on a recorded editor.
         editor: CADEditor = editor_for(Recording("", "", "", ()))
@@ -211,13 +210,34 @@ class TestRecorder(unittest.TestCase):
             made: Recording = steps.load(path)
             editor.deleteLater()
         calls: list[str] = [step.call for step in made.steps]
-        self.assertEqual(calls, ["click", "drag", "button", "button"])
-        self.assertEqual(made.steps[0].arguments, {"target": "Vertex V1"})
+        self.assertEqual(calls, ["gesture", "gesture", "button", "button"])
+        grid: str = str(made.steps[0].arguments["grid"])
+        self.assertTrue(grid)
         self.assertEqual(
-            made.steps[0].narration, "Click Vertex V1 in the editor."
+            made.steps[0].arguments,
+            {
+                "grab": "Corner V1",
+                "drop": "",
+                "grid": grid,
+                "bound": "",
+                "lands": "(-4, -3)",
+            },
         )
         self.assertEqual(
-            made.steps[1].arguments, {"target": "Vertex V3", "to": "(1, 6)"}
+            made.steps[0].narration, "Click Corner V1 in the editor."
+        )
+        self.assertEqual(
+            made.steps[1].arguments,
+            {
+                "grab": "Corner V3",
+                "drop": "(1, 6)",
+                "grid": grid,
+                "bound": "",
+                "lands": "(1, 6)",
+            },
+        )
+        self.assertEqual(
+            made.steps[1].narration, "Drag Corner V3 in the editor to (1, 6)."
         )
         self.assertEqual(made.steps[2].arguments, {"word": "Undo"})
         self.assertEqual(made.steps[3].arguments, {"word": "Grid"})

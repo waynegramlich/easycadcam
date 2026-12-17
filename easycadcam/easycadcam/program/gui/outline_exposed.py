@@ -36,7 +36,9 @@ from layeredtree.gui.editor_exposed import (  # noqa: E402
     button,
     click,
     drag,
+    editor_view,
     editors,
+    gesture,
     state,
 )
 from layeredtree.gui.geometry_editor import (  # noqa: E402
@@ -69,7 +71,9 @@ __all__: list[str] = [
     "button",
     "click",
     "drag",
+    "editor_view",
     "editors",
+    "gesture",
     "state",
 ]
 

@@ -338,6 +338,25 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         return self.click(self.strip.place(name))
 
+    # Method `ModeTabs.place_named()`:
+    def place_named(self, name: str) -> int:
+        """Return a tab's place by its name (for MCP, `T.ge~4` #u37).
+
+        Arguments:
+        * `name` (`str`): The tab's name.
+
+        Returns:
+        * (`int`): Its place.
+
+        Raises:
+        * `ValueError`: when no tab has that name, naming those there
+          are.
+        """
+        if name not in self.strip.names:
+            names: str = ", ".join(self.strip.names)
+            raise ValueError(f"no tab [{name}]; there are: {names}")
+        return self.strip.place(name)
+
     # Method `ModeTabs.set_barred()`:
     def set_barred(self, name: str, why: str) -> None:
         """Bar a tab, greyed and saying why, or with "" let it be

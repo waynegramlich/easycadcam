@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit
 
 from layeredtree.doc_editor import BUILT_IN
 from layeredtree.exposed import exposed
+from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import (
     gui_recorder,
     recorded_actions,
@@ -53,7 +54,7 @@ class RecordedPressesTest(unittest.TestCase):
         recorded_actions.watch(window.WINDOWS)
         exposed.call("select", {"path": str(self.fruit)})
 
-        # [Page]'s circle, clicked: chosen, not recorded.
+        # [Page]'s circle, clicked: chosen (`T.ge~4` #u37).
         panel: Panel = self.panel()
         row: ModeTabs | None = panel.tabs.row
         assert row is not None
@@ -87,15 +88,68 @@ class RecordedPressesTest(unittest.TestCase):
         recorded: list[dict[str, object]] = gui_recorder.steps(path)
         self.assertEqual(
             [step["call"] for step in recorded],
-            ["select", "panel_tab", "panel_button"],
+            ["select", "panel_tab_choose", "panel_tab", "panel_button"],
         )
         self.assertEqual(
             recorded[1]["arguments"], {"label": "Page", "window_number": 0}
         )
         self.assertEqual(
-            recorded[2]["arguments"],
+            recorded[2]["arguments"], {"label": "Page", "window_number": 0}
+        )
+        self.assertEqual(
+            recorded[3]["arguments"],
             {"label": "Edit", "window_number": 0},
         )
+
+    def test_tab_dragged(self) -> None:
+        """An inner tab dragged first is recorded as `panel_tab_move`,
+        which does the same over MCP, refusing a tab or place not
+        there (`T.ge~4` #u37)."""
+        path: Path = gui_recorder.begin(
+            "", window.problems_now, shop=None, directory=self.place.parent
+        )
+        recorded_actions.watch(window.WINDOWS)
+        exposed.call("select", {"path": str(self.fruit)})
+        row: ModeTabs | None = self.panel().tabs.row
+        assert row is not None
+        before: list[str] = list(row.strip.names)
+        last: str = before[-1]
+        tab: ModeTab = row.tabs[row.strip.place(last)]
+        first: ModeTab = row.tabs[0]
+        start: QPoint = tab.name.geometry().center()
+        end: QPoint = tab.mapFrom(row, first.geometry().topLeft())
+        end += QPoint(2, start.y())
+        QTest.mousePress(tab, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(tab, (start + end) / 2)
+        QTest.mouseMove(tab, end)
+        QTest.mouseRelease(tab, Qt.MouseButton.LeftButton, pos=end)
+        qt_app.process_events()
+        self.assertEqual(row.strip.names[0], last)
+        gui_recorder.end()
+        recorded: list[dict[str, object]] = gui_recorder.steps(path)
+        self.assertEqual(
+            [step["call"] for step in recorded], ["select", "panel_tab_move"]
+        )
+        self.assertEqual(
+            recorded[1]["arguments"],
+            {"label": last, "to": 0, "window_number": 0},
+        )
+
+        # Back over MCP, and what is refused.
+        self.assertEqual(
+            window_exposed.panel_tab_move(last, len(before)),
+            ", ".join(before),
+        )
+        self.assertEqual(
+            window_exposed.panel_tab_choose(last), f"chosen {last}"
+        )
+        self.assertEqual(
+            window_exposed.panel_tab_choose(last), f"let go {last}"
+        )
+        with self.assertRaisesRegex(ExposedError, "no tab \\[Nope\\]"):
+            window_exposed.panel_tab_choose("Nope")
+        with self.assertRaisesRegex(ExposedError, "is not from 0"):
+            window_exposed.panel_tab_move(last, len(before) + 1)
 
     def test_field_label(self) -> None:
         """A form's field is named by its label, as `form_fill` takes

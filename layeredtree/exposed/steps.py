@@ -272,7 +272,8 @@ def call_text(step: Step) -> str:
         The step (one with a call).
 
     Returns:
-    * (`str`): the call, `->` before the first `to_` argument.
+    * (`str`): the call, `->` before the first `to`, `to_` or `drop`
+      argument.
     """
     # The values in signature order.
     text: str = step.call
@@ -282,7 +283,7 @@ def call_text(step: Step) -> str:
     for key in _parameters(step.call):
         if key in step.arguments:
             mark: str = " " if first else ", "
-            if (key == "to" or key.startswith("to_")) and not arrow:
+            if (key in ("to", "drop") or key.startswith("to_")) and not arrow:
                 mark, arrow = " -> ", True
             text += mark + _value_text(step.arguments[key])
             first = False

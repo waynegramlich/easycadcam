@@ -3,9 +3,11 @@
 
 `--record` writes the user's own gestures as the steps of a
 recording, so a tutorial (or a bug report) is made by doing it: a
-left click or drag in the view (`click`, `drag`), a button clicked
-(`button`).  Each step keeps the state after it, and the file is
-written after every step, so nothing is lost if the program dies.
+left click or drag in the view (`click`, `drag`; in a drawing
+editor's view, a `gesture` grabbing a part by name and dropping it in
+the drawing's units, `T.ge~4` #u38n), a button clicked (`button`).
+Each step keeps the state after it, and the file is written after
+every step, so nothing is lost if the program dies.
 What is special to the view (its handle, its targets, its state,
 its buttons) is given by a subclass.
 """
@@ -17,6 +19,7 @@ import time
 from functools import partial
 from pathlib import Path
 
+from ..drawing.geometry import Point
 from ..exposed import exposed
 from ..exposed.steps import (
     Recording,
@@ -27,6 +30,8 @@ from ..exposed.steps import (
 from ..overrides import override
 from ..packages import require
 from ..speech import Microphone, Word, split, transcribe
+from .editor_exposed import UNCHECKED, gesture_settled
+from .geometry_editor import GeometryView, spot_text
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -104,6 +109,17 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
     * `seen` (`View`):
         The view when the latest gesture began (#566), restored
         before its step is replayed.
+    * `grabbing` (`tuple[str, Point, Point, Point | None] | None`):
+        In a drawing editor's view, what the held press grabs
+        (`part_at()`), where it was pressed, where the part is
+        grabbed, and where the part lay (`where_of()`); None for a
+        subclass's own circle, or no press held.
+    * `free` (`bool`):
+        Shift was held during the gesture: not snapped, no grid.
+    * `settling` (`tuple[str, Point | None, Point, Point | None] |
+      None`):
+        The waiting `gesture` step's part, drop, grab and place
+        before, for `gesture_settled()` once Qt has settled.
     """
 
     # The argument the steps reach the widget by, and how a step's
@@ -148,6 +164,11 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
         self.seen: View = ()
         self.target: str = ""
         self.code: int | None = None
+        self.grabbing: tuple[str, Point, Point, Point | None] | None = None
+        self.free: bool = False
+        self.settling: tuple[str, Point | None, Point, Point | None] | None = (
+            None
+        )
         # The microphone and the steps share time 0 (#532).
         self.microphone: Microphone | None = (
             Microphone(path.with_suffix(".wav")) if speech else None
@@ -239,7 +260,10 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
             and event.button() == Qt.MouseButton.LeftButton
         ):
             at: QPoint = event.position().toPoint()
-            if event.type() == QEvent.Type.MouseButtonPress:
+            view: QGraphicsView = self.view()
+            if isinstance(view, GeometryView):
+                self.gesture_event(view, event, at)
+            elif event.type() == QEvent.Type.MouseButtonPress:
                 # Named before the press can move or renumber it.
                 self.pressed = at
                 x: float
@@ -270,6 +294,78 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
                         },
                     )
         return super().eventFilter(watched, event)
+
+    def gesture_event(
+        self, view: GeometryView, event: QMouseEvent, at: QPoint
+    ) -> None:
+        """Turn a drawing editor's press and release into a `gesture`
+        step (`T.ge~4` #u38n), as the GUI recorder does
+        (`recorded_actions`): the part pressed, by name, dropped in
+        the drawing's units, at any zoom; empty space dragged pans,
+        which the next step's view (`seen`) keeps.
+
+        Arguments:
+        * `view` (`GeometryView`): The drawing.
+        * `event` (`QMouseEvent`): The left button's press or release.
+        * `at` (`QPoint`): Where, in the viewport.
+        """
+        # A press names what it grabs, before it can move.
+        x: float
+        y: float
+        x, y = self.scene(at)
+        shift: bool = bool(
+            event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+        )
+        if event.type() == QEvent.Type.MouseButtonPress:
+            self.pressed = at
+            self.free = shift
+            part: str = view.part_at((x, y))
+            grab: Point | None = (
+                (x, y) if part.startswith("Empty") else view.part_point(part)
+            )
+            self.grabbing = (
+                None
+                if not part or grab is None
+                else (part, (x, y), grab, view.where_of(part))
+            )
+            return
+        if (
+            event.type() != QEvent.Type.MouseButtonRelease
+            or self.pressed is None
+            or self.grabbing is None
+        ):
+            return
+
+        # A click, a drag of a part, or a pan (no step).
+        self.free = self.free or shift
+        pressed: Point
+        before: Point | None
+        part, pressed, grab, before = self.grabbing
+        self.grabbing = None
+        moved: bool = (
+            at - self.pressed
+        ).manhattanLength() > QApplication.startDragDistance()
+        self.pressed = None
+        if moved and part.startswith("Empty"):
+            return
+        drop: Point | None = (
+            (grab[0] + x - pressed[0], grab[1] + y - pressed[1])
+            if moved
+            else None
+        )
+        snapped: bool = view.snap_on and not self.free
+        grid: str = f"{view.step():g}" if snapped else ""
+        self.later(
+            "gesture",
+            {
+                "grab": part,
+                "drop": "" if drop is None else spot_text(drop),
+                "grid": grid,
+                "bound": UNCHECKED,
+                "lands": UNCHECKED,
+            },
+        )
+        self.settling = (part, drop, grab, before)
 
     def scene(self, pixel: QPoint) -> tuple[float, float]:
         """Give the scene point under a viewport pixel.
@@ -309,15 +405,58 @@ class Recorder(QObject):  # pylint: disable=too-many-instance-attributes
             call, arguments, began, seen = self.waiting
             self.waiting = None
             arguments = self.snapped(call, arguments)
+
+            # A gesture's drop, binding and place once Qt has settled.
+            view: QGraphicsView = self.view()
+            if (
+                call == "gesture"
+                and self.settling is not None
+                and isinstance(view, GeometryView)
+            ):
+                part: str
+                drop: Point | None
+                grab: Point
+                before: Point | None
+                part, drop, grab, before = self.settling
+                arguments = {
+                    **arguments,
+                    **gesture_settled(view, part, drop, grab, before),
+                }
+            self.settling = None
             state: str = self.state()
             # A placeholder for the person to rewrite (#520).
-            placeholder: str = exposed.narration(
-                call, {**arguments, self.HANDLE_ARGUMENT: self.HANDLE_WORDS}
-            )
+            placeholder: str = self.placeholder(call, arguments)
             self.steps.append(
                 Step(call, arguments, placeholder, state, "", began, seen)
             )
             self.write()
+
+    def placeholder(self, call: str, arguments: dict[str, object]) -> str:
+        """Give a step's draft narration, for the person to rewrite
+        (#520): a gesture's as the click or drag it is.
+
+        Arguments:
+        * `call` (`str`):
+            The step's exposed function.
+        * `arguments` (`dict[str, object]`):
+            Its arguments, but for the widget's handle.
+
+        Returns:
+        * (`str`): The draft (`Drag Corner V3 to (1, 6) in the
+          editor.`).
+        """
+        # A gesture reads as what the person did.
+        if call == "gesture":
+            drop: object = arguments.get("drop")
+            grab: object = arguments.get("grab")
+            call, arguments = (
+                ("drag", {"target": grab, "to": drop})
+                if drop
+                else ("click", {"target": grab})
+            )
+        return exposed.narration(
+            call, {**arguments, self.HANDLE_ARGUMENT: self.HANDLE_WORDS}
+        )
 
     def snapped(
         self, _call: str, arguments: dict[str, object]

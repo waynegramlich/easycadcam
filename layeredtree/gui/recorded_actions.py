@@ -35,13 +35,13 @@ from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
-from .editor_exposed import UNCHECKED, editor_name
+from .editor_exposed import UNCHECKED, editor_name, gesture_settled
 from .geometry_editor import (
     GeometryEditor,
     GeometryView,
     spot_text,
 )
-from .mode_tabs import ModeTab
+from .mode_tabs import ModeTab, ModeTabs
 from .panel_tabs import PanelTabs
 from .prompt import FloatingBox
 from .tree_preview import PreviewPane
@@ -393,26 +393,8 @@ class ActionWatcher(QObject):
         before: Point | None = self.grabbed_at
 
         def finish() -> dict[str, object]:
-            """Return what the gesture did, once Qt has settled: the
-            drop where it moved, snapped (an edge's, its new corner)."""
-            lies: Point | None = view.where_of(grabbed)
-            done: dict[str, object] = {
-                "bound": view.bound_of(grabbed),
-                "lands": UNCHECKED if lies is None else spot_text(lies),
-            }
-            if drop is None:
-                return done
-            points: list[Point] = view.shown_drawing().points
-            if lies is not None and before is not None:
-                done["drop"] = spot_text(
-                    (
-                        start[0] + lies[0] - before[0],
-                        start[1] + lies[1] - before[1],
-                    )
-                )
-            elif grabbed.startswith("Edge") and points:
-                done["drop"] = spot_text(points[-1])  # Made last.
-            return done
+            """Return what the gesture did, once Qt has settled."""
+            return gesture_settled(view, grabbed, drop, start, before)
 
         with gui_recorder.step(
             Call.EDITOR_GESTURE,
@@ -714,9 +696,9 @@ class ActionWatcher(QObject):
         return True
 
     def mode_tab(self, tab: ModeTab, event: QEvent) -> bool:
-        """Record and make a click on a panel's inner tab's name, a
-        one-open tab (`T.ge~4` #q76); its circle and drags are not
-        recorded.
+        """Record and make a click on a one-open tab (`T.ge~4` #q76):
+        on its name, on its circle, or a drag of it (`T.ge~4` #u37),
+        in a drawing editor's modes or a panel's inner tabs.
 
         Arguments:
         * `tab` (`ModeTab`): The tab released on.
@@ -725,45 +707,70 @@ class ActionWatcher(QObject):
         Returns:
         * (`bool`): True when the tab was clicked here.
         """
-        # Only a left click on the name, not a drag, is a click.
+        # Only a left release after a press on the tab.
         if (
             not isinstance(event, QMouseEvent)
             or event.button() != Qt.MouseButton.LeftButton
             or tab.pressed is None
-            or tab.dragging
-            or tab.on_circle(event.position().toPoint())
         ):
             return False
 
-        # A drawing editor's mode tab (`T.ge~4` #u34), else only a
-        # panel's inner tabs are recorded here.
-        label: str = tab.owner.strip.names[tab.place]
-        if tab.owner.policy.click_problem(tab.owner.strip, tab.place):
+        # A drag, a click on the circle, or one on the name (unless
+        # refused, which the tab says itself).
+        row: ModeTabs = tab.owner
+        label: str = row.strip.names[tab.place]
+        spot: QPoint = event.position().toPoint()
+        at: int = row.place_at(tab.mapTo(row, spot).x())
+        kind: str = (
+            "move"
+            if tab.dragging
+            else "choose"
+            if tab.on_circle(spot)
+            else "click"
+        )
+        if kind == "click" and row.policy.click_problem(row.strip, tab.place):
             return False
+
+        # A drawing editor's mode tab (`T.ge~4` #u34), else a panel's
+        # inner tab.
         editor: GeometryEditor | None = ancestor(tab, GeometryEditor)
-        if editor is not None and tab.owner is editor.mode_tabs:
-            handle: str = editor_name(editor)
-
-            def editor_arguments() -> dict[str, object]:
-                """Return the call's arguments."""
-                return {"editor": handle, "name": label}
-
-            tab.pressed = None
-            with gui_recorder.step(Call.EDITOR_TAB, editor_arguments):
-                tab.owner.click(tab.place)
-            return True
-        tabs: QWidget | None = tab.owner.parentWidget()
-        if not isinstance(tabs, PanelTabs) or ancestor(tabs, Panel) is None:
+        tabs: QWidget | None = row.parentWidget()
+        call: Call
+        arguments: dict[str, object]
+        if editor is not None and row is editor.mode_tabs:
+            call = {
+                "click": Call.EDITOR_TAB,
+                "choose": Call.EDITOR_TAB_CHOOSE,
+                "move": Call.EDITOR_TAB_MOVE,
+            }[kind]
+            arguments = {"editor": editor_name(editor), "name": label}
+            if kind == "move":
+                arguments["to"] = at
+        elif isinstance(tabs, PanelTabs) and ancestor(tabs, Panel) is not None:
+            call = {
+                "click": Call.PANEL_TAB,
+                "choose": Call.PANEL_TAB_CHOOSE,
+                "move": Call.PANEL_TAB_MOVE,
+            }[kind]
+            arguments = {"label": label}
+            if kind == "move":
+                arguments["to"] = at
+            arguments["window_number"] = self.number(tab)
+        else:
             return False
-        number: int = self.number(tab)
 
-        def arguments() -> dict[str, object]:
-            """Return the call's arguments."""
-            return {"label": label, "window_number": number}
-
+        # Made inside its step, as the tab would have.
         tab.pressed = None
-        with gui_recorder.step(Call.PANEL_TAB, arguments):
-            tab.owner.click(tab.place)
+        tab.dragging = False
+        row.mark.hide()
+        with gui_recorder.step(call, lambda: arguments):
+            match kind:
+                case "move":
+                    row.drop(tab.place, at)
+                case "choose":
+                    row.choose(tab.place)
+                case _:
+                    row.click(tab.place)
         return True
 
     def typed(self, field: QWidget) -> None:

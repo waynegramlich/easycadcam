@@ -59,7 +59,8 @@ class DiagramRecorder(Recorder):
     def target_at(
         self, x: float, y: float, skip: int | None = None
     ) -> tuple[str, int | None]:
-        """Name the point itself."""
+        """Name the point itself (unused: a drawing editor's presses
+        are gestures)."""
         del skip
         return f"({x!r}, {y!r})", None
 
@@ -98,26 +99,81 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(len(recording.steps), 0)
 
     def test_click_and_drag(self) -> None:
-        """A click and a drag in the drawing, each a step naming its
-        point (the editor is added at replay)."""
-        port = self.editor.view.viewport()
+        """A click and a drag of the box, each a `gesture` step naming
+        it, dropped in the drawing's units, checked as it settled
+        (`T.ge~4` #u38n); the editor is added at replay."""
+        view = self.editor.view
+        port = view.viewport()
         middle: QPoint = port.rect().center()
+        scene = view.mapToScene(middle)
+        grab: str = view.part_at((scene.x(), scene.y()))
+        self.assertTrue(grab.startswith("Shape"), grab)
         QTest.mouseClick(port, Qt.MouseButton.LeftButton, pos=middle)
         qt_app.process_events()
-        QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=middle)
-        QTest.mouseMove(port, middle + QPoint(20, 0))
-        QTest.mouseMove(port, middle + QPoint(40, 0))
-        QTest.mouseRelease(
-            port, Qt.MouseButton.LeftButton, pos=middle + QPoint(40, 0)
-        )
-        qt_app.process_events()
+        self.drag(middle, middle + QPoint(40, 0))
         said: str = self.recorder.finish()
         self.assertTrue(said)
         recording: Recording = load(self.path)
         calls: list[str] = [step.call for step in recording.steps]
-        self.assertEqual(calls[:2], ["click", "drag"])
-        target: object = recording.steps[0].arguments["target"]
-        self.assertTrue(str(target).startswith("("), target)
+        self.assertEqual(calls, ["gesture", "gesture"])
+        click: dict[str, object] = recording.steps[0].arguments
+        self.assertEqual(click["grab"], grab)
+        self.assertEqual(click["drop"], "")
+        self.assertNotEqual(click["lands"], "*")
+        self.assertEqual(
+            recording.steps[0].narration, f"Click {grab} in the editor."
+        )
+        drag: dict[str, object] = recording.steps[1].arguments
+        self.assertEqual(drag["grab"], grab)
+        self.assertTrue(str(drag["drop"]).startswith("("), drag)
+        self.assertNotEqual(drag["lands"], click["lands"])
+        self.assertEqual(drag["grid"], f"{view.step():g}")
+        text: str = self.path.read_text(encoding="utf-8")
+        self.assertIn(f"gesture {grab} -> {drag['drop']}", text)
+
+    def test_pan_not_a_step(self) -> None:
+        """Empty space dragged pans: no step (the next step keeps the
+        view); a click there is a gesture letting everything go."""
+        port = self.editor.view.viewport()
+        corner: QPoint = QPoint(5, 5)
+        self.drag(corner, corner + QPoint(40, 30))
+        QTest.mouseClick(port, Qt.MouseButton.LeftButton, pos=corner)
+        qt_app.process_events()
+        self.recorder.finish()
+        recording: Recording = load(self.path)
+        self.assertEqual([step.call for step in recording.steps], ["gesture"])
+        grab: object = recording.steps[0].arguments["grab"]
+        self.assertTrue(str(grab).startswith("Empty ("), grab)
+
+    def test_shift_not_snapped(self) -> None:
+        """A drag with Shift held is not snapped: no grid."""
+        port = self.editor.view.viewport()
+        middle: QPoint = port.rect().center()
+        shift = Qt.KeyboardModifier.ShiftModifier
+        QTest.mousePress(port, Qt.MouseButton.LeftButton, shift, middle)
+        QTest.mouseMove(port, middle + QPoint(20, 3))
+        QTest.mouseMove(port, middle + QPoint(40, 7))
+        QTest.mouseRelease(
+            port, Qt.MouseButton.LeftButton, shift, middle + QPoint(40, 7)
+        )
+        qt_app.process_events()
+        self.recorder.finish()
+        recording: Recording = load(self.path)
+        self.assertEqual(recording.steps[0].arguments["grid"], "")
+
+    def drag(self, start: QPoint, end: QPoint) -> None:
+        """Drag the left button in the view from `start` to `end`.
+
+        Arguments:
+        * `start` (`QPoint`): The press, in the viewport.
+        * `end` (`QPoint`): The release.
+        """
+        port = self.editor.view.viewport()
+        QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(port, (start + end) / 2)
+        QTest.mouseMove(port, end)
+        QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
+        qt_app.process_events()
 
 
 if __name__ == "__main__":

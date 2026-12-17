@@ -3,12 +3,12 @@
 The recorder is the GUI's (`layeredtree.gui.recorder`, `T.g~6`
 #j80); `OutlineRecorder` gives the editor's parts: its handle, its
 outline as the recording's start, what is under the mouse, the
-state after each step, its buttons (the editor has no shortcut keys,
-#589), and where a dropped vertex snapped.
+state after each step, and its buttons (the editor has no shortcut
+keys, #589).  Its view is a drawing editor's, so a press and its drop
+are a `gesture` step, naming the part grabbed (`T.ge~4` #u38n).
 
 Not recorded yet: the letters table's edits, the wheel and panning
-(points are kept in drawing steps, so a replay hits the same thing
-at any zoom), modifier keys held while clicking.
+(each step keeps its view, restored before it is replayed).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import typing
 from functools import partial
 
 from layeredtree.exposed.steps import View
-from layeredtree.gui.recorder import PLACES, Recorder
+from layeredtree.gui.recorder import Recorder
 from layeredtree.overrides import override
 from layeredtree.packages import require
 
@@ -98,40 +98,3 @@ class OutlineRecorder(Recorder):
                 button.clicked.connect(
                     partial(self.later, "button", {"word": word})
                 )
-
-    @override
-    def snapped(
-        self, call: str, arguments: dict[str, object]
-    ) -> dict[str, object]:
-        """Give a vertex dropped on nothing the point it snapped to
-        (#550), once Qt has handled the drop.
-
-        Arguments:
-        * `call` (`str`):
-            The step's exposed function.
-        * `arguments` (`dict[str, object]`):
-            Its arguments.
-
-        Returns:
-        * (`dict[str, object]`): them, a drop's `to` the vertex's
-          place now.
-        """
-        # Only a drag of a vertex (code >= 0) to a bare spot.
-        to: object = arguments.get("to")
-        code: int | None = self.code
-        points: list[tuple[float, float]] = self.editor.view.drawing.points
-        if (
-            call != "drag"
-            or not isinstance(to, str)
-            or not to.startswith("(")
-            or code is None
-            or not 0 <= code < len(points)
-        ):
-            return arguments
-        x: float
-        y: float
-        x, y = points[code]
-        spot: str = self.target_at(
-            round(x, PLACES), round(y, PLACES), skip=code
-        )[0]
-        return {**arguments, "to": spot.removeprefix("background ")}

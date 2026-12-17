@@ -37,6 +37,7 @@ from .geometry_editor import (
     spot_text,
 )
 from .gui_recorder import Call
+from .mode_tabs import ModeTabs
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
@@ -184,14 +185,29 @@ def drag(editor: str, target: str, *, to: str) -> str:
     if view.part_point(target) is not None and read_spot(to) is not None:
         return gesture(editor, target, drop=to)
 
-    # Else pressed, moved through the middle (a drag starts only once
-    # the pointer moves), then released where the drop is now.
+    # Else pressed, moved, then released where the drop is now.
     start: QPoint = at(view, shown.exposed_point(target))
     end: QPoint = at(view, shown.exposed_drop(to))
+    press_and_drop(view, start, end)
+    QTest.qWait(1)
+    return state(editor)
+
+
+# Function `press_and_drop()`:
+def press_and_drop(view: GeometryView, start: QPoint, end: QPoint) -> None:
+    """Press the left button at `start` in a view, move it to `end`
+    (a drag starts only once the pointer moves) and release it there;
+    gliding in small steps in a shown tutorial (`T.d~8` #c98).
+
+    Arguments:
+    * `view` (`GeometryView`): The drawing.
+    * `start` (`QPoint`): The press, in the viewport.
+    * `end` (`QPoint`): The release.
+    """
+    # Through the middle, or in small steps when seen.
     port: QWidget = view.viewport()
     QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
     if view.glide_ms > 0:
-        # Seen in a shown tutorial (`T.d~8` #c98): in small steps.
         step: int
         for step in range(1, GLIDE_STEPS):
             QTest.qWait(view.glide_ms // GLIDE_STEPS)
@@ -200,8 +216,6 @@ def drag(editor: str, target: str, *, to: str) -> str:
         QTest.mouseMove(port, (start + end) / 2)
     QTest.mouseMove(port, end)
     QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
-    QTest.qWait(1)
-    return state(editor)
 
 
 # How a replay that checked itself and found a difference begins
@@ -240,9 +254,8 @@ def gesture(  # pylint: disable=too-many-arguments
     start: QPoint = at(view, QPointF(*found))
 
     # A click, or a drag to the drop.
-    port: QWidget = view.viewport()
     if not drop:
-        QTest.mouseClick(port, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=start)
     else:
         spot: tuple[float, float] | None = read_spot(drop)
         if spot is None:
@@ -256,10 +269,7 @@ def gesture(  # pylint: disable=too-many-arguments
         view.snap_on = step > 0.0
         view.step_held = step
         try:
-            QTest.mousePress(port, Qt.MouseButton.LeftButton, pos=start)
-            QTest.mouseMove(port, (start + end) / 2)
-            QTest.mouseMove(port, end)
-            QTest.mouseRelease(port, Qt.MouseButton.LeftButton, pos=end)
+            press_and_drop(view, start, end)
         finally:
             view.snap_on = snapping
             view.step_held = 0.0
@@ -326,6 +336,54 @@ def check_replay(
         raise ExposedError(
             f"{STOPPED} `{grab}` landed at {where}, recorded {lands}."
         )
+
+
+# Function `gesture_settled()`:
+def gesture_settled(
+    view: GeometryView,
+    grabbed: str,
+    drop: tuple[float, float] | None,
+    start: tuple[float, float],
+    before: tuple[float, float] | None,
+) -> dict[str, object]:
+    """Return what a recorded gesture did, once Qt has settled
+    (`T.ge~4` #u38k): what it grabbed is bound to and where it lies,
+    and its drop where it moved, snapped (an edge's, its new corner).
+
+    Arguments:
+    * `view` (`GeometryView`): The drawing.
+    * `grabbed` (`str`): What was grabbed (`part_of()`).
+    * `drop` (`tuple[float, float] | None`): Where it was dropped;
+      None: not moved (a click).
+    * `start` (`tuple[float, float]`): Where it was grabbed.
+    * `before` (`tuple[float, float] | None`): Where it lay before
+      (`where_of()`).
+
+    Returns:
+    * (`dict[str, object]`): The gesture's `bound` and `lands`, and
+      its `drop` when moved.
+    """
+    # Bound and lying where Qt left it.
+    lies: tuple[float, float] | None = view.where_of(grabbed)
+    done: dict[str, object] = {
+        "bound": view.bound_of(grabbed),
+        "lands": UNCHECKED if lies is None else spot_text(lies),
+    }
+
+    # The drop moved as far as what it grabbed did.
+    if drop is None:
+        return done
+    points: list[tuple[float, float]] = view.shown_drawing().points
+    if lies is not None and before is not None:
+        done["drop"] = spot_text(
+            (
+                start[0] + lies[0] - before[0],
+                start[1] + lies[1] - before[1],
+            )
+        )
+    elif grabbed.startswith("Edge") and points:
+        done["drop"] = spot_text(points[-1])  # Made last.
+    return done
 
 
 @exposed.changes
@@ -450,3 +508,74 @@ def editor_tab(editor: str, name: str) -> str:
         raise ExposedError(refused)
     QTest.qWait(1)
     return state(editor)
+
+
+@exposed.changes
+def editor_tab_choose(editor: str, name: str) -> str:
+    """Click the circle of {editor}'s mode tab [{name}]: chosen, or
+    let go (`T.ge~4` #u37)."""
+    row: ModeTabs = editor_of(editor).mode_tabs
+    place: int = tab_place(row, name)
+    with gui_recorder.step(
+        Call.EDITOR_TAB_CHOOSE, lambda: {"editor": editor, "name": name}
+    ):
+        row.choose(place)
+    QTest.qWait(1)
+    return state(editor)
+
+
+@exposed.changes
+def editor_tab_move(editor: str, name: str, to: int) -> str:
+    """Drag {editor}'s mode tab [{name}], with every chosen one when it
+    is chosen, to place {to} (from 0, counted before it leaves;
+    `T.ge~4` #u37)."""
+    row: ModeTabs = editor_of(editor).mode_tabs
+    place: int = tab_place(row, name)
+    with gui_recorder.step(
+        Call.EDITOR_TAB_MOVE,
+        lambda: {"editor": editor, "name": name, "to": to},
+    ):
+        row.drop(place, tab_at(row, to))
+    QTest.qWait(1)
+    return state(editor)
+
+
+# Function `tab_place()`:
+def tab_place(row: ModeTabs, name: str) -> int:
+    """Give a tab's place in a row of one-open tabs.
+
+    Arguments:
+    * `row` (`ModeTabs`): The row.
+    * `name` (`str`): The tab's name.
+
+    Returns:
+    * (`int`): Its place.
+
+    Raises:
+    * `ExposedError`: when no tab has that name.
+    """
+    try:
+        return row.place_named(name)
+    except ValueError as error:
+        raise ExposedError(str(error)) from error
+
+
+# Function `tab_at()`:
+def tab_at(row: ModeTabs, place: int) -> int:
+    """Check where a tab is dropped in a row of one-open tabs.
+
+    Arguments:
+    * `row` (`ModeTabs`): The row.
+    * `place` (`int`): The place, from 0 to the number of tabs.
+
+    Returns:
+    * (`int`): It.
+
+    Raises:
+    * `ExposedError`: when it is outside the row.
+    """
+    if not 0 <= place <= len(row.strip.names):
+        raise ExposedError(
+            f"place {place} is not from 0 to {len(row.strip.names)}"
+        )
+    return place

@@ -365,6 +365,64 @@ class EditorGestureTest(unittest.TestCase):
             ],
         )
 
+    def test_tab_circle_and_drag(self) -> None:
+        """A person's click on a mode tab's circle and drag of a tab
+        are recorded as `editor_tab_choose` and `editor_tab_move`,
+        which do the same over MCP (`T.ge~4` #u37)."""
+        place: Path = qt_app.scratch_top(self)
+        self.addCleanup(gui_recorder.end)
+        made: Path = gui_recorder.begin("", list, shop=None, directory=place)
+        recorded_actions.watch(window.WINDOWS)
+        row = self.editor.mode_tabs
+        before: list[str] = list(row.strip.names)
+        last: str = before[-1]
+
+        # The last tab's circle clicked: chosen.
+        tab: ModeTab = row.tabs[row.strip.place(last)]
+        QTest.mouseClick(
+            tab, Qt.MouseButton.LeftButton, pos=tab.circle.geometry().center()
+        )
+        self.assertTrue(row.strip.chosen[row.strip.place(last)])
+
+        # Dragged to the front of the row.
+        tab = row.tabs[row.strip.place(last)]
+        start: QPoint = tab.name.geometry().center()
+        end: QPoint = tab.mapFrom(row, row.tabs[0].geometry().topLeft())
+        end += QPoint(2, start.y())
+        QTest.mousePress(tab, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(tab, (start + end) / 2)
+        QTest.mouseMove(tab, end)
+        QTest.mouseRelease(tab, Qt.MouseButton.LeftButton, pos=end)
+        qt_app.process_events()
+        self.assertEqual(row.strip.names[0], last)
+        gui_recorder.RECORDING[0].flush()
+        self.assertEqual(
+            [
+                (step["call"], step["arguments"])
+                for step in gui_recorder.steps(made)
+            ],
+            [
+                (
+                    "editor_tab_choose",
+                    {"editor": self.handle, "name": last},
+                ),
+                (
+                    "editor_tab_move",
+                    {"editor": self.handle, "name": last, "to": 0},
+                ),
+            ],
+        )
+
+        # Back over MCP: let go, then moved last again.
+        editor_exposed.editor_tab_choose(self.handle, last)
+        self.assertFalse(row.strip.chosen[row.strip.place(last)])
+        editor_exposed.editor_tab_move(self.handle, last, len(before))
+        self.assertEqual(row.strip.names, before)
+        with self.assertRaisesRegex(ExposedError, "no tab"):
+            editor_exposed.editor_tab_move(self.handle, "Nope", 0)
+        with self.assertRaisesRegex(ExposedError, "is not from 0"):
+            editor_exposed.editor_tab_move(self.handle, last, -1)
+
     def test_wheel_zooms(self) -> None:
         """A notch of the wheel zooms in."""
         before: float = self.editor.view.zoom()

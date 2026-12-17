@@ -2882,6 +2882,8 @@ class Window(QWidget):
                 return {"path": node, "window_number": number}
             case (
                 Call.PANEL_TAB
+                | Call.PANEL_TAB_CHOOSE
+                | Call.PANEL_TAB_MOVE
                 | Call.PANEL_BUTTON
                 | Call.PANEL_COPY_NAME
                 | Call.FORM_FILL
@@ -2894,6 +2896,8 @@ class Window(QWidget):
                 | Call.EDITOR_LABEL
                 | Call.EDITOR_MOUSE
                 | Call.EDITOR_TAB
+                | Call.EDITOR_TAB_CHOOSE
+                | Call.EDITOR_TAB_MOVE
                 | Call.EDITOR_VIEW
                 | Call.EDITOR_WHEEL
                 | Call.PREVIEW_BUTTON

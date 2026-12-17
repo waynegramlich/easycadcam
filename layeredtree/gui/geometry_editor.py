@@ -2771,6 +2771,12 @@ class GeometryView(QGraphicsView):
         words: list[str] = name.split()
         if len(words) == 2:
             found.extend(self.body_points(words[1]))
+
+        # Last, where it lies: a subclass's own circles (the CAD
+        # editor's corners, `T.ge~4` #u38n) are on their points.
+        lies: Point | None = self.where_of(name)
+        if lies is not None:
+            found.append(lies)
         return found
 
     # Method `GeometryView.body_points()`:
