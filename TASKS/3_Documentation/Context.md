@@ -42,6 +42,16 @@ How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
   * On in `layeredtree/guide/` and EZ's guide; its nags (11 today in
     `layeredtree`'s) are the user's to mend by linking the pages.
 
+* Done 2026-12-17 (#w06-#w08): the design, documentation and testing
+  rules have one copy each, the guide's `building/*_rules.md`, which
+  `CLAUDE.md` loads itself; the `RULES/` copies (`R.ldr`, `R.ldr2`,
+  `R.ltr`, now only names for those pages) and the frozen guides'
+  are gone.  At the split, `easycadcam`'s `CLAUDE.md` must load them
+  from `layeredtree`'s guide, wherever it is then.
+* Waiting for the user's answer: #w01 (the example has no settings
+  file, so its GUI checks no layers and shows no nags), #w02-#w05
+  (hover text on the top line instead of a pop-up).
+
 ## Open, Not Checked Since 2026-12-09
 
 * #u64: this task's `Details.md` is out of date (its rules are now

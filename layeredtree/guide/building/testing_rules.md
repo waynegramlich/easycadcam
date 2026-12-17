@@ -4,8 +4,8 @@
 Testing Policy, #q24-#q36, and #u39e-n; the user's to rewrite.)
 
 How every application built on `layeredtree`, and `layeredtree`
-itself, is tested.  Claude loads this page on every side as a rule
-(`RULES/`), a copy refreshed from here; change it here only.
+itself, is tested.  This is the rules' only copy: `CLAUDE.md`
+loads this page itself, and notes and comments call it `R.ltr`.
 
 ## Why
 

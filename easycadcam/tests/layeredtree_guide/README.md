@@ -15,9 +15,9 @@ Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
 * [Using the Trees](using/README.md) (4 pages)
-* [Building Trees](building/README.md) (4 pages)
+* [Building Trees](building/README.md) (3 pages)
 
-<!-- Fingerprint: 82f1a555 -->
+<!-- Fingerprint: 116bf649 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

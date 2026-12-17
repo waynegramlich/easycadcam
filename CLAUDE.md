@@ -46,6 +46,9 @@ commit, and add a note when the other side must act.
 @easycadcam/TASKS/AI_Contexts_Rules.md
 @~/public_html/SHARED_NOTES.md
 @RULES/Active_Rules.md
+@layeredtree/guide/building/design_rules.md
+@layeredtree/guide/building/documentation_rules.md
+@layeredtree/guide/building/testing_rules.md
 @TASKS/Startup.md
 @TASKS/Issue_Counter.md
 @easycadcam/TASKS/Issue_Counter.md

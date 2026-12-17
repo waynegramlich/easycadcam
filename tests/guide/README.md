@@ -15,17 +15,9 @@ Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
 * [Using the Trees](using/README.md) (4 pages)
-  * [Trees: Hierarchical Data Collections](using/trees.md)
-  * [Views: Present Selected Tree Portions](using/views.md)
-  * [Node Structure:](using/pages.md)
-  * [Designs](using/designs.md)
-* [Building Trees](building/README.md) (4 pages)
-  * [Making a Tree](building/trees.md)
-  * [Schemas](building/schemas.md)
-  * [Filters](building/filters.md)
-  * [Design Rules](building/design_rules.md)
+* [Building Trees](building/README.md) (3 pages)
 
-<!-- Fingerprint: cf0ebf42 -->
+<!-- Fingerprint: 116bf649 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

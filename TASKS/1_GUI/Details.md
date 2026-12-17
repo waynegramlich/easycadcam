@@ -42,14 +42,6 @@ editor (`CADEditor`), in its own tasks; testing and coverage
 * The GUI's open issues are fixed, or parked with the user's
   agreement.
 
-## Design Rules
-
-Moved 2026-12-13 (`T.ge~4` #o85-#o90) to
-`layeredtree/guide/building/design_rules.md`, the one place for the
-rules of every application built on `layeredtree`; both sides load it
-as the rule `R.ldr`.  The testing rules (2026-12-16, #u40):
-`layeredtree/guide/building/testing_rules.md`, the rule `R.ltr`.
-
 ## Schemas, Filters and Views
 
 Built 2026-12-08; the design as agreed (#k21-#k64) is in `History.md`

@@ -6,8 +6,8 @@ issue numbers behind each rule: `T.d~3`'s `Details.md` and
 `History.md`.)
 
 How the pages, layers, notes and issues of every application built on
-`layeredtree` work.  Claude loads this page on every side as a rule
-(`RULES/`), a copy refreshed from here; change it here only.
+`layeredtree` work.  This is the rules' only copy: `CLAUDE.md`
+loads this page itself, and notes and comments call it `R.ldr2`.
 
 ## Readers
 

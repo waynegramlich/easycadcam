@@ -13,4 +13,3 @@
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)
   * [Filters](building/filters.md)
-  * [Design Rules](building/design_rules.md)

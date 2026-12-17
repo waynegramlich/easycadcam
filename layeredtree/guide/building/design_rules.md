@@ -6,9 +6,9 @@ rewrite.)
 
 The rules every application built on `layeredtree` follows, and
 `layeredtree` itself.  An application may add rules of its own (in a
-page of its own), never ones that contradict these.  Claude loads
-this page on every side as a rule (`RULES/`), a copy refreshed from
-here; change it here only.
+page of its own), never ones that contradict these.  This is their
+only copy: `CLAUDE.md` loads this page itself, and notes and comments
+call it `R.ldr`.
 
 ## Running
 
@@ -47,6 +47,9 @@ here; change it here only.
   cover the whole GUI.
 * No hide and seek: a control is always shown, never only while the
   pointer rests on something.
+* Only the user resizes a window or moves its dividers: never the
+  program on its own, nor Claude over MCP in a window the user has
+  open, unless the user asks.
 * A prompt appears in the panel or tab that needs the answer (a
   table's in the tab holding the table), greying only that, never in
   a pop-up over the whole screen.

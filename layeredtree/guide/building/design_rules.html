@@ -29,9 +29,9 @@ Design Rules and the conventions agreed since; the user's to
 rewrite.)</p>
 <p>The rules every application built on <code>layeredtree</code> follows, and
 <code>layeredtree</code> itself.  An application may add rules of its own (in a
-page of its own), never ones that contradict these.  Claude loads
-this page on every side as a rule (<code>RULES/</code>), a copy refreshed from
-here; change it here only.</p>
+page of its own), never ones that contradict these.  This is their
+only copy: <code>CLAUDE.md</code> loads this page itself, and notes and comments
+call it <code>R.ldr</code>.</p>
 <h2 id="running">Running</h2>
 <p>(Agreed 2026-12-15, <code>T.pr~6</code> #s89; the discussion is in its
 <code>History.md</code>.)</p>
@@ -68,6 +68,9 @@ running) and a drawing editor's tabs (see Tabs), always visible.</li>
 cover the whole GUI.</li>
 <li>No hide and seek: a control is always shown, never only while the
 pointer rests on something.</li>
+<li>Only the user resizes a window or moves its dividers: never the
+program on its own, nor Claude over MCP in a window the user has
+open, unless the user asks.</li>
 <li>A prompt appears in the panel or tab that needs the answer (a
 table's in the tab holding the table), greying only that, never in
 a pop-up over the whole screen.</li>
