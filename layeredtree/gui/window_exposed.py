@@ -96,6 +96,7 @@ from PySide6.QtGui import (  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QAbstractButton,
+    QAbstractScrollArea,
     QApplication,
     QComboBox,
     QDialog,
@@ -1456,6 +1457,61 @@ def tree(window_number: int = 0, icons: bool = False) -> list[object]:
         labelled(shown.topLevelItem(index))
         for index in range(shown.topLevelItemCount())
     ]
+
+
+# Function `branch_open()`:
+@exposed.changes
+def branch_open(path: str, on: bool, window_number: int = 0) -> str:
+    """Open or close a branch of the tree, as a click on its arrow
+    does (`T.mi~2` #y10).
+
+    Arguments:
+    * `path` (`str`): The node's path, as `tree` names it.
+    * `on` (`bool`): True to open it, False to close it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "opened PATH" or "closed PATH".
+
+    Raises:
+    * `ExposedError`: If no row has that path.
+    """
+    rows: TreeView = _window(window_number).tree
+    item: QTreeWidgetItem | None = rows.nodes_item(path)
+    if item is None:
+        raise ExposedError(f"no item for {path}")
+    with gui_recorder.step(
+        gui_recorder.Call.BRANCH_OPEN,
+        lambda: {"path": path, "on": on, "window_number": window_number},
+    ):
+        item.setExpanded(on)
+    return f"{'opened' if on else 'closed'} {path}"
+
+
+# Function `scroll()`:
+@exposed.changes
+def scroll(area: str, to: int) -> int:
+    """Scroll the tree or a page (`T.mi~2` #y10).
+
+    Arguments:
+    * `area` (`str`): `window 0 > workspace`, `window 0 > preview` or
+      `window 0 > tab NODE`, as `gui_state` names it.
+    * `to` (`int`): How far down, in its scroll bar's steps.
+
+    Returns:
+    * (`int`): How far down it is: less when the window is larger.
+
+    Raises:
+    * `ExposedError`: If nothing scrolls there.
+    """
+    place: QAbstractScrollArea | None = showing.scroller(area)
+    if place is None:
+        raise ExposedError(f"nothing scrolls in `{area}`")
+    with gui_recorder.step(
+        gui_recorder.Call.SCROLL, lambda: {"area": area, "to": to}
+    ):
+        place.verticalScrollBar().setValue(to)
+    return showing.scroll_of(place)
 
 
 # Function `doc_page()`:

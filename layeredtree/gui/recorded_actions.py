@@ -22,7 +22,9 @@ recorded, records it where it is pressed:
   drawing: `gesture editor= grab= drop= bound= lands=` (#u38g-k), a
   pan or the wheel: `editor_view editor= shows=` (#u38l), a press on
   a subclass's own circle: `editor_mouse editor= kind= x= y=`
-  (#u34).
+  (#u34);
+* the tree or a page scrolled by the wheel or its scroll bar: `scroll
+  area= to=` (`T.mi~2` #y10).  Scrolled by a key, the key is recorded.
 
 Each press is made inside its step, so that what it calls is not
 recorded again.
@@ -35,6 +37,10 @@ from ..gui import gui_recorder
 from ..gui.gui_recorder import Call
 from ..overrides import override
 from ..packages import require
+
+# `state` reads the windows, whose module imports this one: only used
+# once both are loaded.
+from . import state  # pylint: disable=cyclic-import
 from .editor_exposed import UNCHECKED, editor_name, gesture_settled
 from .geometry_editor import (
     GeometryEditor,
@@ -45,7 +51,7 @@ from .mode_tabs import ModeTab, ModeTabs
 from .panel_tabs import PanelTabs
 from .prompt import FloatingBox
 from .tree_preview import PreviewPane
-from .views import Panel
+from .views import Panel, TreeView
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -54,6 +60,7 @@ require("PySide6")
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
+    QAbstractScrollArea,
     QApplication,
     QComboBox,
     QDialog,
@@ -61,6 +68,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollBar,
     QTabBar,
     QTabWidget,
     QTextBrowser,
@@ -215,6 +223,12 @@ class ActionWatcher(QObject):
             watched, QWidget
         ):
             return made
+        # A press in the tree ends the step before it, so that a branch
+        # it opens, recorded only once Qt has, is not that step's.
+        if event.type() == QEvent.Type.MouseButtonPress and isinstance(
+            watched.parentWidget(), TreeView
+        ):
+            gui_recorder.RECORDING[0].settle()
         match event.type():
             case QEvent.Type.MouseButtonRelease if (
                 isinstance(watched, QToolButton)
@@ -257,11 +271,60 @@ class ActionWatcher(QObject):
                 watched.parentWidget(), GeometryView
             ):
                 self.editor_mouse(watched, event)
-            case QEvent.Type.Wheel if isinstance(
-                event, QWheelEvent
-            ) and isinstance(watched.parentWidget(), GeometryView):
-                self.editor_wheel(watched, event)
+            case (
+                QEvent.Type.Wheel
+                | QEvent.Type.MouseButtonPress
+                | QEvent.Type.MouseMove
+                | QEvent.Type.MouseButtonRelease
+            ):
+                self.scrolled(watched, event)
         return made
+
+    def scrolled(self, watched: QWidget, event: QEvent) -> None:
+        """Record a drawing editor's wheel (`editor_wheel()`); else the
+        tree or a page scrolled by the wheel or its scroll bar, as
+        where it is once Qt has settled; a run of them is one step
+        (`T.mi~2` #y10).
+
+        Arguments:
+        * `watched` (`QWidget`): The widget the event is for.
+        * `event` (`QEvent`): The wheel, or the mouse.
+        """
+        if isinstance(event, QWheelEvent) and isinstance(
+            watched.parentWidget(), GeometryView
+        ):
+            self.editor_wheel(watched, event)
+            return
+
+        # A move counts only with the button down.
+        if (
+            event.type() == QEvent.Type.MouseMove
+            and isinstance(event, QMouseEvent)
+            and not event.buttons() & Qt.MouseButton.LeftButton
+        ):
+            return
+        mouse: bool = event.type() != QEvent.Type.Wheel
+        if mouse and not isinstance(watched, QScrollBar):
+            return
+        area: str = state.area_of(watched)
+        place: QAbstractScrollArea | None = state.scroller(area)
+        if place is None or not (
+            watched is place.viewport() or watched is place.verticalScrollBar()
+        ):
+            return
+
+        def arguments() -> dict[str, object]:
+            """Return the call's arguments, as far as known."""
+            return {"area": area, "to": state.scroll_of(place)}
+
+        def finish() -> dict[str, object]:
+            """Return where it is, once Qt has settled."""
+            return {"to": state.scroll_of(place)}
+
+        with gui_recorder.step(
+            Call.SCROLL, arguments, key=f"scroll {area}", finish=finish
+        ):
+            pass
 
     def editor_mouse(self, viewport: QWidget, event: QMouseEvent) -> None:
         """Record a mouse press, drag or release in a drawing editor's
@@ -834,6 +897,18 @@ class ActionWatcher(QObject):
 WATCHERS: list[ActionWatcher] = []
 
 
+# Function `_focus_changed()`:
+def _focus_changed(_old: QWidget | None, _new: QWidget | None) -> None:
+    """Have the recording look where the input focus is.
+
+    Arguments:
+    * `_old` (`QWidget | None`): The widget it left (unused: looked at
+      once Qt has settled).
+    * `_new` (`QWidget | None`): The widget it entered (unused).
+    """
+    gui_recorder.focus_moved()
+
+
 # Function `watch()`:
 def watch(windows: Sequence[QWidget]) -> ActionWatcher:
     """Install the watcher on the application, once.
@@ -849,5 +924,6 @@ def watch(windows: Sequence[QWidget]) -> ActionWatcher:
         application: QApplication | None = QApplication.instance()  # type: ignore[assignment]
         if application is not None:
             application.installEventFilter(watcher)
+            application.focusChanged.connect(_focus_changed)
         WATCHERS.append(watcher)
     return WATCHERS[0]

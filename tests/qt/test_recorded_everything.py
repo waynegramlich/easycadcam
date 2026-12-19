@@ -79,11 +79,14 @@ class RecordedEverythingTest(unittest.TestCase):
         real = gui_recorder.Recording.note
 
         def note(
-            made: gui_recorder.Recording, taken: gui_recorder.Step
+            made: gui_recorder.Recording,
+            taken: gui_recorder.Step,
+            *,
+            done: bool = False,
         ) -> None:
             """Note the step's call, then take it."""
             self.taken.append(str(taken.call))
-            real(made, taken)
+            real(made, taken, done=done)
 
         stack: ExitStack = self.enterContext(ExitStack())
         stack.enter_context(

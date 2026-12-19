@@ -191,6 +191,7 @@ from .app import (
 )
 from .fetching import Fetcher
 from .views import (
+    PATH_ROLE,
     GripHandle,
     Panel,
     ShopAction,
@@ -597,6 +598,22 @@ def open_mcp(mcp_port: int) -> bool:
     return True
 
 
+# Function `layout_kept()`:
+def layout_kept(model: App) -> str:
+    """Return the layout file's text the GUI starts from.
+
+    Arguments:
+    * `model` (`App`): What every window shows.
+
+    Returns:
+    * (`str`): The text; "" when no layout is kept.
+    """
+    if not model.keep_layout or model.shop is None:
+        return ""
+    kept: Path = layout_path(model.shop)
+    return kept.read_text(encoding="utf-8") if kept.is_file() else ""
+
+
 # Function `run()`:
 def run(
     model: App,
@@ -642,10 +659,7 @@ def run(
         control: MachineControl | None = makers.first("")
         if control is not None:
             first.connect_machine(control)
-    layout: str = ""
-    if model.keep_layout and model.shop is not None:
-        kept: Path = layout_path(model.shop)
-        layout = kept.read_text(encoding="utf-8") if kept.is_file() else ""
+    layout: str = layout_kept(model)
     with gui_recorder.quiet():
         restore_layout(first)
     # Shown runs are recorded, for now only the developer's; headless
@@ -975,7 +989,18 @@ def begin_recording(model: App, layout: str) -> None:
     * `model` (`App`): What every window shows.
     * `layout` (`str`): The layout file's text it started from.
     """
-    path: Path = gui_recorder.begin(layout, problems_now, shop=model.shop)
+    # Imported here: it imports this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from . import state
+
+    path: Path = gui_recorder.begin(
+        layout,
+        problems_now,
+        shop=model.shop,
+        look=state.gather,
+        focused=state.focused_area,
+        roots={name: str(top) for name, top in model.layer_roots().items()},
+    )
     recorded_actions.watch(WINDOWS)  # Presses in panels and forms.
     print(f"Recording the GUI in {path}", file=sys.stderr)
 
@@ -2265,10 +2290,34 @@ class Window(QWidget):
         Arguments:
         * `item` (`QTreeWidgetItem`): The branch.
         """
+        self.record_branch(item)
         if self.search.found is not None:
             self.show_counts()
         else:
             self.tree.remark(item)
+
+    def record_branch(self, item: QTreeWidgetItem) -> None:
+        """Record a branch the person opened or closed (`T.mi~2` #y10),
+        unless a key did, which is recorded itself.
+
+        Arguments:
+        * `item` (`QTreeWidgetItem`): The branch, already opened or
+          closed.
+        """
+        made: gui_recorder.Recording | None = gui_recorder.recording()
+        if made is None or (
+            made.pending is not None and made.pending.call is Call.KEY_PRESS
+        ):
+            return
+        path: str = str(item.data(0, PATH_ROLE))
+        on: bool = item.isExpanded()
+        number: int = WINDOWS.index(self) if self in WINDOWS else 0
+        with gui_recorder.step(
+            Call.BRANCH_OPEN,
+            lambda: {"path": path, "on": on, "window_number": number},
+            done=True,
+        ):
+            pass
 
     def fit_tree(self) -> None:
         """Make the tree as wide as its labels; the panels shown share
@@ -3120,6 +3169,8 @@ class Window(QWidget):
                 | Call.FORM_PRESS
                 | Call.KEY_PRESS
                 | Call.PAGE_MOUSE
+                | Call.BRANCH_OPEN
+                | Call.SCROLL
                 | Call.OBSERVED
                 | Call.EDITOR_BUTTON
                 | Call.EDITOR_GESTURE

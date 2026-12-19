@@ -1,13 +1,29 @@
 """The GUI's recording of tab, handle and window actions as MCP calls,
 and their replay (`T.g~6` #b94)."""
 
+import copy
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+from typing import Any, cast
+from unittest import mock
+
+from PySide6.QtCore import QPoint
+from PySide6.QtTest import QTest
 
 from layeredtree.exposed import exposed
-from layeredtree.gui import gui_recorder, window, window_exposed
+from layeredtree.exposed.exposed import ExposedError
+from layeredtree.gui import (
+    gui_recorder,
+    recorded_actions,
+    state,
+    window,
+    window_exposed,
+)
 from layeredtree.gui.app import App
+from layeredtree.gui.gui_recorder import Call
+from layeredtree.gui_states import State
 from layeredtree.overrides import override
 from tests import qt_app
 
@@ -109,6 +125,269 @@ class RecorderTest(unittest.TestCase):
             exposed.call("tab_name", {"node": "(workspace)"})
         gui_recorder.end()
         self.assertEqual(gui_recorder.steps(path), [])
+
+
+class ChangesTest(unittest.TestCase):
+    """What each step changed, from looks at a made up GUI."""
+
+    @override
+    def setUp(self) -> None:
+        """A GUI of one area, recorded."""
+        place: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(gui_recorder.end)
+        self.shown: State = {"window 0": {"open": "Tree", "n": 0}}
+        self.area: str = "window 0"
+        self.path: Path = gui_recorder.begin(
+            "",
+            list,
+            shop=None,
+            directory=place,
+            look=lambda: copy.deepcopy(self.shown),
+            focused=lambda: self.area,
+            roots={"guide": "/g"},
+        )
+
+    def take(self, value: str, *, done: bool = False) -> None:
+        """Record a step opening a tab, opened already when `done`."""
+        if done:
+            self.shown["window 0"]["open"] = value
+        with gui_recorder.step(
+            Call.WORKSPACE_TAB, lambda: {"name": value}, done=done
+        ):
+            self.shown["window 0"]["open"] = value
+
+    def ended(self) -> tuple[dict[str, object], list[dict[str, object]]]:
+        """End the recording, and return it and its steps."""
+        gui_recorder.end()
+        return gui_recorder.load(self.path), gui_recorder.steps(self.path)
+
+    def test_changes(self) -> None:
+        """A step says what it changed, or that it changed nothing; the
+        whole state is at the start and the end."""
+        self.take("Views")
+        self.take("Views")
+        read, steps = self.ended()
+        self.assertEqual(read["format"], 4)
+        self.assertEqual(read["roots"], {"guide": "/g"})
+        self.assertEqual(read["start"], {"window 0": {"open": "Tree", "n": 0}})
+        self.assertEqual(read["end"], {"window 0": {"open": "Views", "n": 0}})
+        self.assertEqual(
+            steps[0]["changes"],
+            [
+                {
+                    "area": "window 0",
+                    "field": "open",
+                    "from": "Tree",
+                    "to": "Views",
+                }
+            ],
+        )
+        self.assertNotIn("no_change", steps[0])
+        self.assertIs(steps[1]["no_change"], True)
+        self.assertNotIn("changes", steps[1])
+
+    def test_between(self) -> None:
+        """What changed between two steps is a step of its own, not the
+        next one's doing; after an action already made, it is its."""
+        self.take("Views")
+        gui_recorder.RECORDING[0].flush()
+        self.shown["window 0"]["n"] = 5
+        self.take("Tree")
+        gui_recorder.RECORDING[0].settle()
+        self.take("Sources", done=True)
+        _, steps = self.ended()
+        self.assertEqual(
+            [each["call"] for each in steps],
+            ["workspace_tab", "observed", "workspace_tab", "workspace_tab"],
+        )
+        self.assertEqual(
+            steps[1]["arguments"],
+            {"what": gui_recorder.BETWEEN, "details": "{}"},
+        )
+        fields: list[object] = [
+            [change["field"] for change in cast(list[Any], each["changes"])]
+            for each in steps
+        ]
+        self.assertEqual(fields, [["open"], ["n"], ["open"], ["open"]])
+
+    def test_focus(self) -> None:
+        """The input focus in another area: both areas' states; with no
+        area, nothing."""
+        self.take("Views")
+        self.shown["editor E"] = {"open": "All"}
+        self.area = "editor E"
+        self.take("Tree")
+        self.area = ""
+        gui_recorder.focus_moved()
+        _, steps = self.ended()
+        self.assertEqual(len(steps), 2)
+        self.assertEqual(steps[0].get("focus"), "editor E")
+        self.assertEqual(steps[0]["left"], {"open": "Views", "n": 0})
+        self.assertEqual(steps[0]["entered"], {"open": "All"})
+        self.assertNotIn("focus", steps[-1])
+
+    def test_observed(self) -> None:
+        """What the program did in answer comes after its step, which
+        keeps the whole change."""
+        with gui_recorder.step(Call.PANEL_BUTTON, lambda: {"label": "Done"}):
+            gui_recorder.observe("note made", {"words": "x"})
+            self.shown["window 0"]["n"] = 1
+        gui_recorder.observe("note gone", {})
+        _, steps = self.ended()
+        self.assertEqual(
+            [each["call"] for each in steps],
+            ["panel_button", "observed", "observed"],
+        )
+        self.assertIn("changes", steps[0])
+        self.assertNotIn("changes", steps[1])
+
+    def test_look_fails(self) -> None:
+        """A look while a widget is being deleted records no changes,
+        and stops nothing."""
+        self.take("Views")
+        with mock.patch.object(
+            gui_recorder.RECORDING[0], "look", side_effect=RuntimeError
+        ):
+            gui_recorder.RECORDING[0].flush()
+        self.take("Tree")
+        _, steps = self.ended()
+        self.assertEqual(steps[-1]["call"], "workspace_tab")
+
+    def test_nothing_done(self) -> None:
+        """With no action, the start and the end are still there."""
+        read, steps = self.ended()
+        self.assertEqual(steps, [])
+        self.assertEqual(read["start"], read["end"])
+
+    def test_toml(self) -> None:
+        """Every kind of value reads back as it was."""
+        value: dict[str, object] = {
+            "a_b": [True, 1, -2.5, 'x\n"é\x7f'],
+            "window 0 > tab /a": {},
+            "é": {"/a b": [], "": ""},
+        }
+        self.assertEqual(
+            tomllib.loads(f"v = {gui_recorder.toml_value(value)}"),
+            {"v": value},
+        )
+
+
+class RecordedGuiTest(unittest.TestCase):
+    """The example's window, recorded with its state."""
+
+    @override
+    def setUp(self) -> None:
+        """The window, recorded."""
+        self.place: Path
+        self.top: window.Window
+        self.place, self.top = qt_app.example_window(self)
+        self.addCleanup(gui_recorder.end)
+        self.path: Path = gui_recorder.begin(
+            "",
+            window.problems_now,
+            shop=None,
+            directory=self.place,
+            look=state.gather,
+            focused=state.focused_area,
+        )
+        watcher: recorded_actions.ActionWatcher = (
+            recorded_actions.ActionWatcher(window.WINDOWS)
+        )
+        qt_app.APPLICATION.installEventFilter(watcher)
+        self.addCleanup(qt_app.APPLICATION.removeEventFilter, watcher)
+
+    def steps(self) -> list[dict[str, object]]:
+        """End the recording and return its steps."""
+        gui_recorder.end()
+        return gui_recorder.steps(self.path)
+
+    def test_branch(self) -> None:
+        """A branch closed is recorded, with the branch gone; closed
+        again, it changed nothing.  Opened by the person (Qt's signal
+        alone), it is recorded too."""
+        path: str = self.top.tree.opened()[-1]
+        self.assertEqual(
+            window_exposed.branch_open(path, False), f"closed {path}"
+        )
+        self.assertEqual(
+            window_exposed.branch_open(path, False), f"closed {path}"
+        )
+        self.assertEqual(
+            window_exposed.branch_open(path, True), f"opened {path}"
+        )
+        item = self.top.tree.nodes_item(path)
+        assert item is not None
+        gui_recorder.RECORDING[0].settle()
+        item.setExpanded(False)
+        steps = self.steps()
+        self.assertEqual(
+            [each.get("no_change", False) for each in steps],
+            [False, True, False, False],
+        )
+        self.assertEqual(
+            [(each["call"], each["arguments"]) for each in steps],
+            [
+                (
+                    "branch_open",
+                    {"path": path, "on": on, "window_number": 0},
+                )
+                for on in (False, False, True, False)
+            ],
+        )
+        with self.assertRaisesRegex(ExposedError, "no item for /none"):
+            window_exposed.branch_open("/none", True)
+
+    def test_scroll(self) -> None:
+        """The wheel over the tree is one step, where it came to rest;
+        the call scrolls there again."""
+        self.top.resize(500, 200)
+        self.top.tree.open_items(list(self.top.tree.nodes))
+        qt_app.process_events()
+        gui_recorder.RECORDING[0].flush()
+        port = self.top.tree.viewport()
+        for _ in range(2):
+            QTest.wheelEvent(
+                self.top.windowHandle(),
+                port.mapTo(self.top, port.rect().center()),
+                QPoint(0, -120),
+            )
+        rested: int = self.top.tree.verticalScrollBar().value()
+        self.assertGreater(rested, 0)
+        area: str = "window 0 > workspace"
+        self.assertEqual(window_exposed.scroll(area, 0), 0)
+        steps = [each for each in self.steps() if each["call"] == "scroll"]
+        self.assertEqual(
+            [each["arguments"] for each in steps],
+            [{"area": area, "to": rested}, {"area": area, "to": 0}],
+        )
+        with self.assertRaisesRegex(ExposedError, "nothing scrolls in `gui`"):
+            window_exposed.scroll("gui", 0)
+
+    def test_tour(self) -> None:
+        """The tour that could not be debugged (#w92-#w99): each step
+        says what it did, a click on the open sub-tab that it did
+        nothing."""
+        window_exposed.workspace_tab("Tree")
+        window_exposed.workspace_tab_choose("Views")
+        window_exposed.workspace_tab_move("Views", 0)
+        steps = self.steps()
+        self.assertIs(steps[0].get("no_change"), True)
+        area: str = "window 0 > workspace"
+        self.assertEqual(
+            steps[1]["changes"],
+            [{"area": area, "field": "chosen", "from": [], "to": ["Views"]}],
+        )
+        self.assertEqual(
+            steps[2]["changes"],
+            [
+                {
+                    "area": area,
+                    "field": "tabs",
+                    "from": ["Sources", "Views", "Tree", "Preferences"],
+                    "to": ["Views", "Sources", "Tree", "Preferences"],
+                }
+            ],
+        )
 
 
 if __name__ == "__main__":

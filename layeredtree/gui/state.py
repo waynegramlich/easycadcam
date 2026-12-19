@@ -102,6 +102,52 @@ def scroll_of(area: QAbstractScrollArea) -> int:
     return area.verticalScrollBar().value()
 
 
+# Function `scroller()`:
+def scroller(area: str) -> QAbstractScrollArea | None:
+    """Return what scrolls in an area (`T.mi~2` #y10).
+
+    Arguments:
+    * `area` (`str`): The area's name.
+
+    Returns:
+    * (`QAbstractScrollArea | None`): The tree, the Preview's page, or
+      a tab's page; `None` when nothing recorded scrolls there.
+    """
+    number: int
+    top: window.Window
+    for number, top in enumerate(window.WINDOWS):
+        if area == window_area(number, "workspace"):
+            return top.tree
+        if area == window_area(number, "preview"):
+            return top.preview.page
+        node: str
+        panel: Panel
+        for node, panel in top.tab_panels.items():
+            if area == window_area(number, f"tab {node}"):
+                return shown_browser(panel)
+    return None
+
+
+# Function `shown_browser()`:
+def shown_browser(panel: Panel) -> DocBrowser | None:
+    """Return the page a panel shows.
+
+    Arguments:
+    * `panel` (`Panel`): The panel.
+
+    Returns:
+    * (`DocBrowser | None`): The first page showing; `None` for none.
+    """
+    return next(
+        (
+            each
+            for each in panel.findChildren(DocBrowser)
+            if each.isVisibleTo(panel)
+        ),
+        None,
+    )
+
+
 # Function `gui_area()`:
 def gui_area() -> Area:
     """Return what belongs to no one window.
@@ -242,14 +288,7 @@ def panel_fields(panel: Panel) -> Area:
     """
     page = panel.shown_page()
     edit: PageEdit | None = panel.page_edit
-    browser: DocBrowser | None = next(
-        (
-            each
-            for each in panel.findChildren(DocBrowser)
-            if each.isVisibleTo(panel)
-        ),
-        None,
-    )
+    browser: DocBrowser | None = shown_browser(panel)
     return {
         "title": panel.title.text(),
         **row_fields(panel.tabs.row),
