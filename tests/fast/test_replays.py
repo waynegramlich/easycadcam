@@ -98,6 +98,17 @@ class PartsTest(unittest.TestCase):
             [Change("gui", "selection", ["d"], ["c", "e"])],
         )
 
+        # A list that was something else in between: taken whole.
+        self.assertEqual(
+            merged(
+                [
+                    Change("gui", "x", ["a"], 3),
+                    Change("gui", "x", 3, ["a", "b"]),
+                ]
+            ),
+            [Change("gui", "x", ["a"], ["a", "b"])],
+        )
+
     def test_differing(self) -> None:
         """Only the lines that differ."""
         self.assertEqual(differing(["a", "b"], ["a", "c"]), ["-b", "+c"])
@@ -160,6 +171,52 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(
             checker.differs(2, shown(), shown("oh")),
             ["  gui", "    +message: '' -> 'oh'"],
+        )
+
+    def test_next_step_apart(self) -> None:
+        """What the next step changed is not this one's."""
+        made: dict[str, object] = recording()
+        made["steps"] = [
+            {"call": "to_front"},
+            {
+                "call": "select",
+                "changes": [
+                    {"area": "gui", "field": "message", "from": "", "to": "x"}
+                ],
+            },
+        ]
+        checker: Checker = Checker(made, {}, shown())
+        self.assertEqual(checker.expected(0), [])
+        self.assertEqual(
+            checker.expected(1), [Change("gui", "message", "", "x")]
+        )
+
+    def test_area_gone(self) -> None:
+        """An area gone is said so, with what it showed."""
+        before: State = {**shown(), "window 0 > form": {"title": "Follow"}}
+        self.assertEqual(
+            self.checker().differs(2, before, shown()),
+            ["  window 0 > form", "    +gone: {'title': 'Follow'}"],
+        )
+
+    def test_not_tables(self) -> None:
+        """A recording whose parts are not the tables they should be is
+        read as if they were missing."""
+        broken: Checker = Checker(
+            {"roots": 3, "start": 3, "steps": 3}, {}, shown()
+        )
+        self.assertEqual((broken.roots, broken.steps), ({}, []))
+        self.assertFalse(broken.checked)
+        made: dict[str, object] = recording()
+        made["steps"] = [
+            {"call": "a", "arguments": 3, "changes": 3},
+            {"call": "b", "changes": [{"area": "gui", "to": 3}]},
+        ]
+        checker: Checker = Checker(made, {}, shown())
+        self.assertEqual(checker.arguments(0), {})
+        self.assertEqual(checker.expected(0), [])
+        self.assertEqual(
+            checker.compared(checker.expected(1)), {"gui": ["new"]}
         )
 
     def test_nothing_said(self) -> None:

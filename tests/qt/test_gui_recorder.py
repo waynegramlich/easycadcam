@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
 from layeredtree import replays
@@ -23,6 +23,7 @@ from layeredtree.gui import (
     window_exposed,
 )
 from layeredtree.gui.app import App
+from layeredtree.gui.geometry_editor import GeometryEditor
 from layeredtree.gui.gui_recorder import Call
 from layeredtree.gui_states import State
 from layeredtree.overrides import override
@@ -227,6 +228,47 @@ class ChangesTest(unittest.TestCase):
         self.assertEqual(steps[0]["entered"], {"open": "All"})
         self.assertNotIn("focus", steps[-1])
 
+    def test_focus_closed(self) -> None:
+        """An area closed as the focus left it has no state to tell;
+        nor one entered that shows nothing yet."""
+        self.take("Views")
+        self.shown = {"editor E": {"open": "All"}}
+        self.area = "editor E"
+        gui_recorder.focus_moved()
+        gui_recorder.RECORDING[0].flush()
+        self.area = "window 9"
+        gui_recorder.focus_moved()
+        _, steps = self.ended()
+        moves = [each for each in steps if "focus" in each]
+        self.assertEqual(
+            [each["focus"] for each in moves], ["editor E", "window 9"]
+        )
+        self.assertNotIn("left", moves[0])
+        self.assertEqual(moves[0]["entered"], {"open": "All"})
+        self.assertEqual(moves[1]["left"], {"open": "All"})
+        self.assertNotIn("entered", moves[1])
+
+    def test_nothing_between(self) -> None:
+        """Nothing changed between two steps: no step of its own.  The
+        steps' times count from the start."""
+        self.take("Views")
+        gui_recorder.RECORDING[0].flush()
+        gui_recorder.RECORDING[0].flush()
+        self.take("Tree")
+        _, steps = self.ended()
+        self.assertEqual(
+            [each["call"] for each in steps], ["workspace_tab"] * 2
+        )
+        for each in steps:
+            self.assertLess(float(str(each["time"])), 60.0)
+
+    def test_observed_alone(self) -> None:
+        """What the program did with no step pending is a step."""
+        gui_recorder.observe("note gone", {})
+        gui_recorder.observe("note made", {})
+        _, steps = self.ended()
+        self.assertEqual([each["call"] for each in steps], ["observed"] * 2)
+
     def test_observed(self) -> None:
         """What the program did in answer comes after its step, which
         keeps the whole change."""
@@ -363,6 +405,63 @@ class RecordedGuiTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ExposedError, "nothing scrolls in `gui`"):
             window_exposed.scroll("gui", 0)
+
+    def test_scroll_bar(self) -> None:
+        """The scroll bar dragged is one step, where it came to rest;
+        the pointer passing over it, or a press in the tree, none."""
+        self.top.resize(500, 200)
+        self.top.tree.open_items(list(self.top.tree.nodes))
+        qt_app.process_events()
+        gui_recorder.RECORDING[0].flush()
+        bar = self.top.tree.verticalScrollBar()
+        left: Qt.MouseButton = Qt.MouseButton.LeftButton
+        QTest.mouseMove(bar, QPoint(5, 30))
+        port = self.top.tree.viewport()
+        QTest.mousePress(
+            port, left, pos=QPoint(port.width() - 2, port.height() - 2)
+        )
+        qt_app.process_events()
+        gui_recorder.RECORDING[0].flush()
+        self.assertNotIn(
+            "scroll",
+            [each["call"] for each in gui_recorder.steps(self.path)],
+        )
+        QTest.mousePress(bar, left, pos=QPoint(5, bar.height() - 25))
+        QTest.mouseRelease(bar, left, pos=QPoint(5, bar.height() - 25))
+        rested: int = bar.value()
+        self.assertGreater(rested, 0)
+        self.assertEqual(
+            [
+                each["arguments"]
+                for each in self.steps()
+                if each["call"] == "scroll"
+            ],
+            [{"area": "window 0 > workspace", "to": rested}],
+        )
+
+    def test_editor_wheel(self) -> None:
+        """The wheel over a drawing is the view it left in its editor,
+        not a scroll."""
+        editor: GeometryEditor = GeometryEditor()
+        self.addCleanup(editor.deleteLater)
+        editor.show()
+        qt_app.process_events()
+        port = editor.view.viewport()
+        QTest.wheelEvent(
+            editor.windowHandle(),
+            port.mapTo(editor, port.rect().center()),
+            QPoint(0, 120),
+        )
+        calls: list[object] = [each["call"] for each in self.steps()]
+        self.assertIn("editor_view", calls)
+        self.assertNotIn("scroll", calls)
+
+    def test_focus_watched(self) -> None:
+        """Once watched, every focus change has the recording look."""
+        recorded_actions.watch(window.WINDOWS)
+        with mock.patch.object(gui_recorder, "focus_moved") as moved:
+            qt_app.APPLICATION.focusChanged.emit(None, None)
+        moved.assert_called_once_with()
 
     def test_tour(self) -> None:
         """The tour that could not be debugged (#w92-#w99): each step

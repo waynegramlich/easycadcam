@@ -6,7 +6,16 @@ Run alone with `python3 -m unittest tests.qt.test_gui_state`.
 import unittest
 from pathlib import Path
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QWidget,
+)
 
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import editor_exposed, state, window, window_exposed
@@ -128,6 +137,94 @@ class GuiStateTest(unittest.TestCase):
                 [drawing.arrows[0].name],
             ],
         )
+
+    def test_form_rows(self) -> None:
+        """A form's labelled fields: on the row itself, or the first in
+        a row of several; a row with no label or no field is none."""
+        dialog: QDialog = QDialog()
+        self.addCleanup(dialog.deleteLater)
+        self.assertEqual(state.form_rows(dialog), [])
+        layout: QFormLayout = QFormLayout(dialog)
+        name: QLineEdit = QLineEdit("mine")
+        place: QLineEdit = QLineEdit("/tmp")
+        kind: QComboBox = QComboBox()
+        kind.addItem("notes")
+        several: QHBoxLayout = QHBoxLayout()
+        several.addWidget(QPushButton("Choose"))
+        several.addWidget(place)
+        layout.addRow("Name:", name)
+        layout.addRow("Place:", several)
+        layout.addRow(QPushButton("No label"))
+        layout.addRow("Only said:", QLabel("text"))
+        layout.addRow("Kind:", kind)
+        self.assertEqual(
+            state.form_rows(dialog),
+            [("Name:", name), ("Place:", place), ("Kind:", kind)],
+        )
+        self.assertEqual(
+            state.form_fields(dialog)["fields"],
+            {"Name:": "mine", "Place:": "/tmp", "Kind:": "notes"},
+        )
+
+    def test_buttons_shown(self) -> None:
+        """Only the buttons with a label that show are told, and
+        whether each can be pressed."""
+        holder: QWidget = QWidget()
+        self.addCleanup(holder.deleteLater)
+        row: QHBoxLayout = QHBoxLayout(holder)
+        for label in ("&Copy", "Greyed", "Gone", ""):
+            row.addWidget(QPushButton(label))
+        buttons: list[QPushButton] = holder.findChildren(QPushButton)
+        buttons[1].setEnabled(False)
+        buttons[2].hide()
+        self.assertEqual(
+            state.buttons_of(holder), {"Copy": True, "Greyed": False}
+        )
+
+    def test_scrollers(self) -> None:
+        """What scrolls in each area: the tree, the Preview's page, a
+        tab's page; nothing elsewhere."""
+        node: str = self.top.tab_window().tabs[-1].node
+        self.assertIs(state.scroller("window 0 > workspace"), self.top.tree)
+        self.assertIs(
+            state.scroller("window 0 > preview"), self.top.preview.page
+        )
+        self.assertIs(
+            state.scroller(f"window 0 > tab {node}"),
+            state.shown_browser(self.top.tab_panels[node]),
+        )
+        self.assertIsNone(state.scroller("window 0 > tab /none"))
+        self.assertIsNone(state.scroller("gui"))
+
+    def test_no_row(self) -> None:
+        """A part with no row of tabs has none open."""
+        self.assertEqual(
+            state.row_fields(None),
+            {"tabs": [], "open": "", "chosen": [], "barred": {}},
+        )
+
+    def test_missing_diagram(self) -> None:
+        """The Preview says which image has no diagram, and the tree
+        which row was clicked last; with neither, "" for each."""
+        page: Path = self.place / "plan.md"
+        page.write_text("# Plan\n\n![Plan](plan.svg)\n", encoding="utf-8")
+        self.top.model.reload_tree()
+        window_exposed.preview_toggle(True)
+        window_exposed.select(str(self.place / "fruit"))
+        shown: State = state.gather()
+        self.assertEqual(shown["window 0 > preview"]["missing"], "")
+        window_exposed.select(str(page))
+        shown = state.gather()
+        self.assertEqual(shown["window 0 > preview"]["page"], str(page))
+        self.assertEqual(
+            shown["window 0 > preview"]["missing"], "No diagram plan"
+        )
+        item = self.top.tree.item_at_path(page)
+        assert item is not None
+        self.assertEqual(shown["window 0 > workspace"]["current"], "")
+        self.top.tree.setCurrentItem(item)
+        shown = state.gather()
+        self.assertEqual(shown["window 0 > workspace"]["current"], str(page))
 
     def test_area_of(self) -> None:
         """A widget's area is the innermost it is in."""

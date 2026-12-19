@@ -8,9 +8,13 @@ TASKS/2_MCP_Interface/Context.md`; older history `git show
 
 ## Resume Here
 
-* Session 1 of 4 starts at #S2 (below), after the user's `/clear`;
-  the user gives its time limit, watched with `date`.  Only
-  `affected` tests until long run 1 at #S7 (#y04).
+* #S2-#S16 done 2026-12-18, unattended, each step committed and
+  pushed (`git log cd901ee^..`).  To review with the user: the list
+  "Logged while the user was away" below (#y23-#y31).
+* Next: #w95 (a click on a tab row's empty space lets every chosen tab
+  go; chosen tabs stay chosen after a drop and get the halo).
+* How it works, for the user: the guide's `building/recording.md`.  For
+  tests: `ActingTest` (`gui/acting.py`).
 
 ## Round: MCP for Debugging (reopened 2026-12-18)
 

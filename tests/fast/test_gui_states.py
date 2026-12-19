@@ -72,6 +72,7 @@ class GuiStatesTest(unittest.TestCase):
             (["/b", "(workspace)"], ["/a"], ["/b"]),
             (["/a", "(workspace)"], ["(workspace)", "/a"], None),
             (["(workspace)", "/a", "/a"], ["(workspace)", "/a"], None),
+            (["(workspace)"], ["/a"], []),
         ]
         tabs: list[object]
         before: object
@@ -91,6 +92,18 @@ class GuiStatesTest(unittest.TestCase):
                         )
                     ],
                 )
+
+    def test_list_became_else(self) -> None:
+        """A list that is none any more is shown whole, both ways."""
+        state: State = example()
+        state["window 0"]["tabs"] = 3
+        tabs: list[str] = ["(workspace)", "/a"]
+        self.assertEqual(
+            changes(example(), state), [Change("window 0", "tabs", tabs, 3)]
+        )
+        self.assertEqual(
+            changes(state, example()), [Change("window 0", "tabs", 3, tabs)]
+        )
 
     def test_changed_areas(self) -> None:
         """An area come or gone is one change, with its fields."""
@@ -137,7 +150,11 @@ class GuiStatesTest(unittest.TestCase):
             state_lines(
                 {
                     "gui": {"undo": "", "problem": False, "n": 0},
-                    "window 0": {"tabs": ["a" * 40, "b" * 40], "open": ["a"]},
+                    "window 0": {
+                        "tabs": ["a" * 40, "b" * 40],
+                        "open": ["a"],
+                        "edge": ["c" * 56],
+                    },
                 }
             ),
             [
@@ -149,6 +166,7 @@ class GuiStatesTest(unittest.TestCase):
                 "    " + "a" * 40,
                 "    " + "b" * 40,
                 "  open: ['a']",
+                "  edge: ['" + "c" * 56 + "']",
             ],
         )
 
