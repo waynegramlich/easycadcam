@@ -186,7 +186,9 @@ class PreviewTest(unittest.TestCase):
         self.top.tab_close(self.nodes().index(root))
         self.top.preview_toggle(True)
         before: list[str] = self.nodes()
-        told: object = exposed.call("node_select", {"path": self.bare})
+        told: object = exposed.call(
+            "node_select", {"path": self.bare, "on": True}
+        )
         self.assertEqual(told, [self.bare])
         self.assertEqual(self.nodes(), before)
         self.assertEqual(self.top.preview.node, "")
@@ -194,7 +196,7 @@ class PreviewTest(unittest.TestCase):
         self.assertFalse(self.top.buttons[window.CLEAR_SELECTION].isHidden())
         self.top.circle_clicked(self.nodes().index("a"))
         self.assertEqual(exposed.call("selection", {}), [self.bare, "a"])
-        exposed.call("node_select", {"path": self.bare})
+        exposed.call("node_select", {"path": self.bare, "on": False})
         self.assertEqual(window.SELECTION, ["a"])
         exposed.call("selection_clear", {})
         self.assertEqual(window.SELECTION, [])

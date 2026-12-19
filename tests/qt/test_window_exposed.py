@@ -9,6 +9,7 @@ from unittest import mock
 from layeredtree import identity
 from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
+from layeredtree.exposed.server import Server
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.theme import colors
@@ -149,12 +150,12 @@ class ExposedTest(unittest.TestCase):
         b: str = "tools/b.toml"
         self.top.click_node(a)
         self.top.click_node(b)
-        exposed.call("tab_select", {"node": b})
-        told: object = exposed.call("tab_select", {"node": a})
+        exposed.call("tab_select", {"node": b, "on": True})
+        told: object = exposed.call("tab_select", {"node": a, "on": True})
         assert isinstance(told, list)
         self.assertEqual(told[0]["selected"], [a, b])
         self.assertEqual(window.SELECTION, [b, a])
-        exposed.call("tab_to_desktop", {"node": a})
+        exposed.call("tab_to_desktop", {"nodes": [b, a]})
         self.assertEqual(
             [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
             ["(workspace)", b, a],
@@ -163,8 +164,8 @@ class ExposedTest(unittest.TestCase):
 
         # One selection for every window: a tab here and one there.
         self.top.click_node("tools/c.toml")
-        exposed.call("tab_select", {"node": a, "window_number": 1})
-        exposed.call("tab_select", {"node": "tools/c.toml"})
+        exposed.call("tab_select", {"node": a, "on": True, "window_number": 1})
+        exposed.call("tab_select", {"node": "tools/c.toml", "on": True})
         self.assertEqual(window.SELECTION, [a, "tools/c.toml"])
         exposed.call("selection_clear", {})
 
@@ -172,6 +173,54 @@ class ExposedTest(unittest.TestCase):
         self.assertIn(
             "opened 2 items in a new window", self.top.undo_bar.line.full
         )
+
+    def test_one_of_the_selected(self) -> None:
+        """A call takes just the tabs it names, whatever is selected
+        (`T.mi~2` #y08); none, or one with no tab here, is refused."""
+        self.addCleanup(window.SELECTION.clear)
+        a: str = "tools/a.toml"
+        b: str = "tools/b.toml"
+        self.top.click_node(a)
+        self.top.click_node(b)
+        exposed.call("tab_select", {"node": a, "on": True})
+        exposed.call("tab_select", {"node": a, "on": True})
+        self.assertEqual(window.SELECTION, [a])
+        exposed.call("tab_to_desktop", {"nodes": [b]})
+        self.assertEqual(
+            [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
+            ["(workspace)", b],
+        )
+        self.assertEqual(window.SELECTION, [a])
+        for nodes in ([], ["tools/none.toml"]):
+            with self.subTest(nodes=nodes), self.assertRaises(ExposedError):
+                exposed.call("tab_to_desktop", {"nodes": nodes})
+
+    def test_says_what_changed(self) -> None:
+        """Over MCP, a changing call's answer ends with what it
+        changed (`T.mi~2` #y06); one that only reads, not."""
+        told: Server = Server()
+        answer: str = told.tool(
+            "call",
+            {
+                "name": "workspace_tab_choose",
+                "arguments": {"name": "Views", "on": True},
+            },
+        )
+        self.assertEqual(
+            answer.splitlines(),
+            [
+                "chosen Views",
+                "",
+                "Changed:",
+                "window 0 > workspace: chosen: [] -> ['Views']",
+            ],
+        )
+        answer = told.tool(
+            "call",
+            {"name": "workspace_tab", "arguments": {"name": "Tree"}},
+        )
+        self.assertTrue(answer.endswith("Changed:\n(nothing)"), answer)
+        self.assertNotIn("Changed:", told.tool("call", {"name": "tabs"}))
 
     def test_handle_drag_and_resize(self) -> None:
         """A handle dragged through Qt's mouse events moves the regions
@@ -220,7 +269,7 @@ class ExposedTest(unittest.TestCase):
         self.assertEqual(self.top.splitter.indexOf(panel), 2)
 
         # To the desktop: a new window, the same panel.
-        exposed.call("tab_to_desktop", {"node": "tools/a.toml"})
+        exposed.call("tab_to_desktop", {"nodes": ["tools/a.toml"]})
         self.assertEqual(len(window.WINDOWS), 2)
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)

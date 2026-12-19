@@ -252,12 +252,30 @@ class WorkspaceTabsTest(unittest.TestCase):
     def test_choose_and_move(self) -> None:
         """Its circle chooses it; a drag moves it, as every row's."""
         self.assertEqual(
-            window_exposed.workspace_tab_choose("Views"), "chosen Views"
+            window_exposed.workspace_tab_choose("Views", True), "chosen Views"
         )
         self.assertEqual(
-            window_exposed.workspace_tab_move("Views", 0),
+            window_exposed.workspace_tab_move(["Views"], 0),
             "Views, Sources, Tree, Preferences",
         )
+
+    def test_state_wanted(self) -> None:
+        """A choice names which way it goes, and a move every tab it
+        takes, whatever is chosen (`T.mi~2` #y07, #y08)."""
+        on: bool
+        for on in (True, True, False, False):
+            window_exposed.workspace_tab_choose("Views", on)
+            self.assertIs(self.top.sub_tabs.strip.chosen[1], on)
+        window_exposed.workspace_tab_choose("Tree", True)
+        self.assertEqual(
+            window_exposed.workspace_tab_move(["Views", "Sources"], 4),
+            "Tree, Preferences, Sources, Views",
+        )
+        self.assertEqual(
+            self.top.sub_tabs.strip.chosen, [True, False, False, False]
+        )
+        with self.assertRaisesRegex(ExposedError, "no tab is named"):
+            window_exposed.workspace_tab_move([], 0)
 
 
 if __name__ == "__main__":

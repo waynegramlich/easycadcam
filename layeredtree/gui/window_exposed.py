@@ -28,7 +28,7 @@ from ..gui.doc_viewer import (
     EditTarget,
     PlayButton,
 )
-from ..gui.editor_exposed import tab_at, tab_place
+from ..gui.editor_exposed import check_move, tab_place
 from ..gui.mode_tabs import ModeTabs
 from ..gui.narration import NarrationPanel
 from ..gui.note_bar import NoteBar
@@ -962,10 +962,12 @@ def tab_page(node: str, window_number: int = 0) -> list[dict[str, object]]:
 
 # Function `tab_select()`:
 @exposed.changes
-def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
-    """Click a tab's yellow circle: it is selected, or no longer; a
-    running machine's tab only says why it can not be (`T.g~6` #c19,
-    #c28).
+def tab_select(
+    node: str, on: bool, window_number: int = 0
+) -> list[dict[str, object]]:
+    """Select a tab by its yellow circle, or let it go; already so,
+    nothing changes; a running machine's tab only says why it can not
+    be (`T.g~6` #c19, #c28, `T.mi~2` #y07).
 
     Arguments:
     * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
@@ -975,8 +977,13 @@ def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
     * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`,
       each with its `selected` nodes.
     """
-    top: window.Window = _window(window_number)
-    top.circle_clicked(_tab_place(node, window_number))
+    place: int = _tab_place(node, window_number)
+    with gui_recorder.step(
+        gui_recorder.Call.TAB_SELECT,
+        lambda: {"node": node, "on": on, "window_number": window_number},
+    ):
+        if (node in window.SELECTION) != on:
+            _window(window_number).circle_clicked(place)
     told: list[dict[str, object]] = tabs()
     shown: dict[str, object]
     for shown, other in zip(told, window.WINDOWS, strict=False):
@@ -990,12 +997,14 @@ def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
 
 # Function `node_select()`:
 @exposed.changes
-def node_select(path: str, window_number: int = 0) -> list[str]:
-    """Click a tree row's circle: its node is selected, or no longer
-    (`T.d~8` #i87); one selection for every window, tabs' too (#i91).
+def node_select(path: str, on: bool, window_number: int = 0) -> list[str]:
+    """Select a node by its tree row's circle, or let it go; already
+    so, nothing changes (`T.d~8` #i87, `T.mi~2` #y07); one selection
+    for every window, tabs' too (#i91).
 
     Arguments:
     * `path` (`str`): The node's path, as `tree` names it.
+    * `on` (`bool`): True to select it, False to let it go.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -1010,10 +1019,18 @@ def node_select(path: str, window_number: int = 0) -> list[str]:
         item = rows.item_at_path(Path(path).resolve())
     if item is None:
         raise ExposedError(f"no item for {path}")
-    rows.scrollToItem(item)
-    rect: QRect = rows.visualItemRect(item)
-    point: QPoint = QPoint(rect.left() + ROW_ROOM // 2, rect.center().y())
-    QTest.mouseClick(rows.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    with gui_recorder.step(
+        gui_recorder.Call.NODE_SELECT,
+        lambda: {"path": path, "on": on, "window_number": window_number},
+    ):
+        if (str(item.data(0, PATH_ROLE)) in window.SELECTION) != on:
+            rows.scrollToItem(item)
+            rect: QRect = rows.visualItemRect(item)
+            QTest.mouseClick(
+                rows.viewport(),
+                Qt.MouseButton.LeftButton,
+                pos=QPoint(rect.left() + ROW_ROOM // 2, rect.center().y()),
+            )
     return list(window.SELECTION)
 
 
@@ -1096,19 +1113,28 @@ def tab_drag(
 # Function `tab_to_desktop()`:
 @exposed.changes
 def tab_to_desktop(
-    node: str, window_number: int = 0
+    nodes: list[str], window_number: int = 0
 ) -> list[dict[str, object]]:
-    """Drag a tab onto the desktop: a new window (`T.g~6` #b08d).
+    """Drag tabs, just these, onto the desktop: one new window holding
+    them (`T.g~6` #b08d, `T.mi~2` #y08).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
-    * `window_number` (`int`): The window it is dragged from.
+    * `nodes` (`list[str]`): The tabs' nodes, or `(workspace)` for the
+      workspace tab; of several, some may be another window's, or
+      nodes of the tree with no tab yet.
+    * `window_number` (`int`): The window they are dragged from.
 
     Returns:
     * (`list[dict[str, object]]`): Every window's tabs, as `tabs()`.
+
+    Raises:
+    * `ExposedError`: If none is named, or one alone has no tab there.
     """
-    place: int = _tab_place(node, window_number)
-    _window(window_number).tab_to_desktop(place)
+    if not nodes:
+        raise ExposedError("no tab is named")
+    if len(nodes) == 1:
+        _tab_place(nodes[0], window_number)
+    _window(window_number).tabs_to_desktop(nodes)
     return tabs()
 
 
@@ -2543,12 +2569,14 @@ def panel_row(window_number: int) -> ModeTabs:
 
 # Function `panel_tab_choose()`:
 @exposed.changes
-def panel_tab_choose(label: str, window_number: int = 0) -> str:
-    """Click the circle of the `label` tab of window `window_number`'s
-    current panel: chosen, or let go (`T.ge~4` #u37).
+def panel_tab_choose(label: str, on: bool, window_number: int = 0) -> str:
+    """Choose the `label` tab of window `window_number`'s current panel
+    by its circle, or let it go; already so, nothing changes (`T.ge~4`
+    #u37, `T.mi~2` #y07).
 
     Arguments:
     * `label` (`str`): The tab's label.
+    * `on` (`bool`): True to choose it, False to let it go.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2561,23 +2589,26 @@ def panel_tab_choose(label: str, window_number: int = 0) -> str:
     place: int = tab_place(row, label)
     with gui_recorder.step(
         gui_recorder.Call.PANEL_TAB_CHOOSE,
-        lambda: {"label": label, "window_number": window_number},
+        lambda: {
+            "label": label,
+            "on": on,
+            "window_number": window_number,
+        },
     ):
-        row.choose(place)
+        row.set_chosen(place, on=on)
     chosen: bool = row.strip.chosen[row.strip.place(label)]
     return f"{'chosen' if chosen else 'let go'} {label}"
 
 
 # Function `panel_tab_move()`:
 @exposed.changes
-def panel_tab_move(label: str, to: int, window_number: int = 0) -> str:
-    """Drag the `label` tab of window `window_number`'s current panel,
-    with every chosen one when it is chosen, to place `to` (`T.ge~4`
-    #u37).
+def panel_tab_move(labels: list[str], to: int, window_number: int = 0) -> str:
+    """Drag tabs of window `window_number`'s current panel, just these,
+    to place `to` (`T.ge~4` #u37, `T.mi~2` #y08).
 
     Arguments:
-    * `label` (`str`): The tab's label.
-    * `to` (`int`): The place, from 0, counted before it leaves.
+    * `labels` (`list[str]`): The tabs' labels.
+    * `to` (`int`): The place, from 0, counted before they leave.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2588,12 +2619,16 @@ def panel_tab_move(label: str, to: int, window_number: int = 0) -> str:
       is outside the row.
     """
     row: ModeTabs = panel_row(window_number)
-    place: int = tab_place(row, label)
+    check_move(row, labels, to)
     with gui_recorder.step(
         gui_recorder.Call.PANEL_TAB_MOVE,
-        lambda: {"label": label, "to": to, "window_number": window_number},
+        lambda: {
+            "labels": labels,
+            "to": to,
+            "window_number": window_number,
+        },
     ):
-        row.drop(place, tab_at(row, to))
+        row.move_names(labels, to)
     return ", ".join(row.strip.names)
 
 
@@ -2646,12 +2681,13 @@ def preference_set(name: str, value: str, window_number: int = 0) -> str:
 
 # Function `workspace_tab_choose()`:
 @exposed.changes
-def workspace_tab_choose(name: str, window_number: int = 0) -> str:
-    """Click the circle of a workspace sub-tab: chosen, or let go
-    (`T.was~7` #w76).
+def workspace_tab_choose(name: str, on: bool, window_number: int = 0) -> str:
+    """Choose a workspace sub-tab by its circle, or let it go; already
+    so, nothing changes (`T.was~7` #w76, `T.mi~2` #y07).
 
     Arguments:
     * `name` (`str`): The sub-tab's name.
+    * `on` (`bool`): True to choose it, False to let it go.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2664,22 +2700,28 @@ def workspace_tab_choose(name: str, window_number: int = 0) -> str:
     place: int = tab_place(row, name)
     with gui_recorder.step(
         gui_recorder.Call.WORKSPACE_TAB_CHOOSE,
-        lambda: {"name": name, "window_number": window_number},
+        lambda: {
+            "name": name,
+            "on": on,
+            "window_number": window_number,
+        },
     ):
-        row.choose(place)
+        row.set_chosen(place, on=on)
     chosen: bool = row.strip.chosen[row.strip.place(name)]
     return f"{'chosen' if chosen else 'let go'} {name}"
 
 
 # Function `workspace_tab_move()`:
 @exposed.changes
-def workspace_tab_move(name: str, to: int, window_number: int = 0) -> str:
-    """Drag a workspace sub-tab, with every chosen one when it is
-    chosen, to place `to` (`T.was~7` #w76).
+def workspace_tab_move(
+    names: list[str], to: int, window_number: int = 0
+) -> str:
+    """Drag workspace sub-tabs, just these, to place `to` (`T.was~7`
+    #w76, `T.mi~2` #y08).
 
     Arguments:
-    * `name` (`str`): The sub-tab's name.
-    * `to` (`int`): The place, from 0, counted before it leaves.
+    * `names` (`list[str]`): The sub-tabs' names.
+    * `to` (`int`): The place, from 0, counted before they leave.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2690,12 +2732,16 @@ def workspace_tab_move(name: str, to: int, window_number: int = 0) -> str:
       the row.
     """
     row: ModeTabs = _window(window_number).sub_tabs
-    place: int = tab_place(row, name)
+    check_move(row, names, to)
     with gui_recorder.step(
         gui_recorder.Call.WORKSPACE_TAB_MOVE,
-        lambda: {"name": name, "to": to, "window_number": window_number},
+        lambda: {
+            "names": names,
+            "to": to,
+            "window_number": window_number,
+        },
     ):
-        row.drop(place, tab_at(row, to))
+        row.move_names(names, to)
     return ", ".join(row.strip.names)
 
 
@@ -3197,3 +3243,6 @@ for _name in (
 ):
     importlib.import_module(_name)
 editor_exposed.TREE_PATHS.append(_tree_path)
+
+# Every changing call over MCP says what it changed (`T.mi~2` #y06).
+exposed.LOOKS.append(showing.looking)

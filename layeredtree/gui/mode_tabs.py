@@ -385,6 +385,30 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         self.policy.choose(self.strip, place)
         self.redraw()
 
+    # Method `ModeTabs.set_chosen()`:
+    def set_chosen(self, place: int, *, on: bool) -> None:
+        """Choose a tab or let it go, as named (for MCP, `T.mi~2`
+        #y07); already so, nothing changes.
+
+        Arguments:
+        * `place` (`int`): The tab's place.
+        * `on` (`bool`): Whether it is to be chosen.
+        """
+        if self.strip.chosen[place] != on:
+            self.choose(place)
+
+    # Method `ModeTabs.dragged()`:
+    def dragged(self, place: int) -> list[str]:
+        """Return the tabs a drag from a tab takes.
+
+        Arguments:
+        * `place` (`int`): The tab dragged.
+
+        Returns:
+        * (`list[str]`): Their names, left to right.
+        """
+        return self.policy.dragged(self.strip, place)
+
     # Method `ModeTabs.drop()`:
     def drop(self, place: int, at: int) -> None:
         """Drop the tab dragged from a place, with every chosen one
@@ -394,9 +418,18 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         * `place` (`int`): The tab dragged.
         * `at` (`int`): Where it lands, counted before it leaves.
         """
-        self.policy.move(
-            self.strip, self.policy.dragged(self.strip, place), at=at
-        )
+        self.move_names(self.dragged(place), at)
+
+    # Method `ModeTabs.move_names()`:
+    def move_names(self, names: list[str], at: int) -> None:
+        """Move just these tabs, whatever is chosen (for MCP,
+        `T.mi~2` #y08).
+
+        Arguments:
+        * `names` (`list[str]`): The tabs.
+        * `at` (`int`): Where they land, counted before they leave.
+        """
+        self.policy.move(self.strip, names, at=at)
         self.redraw()
         self.on_move()
 

@@ -91,7 +91,8 @@ class RecordedPressesTest(unittest.TestCase):
             ["select", "panel_tab_choose", "panel_tab", "panel_button"],
         )
         self.assertEqual(
-            recorded[1]["arguments"], {"label": "Page", "window_number": 0}
+            recorded[1]["arguments"],
+            {"label": "Page", "on": True, "window_number": 0},
         )
         self.assertEqual(
             recorded[2]["arguments"], {"label": "Page", "window_number": 0}
@@ -132,24 +133,24 @@ class RecordedPressesTest(unittest.TestCase):
         )
         self.assertEqual(
             recorded[1]["arguments"],
-            {"label": last, "to": 0, "window_number": 0},
+            {"labels": [last], "to": 0, "window_number": 0},
         )
 
         # Back over MCP, and what is refused.
         self.assertEqual(
-            window_exposed.panel_tab_move(last, len(before)),
+            window_exposed.panel_tab_move([last], len(before)),
             ", ".join(before),
         )
         self.assertEqual(
-            window_exposed.panel_tab_choose(last), f"chosen {last}"
+            window_exposed.panel_tab_choose(last, True), f"chosen {last}"
         )
         self.assertEqual(
-            window_exposed.panel_tab_choose(last), f"let go {last}"
+            window_exposed.panel_tab_choose(last, False), f"let go {last}"
         )
         with self.assertRaisesRegex(ExposedError, "no tab \\[Nope\\]"):
-            window_exposed.panel_tab_choose("Nope")
+            window_exposed.panel_tab_choose("Nope", True)
         with self.assertRaisesRegex(ExposedError, "is not from 0"):
-            window_exposed.panel_tab_move(last, len(before) + 1)
+            window_exposed.panel_tab_move([last], len(before) + 1)
 
     def test_field_label(self) -> None:
         """A form's field is named by its label, as `form_fill` takes

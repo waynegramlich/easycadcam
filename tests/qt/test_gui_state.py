@@ -60,11 +60,11 @@ class GuiStateTest(unittest.TestCase):
         before: State = state.gather()
         window_exposed.workspace_tab("Tree")
         self.assertEqual(self.changed(before), {})
-        window_exposed.workspace_tab_choose("Views")
+        window_exposed.workspace_tab_choose("Views", True)
         self.assertEqual(
             self.changed(before), {"window 0 > workspace": ["chosen"]}
         )
-        window_exposed.workspace_tab_choose("Views")
+        window_exposed.workspace_tab_choose("Views", False)
         window_exposed.workspace_tab("Views")
         self.assertIn("open", self.changed(before)["window 0 > workspace"])
 
@@ -81,7 +81,7 @@ class GuiStateTest(unittest.TestCase):
         self.assertEqual(shown["window 0"]["focus"], page)
         self.assertEqual(shown["window 0"]["chosen"], [])
         self.assertIn(f"window 0 > tab {page}", shown)
-        window_exposed.tab_select(page)
+        window_exposed.tab_select(page, True)
         shown = window_exposed.gui_state()
         self.assertEqual(shown["window 0"]["chosen"], [page])
         self.assertEqual(shown["gui"]["selection"], [page])

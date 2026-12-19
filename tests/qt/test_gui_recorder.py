@@ -368,8 +368,8 @@ class RecordedGuiTest(unittest.TestCase):
         says what it did, a click on the open sub-tab that it did
         nothing."""
         window_exposed.workspace_tab("Tree")
-        window_exposed.workspace_tab_choose("Views")
-        window_exposed.workspace_tab_move("Views", 0)
+        window_exposed.workspace_tab_choose("Views", True)
+        window_exposed.workspace_tab_move(["Views"], 0)
         steps = self.steps()
         self.assertIs(steps[0].get("no_change"), True)
         area: str = "window 0 > workspace"

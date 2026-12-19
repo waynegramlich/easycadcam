@@ -800,15 +800,15 @@ class ActionWatcher(QObject):
         tabs: QWidget | None = row.parentWidget()
         call: Call
         arguments: dict[str, object]
+        word: str
         if editor is not None and row is editor.mode_tabs:
             call = {
                 "click": Call.EDITOR_TAB,
                 "choose": Call.EDITOR_TAB_CHOOSE,
                 "move": Call.EDITOR_TAB_MOVE,
             }[kind]
-            arguments = {"editor": editor_name(editor), "name": label}
-            if kind == "move":
-                arguments["to"] = at
+            arguments = {"editor": editor_name(editor)}
+            word = "name"
         elif any(
             getattr(each, "sub_tabs", None) is row for each in self.windows
         ):
@@ -818,22 +818,30 @@ class ActionWatcher(QObject):
                 "choose": Call.WORKSPACE_TAB_CHOOSE,
                 "move": Call.WORKSPACE_TAB_MOVE,
             }[kind]
-            arguments = {"name": label}
-            if kind == "move":
-                arguments["to"] = at
-            arguments["window_number"] = self.number(tab)
+            arguments = {"window_number": self.number(tab)}
+            word = "name"
         elif isinstance(tabs, PanelTabs) and ancestor(tabs, Panel) is not None:
             call = {
                 "click": Call.PANEL_TAB,
                 "choose": Call.PANEL_TAB_CHOOSE,
                 "move": Call.PANEL_TAB_MOVE,
             }[kind]
-            arguments = {"label": label}
-            if kind == "move":
-                arguments["to"] = at
-            arguments["window_number"] = self.number(tab)
+            arguments = {"window_number": self.number(tab)}
+            word = "label"
         else:
             return False
+
+        # A choice says which way, a move names every tab it takes
+        # (`T.mi~2` #y07, #y08).
+        match kind:
+            case "move":
+                arguments[f"{word}s"] = row.dragged(tab.place)
+                arguments["to"] = at
+            case "choose":
+                arguments[word] = label
+                arguments["on"] = not row.strip.chosen[tab.place]
+            case _:
+                arguments[word] = label
 
         # Made inside its step, as the tab would have.
         tab.pressed = None

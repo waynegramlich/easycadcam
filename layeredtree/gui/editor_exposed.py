@@ -528,31 +528,33 @@ def editor_tab(editor: str, name: str) -> str:
 
 
 @exposed.changes
-def editor_tab_choose(editor: str, name: str) -> str:
-    """Click the circle of {editor}'s mode tab [{name}]: chosen, or
-    let go (`T.ge~4` #u37)."""
+def editor_tab_choose(editor: str, name: str, on: bool) -> str:
+    """Choose {editor}'s mode tab [{name}] by its circle ({on}: true),
+    or let it go (false); already so, nothing changes (`T.ge~4` #u37,
+    `T.mi~2` #y07)."""
     row: ModeTabs = editor_of(editor).mode_tabs
     place: int = tab_place(row, name)
     with gui_recorder.step(
-        Call.EDITOR_TAB_CHOOSE, lambda: {"editor": editor, "name": name}
+        Call.EDITOR_TAB_CHOOSE,
+        lambda: {"editor": editor, "name": name, "on": on},
     ):
-        row.choose(place)
+        row.set_chosen(place, on=on)
     QTest.qWait(1)
     return state(editor)
 
 
 @exposed.changes
-def editor_tab_move(editor: str, name: str, to: int) -> str:
-    """Drag {editor}'s mode tab [{name}], with every chosen one when it
-    is chosen, to place {to} (from 0, counted before it leaves;
-    `T.ge~4` #u37)."""
+def editor_tab_move(editor: str, names: list[str], to: int) -> str:
+    """Drag {editor}'s mode tabs {names}, just these, to place {to}
+    (from 0, counted before they leave; `T.ge~4` #u37, `T.mi~2`
+    #y08)."""
     row: ModeTabs = editor_of(editor).mode_tabs
-    place: int = tab_place(row, name)
+    check_move(row, names, to)
     with gui_recorder.step(
         Call.EDITOR_TAB_MOVE,
-        lambda: {"editor": editor, "name": name, "to": to},
+        lambda: {"editor": editor, "names": names, "to": to},
     ):
-        row.drop(place, tab_at(row, to))
+        row.move_names(names, to)
     QTest.qWait(1)
     return state(editor)
 
@@ -577,22 +579,26 @@ def tab_place(row: ModeTabs, name: str) -> int:
         raise ExposedError(str(error)) from error
 
 
-# Function `tab_at()`:
-def tab_at(row: ModeTabs, place: int) -> int:
-    """Check where a tab is dropped in a row of one-open tabs.
+# Function `check_move()`:
+def check_move(row: ModeTabs, names: list[str], place: int) -> None:
+    """Check the tabs moved in a row of one-open tabs, and where they
+    are dropped.
 
     Arguments:
     * `row` (`ModeTabs`): The row.
+    * `names` (`list[str]`): The tabs, at least one.
     * `place` (`int`): The place, from 0 to the number of tabs.
 
-    Returns:
-    * (`int`): It.
-
     Raises:
-    * `ExposedError`: when it is outside the row.
+    * `ExposedError`: when there are none, one is not there, or the
+      place is outside the row.
     """
+    if not names:
+        raise ExposedError("no tab is named")
+    name: str
+    for name in names:
+        tab_place(row, name)
     if not 0 <= place <= len(row.strip.names):
         raise ExposedError(
             f"place {place} is not from 0 to {len(row.strip.names)}"
         )
-    return place

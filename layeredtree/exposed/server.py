@@ -179,10 +179,19 @@ class Server:
             }
 
             def work() -> object:
-                """Run the exposed function."""
-                return exposed.call(function, checked)
+                """Run the exposed function, and put what it changed
+                under its answer (`T.mi~2` #y06)."""
+                result: object
+                changed: list[str] | None
+                result, changed = exposed.call_told(function, checked)
+                text: str = as_text(result)
+                if changed is None:
+                    return text
+                return "\n".join(
+                    [text, "", "Changed:", *(changed or ["(nothing)"])]
+                )
 
-            return as_text(self.runner(work))
+            return str(self.runner(work))
         raise exposed.ExposedError(f"bad tool call `{name}`: {arguments}")
 
     def answer(self, message: object) -> dict[str, object] | None:

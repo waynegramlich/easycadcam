@@ -9,7 +9,9 @@ act on it name it.
 
 from __future__ import annotations
 
-from ..gui_states import GUI, Area, State, window_area
+from collections.abc import Callable
+
+from ..gui_states import GUI, Area, State, changes, window_area
 from ..packages import require
 from ..tabs import PREVIEW, Tab
 from . import editor_exposed, prompt, window
@@ -441,6 +443,24 @@ def editor_fields(editor: GeometryEditor) -> Area:
         "shows": view.shown_box(),
         "drawing": editor.exposed_state().splitlines(),
     }
+
+
+# Function `looking()`:
+def looking() -> Callable[[], list[str]]:
+    """Look at the GUI before a call over MCP (`T.mi~2` #y06).
+
+    Returns:
+    * (`Callable[[], list[str]]`): Called after it, once Qt has
+      settled: what changed, a line each.
+    """
+    before: State = gather()
+
+    def told() -> list[str]:
+        """Return what changed since."""
+        QApplication.processEvents()
+        return [each.text() for each in changes(before, gather())]
+
+    return told
 
 
 # Function `editor_area()`:

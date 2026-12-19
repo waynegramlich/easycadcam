@@ -32,6 +32,12 @@ Kind = Literal["reads", "changes"]
 AROUND: list[Callable[[], contextlib.AbstractContextManager[object]]] = []
 
 
+# What looks at the program around a changing call over MCP, if
+# anything does: called before it, it returns what is called after it,
+# which says what changed, a line each (`T.mi~2` #y06).
+LOOKS: list[Callable[[], Callable[[], list[str]]]] = []
+
+
 class ExposedError(Exception):
     """A bad name or bad arguments: the message says which and why."""
 
@@ -380,6 +386,33 @@ def call(name: str, arguments: dict[str, object]) -> object:
         for around in AROUND:
             stack.enter_context(around())
         return exposed.function(*bound.args, **bound.kwargs)
+
+
+def call_told(
+    name: str, arguments: dict[str, object]
+) -> tuple[object, list[str] | None]:
+    """Run an exposed function, and say what it changed (`T.mi~2`
+    #y06).
+
+    Arguments:
+    * `name` (`str`):
+        Its name, as `lookup()` takes it.
+    * `arguments` (`dict[str, object]`):
+        The arguments by name, as they came from JSON.
+
+    Returns:
+    * (`tuple[object, list[str] | None]`): whatever it returns, and
+      what changed, a line each; `None` for one that only reads, or
+      when nothing looks (`LOOKS`).
+
+    Raises:
+    * `ExposedError`: when the name or arguments are bad.
+    """
+    if lookup(name).kind == "reads" or not LOOKS:
+        return call(name, arguments), None
+    told: list[Callable[[], list[str]]] = [look() for look in LOOKS]
+    result: object = call(name, arguments)
+    return result, [line for each in told for line in each()]
 
 
 def narration(name: str, arguments: dict[str, object]) -> str:

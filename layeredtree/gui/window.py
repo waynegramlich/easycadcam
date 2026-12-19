@@ -3106,6 +3106,8 @@ class Window(QWidget):
         """
         return self.model.tabs.number(self.tab_holder)
 
+    # One return per kind of call (R0911).
+    # pylint: disable-next=too-many-return-statements
     def recorded_arguments(
         self, call: Call, args: tuple[object, ...]
     ) -> dict[str, object]:
@@ -3128,13 +3130,17 @@ class Window(QWidget):
             else str(place)
         )
         match call:
-            case (
-                Call.TAB_NAME
-                | Call.TAB_SELECT
-                | Call.TAB_CLOSE
-                | Call.TAB_TO_DESKTOP
-            ):
+            case Call.TAB_NAME | Call.TAB_CLOSE:
                 return {"node": node, "window_number": number}
+            case Call.TAB_SELECT | Call.NODE_SELECT:
+                # Which way it goes (`T.mi~2` #y07).
+                return {
+                    "node" if call is Call.TAB_SELECT else "path": node,
+                    "on": node not in SELECTION,
+                    "window_number": number,
+                }
+            case Call.TAB_TO_DESKTOP:
+                return {"nodes": args[0], "window_number": number}
             case Call.TAB_DRAG:
                 target: object = args[1]
                 return {
@@ -3149,12 +3155,7 @@ class Window(QWidget):
                 }
             case Call.NODE_TO_TABS:
                 return {"path": node, "at": args[1], "window_number": number}
-            case (
-                Call.NODE_TO_DESKTOP
-                | Call.SELECT
-                | Call.DOC_PAGE
-                | Call.NODE_SELECT
-            ):
+            case Call.NODE_TO_DESKTOP | Call.SELECT | Call.DOC_PAGE:
                 return {"path": node, "window_number": number}
             case (
                 Call.PANEL_TAB
@@ -4017,10 +4018,10 @@ class Window(QWidget):
         inside: QPoint = self.tab_bar.mapFrom(self, point)
         return max(0, min(inside.x(), self.tab_bar.width() - 1))
 
-    @recorded(Call.TAB_TO_DESKTOP)
     def tab_to_desktop(self, place: int) -> "Window":
         """Drop one of this window's tabs on the desktop: a new window
-        (#b08d).
+        (#b08d); a selected tab takes the whole selection, in its order
+        (`T.d~8` #i88).
 
         Arguments:
         * `place` (`int`): The tab's place here.
@@ -4028,14 +4029,32 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        # A selected tab takes the whole selection, in its order, as
-        # one [Undo] step (`T.d~8` #i88, #i94).
-        node_here: str = self.tab_holder.tabs[place].node
-        if node_here in SELECTION:
-            gathered: Window | None = self.nodes_left("\n".join(SELECTION))
+        node: str = self.tab_holder.tabs[place].node
+        return self.tabs_to_desktop(
+            list(SELECTION) if node in SELECTION else [node]
+        )
+
+    @recorded(Call.TAB_TO_DESKTOP)
+    def tabs_to_desktop(self, wanted: list[str]) -> "Window":
+        """Drop tabs on the desktop, just these: one new window, as one
+        [Undo] step (`T.d~8` #i94); a selection among them is cleared.
+
+        Arguments:
+        * `wanted` (`list[str]`): The tabs' nodes, at least one; one
+          alone is this window's.
+
+        Returns:
+        * (`Window`): The new window.
+        """
+        if any(node in SELECTION for node in wanted):
             clear_selection()
-            if gathered is not None:
-                return gathered
+        if len(wanted) > 1:
+            gathered: Window | None = self.nodes_left("\n".join(wanted))
+            assert gathered is not None
+            return gathered
+        place: int = [tab.node for tab in self.tab_holder.tabs].index(
+            wanted[0]
+        )
 
         # Recorded for [Undo] (#b54).
         nodes: list[str] = self.dragged_nodes(place)

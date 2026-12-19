@@ -446,24 +446,24 @@ class EditorGestureTest(unittest.TestCase):
             [
                 (
                     "editor_tab_choose",
-                    {"editor": self.handle, "name": last},
+                    {"editor": self.handle, "name": last, "on": True},
                 ),
                 (
                     "editor_tab_move",
-                    {"editor": self.handle, "name": last, "to": 0},
+                    {"editor": self.handle, "names": [last], "to": 0},
                 ),
             ],
         )
 
         # Back over MCP: let go, then moved last again.
-        editor_exposed.editor_tab_choose(self.handle, last)
+        editor_exposed.editor_tab_choose(self.handle, last, False)
         self.assertFalse(row.strip.chosen[row.strip.place(last)])
-        editor_exposed.editor_tab_move(self.handle, last, len(before))
+        editor_exposed.editor_tab_move(self.handle, [last], len(before))
         self.assertEqual(row.strip.names, before)
         with self.assertRaisesRegex(ExposedError, "no tab"):
-            editor_exposed.editor_tab_move(self.handle, "Nope", 0)
+            editor_exposed.editor_tab_move(self.handle, ["Nope"], 0)
         with self.assertRaisesRegex(ExposedError, "is not from 0"):
-            editor_exposed.editor_tab_move(self.handle, last, -1)
+            editor_exposed.editor_tab_move(self.handle, [last], -1)
 
     def test_wheel_zooms(self) -> None:
         """A notch of the wheel zooms in."""
