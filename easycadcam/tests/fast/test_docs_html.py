@@ -66,13 +66,15 @@ class FrontCopyTest(unittest.TestCase):
     (`T.ge~4` #o08, #S2)."""
 
     def test_links_from_the_top(self) -> None:
-        """Its links are rewritten from the top, a complete URL kept as
-        it is; no link goes up."""
+        """Its links are rewritten from the top, one to another source
+        its published address (`T.d~3` #S7); no link goes up."""
         text: str = next(iter(docs_html.front_copy().files.values()))
         self.assertIn(
-            "(https://github.com/waynegramlich/layeredtree)",
+            "(https://github.com/waynegramlich/layeredtree/blob/main/"
+            "layeredtree/guide/README.md)",
             text,
         )
+        self.assertNotIn("](/LT/", text)
         self.assertIn("(easycadcam/layers/guide/downloading.md)", text)
         self.assertIn("(easycadcam/LICENSE)", text)
         self.assertNotIn("](../", text)

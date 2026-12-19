@@ -2,6 +2,8 @@
 
 The pages that introduce *easycadcam*: what it is, how to get it,
 its basics, shops, the outline editor, and the Guide to its window.
+Its window is *LayeredTree*'s, whose
+[own guide](https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide/README.md) explains trees, views and pages.
 
 ## Contents
 

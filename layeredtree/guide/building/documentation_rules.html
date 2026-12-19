@@ -33,15 +33,15 @@ issue numbers behind each rule: <code>T.d~3</code>'s <code>Details.md</code> and
 loads this page itself, and notes and comments call it <code>R.ldr2</code>.</p>
 <h2 id="readers">Readers</h2>
 <ul>
-<li>The same pages are read in four places: the GUI's Preview; GitHub
-(the <code>.md</code>); any browser, from <code>file://</code> too (the generated
-<code>.html</code>, no plugin); PyPI (the front page only, its links and
-images absolute, to the release's tag).</li>
+<li>The same pages are read in four places: the GUI's Preview; the
+user's own browser, with [Open in Browser] (the GUI serves every
+source, see Links Between Sources); GitHub (the <code>.md</code>); PyPI (the
+front page only, its links and images absolute, to the release's
+tag).  The generated <code>.html</code> can be read without the GUI, from
+<code>file://</code> too.</li>
 <li>Every page reads sensibly without the GUI, which may do more (play
 tutorials, show machines, search).  A tutorial page says at its top
 that the GUI plays it step by step.</li>
-<li>A browser that can not open hidden directories (snap Firefox) gets
-the <code>.html</code> copied to a visible directory first.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
@@ -61,7 +61,8 @@ is the top-level <code>README.md</code>, generated from the application's.</li>
 <h2 id="structure">Structure</h2>
 <ul>
 <li>Every node is a directory whose page is its <code>README.md</code>; links
-point only to the same directory or below.</li>
+point only to the same directory or below, but for links to another
+source (Links Between Sources).</li>
 <li>Order: alphabetical, directories first, unless <code>SCHEMA.toml</code> (or
 <code>_order.toml</code>) names some first; the GUI's tree uses the same rule.</li>
 <li>Generated, never edited: <code>SUMMARY.md</code>, each <code>README.md</code>'s table of
@@ -77,6 +78,34 @@ page links to), and <code>nag_unlinked</code>, <code>nag_missing_readme</code>, 
 (a child never linked to, a directory without its page, a page with
 only a title).  Nags are Other issues, marked in the tree from the
 start, shown only to who can edit the collection.</li>
+</ul>
+<h2 id="links-between-sources">Links Between Sources</h2>
+<p>(Drafted by Claude, 2026-12-19, <code>T.d~3</code> #S1-#S7, from the user's
+decisions; the user's to rewrite.)</p>
+<ul>
+<li>A page links to a page of another source as <code>/NAME/path</code>:
+<code>[Views](/LT/using/views.md)</code>, the same from every page.  <code>/NAME/</code>
+is that source's top.  Within its own source a page uses relative
+links.</li>
+<li>A source's <code>SOURCE.toml</code> says where it is published (<code>url</code>), and
+names the sources its pages link to (<code>[neighbors]</code>, each a name and
+that source's <code>url</code>).  A package's front page uses its guide's.</li>
+<li>The name leads to the source wherever it is on this machine, in the
+Preview and in the user's browser; to its published address when it
+is not here.</li>
+<li>In a commit the link is the published address, so that it works on
+GitHub and PyPI; git changes it there and back (the <code>links</code> filter),
+so that its writer only ever sees the short one.  Each clone turns
+the filter on once (<code>git_hooks/setup_clone.sh</code>); the <code>pre-commit</code>
+hook refuses a short link on its way into a commit.</li>
+<li>[Open in Browser] opens the page at an address of this machine,
+<code>http://127.0.0.1:PORT/SOURCE/page.html</code>, made HTML as it is read,
+so that a reload shows what was last saved.  It works while the GUI
+runs.  Only sources that are switched on are there, read only, never
+one's notes; the port is the application's own, so that bookmarks
+last, or any free one when it is taken.</li>
+<li><code>doc_check</code> reports a link whose page, heading or source's name does
+not exist.</li>
 </ul>
 <h2 id="workspaces-and-sources">Workspaces and Sources</h2>
 <p>(Applied by Claude, 2026-12-18, <code>T.was~7</code> #w89.)</p>

@@ -35,20 +35,43 @@ when someone follows it).</p>
 <img alt="A tree is a directory, its nodes its files" src="trees.svg">
 </picture>
 <ul>
-<li><strong>Its nodes.</strong>  Every object is a directory, its page that
-directory's <code>README.md</code>; its data is in files beside it.</li>
-<li><strong>Its schema.</strong>  A <code>SCHEMA.toml</code> says what the nodes are (see
+<li>
+<p><strong>Its nodes.</strong>  Every object is a directory, its page that
+directory's <code>README.md</code>; its data is in files beside it.</p>
+</li>
+<li>
+<p><strong>Its schema.</strong>  A <code>SCHEMA.toml</code> says what the nodes are (see
 <a href="schemas.html">Schemas</a>); without one, a directory reads
-&quot;(directory)&quot;.</li>
-<li><strong>Its history.</strong>  Each tree is under version control of its own
-(<code>git</code>), so that it can be followed by others, and changes undone.</li>
-<li><strong>Names</strong> follow Windows' rules, so that a tree works everywhere:
+&quot;(directory)&quot;.</p>
+</li>
+<li>
+<p><strong>Its history.</strong>  Each tree is under version control of its own
+(<code>git</code>), so that it can be followed by others, and changes undone.</p>
+</li>
+<li>
+<p><strong>Names</strong> follow Windows' rules, so that a tree works everywhere:
 none of <code>&lt; &gt; : &quot; / \ | ? *</code>, no reserved name (<code>CON</code>, <code>NUL</code>, ...),
 no trailing space or dot, paths well under 260 characters.  Names
-differing only in case are the same name.</li>
-<li><strong>Formats.</strong>  Every TOML file says its format, <code>format = &quot;N.M&quot;</code>: N
+differing only in case are the same name.</p>
+</li>
+<li>
+<p><strong>Formats.</strong>  Every TOML file says its format, <code>format = &quot;N.M&quot;</code>: N
 changes when an older program can not read it, M when something is
-only added.</li>
+only added.</p>
+</li>
+<li>
+<p><strong>Its links.</strong>  A page links to another of its own tree by a
+relative link, <code>[Shops](shops.md)</code>, and to a page of another source
+by that source's name, <code>[Views](/LT/using/views.md)</code>.  Its
+<code>SOURCE.toml</code> says which sources it calls by name, and where it is
+published itself:</p>
+<pre><code class="language-toml">url = &quot;https://github.com/ME/MINE/blob/main/guide&quot;
+
+[neighbors]
+LT = &quot;https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide&quot;
+</code></pre>
+<p>See the <a href="documentation_rules.html#links-between-sources">Documentation Rules</a>.</p>
+</li>
 </ul>
 <p>A tree is added as a source with [Add Source] on the tree's top line:
 a directory, or a <code>git</code> URL to follow.</p>

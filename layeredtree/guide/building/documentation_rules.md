@@ -11,15 +11,15 @@ loads this page itself, and notes and comments call it `R.ldr2`.
 
 ## Readers
 
-* The same pages are read in four places: the GUI's Preview; GitHub
-  (the `.md`); any browser, from `file://` too (the generated
-  `.html`, no plugin); PyPI (the front page only, its links and
-  images absolute, to the release's tag).
+* The same pages are read in four places: the GUI's Preview; the
+  user's own browser, with [Open in Browser] (the GUI serves every
+  source, see Links Between Sources); GitHub (the `.md`); PyPI (the
+  front page only, its links and images absolute, to the release's
+  tag).  The generated `.html` can be read without the GUI, from
+  `file://` too.
 * Every page reads sensibly without the GUI, which may do more (play
   tutorials, show machines, search).  A tutorial page says at its top
   that the GUI plays it step by step.
-* A browser that can not open hidden directories (snap Firefox) gets
-  the `.html` copied to a visible directory first.
 
 ## Sources
 
@@ -39,7 +39,8 @@ loads this page itself, and notes and comments call it `R.ldr2`.
 ## Structure
 
 * Every node is a directory whose page is its `README.md`; links
-  point only to the same directory or below.
+  point only to the same directory or below, but for links to another
+  source (Links Between Sources).
 * Order: alphabetical, directories first, unless `SCHEMA.toml` (or
   `_order.toml`) names some first; the GUI's tree uses the same rule.
 * Generated, never edited: `SUMMARY.md`, each `README.md`'s table of
@@ -55,6 +56,35 @@ loads this page itself, and notes and comments call it `R.ldr2`.
   (a child never linked to, a directory without its page, a page with
   only a title).  Nags are Other issues, marked in the tree from the
   start, shown only to who can edit the collection.
+
+## Links Between Sources
+
+(Drafted by Claude, 2026-12-19, `T.d~3` #S1-#S7, from the user's
+decisions; the user's to rewrite.)
+
+* A page links to a page of another source as `/NAME/path`:
+  `[Views](/LT/using/views.md)`, the same from every page.  `/NAME/`
+  is that source's top.  Within its own source a page uses relative
+  links.
+* A source's `SOURCE.toml` says where it is published (`url`), and
+  names the sources its pages link to (`[neighbors]`, each a name and
+  that source's `url`).  A package's front page uses its guide's.
+* The name leads to the source wherever it is on this machine, in the
+  Preview and in the user's browser; to its published address when it
+  is not here.
+* In a commit the link is the published address, so that it works on
+  GitHub and PyPI; git changes it there and back (the `links` filter),
+  so that its writer only ever sees the short one.  Each clone turns
+  the filter on once (`git_hooks/setup_clone.sh`); the `pre-commit`
+  hook refuses a short link on its way into a commit.
+* [Open in Browser] opens the page at an address of this machine,
+  `http://127.0.0.1:PORT/SOURCE/page.html`, made HTML as it is read,
+  so that a reload shows what was last saved.  It works while the GUI
+  runs.  Only sources that are switched on are there, read only, never
+  one's notes; the port is the application's own, so that bookmarks
+  last, or any free one when it is taken.
+* `doc_check` reports a link whose page, heading or source's name does
+  not exist.
 
 ## Workspaces and Sources
 

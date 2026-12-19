@@ -28,6 +28,21 @@ when someone follows it).
   changes when an older program can not read it, M when something is
   only added.
 
+* **Its links.**  A page links to another of its own tree by a
+  relative link, `[Shops](shops.md)`, and to a page of another source
+  by that source's name, `[Views](/LT/using/views.md)`.  Its
+  `SOURCE.toml` says which sources it calls by name, and where it is
+  published itself:
+
+  ```toml
+  url = "https://github.com/ME/MINE/blob/main/guide"
+
+  [neighbors]
+  LT = "https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide"
+  ```
+
+  See the [Documentation Rules](documentation_rules.md#links-between-sources).
+
 A tree is added as a source with [Add Source] on the tree's top line:
 a directory, or a `git` URL to follow.
 
