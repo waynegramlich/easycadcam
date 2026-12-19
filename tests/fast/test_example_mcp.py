@@ -118,7 +118,7 @@ class StartTest(ScratchDirTest):
                 # It has its settings, in that home: its layers are
                 # checked (`T.d~3` #w01).
                 self.assertIn(
-                    "Important (layer notes",
+                    "Important (source notes",
                     client.tool(port, "call", {"name": "tree"}),
                 )
             finally:

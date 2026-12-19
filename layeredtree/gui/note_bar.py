@@ -25,7 +25,7 @@ from ..notes import (
     NOTE_LABEL,
     NOTES_HISTORY,
     NOTES_HOME,
-    NOTES_SETTINGS,
+    NOTES_WORKSPACE,
     Note,
     find_note,
     heading_before,
@@ -40,11 +40,11 @@ from ..notes import (
 from ..overlay.switches import MINE, color_of, shown
 from ..overrides import override
 from ..packages import require
-from ..settings import (
-    Settings,
-    SettingsError,
-    read_settings,
-    write_settings,
+from ..workspace import (
+    Workspace,
+    WorkspaceError,
+    read_workspace,
+    write_workspace,
 )
 
 # `PySide6` is put on `sys.path` before it is imported.
@@ -300,11 +300,11 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
         Returns:
         * (`bool`): True to go on making the note.
         """
-        if not NOTES_SETTINGS or not NOTES_HOME:
+        if not NOTES_WORKSPACE or not NOTES_HOME:
             return True
         try:
-            kept: Settings = read_settings(NOTES_SETTINGS[0])
-        except SettingsError:
+            kept: Workspace = read_workspace(NOTES_WORKSPACE[0])
+        except WorkspaceError:
             return True
         if kept.notes is not None:
             use_tree(kept.notes)
@@ -335,8 +335,8 @@ class NoteBar(QWidget):  # pylint: disable=too-many-instance-attributes
 
         # Kept, then used.
         try:
-            write_settings(
-                dataclasses.replace(kept, notes=place), NOTES_SETTINGS[0]
+            write_workspace(
+                dataclasses.replace(kept, notes=place), NOTES_WORKSPACE[0]
             )
         except OSError as error:
             self.problem.emit(f"Not kept: {error}")

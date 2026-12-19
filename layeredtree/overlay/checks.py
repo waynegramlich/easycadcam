@@ -14,7 +14,15 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
-from ..layers import PATH_LIMIT, Layer, name_problem
+from ..layers import (
+    PATH_LIMIT,
+    Layer,
+    SourceFile,
+    SourceFileError,
+    incompatible,
+    name_problem,
+    read_source_file,
+)
 from ..overrides import override
 
 
@@ -276,6 +284,39 @@ def diagram_checks(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
                 f"it (`![text]({shown})`).",
             )
     return report.issues
+
+
+# Function `source_checks()`:
+def source_checks(flavors: tuple[str, ...]) -> Check:
+    """Return the check of what a source's `SOURCE.toml` says of it
+    (`T.was~7` #w33, #w44): one that can not be read, or of a flavor
+    this program does not read, is Important.  None is fine: the
+    application's own tree.
+
+    Arguments:
+    * `flavors` (`tuple[str, ...]`): The application's own flavors.
+
+    Returns:
+    * (`Check`): The check.
+    """
+
+    def check(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
+        """Check one source's `SOURCE.toml`."""
+        report: Report = Report(layer)
+        try:
+            about: SourceFile | None = read_source_file(layer.root)
+        except SourceFileError as error:
+            report.important(PurePosixPath("."), f"Unreadable source: {error}")
+            return report.issues
+        if about is not None:
+            why: str = incompatible(about, flavors)
+            if why:
+                report.important(
+                    PurePosixPath("."), f"Incompatible source: {why}."
+                )
+        return report.issues
+
+    return check
 
 
 # The checks every layer gets.

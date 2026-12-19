@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from layeredtree import clone, home, settings
+from layeredtree import clone, home, workspace
 
 
 class CloneTest(unittest.TestCase):
@@ -60,7 +60,7 @@ class CopiesHomeTest(unittest.TestCase):
     issue trees there."""
 
     def test_clone_state(self) -> None:
-        """Settings in a clone's state: the user's trees, not the
+        """Workspace in a clone's state: the user's trees, not the
         checkout's."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
@@ -74,10 +74,15 @@ class CopiesHomeTest(unittest.TestCase):
                 mock.patch.object(home, "USER_DIRECTORY", user),
             ):
                 self.assertEqual(
-                    settings.copies_home(state / "settings.toml"), user
+                    workspace.copies_home(
+                        state / "workspaces" / "default.toml"
+                    ),
+                    user,
                 )
                 self.assertEqual(
-                    settings.shops_directory(state / "settings.toml"),
+                    workspace.shops_directory(
+                        state / "workspaces" / "default.toml"
+                    ),
                     user / "shops",
                 )
 
@@ -85,7 +90,9 @@ class CopiesHomeTest(unittest.TestCase):
         """A test's settings in a scratch home: that home's trees."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
-            found: Path = settings.copies_home(top / ".name" / "settings.toml")
+            found: Path = workspace.copies_home(
+                top / ".name" / "workspaces" / "default.toml"
+            )
             self.assertEqual(found.parent, top)
 
 

@@ -14,7 +14,7 @@ list of filters (see [Views](../using/views.md)).
 * **Show**: what it picks is shown.
 * **Hide**: what it picks is hidden.
 * **Keep**: of what is shown so far, only what it picks stays.  A
-  Keep also decides the layers that are not filtered (guides, notes):
+  Keep also decides the sources that are not filtered (guides, notes):
   one whose top it does not pick is hidden whole.
 
 It picks by `attribute`, `type`, `role` (the schemas' words), `glob`

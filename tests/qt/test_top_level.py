@@ -64,7 +64,7 @@ class TopLevelTest(unittest.TestCase):
         return item
 
     def test_switches_and_counts(self) -> None:
-        """Layers holds a box per layer and no content; switching one
+        """Sources holds a box per source and no content; switching one
         off takes its content out of Tree; Tree's visible count follows
         what is opened and closed (`T.g~6` #m06-#m11)."""
         layers: QTreeWidgetItem | None = self.top.tree.nodes_item(
@@ -89,8 +89,8 @@ class TopLevelTest(unittest.TestCase):
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
         ]
-        self.assertIn("Example tree (layer tree)", children)
-        self.assertNotIn("Important (layer notes, off)", children)
+        self.assertIn("Example tree (source tree)", children)
+        self.assertNotIn("Important (source notes, off)", children)
 
         # The visible count: opened and closed.
         def visible() -> int:
@@ -102,7 +102,7 @@ class TopLevelTest(unittest.TestCase):
             child
             for place in range(tree.childCount())
             if (child := tree.child(place)) is not None
-            and child.text(0) == "Example tree (layer tree)"
+            and child.text(0) == "Example tree (source tree)"
         )
         shop.setExpanded(True)
         opened: int = visible()
@@ -117,11 +117,11 @@ class TopLevelTest(unittest.TestCase):
         # The example shop switched off: out of Tree, one fewer on.
         self.assertTrue(layer_shown("example_shop"))
         enabled: str = layers.text(0)
-        window_exposed.layer_switch("example_shop", False)
-        self.addCleanup(window_exposed.layer_switch, "example_shop", True)
+        window_exposed.source_switch("example_shop", False)
+        self.addCleanup(window_exposed.source_switch, "example_shop", True)
         tree = self.tree_item()
         self.assertNotIn(
-            "Example tree (layer tree)",
+            "Example tree (source tree)",
             [
                 child.text(0)
                 for place in range(tree.childCount())
@@ -146,19 +146,19 @@ class TopLevelTest(unittest.TestCase):
         self.assertEqual(
             labels[1:],
             [
-                "mine (layer notes)",
+                "mine (source notes)",
                 # Off at first, saying so (`T.d~8` #j49, #j62).
-                "Important (layer notes, off)",
-                "Other (layer notes, off)",
-                "Internal (layer notes, off)",
-                "guide (layer pages)",
-                "gui_guide (layer pages)",
-                "Example tree (layer tree)",
+                "Important (source notes, off)",
+                "Other (source notes, off)",
+                "Internal (source notes, off)",
+                "guide (source pages)",
+                "gui_guide (source pages)",
+                "Example tree (source tree)",
             ],
         )
-        # Each layer `NAME (layer TYPE)` (`T.d~8` #j50).
-        self.assertEqual(labels[0], "Example tree (layer tree, editable)")
-        # The top sections: Views, a line, Layers, a line, Designs
+        # Each layer `NAME (source TYPE)` (`T.d~8` #j50).
+        self.assertEqual(labels[0], "Example tree (source tree, editable)")
+        # The top sections: Views, a line, Sources, a line, Designs
         # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
         # be selected; Views closed at first, naming the active view
         # (`T.g~6` #S5).
@@ -167,13 +167,13 @@ class TopLevelTest(unittest.TestCase):
             for index in range(self.top.tree.topLevelItemCount())
             if (item := self.top.tree.topLevelItem(index)) is not None
         ]
-        # Views, Layers (a switch each, `T.g~6` #m06, #m10), Tree (the
+        # Views, Sources (a switch each, `T.g~6` #m06, #m10), Tree (the
         # enabled layers' content, #m07, #m08), Designs; lines between.
         self.assertEqual(
             [tops[0], tops[1], tops[3], tops[5], tops[6]],
             ["Views (Tidy)", "", "", "", "Designs (none)"],
         )
-        self.assertRegex(tops[2], r"^Layers \(\d+ of 8 enabled\)$")
+        self.assertRegex(tops[2], r"^Sources \(\d+ of 8 enabled\)$")
         self.assertRegex(
             tops[4],
             r"^Tree \(root\) \(\d+ modified; \d+ visible; \d+ total\)$",
@@ -241,12 +241,12 @@ class TopLevelTest(unittest.TestCase):
         found: tuple[int, int] | None = self.top.model.tabs.find(guide)
         assert found is not None
         self.top.tab_close(found[1])
-        window_exposed.layer_switch("guide", False)
-        # Out of Tree; its row under Layers stays (`T.g~6` #m06).
+        window_exposed.source_switch("guide", False)
+        # Out of Tree; its row under Sources stays (`T.g~6` #m06).
         self.assertNotIn(guide, self.top.tree.nodes)
         self.top.open_start_page()
         self.assertNotIn(guide, self.top.tab_panels)
-        window_exposed.layer_switch("guide", True)
+        window_exposed.source_switch("guide", True)
         self.assertNotEqual(self.guide().children, [])
         self.top.open_start_page()
         self.assertIn(str(ROOT_PATH), self.top.tab_panels)
@@ -255,7 +255,7 @@ class TopLevelTest(unittest.TestCase):
         """A mouse click on a layer's box, where it is drawn, ticks it,
         and opens no tab (`T.d~8` #i76, #i77)."""
         tree = self.top.tree
-        # Layers is closed at first (`T.g~6` #m06): opened to click.
+        # Sources is closed at first (`T.g~6` #m06): opened to click.
         layers: QTreeWidgetItem | None = tree.nodes_item(str(LAYERS_PATH))
         assert layers is not None
         layers.setExpanded(True)
@@ -278,7 +278,7 @@ class TopLevelTest(unittest.TestCase):
         self.assertFalse(layer_shown("guide"))
         self.assertEqual([tab.node for tab in self.top.tab_holder.tabs], tabs)
         self.assertEqual(self.top.tab_holder.focus, 0)
-        window_exposed.layer_switch("guide", True)
+        window_exposed.source_switch("guide", True)
 
     def guide(self) -> Node:
         """Return the Guide's top node."""
@@ -297,11 +297,11 @@ class TopLevelTest(unittest.TestCase):
         self.top.model.reload_tree()
         self.assertEqual(
             self.top_label(),
-            "Example tree (layer tree, editable, all hidden by the view)",
+            "Example tree (source tree, editable, all hidden by the view)",
         )
         window_exposed.filter_switch("Hide Bookkeeping", False)
         self.assertEqual(
-            self.top_label(), "Example tree (layer tree, editable)"
+            self.top_label(), "Example tree (source tree, editable)"
         )
         window_exposed.filter_switch("Hide Bookkeeping", True)
 
@@ -318,11 +318,11 @@ class TopLevelTest(unittest.TestCase):
         return first.text(0)
 
     def test_mine_off_hides_private_notes(self) -> None:
-        """One's notes switched off: out of Tree, its row under Layers
+        """One's notes switched off: out of Tree, its row under Sources
         saying so, its box unticked (`T.d~8` #i50, #j50; `T.g~6`
         #m06)."""
-        window_exposed.layer_switch("mine", False)
-        self.assertIn("mine (layer notes, off)", self.tops())
+        window_exposed.source_switch("mine", False)
+        self.assertIn("mine (source notes, off)", self.tops())
         self.assertNotIn(str(NOTES_PATH), self.top.tree.nodes)
         item = window_exposed.top_boxes(self.top.tree)["mine"]
         self.assertEqual(item.checkState(0), Qt.CheckState.Unchecked)

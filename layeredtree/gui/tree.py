@@ -36,6 +36,7 @@ from ..doc_check import CONTENTS
 from ..drawing.diagram_file import DIAGRAMS, is_diagram
 from ..filters import Catalog, Filter, View, shipped_page
 from ..filters import Kind as FileKind
+from ..layers import SOURCE_FILE
 from ..schema import SCHEMA_FILE, Facts, facts, front_page
 from ..seen import Fresh
 
@@ -562,7 +563,7 @@ class Box(StrEnum):
 # The top sections (`T.d~8` #j54-#j57; `T.g~6` #m06-#m10): Layers,
 # a switch per layer; Tree, the enabled layers' content; Designs,
 # holding each open design; the lines between them.
-LAYERS_PATH: Path = Path("/(layers)")
+LAYERS_PATH: Path = Path("/(sources)")
 TREE_PATH: Path = Path("/(tree)")
 DESIGNS_PATH: Path = Path("/(designs)")
 RULE_PATH: Path = Path("/(rule)")
@@ -570,8 +571,8 @@ RULE_PATH: Path = Path("/(rule)")
 
 # Function `switches_node()`:
 def switches_node(layers: list[Node], enabled: list[bool]) -> Node:
-    """Return the "Layers" top node, `Layers (N of M enabled)`: a row
-    per layer with its box and its label, nothing under them (`T.g~6`
+    """Return the "Sources" top node, `Sources (N of M enabled)`: a row
+    per source with its box and its label, nothing under them (`T.g~6`
     #m06, #m10; the layers' content is under Tree).
 
     Arguments:
@@ -581,10 +582,10 @@ def switches_node(layers: list[Node], enabled: list[bool]) -> Node:
     Returns:
     * (`Node`): The node.
     """
-    node: Node = Node("Layers", DIRECTORY, LAYERS_PATH)
-    node.shown = f"Layers ({sum(enabled)} of {len(layers)} enabled)"
+    node: Node = Node("Sources", DIRECTORY, LAYERS_PATH)
+    node.shown = f"Sources ({sum(enabled)} of {len(layers)} enabled)"
     node.about = (
-        "Every layer, each with its box: your shops and notes, and "
+        "Every source, each with its box: your shops and notes, and "
         "those followed.  What the enabled ones hold is under Tree."
     )
     layer: Node
@@ -635,7 +636,7 @@ def tree_node(layers: list[Node]) -> Node:
     node.children = layers
     node.shown = tree_label(node.fresh_count(), 0, tree_total(node))
     node.about = (
-        "What the enabled layers hold, as the active view shows it: "
+        "What the enabled sources hold, as the active view shows it: "
         "modified is New or Changed, visible the lines shown, total "
         "every node the view shows with all opened."
     )
@@ -951,7 +952,7 @@ def state_tip(state: LayerState) -> str:
 
 # Function `mark_layer()`:
 def mark_layer(node: Node, state: LayerState) -> None:
-    """Say a layer's state in its label, `NAME (layer TYPE, STATE)`,
+    """Say a source's state in its label, `NAME (source TYPE, STATE)`,
     and what to do in its tooltip (`T.d~8` #j62).
 
     Arguments:
@@ -966,7 +967,7 @@ def mark_layer(node: Node, state: LayerState) -> None:
 
 # Function `layer_label()`:
 def layer_label(name: str, types: list[str], *, editable: bool = False) -> str:
-    """Return a layer's top node's label, `NAME (layer TYPE)`
+    """Return a source's top node's label, `NAME (source TYPE)`
     (`T.d~8` #j50): TYPE its first node's, with a `?` when its first
     nodes are not all of one type; `, editable` when the GUI may
     change what it holds (`T.ge~4` #o66a).
@@ -977,10 +978,10 @@ def layer_label(name: str, types: list[str], *, editable: bool = False) -> str:
     * `editable` (`bool`): Whether its files may be changed.
 
     Returns:
-    * (`str`): The label; `NAME (layer)` with no nodes.
+    * (`str`): The label; `NAME (source)` with no nodes.
     """
     mixed: str = "?" if len(set(types)) > 1 else ""
-    kind: str = f"layer {types[0]}{mixed}" if types else "layer"
+    kind: str = f"source {types[0]}{mixed}" if types else "source"
     return f"{name} ({kind}{', editable' if editable else ''})"
 
 
@@ -996,7 +997,7 @@ def layer_node(  # pylint: disable=too-many-arguments
     editable: bool = False,
 ) -> Node:
     """Make a node a layer's top node, with its box (`T.d~8` #i50,
-    #i56) and its label `NAME (layer TYPE)` (#j50): switched off, a
+    #i56) and its label `NAME (source TYPE)` (#j50): switched off, a
     bare node of its name, nothing under it.
 
     Arguments:
@@ -1025,6 +1026,26 @@ def layer_node(  # pylint: disable=too-many-arguments
         mark_layer(node, LayerState.OFF)
     elif not node.children:
         mark_layer(node, LayerState.EMPTY)
+    return node
+
+
+# Function `missing_node()`:
+def missing_node(name: str, path: Path, why: str) -> Node:
+    """Return the top node of a source listed but not there
+    (`T.was~7` #w33): no box, nothing under it, its label saying so
+    and its hover text why and what to do.
+
+    Arguments:
+    * `name` (`str`): The source's name.
+    * `path` (`Path`): Where it was looked for.
+    * `why` (`str`): Why it is missing, and what to do.
+
+    Returns:
+    * (`Node`): The node.
+    """
+    node: Node = Node(name, ERROR, path, why)
+    node.shown = f"{name} (source missing)"
+    node.about = why
     return node
 
 
@@ -1297,7 +1318,7 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
         elif (
             path.suffix == ".toml"
             and not path.name.startswith("_")
-            and path.name != SCHEMA_FILE  # The framework's (#S3).
+            and path.name not in (SCHEMA_FILE, SOURCE_FILE)  # Framework's.
         ):
             children.append(toml_node(path))
         elif path.suffix == ".md":

@@ -70,9 +70,9 @@ class ExampleTreeTest(unittest.TestCase):
         first: object = report["first"]
         assert isinstance(first, list)
         self.assertIn(
-            "Example tree (layer tree, all hidden by the view)", first
+            "Example tree (source tree, all hidden by the view)", first
         )
-        self.assertIn("gui_guide (layer pages)", first)
+        self.assertIn("gui_guide (source pages)", first)
         self.assertNotIn("apple (food)", first)
 
         # Everything.
@@ -80,13 +80,13 @@ class ExampleTreeTest(unittest.TestCase):
         assert isinstance(labels, list)
         label: str
         for label in (
-            "Example tree (layer tree)",
+            "Example tree (source tree)",
             "fruit (food group)",  # Its `SCHEMA.toml` (`T.g~6` #S4).
             "apple (food)",
             "carrot (food)",
-            "guide (layer pages)",
+            "guide (source pages)",
             "Using the Tree",
-            "gui_guide (layer pages)",
+            "gui_guide (source pages)",
             "Trees: Hierarchical Data Collections",  # The frozen guide's.
         ):
             self.assertIn(label, labels)

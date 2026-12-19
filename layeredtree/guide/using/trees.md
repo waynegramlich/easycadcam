@@ -12,13 +12,23 @@ separate: the GUI shows one tree-like view of selected parts of each.
 <img alt="Separate trees, and one view of parts of each" src="trees.svg">
 </picture>
 
-## Layers
+## Workspaces and Sources
 
-Every tree the GUI shows is a layer with the same layout: one's own
-trees and notes, the trees and notes one follows, and what the
-program ships (its guides and examples).  Nothing is merged on disk:
-each layer is its own top node of the one tree, and only one's own
-trees and notes are ever written.
+(Updated by Claude, 2026-12-18, `T.was~7`: the words settled in
+#w10-#w64.)
+
+Everything the Tree tab shows is a *workspace*: one file,
+`~/.PROGRAM/workspaces/default.toml`, naming its *sources* and
+whether each is switched on.  A source is one directory tree with a
+`SOURCE.toml` at its top saying its *flavor* (a guide, notes, or an
+application's own kind of tree) and its *mode*, `read-only` or
+`read/write`; a workspace may ask a source for less than it allows,
+never more.  A source of a flavor the program knows is *compatible*.
+
+Sources are one's own trees and notes, the trees and notes one
+follows, and what the program ships (its guides and examples).
+Nothing is merged on disk: each source is its own top node of the one
+tree, and only one's own trees and notes are ever written.
 
 <picture>
 <!-- Written from ![LABEL](layers.svg): edit only alt="..." -->
@@ -26,10 +36,16 @@ trees and notes are ever written.
 <img alt="Layers: one&#x27;s shop and notes, those followed, and those shipped, each a top node of the one tree" src="layers.svg">
 </picture>
 
-* The tree's **Layers** section has a box per layer: untick one to
+* The tree's **Sources** section has a box per source: untick one to
   leave it out of the tree.
-* A layer's label says its state: "off", "empty", "all hidden by the
-  view".
+* A source's label says its state: "off", "empty", "all hidden by the
+  view"; one listed but not found says "source missing", its hover
+  text why.
+* A tree one's own tree lists in its `sources.toml` is asked about in
+  the tree at every start, [Follow] or [Don't follow], until
+  answered; nothing is fetched before [Follow].
+* A followed source's top node has [Update Source], [Remove Source]
+  and [Rename Source]; renaming keeps its notes.
 * Something shipped is read only; to change it, copy it into one of
   your own trees first.
 

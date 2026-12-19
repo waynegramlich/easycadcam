@@ -1,5 +1,7 @@
 """Shops one follows, fetched from URLs (`T.g~6` #G8).
 
+What a source is, its `SOURCE.toml`, is read in `layers.py`.
+
 A shop names the shops it copies from in its `sources.toml` (`T.d~8`
 #a06), so that whoever has the shop's repository follows them too:
 
@@ -35,13 +37,18 @@ from typing import assert_never
 
 from . import application, formats, identity
 from .application import SOURCES_DIRECTORY
+from .layers import (
+    SOURCE_FILE,
+    SourceFile,
+    SourceFileError,
+    read_source_file,
+)
 
 # The application's name, in what this module writes or shows.
 APP: str = identity.current().name
 
-# A layer's own file, at its root: what it is and what it is called
-# (`T.d~8` #h61, #h79).
-LAYER_FILE: str = "_layer.toml"
+# A source's own file, at its top (`T.was~7` #w65): read in `layers.py`.
+LAYER_FILE: str = SOURCE_FILE
 
 
 # Class `FetchKind`:
@@ -159,7 +166,7 @@ def read_sources(shop: Path) -> list[Source]:
 # Function `read_source_list()`:
 def read_source_list(path: Path, key: str) -> list[Source]:
     """Return a list of sources: a shop's `sources.toml` (`sources`),
-    or the notes layers followed, `_followed_notes.toml` (`notes`).
+    or the notes sources followed, a workspace's `[[notes]]`.
 
     Arguments:
     * `path` (`Path`): The file.
@@ -214,7 +221,7 @@ def sources_text(
     about: str = "The shops this shop copies from",
 ) -> str:
     """Return a list of sources' text: `sources.toml`, or
-    `_followed_notes.toml` (`key` "notes").
+    a workspace's notes sources (`key` "notes").
 
     Arguments:
     * `sources` (`list[Source]`): The sources, in order.
@@ -227,7 +234,24 @@ def sources_text(
     lines: list[str] = [
         f"# {about} ({APP}'s [Add Source]).",
         f'{formats.KEY} = "{formats.CURRENT}"',
+        *source_tables(sources, key),
     ]
+    return "\n".join(lines) + "\n"
+
+
+# Function `source_tables()`:
+def source_tables(sources: list[Source], key: str) -> list[str]:
+    """Return a list of sources as TOML tables, each after a blank
+    line (in `sources.toml`, or a workspace's `[[notes]]`).
+
+    Arguments:
+    * `sources` (`list[Source]`): The sources, in order.
+    * `key` (`str`): Their tables' name.
+
+    Returns:
+    * (`list[str]`): The lines.
+    """
+    lines: list[str] = []
     for source in sources:
         lines.extend(
             [
@@ -245,7 +269,7 @@ def sources_text(
                 + ", ".join(json.dumps(item) for item in source.hidden)
                 + "]"
             )
-    return "\n".join(lines) + "\n"
+    return lines
 
 
 # Function `cache_of()`:
@@ -286,16 +310,19 @@ def shop_in(directory: Path) -> Path | None:
 
 # Function `layer_in()`:
 def layer_in(directory: Path) -> tuple[Path, str, str] | None:
-    """Return the layer in a fetched source: its root, kind and name,
-    from its `_layer.toml` at its top or one directory down; a shop
-    without one is a shop, named by its directory (`T.d~8` #h79).
+    """Return the source in a fetched directory: its top, flavor and
+    suggested name, from its `SOURCE.toml` (or old `_layer.toml`) at
+    its top or one directory down; a shop without one is of the
+    application's own flavor, named by its directory (`T.d~8` #h79,
+    `T.was~7` #w65).
 
     Arguments:
     * `directory` (`Path`): The fetched source.
 
     Returns:
-    * (`tuple[Path, str, str] | None`): The root, `"shop"` or
-      `"notes"`, and the name ("" for none given); `None` for none.
+    * (`tuple[Path, str, str] | None`): The top, the flavor, and the
+      name ("" for none given); `None` for none, or a file that can
+      not be read.
     """
     places: list[Path] = [directory]
     if directory.is_dir():
@@ -305,22 +332,14 @@ def layer_in(directory: Path) -> tuple[Path, str, str] | None:
         )
     place: Path
     for place in places:
-        file: Path = place / LAYER_FILE
-        if not file.is_file():
-            continue
         try:
-            data: dict[str, object] = tomllib.loads(
-                file.read_text(encoding="utf-8")
-            )
-        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            about: SourceFile | None = read_source_file(place)
+        except SourceFileError:
             return None
-        kind: object = data.get("kind")
-        name: object = data.get("name", "")
-        if formats.problem(data) or kind not in ("shop", "notes"):
-            return None
-        return place, str(kind), str(name) if isinstance(name, str) else ""
+        if about is not None:
+            return place, about.flavor, about.name
     shop: Path | None = shop_in(directory)
-    return None if shop is None else (shop, "shop", "")
+    return None if shop is None else (shop, application.tree_flavor(), "")
 
 
 # Function `archive_url()`:
@@ -458,7 +477,7 @@ def fetch(
     if found is None:
         raise SourcesError(
             f"{url}: no {application.current().root_file()} or "
-            f"{LAYER_FILE} (kind shop or notes) in it"
+            f"{LAYER_FILE} in it"
         )
     return found[0]
 

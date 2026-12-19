@@ -12,12 +12,13 @@ import unittest
 from pathlib import Path, PurePosixPath
 
 from layeredtree import books, notes
+from layeredtree.application import tree_flavor
 from layeredtree.issues import (
     Checker,
     node_page,
     write_issues,
 )
-from layeredtree.layers import Layer, LayerKind, package_layers
+from layeredtree.layers import Flavor, Layer, Mode, package_layers
 from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
 
@@ -36,7 +37,9 @@ class IssuesTest(unittest.TestCase):
         root: Path = self.top / "garage"
         (root / "tools/drill").mkdir(parents=True)
         (root / "shop.toml").write_text("x", encoding="utf-8")
-        self.shop: Layer = Layer("garage", root, LayerKind.SHOP, True)
+        self.shop: Layer = Layer(
+            "garage", root, tree_flavor(), Mode.READ_WRITE
+        )
 
     @override
     def tearDown(self) -> None:
@@ -63,12 +66,14 @@ class IssuesTest(unittest.TestCase):
             node_page(self.shop, PurePosixPath("tools/drill/drill.toml")),
             ("garage/tools/drill/README.md", "`drill.toml`: "),
         )
-        guide: Layer = Layer("guide", books.DOCS, LayerKind.SHOP, False)
+        guide: Layer = Layer(
+            "guide", books.DOCS, tree_flavor(), Mode.READ_ONLY
+        )
         self.assertEqual(
             node_page(guide, PurePosixPath("basics.md")),
             ("guide/basics.md", ""),
         )
-        mine: Layer = Layer("notes", self.top, LayerKind.NOTES, True)
+        mine: Layer = Layer("notes", self.top, Flavor.NOTES, Mode.READ_WRITE)
         self.assertEqual(
             node_page(mine, PurePosixPath("guide/basics.md")),
             ("guide/basics.md", ""),
@@ -80,7 +85,9 @@ class IssuesTest(unittest.TestCase):
         issue: Issue = Issue(
             "guide", PurePosixPath("basics.md"), Severity.OTHER, "Look."
         )
-        guide: Layer = Layer("guide", books.DOCS, LayerKind.SHOP, False)
+        guide: Layer = Layer(
+            "guide", books.DOCS, tree_flavor(), Mode.READ_ONLY
+        )
         write_issues(self.home, [issue], [guide])
         found: list[tuple[str, notes.Note]] = notes.followed_notes(
             books.DOCS / "basics.md", self.home
@@ -94,7 +101,7 @@ class IssuesTest(unittest.TestCase):
         root: Path = self.top / "theirs"
         root.mkdir()
         (root / "README.md").write_text("# T\n", encoding="utf-8")
-        theirs: Layer = Layer("theirs", root, LayerKind.SHOP, False)
+        theirs: Layer = Layer("theirs", root, tree_flavor(), Mode.READ_ONLY)
         (self.shop.root / "README.md").write_text("# G\n", encoding="utf-8")
         checker: Checker = Checker(self.home, CHECKS)
         self.assertEqual(checker.run([self.shop, theirs]), "")

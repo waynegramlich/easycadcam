@@ -6,12 +6,13 @@ import unittest
 from pathlib import Path, PurePosixPath
 
 from layeredtree import notes
+from layeredtree.application import tree_flavor
 from layeredtree.issues import (
     broken,
     issue_notes,
     write_issues,
 )
-from layeredtree.layers import Layer, LayerKind
+from layeredtree.layers import Layer, Mode
 from layeredtree.overlay.checks import Issue, Severity
 from layeredtree.overrides import override
 
@@ -28,7 +29,9 @@ class IssuesTest(unittest.TestCase):
         root: Path = self.top / "garage"
         (root / "tools/drill").mkdir(parents=True)
         (root / "shop.toml").write_text("x", encoding="utf-8")
-        self.shop: Layer = Layer("garage", root, LayerKind.SHOP, True)
+        self.shop: Layer = Layer(
+            "garage", root, tree_flavor(), Mode.READ_WRITE
+        )
 
     @override
     def tearDown(self) -> None:
@@ -37,7 +40,9 @@ class IssuesTest(unittest.TestCase):
 
     def test_layer_named(self) -> None:
         """An issue in a layer not the user's names it."""
-        other: Layer = Layer("Pat", self.shop.root, LayerKind.SHOP, False)
+        other: Layer = Layer(
+            "Pat", self.shop.root, tree_flavor(), Mode.READ_ONLY
+        )
         issue: Issue = Issue("Pat", PurePosixPath("."), Severity.OTHER, "X.")
         found: dict[Severity, dict[str, list[notes.Note]]] = issue_notes(
             [issue], [other]

@@ -1,5 +1,5 @@
 format = "1.0"
 name = "Hide Bookkeeping"
-description = "The program's own files: `_` files, `SCHEMA.toml`, generated `.html`, editors' backups."
+description = "The program's own files: `_` files, `SCHEMA.toml`, `SOURCE.toml`, generated `.html`, editors' backups."
 verb = "hide"
-glob = ["_*.toml", "SCHEMA.toml", "*.html", "*~", "#*#"]
+glob = ["_*.toml", "SCHEMA.toml", "SOURCE.toml", "*.html", "*~", "#*#"]

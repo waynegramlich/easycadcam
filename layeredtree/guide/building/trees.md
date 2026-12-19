@@ -3,7 +3,9 @@
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 
 A tree is a directory: its subdirectories and files are its nodes.
-Shown in the GUI, it is a layer.
+Shown in the GUI, it is a *source*, with a `SOURCE.toml` at its top
+(its `flavor`, `flavor_format`, `mode`, and the `name` suggested
+when someone follows it).
 
 <picture>
 <!-- Written from ![LABEL](trees.svg): edit only alt="..." -->
@@ -26,9 +28,10 @@ Shown in the GUI, it is a layer.
   changes when an older program can not read it, M when something is
   only added.
 
-A tree is added as a layer with [Add Source] on the tree's top line:
+A tree is added as a source with [Add Source] on the tree's top line:
 a directory, or a `git` URL to follow.
 
-The checker looks over every layer and reports what it finds as
+The checker (`python3 -m PROGRAM check_sources`) looks over every
+source and reports what it finds as
 issues on the nodes, never fixing anything: bad names, unreadable
 files, a missing page, a stale `.html`, a diagram no page shows.

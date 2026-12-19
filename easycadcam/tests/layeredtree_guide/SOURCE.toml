@@ -1,0 +1,5 @@
+# What this source is (`layeredtree.layers`, `T.was~7`).
+format = "1.1"
+flavor = "guide"
+flavor_format = "1.0"
+mode = "read/write"

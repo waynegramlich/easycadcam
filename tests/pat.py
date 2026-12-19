@@ -3,15 +3,16 @@
 
 Pat's tree is the example tree with a line added to every page, and
 one food only Pat has; Pat's notes are on the example guide's
-`using_the_tree.md`.  Each is a layer (its `_layer.toml` says which,
+`using_the_tree.md`.  Each is a source (its `SOURCE.toml` says which,
 named "Pat").
 """
 
 import shutil
 from pathlib import Path
 
-from layeredtree import formats
+from layeredtree.application import tree_flavor
 from layeredtree.example import TREE
+from layeredtree.layers import Flavor, Mode, SourceFile, source_file_text
 from layeredtree.notes import Note, notes_text
 from layeredtree.sources import LAYER_FILE
 
@@ -36,19 +37,18 @@ PAT_NOTES: tuple[tuple[str, str], ...] = (
 
 # Function `layer_text()`:
 def layer_text(kind: str) -> str:
-    """Return a layer's `_layer.toml`.
+    """Return a source's `SOURCE.toml` (`T.was~7` #w65).
 
     Arguments:
-    * `kind` (`str`): `"shop"` (a tree) or `"notes"`.
+    * `kind` (`str`): `"shop"` (the application's tree) or `"notes"`.
 
     Returns:
     * (`str`): Its TOML.
     """
-    return (
-        f"# Pat's {kind} (tests.pat).\n"
-        f'{formats.KEY} = "{formats.CURRENT}"\n'
-        f'kind = "{kind}"\n'
-        f'name = "{NAME}"\n'
+    flavor: str = tree_flavor() if kind == "shop" else Flavor.NOTES.value
+    return source_file_text(
+        SourceFile(flavor, mode=Mode.READ_ONLY, name=NAME),
+        f"Pat's {kind} (tests.pat).",
     )
 
 

@@ -3,6 +3,7 @@
 # Hide Bookkeeping
 
 Hides the files the program keeps for itself: `_` files,
-`SCHEMA.toml`, the generated `.html` pages, and editors' backups.
+`SCHEMA.toml`, `SOURCE.toml`, the generated `.html` pages, and
+editors' backups.
 An application may ship its own Hide Bookkeeping, hiding its own
 files too, in its place.

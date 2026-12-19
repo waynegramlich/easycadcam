@@ -18,10 +18,10 @@ from layeredtree.gui.app import (
     file_name,
 )
 from layeredtree.overrides import override
-from layeredtree.settings import (
-    Settings,
-    read_settings,
-    write_settings,
+from layeredtree.workspace import (
+    Workspace,
+    read_workspace,
+    write_workspace,
 )
 
 from .. import copying, doc_pages
@@ -607,7 +607,7 @@ class ShopApp(App):
 
         Raises:
         * `ValueError`: If it has no `shop.toml`.
-        * `SettingsError`: If the settings file can not be read.
+        * `WorkspaceError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
         file: Path = place / application.current().root_file()
@@ -618,19 +618,19 @@ class ShopApp(App):
         clash: str = self.name_problem(copying.shop_title(place), place)
         if clash and place.resolve() not in self.shop_places():
             raise ValueError(clash)
-        if self.settings is None or self.shop is None:
+        if self.workspace is None or self.shop is None:
             self.open_shop(file)
             return
-        old: Settings = read_settings(self.settings)
+        old: Workspace = read_workspace(self.workspace)
         resolved: Path = place.resolve()
         if resolved in (*old.shops, self.shop.parent):
             self.say(f"{place.name} is already in the tree.")
             return
         with self.history.action(f"added shop {place.name}") as action:
-            action.touch(self.settings)
-            write_settings(
+            action.touch(self.workspace)
+            write_workspace(
                 dataclasses.replace(old, shops=(*old.shops, resolved)),
-                self.settings,
+                self.workspace,
             )
         self.reload_tree()
         self.say(f"Added {place.name} to the tree.")

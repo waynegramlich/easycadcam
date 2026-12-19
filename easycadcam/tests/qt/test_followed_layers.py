@@ -11,7 +11,7 @@ from layeredtree.gui.app import App
 from layeredtree.gui.note_bar import NoteBar, layer_color
 from layeredtree.notes import Note
 from layeredtree.overrides import override
-from layeredtree.settings import read_settings
+from layeredtree.workspace import read_workspace
 
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.shops import EXAMPLE_SHOP
@@ -31,7 +31,9 @@ class FollowedLayersTest(ScratchDirTest):
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
         self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        self.model.settings = self.top / ".easycadcam" / "settings.toml"
+        self.model.workspace = (
+            self.top / ".easycadcam" / "workspaces" / "default.toml"
+        )
         self.model.reload_tree()
         top: window.Window = window.Window(self.model)
         top.show()
@@ -43,21 +45,21 @@ class FollowedLayersTest(ScratchDirTest):
         off, kept in the settings; on again, they come back."""
         text: str = window_exposed.shown_notes(0).browser.toPlainText()
         self.assertIn("Note (easycadcam):", text)
-        shown: dict[str, object] = window_exposed.layer_switch(
+        shown: dict[str, object] = window_exposed.source_switch(
             "easycadcam", False
         )
-        layers: object = shown["layers"]
+        layers: object = shown["sources"]
         assert isinstance(layers, dict)
         self.assertFalse(layers["easycadcam"])
         self.assertTrue(layers["mine"])
         self.assertNotIn("Note (easycadcam):", str(shown["text"]))
-        settings: Path | None = self.model.settings
+        settings: Path | None = self.model.workspace
         assert settings is not None
         self.assertEqual(
-            read_settings(settings).hidden_layers,
+            read_workspace(settings).hidden_layers,
             ("Important", "Internal", "Other", "easycadcam"),
         )
-        shown = window_exposed.layer_switch("easycadcam", True)
+        shown = window_exposed.source_switch("easycadcam", True)
         self.assertIn("Note (easycadcam):", str(shown["text"]))
 
     def test_words_held_by_one_s_own(self) -> None:

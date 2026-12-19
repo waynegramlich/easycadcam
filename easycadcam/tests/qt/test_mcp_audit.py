@@ -108,10 +108,10 @@ def route(top: window.Window, control: QWidget) -> str:
         (
             isinstance(control, QCheckBox)
             and control.objectName().startswith("layerSwitch:"),
-            "layer_switch",
+            "source_switch",
         ),
-        (control.objectName().startswith("layerSource:"), "layer_source"),
-        (control.objectName() == "layerAddSource", "layer_add_source"),
+        (control.objectName().startswith("layerSource:"), "source_action"),
+        (control.objectName() == "layerAddSource", "source_add"),
         (
             control in (top.undo_bar.undo_button, top.undo_bar.redo_button),
             "history_button",

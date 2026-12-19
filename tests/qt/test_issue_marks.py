@@ -125,8 +125,8 @@ class PanelLinesTest(unittest.TestCase):
         top.redraw()
         root: str = str((place / "tree.toml").resolve())
         self.assertEqual(top.issue_lines(root), [])
-        window_exposed.layer_switch("Important", True)
-        window_exposed.layer_switch("Other", True)
+        window_exposed.source_switch("Important", True)
+        window_exposed.source_switch("Other", True)
         lines: list[str] = top.issue_lines(root)
         self.assertEqual(
             [line.split(":")[0] for line in lines],

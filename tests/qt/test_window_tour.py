@@ -27,7 +27,7 @@ from layeredtree.history import Focus, History
 from layeredtree.notes import notes_file
 from layeredtree.overrides import override
 from layeredtree.seen import Fresh
-from layeredtree.settings import copies_home
+from layeredtree.workspace import copies_home
 from tests import qt_app
 
 
@@ -329,9 +329,11 @@ class WindowTourTest(ExampleWindow):
         """[Add Source]: its form floats, [Follow] refuses a place that
         is not there, saying so in the form; [Cancel] puts it away."""
         model = self.top.model
-        model.settings = self.place.parent / ".tree_example" / "settings.toml"
+        model.workspace = (
+            self.place.parent / ".tree_example" / "workspaces" / "default.toml"
+        )
         model.sources_directory = self.place.parent / "sources"
-        window_exposed.layer_add_source()
+        window_exposed.source_add()
         shown: dict[str, object] = window_exposed.form()
         self.assertTrue(shown["title"])
         with self.assertRaises(ExposedError):
@@ -452,8 +454,10 @@ class WindowActionsTest(ExampleWindow):
         self.assertEqual(shown(), str(fruit))
 
         # A note's file changed: the page stays, not its notes file.
-        settings: Path = self.place.parent / ".tree_example" / "settings.toml"
-        self.top.model.settings = settings
+        settings: Path = (
+            self.place.parent / ".tree_example" / "workspaces" / "default.toml"
+        )
+        self.top.model.workspace = settings
         notes: Path = notes_file(copies_home(settings))
         self.top.show_undone([notes, self.apple], Focus())
         self.assertEqual(shown(), str(self.apple))
@@ -676,9 +680,11 @@ class WindowActionsTest(ExampleWindow):
         refused; with no settings, refused.  Removed from the tree:
         its files kept, the next one shown; [Undo] lists it again."""
         model = self.top.model
-        with self.assertRaisesRegex(ExposedError, "no settings file"):
+        with self.assertRaisesRegex(ExposedError, "no workspace file"):
             window_exposed.copy_shop("mine")
-        model.settings = self.place.parent / ".tree_example" / "settings.toml"
+        model.workspace = (
+            self.place.parent / ".tree_example" / "workspaces" / "default.toml"
+        )
         file: Path = Path(window_exposed.copy_shop("mine"))
         self.assertEqual(file.parent.name, "mine")
         self.assertIn('name = "mine"', file.read_text(encoding="utf-8"))

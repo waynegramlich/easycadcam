@@ -1,5 +1,5 @@
 """A layer's label says when the GUI may change it (`T.ge~4` #o66a):
-`NAME (layer TYPE, editable)`."""
+`NAME (source TYPE, editable)`."""
 
 import tempfile
 import unittest
@@ -18,17 +18,17 @@ class LayerLabelTest(unittest.TestCase):
         """`, editable` inside the brackets, after the type."""
         self.assertEqual(
             tree.layer_label("Garage", ["shop"], editable=True),
-            "Garage (layer shop, editable)",
+            "Garage (source shop, editable)",
         )
         self.assertEqual(
             tree.layer_label("Garage", [], editable=True),
-            "Garage (layer, editable)",
+            "Garage (source, editable)",
         )
 
     def test_read_only(self) -> None:
         """No word when it may not be changed (as before)."""
         self.assertEqual(
-            tree.layer_label("guide", ["pages", "x"]), "guide (layer pages?)"
+            tree.layer_label("guide", ["pages", "x"]), "guide (source pages?)"
         )
 
     def test_state_after(self) -> None:
@@ -40,7 +40,7 @@ class LayerLabelTest(unittest.TestCase):
             switched_on=True,
             editable=True,
         )
-        self.assertEqual(node.shown, "Garage (layer shop, editable, empty)")
+        self.assertEqual(node.shown, "Garage (source shop, editable, empty)")
 
 
 class LayerEditableTest(unittest.TestCase):

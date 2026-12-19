@@ -136,7 +136,14 @@ from ..notes import (
     read_notes,
 )
 from ..overlay.checks import Issue, Severity
-from ..overlay.switches import REMOVE, UPDATE, Switch
+from ..overlay.switches import (
+    DO_NOT_FOLLOW,
+    FOLLOW,
+    REMOVE,
+    RENAME,
+    UPDATE,
+    Switch,
+)
 from ..overlay.switches import shown as layer_shown
 from ..overrides import override
 from ..packages import require
@@ -144,15 +151,9 @@ from ..page_search import Glob
 from ..page_states import PageState
 from ..pictures import owning_page
 from ..seen import Fresh
-from ..settings import (
-    Settings,
-    SettingsError,
-    copies_home,
-    read_settings,
-    write_settings,
-)
 from ..sources import (
     FetchKind,
+    Source,
     SourcesError,
     guess_kind,
     missing_tool,
@@ -167,6 +168,13 @@ from ..tabs import (
     overhangs,
 )
 from ..view_history import ViewHistory, ViewStep
+from ..workspace import (
+    WorkspaceError,
+    copies_home,
+    preferences_file,
+    read_preferences,
+    write_preferences,
+)
 
 # Only for its type: imported when a catalog is opened (#68), since it
 # fetches the PDF packages.
@@ -661,6 +669,11 @@ def run(
     fetcher: Fetcher = Fetcher(model)
     if model.fetch_at_start:
         fetcher.start()
+
+        # The shops one's shops list, not yet followed or refused:
+        # asked in the tree, at every start until answered
+        # (`T.was~7` #w69).
+        QTimer.singleShot(0, first.ask_undecided)
 
     # Until the last window closes, with the trees watched.
     status: int = int(qt_application.exec())
@@ -1528,7 +1541,7 @@ class Window(QWidget):
         node: str = self.page_node(page)
         if not node:
             self.preview.show_page(page)
-            self.model.say(f"{page.name} is in no layer the view shows.")
+            self.model.say(f"{page.name} is in no source the view shows.")
             return
         self.preview_click(node)
         item: QTreeWidgetItem | None = self.tree.nodes_item(node)
@@ -1681,9 +1694,9 @@ class Window(QWidget):
         Returns:
         * (`dict[Path, int]`): The hits, by each note's page, resolved.
         """
-        if self.model.settings is None or self.search.found is None:
+        if self.model.workspace is None or self.search.found is None:
             return {}
-        home: Path = copies_home(self.model.settings)
+        home: Path = copies_home(self.model.workspace)
         try:
             kept: list[Note] = read_notes(notes_file(home))
         except (OSError, UnicodeDecodeError) as error:
@@ -2180,6 +2193,7 @@ class Window(QWidget):
         panel.hide_state = self.hide_state
         panel.set_hidden = self.model.set_hidden
         panel.remove_source = functools.partial(self.remove_source, panel)
+        panel.rename_source = functools.partial(self.rename_source, panel)
         panel.shop_action = functools.partial(self.shop_action, panel)
         panel.name_problem = self.model.name_problem
         panel.new_tool_problem = self.model.new_tool_problem
@@ -2271,13 +2285,15 @@ class Window(QWidget):
         the built-in tab is never a choice kept, `T.ge~4` #m89).
 
         Returns:
-        * (`str`): `Settings.editor`, `{file}` standing for the page.
+        * (`str`): `Preferences.editor`, `{file}` standing for the page.
         """
-        if self.model.settings is None:
+        if self.model.workspace is None:
             return ""
         try:
-            kept: str = read_settings(self.model.settings).editor
-        except SettingsError:
+            kept: str = read_preferences(
+                preferences_file(self.model.workspace)
+            ).editor
+        except WorkspaceError:
             return ""
         return "" if kept == BUILT_IN else kept
 
@@ -2285,7 +2301,7 @@ class Window(QWidget):
         """Ask, in the tab where [Edit] was pressed, which editor
         edits pages and files: the editors found first, the first
         recommended, and the built-in raw text tab last, only for now
-        (`T.ge~4` #m86, #m89); keep the answer in the settings, unless
+        (`T.ge~4` #m86, #m89); keep the answer in the preferences, unless
         it is the built-in tab (#c63, #c92a, `T.d~8` #e60b).
 
         Returns:
@@ -2327,13 +2343,17 @@ class Window(QWidget):
                 f"Command ({FILE} stands for the file):",
             )
             command = (typed or "").strip()
-        if command and command != BUILT_IN and self.model.settings is not None:
+        if (
+            command
+            and command != BUILT_IN
+            and self.model.workspace is not None
+        ):
             try:
-                kept: Settings = read_settings(self.model.settings)
-                write_settings(
-                    replace(kept, editor=command), self.model.settings
+                file: Path = preferences_file(self.model.workspace)
+                write_preferences(
+                    replace(read_preferences(file), editor=command), file
                 )
-            except (SettingsError, OSError) as error:
+            except (WorkspaceError, OSError) as error:
                 self.model.say(f"Not kept: {error}", problem=True)
         return command
 
@@ -2478,7 +2498,7 @@ class Window(QWidget):
         # Made and shown, then under `git` when it is there.
         try:
             made: Path = self.model.new_shop(FIRST_SHOP, "", holder).parent
-        except (ValueError, SettingsError, OSError) as error:
+        except (ValueError, WorkspaceError, OSError) as error:
             self.model.say(f"Your shop was not made: {error}", problem=True)
             return None
         if shutil.which("git") is None:
@@ -4641,14 +4661,15 @@ class Window(QWidget):
         )
         prompt.float_in(self.splitter, dialog)
 
-    def source_chosen(self, name: str, word: str) -> None:
-        """Update or Remove a followed source by its layer's name
-        (`T.d~8` #S4; MCP's `layer_source`): fetch it again, or stop
-        following it.
+    def source_chosen(self, name: str, word: str, to: str = "") -> None:
+        """Update, Remove or Rename a followed source by its layer's
+        name (`T.d~8` #S4; MCP's `source_action`): fetch it again, stop
+        following it, or name it `to` (`T.was~7` #w55).
 
         Arguments:
         * `name` (`str`): Its layer's name.
-        * `word` (`str`): `UPDATE` or `REMOVE`.
+        * `word` (`str`): `UPDATE`, `REMOVE` or `RENAME`.
+        * `to` (`str`): The new name, for `RENAME`.
         """
         switch: Switch | None = next(
             (each for each in self.model.switches() if each.name == name),
@@ -4661,8 +4682,76 @@ class Window(QWidget):
                 self.model.update_source(switch.root)
             elif word == REMOVE:
                 self.model.remove_source(switch.url)
+            elif word == RENAME:
+                self.source_renamed(switch.url, to)
         except SourcesError as error:
             self.model.say(str(error), problem=True)
+
+    def ask_undecided(self) -> None:
+        """Ask, in the tree, whether to follow each shop one's shops
+        list but one has not yet chosen to follow or not (`T.was~7`
+        #w69); one left unanswered is asked at the next start."""
+        place: Path
+        source: Source
+        for place, source in self.model.undecided():
+            answer: str | None = prompt.ask_choice(
+                self.tree,
+                "Follow a source?",
+                f"Your shop {place.name} follows {source.name} "
+                f"({source.url}).  Follow it here too?  It is fetched "
+                "only once you choose [Follow].",
+                [FOLLOW, DO_NOT_FOLLOW],
+            )
+            if answer is None:
+                continue
+            self.source_decided(source.url, follow=answer == FOLLOW)
+
+    def source_decided(self, url: str, *, follow: bool) -> None:
+        """Follow a shop one's shops list, or not (`T.was~7` #w69;
+        MCP's `source_follow`).
+
+        Arguments:
+        * `url` (`str`): Its URL.
+        * `follow` (`bool`): True to follow it.
+        """
+        try:
+            self.model.decide_source(url, follow=follow)
+        except (WorkspaceError, OSError) as error:
+            self.model.say(f"Not kept: {error}", problem=True)
+
+    def rename_source(self, panel: Panel) -> None:
+        """Give the followed source a panel shows another name
+        ([Rename Source], `T.was~7` #w55), asked in the panel.
+
+        Arguments:
+        * `panel` (`Panel`): The panel showing its root.
+        """
+        if panel.node is None:
+            return
+        place: Path = panel.node.path.parent.resolve()
+        url: str | None = self.model.source_urls.get(place)
+        if url is None:
+            return
+        name: str | None = prompt.ask_text(
+            panel,
+            "Rename Source",
+            f"A new name for {self.model.source_names.get(place, '')}:",
+        )
+        if name:
+            self.source_renamed(url, name)
+
+    def source_renamed(self, url: str, name: str) -> None:
+        """Rename a followed source, saying why not when it can not
+        be (`T.was~7` #w55).
+
+        Arguments:
+        * `url` (`str`): Its URL.
+        * `name` (`str`): The new name.
+        """
+        try:
+            self.model.rename_source(url, name)
+        except (ValueError, SourcesError, OSError) as error:
+            self.model.say(f"Not renamed: {error}", problem=True)
 
     def remove_source(self, panel: Panel) -> None:
         """Stop following the source a panel shows ([Remove Source],
@@ -4832,7 +4921,7 @@ class Window(QWidget):
         ]
         # A note changed: the page stays shown, not its notes file
         # under Private Notes (`T.d~8` #S7).
-        settings: Path | None = self.model.settings
+        settings: Path | None = self.model.workspace
         kept: Path | None = (
             None
             if settings is None
@@ -5793,7 +5882,7 @@ class AddShopDialog(CopyShopDialog):
                 self.model.add_shop(self.place())
             else:
                 self.model.new_shop(self.name.text(), self.units.currentText())
-        except (ValueError, OSError, SettingsError) as error:
+        except (ValueError, OSError, WorkspaceError) as error:
             say_problem(self, self.model, error)
             return
         self.accept()
@@ -5850,7 +5939,7 @@ class RemoveShopDialog(QDialog):
         """Take it out ([Remove]); a problem is said."""
         try:
             self.model.remove_shop(self.place)
-        except (OSError, SettingsError) as error:
+        except (OSError, WorkspaceError) as error:
             say_problem(self, self.model, error)
         self.accept()
 

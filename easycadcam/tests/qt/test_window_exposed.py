@@ -15,11 +15,11 @@ from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
-from layeredtree.settings import (
-    Settings,
-    read_settings,
-    settings_file,
+from layeredtree.workspace import (
+    Workspace,
+    read_workspace,
     start_shop,
+    workspace_file,
 )
 
 from easycadcam.program.gui.shop_app import ShopApp
@@ -96,7 +96,7 @@ class ExposedTest(unittest.TestCase):
         that works clears the red top line (tour 3)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            self.model.settings = settings_file(top)
+            self.model.workspace = workspace_file(top)
             # [Add Shop] is on the top line (`T.d~8` #i03).
             exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
@@ -106,7 +106,7 @@ class ExposedTest(unittest.TestCase):
             self.assertTrue(mine.is_file())
             exposed.call("select", {"path": str(mine)})
             # [Add Source] is on the switch row (`T.d~8` #S4).
-            exposed.call("layer_add_source", {})
+            exposed.call("source_add", {})
             exposed.call("form_fill", {"field": "URL", "text": "/no/such"})
             exposed.call("form_press", {"label": "Follow"})
             shown: object = exposed.call("form", {})
@@ -122,7 +122,7 @@ class ExposedTest(unittest.TestCase):
         again, refused as the same; one edited, refused by name (#a69)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            self.model.settings = settings_file(top)
+            self.model.workspace = workspace_file(top)
             # [Add Shop] is on the top line (`T.d~8` #i03).
             exposed.call("top_button", {"label": "Add Shop"})
             exposed.call("form_fill", {"field": "Name", "text": "mine"})
@@ -180,14 +180,14 @@ class ExposedTest(unittest.TestCase):
         """`open_shop` shows a shop and remembers it (#704, #707)."""
         with tempfile.TemporaryDirectory() as temporary:
             home: Path = Path(temporary)
-            self.model.settings = settings_file(home)
+            self.model.workspace = workspace_file(home)
             mine: Path = home / "shops" / "mine"
             mine.mkdir(parents=True)
             (mine / "shop.toml").write_text('name = "Mine"\n')
             opened: object = exposed.call("open_shop", {"shop": str(mine)})
             self.assertEqual(opened, str((mine / "shop.toml").resolve()))
             self.assertEqual(self.model.shop_title, "Mine")
-            remembered: Settings = read_settings(self.model.settings)
+            remembered: Workspace = read_workspace(self.model.workspace)
             self.assertEqual(remembered.last_shop, mine.resolve())
             self.assertEqual(start_shop(remembered), mine / "shop.toml")
 
@@ -195,9 +195,9 @@ class ExposedTest(unittest.TestCase):
             with self.assertRaises(ExposedError):
                 exposed.call("open_shop", {"shop": str(home)})
             self.assertEqual(
-                read_settings(self.model.settings).last_shop, mine.resolve()
+                read_workspace(self.model.workspace).last_shop, mine.resolve()
             )
-            self.model.settings = None
+            self.model.workspace = None
 
     def test_shop_tree_select(self) -> None:
         """`open_shop` shows a shop; `tree` lists it; `select` clicks."""
@@ -231,7 +231,7 @@ class ExposedTest(unittest.TestCase):
                 qt_app.unwrapped(exposed.call("tree", {})),
                 [
                     [
-                        "Lab (layer shop, editable)",
+                        "Lab (source shop, editable)",
                         ["controllers (directory)", ["LinuxCNC (file)"]],
                     ]
                 ],
@@ -240,7 +240,7 @@ class ExposedTest(unittest.TestCase):
                 "select", {"path": str(directory / "shop.toml")}
             )
             assert isinstance(shown, dict)
-            self.assertEqual(shown["label"], "Lab (layer shop, editable)")
+            self.assertEqual(shown["label"], "Lab (source shop, editable)")
             fields: object = shown["fields"]
             assert isinstance(fields, dict)
             self.assertEqual(fields["name"], "Lab")

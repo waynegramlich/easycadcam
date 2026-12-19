@@ -9,14 +9,18 @@ No Qt here: what a switch is, its colour, and which are off.
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..layers import LayerKind
-
 # The layers switched off, by name (`notes.show_layer()` keeps them).
 HIDDEN_LAYERS: set[str] = set()
 
-# What a followed source's layer can be told (MCP's `layer_source`).
+# What a followed source's layer can be told (MCP's `source_action`).
 UPDATE: str = "Update"
 REMOVE: str = "Remove"
+RENAME: str = "Rename"
+
+# The answers to whether a shop one's shops list is followed
+# (`T.was~7` #w69).
+FOLLOW: str = "Follow"
+DO_NOT_FOLLOW: str = "Don't follow"
 
 # One's own notes layer's name on its switch.
 MINE: str = "mine"
@@ -73,11 +77,12 @@ class Switch:
     """One layer's switch, as the row shows it.
 
     Constructor:
-    * `Switch(name, kind, root, color, url)`
+    * `Switch(name, flavor, root, color, url)`
 
     Attributes:
     * `name` (`str`): The layer's name, the box's words.
-    * `kind` (`LayerKind`): A shop or notes.
+    * `flavor` (`str`): Its source's flavor (`layers.Flavor`, or
+      the application's).
     * `root` (`Path`): The layer's directory.
     * `color` (`str`): Its colour, `#rrggbb`.
     * `url` (`str`): Where a followed source comes from (its ▾ offers
@@ -86,7 +91,7 @@ class Switch:
 
     # Constructor arguments:
     name: str = field(init=True)
-    kind: LayerKind = field(init=True)
+    flavor: str = field(init=True)
     root: Path = field(init=True)
     color: str = field(init=True)
     url: str = field(init=True)

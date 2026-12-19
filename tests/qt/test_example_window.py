@@ -32,7 +32,7 @@ class ExampleWindowTest(unittest.TestCase):
         labels: list[object] = [
             ["Views", ["Tidy"]],
             [""],
-            ["Layers (2 of 2 enabled)", ["a"], ["b"]],
+            ["Sources (2 of 2 enabled)", ["a"], ["b"]],
             ["Tree (root) (0 modified)", ["shop", ["x"]], ["notes"]],
             ["Designs (none)"],
             ["loose"],

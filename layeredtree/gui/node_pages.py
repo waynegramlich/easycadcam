@@ -39,7 +39,7 @@ def guides() -> list[Path]:
     return [
         shipped.path
         for shipped in identity.current().shipped
-        if not shipped.notes
+        if not application.shipped_notes_source(shipped)
     ]
 
 

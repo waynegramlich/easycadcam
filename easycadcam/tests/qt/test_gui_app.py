@@ -14,12 +14,12 @@ from unittest import mock
 from layeredtree import books
 from layeredtree.gui import app, tree
 from layeredtree.gui.fetching import Fetcher
-from layeredtree.settings import (
-    Settings,
-    read_settings,
-    settings_file,
+from layeredtree.workspace import (
+    Workspace,
+    read_workspace,
     start_shop,
-    write_settings,
+    workspace_file,
+    write_workspace,
 )
 
 from easycadcam.program import shops
@@ -74,7 +74,8 @@ class AppTest(unittest.TestCase):
             model: app.App = shop_app.ShopApp(shop, None)
             assert model.shop_root is not None
             self.assertEqual(
-                model.shop_root.label(), "Garage (layer shop, editable, empty)"
+                model.shop_root.label(),
+                "Garage (source shop, editable, empty)",
             )
             assert model.root is not None
             # The Guide's pages first, its front page the root's
@@ -88,11 +89,11 @@ class AppTest(unittest.TestCase):
             self.assertEqual(
                 labels,
                 [
-                    "Garage (layer shop, editable, empty)",
-                    "guide (layer pages)",
-                    "gui_guide (layer pages)",
-                    f"Home shop (layer shop{EXAMPLE_EDITABLE})",
-                    "easycadcam (layer notes)",
+                    "Garage (source shop, editable, empty)",
+                    "guide (source pages)",
+                    "gui_guide (source pages)",
+                    f"Home shop (source shop{EXAMPLE_EDITABLE})",
+                    "easycadcam (source notes)",
                 ],
             )
             guide: tree.Node = model.root.children[1]
@@ -113,7 +114,7 @@ class AppTest(unittest.TestCase):
             # A layer by its shop's name; read only is no longer in the
             # label (`T.d~8` #j46, #j50).
             self.assertEqual(
-                library.label(), f"Home shop (layer shop{EXAMPLE_EDITABLE})"
+                library.label(), f"Home shop (source shop{EXAMPLE_EDITABLE})"
             )
 
             self.assertNotIn(
@@ -124,7 +125,7 @@ class AppTest(unittest.TestCase):
         assert alone.shop_root is not None
         self.assertEqual(
             alone.shop_root.label(),
-            f"Home shop (layer shop{EXAMPLE_EDITABLE})",
+            f"Home shop (source shop{EXAMPLE_EDITABLE})",
         )
         self.assertNotIn(
             tree.BOOK, [child.kind for child in alone.shop_root.children]
@@ -204,7 +205,7 @@ class AppTest(unittest.TestCase):
                 model.add_source(garage, "Theirs", str(origin))
                 self.assertEqual(len(model.source_roots), 1)
                 root: tree.Node = model.source_roots[0]
-                self.assertEqual(root.label(), "Theirs (layer shop)")
+                self.assertEqual(root.label(), "Theirs (source shop)")
                 theirs: Path = root.path.parent / "tools" / "a.toml"
                 self.assertIn((garage, ""), model.copy_targets(theirs))
 
@@ -255,7 +256,7 @@ class AppTest(unittest.TestCase):
             model: app.App = shop_app.ShopApp(garage / "shop.toml", None)
             self.assertIn("already in the tree", model.name_problem("GARAGE"))
             self.assertEqual(model.name_problem("Garage", garage), "")
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             with self.assertRaises(ValueError) as clash:
                 model.new_shop("garage", "in")
             self.assertIn("already in the tree", str(clash.exception))
@@ -286,10 +287,10 @@ class AppTest(unittest.TestCase):
                 place.mkdir()
                 (place / "shop.toml").write_text(f'name = "{name}"\n')
                 places.append(place.resolve())
-            settings: Path = settings_file(top)
-            write_settings(Settings(shops=tuple(places)), settings)
+            settings: Path = workspace_file(top)
+            write_workspace(Workspace(shops=tuple(places)), settings)
             model: app.App = shop_app.ShopApp(None, None)
-            model.settings = settings
+            model.workspace = settings
             model.open_shop(places[0])
             self.assertEqual(
                 [root.path.parent for root in model.other_roots],
@@ -346,7 +347,7 @@ class CopyShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             model: app.App = shop_app.ShopApp(shops.EXAMPLE_SHOP_FILE, None)
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             with mock.patch.object(
                 shutil, "copytree", wraps=shutil.copytree
             ) as copying:
@@ -368,7 +369,7 @@ class CopyShopTest(unittest.TestCase):
             )
 
             # Remembered as the last shop.
-            remembered: Settings = read_settings(model.settings)
+            remembered: Workspace = read_workspace(model.workspace)
             self.assertEqual(start_shop(remembered), copied)
 
             # Not twice to one place.

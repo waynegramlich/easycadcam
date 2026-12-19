@@ -11,7 +11,7 @@ from pathlib import Path
 from layeredtree import page_locks
 from layeredtree.gui.app import App
 from layeredtree.notes import read_notes
-from layeredtree.settings import copies_home
+from layeredtree.workspace import copies_home
 
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.shops import EXAMPLE_SHOP
@@ -29,8 +29,10 @@ class IssueLayersTest(unittest.TestCase):
             shop: Path = top / "easycadcam" / "shops" / "garage"
             shutil.copytree(EXAMPLE_SHOP, shop)
             model: App = ShopApp(shop / "shop.toml", None)
-            model.settings = top / ".easycadcam" / "settings.toml"
-            home: Path = copies_home(model.settings)
+            model.workspace = (
+                top / ".easycadcam" / "workspaces" / "default.toml"
+            )
+            home: Path = copies_home(model.workspace)
             (shop / "tools" / "notes.md~").write_text("x", encoding="utf-8")
             model.reload_tree()
             # Each shop's under its layer's name (`T.d~8` #j52, #j53).

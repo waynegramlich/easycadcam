@@ -5,7 +5,7 @@ changes, so two windows showing the same thing always agree
 (`T.g~6` #3).  Keeping Qt out of it lets the tests run with
 no display.  It holds:
 
-* The shop: the one shown last (`~/.easycadcam/settings.toml`), else
+* The shop: the one shown last (`~/.easycadcam/workspaces/default.toml`), else
   the example shop, or one opened with `open_shop()` (`T.toasl~6.8`
   #704, #705), and the shop's name (#100).
 * The design: a Python file, or a package directory, and its name.
@@ -48,6 +48,7 @@ from ..gui.tree import (
     gather_hidden,
     guide_node,
     layer_node,
+    missing_node,
     notes_layer_node,
     notes_node,
     pages_node,
@@ -56,10 +57,9 @@ from ..gui.tree import (
 )
 from ..history import History, load_history, save_history
 from ..issues import Checker
-from ..layers import Layer, LayerKind, package_layers
+from ..layers import Flavor, Layer, Mode, name_problem, package_layers
 from ..notes import (
     FOLLOWED,
-    FOLLOWED_NOTES,
     INTERNAL_NAME,
     PACKAGE_NOTES,
     home_layers,
@@ -83,16 +83,16 @@ from ..overlay.switches import shown as layer_shown
 from ..page_locks import LOCKED_TREES, page_lock
 from ..push_lock import forget as forget_pushes
 from ..seen import Fresh, Seen, seen_path
-from ..settings import (
-    Settings,
-    SettingsError,
+from ..tabs import Closed, Tabs
+from ..workspace import (
+    Workspace,
+    WorkspaceError,
     copies_home,
     make_shops_directory,
-    read_settings,
+    read_workspace,
     shops_directory,
-    write_settings,
+    write_workspace,
 )
-from ..tabs import Closed, Tabs
 
 # The application's name, in what this module writes or shows.
 APP: str = identity.current().name
@@ -375,7 +375,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `messages` (`list[Message]`): Every message, oldest first.
     * `program` (`str`): The NC program run (`--program`), or "".
     * `running` (`set[str]`): The names of the machines running.
-    * `settings` (`Path | None`): The settings file that
+    * `workspace` (`Path | None`): The workspace file that
       `open_shop()` remembers the shop in (#704); `None` (a test's)
       remembers nothing.
     * `shop_title` (`str`): The shop's name, or `NONE_NAME`.
@@ -395,7 +395,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `root` (`Node | None`): The one root, everything under it
       (`T.d~8` #a53); `None` until the trees are first read.
     * `other_roots` (`list[Node]`): The other shops listed in the
-      settings, each its own root, in order (`T.g~6` #G2).
+      workspace, each its own root, in order (`T.g~6` #G2).
+    * `missing` (`list[Node]`): The sources listed but not there, each
+      a top node saying why (`T.was~7` #w33).
     * `source_roots` (`list[Node]`): The shops followed from URLs,
       each its own read only root (#G8).
     * `source_names` (`dict[Path, str]`): Each followed shop's name,
@@ -442,7 +444,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     messages: list[Message] = field(init=False, default_factory=list)
     program: str = field(init=False, default="")
     running: set[str] = field(init=False, default_factory=set)
-    settings: Path | None = field(init=False, default=None)
+    workspace: Path | None = field(init=False, default=None)
     shop_title: str = field(init=False, default=NONE_NAME)
     tabs: Tabs = field(init=False, default_factory=Tabs)
     closed_tabs: dict[str, Closed] = field(init=False, default_factory=dict)
@@ -454,6 +456,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     # The trees (alphabetized):
     design_root: Node | None = field(init=False, default=None)
     library_root: Node | None = field(init=False, default=None)
+    missing: list[Node] = field(init=False, default_factory=list)
     other_roots: list[Node] = field(init=False, default_factory=list)
     root: Node | None = field(init=False, default=None)
     seen: dict[Path, Seen] = field(init=False, default_factory=dict)
@@ -545,7 +548,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         Raises:
         * `ValueError`: If it has no `shop.toml`.
-        * `SettingsError`: If the settings file can not be read.
+        * `WorkspaceError`: If the settings file can not be read.
         * `OSError`: If the settings file can not be written.
         """
         # The shop's file.
@@ -563,10 +566,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         # Remembered for the next start, unless it is a test's model.
         # and shown in the tree from now on (#G2).
-        if remember and self.settings is not None:
-            old: Settings = read_settings(self.settings)
+        if remember and self.workspace is not None:
+            old: Workspace = read_workspace(self.workspace)
             place: Path = file.parent.resolve()
-            write_settings(
+            write_workspace(
                 dataclasses.replace(
                     old,
                     last_shop=place,
@@ -577,7 +580,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                         else (*old.shops, place)
                     ),
                 ),
-                self.settings,
+                self.workspace,
             )
             self.reload_tree()
         return file.resolve()
@@ -601,7 +604,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         Raises:
         * `ValueError`: With no shop, or a problem (`copy_problem()`).
-        * `SettingsError`: If the settings file can not be read.
+        * `WorkspaceError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
         shop = self.shop if shop is None else shop
@@ -679,24 +682,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             if LIBRARY.is_file():
                 self.library_root = shop_tree(LIBRARY, ShopRole.LIBRARY)
 
-        # The shops followed from URLs, already fetched (#G8).
-        self.source_roots = []
-        self.source_urls = {}
-        for source in self.followed():
-            cache: Path | None = sources.shop_in(
-                sources.cache_of(source.url, self.sources_directory)
-            )
-            if cache is None or cache.resolve() in self.source_urls:
-                continue
-            root: Node = shop_tree(
-                cache / application.current().root_file(), ShopRole.SOURCE
-            )
-            root.shown = f"{source.name} (source, read only)"
-            self.source_urls[cache.resolve()] = source.url
-            self.source_names[cache.resolve()] = source.name
-            self.flag_fresh(root)
-            self.source_roots.append(root)
-
+        self.read_followed()
         self.follow_notes_layers()
 
         # The library's New and Changed items (#G6).
@@ -730,14 +716,14 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         roots: PageRoots = self.page_roots()
         application.current().use_library(roots.library)
         use_notes(
-            None if self.settings is None else copies_home(self.settings),
+            None if self.workspace is None else copies_home(self.workspace),
             self.history,
             [
                 root.path.parent
                 for root in (self.shop_root, *self.other_roots)
                 if root is not None
             ],
-            self.settings,
+            self.workspace,
         )
         self.check_layers()
         self.lock_trees()
@@ -758,9 +744,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         tree: Path
         for name, tree in FOLLOWED:
             LOCKED_TREES[tree] = f"Read only: {name}'s notes, followed"
-        if self.settings is None:
+        if self.workspace is None:
             return
-        home: Path = copies_home(self.settings)
+        home: Path = copies_home(self.workspace)
         for name, tree in issues_trees(home):
             LOCKED_TREES[tree] = (
                 f"Read only: the {name} issues, written by the checker"
@@ -805,11 +791,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`list[Path]`): Their directories, resolved, in order; never
           the library's.  None without a settings file (a test's).
         """
-        if self.settings is None:
+        if self.workspace is None:
             return []
         try:
-            listed: tuple[Path, ...] = read_settings(self.settings).shops
-        except SettingsError as error:
+            listed: tuple[Path, ...] = read_workspace(self.workspace).shops
+        except WorkspaceError as error:
             self.messages.append(Message(str(error), True))
             return []
         library: Path = LIBRARY.parent.resolve()
@@ -818,6 +804,71 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             for place in listed
             if (place / application.current().root_file()).is_file()
             and place.resolve() != library
+        ]
+
+    def read_followed(self) -> None:
+        """Read the shops followed, already fetched (#G8), and say which
+        sources are missing: one's own shops gone, followed ones not
+        fetched (`T.was~7` #w33)."""
+        # One's own shops listed but gone (`T.was~7` #w33).
+        self.missing = [
+            missing_node(
+                place.name,
+                place,
+                f"Not found at {place}: moved, renamed, or on a drive not "
+                "mounted.  Put it back, or take it out of the tree with "
+                "[Remove Shop].",
+            )
+            for place in self.missing_shops()
+        ]
+
+        # The shops followed from URLs, already fetched (#G8); one not
+        # fetched is said (#w33).
+        self.source_roots = []
+        self.source_urls = {}
+        for source in self.followed():
+            cached: Path = sources.cache_of(source.url, self.sources_directory)
+            cache: Path | None = sources.shop_in(cached)
+            if cache is None:
+                self.missing.append(
+                    missing_node(
+                        source.name,
+                        cached,
+                        f"Not fetched from {source.url}: no network, or "
+                        "not there.  Its ▾ has Update to fetch it again.",
+                    )
+                )
+                continue
+            if cache.resolve() in self.source_urls:
+                continue
+            root: Node = shop_tree(
+                cache / application.current().root_file(), ShopRole.SOURCE
+            )
+            root.shown = f"{source.name} (source, read only)"
+            self.source_urls[cache.resolve()] = source.url
+            self.source_names[cache.resolve()] = source.name
+            self.flag_fresh(root)
+            self.source_roots.append(root)
+
+    def missing_shops(self) -> list[Path]:
+        """Return one's own shops the workspace lists that are gone
+        (`T.was~7` #w33).
+
+        Returns:
+        * (`list[Path]`): Their directories, in order; none without a
+          workspace, or one that does not read (said by
+          `listed_shops()`).
+        """
+        if self.workspace is None:
+            return []
+        try:
+            listed: tuple[Path, ...] = read_workspace(self.workspace).shops
+        except WorkspaceError:
+            return []
+        return [
+            place
+            for place in listed
+            if not (place / application.current().root_file()).is_file()
         ]
 
     def own_places(self) -> list[Path]:
@@ -846,24 +897,26 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`list[Layer]`): The layers, highest first.
         """
         found: list[Layer] = [
-            Layer(place.name, place, LayerKind.SHOP, writable=True)
+            Layer(
+                place.name, place, application.tree_flavor(), Mode.READ_WRITE
+            )
             for place in self.own_places()
         ]
         # One's notes; not Internal, which the checker writes (#j51).
         found.append(
-            Layer("notes", notes_file(home), LayerKind.NOTES, writable=True)
+            Layer("notes", notes_file(home), Flavor.NOTES, Mode.READ_WRITE)
         )
         found += [
             Layer(
                 self.source_names.get(root.path.parent.resolve(), "source"),
                 root.path.parent,
-                LayerKind.SHOP,
-                writable=False,
+                application.tree_flavor(),
+                Mode.READ_ONLY,
             )
             for root in self.source_roots
         ]
         found += [
-            Layer(name, tree, LayerKind.NOTES, writable=False)
+            Layer(name, tree, Flavor.NOTES, Mode.READ_ONLY)
             for name, tree in FOLLOWED
         ]
         found += package_layers()
@@ -888,9 +941,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`list[Switch]`): Each layer's switch; none without
           settings (a test's), whose notes are not kept.
         """
-        if self.settings is None:
+        if self.workspace is None:
             return []
-        home: Path = copies_home(self.settings)
+        home: Path = copies_home(self.workspace)
         followed_names: list[str] = [name for name, _ in FOLLOWED]
         found: list[Switch] = []
         place: int = len(followed_names)
@@ -903,7 +956,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             0,
         )
         layers[mine + 1 : mine + 1] = [
-            Layer(name, tree, LayerKind.NOTES, writable=False)
+            Layer(name, tree, Flavor.NOTES, Mode.READ_ONLY)
             for name, tree in home_layers(home)
         ]
         layer: Layer
@@ -911,12 +964,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             name: str = MINE if layer.name == "notes" else layer.name
             url: str = self.source_urls.get(layer.root.resolve(), "")
             color: str
-            if layer.kind == LayerKind.NOTES and name in followed_names:
+            if layer.notes and name in followed_names:
                 color = color_of(name, followed_names.index(name))
             else:
                 color = color_of(name, place)
                 place += name not in FIXED_COLORS
-            found.append(Switch(name, layer.kind, layer.root, color, url))
+            found.append(Switch(name, layer.flavor, layer.root, color, url))
         return found
 
     def switch_layer(self, name: str, on: bool) -> None:
@@ -937,11 +990,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """Check every layer and write the issues layers (`T.d~8` #i04,
         #S3); a problem doing it is said on the top line (#i21).  With
         no settings (a test's), nothing is checked."""
-        if self.settings is None:
+        if self.workspace is None:
             return
-        home: Path = copies_home(self.settings)
+        home: Path = copies_home(self.workspace)
         if self.checker is None or self.checker.home != home:
-            self.checker = Checker(home, application.current().checks())
+            self.checker = Checker(home, application.all_checks())
         layers: list[Layer] = self.checked_layers(home)
         problem: str = self.checker.run(layers)
         roots: dict[str, Path] = {layer.name: layer.root for layer in layers}
@@ -1024,12 +1077,21 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         return found
 
     def followed(self) -> list[sources.Source]:
-        """Return the sources one's own shops follow, each once.
+        """Return the sources one's own shops follow, each once: those
+        one chose to follow (`T.was~7` #w69); all, without a workspace
+        (a test's model).
 
         Returns:
         * (`list[sources.Source]`): In the shops' order; a
           `sources.toml` that does not read is said, and skipped.
         """
+        chosen: set[str] | None = None
+        if self.workspace is not None:
+            try:
+                chosen = set(read_workspace(self.workspace).follow)
+            except WorkspaceError as error:
+                self.messages.append(Message(str(error), True))
+                chosen = set()
         found: list[sources.Source] = []
         for place in self.own_places():
             try:
@@ -1041,6 +1103,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                 source
                 for source in listed
                 if source.url not in {kept.url for kept in found}
+                and (chosen is None or source.url in chosen)
             )
         return found
 
@@ -1060,15 +1123,45 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         use_followed(followed)
 
     def followed_notes_file(self) -> Path | None:
-        """Return the list of notes layers followed, at the notes
-        tree's root (`T.d~8` #h80), if notes are kept.
+        """Return the file listing the notes sources followed, its
+        `[[notes]]` tables: the workspace's (`T.was~7` #w57).
 
         Returns:
-        * (`Path | None`): `NOTES/_followed_notes.toml`, or `None`.
+        * (`Path | None`): The workspace file, or `None` for none.
         """
-        if self.settings is None:
-            return None
-        return notes_file(copies_home(self.settings)) / FOLLOWED_NOTES
+        return self.workspace
+
+    def write_list(
+        self, file: Path, key: str, listed: list[sources.Source], about: str
+    ) -> None:
+        """Write a list of sources followed: a shop's `sources.toml`,
+        or the workspace's `[[notes]]` (`T.was~7` #w57), the rest of
+        the workspace kept.
+
+        Arguments:
+        * `file` (`Path`): The file.
+        * `key` (`str`): Its tables' name.
+        * `listed` (`list[sources.Source]`): The sources, in order.
+        * `about` (`str`): What the list is, for its first line.
+
+        Raises:
+        * `WorkspaceError`: If the workspace can not be read.
+        * `OSError`: If the file can not be written.
+        """
+        if file == self.workspace:
+            write_workspace(
+                dataclasses.replace(
+                    read_workspace(file), followed_notes=tuple(listed)
+                ),
+                file,
+            )
+            return
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(
+            sources.sources_text(listed, key, about),
+            encoding="utf-8",
+            newline="\n",
+        )
 
     def followed_notes(self) -> list[sources.Source]:
         """Return the notes layers followed (#h79, #h80).
@@ -1131,7 +1224,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     ) -> None:
         """Follow a shop or a notes layer ([Add Source], #G8, `T.d~8`
         #h79): fetched now, then named in the shop's `sources.toml`
-        (a shop) or the notes tree's `_followed_notes.toml` (notes,
+        (a shop) or the workspace's `[[notes]]` (notes,
         #h80); [Undo] takes it out, the fetched copy stays cached.
 
         Arguments:
@@ -1168,7 +1261,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         about: str
         if layer == "notes":
             file, key = self.followed_notes_file(), "notes"
-            about = "The notes layers you follow"
+            about = "The notes sources you follow"
         elif place is None:
             raise sources.SourcesError(
                 f"{url} is a shop: make your own shop first, to follow it"
@@ -1182,18 +1275,180 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         if url not in {source.url for source in listed}:
             with self.history.action(f"followed {name}") as action:
                 action.touch(file)
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(
-                    sources.sources_text(
-                        [*listed, sources.Source(name, url, (), kind)],
-                        key,
-                        about,
-                    ),
-                    encoding="utf-8",
-                    newline="\n",
+                self.write_list(
+                    file,
+                    key,
+                    [*listed, sources.Source(name, url, (), kind)],
+                    about,
                 )
+                # One's own choice: decided (`T.was~7` #w69).
+                if key == "sources" and self.workspace is not None:
+                    action.touch(self.workspace)
+                    self.keep_decision(url, follow=True)
         self.reload_tree()
         self.say(f"Following {name}.")
+
+    def keep_decision(self, url: str, *, follow: bool) -> None:
+        """Keep in the workspace whether a shop one's shops list is
+        followed (`T.was~7` #w69).
+
+        Arguments:
+        * `url` (`str`): Its URL.
+        * `follow` (`bool`): True to follow it.
+
+        Raises:
+        * `WorkspaceError`: If the workspace can not be read.
+        * `OSError`: If it can not be written.
+        """
+        if self.workspace is None:
+            return
+        kept: Workspace = read_workspace(self.workspace)
+        yes: tuple[str, ...] = tuple(u for u in kept.follow if u != url)
+        no: tuple[str, ...] = tuple(u for u in kept.do_not_follow if u != url)
+        write_workspace(
+            dataclasses.replace(
+                kept,
+                follow=(*yes, url) if follow else yes,
+                do_not_follow=no if follow else (*no, url),
+            ),
+            self.workspace,
+        )
+
+    def decide_source(self, url: str, *, follow: bool) -> None:
+        """Follow a shop one's shops list, or not ([Follow], [Don't
+        follow], `T.was~7` #w69); [Undo] asks again.
+
+        Arguments:
+        * `url` (`str`): Its URL.
+        * `follow` (`bool`): True to follow it.
+
+        Raises:
+        * `WorkspaceError`: If the workspace can not be read.
+        * `OSError`: If it can not be written.
+        """
+        if self.workspace is None:
+            return
+        name: str = next(
+            (
+                source.name
+                for _, source in self.undecided()
+                if source.url == url
+            ),
+            url,
+        )
+        word: str = "followed" if follow else "chose not to follow"
+        with self.history.action(f"{word} {name}") as action:
+            action.touch(self.workspace)
+            self.keep_decision(url, follow=follow)
+        self.reload_tree()
+        self.say(f"Following {name}." if follow else f"Not following {name}.")
+
+    def undecided(self) -> list[tuple[Path, sources.Source]]:
+        """Return the shops one's shops list (`sources.toml`) that one
+        has not yet chosen to follow or not (`T.was~7` #w69).
+
+        Returns:
+        * (`list[tuple[Path, sources.Source]]`): Each with the shop
+          listing it, each once; none without a workspace.
+        """
+        if self.workspace is None:
+            return []
+        try:
+            kept: Workspace = read_workspace(self.workspace)
+        except WorkspaceError:
+            return []
+        decided: set[str] = {*kept.follow, *kept.do_not_follow}
+        found: list[tuple[Path, sources.Source]] = []
+        for place in self.own_places():
+            try:
+                listed: list[sources.Source] = sources.read_sources(place)
+            except sources.SourcesError:
+                continue  # Said by `followed()`.
+            source: sources.Source
+            for source in listed:
+                if source.url not in decided:
+                    decided.add(source.url)  # Each once.
+                    found.append((place, source))
+        return found
+
+    def rename_source(self, url: str, name: str) -> None:
+        """Give a followed source another name, in every list naming
+        it; its switch follows it, and its notes, kept by its
+        directory, stay (`T.was~7` #w55); [Undo] puts the old back.
+
+        Arguments:
+        * `url` (`str`): Its URL.
+        * `name` (`str`): The new name.
+
+        Raises:
+        * `ValueError`: When the name is bad or another source's.
+        * `SourcesError`: When a list can not be read.
+        * `WorkspaceError`: If the workspace can not be read.
+        """
+        name = name.strip()
+        problem: str = name_problem(name)
+        if problem:
+            raise ValueError(problem)
+        others: list[Switch] = [
+            switch for switch in self.switches() if switch.url != url
+        ]
+        if name.casefold() in {each.name.casefold() for each in others}:
+            raise ValueError(f"another source is called {name}")
+        old: str = ""
+        lists: list[tuple[Path, str, str]] = [
+            (
+                place / sources.SOURCES_FILE,
+                "sources",
+                "The shops this shop copies from",
+            )
+            for place in self.own_places()
+        ]
+        if self.workspace is not None:
+            lists.append((self.workspace, "notes", "The notes you follow"))
+        with self.history.action(f"renamed a source to {name}") as action:
+            file: Path
+            key: str
+            about: str
+            for file, key, about in lists:
+                listed: list[sources.Source] = sources.read_source_list(
+                    file, key
+                )
+                if url not in {source.url for source in listed}:
+                    continue
+                old = old or next(
+                    source.name for source in listed if source.url == url
+                )
+                action.touch(file)
+                self.write_list(
+                    file,
+                    key,
+                    [
+                        dataclasses.replace(source, name=name)
+                        if source.url == url
+                        else source
+                        for source in listed
+                    ],
+                    about,
+                )
+
+            # Its switch follows it.
+            if old and self.workspace is not None:
+                kept: Workspace = read_workspace(self.workspace)
+                if old in kept.hidden_layers:
+                    write_workspace(
+                        dataclasses.replace(
+                            kept,
+                            hidden_layers=tuple(
+                                name if each == old else each
+                                for each in kept.hidden_layers
+                            ),
+                        ),
+                        self.workspace,
+                    )
+                    show_layer(old, True)
+                    show_layer(name, False)
+        self.reload_tree()
+        self.say(f"Renamed {old or url} to {name}.")
 
     def remove_source(self, url: str) -> None:
         """Stop following a source ([Remove Source], `T.d~8` #h81):
@@ -1215,7 +1470,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         ]
         notes_list: Path | None = self.followed_notes_file()
         if notes_list is not None:
-            lists.append((notes_list, "notes", "The notes layers you follow"))
+            lists.append((notes_list, "notes", "The notes sources you follow"))
         name: str = url
         with self.history.action(f"stopped following {url}") as action:
             file: Path
@@ -1234,11 +1489,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
                     source.name for source in listed if source.url == url
                 )
                 action.touch(file)
-                file.write_text(
-                    sources.sources_text(kept, key, about),
-                    encoding="utf-8",
-                    newline="\n",
-                )
+                self.write_list(file, key, kept, about)
         self.reload_tree()
         self.say(f"No longer following {name}.")
 
@@ -1371,7 +1622,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         # One's notes and the issues, when notes are kept.
         home: Path | None = (
-            None if self.settings is None else copies_home(self.settings)
+            None if self.workspace is None else copies_home(self.workspace)
         )
         mine: Node | None = self.private_notes()
         if mine is not None:
@@ -1408,7 +1659,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         # The package's: the Guide, the example shop, its notes.
         found.extend(self.package_layers(roots, library_shown))
 
-        # Each a layer node, with its box.
+        # Each a layer node, with its box; the missing sources after
+        # one's own shops, with none (`T.was~7` #w33).
         layers: list[Node] = [
             layer_node(
                 node,
@@ -1423,6 +1675,17 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             )
             for name, node in found
         ]
+        owned: int = len(
+            [
+                root
+                for root in (
+                    None if library_shown else self.shop_root,
+                    *self.other_roots,
+                )
+                if root is not None
+            ]
+        )
+        layers[owned:owned] = self.missing
         first: Node | None = self.first_shop()
         return layers if first is None else [first, *layers]
 
@@ -1451,7 +1714,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         shipped: identity.Shipped
         for shipped in identity.current().shipped:
             if (
-                not shipped.notes
+                not application.shipped_notes_source(shipped)
                 and shipped.path != identity.current().guide
                 and shipped.path != identity.current().library.parent
             ):
@@ -1489,9 +1752,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         Returns:
         * (`Node | None`): The node.
         """
-        if self.settings is None:
+        if self.workspace is None:
             return None
-        home: Path = copies_home(self.settings)
+        home: Path = copies_home(self.workspace)
         tree: Path = notes_file(home)
         orphans: set[Path] = set()
         if tree.is_dir():
@@ -1703,12 +1966,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `place` (`Path`): The shop's directory.
 
         Raises:
-        * `SettingsError`: If the settings file can not be read.
+        * `WorkspaceError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
-        if self.settings is None:
+        if self.workspace is None:
             return
-        old: Settings = read_settings(self.settings)
+        old: Workspace = read_workspace(self.workspace)
         kept: tuple[Path, ...] = tuple(
             listed
             for listed in old.shops
@@ -1717,8 +1980,10 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         with self.history.action(
             f"removed shop {place.name} from the tree"
         ) as action:
-            action.touch(self.settings)
-            write_settings(dataclasses.replace(old, shops=kept), self.settings)
+            action.touch(self.workspace)
+            write_workspace(
+                dataclasses.replace(old, shops=kept), self.workspace
+            )
 
         # The shop shown first goes: the next one listed, else the
         # library.
@@ -1754,9 +2019,9 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * `ValueError`: With no settings file (no home for shops).
         * `OSError`: If it can not be made.
         """
-        if self.settings is None:
-            raise ValueError("there is no settings file, so no shops place")
-        return make_shops_directory(self.settings).resolve()
+        if self.workspace is None:
+            raise ValueError("there is no workspace file, so no shops place")
+        return make_shops_directory(self.workspace).resolve()
 
     def first_shop(self) -> Node | None:
         """Return the empty shop shown until the user has one, its
@@ -1767,12 +2032,12 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         * (`Node | None`): Its node, nothing under it.
         """
         if (
-            self.settings is None
+            self.workspace is None
             or self.shop is None
             or self.shop.resolve() != LIBRARY.resolve()
         ):
             return None
-        place: Path = shops_directory(self.settings) / FIRST_SHOP
+        place: Path = shops_directory(self.workspace) / FIRST_SHOP
         node: Node = Node(
             FIRST_SHOP, SHOP, place / application.current().root_file()
         )
@@ -2134,7 +2399,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
         Raises:
         * `ValueError`: On a problem with the place or the units.
-        * `SettingsError`: If the settings file can not be read.
+        * `WorkspaceError`: If the settings file can not be read.
         * `OSError`: If it can not be written.
         """
         # The place, as [Copy Shop] checks it, and the units.
@@ -2157,8 +2422,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             # [Undo] takes the tree and its place in the settings
             # away (#G2).
             action.touch(target)
-            if self.settings is not None:
-                action.touch(self.settings)
+            if self.workspace is not None:
+                action.touch(self.workspace)
             target.mkdir(parents=True, exist_ok=True)
             self.fill_new_tree(target, name, units)
 
@@ -2239,8 +2504,8 @@ def layer_types(name: str, node: Node) -> list[str]:
     if node.path.name == application.current().root_file():
         return [application.current().root_word()]  # #j90.
     if name == "guide" or any(
-        shipped.name == name and not shipped.notes
+        shipped.name == name and not application.shipped_notes_source(shipped)
         for shipped in identity.current().shipped
     ):
         return ["pages"]  # The Guide, the GUI's own pages (#S8).
-    return [LayerKind.NOTES.value]
+    return [Flavor.NOTES.value]

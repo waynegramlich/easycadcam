@@ -18,6 +18,7 @@ from layeredtree.gui.tree import (
     VIEWS_PATH,
     Node,
 )
+from layeredtree.layers import SOURCE_FILE
 from layeredtree.overrides import override
 
 
@@ -41,6 +42,9 @@ class SectionPagesTest(unittest.TestCase):
             (self.base / page).write_text("# A page\n", encoding="utf-8")
         (self.mine / "README.md").write_text("# Mine\n", encoding="utf-8")
         (self.notes / "README.md").write_text("# Notes\n", encoding="utf-8")
+        (self.notes / SOURCE_FILE).write_text(
+            'format = "1.1"\nflavor = "notes"\n', encoding="utf-8"
+        )
         self.enterContext(
             mock.patch(
                 "layeredtree.identity.current",
@@ -49,7 +53,7 @@ class SectionPagesTest(unittest.TestCase):
                     name="example",
                     shipped=(
                         identity.Shipped("guide", self.mine),
-                        identity.Shipped("notes", self.notes, notes=True),
+                        identity.Shipped("notes", self.notes),
                         identity.Shipped("gui_guide", self.base),
                     ),
                 ),

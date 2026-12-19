@@ -21,7 +21,12 @@ from layeredtree.gui import prompt, window
 from layeredtree.gui.doc_viewer import SETTLE_MS
 from layeredtree.gui.page_edit import PageEdit
 from layeredtree.overrides import override
-from layeredtree.settings import Settings, read_settings, write_settings
+from layeredtree.workspace import (
+    Preferences,
+    preferences_file,
+    read_preferences,
+    write_preferences,
+)
 from tests import qt_app
 
 
@@ -169,7 +174,7 @@ class ChooseEditorTest(unittest.TestCase):
         top: window.Window = qt_app.example_window(self)[1]
         found: list[Choice] = [Choice("Vim", "vim {file}")]
         with (
-            mock.patch.object(top.model, "settings", None),
+            mock.patch.object(top.model, "workspace", None),
             mock.patch.object(window, "choices", return_value=found),
             mock.patch.object(
                 prompt, "ask_radio", return_value=BUILT_IN_NAME
@@ -190,21 +195,22 @@ class ChooseEditorTest(unittest.TestCase):
         top: window.Window = qt_app.example_window(self)[1]
         # pylint: disable-next=consider-using-with
         scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        kept: Path = scratch / "settings.toml"
-        write_settings(Settings(editor=BUILT_IN), kept)
-        with mock.patch.object(top.model, "settings", kept):
+        kept: Path = scratch / "workspaces" / "default.toml"
+        preferences: Path = preferences_file(kept)
+        write_preferences(Preferences(editor=BUILT_IN), preferences)
+        with mock.patch.object(top.model, "workspace", kept):
             self.assertEqual(top.editor_command(), "")
             with mock.patch.object(
                 prompt, "ask_radio", return_value=BUILT_IN_NAME
             ):
                 top.choose_editor()
-            self.assertEqual(read_settings(kept).editor, BUILT_IN)
-            write_settings(Settings(), kept)
+            self.assertEqual(read_preferences(preferences).editor, BUILT_IN)
+            write_preferences(Preferences(), preferences)
             with mock.patch.object(
                 prompt, "ask_radio", return_value=BUILT_IN_NAME
             ):
                 top.choose_editor()
-            self.assertEqual(read_settings(kept).editor, "")
+            self.assertEqual(read_preferences(preferences).editor, "")
             found: list[Choice] = [Choice("Vim", "vim {file}")]
             with (
                 mock.patch.object(window, "choices", return_value=found),

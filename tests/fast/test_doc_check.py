@@ -140,6 +140,7 @@ class TestCheck(ScratchDirTest):
         self.write("other/inner/Old_Page.md", "# Old\n")
         self.write("good.svg", "<svg/>\n")
         self.write(".#good_name.md", "lock\n")
+        self.write("SOURCE.toml", 'format = "1.0"\nflavor = "guide"\n')
         problems: list[str] = [
             f"{problem.path.relative_to(self.top).as_posix()}: "
             f"{problem.message}"

@@ -26,7 +26,9 @@ nav.bar .path { margin-left: 1em; }
 <h1 id="making-a-tree">Making a Tree</h1>
 <p>(Drafted by Claude, 2026-12-11, <code>T.ge~4</code> #S6; the user's to rewrite.)</p>
 <p>A tree is a directory: its subdirectories and files are its nodes.
-Shown in the GUI, it is a layer.</p>
+Shown in the GUI, it is a <em>source</em>, with a <code>SOURCE.toml</code> at its top
+(its <code>flavor</code>, <code>flavor_format</code>, <code>mode</code>, and the <code>name</code> suggested
+when someone follows it).</p>
 <picture>
 <!-- Written from ![LABEL](trees.svg): edit only alt="..." -->
 <source media="(prefers-color-scheme: dark)" srcset="trees.dark.svg">
@@ -48,9 +50,10 @@ differing only in case are the same name.</li>
 changes when an older program can not read it, M when something is
 only added.</li>
 </ul>
-<p>A tree is added as a layer with [Add Source] on the tree's top line:
+<p>A tree is added as a source with [Add Source] on the tree's top line:
 a directory, or a <code>git</code> URL to follow.</p>
-<p>The checker looks over every layer and reports what it finds as
+<p>The checker (<code>python3 -m PROGRAM check_sources</code>) looks over every
+source and reports what it finds as
 issues on the nodes, never fixing anything: bad names, unreadable
 files, a missing page, a stale <code>.html</code>, a diagram no page shows.</p>
 </main>

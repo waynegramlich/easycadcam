@@ -23,7 +23,7 @@ from pathlib import Path
 
 from layeredtree import commands, early, home, launches
 from layeredtree.example import TREE
-from layeredtree.settings import SETTINGS
+from layeredtree.workspace import DEFAULT, WORKSPACES, convert
 
 # Only after the example is the application; Qt only once the MCP
 # port is open (#a48), so the GUI's modules are imported in the
@@ -154,10 +154,11 @@ def main(arguments: list[str]) -> int:
 
     model: App = App(start_tree(server), None)
 
-    # Its own settings, so that its layers are checked and what is
+    # Its own workspace, so that its sources are checked and what is
     # switched off is kept (`T.d~3` #w01): in its home, never a
     # clone's `.state/`, which `easycadcam`'s GUI keeps its own in.
-    model.settings = home.HOME_DIRECTORY / SETTINGS.name
+    model.workspace = home.HOME_DIRECTORY / WORKSPACES / f"{DEFAULT}.toml"
+    convert(model.workspace)
     model.reload_tree()
     return run(
         model,

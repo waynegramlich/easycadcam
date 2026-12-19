@@ -38,7 +38,7 @@ The guide has two levels:
 * [Using the Trees](using/README.md): working with trees, views and
   pages that already exist.
 * [Building Trees](building/README.md): making and managing new
-  trees and layers, with their schemas and filters.
+  trees and sources, with their schemas and filters.
 
 This guide is written with *layeredtree*'s own tools: its pages are
 Markdown, its diagrams drawn in the diagram editor.

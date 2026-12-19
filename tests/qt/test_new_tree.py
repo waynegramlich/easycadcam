@@ -20,7 +20,9 @@ class NewTreeTest(unittest.TestCase):
         place: Path
         place, self.top = example_window(self)
         self.model: App = self.top.model
-        self.model.settings = place.parent / "home" / "settings.toml"
+        self.model.workspace = (
+            place.parent / "home" / "workspaces" / "default.toml"
+        )
 
     def test_dialog_makes_a_tree(self) -> None:
         """[Add Tree]'s dialog has no units; [Add Tree] makes the tree,
@@ -74,7 +76,7 @@ class NewTreeTest(unittest.TestCase):
             UNITS_CHOICES = ("in", "mm")
 
         model: App = Measured(self.model.shop, None)
-        model.settings = self.model.settings
+        model.workspace = self.model.workspace
         with self.assertRaises(ValueError):
             model.new_shop("garden", "cm")
         self.assertTrue(model.new_shop("garden", "").is_file())

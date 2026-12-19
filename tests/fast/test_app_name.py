@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 import layeredtree
-from layeredtree import doc_tutorials, identity, notes, settings
+from layeredtree import doc_tutorials, identity, notes, workspace
 
 # The package, and the one file allowed to name `easycadcam`: the
 # example checks that no module of it was loaded.
@@ -60,7 +60,7 @@ class AppNameTest(unittest.TestCase):
         """The texts written at import say `tree_example`."""
         self.assertEqual(identity.current().name, "tree_example")
         texts: dict[str, str] = {
-            "settings.SHOPS_PAGE": settings.SHOPS_PAGE,
+            "workspace.SHOPS_PAGE": workspace.SHOPS_PAGE,
             "notes.PREAMBLE": notes.PREAMBLE,
             "doc_tutorials.BOX": doc_tutorials.BOX,
         }

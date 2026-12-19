@@ -50,7 +50,9 @@ class NoteBarTest(ScratchDirTest):
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
         model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        model.settings = self.top / ".easycadcam" / "settings.toml"
+        model.workspace = (
+            self.top / ".easycadcam" / "workspaces" / "default.toml"
+        )
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)
         self.top_window.show()

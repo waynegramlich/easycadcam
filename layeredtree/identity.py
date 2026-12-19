@@ -6,9 +6,9 @@ before any GUI module is imported, since several of them derive
 directories from it when they are loaded.  `easycadcam` does it in its
 package's `__init__.py`, which Python runs before any of its modules.
 
-The GUI's own commands (`check_layers`, `docs_html`, `doc_check`,
+The GUI's own commands (`check_sources`, `docs_html`, `doc_check`,
 `drive`) are run through the application, which names itself first
-(`python3 -m easycadcam check_layers`, `commands.py`, #k79).
+(`python3 -m easycadcam check_sources`, `commands.py`, #k79).
 
 The name gives the directories (#S4): `~/.NAME/` for what the
 program caches, and `~/NAME/` for the user's trees (notes, issues,
@@ -22,21 +22,20 @@ from pathlib import Path
 # Class `Shipped`:
 @dataclass(slots=True, frozen=True)
 class Shipped:
-    """A layer the application ships, read only (`T.d~8` #g05c).
+    """A source the application ships, read-only (`T.d~8` #g05c); its
+    `SOURCE.toml` says its flavor (`T.was~7` #w54).
 
     Attributes:
-    * `name` (`str`): The layer's name (`guide`, `example_shop`).
+    * `name` (`str`): The source's name (`guide`, `example_shop`).
     * `path` (`Path`): Its directory, in the installed package.
-    * `notes` (`bool`): Whether it is a notes layer (else a tree).
 
     Constructor:
-    * `Shipped(name, path, notes)`
+    * `Shipped(name, path)`
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     path: Path = field(init=True)
-    notes: bool = field(init=True, default=False)
 
 
 # Class `Identity`:

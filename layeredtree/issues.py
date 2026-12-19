@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 
 from . import books
 from .doc_contents import README
-from .layers import Layer, LayerKind
+from .layers import Layer
 from .nags import contents_nags
 from .notes import (
     GUIDE_KEY,
@@ -49,7 +49,7 @@ def node_page(layer: Layer, relative: PurePosixPath) -> tuple[str, str]:
       text's start.
     """
     # A notes layer's paths are page keys already.
-    if layer.kind == LayerKind.NOTES:
+    if layer.notes:
         return relative.as_posix(), ""
 
     # A directory's page is its `README.md`; another file's, its

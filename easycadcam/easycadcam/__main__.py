@@ -3,7 +3,7 @@
 
 ```
 python3 -m easycadcam [--mcp PORT [--wait]] ...
-python3 -m easycadcam COMMAND ...   (the GUI's own commands: `check_layers`,
+python3 -m easycadcam COMMAND ...   (the GUI's own commands: `check_sources`,
                                     `docs_html`, `doc_check`, `drive`)
 ./easycadcam/__main__.py ...
 easycadcam ...   (installed: `[project.scripts]`)

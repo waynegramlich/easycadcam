@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from layeredtree import identity, layers, settings
+from layeredtree import identity, layers, workspace
 
 
 class IdentityTest(unittest.TestCase):
@@ -21,8 +21,8 @@ class IdentityTest(unittest.TestCase):
             ["guide", "gui_guide", "example_shop", "example_notes"],
         )
         self.assertEqual(
-            [layer.kind.name for layer in layers.package_layers()],
-            ["SHOP", "SHOP", "SHOP", "NOTES"],
+            [layer.flavor for layer in layers.package_layers()],
+            ["guide", "guide", "easycadcam", "notes"],
         )
 
     def test_once(self) -> None:
@@ -52,11 +52,15 @@ class IdentityTest(unittest.TestCase):
         home: Path = Path("/home/pat")
         with mock.patch.object(identity, "_IDENTITY", [other]):
             self.assertEqual(
-                settings.shops_directory(home / ".recipes" / "x.toml"),
+                workspace.shops_directory(
+                    home / ".recipes" / "workspaces" / "x.toml"
+                ),
                 home / "recipes" / "shops",
             )
             self.assertEqual(
-                settings.copies_home(home / ".recipes" / "x.toml"),
+                workspace.copies_home(
+                    home / ".recipes" / "workspaces" / "x.toml"
+                ),
                 home / "recipes",
             )
             self.assertEqual(other.user_directory(), Path.home() / "recipes")

@@ -9,11 +9,12 @@ import unittest
 from pathlib import Path
 
 from layeredtree import docs_html
+from layeredtree.application import tree_flavor
 from layeredtree.check_layers import main
 from layeredtree.drawing.diagram_file import Diagram, diagram_text
 from layeredtree.drawing.diagram_svg import diagram_svg
 from layeredtree.drawing.looks import Label
-from layeredtree.layers import Layer, LayerKind, package_layers
+from layeredtree.layers import Flavor, Layer, Mode, package_layers
 from layeredtree.notes import Note, notes_text
 from layeredtree.overlay.checks import Issue, Severity, check_layers
 from layeredtree.overrides import override
@@ -48,7 +49,7 @@ class ChecksTest(unittest.TestCase):
         root: Path = self.top / name
         root.mkdir()
         (root / "README.md").write_text("# Plain\n", encoding="utf-8")
-        return Layer(name, root, LayerKind.SHOP, writable=True)
+        return Layer(name, root, tree_flavor(), Mode.READ_WRITE)
 
     def test_names(self) -> None:
         """Bad names, case clashes, backups and long paths."""
@@ -114,7 +115,7 @@ class ChecksTest(unittest.TestCase):
         """Return a scratch copy of the example shop, as a layer."""
         root: Path = self.top / "shop"
         shutil.copytree(places.EXAMPLE_SHOP, root)
-        return Layer("shop", root, LayerKind.SHOP, writable=True)
+        return Layer("shop", root, tree_flavor(), Mode.READ_WRITE)
 
     def test_shop_refused_and_no_template(self) -> None:
         """The reader's problems, on their files; a tool whose kind
@@ -175,7 +176,7 @@ class ChecksTest(unittest.TestCase):
         (root / "guide/basics.md").write_text(
             notes_text(written), encoding="utf-8"
         )
-        notes: Layer = Layer("notes", root, LayerKind.NOTES, writable=True)
+        notes: Layer = Layer("notes", root, Flavor.NOTES, Mode.READ_WRITE)
         found: list[tuple[str, str, str]] = self.found([guide, notes])
         mine: list[tuple[str, str, str]] = [
             item for item in found if item[0] == "guide/basics.md"
@@ -212,7 +213,7 @@ class ChecksTest(unittest.TestCase):
                 notes_text([note for note in written if note.page == key]),
                 encoding="utf-8",
             )
-        notes: Layer = Layer("notes", root, LayerKind.NOTES, writable=True)
+        notes: Layer = Layer("notes", root, Flavor.NOTES, Mode.READ_WRITE)
         found: list[tuple[str, str, str]] = self.found([shop, notes])
         self.assertNotIn(
             ("garage/README.md", "Important", "Orphaned note on “Plain”"),

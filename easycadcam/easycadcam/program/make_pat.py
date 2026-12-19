@@ -7,7 +7,7 @@ python3 -m easycadcam.program.make_pat DIR
 ```
 
 writes `DIR/pat_shop/` and `DIR/pat_notes/`, each a layer (its
-`_layer.toml` says which, named "Pat"), to follow with [Add Source]
+`SOURCE.toml` says which, named "Pat"), to follow with [Add Source]
 as directories.  Pat's shop is the example shop with a line added to
 every `.toml` but the tool materials' (so those collapse into one's
 own, the rest show as `NAME.1`), and one end mill only Pat has.
@@ -20,7 +20,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from layeredtree import formats
+from layeredtree.layers import Mode, SourceFile, source_file_text
 from layeredtree.notes import Note, notes_text
 from layeredtree.sources import LAYER_FILE
 
@@ -57,20 +57,18 @@ PAT_NOTES: tuple[tuple[str, str], ...] = (
 
 
 # Function `layer_text()`:
-def layer_text(kind: str) -> str:
-    """Return a layer's `_layer.toml` (#h61).
+def layer_text(flavor: str) -> str:
+    """Return a source's `SOURCE.toml` (#h61, `T.was~7` #w65).
 
     Arguments:
-    * `kind` (`str`): `"shop"` or `"notes"`.
+    * `flavor` (`str`): `"easycadcam"` (a shop) or `"notes"`.
 
     Returns:
     * (`str`): Its TOML.
     """
-    return (
-        f"# Pat's {kind} (easycadcam.program.make_pat).\n"
-        f'{formats.KEY} = "{formats.CURRENT}"\n'
-        f'kind = "{kind}"\n'
-        f'name = "{NAME}"\n'
+    return source_file_text(
+        SourceFile(flavor, mode=Mode.READ_ONLY, name=NAME),
+        f"Pat's {flavor} source (easycadcam.program.make_pat).",
     )
 
 
@@ -113,7 +111,7 @@ def make_shop(target: Path) -> Path:
     ]
     item.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     (target / LAYER_FILE).write_text(
-        layer_text("shop"), encoding="utf-8", newline="\n"
+        layer_text("easycadcam"), encoding="utf-8", newline="\n"
     )
     return target
 

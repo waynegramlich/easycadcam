@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from . import application
 from .dir_order import pages
 from .doc_contents import README, is_page, unlinked
-from .layers import Layer, LayerKind
+from .layers import Layer
 from .overlay.checks import Issue, Severity
 from .page_states import is_written
 from .schema import SCHEMA_FILE, Contents, Schema, contents_of, schema_of
@@ -70,7 +70,7 @@ def contents_nags(layer: Layer) -> list[Issue]:
     """
     contents: Contents = contents_of(layer.root)
     if (
-        layer.kind != LayerKind.SHOP
+        layer.notes
         or not contents.enable
         or application.current().read_only(layer.root)
     ):

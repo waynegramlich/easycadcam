@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 
 from layeredtree import books, copies, docs_html, formats, notes
 from layeredtree.drawing.diagram_file import DIAGRAMS
-from layeredtree.layers import Layer, LayerKind
+from layeredtree.layers import Layer
 from layeredtree.overlay.checks import Check, Issue, Report, walk
 from layeredtree.page_search import shown_text
 from layeredtree.schema import SCHEMA_FILE, contents_of
@@ -65,7 +65,7 @@ def is_shop(layer: Layer) -> bool:
     Returns:
     * (`bool`): True for a shop (not the Guide, not notes).
     """
-    return layer.kind == LayerKind.SHOP and (layer.root / SHOP_FILE).is_file()
+    return not layer.notes and (layer.root / SHOP_FILE).is_file()
 
 
 # Function `node_of()`:
@@ -104,7 +104,7 @@ def refused(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     * (`list[Issue]`): What was found.
     """
     report: Report = Report(layer)
-    if layer.kind != LayerKind.SHOP:
+    if layer.notes:
         return report.issues
 
     # Each `.toml` on its own: readable, of a format we read.
@@ -228,7 +228,7 @@ def notes_in_shop(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     * (`list[Issue]`): What was found.
     """
     report: Report = Report(layer)
-    if layer.kind != LayerKind.SHOP:
+    if layer.notes:
         return report.issues
     relative: PurePosixPath
     for relative in walk(layer):
@@ -296,7 +296,7 @@ def note_pages(layer: Layer, layers: Sequence[Layer]) -> list[Issue]:
     * (`list[Issue]`): What was found.
     """
     report: Report = Report(layer)
-    if layer.kind != LayerKind.NOTES:
+    if not layer.notes:
         return report.issues
     relative: PurePosixPath
     for relative in walk(layer):
@@ -356,10 +356,7 @@ def missing_readme(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     """
     report: Report = Report(layer)
     # One whose `[contents]` nags of it says so itself (`T.d~3` #u97).
-    if (
-        layer.kind != LayerKind.SHOP
-        or contents_of(layer.root).nag_missing_readme
-    ):
+    if layer.notes or contents_of(layer.root).nag_missing_readme:
         return report.issues
     directories: list[PurePosixPath] = [PurePosixPath(".")]
     relative: PurePosixPath
@@ -450,7 +447,7 @@ def stale_html(layer: Layer, _layers: Sequence[Layer]) -> list[Issue]:
     * (`list[Issue]`): What was found.
     """
     report: Report = Report(layer)
-    if layer.kind != LayerKind.SHOP:
+    if layer.notes:
         return report.issues
     root: Path = layer.root.resolve()
     generated: docs_html.Generated

@@ -47,13 +47,13 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual(
             layers,
             [
-                "guide (layer pages)",
-                "gui_guide (layer pages)",
+                "guide (source pages)",
+                "gui_guide (source pages)",
                 (
-                    f"Home shop (layer shop{EXAMPLE_EDITABLE},"
+                    f"Home shop (source shop{EXAMPLE_EDITABLE},"
                     " all hidden by the view)"
                 ),
-                "easycadcam (layer notes, all hidden by the view)",
+                "easycadcam (source notes, all hidden by the view)",
             ],
         )
         self.assertIn(str(GUIDE / "using"), top.tree.nodes)
@@ -113,7 +113,7 @@ class DocumentationTest(unittest.TestCase):
         # A page no node shows (`SUMMARY.md` is hidden): shown, said.
         followed = window_exposed.preview_link("../SUMMARY.md")
         self.assertEqual(followed["page"], str(GUIDE / "SUMMARY.md"))
-        self.assertIn("in no layer", top.model.messages[-1].text)
+        self.assertIn("in no source", top.model.messages[-1].text)
 
         # A web page: the browser (blocked in tests), the page kept.
         followed = window_exposed.preview_link("https://example.com/")

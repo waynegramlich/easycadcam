@@ -33,22 +33,36 @@ separate: the GUI shows one tree-like view of selected parts of each.</p>
 <source media="(prefers-color-scheme: dark)" srcset="trees.dark.svg">
 <img alt="Separate trees, and one view of parts of each" src="trees.svg">
 </picture>
-<h2 id="layers">Layers</h2>
-<p>Every tree the GUI shows is a layer with the same layout: one's own
-trees and notes, the trees and notes one follows, and what the
-program ships (its guides and examples).  Nothing is merged on disk:
-each layer is its own top node of the one tree, and only one's own
-trees and notes are ever written.</p>
+<h2 id="workspaces-and-sources">Workspaces and Sources</h2>
+<p>(Updated by Claude, 2026-12-18, <code>T.was~7</code>: the words settled in
+#w10-#w64.)</p>
+<p>Everything the Tree tab shows is a <em>workspace</em>: one file,
+<code>~/.PROGRAM/workspaces/default.toml</code>, naming its <em>sources</em> and
+whether each is switched on.  A source is one directory tree with a
+<code>SOURCE.toml</code> at its top saying its <em>flavor</em> (a guide, notes, or an
+application's own kind of tree) and its <em>mode</em>, <code>read-only</code> or
+<code>read/write</code>; a workspace may ask a source for less than it allows,
+never more.  A source of a flavor the program knows is <em>compatible</em>.</p>
+<p>Sources are one's own trees and notes, the trees and notes one
+follows, and what the program ships (its guides and examples).
+Nothing is merged on disk: each source is its own top node of the one
+tree, and only one's own trees and notes are ever written.</p>
 <picture>
 <!-- Written from ![LABEL](layers.svg): edit only alt="..." -->
 <source media="(prefers-color-scheme: dark)" srcset="layers.dark.svg">
 <img alt="Layers: one&#x27;s shop and notes, those followed, and those shipped, each a top node of the one tree" src="layers.svg">
 </picture>
 <ul>
-<li>The tree's <strong>Layers</strong> section has a box per layer: untick one to
+<li>The tree's <strong>Sources</strong> section has a box per source: untick one to
 leave it out of the tree.</li>
-<li>A layer's label says its state: &quot;off&quot;, &quot;empty&quot;, &quot;all hidden by the
-view&quot;.</li>
+<li>A source's label says its state: &quot;off&quot;, &quot;empty&quot;, &quot;all hidden by the
+view&quot;; one listed but not found says &quot;source missing&quot;, its hover
+text why.</li>
+<li>A tree one's own tree lists in its <code>sources.toml</code> is asked about in
+the tree at every start, [Follow] or [Don't follow], until
+answered; nothing is fetched before [Follow].</li>
+<li>A followed source's top node has [Update Source], [Remove Source]
+and [Rename Source]; renaming keeps its notes.</li>
 <li>Something shipped is read only; to change it, copy it into one of
 your own trees first.</li>
 </ul>

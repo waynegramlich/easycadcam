@@ -37,7 +37,7 @@ class LayerSwitchesTest(unittest.TestCase):
 
     def names(self) -> list[str]:
         """Return the switches' names, in the row's order."""
-        return [str(each["name"]) for each in window_exposed.layer_switches()]
+        return [str(each["name"]) for each in window_exposed.source_switches()]
 
     def test_order_and_colours(self) -> None:
         """One's own shop and notes first, then the issues, Internal,
@@ -56,7 +56,7 @@ class LayerSwitchesTest(unittest.TestCase):
                 "example_tree",
             ],
         )
-        switches: list[dict[str, object]] = window_exposed.layer_switches()
+        switches: list[dict[str, object]] = window_exposed.source_switches()
         self.assertEqual(
             sorted(str(each["name"]) for each in switches if not each["on"]),
             ["Important", "Internal", "Other"],
@@ -86,9 +86,9 @@ class LayerSwitchesTest(unittest.TestCase):
             "My own remark.",
             window_exposed.shown_notes(0).browser.toPlainText(),
         )
-        shown: dict[str, object] = window_exposed.layer_switch(MINE, False)
+        shown: dict[str, object] = window_exposed.source_switch(MINE, False)
         self.assertNotIn("My own remark.", str(shown["text"]))
-        shown = window_exposed.layer_switch(MINE, True)
+        shown = window_exposed.source_switch(MINE, True)
         self.assertIn("My own remark.", str(shown["text"]))
 
     def test_followed_source_removed(self) -> None:
@@ -97,11 +97,11 @@ class LayerSwitchesTest(unittest.TestCase):
         self.top.redraw()
         followed: list[str] = [
             str(each["name"])
-            for each in window_exposed.layer_switches()
+            for each in window_exposed.source_switches()
             if each["followed"]
         ]
         self.assertEqual(followed, [NAME])
-        window_exposed.layer_source(NAME, "Remove")
+        window_exposed.source_action(NAME, "Remove")
         self.top.redraw()
         self.assertNotIn(NAME, self.names())
 
@@ -114,7 +114,7 @@ class LayerSwitchesTest(unittest.TestCase):
 
         def pats() -> int:
             """Return how many items are under Pat's node in Tree; its
-            box is on its row under Layers (`T.g~6` #m06)."""
+            box is on its row under Sources (`T.g~6` #m06)."""
             tree = self.top.tree.nodes_item(str(TREE_PATH))
             assert tree is not None
             for place in range(tree.childCount()):
@@ -131,14 +131,14 @@ class LayerSwitchesTest(unittest.TestCase):
         ]
         self.assertFalse(any(each.layer == NAME for each in garage.walk()))
         self.assertGreater(pats(), 0)
-        window_exposed.layer_switch(NAME, False)
+        window_exposed.source_switch(NAME, False)
         self.assertEqual(pats(), 0)
-        window_exposed.layer_switch(NAME, True)
+        window_exposed.source_switch(NAME, True)
         self.assertGreater(pats(), 0)
 
     def test_add_source_floats(self) -> None:
         """[Add Source] floats its form over the window."""
-        window_exposed.layer_add_source()
+        window_exposed.source_add()
         qt_app.process_events()
         boxes: list[FloatingBox] = self.top.findChildren(FloatingBox)
         self.assertTrue(any(box.isVisible() for box in boxes))

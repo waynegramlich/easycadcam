@@ -42,10 +42,10 @@ def run(*arguments: str) -> subprocess.CompletedProcess[str]:
 class CommandsTest(unittest.TestCase):
     """`easycadcam` runs the GUI's commands."""
 
-    def test_check_layers(self) -> None:
-        """`check_layers` checks the directory it is given."""
+    def test_check_sources(self) -> None:
+        """`check_sources` checks the directory it is given."""
         done: subprocess.CompletedProcess[str] = run(
-            "-m", "easycadcam", "check_layers", str(EXAMPLE_TREE)
+            "-m", "easycadcam", "check_sources", str(EXAMPLE_TREE)
         )
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("Traceback", done.stderr)

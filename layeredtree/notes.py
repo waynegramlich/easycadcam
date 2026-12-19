@@ -43,11 +43,11 @@ from .history import History
 from .overlay.checks import Severity
 from .overlay.switches import HIDDEN_LAYERS
 from .page_search import Glob, shown_text
-from .settings import (
-    Settings,
-    SettingsError,
-    read_settings,
-    write_settings,
+from .workspace import (
+    Workspace,
+    WorkspaceError,
+    read_workspace,
+    write_workspace,
 )
 
 # The application's name, in what this module writes or shows.
@@ -119,8 +119,8 @@ NOTES_SHOPS: list[Path] = []
 # The notes tree chosen, when it is not the default (`use_tree()`).
 NOTES_TREE: list[Path] = []
 
-# The settings file, where the notes tree chosen is kept (#h52).
-NOTES_SETTINGS: list[Path] = []
+# The workspace file, where the notes tree chosen is kept (#h52).
+NOTES_WORKSPACE: list[Path] = []
 
 
 # Function `use_notes()`:
@@ -128,7 +128,7 @@ def use_notes(
     home: Path | None,
     history: History | None = None,
     shops: list[Path] | None = None,
-    settings: Path | None = None,
+    workspace: Path | None = None,
 ) -> None:
     """Keep notes in a home's notes tree, or none, their changes in
     the GUI's History (`T.d~8` #S8).
@@ -140,23 +140,23 @@ def use_notes(
       undone; `None` for none.
     * `shops` (`list[Path] | None`): The user's shops' directories,
       where a `shop/...` note's page is looked for.
-    * `settings` (`Path | None`): The settings file, which keeps the
-      notes tree chosen at the first note (`T.d~8` #h52).
+    * `workspace` (`Path | None`): The workspace file, which keeps
+      the notes tree chosen at the first note (`T.d~8` #h52).
     """
     NOTES_HOME.clear()
     NOTES_HISTORY.clear()
     NOTES_SHOPS.clear()
     NOTES_TREE.clear()
-    NOTES_SETTINGS.clear()
+    NOTES_WORKSPACE.clear()
     HIDDEN_LAYERS.clear()
-    if settings is not None:
-        NOTES_SETTINGS.append(settings)
+    if workspace is not None:
+        NOTES_WORKSPACE.append(workspace)
 
         # The notes tree chosen at the first note, if any (#h52), and
         # the followed layers turned off (#h36a).
         try:
-            kept: Settings = read_settings(settings)
-        except SettingsError:
+            kept: Workspace = read_workspace(workspace)
+        except WorkspaceError:
             use_tree(None)
         else:
             use_tree(kept.notes)
@@ -298,9 +298,6 @@ PACKAGE_NOTES: tuple[tuple[str, Path], ...] = tuple(
 )
 FOLLOWED: list[tuple[str, Path]] = [*PACKAGE_NOTES]
 
-# The list of notes layers followed, at the notes tree's root (#h80).
-FOLLOWED_NOTES: str = "_followed_notes.toml"
-
 
 # Function `use_followed()`:
 def use_followed(layers: list[tuple[str, Path]]) -> None:
@@ -335,7 +332,7 @@ def shown_followed(page: Path) -> list[tuple[str, Note]]:
 
 # Function `show_layer()`:
 def show_layer(name: str, shown: bool) -> None:
-    """Switch a layer on or off, kept in the settings (`T.d~8` #h36a,
+    """Switch a layer on or off, kept in the workspace (`T.d~8` #h36a,
     #i16): a notes layer's notes shown or not (one's own too, as
     `switches.MINE`).
 
@@ -344,21 +341,21 @@ def show_layer(name: str, shown: bool) -> None:
     * `shown` (`bool`): True to show its notes.
 
     Raises:
-    * `OSError`: If the settings can not be written.
+    * `OSError`: If the workspace can not be written.
     """
     if shown:
         HIDDEN_LAYERS.discard(name)
     else:
         HIDDEN_LAYERS.add(name)
-    if not NOTES_SETTINGS:
+    if not NOTES_WORKSPACE:
         return
     try:
-        kept: Settings = read_settings(NOTES_SETTINGS[0])
-    except SettingsError:
+        kept: Workspace = read_workspace(NOTES_WORKSPACE[0])
+    except WorkspaceError:
         return
-    write_settings(
+    write_workspace(
         dataclasses.replace(kept, hidden_layers=tuple(sorted(HIDDEN_LAYERS))),
-        NOTES_SETTINGS[0],
+        NOTES_WORKSPACE[0],
     )
 
 

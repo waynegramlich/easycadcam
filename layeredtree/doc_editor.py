@@ -3,7 +3,7 @@
 
 Pages and files ([Edit TOML File]) are edited in the user's own
 editor, asked for once and kept
-in `settings.toml` (`Settings.editor`): a command in which `{file}`
+in `preferences.toml` (`Preferences.editor`): a command in which `{file}`
 stands for the page.  The choices offered (`choices()`) come from
 `$VISUAL` and `$EDITOR` first, then what is installed: Emacs, gvim
 (or Vim in a terminal), VS Code.  Saves are noticed by watching the

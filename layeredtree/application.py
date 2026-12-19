@@ -21,7 +21,8 @@ from .clone import editable_in_checkout
 from .drawing.diagram_file import SUFFIX as DIAGRAM_SUFFIX
 from .drawing.diagram_file import source_path
 from .home import HOME_DIRECTORY
-from .overlay.checks import Check
+from .layers import Flavor, flavor_of
+from .overlay.checks import Check, source_checks
 from .push_lock import path_lock
 
 # Only for their types: the tree and `page_states` import this module
@@ -53,6 +54,16 @@ class Application:
           a root.
         """
         return ""
+
+    def flavors(self) -> tuple[str, ...]:
+        """Return the flavors of source the application reads, besides
+        `layeredtree`'s own (`guide`, `notes`; `T.was~7` #w44).
+
+        Returns:
+        * (`tuple[str, ...]`): Its own trees' flavor first; by default
+          the application's name.
+        """
+        return (identity.current().name,)
 
     def read_only(self, path: Path) -> str:
         """Return why a file (or directory) may not be changed (#j79b).
@@ -404,7 +415,7 @@ class Application:
 
     def root_word(self) -> str:
         """Return the word for one of the user's own trees, as the
-        GUI's text names it (#j90): "[Add Tree]", "(layer tree)".
+        GUI's text names it (#j90): "[Add Tree]", "(source tree)".
 
         Returns:
         * (`str`): Lower case, singular; `"tree"` by default.
@@ -572,6 +583,41 @@ def use(application: Application | None) -> None:
     _APPLICATION[:] = [] if application is None else [application]
 
 
+# Function `all_checks()`:
+def all_checks() -> tuple[Check, ...]:
+    """Return the checks every source gets besides the generic ones:
+    its `SOURCE.toml`'s (`T.was~7`), then the application's own.
+
+    Returns:
+    * (`tuple[Check, ...]`): The checks.
+    """
+    return (source_checks(current().flavors()), *current().checks())
+
+
+# Function `shipped_notes_source()`:
+def shipped_notes_source(shipped: identity.Shipped) -> bool:
+    """Return whether a shipped source is notes.
+
+    Arguments:
+    * `shipped` (`identity.Shipped`): The source.
+
+    Returns:
+    * (`bool`): True for a notes source.
+    """
+    return flavor_of(shipped.path) == Flavor.NOTES
+
+
+# Function `tree_flavor()`:
+def tree_flavor() -> str:
+    """Return the flavor of the application's own trees (`T.was~7`
+    #w44): the first of `Application.flavors()`.
+
+    Returns:
+    * (`str`): Its name (`easycadcam`).
+    """
+    return current().flavors()[0]
+
+
 # Function `worded()`:
 def worded(text: str) -> str:
     """Return a label of the GUI's in the application's word for its
@@ -631,7 +677,7 @@ def shipped_roots() -> list[Path]:
     return [
         shipped.path
         for shipped in identity.current().shipped
-        if not shipped.notes and is_root(shipped.path)
+        if not shipped_notes_source(shipped) and is_root(shipped.path)
     ]
 
 
@@ -643,7 +689,9 @@ def shipped_notes() -> list[Path]:
     * (`list[Path]`): Them, in the identity's order.
     """
     return [
-        shipped.path for shipped in identity.current().shipped if shipped.notes
+        shipped.path
+        for shipped in identity.current().shipped
+        if shipped_notes_source(shipped)
     ]
 
 

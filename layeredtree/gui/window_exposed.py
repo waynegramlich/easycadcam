@@ -48,7 +48,7 @@ from ..notes import (
     notes_file,
     read_notes,
 )
-from ..overlay.switches import REMOVE, UPDATE
+from ..overlay.switches import REMOVE, RENAME, UPDATE
 from ..overlay.switches import shown as layer_shown
 from ..packages import require
 from ..page_states import PageState
@@ -1826,25 +1826,25 @@ def note_close(window_number: int = 0) -> dict[str, object]:
     return {"notes": notes}
 
 
-# Function `layer_switches()`:
+# Function `source_switches()`:
 @exposed.reads
-def layer_switches(window_number: int = 0) -> list[dict[str, object]]:
-    """Return the layers' switches, the boxes on the tree's top nodes
+def source_switches(window_number: int = 0) -> list[dict[str, object]]:
+    """Return the sources' switches, the boxes on the tree's top nodes
     (`T.d~8` #S4, #i58).
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`list[dict[str, object]]`): Each switch's `name`, `kind`,
-      `on`, `color` and `followed` (Update and Remove), in the
-      layers' order.
+    * (`list[dict[str, object]]`): Each switch's `name`, `flavor`,
+      `on`, `color` and `followed` (Update, Remove, Rename), in the
+      sources' order.
     """
     top: window.Window = _window(window_number)
     return [
         {
             "name": switch.name,
-            "kind": str(switch.kind),
+            "flavor": switch.flavor,
             "on": layer_shown(switch.name),
             "color": switch.color,
             "followed": bool(switch.url),
@@ -1853,25 +1853,25 @@ def layer_switches(window_number: int = 0) -> list[dict[str, object]]:
     ]
 
 
-# Function `layer_switch()`:
+# Function `source_switch()`:
 @exposed.changes
-def layer_switch(
+def source_switch(
     name: str, shown: bool, window_number: int = 0
 ) -> dict[str, object]:
-    """Tick a layer's box on its top node, or untick it (`T.d~8` #i16,
+    """Tick a source's box on its top node, or untick it (`T.d~8` #i16,
     #i58, #i70).
 
     Arguments:
-    * `name` (`str`): The layer's name (e.g. "easycadcam", "mine").
+    * `name` (`str`): The source's name (e.g. "easycadcam", "mine").
     * `shown` (`bool`): True to switch it on.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
-    * (`dict[str, object]`): `layers`, each layer's name and whether
+    * (`dict[str, object]`): `sources`, each source's name and whether
       it is on, and `text`, the page as shown ("" for none).
 
     Raises:
-    * `ExposedError`: If there is no such layer.
+    * `ExposedError`: If there is no such source.
     """
     # The layer's top node's box (`T.d~8` #i58, #i70), ticked as a
     # click does; the rows is made again after it.
@@ -1879,7 +1879,9 @@ def layer_switch(
     boxes: dict[str, QTreeWidgetItem] = top_boxes(rows)
     item: QTreeWidgetItem | None = boxes.get(name)
     if item is None:
-        raise ExposedError(f"no layer `{name}`; there are: {', '.join(boxes)}")
+        raise ExposedError(
+            f"no source `{name}`; there are: {', '.join(boxes)}"
+        )
     wanted: Qt.CheckState = (
         Qt.CheckState.Checked if shown else Qt.CheckState.Unchecked
     )
@@ -1892,7 +1894,7 @@ def layer_switch(
     except ExposedError:
         pass  # No page shown.
     return {
-        "layers": {
+        "sources": {
             each: box.checkState(0) == Qt.CheckState.Checked
             for each, box in top_boxes(rows).items()
         },
@@ -2177,14 +2179,19 @@ def top_boxes(rows: QTreeWidget) -> dict[str, QTreeWidgetItem]:
     return found
 
 
-# Function `layer_source()`:
+# Function `source_action()`:
 @exposed.changes
-def layer_source(name: str, action: str, window_number: int = 0) -> str:
-    """Choose Update or Remove on a followed source's ▾ (`T.d~8` #S4).
+def source_action(
+    name: str, action: str, to: str = "", window_number: int = 0
+) -> str:
+    """Update, Remove or Rename a followed source (`T.d~8` #S4,
+    `T.was~7` #w55): its panel's [Update Source], [Remove Source] and
+    [Rename Source].
 
     Arguments:
-    * `name` (`str`): The source's layer name.
-    * `action` (`str`): "Update" or "Remove".
+    * `name` (`str`): The source's name.
+    * `action` (`str`): "Update", "Remove" or "Rename".
+    * `to` (`str`): The new name, for "Rename".
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -2192,7 +2199,7 @@ def layer_source(name: str, action: str, window_number: int = 0) -> str:
 
     Raises:
     * `ExposedError`: If it is no followed source, or the action is
-      neither.
+      none of those.
     """
     top: window.Window = _window(window_number)
     followed: list[str] = [
@@ -2202,15 +2209,45 @@ def layer_source(name: str, action: str, window_number: int = 0) -> str:
         raise ExposedError(
             f"`{name}` is no followed source; they are: " + ", ".join(followed)
         )
-    if action not in (UPDATE, REMOVE):
-        raise ExposedError(f'the action is "{UPDATE}" or "{REMOVE}"')
-    top.source_chosen(name, action)
+    if action not in (UPDATE, REMOVE, RENAME):
+        raise ExposedError(
+            f'the action is "{UPDATE}", "{REMOVE}" or "{RENAME}"'
+        )
+    top.source_chosen(name, action, to)
     return top.model.latest().text
 
 
-# Function `layer_add_source()`:
+# Function `source_follow()`:
 @exposed.changes
-def layer_add_source(window_number: int = 0) -> bool:
+def source_follow(url: str, follow: bool, window_number: int = 0) -> str:
+    """Answer whether to follow a shop one's shops list (`T.was~7`
+    #w69): the tree's [Follow] or [Don't follow], asked at start.
+
+    Arguments:
+    * `url` (`str`): Its URL, as its shop's `sources.toml` names it.
+    * `follow` (`bool`): True to follow it.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The top line's message after it.
+
+    Raises:
+    * `ExposedError`: If no shop of one's own lists it undecided.
+    """
+    top: window.Window = _window(window_number)
+    waiting: list[str] = [source.url for _, source in top.model.undecided()]
+    if url not in waiting:
+        raise ExposedError(
+            f"no shop of yours lists `{url}` undecided; they are: "
+            + (", ".join(waiting) or "none")
+        )
+    top.source_decided(url, follow=follow)
+    return top.model.latest().text
+
+
+# Function `source_add()`:
+@exposed.changes
+def source_add(window_number: int = 0) -> bool:
     """Press [Add Source] on the top line (`T.d~8` #i57): its form
     floats over the window's panels.
 

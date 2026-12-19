@@ -6,7 +6,7 @@ python3 -m easycadcam [--mcp=PORT]
 ./easycadcam/__main__.py [--mcp=PORT]
 ```
 
-It shows the shop shown last (`~/.easycadcam/settings.toml`), else
+It shows the shop shown last (`~/.easycadcam/workspaces/default.toml`), else
 the example shop; another is chosen in the GUI, or over MCP with
 `open_shop`, which a test or the demo calls with `remember=False`
 (`T.toasl~6.8` #704, #705, #718).  With `--headless`, Qt draws
@@ -84,13 +84,14 @@ from layeredtree.gui.app import App  # noqa: E402
 from layeredtree.gui.controls import Due, MachineControl, Report  # noqa: E402
 from layeredtree.home import STATE_DIRECTORY  # noqa: E402
 from layeredtree.notes import notes_file, refind_notes  # noqa: E402
-from layeredtree.settings import (  # noqa: E402
-    SettingsError,
+from layeredtree.workspace import (  # noqa: E402
+    WorkspaceError,
+    convert,
     copies_home,
     make_shops_directory,
-    read_settings,
-    settings_file,
+    read_workspace,
     start_shop,
+    workspace_file,
 )
 
 from .controller import ControllerKind  # noqa: E402
@@ -126,15 +127,17 @@ def early_shop() -> Path | None:
 def start_file() -> Path:
     """Return the `shop.toml` the GUI starts with (`T.toasl~6.8` #704).
 
-    The shop shown last, else the example shop; a settings file that
-    can not be read gives the example shop too.
+    The shop shown last, else the example shop; a workspace file
+    that can not be read gives the example shop too.  An old
+    `settings.toml` is converted first, once (`T.was~7` #w57).
 
     Returns:
     * (`Path`): The `shop.toml`.
     """
     try:
-        return start_shop(read_settings(settings_file()))
-    except SettingsError:
+        convert(workspace_file())
+        return start_shop(read_workspace(workspace_file()))
+    except (WorkspaceError, OSError):
         return EXAMPLE_SHOP_FILE
 
 
@@ -277,19 +280,19 @@ def main(arguments: list[str]) -> int:
     model.keep_layout = not options.headless
     # What was seen, at the notes tree's root (`T.d~8` #g06b).
     model.seen_directory = (
-        None if options.headless else notes_file(copies_home(settings_file()))
+        None if options.headless else notes_file(copies_home(workspace_file()))
     )
     if not options.headless:
         model.keep_history(STATE_DIRECTORY / "history")
         model.fetch_at_start = True
-    model.settings = settings_file()
+    model.workspace = workspace_file()
 
     # The user's shops' place and its page, on the first shown start
     # (`T.d~8` #L5; headless runs, as tests, leave the home alone); a
     # problem is said, the GUI starts anyway.
     if not options.headless:
         try:
-            make_shops_directory(model.settings)
+            make_shops_directory(model.workspace)
         except OSError as error:
             model.say(f"No place for your shops: {error}", problem=True)
 
@@ -297,11 +300,11 @@ def main(arguments: list[str]) -> int:
     # start (`T.d~8` #e26).
     if not options.headless:
         try:
-            refind_notes(copies_home(model.settings))
+            refind_notes(copies_home(model.workspace))
         except (OSError, UnicodeDecodeError) as error:
             model.say(f"Notes not found again: {error}", problem=True)
 
-    # The shops the settings list, now that it is known (#G2).
+    # The shops the workspace lists, now that it is known (#G2).
     model.reload_tree()
 
     # Qt, then the first window, until the last one closes.

@@ -100,13 +100,13 @@ def example_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
 TREE_FILE: str = "tree.toml"
 
 # The top sections that are not the tree (`T.g~6` #m06-#m11).
-OTHER_SECTIONS: tuple[str, ...] = ("Views", "Layers (")
+OTHER_SECTIONS: tuple[str, ...] = ("Views", "Sources (")
 
 
 # Function `unwrapped()`:
 def unwrapped(labels: object) -> list[object]:
     """Return the tree section's roots, from `TreeView.labels()` or
-    MCP's `tree`: the other sections (Views, Layers) and the lines
+    MCP's `tree`: the other sections (Views, Sources) and the lines
     between them left out, so that a test of a tree's rows need not
     change as the sections do.
 
@@ -153,7 +153,7 @@ def pat_tree(
     test.addCleanup(notes.use_notes, None)
     home: Path = place.parent
     model: App = top.model
-    model.settings = home / ".layeredtree" / "settings.toml"
+    model.workspace = home / ".layeredtree" / "workspaces" / "default.toml"
     model.sources_directory = home / "sources"
     tree: Path
     kept: Path

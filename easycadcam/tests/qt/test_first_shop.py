@@ -31,7 +31,9 @@ class FirstShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = ShopApp(LIBRARY, None)
-            model.settings = top / ".easycadcam" / "settings.toml"
+            model.workspace = (
+                top / ".easycadcam" / "workspaces" / "default.toml"
+            )
             model.reload_tree()
             shown: window.Window = window.Window(model)
             place: Path = top / "easycadcam" / "shops" / FIRST_SHOP
@@ -64,7 +66,9 @@ class FirstShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = ShopApp(LIBRARY, None)
-            model.settings = top / ".easycadcam" / "settings.toml"
+            model.workspace = (
+                top / ".easycadcam" / "workspaces" / "default.toml"
+            )
             model.reload_tree()
             shown: window.Window = window.Window(model)
             shown.show()

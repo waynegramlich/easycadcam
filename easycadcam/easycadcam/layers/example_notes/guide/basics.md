@@ -8,7 +8,7 @@ is on; the text after it is yours to change. -->
 
 <!-- note {"heading": "easycadcam Basics", "before": "", "words": "loosely modeled on a typical web browser", "after": ""} -->
 
-This note comes from *easycadcam*'s own notes layer, followed like anyone else's: its notes show in their own colour, with the author's name, and the chip with that name under the page's buttons turns them off.
+This note comes from *easycadcam*'s own notes source, followed like anyone else's: its notes show in their own colour, with the author's name, and the chip with that name under the page's buttons turns them off.
 
 ## [Leaf tree nodes](guide/basics.md)
 

@@ -59,8 +59,10 @@ class OrderTest(unittest.TestCase):
 
     def test_schema_order(self) -> None:
         """`SCHEMA.toml`'s `order` wins over `_order.toml`; neither
-        file is an entry (`T.g~6` #S3)."""
-        self.make("a.md", "b.md", "c.md", "_order.toml", "SCHEMA.toml")
+        file is an entry (`T.g~6` #S3), nor `SOURCE.toml`."""
+        self.make(
+            "a.md", "b.md", "c.md", "_order.toml", "SCHEMA.toml", "SOURCE.toml"
+        )
         (self.top / "_order.toml").write_text(
             'first = ["c.md"]\n', encoding="utf-8", newline="\n"
         )

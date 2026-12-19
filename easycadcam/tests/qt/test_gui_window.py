@@ -29,7 +29,7 @@ from layeredtree.gui.window import (
 )
 from layeredtree.overrides import override
 from layeredtree.seen import Seen
-from layeredtree.settings import Settings, settings_file, write_settings
+from layeredtree.workspace import Workspace, workspace_file, write_workspace
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QPushButton
@@ -160,7 +160,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(
                 qt_app.unwrapped(window.tree.labels()),
                 [
-                    ["Home (layer shop, editable)", ["bad.toml (error)"]],
+                    ["Home (source shop, editable)", ["bad.toml (error)"]],
                     ["plate (design)"],
                 ],
             )
@@ -302,7 +302,7 @@ class WindowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
             model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             window: Window = Window(model)
             item = window.item_at(EXAMPLE_SHOP_FILE)
             assert item is not None
@@ -402,19 +402,19 @@ class WindowTest(unittest.TestCase):
             (top / "mill.toml").write_text('name = "Mill"\n')
             self.assertTrue(
                 settle(
-                    window, ["Home (layer shop, editable)", ["Mill (file)"]]
+                    window, ["Home (source shop, editable)", ["Mill (file)"]]
                 )
             )
             (top / "mill.toml").write_text("name = \n")
             self.assertTrue(
                 settle(
                     window,
-                    ["Home (layer shop, editable)", ["mill.toml (error)"]],
+                    ["Home (source shop, editable)", ["mill.toml (error)"]],
                 )
             )
             (top / "mill.toml").unlink()
             self.assertTrue(
-                settle(window, ["Home (layer shop, editable, empty)"])
+                settle(window, ["Home (source shop, editable, empty)"])
             )
 
 
@@ -429,11 +429,11 @@ class RunTest(unittest.TestCase):
             shop.write_text('name = "Home"\n')
 
             # A scratch home's settings; never a search up (#693).
-            settings: Path = settings_file(top)
-            with mock.patch("easycadcam.program.run.settings_file") as where:
+            settings: Path = workspace_file(top)
+            with mock.patch("easycadcam.program.run.workspace_file") as where:
                 where.return_value = settings
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
-                write_settings(Settings(top), settings)
+                write_workspace(Workspace(top), settings)
                 self.assertEqual(run.start_file(), shop)
                 settings.write_text("last_shop = [")
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
@@ -815,7 +815,7 @@ class NewShopTest(unittest.TestCase):
                 place.mkdir()
                 (place / "shop.toml").write_text(f'name = "{place.name}"\n')
             model: App = ShopApp(mine / "shop.toml", None)
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
             model.add_shop(other)
@@ -841,7 +841,7 @@ class NewShopTest(unittest.TestCase):
                     f'name = "{place.name}"\nkind = "shop"\n'
                 )
             model: App = ShopApp(mine / "shop.toml", None)
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             model.add_shop(other)
             window: Window = Window(model)
             self.addCleanup(window.close)
@@ -881,7 +881,7 @@ class NewShopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
             model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
-            model.settings = settings_file(top)
+            model.workspace = workspace_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
             # [Add Shop] on the top line (`T.d~8` #i03).
@@ -909,7 +909,7 @@ class NewShopTest(unittest.TestCase):
             self.assertIsNotNone(model.library_root)
             assert model.shop_root is not None
             self.assertEqual(
-                model.shop_root.label(), "garage (layer shop, editable)"
+                model.shop_root.label(), "garage (source shop, editable)"
             )
 
             # A shop that is there is added, not made.

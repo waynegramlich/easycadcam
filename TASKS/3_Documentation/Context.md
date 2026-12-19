@@ -57,6 +57,11 @@ How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
   about the table of contents; *hover text* is what shows when the
   pointer is parked on something.
 
+* 2026-12-18 (#w10-#w64): the terms the documentation uses are
+  settled: a *workspace* of *sources*, each of a *flavor*,
+  *compatible*, *read-only* or *read/write*; "directory".  The code
+  change and the decisions: `T.was~7`.
+
 ## Open, Not Checked Since 2026-12-09
 
 * #u64: this task's `Details.md` is out of date (its rules are now

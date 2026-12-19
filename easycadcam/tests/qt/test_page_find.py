@@ -8,7 +8,7 @@ from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.notes import Note
 from layeredtree.overrides import override
-from layeredtree.settings import copies_home
+from layeredtree.workspace import copies_home
 
 from easycadcam.program.gui.shop_app import ShopApp
 from easycadcam.program.shops import EXAMPLE_SHOP
@@ -112,9 +112,11 @@ class NotedSearchTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
-        model.settings = self.top / ".easycadcam" / "settings.toml"
+        model.workspace = (
+            self.top / ".easycadcam" / "workspaces" / "default.toml"
+        )
         top: window.Window = window.Window(model)
-        home: Path = copies_home(model.settings)
+        home: Path = copies_home(model.workspace)
         page: Path = EXAMPLE_SHOP / "tools" / "README.md"
         notes.add_note(
             notes.notes_file(home),

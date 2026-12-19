@@ -6,5 +6,5 @@ revise. -->
 Of what is shown so far, keeps only the trees whose schema gives them
 the attribute `documentation`, with everything in them: today
 `layeredtree`'s own guide (`layeredtree/guide/SCHEMA.toml`).  Every
-other layer, the shops, the other guides and the notes, is hidden
+other source, the shops, the other guides and the notes, is hidden
 whole, its label saying so.

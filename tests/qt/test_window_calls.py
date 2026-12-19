@@ -70,8 +70,11 @@ class PageCallsTest(ScratchDirTest):
         super().setUp()
         self.addCleanup(notes.use_notes, None)
         model: App = qt_app.example_window(self)[1].model
-        model.settings = (
-            self.top / f".{identity.current().name}" / "settings.toml"
+        model.workspace = (
+            self.top
+            / f".{identity.current().name}"
+            / "workspaces"
+            / "default.toml"
         )
         model.reload_tree()
         window_exposed.select(str(books.DOCS / "using_the_tree.md"))

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Check layers for consistency (`T.d~8` #i04, #S1).
+"""Check sources for consistency (`T.d~8` #i04, #S1).
 
 ```
-python3 -m APPLICATION check_layers [DIR...]
+python3 -m APPLICATION check_sources [DIR...]
 ```
 
-checks each `DIR` as a layer (a notes tree when its `_layer.toml`
-says so, else a shop), or the package's own layers when none is
-given, and prints one line per issue, then a hint for each filter
-that picks nothing in them (`T.g~6` #k50).  It reports only, never
-fixes (#i06).  The exit status is 1 when an Important issue is found.
+checks each `DIR` as a source (of the flavor its `SOURCE.toml`
+names, else the application's own tree), or the package's own
+sources when none is given, and prints one line per issue, then a
+hint for each filter that picks nothing in them (`T.g~6` #k50).  It
+reports only, never fixes (#i06).  The exit status is 1 when an
+Important issue is found.
 """
 
 import sys
@@ -24,28 +25,38 @@ from .filters import (
     idle_filters,
     read_catalog,
 )
-from .layers import Layer, LayerKind, package_layers
+from .layers import (
+    Layer,
+    Mode,
+    SourceFile,
+    SourceFileError,
+    package_layers,
+    read_source_file,
+)
 from .nags import contents_nags
 from .overlay.checks import Issue, Severity, check_layers
-from .sources import layer_in
 
 
 # Function `layer_of()`:
 def layer_of(directory: Path) -> Layer:
-    """Return a directory as a layer, read only: its `_layer.toml`
-    names its kind, else it is a shop.
+    """Return a directory as a source, read-only: its `SOURCE.toml`
+    (or old `_layer.toml`) names its flavor, else it is the
+    application's own tree (`T.was~7` #w65).
 
     Arguments:
-    * `directory` (`Path`): The layer's root.
+    * `directory` (`Path`): The source's top.
 
     Returns:
-    * (`Layer`): The layer, named by its directory.
+    * (`Layer`): The source, named by its directory.
     """
-    kind: LayerKind = LayerKind.SHOP
-    found: tuple[Path, str, str] | None = layer_in(directory)
-    if found is not None and found[0] == directory and found[1] == "notes":
-        kind = LayerKind.NOTES
-    return Layer(directory.name, directory, kind, writable=False)
+    flavor: str = application.tree_flavor()
+    try:
+        about: SourceFile | None = read_source_file(directory)
+    except SourceFileError:
+        about = None  # The checker reports it (`overlay/checks.py`).
+    if about is not None:
+        flavor = about.flavor
+    return Layer(directory.name, directory, flavor, Mode.READ_ONLY)
 
 
 # Function `main()`:
@@ -64,7 +75,7 @@ def main(arguments: Sequence[str]) -> int:
         if arguments
         else package_layers()
     )
-    issues: list[Issue] = check_layers(layers, application.current().checks())
+    issues: list[Issue] = check_layers(layers, application.all_checks())
     layer: Layer
     for layer in layers:
         issues += contents_nags(layer)
@@ -82,7 +93,7 @@ def main(arguments: Sequence[str]) -> int:
         shops: list[Path] = [
             path
             for layer in layers
-            if layer.kind == LayerKind.SHOP and layer.root.is_dir()
+            if not layer.notes and layer.root.is_dir()
             for path in layer.root.rglob("*")
         ]
         name: str

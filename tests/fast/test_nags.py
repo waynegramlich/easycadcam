@@ -9,8 +9,9 @@ from pathlib import Path
 from unittest import mock
 
 from layeredtree import application, check_layers, identity
+from layeredtree.application import tree_flavor
 from layeredtree.issues import Checker
-from layeredtree.layers import Layer, LayerKind
+from layeredtree.layers import Flavor, Layer, Mode
 from layeredtree.nags import contents_nags
 from layeredtree.overlay.checks import Severity
 from layeredtree.overrides import override
@@ -40,7 +41,9 @@ class NagsTest(ScratchDirTest):
         self.write("c/d/e.md", "# E\n\nText.\n")
         self.write("empty/x.txt", "x")
         self.write("SUMMARY.md", "# Summary\n")
-        self.layer: Layer = Layer("top", self.top, LayerKind.SHOP, True)
+        self.layer: Layer = Layer(
+            "top", self.top, tree_flavor(), Mode.READ_WRITE
+        )
 
     def found(self) -> list[tuple[str, str]]:
         """Return each nag's node and its text's start."""
@@ -97,7 +100,7 @@ class NagsTest(ScratchDirTest):
         self.assertEqual(self.found(), [])
 
     def test_command(self) -> None:
-        """`check_layers` prints them too; none is Important."""
+        """`check_sources` prints them too; none is Important."""
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(check_layers.main([str(self.top)]), 0)
         self.assertIn("b.md: Other: Nothing written yet", printed.getvalue())
@@ -109,7 +112,7 @@ class NagsTest(ScratchDirTest):
             application.current(), "read_only", return_value="Read only"
         ):
             self.assertEqual(self.found(), [])
-        self.layer = Layer("top", self.top, LayerKind.NOTES, True)
+        self.layer = Layer("top", self.top, Flavor.NOTES, Mode.READ_WRITE)
         self.assertEqual(self.found(), [])
 
     def test_shipped_guide(self) -> None:
@@ -122,7 +125,12 @@ class NagsTest(ScratchDirTest):
             ):
                 self.assertEqual(
                     contents_nags(
-                        Layer("guide", shipped.path, LayerKind.SHOP, False)
+                        Layer(
+                            "guide",
+                            shipped.path,
+                            tree_flavor(),
+                            Mode.READ_ONLY,
+                        )
                     ),
                     [],
                 )
@@ -133,7 +141,7 @@ class NagsTest(ScratchDirTest):
         # `enterContext()` is the `with`; pylint does not know it.
         # pylint: disable-next=consider-using-with
         home: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        shipped: Layer = Layer("top", self.top, LayerKind.SHOP, False)
+        shipped: Layer = Layer("top", self.top, tree_flavor(), Mode.READ_ONLY)
         checker: Checker = Checker(home, ())
         checker.run([shipped])
         before: int = sum(each.nag for each in checker.last)

@@ -35,6 +35,7 @@ from pathlib import Path
 
 from . import identity, names
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
+from .layers import SOURCE_FILE
 from .overrides import override
 from .schema import SCHEMA_FILE
 
@@ -84,7 +85,14 @@ HTML_TAG: re.Pattern[str] = re.compile(
 # and their HTML, and the framework's own files (`T.g~6` #k21).
 GOOD_NAME: re.Pattern[str] = re.compile(r"^[a-z0-9_][a-z0-9_.]*$")
 CAPITALIZED: frozenset[str] = frozenset(
-    ("README.md", "SUMMARY.md", "README.html", "SUMMARY.html", SCHEMA_FILE)
+    (
+        "README.md",
+        "SUMMARY.md",
+        "README.html",
+        "SUMMARY.html",
+        SCHEMA_FILE,
+        SOURCE_FILE,
+    )
 )
 NOT_BLOCK_START: re.Pattern[str] = re.compile(
     r"^ {0,3}([*+-]\s|\d+[.)]\s|>|\||#)"

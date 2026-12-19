@@ -78,7 +78,7 @@ from markdown_it.token import Token  # noqa: E402
 TOPS: tuple[Path, ...] = tuple(
     shipped.path
     for shipped in identity.current().shipped
-    if not shipped.notes
+    if not application.shipped_notes_source(shipped)
     and shipped.path.resolve().is_relative_to(
         identity.current().project.resolve()
     )

@@ -5,7 +5,7 @@ application runs them: it imports itself, which names it
 (`identity.use()`), and hands its command line here when the first
 word is one of `COMMANDS`:
 ```
-python3 -m easycadcam check_layers [DIR...]
+python3 -m easycadcam check_sources [DIR...]
 python3 -m easycadcam coverage [--groups G,...] [--worklist OTHER.cov]
 python3 -m easycadcam diagram NAME.diagram.toml
 python3 -m easycadcam docs_html [...]
@@ -25,7 +25,8 @@ from collections.abc import Sequence
 COMMANDS: dict[str, str] = {
     "--generate-zipapp": "layeredtree.zipapps",
     "affected": "layeredtree.affected_tests",
-    "check_layers": "layeredtree.check_layers",
+    # The module keeps "layer" until the package is renamed (#w64b).
+    "check_sources": "layeredtree.check_layers",
     "coverage": "layeredtree.coverage_run",
     "diagram": "layeredtree.gui.diagram_editor",
     "doc_check": "layeredtree.doc_check",

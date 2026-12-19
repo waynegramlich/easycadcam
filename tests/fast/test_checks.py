@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layeredtree.application import tree_flavor
 from layeredtree.drawing import diagram_file
-from layeredtree.layers import Layer, LayerKind
+from layeredtree.layers import SOURCE_FILE, Layer, Mode
 from layeredtree.overlay import checks
 from layeredtree.overrides import override
 
@@ -26,7 +27,7 @@ class DiagramChecksTest(unittest.TestCase):
         )
         (self.node / "overview.svg").write_text("<svg/>\n", encoding="utf-8")
         self.layer: Layer = Layer(
-            "scratch", self.top, LayerKind.SHOP, writable=True
+            "scratch", self.top, tree_flavor(), Mode.READ_WRITE
         )
 
     @override
@@ -96,6 +97,52 @@ class DrawingPathTest(unittest.TestCase):
         self.assertEqual(
             diagram_file.drawing_path(Path("/n/a.diagram.toml")),
             Path("/n/a.svg"),
+        )
+
+
+class SourceChecksTest(unittest.TestCase):
+    """What a source's `SOURCE.toml` says is checked (`T.was~7`
+    #w33, #w44)."""
+
+    @override
+    def setUp(self) -> None:
+        """A scratch source."""
+        scratch: tempfile.TemporaryDirectory[str] = (
+            # pylint: disable-next=consider-using-with
+            tempfile.TemporaryDirectory()
+        )
+        self.addCleanup(scratch.cleanup)
+        self.top: Path = Path(scratch.name)
+        self.layer: Layer = Layer("s", self.top, "shop", Mode.READ_ONLY)
+
+    def found(self, text: str | None) -> list[tuple[str, str, str]]:
+        """Return what the check finds with a `SOURCE.toml` of `text`
+        (`None`: none), as (path, severity, text's start)."""
+        if text is not None:
+            (self.top / SOURCE_FILE).write_text(text, encoding="utf-8")
+        check: checks.Check = checks.source_checks(("shop",))
+        return [
+            (str(issue.path), str(issue.severity), issue.text[:13])
+            for issue in check(self.layer, [self.layer])
+        ]
+
+    def test_none(self) -> None:
+        """No file, or a known flavor: nothing."""
+        self.assertEqual(self.found(None), [])
+        self.assertEqual(self.found('format = "1.0"\nflavor = "shop"\n'), [])
+
+    def test_unreadable(self) -> None:
+        """A file that can not be read is Important, on the top."""
+        self.assertEqual(
+            self.found("flavor = "),
+            [(".", "Important", "Unreadable so")],
+        )
+
+    def test_incompatible(self) -> None:
+        """An unknown flavor is Important, on the top."""
+        self.assertEqual(
+            self.found('format = "1.0"\nflavor = "cam"\n'),
+            [(".", "Important", "Incompatible ")],
         )
 
 

@@ -1,7 +1,7 @@
-"""Tests for `settings.py` (where the shops are) and read only shops."""
+"""Tests for `workspace.py` (where the shops are) and read only shops."""
 
 
-# Its set-up is also in `layeredtree`'s `test_settings`, which these tests
+# Its set-up is also in `layeredtree`'s `test_workspace`, which these tests
 # can not import (R0801, `T.t~5` #S7).
 # pylint: disable=duplicate-code
 
@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 
 from layeredtree.overrides import override
-from layeredtree.settings import (
-    Settings,
-    read_settings,
-    settings_file,
+from layeredtree.workspace import (
+    Workspace,
+    read_workspace,
     start_shop,
+    workspace_file,
 )
 
 from easycadcam.program.shops import (
@@ -24,7 +24,7 @@ from easycadcam.program.shops import (
 )
 
 
-class TestSettings(unittest.TestCase):
+class TestWorkspace(unittest.TestCase):
     """Reading, writing and searching, in a scratch home."""
 
     @override
@@ -35,7 +35,7 @@ class TestSettings(unittest.TestCase):
             tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         )
         self.home: Path = Path(folder)
-        self.file: Path = settings_file(self.home)
+        self.file: Path = workspace_file(self.home)
 
     def shop(self, directory: Path) -> Path:
         """Make a shop (just its `shop.toml`) and return its directory."""
@@ -47,16 +47,16 @@ class TestSettings(unittest.TestCase):
 
     def test_no_file(self) -> None:
         """With no file, only the example shop, which is shown (#682)."""
-        settings: Settings = read_settings(self.file)
-        self.assertEqual(settings, Settings())
-        self.assertEqual(start_shop(settings), EXAMPLE_SHOP_FILE)
+        workspace: Workspace = read_workspace(self.file)
+        self.assertEqual(workspace, Workspace())
+        self.assertEqual(start_shop(workspace), EXAMPLE_SHOP_FILE)
         self.assertFalse(self.file.exists())
 
     def test_start(self) -> None:
         """The last shop shown, while it is there."""
         other: Path = self.shop(self.home / "b" / "other")
-        self.assertEqual(start_shop(Settings(other)), other / "shop.toml")
-        gone: Settings = Settings(self.home / "gone")
+        self.assertEqual(start_shop(Workspace(other)), other / "shop.toml")
+        gone: Workspace = Workspace(self.home / "gone")
         self.assertEqual(start_shop(gone), EXAMPLE_SHOP_FILE)
 
 

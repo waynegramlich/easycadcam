@@ -1,5 +1,5 @@
 """The tree's top sections (`T.d~8` #j54-#j56, `T.g~6` #m06-#m10):
-Layers (a switch per layer), Tree (the enabled layers' content), the
+Sources (a switch per source), Tree (the enabled sources' content), the
 lines, Designs.
 """
 
@@ -26,20 +26,20 @@ class SectionsTest(unittest.TestCase):
     """Each section's label and children; a line has no words."""
 
     def test_layers(self) -> None:
-        """Layers: a row per layer, its box and label, nothing under
+        """Sources: a row per source, its box and label, nothing under
         it; its line counts those enabled (#m06, #m10)."""
         shop: Node = Node("garage", DIRECTORY, Path("/g"))
-        shop.shown = "Garage (layer shop)"
+        shop.shown = "Garage (source shop)"
         shop.switch = "garage"
         shop.children = [Node("a.toml", FILE, Path("/g/a.toml"))]
         notes: Node = Node("notes", DIRECTORY, Path("/n"))
-        notes.shown = "mine (layer notes, off)"
+        notes.shown = "mine (source notes, off)"
         notes.switch = "mine"
         node: Node = switches_node([shop, notes], [True, False])
-        self.assertEqual(node.label(), "Layers (1 of 2 enabled)")
+        self.assertEqual(node.label(), "Sources (1 of 2 enabled)")
         self.assertEqual(
             [row.label() for row in node.children],
-            ["Garage (layer shop)", "mine (layer notes, off)"],
+            ["Garage (source shop)", "mine (source notes, off)"],
         )
         self.assertEqual(
             [row.switch for row in node.children], ["garage", "mine"]

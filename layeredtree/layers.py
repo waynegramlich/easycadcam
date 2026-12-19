@@ -1,72 +1,268 @@
-"""Layers and their union (`T.d~8` Layers, #S4).
+"""Layers: the sources a workspace shows (`T.was~7`).
 
-Every tree is a layer with the same layout: the package's layers
-(the Guide, the example shop, the example notes), the user's shop
-and notes.  Nothing is merged on disk: the union is made here, by
-relative path, names matched ignoring case (#h47).  Only the user's
-shop and notes are ever written.  Where layers hold different files
-at one path, the first layer's is `NAME` and the others `NAME.N`
-(#h27, #h63).
+The user calls a layer a *source*: one independent directory tree,
+shown as its own top node, never mixed with another (`T.d~8` #j45).
+Python keeps the word "layer" until the package is renamed (#w64b).
+A source's top may hold `SOURCE.toml`, saying what it is (its
+flavor) and the most it allows (its mode), read here.  Fetching the
+sources one follows, from URLs, is in `sources.py`.
 """
 
-import hashlib
 import re
-from collections.abc import Iterator
+import tomllib
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
+from typing import assert_never
 
-from . import identity
+from . import formats, identity
+
+# A source's own file, at its top (#w42); `_layer.toml` is its old
+# name, still read (`T.d~8` #h61, #h79; #w65).
+SOURCE_FILE: str = "SOURCE.toml"
+OLD_SOURCE_FILE: str = "_layer.toml"
 
 
-# Class `LayerKind`:
-class LayerKind(StrEnum):
-    """What a layer holds.
+# Class `Flavor`:
+class Flavor(StrEnum):
+    """The flavors `layeredtree` itself knows (#w44); an application
+    adds its own, as plain strings (`Application.flavors()`).
 
     Attributes:
-    * `SHOP`: Things: tools, templates, machines, pages.
-    * `NOTES`: Notes about things, at the same paths (#h29).
+    * `GUIDE`: Pages only.
+    * `NOTES`: Notes mirroring another source's paths (#h29).
     """
 
-    SHOP = "shop"
+    GUIDE = "guide"
     NOTES = "notes"
+
+
+# Class `Mode`:
+class Mode(StrEnum):
+    """What may be done with a source (#w30, #w36).
+
+    Attributes:
+    * `READ_ONLY`: Shown, never written.
+    * `READ_WRITE`: Shown and written.
+    """
+
+    READ_ONLY = "read-only"
+    READ_WRITE = "read/write"
+
+
+# Function `stricter()`:
+def stricter(first: Mode, second: Mode) -> Mode:
+    """Return the stricter of two modes: a workspace may ask for less
+    than its source allows, never more (#w30).
+
+    Arguments:
+    * `first` (`Mode`): One mode (the source's).
+    * `second` (`Mode`): The other (the workspace's).
+
+    Returns:
+    * (`Mode`): Read-only when either is.
+    """
+    match first:
+        case Mode.READ_ONLY:
+            return Mode.READ_ONLY
+        case Mode.READ_WRITE:
+            return second
+        case _:
+            assert_never(first)
 
 
 # Class `Layer`:
 @dataclass(frozen=True, slots=True)
 class Layer:
-    """One tree taking part in the union.
+    """One source in the workspace.
 
     Constructor:
-    * `Layer(name, root, kind, writable)`
+    * `Layer(name, root, flavor, mode)`
 
     Attributes:
-    * `name` (`str`): Its name, as shown (e.g. `example_shop`).
+    * `name` (`str`): Its name, given by the workspace, as shown.
     * `root` (`Path`): Its directory.
-    * `kind` (`LayerKind`): A shop or notes.
-    * `writable` (`bool`): Whether it is the user's (written).
+    * `flavor` (`str`): A `Flavor`, or an application's own.
+    * `mode` (`Mode`): Read-only or read/write.
     """
 
     # Constructor arguments:
     name: str = field(init=True)
     root: Path = field(init=True)
-    kind: LayerKind = field(init=True)
-    writable: bool = field(init=True)
+    flavor: str = field(init=True)
+    mode: Mode = field(init=True)
+
+    @property
+    def notes(self) -> bool:
+        """Whether it is a notes source."""
+        return self.flavor == Flavor.NOTES
+
+    @property
+    def writable(self) -> bool:
+        """Whether it is written (read/write)."""
+        return self.mode == Mode.READ_WRITE
+
+
+# Class `SourceFileError`:
+class SourceFileError(ValueError):
+    """A `SOURCE.toml` can not be read, or says something wrong: the
+    message says which and why."""
+
+
+# Class `SourceFile`:
+@dataclass(frozen=True, slots=True)
+class SourceFile:
+    """What a source's `SOURCE.toml` says (#w43).
+
+    Constructor:
+    * `SourceFile(flavor, flavor_format, mode, name)`
+
+    Attributes:
+    * `flavor` (`str`): What it is: a `Flavor`, or an application's.
+    * `flavor_format` (`formats.Format`): That flavor's layout version.
+    * `mode` (`Mode`): The most it allows.
+    * `name` (`str`): The name suggested when it is followed, "" for
+      none; the workspace's own name wins (#w65).
+    """
+
+    # Constructor arguments:
+    flavor: str = field(init=True)
+    flavor_format: formats.Format = field(
+        init=True, default=formats.Format(1, 0)
+    )
+    mode: Mode = field(init=True, default=Mode.READ_WRITE)
+    name: str = field(init=True, default="")
+
+
+# Function `read_source_file()`:
+def read_source_file(root: Path) -> SourceFile | None:
+    """Return what a source's top says of it: its `SOURCE.toml`, else
+    its old `_layer.toml` (whose `kind` is the flavor, #w65).
+
+    Arguments:
+    * `root` (`Path`): The source's top.
+
+    Returns:
+    * (`SourceFile | None`): What it says; `None` with neither file.
+
+    Raises:
+    * `SourceFileError`: When the file can not be read or is wrong.
+    """
+    path: Path = root / SOURCE_FILE
+    old: bool = False
+    if not path.is_file():
+        path, old = root / OLD_SOURCE_FILE, True
+        if not path.is_file():
+            return None
+    try:
+        data: dict[str, object] = tomllib.loads(
+            path.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        raise SourceFileError(f"{path}: {error}") from error
+    unreadable: str = formats.problem(data)
+    if unreadable:
+        raise SourceFileError(f"{path}: {unreadable}")
+    flavor: object = data.get("kind" if old else "flavor")
+    if not isinstance(flavor, str) or not flavor:
+        raise SourceFileError(
+            f"{path}: `{'kind' if old else 'flavor'}` must name a flavor"
+        )
+    name: object = data.get("name", "")
+    if not isinstance(name, str):
+        raise SourceFileError(f"{path}: `name` must be a string")
+    mode_text: object = data.get("mode", Mode.READ_WRITE.value)
+    if mode_text not in tuple(Mode):
+        raise SourceFileError(
+            f"{path}: `mode` must be "
+            + " or ".join(f'"{mode.value}"' for mode in Mode)
+        )
+    try:
+        flavor_format: formats.Format = formats.parse(
+            data.get("flavor_format", "1.0")
+        )
+    except ValueError as error:
+        raise SourceFileError(f"{path}: flavor_{error}") from error
+    return SourceFile(flavor, flavor_format, Mode(str(mode_text)), name)
+
+
+# Function `source_file_text()`:
+def source_file_text(about: SourceFile, comment: str = "") -> str:
+    """Return a `SOURCE.toml` saying what a source is.
+
+    Arguments:
+    * `about` (`SourceFile`): What it says.
+    * `comment` (`str`): A first comment line ("" for none).
+
+    Returns:
+    * (`str`): Its TOML.
+    """
+    lines: list[str] = [f"# {comment}"] if comment else []
+    lines += [
+        f'{formats.KEY} = "{formats.CURRENT}"',
+        f'flavor = "{about.flavor}"',
+        f'flavor_format = "{about.flavor_format}"',
+        f'mode = "{about.mode.value}"',
+    ]
+    if about.name:
+        lines.append(f'name = "{about.name}"')
+    return "\n".join(lines) + "\n"
+
+
+# Function `incompatible()`:
+def incompatible(about: SourceFile, known: tuple[str, ...]) -> str:
+    """Return why a source is not compatible: its flavor unknown, or
+    a `flavor_format` of another N (#w27, #w44).
+
+    Arguments:
+    * `about` (`SourceFile`): What its `SOURCE.toml` says.
+    * `known` (`tuple[str, ...]`): The application's own flavors.
+
+    Returns:
+    * (`str`): Why not, or "" when it is compatible.
+    """
+    if about.flavor not in (*Flavor, *known):
+        return (
+            f'its flavor "{about.flavor}" is not one this program '
+            "reads (" + ", ".join((*Flavor, *known)) + ")"
+        )
+    if about.flavor_format.major != 1:
+        return (
+            f'its flavor_format "{about.flavor_format}" needs another '
+            "release (this one reads 1.x)"
+        )
+    return ""
+
+
+# Function `flavor_of()`:
+def flavor_of(root: Path) -> str:
+    """Return a shipped source's flavor, from its `SOURCE.toml`
+    (#w54).
+
+    Arguments:
+    * `root` (`Path`): The source's top.
+
+    Returns:
+    * (`str`): Its flavor; `guide` without a readable file.
+    """
+    try:
+        about: SourceFile | None = read_source_file(root)
+    except SourceFileError:
+        return Flavor.GUIDE.value
+    return Flavor.GUIDE.value if about is None else about.flavor
 
 
 # Function `package_layers()`:
 def package_layers() -> list[Layer]:
-    """Return the layers the package ships, read only (#g05).
+    """Return the sources the package ships, read-only (#g05, #w54).
 
     Returns:
-    * (`list[Layer]`): The Guide, the example shop, the example notes.
+    * (`list[Layer]`): The guides, the example tree, the example
+      notes, each of its own flavor.
     """
     return [
         Layer(
-            shipped.name,
-            shipped.path,
-            LayerKind.NOTES if shipped.notes else LayerKind.SHOP,
-            writable=False,
+            shipped.name, shipped.path, flavor_of(shipped.path), Mode.READ_ONLY
         )
         for shipped in identity.current().shipped
     ]
@@ -126,129 +322,3 @@ def path_problem(relative: PurePosixPath) -> str:
         if problem:
             return f"{part}: {problem}"
     return ""
-
-
-# Function `key()`:
-def key(relative: PurePosixPath) -> str:
-    """Return a path's key in the union: names differing only in case
-    are the same name (#h47).
-
-    Arguments:
-    * `relative` (`PurePosixPath`): A path inside a layer.
-
-    Returns:
-    * (`str`): The key.
-    """
-    return relative.as_posix().casefold()
-
-
-# Function `files()`:
-def files(layer: Layer) -> Iterator[PurePosixPath]:
-    """Yield a layer's files, relative to its root, in a stable order,
-    leaving out hidden ones and `__pycache__`.
-
-    Arguments:
-    * `layer` (`Layer`): The layer.
-
-    Yields:
-    * (`PurePosixPath`): Each file's path inside it.
-    """
-    if not layer.root.is_dir():
-        return
-    path: Path
-    for path in sorted(layer.root.rglob("*")):
-        relative: PurePosixPath = PurePosixPath(
-            path.relative_to(layer.root).as_posix()
-        )
-        if path.is_file() and not any(
-            part.startswith(".") or part == "__pycache__"
-            for part in relative.parts
-        ):
-            yield relative
-
-
-# Function `digest()`:
-def digest(path: Path) -> str:
-    """Return a file's SHA-256, as hex (#g03).
-
-    Arguments:
-    * `path` (`Path`): The file.
-
-    Returns:
-    * (`str`): Its hash.
-    """
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-# Class `Entry`:
-@dataclass(frozen=True, slots=True)
-class Entry:
-    """One file in the union, from one layer.
-
-    Constructor:
-    * `Entry(shown, layer, relative)`
-
-    Attributes:
-    * `shown` (`PurePosixPath`): Its path as shown: the first layer's
-      spelling, `.N` added to the name when it differs from the
-      first layer's file (#h27).
-    * `layer` (`Layer`): Where it is.
-    * `relative` (`PurePosixPath`): Its own path in that layer.
-    """
-
-    # Constructor arguments:
-    shown: PurePosixPath = field(init=True)
-    layer: Layer = field(init=True)
-    relative: PurePosixPath = field(init=True)
-
-    @property
-    def path(self) -> Path:
-        """The file on disk."""
-        return self.layer.root / self.relative
-
-
-# Function `union()`:
-def union(layers: list[Layer]) -> list[Entry]:
-    """Return the union of some layers, first layer first (#h63): one
-    entry for files identical to the first one's at a path, and
-    `NAME.N` for each that differs (N counting up from 1).
-
-    Arguments:
-    * `layers` (`list[Layer]`): The layers, highest first.
-
-    Returns:
-    * (`list[Entry]`): The entries, sorted by shown path.
-    """
-    # Every file, by its key, in layer order.
-    found: dict[str, list[tuple[Layer, PurePosixPath]]] = {}
-    layer: Layer
-    for layer in layers:
-        relative: PurePosixPath
-        for relative in files(layer):
-            found.setdefault(key(relative), []).append((layer, relative))
-
-    # The first at each key is `NAME`; one differing is `NAME.N`.
-    entries: list[Entry] = []
-    holders: list[tuple[Layer, PurePosixPath]]
-    for holders in found.values():
-        first_layer: Layer
-        first: PurePosixPath
-        first_layer, first = holders[0]
-        entries.append(Entry(first, first_layer, first))
-        hashes: list[str] = [digest(first_layer.root / first)]
-        for layer, relative in holders[1:]:
-            hashed: str = digest(layer.root / relative)
-            if hashed in hashes:
-                continue  # Identical to one shown: one entry (#h27).
-            hashes.append(hashed)
-            shown: PurePosixPath = first.with_name(
-                f"{first.name}.{len(hashes) - 1}"
-            )
-            entries.append(Entry(shown, layer, relative))
-
-    # Sorted as the tree shows them, case ignored.
-    def shown_key(entry: Entry) -> str:
-        """Return an entry's sorting key: its shown path's key."""
-        return key(entry.shown)
-
-    return sorted(entries, key=shown_key)

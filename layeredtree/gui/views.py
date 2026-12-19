@@ -270,7 +270,7 @@ BOX_TIPS: dict[str, str] = {
 }
 
 # A layer box's tooltip (#i58).
-SHOW_LAYER: str = "Show this layer"
+SHOW_LAYER: str = "Show this source"
 
 
 # One `case` per kind, as the rule for a `StrEnum` asks; splitting it
@@ -819,6 +819,10 @@ class Panel(QFrame):
       (`T.d~8` #h81).
     * `remove_source` (`Callable[[], None]`): What [Remove Source]
       calls (set by the window).
+    * `rename_button` (`QPushButton`): [Rename Source] beside it
+      (`T.was~7` #w55).
+    * `rename_source` (`Callable[[], None]`): What [Rename Source]
+      calls (set by the window).
     * `shop_buttons` (`dict[ShopAction, QPushButton]`): [Copy Shop], [New
       Machine] and [New Catalog], shown on what they act on (#a40).
     * `shop_action` (`Callable[[ShopAction], None]`): What a shop
@@ -939,6 +943,7 @@ class Panel(QFrame):
         self.new_tool: Callable[[Path], None] = no_new_tool
         self.update_source: Callable[[], None] = no_edit
         self.remove_source: Callable[[], None] = no_edit
+        self.rename_source: Callable[[], None] = no_edit
         self.set_hidden: Callable[[Path, bool], None] = no_set_hidden
         self.copy_targets: Callable[[Path], list[tuple[Path, str]]] = (
             no_targets
@@ -1005,6 +1010,7 @@ class Panel(QFrame):
         self.hidden_box: QCheckBox = QCheckBox(HIDDEN_BOX)
         self.source_button: QPushButton = QPushButton("Add Source")
         self.unfollow_button: QPushButton = self._unfollow_button()
+        self.rename_button: QPushButton = self._rename_button()
         self.shop_buttons: dict[ShopAction, QPushButton] = {
             action: QPushButton(application.worded(action.value))
             for action in ShopAction
@@ -1238,6 +1244,7 @@ class Panel(QFrame):
         line.addWidget(self.hidden_box)
         line.addWidget(self.source_button)
         line.addWidget(self.unfollow_button)
+        line.addWidget(self.rename_button)
         for button in self.shop_buttons.values():
             line.addWidget(button)
         line.addWidget(self.copy_button)
@@ -1370,6 +1377,27 @@ class Panel(QFrame):
         )
         button.hide()
         return button
+
+    def _rename_button(self) -> QPushButton:
+        """Return [Rename Source], hidden until a followed source's root
+        is shown (`T.was~7` #w55).
+
+        Returns:
+        * (`QPushButton`): The button.
+        """
+        button: QPushButton = QPushButton("Rename Source")
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.clicked.connect(self._press_rename)
+        button.setToolTip(
+            "Give it another name here; its notes stay with it "
+            "([Undo] brings the old name back)"
+        )
+        button.hide()
+        return button
+
+    def _press_rename(self) -> None:
+        """Rename a followed source ([Rename Source], #w55)."""
+        self.rename_source()
 
     def _press_unfollow(self) -> None:
         """Stop following a source ([Remove Source], `T.d~8` #h81)."""
@@ -2077,6 +2105,7 @@ class Panel(QFrame):
             "Fetch it again: what changed is flagged New or Changed"
         )
         self.unfollow_button.setVisible(followed)
+        self.rename_button.setVisible(followed)
 
     def show_page_copy_button(self) -> None:
         """Show [Copy to my shop] on a shipped page (the shop panel's)."""

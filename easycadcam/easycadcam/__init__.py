@@ -36,7 +36,7 @@ identity.use(
             identity.Shipped("guide", places.GUIDE),
             identity.Shipped("gui_guide", layeredtree.GUIDE),
             identity.Shipped("example_shop", places.EXAMPLE_SHOP),
-            identity.Shipped("example_notes", places.EXAMPLE_NOTES, True),
+            identity.Shipped("example_notes", places.EXAMPLE_NOTES),
         ),
         documents=(
             "easycadcam/docs/Shops.md",

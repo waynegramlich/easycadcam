@@ -12,7 +12,7 @@ from layeredtree.gui import prompt, window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.note_bar import ELSEWHERE, NoteBar
 from layeredtree.overrides import override
-from layeredtree.settings import read_settings
+from layeredtree.workspace import read_workspace
 from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
@@ -31,8 +31,11 @@ class NotesPlaceTest(ScratchDirTest):
         self.addCleanup(prompt.ANSWERS.clear)
         self.addCleanup(prompt.ASKED.clear)
         self.model: App = App(TREE / "tree.toml", None)
-        self.model.settings = (
-            self.top / f".{identity.current().name}" / "settings.toml"
+        self.model.workspace = (
+            self.top
+            / f".{identity.current().name}"
+            / "workspaces"
+            / "default.toml"
         )
         self.model.reload_tree()
         top: window.Window = window.Window(self.model)
@@ -59,8 +62,8 @@ class NotesPlaceTest(ScratchDirTest):
         prompt.ANSWERS.extend([ELSEWHERE, str(elsewhere)])
         self.first_note()
         self.assertTrue(any(elsewhere.rglob("*.md")))
-        assert self.model.settings is not None
-        self.assertEqual(read_settings(self.model.settings).notes, elsewhere)
+        assert self.model.workspace is not None
+        self.assertEqual(read_workspace(self.model.workspace).notes, elsewhere)
         asked: int = len(prompt.ASKED)
         self.first_note()
         self.assertEqual(len(prompt.ASKED), asked)
@@ -70,8 +73,8 @@ class NotesPlaceTest(ScratchDirTest):
         self.first_note()
         default: Path = self.top / identity.current().name / "notes"
         self.assertTrue(any(default.rglob("*.md")))
-        assert self.model.settings is not None
-        self.assertEqual(read_settings(self.model.settings).notes, default)
+        assert self.model.workspace is not None
+        self.assertEqual(read_workspace(self.model.workspace).notes, default)
 
 
 if __name__ == "__main__":

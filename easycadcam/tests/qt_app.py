@@ -168,7 +168,7 @@ def pat_garage(
     test.addCleanup(notes.use_notes, None)
     home: Path = place.parent
     model: app.App = top.model
-    model.settings = home / ".easycadcam" / "settings.toml"
+    model.workspace = home / ".easycadcam" / "workspaces" / "default.toml"
     model.sources_directory = home / "sources"
     shop: Path
     kept: Path
@@ -299,7 +299,7 @@ def unwrapped(labels: object) -> list[object]:
         if (
             isinstance(root, list)
             and root
-            and str(root[0]).startswith(("Views", "Layers ("))
+            and str(root[0]).startswith(("Views", "Sources ("))
         ):
             continue
         # A notes or pages layer, by its label (`T.d~8` #j50).
@@ -307,8 +307,8 @@ def unwrapped(labels: object) -> list[object]:
             isinstance(root, list)
             and root
             and (
-                "(layer notes" in str(root[0])
-                or "(layer pages" in str(root[0])
+                "(source notes" in str(root[0])
+                or "(source pages" in str(root[0])
             )
         ):
             continue

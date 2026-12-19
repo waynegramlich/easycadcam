@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from layeredtree import notes
-from layeredtree.layers import Layer, LayerKind, package_layers
+from layeredtree.layers import Flavor, Layer, Mode, package_layers
 from layeredtree.notes import Note
 from layeredtree.overlay.checks import check_layers
 from layeredtree.overrides import override
@@ -44,7 +44,7 @@ class InternalLayerTest(unittest.TestCase):
     def test_checker_never_detaches(self) -> None:
         """The checker takes a node note as attached."""
         layer: Layer = Layer(
-            "internal", self.home, LayerKind.NOTES, writable=True
+            "internal", self.home, Flavor.NOTES, Mode.READ_WRITE
         )
         (self.home / "guide").mkdir()
         (self.home / PAGE).write_text(

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import formats
+from .layers import SOURCE_FILE
 from .schema import SCHEMA_FILE, Schema, schema_of
 
 # A directory's own order.
@@ -132,7 +133,7 @@ def ordered(directory: Path) -> Order:
         entry.name: entry
         for entry in directory.iterdir()
         if not editors_own(entry)
-        and entry.name not in (ORDER_FILE, SCHEMA_FILE)
+        and entry.name not in (ORDER_FILE, SCHEMA_FILE, SOURCE_FILE)
     }
     names: list[str]
     problems: list[str]

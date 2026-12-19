@@ -14,5 +14,5 @@
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)
 
-Making and managing new trees and layers: a tree on disk, the schema
+Making and managing new trees and sources: a tree on disk, the schema
 that says what its nodes are, and the filters that views are made of.
