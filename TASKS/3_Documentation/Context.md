@@ -1,7 +1,7 @@
 # LLM Agent Context Log
 
-Made 2026-11-24 (#651); squeezed 2026-12-16 21:15 (eighteenth time,
-before the user's `/clear`).  The file before this squeeze:
+Made 2026-11-24 (#651); squeezed 2026-12-16 21:15 (eighteenth time),
+its Resume Here again 2026-12-18 19:25.  The file before this squeeze:
 `hg cat -r 215c189ad437 TASKS/3_Documentation/Context.md`; before
 that `980c92a06ce4` (as `layeredtree/TASKS/...`), `12bb631f8427`,
 `dbfc13bdfe2c`, `97b5c90644c3`, `d0ef7792cef0`, `af9c02742479`.
@@ -9,58 +9,31 @@ Issue numbers: this side's counter, `TASKS/Issue_Counter.md`.  How
 Claude works here: `T.g~1`'s `Context.md` (closed, still read),
 How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
 
-## Resume Here (2026-12-17 08:35)
+## Resume Here (squeezed 2026-12-18 19:25)
 
-* Reopened 2026-12-16 for the documentation work.  Done today
-  (`125bde1` and the commit after it): each part's front page is its
-  package's `README.md` (`layeredtree/README.md`,
-  `easycadcam/easycadcam/README.md`), shown at the Tree's root and
-  the Guide node, copied to the repository's top for GitHub and, in
-  a release, to `PYPI.md` with absolute links (#u65-#u78, #u83,
-  #u84).  `docs-before-cleanup` tags the state before; the
-  hand-written pages are saved in `untracked/saved_docs/2026-12-16/`
-  (`MANIFEST.md`, #u79-#u81).  #u90: `affected` refuses an installed
-  part.
-* Done 2026-12-17 (#u82, #u85-#u99): a collection's top
-  `SCHEMA.toml` has `[contents]` (`schema.Contents`): `enable`,
-  `missing_only`, `nag_unlinked`, `nag_missing_readme`, `nag_stub`;
-  a key left out, or no table, is false.  It replaces the options
-  planned in each page's fence (#u82, #u85, #u86, #u91) and answers
-  #u88, #u89 (a fence is added where `[contents]` is enabled and
-  there is something to list) and #u92 (nags).
-  * The fence stays one line; its list is one level deep
-    (`doc_contents.children()`, `linked()`, `unlinked()`).  Fences in
-    collections without `[contents]` (the example shop) are still
-    kept up to date, never added.
-  * The front pages list their guide's pages
-    (`docs_html.front_listing()`, #u87).
-  * Nags: `layeredtree/nags.py`, Other issues with `Issue.nag`,
-    marked while the issue layers are off (#u95), only where
-    `read_only()` gives no reason (#u94), found afresh at each check.
-  * Overriding `[contents]` further down: not yet; one there is
-    reported as ignored.  `format` stays "1.0", as for `[sections]`.
-  * On in `layeredtree/guide/` and EZ's guide; its nags (11 today in
-    `layeredtree`'s) are the user's to mend by linking the pages.
-
-* Done 2026-12-17 (#w06-#w08): the design, documentation and testing
-  rules have one copy each, the guide's `building/*_rules.md`, which
-  `CLAUDE.md` loads itself; the `RULES/` copies (`R.ldr`, `R.ldr2`,
-  `R.ltr`, now only names for those pages) and the frozen guides'
-  are gone.  At the split, `easycadcam`'s `CLAUDE.md` must load them
-  from `layeredtree`'s guide, wherever it is then.
-* Done 2026-12-17 (#w01-#w05): the example keeps settings in
-  `~/.tree_example/settings.toml` (never a clone's `.state/`), so its
-  GUI checks its layers and shows the nags.  Hover text goes to the
-  message line (`layeredtree/gui/hover_text.py`, one watcher on the
-  application; `MessageLine.show_hint()`, `leave_hint()`): the
-  window's, or a drawing editor's own.  Terms, the user's: a *nag* is
-  about the table of contents; *hover text* is what shows when the
-  pointer is parked on something.
-
-* 2026-12-18 (#w10-#w64): the terms the documentation uses are
-  settled: a *workspace* of *sources*, each of a *flavor*,
-  *compatible*, *read-only* or *read/write*; "directory".  The code
-  change and the decisions: `T.was~7`.
+* Done since the last squeeze (the file before: `hg cat -r
+  2c52b8366a5f TASKS/3_Documentation/Context.md`; the commits say
+  each step):
+  * Front pages: each part's package `README.md`, copied to the top
+    and, in a release, to `PYPI.md` (#u65-#u84); `docs-before-cleanup`
+    tags the state before; the hand-written pages saved in
+    `untracked/saved_docs/2026-12-16/`.
+  * `[contents]` in a collection's `SCHEMA.toml` (`schema.Contents`:
+    `enable`, `missing_only`, `nag_unlinked`, `nag_missing_readme`,
+    `nag_stub`), one-level fences, nags (`layeredtree/nags.py`, Other
+    issues), on in both guides (#u82, #u85-#u99).  Overriding it
+    further down: not yet.
+  * One copy of the design, documentation and testing rules, the
+    guide's `building/*_rules.md`, loaded by `CLAUDE.md` (#w06-#w08);
+    at the split `easycadcam`'s `CLAUDE.md` must load them from
+    `layeredtree`'s guide.
+  * Hover text on the message line (`gui/hover_text.py`, #w01-#w05).
+  * The terms workspace and source (#w10-#w64, `T.was~7`); the
+    documentation rules' "Workspaces and Sources" (#w89).
+* The user's to mend: the nags `check_sources` reports in
+  `layeredtree`'s guide (pages to link).
+* Terms, the user's: a *nag* is about the table of contents; *hover
+  text* is what shows when the pointer is parked on something.
 
 ## Open, Not Checked Since 2026-12-09
 
@@ -117,11 +90,11 @@ How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
 * Tree and sections: `layeredtree/gui/tree.py`, `gui/views.py`
   (`TreeView`), `gui/window.py`; layer switches
   `layeredtree/overlay/switches.py`, `App.switches()`,
-  `switch_layer()`, settings `hidden_layers`; MCP `layer_switch`,
-  `layer_switches`.
+  `switch_layer()`, settings `hidden_layers`; MCP `source_switch`,
+  `source_switches`.
 * Checks: `layeredtree/overlay/checks.py`,
   `easycadcam/easycadcam/program/shop_checks.py`, `python3 -m easycadcam
-  check_layers [DIR...]`; issues `layeredtree/issues.py`; notes
+  check_sources [DIR...]`; issues `layeredtree/issues.py`; notes
   `layeredtree/notes.py`.
 * Pages: `layeredtree/docs_html.py`, `doc_contents.py`,
   `doc_check.py` (`python3 -m easycadcam doc_check`); the guides
