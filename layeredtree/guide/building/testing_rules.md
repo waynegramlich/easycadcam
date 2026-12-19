@@ -30,6 +30,9 @@ safer, and keep the code from rotting.  What prevents rot, in order:
   button's label, a corner's name), never by pixels or widget
   internals.
 * It checks what MCP reports, never screenshots.
+* A GUI test is an `ActingTest` (`layeredtree/gui/acting.py`): it acts
+  by MCP calls (`act()`), and checks what each changed and what the GUI
+  then shows (`gui_state`), so that a failure shows the difference.
 * Logic lives in modules without Qt, tested in the `fast` group; the
   Qt tests check only what needs Qt.
 * Before refactoring a module below its part's mark, tests pinning

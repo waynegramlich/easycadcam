@@ -10,8 +10,8 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QTreeWidgetItem, QWidget
 
-from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import window, window_exposed
+from layeredtree.gui import window
+from layeredtree.gui.acting import Acted, ActingTest
 from layeredtree.gui.tree import (
     DIRECTORY,
     LAYERS_PATH,
@@ -30,8 +30,11 @@ from layeredtree.workspace import (
 )
 from tests import qt_app
 
+# The window's workspace tab, as `gui_state` names it.
+AREA: str = "window 0 > workspace"
 
-class WorkspaceTabsTest(unittest.TestCase):
+
+class WorkspaceTabsTest(ActingTest):
     """The example tree's window."""
 
     @override
@@ -40,7 +43,7 @@ class WorkspaceTabsTest(unittest.TestCase):
         self.top: window.Window
         _, self.top = qt_app.example_window(self)
 
-    def shown(self) -> list[str]:
+    def rows(self) -> list[str]:
         """Return the paths of the tree's top rows that show."""
         found: list[str] = []
         place: int
@@ -52,12 +55,10 @@ class WorkspaceTabsTest(unittest.TestCase):
 
     def test_tree_first(self) -> None:
         """[Tree] is open at first, its section alone, opened."""
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.TREE)
-        self.assertEqual(
-            self.top.sub_tabs.strip.names,
-            ["Sources", "Views", "Tree", "Preferences"],
+        self.assert_shown(
+            AREA, tabs=["Sources", "Views", "Tree", "Preferences"], open="Tree"
         )
-        self.assertEqual(self.shown(), [str(TREE_PATH)])
+        self.assertEqual(self.rows(), [str(TREE_PATH)])
         item: QTreeWidgetItem | None = self.top.tree.item_at_path(TREE_PATH)
         assert item is not None
         self.assertTrue(item.isExpanded())
@@ -74,22 +75,23 @@ class WorkspaceTabsTest(unittest.TestCase):
         for name, path in cases:
             with self.subTest(name=name):
                 self.assertEqual(
-                    window_exposed.workspace_tab(name), f"showing {name}"
+                    self.act("workspace_tab", name=name).result,
+                    f"showing {name}",
                 )
-                self.assertEqual(self.shown(), [str(path)])
+                self.assertEqual(self.rows(), [str(path)])
                 self.assertFalse(self.top.tree.isHidden())
                 self.assertTrue(self.top.preferences_page.isHidden())
 
         # Preferences: the tree hides, its page shows.
-        window_exposed.workspace_tab("Preferences")
+        self.act("workspace_tab", name="Preferences")
         self.assertTrue(self.top.tree.isHidden())
         self.assertFalse(self.top.preferences_page.isHidden())
 
         # Kept through a redraw of the tree.
-        window_exposed.workspace_tab("Sources")
+        self.act("workspace_tab", name="Sources")
         self.top.model.reload_tree()
         self.top.redraw()
-        self.assertEqual(self.shown(), [str(LAYERS_PATH)])
+        self.assertEqual(self.rows(), [str(LAYERS_PATH)])
 
     def test_tree_controls(self) -> None:
         """Search, [Prev New] [Next New] [Clear New] and Preview show
@@ -97,9 +99,9 @@ class WorkspaceTabsTest(unittest.TestCase):
         self.assertFalse(self.top.tree_controls.isHidden())
         for name in ("Sources", "Views", "Preferences"):
             with self.subTest(name=name):
-                window_exposed.workspace_tab(name)
+                self.act("workspace_tab", name=name)
                 self.assertTrue(self.top.tree_controls.isHidden())
-        window_exposed.workspace_tab("Tree")
+        self.act("workspace_tab", name="Tree")
         self.assertFalse(self.top.tree_controls.isHidden())
 
     def test_sources_page(self) -> None:
@@ -107,13 +109,13 @@ class WorkspaceTabsTest(unittest.TestCase):
         source's row opens its top page (#w77)."""
         controls: QWidget = self.top.sources_controls
         self.assertTrue(controls.isHidden())
-        window_exposed.workspace_tab("Sources")
+        self.act("workspace_tab", name="Sources")
         self.assertFalse(controls.isHidden())
         for label in ("Add Tree", "Add Source"):
             self.assertIs(self.top.buttons[label].parentWidget(), controls)
-        window_exposed.workspace_tab("Tree")
+        self.act("workspace_tab", name="Tree")
         self.assertTrue(controls.isHidden())
-        window_exposed.workspace_tab("Sources")
+        self.act("workspace_tab", name="Sources")
 
         # A source's row: its top page in the panel.
         section: QTreeWidgetItem | None = self.top.tree.item_at_path(
@@ -144,7 +146,7 @@ class WorkspaceTabsTest(unittest.TestCase):
         assert page is not None
         row_node: Node | None = self.top.tree.node_of(row)
         assert row_node is not None
-        window_exposed.select(str(row_node.path))
+        self.act("select", path=str(row_node.path))
         shown: Node | None = self.top.panels[self.top.current].node
         assert shown is not None
         self.assertEqual(shown, self.top.tree.node_of(page))
@@ -158,23 +160,28 @@ class WorkspaceTabsTest(unittest.TestCase):
         file: Path = preferences_file(self.top.model.workspace)
         file.parent.mkdir(parents=True, exist_ok=True)
         write_preferences(Preferences("kate {file}"), file)
-        window_exposed.workspace_tab("Preferences")
-        self.assertEqual(self.top.editor_field.text(), "kate {file}")
+        self.act("workspace_tab", name="Preferences")
+        self.assert_shown(AREA, editor="kate {file}")
 
         # Typed and left: kept.
         self.top.editor_field.setText("  emacs {file} ")
         self.top.editor_field.editingFinished.emit()
         self.assertEqual(read_preferences(file).editor, "emacs {file}")
-        self.top.model.history.undo()
+        self.act("history_button", label="Undo")
         self.assertEqual(read_preferences(file).editor, "kate {file}")
 
-        # Over MCP; an unknown one refused.
-        window_exposed.preference_set("editor", "ed {file}")
-        self.assertEqual(read_preferences(file).editor, "ed {file}")
-        self.assertEqual(self.top.editor_field.text(), "ed {file}")
-        self.assertIn(
-            "No preference", window_exposed.preference_set("colour", "red")
+        # Over MCP; an unknown one refused.  (The field still shows
+        # what was undone, `T.mi~2` #y23.)
+        did: Acted = self.act(
+            "preference_set", name="editor", value="ed {file}"
         )
+        self.assertEqual(read_preferences(file).editor, "ed {file}")
+        self.assertEqual(
+            did.lines(AREA), ["editor: 'emacs {file}' -> 'ed {file}'"]
+        )
+        did = self.act("preference_set", name="colour", value="red")
+        self.assertIn("No preference", str(did.result))
+        self.assertEqual(did.lines(AREA), [])
 
     def test_kept(self) -> None:
         """The layout keeps the open sub-tab and each one's place;
@@ -182,7 +189,7 @@ class WorkspaceTabsTest(unittest.TestCase):
         unknown sub-tab is skipped."""
         self.top.resize(300, 120)
         self.top.tree.expandAll()
-        window_exposed.workspace_tab("Views")
+        self.act("workspace_tab", name="Views")
         self.top.tree.expandAll()
         bar = self.top.tree.verticalScrollBar()
         bar.setValue(bar.maximum())
@@ -192,7 +199,7 @@ class WorkspaceTabsTest(unittest.TestCase):
         live: object = self.top.snapshot()["scrolls"]
         assert isinstance(live, dict)
         self.assertEqual(live["Views"], kept)
-        window_exposed.workspace_tab("Sources")
+        self.act("workspace_tab", name="Sources")
         row: dict[str, object] = self.top.snapshot()
         self.assertEqual(row["sub_tab"], "Sources")
         scrolls: object = row["scrolls"]
@@ -200,11 +207,11 @@ class WorkspaceTabsTest(unittest.TestCase):
         self.assertEqual(scrolls["Views"], kept)
 
         # Back to Views: its place again.
-        window_exposed.workspace_tab("Views")
+        self.act("workspace_tab", name="Views")
         self.assertEqual(bar.value(), kept)
 
         # Restored in a fresh state.
-        window_exposed.workspace_tab("Tree")
+        self.act("workspace_tab", name="Tree")
         self.top.scrolls = {}
         self.top.restore_sub_tab(
             {**row, "sub_tab": "Views", "scrolls": {**scrolls, "Tree": 7}}
@@ -244,19 +251,21 @@ class WorkspaceTabsTest(unittest.TestCase):
     def test_open_one_quiet(self) -> None:
         """A click on the open sub-tab changes nothing (#w76); an
         unknown name is refused."""
-        window_exposed.workspace_tab("Tree")
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.TREE)
-        with self.assertRaises(ExposedError):
-            window_exposed.workspace_tab("Designs")
+        self.assertEqual(self.act("workspace_tab", name="Tree").lines(), [])
+        self.assert_shown(AREA, open="Tree")
+        self.assert_refused("Designs", "workspace_tab", name="Designs")
 
     def test_choose_and_move(self) -> None:
         """Its circle chooses it; a drag moves it, as every row's."""
-        self.assertEqual(
-            window_exposed.workspace_tab_choose("Views", True), "chosen Views"
-        )
-        self.assertEqual(
-            window_exposed.workspace_tab_move(["Views"], 0),
-            "Views, Sources, Tree, Preferences",
+        did: Acted = self.act("workspace_tab_choose", name="Views", on=True)
+        self.assertEqual(did.lines(), [f"{AREA}: chosen: [] -> ['Views']"])
+        did = self.act("workspace_tab_move", names=["Views"], to=0)
+        self.assertEqual(did.result, "Views, Sources, Tree, Preferences")
+        self.assert_shown(
+            AREA,
+            tabs=["Views", "Sources", "Tree", "Preferences"],
+            chosen=["Views"],
+            open="Tree",
         )
 
     def test_state_wanted(self) -> None:
@@ -264,18 +273,18 @@ class WorkspaceTabsTest(unittest.TestCase):
         takes, whatever is chosen (`T.mi~2` #y07, #y08)."""
         on: bool
         for on in (True, True, False, False):
-            window_exposed.workspace_tab_choose("Views", on)
-            self.assertIs(self.top.sub_tabs.strip.chosen[1], on)
-        window_exposed.workspace_tab_choose("Tree", True)
-        self.assertEqual(
-            window_exposed.workspace_tab_move(["Views", "Sources"], 4),
-            "Tree, Preferences, Sources, Views",
+            self.act("workspace_tab_choose", name="Views", on=on)
+            self.assert_shown(AREA, chosen=["Views"] if on else [])
+        self.act("workspace_tab_choose", name="Tree", on=True)
+        self.act("workspace_tab_move", names=["Views", "Sources"], to=4)
+        self.assert_shown(
+            AREA,
+            tabs=["Tree", "Preferences", "Sources", "Views"],
+            chosen=["Tree"],
         )
-        self.assertEqual(
-            self.top.sub_tabs.strip.chosen, [True, False, False, False]
+        self.assert_refused(
+            "no tab is named", "workspace_tab_move", names=[], to=0
         )
-        with self.assertRaisesRegex(ExposedError, "no tab is named"):
-            window_exposed.workspace_tab_move([], 0)
 
 
 if __name__ == "__main__":

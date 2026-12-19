@@ -57,6 +57,20 @@ where they act on the GUI or read its state (#y17).
 | #S16 | Every group of both parts, mutation checks, a guide page on recording and replay, the shared note | 1.0 |
 | | Total (17.6 h; 17.1 h left) | 17.6 |
 
+### Logged while the user was away (2026-12-18 19:43 on; to review)
+
+* #y23 a GUI bug: [Undo] of a preference writes the file back, but an
+  open [Preferences] sub-tab still shows what was undone
+  (`Window.editor_field`); its check left out of
+  `test_workspace_tabs.test_preferences`.
+* #y24 choice (#S6): a refused step now ends a replay, as a difference
+  does (before, it went on).
+* #y25 choice (#S6): widths, heights and scrolling are compared only
+  when every window starts as large as it was recorded; a start that
+  differs is told, and the replay goes on.
+* #y26 a recording is named to the minute: a second run in the same
+  minute overwrites the first's (`gui_recorder.NAME_FORMAT`).
+
 Sessions: 1 = #S2-#S7 (4.85 h); 2 = #S8-#S11 (5.05 h); 3 =
 #S12-#S14 (4.2 h); 4 = #S15-#S16 (3.0 h).  Long runs only at #S7,
 #S10 and #S16 (#y04).

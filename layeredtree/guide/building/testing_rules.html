@@ -50,6 +50,9 @@ finds.</li>
 button's label, a corner's name), never by pixels or widget
 internals.</li>
 <li>It checks what MCP reports, never screenshots.</li>
+<li>A GUI test is an <code>ActingTest</code> (<code>layeredtree/gui/acting.py</code>): it acts
+by MCP calls (<code>act()</code>), and checks what each changed and what the GUI
+then shows (<code>gui_state</code>), so that a failure shows the difference.</li>
 <li>Logic lives in modules without Qt, tested in the <code>fast</code> group; the
 Qt tests check only what needs Qt.</li>
 <li>Before refactoring a module below its part's mark, tests pinning
