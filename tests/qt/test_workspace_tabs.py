@@ -18,7 +18,6 @@ from layeredtree.gui.tree import (
     TREE_PATH,
     VIEWS_PATH,
     Node,
-    WorkspaceTab,
 )
 from layeredtree.gui.views import PATH_ROLE
 from layeredtree.overrides import override
@@ -218,19 +217,19 @@ class WorkspaceTabsTest(ActingTest):
         )
         # The layout's place for the page left stands (no overwrite).
         self.assertEqual(self.top.scrolls["Tree"], 7)
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.VIEWS)
+        self.assert_shown(AREA, open="Views")
         self.assertEqual(bar.value(), kept)
         self.top.restore_sub_tab({"sub_tab": "Designs"})
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.VIEWS)
+        self.assert_shown(AREA, open="Views")
 
     def test_first_sub_tab(self) -> None:
         """With no layout: [Tree], unless a source is missing or waits
         for [Follow], then [Sources] (#w80)."""
         self.top.first_sub_tab()
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.TREE)
+        self.assert_shown(AREA, open="Tree")
         self.top.model.missing = [Node("gone", DIRECTORY, Path("/gone"))]
         self.top.first_sub_tab()
-        self.assertEqual(self.top.sub_tab(), WorkspaceTab.SOURCES)
+        self.assert_shown(AREA, open="Sources")
 
     def test_old_layout(self) -> None:
         """An older layout's `(tree)` tab comes back as the workspace

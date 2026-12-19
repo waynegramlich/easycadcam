@@ -283,7 +283,7 @@ class TabBarTest(TabsCase):
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertEqual(
-            [tab.node for tab in second.tab_holder.tabs],
+            self.tabs_shown(1),
             ["(workspace)", "c", "a"],
         )
         self.assertIs(second.tab_panels["a"], panel)
@@ -560,7 +560,7 @@ class TabWindowTest(TabsCase):
                 assert isinstance(view, DocView)
                 page: str = view.browser.page.toLocalFile()
                 self.assertEqual(page, str(docs / name))
-            nodes: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            nodes: list[str] = self.tabs_shown()
             self.assertIn(book, nodes)
             self.assertNotIn(str(docs / "one.md"), nodes)
             self.assertNotIn(str(docs / "two.md"), nodes)
@@ -587,9 +587,7 @@ class TabWindowTest(TabsCase):
         self.assert_shown("gui", message="Shown in window 1.")
         self.assertTrue(self.top.tab_holder.tabs[1].eye)
         self.assert_shown("window 0", focus="a")
-        self.assertEqual(
-            [tab.node for tab in second.tab_holder.tabs], ["(workspace)"]
-        )
+        self.assertEqual(self.tabs_shown(1), ["(workspace)"])
 
     def test_window_least_width(self) -> None:
         """With room, a new tab leaves the window's width alone and
@@ -813,7 +811,7 @@ class TabWindowTest(TabsCase):
             top.click_node(str(notes))
             top.click_node(str(shop))
             top.click_node("(machine Mill)")
-            before: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            before: list[str] = self.tabs_shown()
 
             # Gone: its tab and panel close.
             notes.unlink()
@@ -825,7 +823,7 @@ class TabWindowTest(TabsCase):
             # Back: in its old place.
             notes.write_text("# Notes\n")
             model.reload_tree()
-            self.assertEqual([tab.node for tab in top.tab_holder.tabs], before)
+            self.assertEqual(self.tabs_shown(), before)
             self.assertIn(str(notes), top.tab_panels)
 
     def test_restyled_only_on_change(self) -> None:
@@ -1147,9 +1145,7 @@ class RegionsTest(TabsCase):
         # It can not be moved: glued at the far left (#g88t).
         self.top.tab_dropped(tab_bar, 0, 2)
         qt_app.process_events()
-        self.assertEqual(
-            [tab.node for tab in self.top.tab_holder.tabs], [TREE, "a", "b"]
-        )
+        self.assertEqual(self.tabs_shown(), [TREE, "a", "b"])
         self.assertEqual(measure.problems(self.top), [])
 
     def test_drop_beside_the_bar(self) -> None:
@@ -1195,9 +1191,7 @@ class RegionsTest(TabsCase):
         def drop_at(fraction: float) -> None:
             """Drop `second`'s `a` over this window's view, that far
             across it."""
-            place: int = [tab.node for tab in second.tab_holder.tabs].index(
-                "a"
-            )
+            place: int = self.tabs_shown(1).index("a")
             data: QMimeData = QMimeData()
             data.setData(
                 TAB_MIME,

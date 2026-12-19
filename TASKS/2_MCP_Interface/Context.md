@@ -70,6 +70,12 @@ where they act on the GUI or read its state (#y17).
   differs is told, and the replay goes on.
 * #y26 a recording is named to the minute: a second run in the same
   minute overwrites the first's (`gui_recorder.NAME_FORMAT`).
+* #y27 choice (#S9-#S15, from #y17): tests that already act by the
+  exposed calls (`window_exposed.NAME()`, `exposed.call()`) keep them;
+  those that acted by widgets or `Window` methods, or read the state
+  from them, now use `ActingTest`.  Left as they were: tests of one
+  widget with no window (no `gui_state` there), and those that must
+  use the mouse or keys (recording a person, drags, typing).
 
 Sessions: 1 = #S2-#S7 (4.85 h); 2 = #S8-#S11 (5.05 h); 3 =
 #S12-#S14 (4.2 h); 4 = #S15-#S16 (3.0 h).  Long runs only at #S7,

@@ -3,14 +3,15 @@
 import time
 import unittest
 
-from PySide6.QtWidgets import QToolButton
-
+from layeredtree.gui import window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.window import (
     EXIT,
     Window,
     redraw_windows,
 )
+from layeredtree.gui_states import Area
 from layeredtree.overrides import override
 from tests import qt_app
 
@@ -35,12 +36,15 @@ def settle(window: Window, expected: list[object]) -> bool:
     return False
 
 
-class WindowTest(unittest.TestCase):
+class WindowTest(ActingTest):
     """Tests of `Window`."""
 
     @override
     def setUp(self) -> None:
-        """Leave the Guide and the library out of the trees compared."""
+        """No window left from another test."""
+        window.WINDOWS.clear()
+        self.addCleanup(window.WINDOWS.clear)
+        self.addCleanup(qt_app.close_every_window)
 
     def test_redraw_skips_closed_windows(self) -> None:
         """A light/dark switch redraws only open windows (#b59)."""
@@ -62,19 +66,19 @@ class WindowTest(unittest.TestCase):
         for gone in ("Tree", "+ Panel", "New Window"):
             self.assertNotIn(gone, top.buttons)
         self.assertFalse(top.tree_pane.isHidden())
+        top.show()
         top.click_node("tools/a.toml")
-        top.tab_eye(0)
+        self.act("tab_name", node="(workspace)")
+        self.act("tab_name", node="(workspace)")
         self.assertTrue(top.tree_pane.isHidden())
-        top.tab_eye(0)
+        self.act("tab_name", node="(workspace)")
         self.assertFalse(top.tree_pane.isHidden())
         top.click_node("tools/b.toml")
         self.assertEqual(len(top.panels), 3)
         self.assertEqual(
             top.splitter.indexOf(top.tab_panels["tools/b.toml"]), 1
         )
-        closer: QToolButton | None = top.tab_bar.closers[2]
-        assert closer is not None
-        closer.click()
+        self.act("tab_close", node="tools/a.toml")
         self.assertEqual(len(top.panels), 2)
         self.assertNotIn("tools/a.toml", top.tab_panels)
 
@@ -86,12 +90,15 @@ class WindowTest(unittest.TestCase):
         model.start_machine("shop mill")
 
         # [Exit] is refused, naming the machine; no question (#611).
-        top.buttons[EXIT].click()
+        self.act("top_button", label=EXIT)
         self.assertTrue(top.isVisible())
-        self.assertIn("Stop first: shop mill is running", model.latest().text)
-        self.assertTrue(model.latest().problem)
+        shown: Area = self.shown("gui")
+        self.assertIn(
+            "Stop first: shop mill is running", str(shown["message"])
+        )
+        self.assertTrue(shown["problem"])
         model.stop_machine("shop mill")
-        top.buttons[EXIT].click()
+        self.act("top_button", label=EXIT)
         self.assertFalse(top.isVisible())
         self.assertNotIn(top.redraw, model.listeners)
 

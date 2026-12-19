@@ -2,7 +2,6 @@
 `MachineControl`, connected, opened, stopped, and keeping the GUI open
 while busy.  Before, only `easycadcam`'s HMI reached this code."""
 
-import unittest
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +11,7 @@ from PySide6.QtWidgets import QLabel
 
 from layeredtree import application
 from layeredtree.gui import window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.controls import Due, MachineControl
 from layeredtree.gui.tree import Node
 from layeredtree.gui.views import Panel
@@ -87,7 +87,7 @@ def apple_is_the_mill() -> Iterator[None]:
         yield
 
 
-class MachineStandInTest(unittest.TestCase):
+class MachineStandInTest(ActingTest):
     """A window on the example, the stand-in mill connected."""
 
     @override
@@ -117,7 +117,7 @@ class MachineStandInTest(unittest.TestCase):
         self.assertEqual([each.name for each in panel.machines], ["mill"])
         # Another tab in front, then the mill opened again: its tab
         # comes forward, still holding the one machine.
-        self.top.click_node(str(self.place / "vegetables"))
+        self.act("select", path=str(self.place / "vegetables"))
         qt_app.process_events()
         self.assertIsNot(self.top.free_panel(), panel)
         self.top.open_machine("mill")
@@ -129,7 +129,7 @@ class MachineStandInTest(unittest.TestCase):
         """A machine not connected is said so; with a maker, it is
         connected and shown (one at a time)."""
         self.top.open_machine("lathe")
-        self.assertIn("not connected", self.top.model.latest().text)
+        self.assertIn("not connected", self.message_shown())
         lathe: StandIn = StandIn()
 
         # Function `make()`:
@@ -139,7 +139,7 @@ class MachineStandInTest(unittest.TestCase):
 
         window.CONNECT.append(make)
         self.top.open_machine("lathe")
-        self.assertIn("in use", self.top.model.latest().text)
+        self.assertIn("in use", self.message_shown())
         self.top.machines.clear()
         self.top.open_machine("lathe")
         qt_app.process_events()
@@ -157,9 +157,7 @@ class MachineStandInTest(unittest.TestCase):
         self.assertTrue(self.top.running())
         self.assertEqual(window.active_reasons(), [self.mill.why])
         window.refuse_exit(self.top.model)
-        self.assertEqual(
-            self.top.model.latest().text, f"Stop first: {self.mill.why}"
-        )
+        self.assertEqual(self.message_shown(), f"Stop first: {self.mill.why}")
         self.assertEqual(self.top.tree.active, {"mill"})
         self.top.stop_all()
         self.assertEqual(self.mill.stops, 1)

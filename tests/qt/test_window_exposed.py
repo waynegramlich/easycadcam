@@ -11,6 +11,7 @@ from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.exposed.server import Server
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.theme import colors
 from layeredtree.gui.views import Panel
@@ -38,7 +39,7 @@ def tabs_of(number: int) -> object:
     return told[number]
 
 
-class ExposedTest(unittest.TestCase):
+class ExposedTest(ActingTest):
     """Tests of the functions, called as the MCP server calls them."""
 
     @override
@@ -89,7 +90,7 @@ class ExposedTest(unittest.TestCase):
         exposed.call("tab_name", {"node": "(workspace)"})
         exposed.call("tab_name", {"node": "(workspace)"})
         self.assertFalse(self.top.tree_pane.isHidden())
-        self.assertEqual(self.top.model.latest().text, LAST_EYE)
+        self.assertEqual(self.message_shown(), LAST_EYE)
 
         # A name shows its tab; the X closes it; the tree has none.
         self.assertEqual(
@@ -154,19 +155,19 @@ class ExposedTest(unittest.TestCase):
         told: object = exposed.call("tab_select", {"node": a, "on": True})
         assert isinstance(told, list)
         self.assertEqual(told[0]["selected"], [a, b])
-        self.assertEqual(window.SELECTION, [b, a])
+        self.assert_shown("gui", selection=[b, a])
         exposed.call("tab_to_desktop", {"nodes": [b, a]})
         self.assertEqual(
-            [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
+            self.tabs_shown(1),
             ["(workspace)", b, a],
         )
-        self.assertEqual(window.SELECTION, [])
+        self.assert_shown("gui", selection=[])
 
         # One selection for every window: a tab here and one there.
         self.top.click_node("tools/c.toml")
         exposed.call("tab_select", {"node": a, "on": True, "window_number": 1})
         exposed.call("tab_select", {"node": "tools/c.toml", "on": True})
-        self.assertEqual(window.SELECTION, [a, "tools/c.toml"])
+        self.assert_shown("gui", selection=[a, "tools/c.toml"])
         exposed.call("selection_clear", {})
 
         # One [Undo] step for both.
@@ -184,13 +185,13 @@ class ExposedTest(unittest.TestCase):
         self.top.click_node(b)
         exposed.call("tab_select", {"node": a, "on": True})
         exposed.call("tab_select", {"node": a, "on": True})
-        self.assertEqual(window.SELECTION, [a])
+        self.assert_shown("gui", selection=[a])
         exposed.call("tab_to_desktop", {"nodes": [b]})
         self.assertEqual(
-            [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
+            self.tabs_shown(1),
             ["(workspace)", b],
         )
-        self.assertEqual(window.SELECTION, [a])
+        self.assert_shown("gui", selection=[a])
         for nodes in ([], ["tools/none.toml"]):
             with self.subTest(nodes=nodes), self.assertRaises(ExposedError):
                 exposed.call("tab_to_desktop", {"nodes": nodes})
@@ -270,7 +271,7 @@ class ExposedTest(unittest.TestCase):
 
         # To the desktop: a new window, the same panel.
         exposed.call("tab_to_desktop", {"nodes": ["tools/a.toml"]})
-        self.assertEqual(len(window.WINDOWS), 2)
+        self.assert_shown("gui", windows=2)
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertIs(second.tab_panels["tools/a.toml"], panel)
@@ -306,7 +307,7 @@ class ExposedTest(unittest.TestCase):
                 "window_number": 1,
             },
         )
-        self.assertIn("far left", self.model.latest().text)
+        self.assertIn("far left", self.message_shown())
 
         # A tree node onto a bar, and onto the desktop.
         exposed.call(

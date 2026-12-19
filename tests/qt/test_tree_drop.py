@@ -9,6 +9,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt
 from PySide6.QtGui import QDragLeaveEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.views import TreeView
 from layeredtree.gui.window import Window
@@ -18,7 +19,7 @@ from tests.pat import ONLY_PAT
 from tests.qt_app import TREE_FILE, pat_tree
 
 
-class TreeDropTest(unittest.TestCase):
+class TreeDropTest(ActingTest):
     """The example's tree, Pat's beside it."""
 
     @override
@@ -31,7 +32,7 @@ class TreeDropTest(unittest.TestCase):
         self.place, self.top, pat, _ = pat_tree(self)
         self.model: App = self.top.model
         self.model.add_source(self.place, "", str(pat), "directory")
-        self.top.choose_view("Everything")
+        self.act("view_choose", name="Everything")
         # Pat's tree as followed: its copy in the sources' cache.
         special: Path = next(
             self.model.sources_directory.rglob(f"{ONLY_PAT}.md")
@@ -92,8 +93,8 @@ class TreeDropTest(unittest.TestCase):
         )
         self.top.tree.dropEvent(drop)
         self.assertEqual(target.read_bytes(), page.read_bytes())
-        self.assertIn("Copied", self.model.latest().text)
-        self.model.history.undo()
+        self.assertIn("Copied", self.message_shown())
+        self.act("history_button", label="Undo")
         self.assertFalse(target.exists())
 
     def test_changed_refused(self) -> None:
@@ -139,7 +140,7 @@ class TreeDropTest(unittest.TestCase):
         )
         self.assertFalse(self.top.message_label.refused)
         self.assertIn("Copy into", self.top.message_label.full)
-        self.assertIn("Can not drop here", self.model.latest().text)
+        self.assertIn("Can not drop here", self.message_shown())
         with self.assertRaises(ValueError):
             self.model.copy_item(page, self.place)
 
@@ -150,7 +151,7 @@ class TreeDropTest(unittest.TestCase):
         pat_page: Path = self.pat / "fruit" / f"{ONLY_PAT}.md"
         self.model.copy_items([pat_page, pat_page], self.place)
         self.assertTrue((self.place / "fruit" / pat_page.name).is_file())
-        self.model.history.undo()
+        self.act("history_button", label="Undo")
         self.assertFalse((self.place / "fruit" / pat_page.name).exists())
         self.assertTrue(same.is_dir())
 

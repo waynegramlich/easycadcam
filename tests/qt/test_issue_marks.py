@@ -12,6 +12,7 @@ from PySide6.QtTest import QTest
 
 from layeredtree import identity
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.tree import DIRECTORY, FILE, ROOT_PATH, Node
 from layeredtree.gui.views import MARK_MARGIN, Panel, TreeView
 from layeredtree.overlay.checks import Issue, Severity
@@ -104,7 +105,7 @@ class MarksTest(unittest.TestCase):
         )
 
 
-class PanelLinesTest(unittest.TestCase):
+class PanelLinesTest(ActingTest):
     """The app's issues on its nodes: marks, panel lines, MCP."""
 
     def test_lines_and_press(self) -> None:
@@ -116,7 +117,7 @@ class PanelLinesTest(unittest.TestCase):
         place, top, _, _ = qt_app.pat_tree(self)
         # Wide enough that the root's mark shows after its label, which
         # says "editable" (`T.ge~4` #S3; a narrower tree hides it, #o74).
-        top.resize(1200, 800)
+        self.act("window_resize", width=1200, height=800)
         (place / "notes.md~").write_text("x", encoding="utf-8")
         (place / "bad?.md").write_text("= x", encoding="utf-8")
 

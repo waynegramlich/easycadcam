@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 from layeredtree import page_locks
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import doc_viewer, tree_preview, window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.doc_viewer import DocBrowser
 from layeredtree.gui.theme import colors
 from layeredtree.overrides import override
@@ -588,7 +589,7 @@ class MissingDiagramTest(unittest.TestCase):
         self.assertEqual(self.pane.missing_name, "")
 
 
-class NewDiagramCallTest(unittest.TestCase):
+class NewDiagramCallTest(ActingTest):
     """`window_exposed.preview_new_diagram()` (`T.ge~4` #s45c)."""
 
     def test_call(self) -> None:
@@ -600,10 +601,8 @@ class NewDiagramCallTest(unittest.TestCase):
         page: Path = place / "plan.md"
         page.write_text("# Plan\n\n![Plan](plan.svg)\n", encoding="utf-8")
         top.model.reload_tree()
-        if not top.preview_box.isChecked():
-            top.preview_box.click()
-        top.preview_click(str(page))
-        qt_app.process_events()
+        self.act("preview_toggle", on=True)
+        self.act("select", path=str(page))
         page_locks.LOCKED_TREES[place] = "Read only: test"
         with self.assertRaisesRegex(ExposedError, "Read only: test"):
             top.preview_pane.show_state()

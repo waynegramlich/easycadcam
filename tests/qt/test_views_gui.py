@@ -37,6 +37,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.doc_viewer import DocBrowser, EditButton
 from layeredtree.gui.geometry_editor import SHOW_WORD, GeometryEditor
@@ -89,7 +90,7 @@ def item(top: window.Window, path: Path) -> QTreeWidgetItem:
     return found
 
 
-class BackForwardTest(unittest.TestCase):
+class BackForwardTest(ActingTest):
     """◀ Back and Forward ▶ over what the Preview showed (`T.ge~4`
     #o29-#o38)."""
 
@@ -101,7 +102,7 @@ class BackForwardTest(unittest.TestCase):
             top: window.Window = qt_app.example_window(self)[1]
         qt_app.process_events()
         front: str = str(ROOT_PATH)
-        self.assertEqual(top.preview.node, front)
+        self.assert_shown("window 0 > preview", node=front)
         self.assertFalse(top.preview_pane.back.isEnabled())
         self.assertEqual(
             top.preview_pane.back.toolTip(), "Nothing to go back to"
@@ -116,7 +117,7 @@ class BackForwardTest(unittest.TestCase):
         # A page that is no top section's.
         window_exposed.preview_link("using/views.md")
         views_page: str = str(GUIDE / "using" / "views.md")
-        self.assertEqual(top.preview.node, views_page)
+        self.assert_shown("window 0 > preview", node=views_page)
 
         # Back, Back: the front page as it was, selected; Back greyed.
         # The guide's `README.md`, though the Tree section shows it
@@ -149,14 +150,14 @@ class BackForwardTest(unittest.TestCase):
 
         # Preview off: the buttons leave with its tab, Alt+← does
         # nothing; on again, the history as it was (#o37, #o40).
-        top.preview_box.click()
+        self.act("preview_toggle", on=False)
         self.assertTrue(top.preview_pane.isHidden())
         place: int = top.view_history.place
         top.preview_back()  # Alt+←, as its shortcut would.
         self.assertEqual(top.view_history.place, place)
         with self.assertRaises(exposed.ExposedError):
             window_exposed.preview_back()
-        top.preview_box.click()
+        self.act("preview_toggle", on=True)
         self.assertTrue(top.preview_pane.back.isEnabled())
 
     def test_no_stray_images(self) -> None:
@@ -176,7 +177,7 @@ class BackForwardTest(unittest.TestCase):
 
         self.enterContext(mock.patch.object(DocBrowser, "loadResource", load))
         with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
-            top: window.Window = qt_app.example_window(self)[1]
+            qt_app.example_window(self)
         qt_app.process_events()
         window_exposed.preview_link(f"{TO_GUIDE}/README.md")
         window_exposed.preview_link("using/views.md")
@@ -184,10 +185,10 @@ class BackForwardTest(unittest.TestCase):
         window_exposed.preview_back()
         qt_app.process_events()
         self.assertEqual(missing, [])
-        self.assertEqual(top.preview.node, str(GUIDE))
+        self.assert_shown("window 0 > preview", node=str(GUIDE))
 
 
-class PreviewBarTest(unittest.TestCase):
+class PreviewBarTest(ActingTest):
     """The Preview's page bar, as a page tab's (`T.ge~4` #o40-#o48)."""
 
     def test_bar(self) -> None:
@@ -209,7 +210,7 @@ class PreviewBarTest(unittest.TestCase):
             ["Prev Page", "Next Page"],
         )
         self.assertTrue(pane.book.following.isEnabled())
-        pane.book.following.click()
+        self.act("preview_button", label="Next Page")
         shown: str = top.preview.node
         self.assertNotEqual(shown, str(GUIDE))
         current: QTreeWidgetItem | None = top.tree.currentItem()
@@ -305,7 +306,7 @@ class PreviewPlayTest(unittest.TestCase):
         self.assertNotIn("nothing here plays", said)
 
 
-class PreviewImagesTest(unittest.TestCase):
+class PreviewImagesTest(ActingTest):
     """The yellow circles of a page's images in the Preview (`T.ge~4`
     #o65a), over MCP."""
 
@@ -321,17 +322,14 @@ class PreviewImagesTest(unittest.TestCase):
         * `editor` (`GeometryEditor`): The diagram's editor.
         * `source` (`Path`): Its `.diagram.toml`.
         """
-        top.preview_click(str(GUIDE / "using" / "views.md"))
-        qt_app.process_events()
+        self.act("select", path=str(GUIDE / "using" / "views.md"))
         self.assertNotEqual(
             top.preview.shown_file(), pictures.owning_page(source)
         )
-        top.preview_box.click()
-        qt_app.process_events()
-        self.assertFalse(top.preview_box.isChecked())
+        self.act("preview_toggle", on=False)
         editor.button_actions[SHOW_WORD].trigger()
         qt_app.process_events()
-        self.assertTrue(top.preview_box.isChecked())
+        self.assert_shown("window 0 > workspace", preview=True)
         self.assertEqual(
             top.preview.shown_file(), pictures.owning_page(source)
         )
@@ -341,7 +339,7 @@ class PreviewImagesTest(unittest.TestCase):
         its circle; a click chooses one, another lets it go."""
         with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
             top: window.Window = qt_app.example_window(self)[1]
-        top.resize(1000, 900)
+        self.act("window_resize", width=1000, height=900)
         qt_app.process_events()
         window_exposed.preview_link(f"{TO_GUIDE}/using/trees.md")
         qt_app.process_events()
@@ -421,7 +419,7 @@ class PreviewImagesTest(unittest.TestCase):
             window_exposed.preview_image_click(2)
 
 
-class ShippedViewsTest(unittest.TestCase):
+class ShippedViewsTest(ActingTest):
     """Garage in a window, with the shipped views."""
 
     @override
@@ -440,7 +438,7 @@ class ShippedViewsTest(unittest.TestCase):
         self.top.model.reload_tree()
         self.top.redraw()
 
-    def shown(self, path: Path) -> bool:
+    def in_tree(self, path: Path) -> bool:
         """Return whether the tree shows a path."""
         return str(path) in self.top.tree.nodes
 
@@ -457,12 +455,12 @@ class ShippedViewsTest(unittest.TestCase):
         logo: Path = self.page.parent / "logo.svg"
         logo.write_text("<svg/>\n", encoding="utf-8")
         self.top.model.reload_tree()
-        self.top.choose_view("Tidy")
-        self.assertFalse(self.shown(drawing))
-        self.assertTrue(self.shown(source))
-        self.assertTrue(self.shown(logo))
-        self.top.choose_view("Everything")
-        self.assertTrue(self.shown(drawing))
+        self.act("view_choose", name="Tidy")
+        self.assertFalse(self.in_tree(drawing))
+        self.assertTrue(self.in_tree(source))
+        self.assertTrue(self.in_tree(logo))
+        self.act("view_choose", name="Everything")
+        self.assertTrue(self.in_tree(drawing))
 
     def test_at_first(self) -> None:
         """Tidy active, its filters all running, the marks on at first
@@ -494,8 +492,8 @@ class ShippedViewsTest(unittest.TestCase):
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(), "Views (Tidy)"
         )
-        self.assertFalse(self.shown(self.page))
-        self.assertFalse(self.shown(self.order))
+        self.assertFalse(self.in_tree(self.page))
+        self.assertFalse(self.in_tree(self.order))
         notes: QTreeWidgetItem = item(self.top, self.page.parent / "notes.txt")
         self.assertIn("shown by Show all", notes.toolTip(0))
 
@@ -546,18 +544,18 @@ class ShippedViewsTest(unittest.TestCase):
         """Everything shows the page; in Tidy, Hide Pages left out
         shows it, put back hides it; an unknown name is refused."""
         window_exposed.view_choose("Everything")
-        self.assertTrue(self.shown(self.page))
-        self.assertTrue(self.shown(self.order))
+        self.assertTrue(self.in_tree(self.page))
+        self.assertTrue(self.in_tree(self.order))
         self.assertEqual(
             self.top.tab_bar.names[0].text(), "WORKSPACE (Everything)"
         )
         window_exposed.view_choose("Tidy")
-        self.assertFalse(self.shown(self.page))
+        self.assertFalse(self.in_tree(self.page))
         after: dict[str, object] = window_exposed.filter_switch(
             "Hide Pages", False
         )
-        self.assertTrue(self.shown(self.page))
-        self.assertFalse(self.shown(self.order))
+        self.assertTrue(self.in_tree(self.page))
+        self.assertFalse(self.in_tree(self.order))
         self.assertIn(
             {"name": "Hide Pages", "verb": "hide", "on": False},
             [
@@ -566,7 +564,7 @@ class ShippedViewsTest(unittest.TestCase):
             ],
         )
         window_exposed.filter_switch("Hide Pages", True)
-        self.assertFalse(self.shown(self.page))
+        self.assertFalse(self.in_tree(self.page))
         with self.assertRaisesRegex(exposed.ExposedError, "no view"):
             window_exposed.view_choose("Nothing")
         with self.assertRaisesRegex(exposed.ExposedError, "no filter"):
@@ -673,8 +671,7 @@ class ShippedViewsTest(unittest.TestCase):
             )
         )
         window_exposed.view_choose("No t")
-        self.top.search.field.setText("zebra")
-        self.top.run_search()
+        self.act("search", text="zebra")
         found = self.top.search.found
         assert found is not None
         self.assertEqual(found.order, [])
@@ -773,20 +770,20 @@ class ShippedViewsTest(unittest.TestCase):
             )
             self.top.tree_views = None
             self.top.redraw()
-            self.assertTrue(self.shown(self.page))
+            self.assertTrue(self.in_tree(self.page))
             self.assertIn(
                 "shown: it has an Important issue",
                 item(self.top, self.page).toolTip(0),
             )
             window_exposed.important_switch(False)
-            self.assertFalse(self.shown(self.page))
+            self.assertFalse(self.in_tree(self.page))
             self.assertEqual(
                 self.top.issue_counts(),
                 {str(self.page.parent): {"Important": 1, "Other": 1}},
             )
 
 
-class CopyToMineTest(unittest.TestCase):
+class CopyToMineTest(ActingTest):
     """[Copy to Mine] on a shipped view's panel (`T.g~6` #S6, #k58)."""
 
     @override
@@ -809,7 +806,7 @@ class CopyToMineTest(unittest.TestCase):
         Tidy"; a name taken greys it, saying why; pressed, the copy is
         the user's own view, chosen like any; [Undo] takes it away."""
         window_exposed.view_choose("Tidy")
-        self.top.click_node(str(self.tidy))
+        self.act("select", path=str(self.tidy))
         qt_app.process_events()
         panel = self.top.tab_panels[str(self.tidy)]
         self.assertFalse(panel.mine_button.isHidden())
@@ -829,7 +826,7 @@ class CopyToMineTest(unittest.TestCase):
             / "my_tidy.view.toml"
         )
         self.assertTrue(copied.is_file())
-        self.assertIn("yours to change", self.top.model.latest().text)
+        self.assertIn("yours to change", self.message_shown())
         self.assertIsNotNone(self.top.catalog.view("My Tidy"))
         window_exposed.view_choose("My Tidy")
         self.assertEqual(
@@ -837,7 +834,7 @@ class CopyToMineTest(unittest.TestCase):
         )
 
         # The copy's own panel offers no copy: it is the user's.
-        self.top.click_node(str(copied))
+        self.act("select", path=str(copied))
         qt_app.process_events()
         self.assertTrue(
             self.top.tab_panels[str(copied)].mine_button.isHidden()
@@ -860,7 +857,7 @@ class CopyToMineTest(unittest.TestCase):
         )
 
 
-class MadeUpViewsTest(unittest.TestCase):
+class MadeUpViewsTest(ActingTest):
     """Garage in a window with made-up views and marks."""
 
     @override
@@ -950,7 +947,7 @@ class MadeUpViewsTest(unittest.TestCase):
                 (red, blue, new),
             )
         )
-        self.top.choose_view("Hiding")
+        self.act("view_choose", name="Hiding")
 
     def test_look(self) -> None:
         """A mark's sign before the label, its colour behind it, the
@@ -969,13 +966,13 @@ class MadeUpViewsTest(unittest.TestCase):
         """A hidden node whose tab is focused is shown, saying why;
         focus another tab and it is hidden again (#k35)."""
         window_exposed.filter_switch("Hide notes", False)
-        self.top.click_node(str(self.notes))
+        self.act("select", path=str(self.notes))
         qt_app.process_events()
         window_exposed.filter_switch("Hide notes", True)
         self.assertIn(
             "shown: its tab is focused", item(self.top, self.notes).toolTip(0)
         )
-        self.top.click_node(str(self.more))
+        self.act("select", path=str(self.more))
         qt_app.process_events()
         self.assertNotIn(str(self.notes), self.top.tree.nodes)
 

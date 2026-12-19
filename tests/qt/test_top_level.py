@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from layeredtree import identity, notes
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.tree import (
     LAYERS_PATH,
     NOTES_PATH,
@@ -32,10 +33,11 @@ from layeredtree.gui.views import ROW_ROOM, SWITCH_ROLE
 from layeredtree.notes import Note
 from layeredtree.overlay.switches import shown as layer_shown
 from layeredtree.overrides import override
+from layeredtree.tabs import TREE
 from tests import qt_app
 
 
-class TopLevelTest(unittest.TestCase):
+class TopLevelTest(ActingTest):
     """The example tree, with settings and a notes tree."""
 
     @override
@@ -210,9 +212,7 @@ class TopLevelTest(unittest.TestCase):
         comes back; its front page opens at the start only while it is
         on (`T.d~8` #i56)."""
         guide: str = str(ROOT_PATH)
-        found: tuple[int, int] | None = self.top.model.tabs.find(guide)
-        assert found is not None
-        self.top.tab_close(found[1])
+        self.act("tab_close", node=guide)
         window_exposed.source_switch("guide", False)
         # Out of Tree; its row under Sources stays (`T.g~6` #m06).
         self.assertNotIn(guide, self.top.tree.nodes)
@@ -243,15 +243,15 @@ class TopLevelTest(unittest.TestCase):
         box: QRect = tree.style().subElementRect(
             QStyle.SubElement.SE_ItemViewItemCheckIndicator, option, tree
         )
-        self.top.tab_name(0)
-        tabs: list[str] = [tab.node for tab in self.top.tab_holder.tabs]
+        if self.shown("window 0")["focus"] != TREE:
+            self.act("tab_name", node=TREE)
+        tabs: object = self.shown("window 0")["tabs"]
         QTest.mouseClick(
             tree.viewport(), Qt.MouseButton.LeftButton, pos=box.center()
         )
         qt_app.process_events()
         self.assertFalse(layer_shown("guide"))
-        self.assertEqual([tab.node for tab in self.top.tab_holder.tabs], tabs)
-        self.assertEqual(self.top.tab_holder.focus, 0)
+        self.assert_shown("window 0", tabs=tabs, focus=TREE)
         window_exposed.source_switch("guide", True)
 
     def guide(self) -> Node:

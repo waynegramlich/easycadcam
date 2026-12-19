@@ -14,6 +14,7 @@ from unittest import mock
 from layeredtree import application, sources
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import prompt, views, window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.tree import ERROR, Node
 from layeredtree.overlay.switches import DO_NOT_FOLLOW, FOLLOW
@@ -23,7 +24,7 @@ from tests import qt_app
 from tests.pat import NAME
 
 
-class SourceChoicesTest(unittest.TestCase):
+class SourceChoicesTest(ActingTest):
     """The example tree, with Pat's tree to follow."""
 
     @override
@@ -107,7 +108,7 @@ class SourceChoicesTest(unittest.TestCase):
             window_exposed.source_follow(url, True)
 
         # [Undo] asks again.
-        self.model.history.undo()
+        self.act("history_button", label="Undo")
         self.assertEqual(len(self.model.undecided()), 1)
 
         # Refused, then followed after all: no longer refused.
@@ -136,11 +137,11 @@ class SourceChoicesTest(unittest.TestCase):
         self.assertEqual(read_workspace(self.workspace).follow, (url,))
 
         # Refused, then unanswered: still undecided.
-        self.model.history.undo()
+        self.act("history_button", label="Undo")
         prompt.ANSWERS.extend([DO_NOT_FOLLOW])
         self.top.ask_undecided()
         self.assertEqual(read_workspace(self.workspace).do_not_follow, (url,))
-        self.model.history.undo()
+        self.act("history_button", label="Undo")
         prompt.ANSWERS.extend(["neither"])
         self.top.ask_undecided()
         self.assertEqual(len(self.model.undecided()), 1)
@@ -193,8 +194,8 @@ class SourceChoicesTest(unittest.TestCase):
         for bad, why in (("a:b", "not allowed"), ("guide", "another")):
             with self.subTest(bad=bad):
                 window_exposed.source_action("Lee", "Rename", bad)
-                self.assertIn(why, self.model.latest().text)
-        self.model.history.undo()
+                self.assertIn(why, self.message_shown())
+        self.act("history_button", label="Undo")
         self.assertEqual(
             [each.name for each in sources.read_sources(self.place)], [NAME]
         )

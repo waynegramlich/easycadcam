@@ -432,8 +432,7 @@ class NoteBarTest(ScratchDirTest):
         Arguments:
         * `button` (`str`): "undo" or "redo".
         """
-        line = self.top_window.undo_bar
-        (line.undo_button if button == "undo" else line.redo_button).click()
+        window_exposed.history_button(button.capitalize())
         qt_app.process_events()
         # The viewer shown now (showing the tree's focus may make one).
         self.notes = window_exposed.shown_notes(0)

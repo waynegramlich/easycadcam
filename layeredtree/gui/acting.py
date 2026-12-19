@@ -23,7 +23,16 @@ from dataclasses import dataclass, field
 
 from ..exposed import exposed
 from ..exposed.exposed import ExposedError
-from ..gui_states import Area, Change, State, StateError, changes, pick
+from ..gui_states import (
+    GUI,
+    Area,
+    Change,
+    State,
+    StateError,
+    changes,
+    pick,
+    window_area,
+)
 from ..packages import require
 from ..replays import SIZED
 
@@ -122,6 +131,29 @@ class ActingTest(unittest.TestCase):
             return pick(self.look(), area)[area]
         except (KeyError, StateError) as error:
             self.fail(str(error))
+
+    # Method `ActingTest.tabs_shown()`:
+    def tabs_shown(self, window_number: int = 0) -> list[str]:
+        """Return a window's tabs, each a node, left to right.
+
+        Arguments:
+        * `window_number` (`int`): The window, from 0.
+
+        Returns:
+        * (`list[str]`): The nodes.
+        """
+        tabs: object = self.shown(window_area(window_number))["tabs"]
+        assert isinstance(tabs, list)
+        return tabs
+
+    # Method `ActingTest.message_shown()`:
+    def message_shown(self) -> str:
+        """Return the latest message.
+
+        Returns:
+        * (`str`): Its whole text.
+        """
+        return str(self.shown(GUI)["message"])
 
     # Method `ActingTest.assert_shown()`:
     def assert_shown(self, area: str, /, **fields: object) -> None:

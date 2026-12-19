@@ -9,6 +9,7 @@ from unittest import mock
 
 from layeredtree import books
 from layeredtree.gui import layout, window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.layout import (
     LAYOUT_VERSION,
@@ -25,7 +26,7 @@ ROOT: str = str(ROOT_PATH)
 SHOPS: str = str(books.DOCS / "using_the_tree.md")
 
 
-class LayoutTest(unittest.TestCase):
+class LayoutTest(ActingTest):
     """A window's tabs kept and brought back."""
 
     @override
@@ -38,10 +39,9 @@ class LayoutTest(unittest.TestCase):
         self.addCleanup(qt_app.close_every_window)
         self.top: window.Window = window.Window(App(None))
         self.top.show()
-        self.top.click_node(SHOPS)
-        self.top.tab_eye(1)
-        self.top.tab_name(2)
-        qt_app.process_events()
+        self.act("select", path=SHOPS)
+        self.act("tab_name", node=SHOPS)
+        self.act("tab_name", node=ROOT)
 
     def fresh(self) -> window.Window:
         """Return a new window of a new model, as at the next start.
@@ -114,7 +114,7 @@ class LayoutTest(unittest.TestCase):
             self.assertEqual(read_layout(shop, file), [])
 
 
-class StartUpTest(unittest.TestCase):
+class StartUpTest(ActingTest):
     """The layout kept by one run brought back at the next start, with
     several windows (#b33)."""
 
@@ -137,12 +137,16 @@ class StartUpTest(unittest.TestCase):
             # One run: two windows, the second's tree tab moved last.
             window.WINDOWS.clear()
             first: window.Window = window.Window(App(shop))
-            first.click_node(str(notes))
+            self.act("select", path=str(notes))
             first.click_node("(machine Mill)")
-            second: window.Window = first.tab_to_desktop(
-                [tab.node for tab in first.tab_holder.tabs].index(str(notes))
+            self.act("tab_to_desktop", nodes=[str(notes)])
+            self.act(
+                "tab_drag",
+                node="(workspace)",
+                to_window=1,
+                at=2,
+                window_number=1,
             )
-            second.move_tab(0, second, 2)
             kept: list[dict[str, object]] = [
                 each.snapshot() for each in window.WINDOWS
             ]
@@ -155,16 +159,12 @@ class StartUpTest(unittest.TestCase):
             model.keep_layout = True
             again: window.Window = window.Window(model)
             window.restore_layout(again)
-            self.assertEqual(len(window.WINDOWS), 2)
+            self.assert_shown("gui", windows=2)
             # The tree tab is glued far left, a restored layout too
             # (`T.g~6` #g88n, #g88t): the move did not stick.
-            self.assertEqual(
-                [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
-                ["(workspace)", str(notes)],
-            )
+            self.assert_shown("window 1", tabs=["(workspace)", str(notes)])
             self.assertNotIn(
-                "(machine Mill)",
-                [tab.node for tab in window.WINDOWS[0].tab_holder.tabs],
+                "(machine Mill)", str(self.shown("window 0")["tabs"])
             )
 
 

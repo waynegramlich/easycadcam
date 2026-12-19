@@ -19,6 +19,7 @@ from layeredtree.example import TREE
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import app as gui_app
 from layeredtree.gui import prompt, views, window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import FIRST_SHOP, Message, copy_problem
 from layeredtree.gui.note_bar import ELSEWHERE
 from layeredtree.gui.tree import Node
@@ -43,7 +44,7 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-class ExampleWindow(unittest.TestCase):
+class ExampleWindow(ActingTest):
     """A window on a scratch copy of the example tree."""
 
     @override
@@ -52,7 +53,7 @@ class ExampleWindow(unittest.TestCase):
         self.place: Path
         self.top: window.Window
         self.place, self.top = qt_app.example_window(self)
-        self.top.resize(1200, 800)
+        self.act("window_resize", width=1200, height=800)
         qt_app.process_events()
         self.apple: Path = self.place / "fruit" / "apple.md"
         self.carrot: Path = self.place / "vegetables" / "carrot.md"
@@ -122,7 +123,7 @@ class WindowTourTest(ExampleWindow):
         dropped: str = window_exposed.tree_drag(str(self.place / "fruit"))
         self.assertTrue(dropped.startswith(("dropped", "refused")), dropped)
         if dropped.startswith("dropped"):
-            self.top.model.history.undo()
+            self.act("history_button", label="Undo")
             self.assertEqual(set(self.place.rglob("*.md")), before)
 
     def test_whats_new(self) -> None:
@@ -284,7 +285,7 @@ class WindowTourTest(ExampleWindow):
         model.clear_new(root)
         self.assertEqual(state(), Fresh.SEEN)
         self.assertTrue(any(model.seen_directory.rglob("*")))
-        model.history.undo()
+        self.act("history_button", label="Undo")
         self.assertEqual(state(), Fresh.CHANGED)
 
     def test_hide_library_item(self) -> None:
@@ -298,7 +299,7 @@ class WindowTourTest(ExampleWindow):
         model.set_hidden(shipped, True)
         self.assertTrue(model.is_hidden(shipped))
         self.assertTrue(any(model.seen_directory.rglob("*")))
-        model.history.undo()
+        self.act("history_button", label="Undo")
         self.assertFalse(model.is_hidden(shipped))
 
     def branches(self) -> list[str]:
@@ -571,7 +572,7 @@ class WindowActionsTest(ExampleWindow):
 
         def latest() -> str:
             """Return the top line's message."""
-            return self.top.model.latest().text
+            return self.message_shown()
 
         with (
             mock.patch.object(self.top, "editor_command", return_value=""),
@@ -628,12 +629,12 @@ class WindowActionsTest(ExampleWindow):
         # Shown by its page: a node not in the tree, or with no page.
         self.top.show_page_of(self.place / "nowhere", editing=False)
         self.assertEqual(
-            self.top.model.latest().text,
+            self.message_shown(),
             f"{self.place / 'nowhere'} is not shown in the tree.",
         )
         self.top.show_page_of(group, editing=False)
         self.assertEqual(
-            self.top.model.latest().text, "vegetables has no page to show."
+            self.message_shown(), "vegetables has no page to show."
         )
 
     def test_close_refused(self) -> None:
@@ -644,8 +645,8 @@ class WindowActionsTest(ExampleWindow):
         ):
             self.assertFalse(self.top.close())
         self.assertIn(self.top, window.WINDOWS)
-        self.assertTrue(self.top.model.latest().problem)
-        self.assertTrue(self.top.model.latest().text.startswith("Stop first"))
+        self.assertTrue(self.shown("gui")["problem"])
+        self.assertTrue(self.message_shown().startswith("Stop first"))
         self.assertTrue(self.top.close())
         self.assertNotIn(self.top, window.WINDOWS)
 
@@ -691,7 +692,7 @@ class WindowActionsTest(ExampleWindow):
         self.assertTrue((file.parent / "fruit" / "apple.md").is_file())
         assert model.shop is not None
         self.assertEqual(model.shop.resolve(), file.resolve())
-        self.assertTrue(model.latest().text.startswith("Copied to "))
+        self.assertTrue(self.message_shown().startswith("Copied to "))
         why: str = copy_problem(str(file.parent.parent), "mine")
         self.assertTrue(why)
         with self.assertRaises(ExposedError) as refused:
@@ -701,7 +702,7 @@ class WindowActionsTest(ExampleWindow):
         # Removed from the tree: kept on disk, not listed.
         model.remove_shop(file.parent)
         self.assertEqual(
-            model.latest().text,
+            self.message_shown(),
             "Removed mine from the tree; its files are kept.",
         )
         self.assertTrue(file.is_file())
@@ -711,7 +712,7 @@ class WindowActionsTest(ExampleWindow):
         self.assertNotIn(file.parent.resolve(), listed)
         assert model.shop is not None
         self.assertNotEqual(model.shop.resolve(), file.resolve())
-        model.history.undo()
+        self.act("history_button", label="Undo")
         listed = [place.resolve() for place in model.listed_shops()]
         self.assertIn(file.parent.resolve(), listed)
 
@@ -738,7 +739,7 @@ class WindowActionsTest(ExampleWindow):
             gui_app, "save_history", side_effect=OSError("disk full")
         ):
             model.set_hidden(shipped, False)
-        self.assertEqual(model.latest().text, "History not kept: disk full")
+        self.assertEqual(self.message_shown(), "History not kept: disk full")
 
 
 if __name__ == "__main__":
