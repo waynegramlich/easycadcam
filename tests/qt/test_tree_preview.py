@@ -218,6 +218,7 @@ class PreviewTest(ActingTest):
                 bytes(data.data(NODE_MIME).data()).decode().splitlines()
             )
             drags.DROP_TAKEN[0] = True  # By a tab bar.
+            drags.DROP_COPIED[0] = False  # As `run_drag()` does.
             return Qt.DropAction.CopyAction
 
         self.addCleanup(drags.DROP_TAKEN.__setitem__, 0, False)

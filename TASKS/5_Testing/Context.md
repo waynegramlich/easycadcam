@@ -78,11 +78,15 @@ easier and safer, and keep the code from rotting.
     `layeredtree` clone, at the first session of each new day in
     California time, every group of both parts with coverage, in the
     background, SolidCraft fetched first if a newer release is out
-    (#q24); the result noted here.  Last daily run: 2026-12-18 (SolidCraft
-    0.67.1 fetched into `untracked/solidcraft/`, checksum OK; `layeredtree` 91%, every group passes;
-    `easycadcam` 87%, `lcnc` not run (`EASYCADCAM_LINUXCNC` not set),
-    `solidcraft` failing (#q46: 8 failures, 77 errors); both release
-    checks pass on every path (venv, zip, pyz)).
+    (#q24); the result noted here.  Last daily run: 2026-12-19 (SolidCraft
+    0.68.0 fetched into `untracked/solidcraft/`, checksum OK;
+    `layeredtree` 91%, `qt` failing in all four runs (coverage, venv,
+    zip, pyz): `test_selection_dragged`, a flag an earlier test left
+    on, the test mended the same day;
+    `easycadcam` 87%, `fast` failing, and in its zip (the frozen
+    guide's `.html`, #w70), `lcnc` not run (`EASYCADCAM_LINUXCNC` not
+    set), `solidcraft` failing (#q46: 8 failures, 77 errors); the rest
+    of both release checks pass).
   * The daily run also runs each part's release check (`T.pr~6`
     #S6, `release_check`: wheel, venv, `.zip`, `.pyz`).
   * The daily run first empties both parts' `scratch/` (the
