@@ -14,11 +14,14 @@ from PySide6.QtWidgets import (
 )
 
 from layeredtree.gui import theme, window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.tab_bar import DragCircle, TabFrame
 from layeredtree.gui.theme import colors
+from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.gui.views import ROW_ROOM, DragCircles
 from layeredtree.overrides import override
+from layeredtree.tabs import TREE
 from tests import qt_app
 
 # A picture's size for one tree row, in pixels.
@@ -100,7 +103,7 @@ def inner_bar(sheet: str) -> tuple[QTabBar, QImage]:
     return tabs, tabs.grab().toImage()
 
 
-class LooksTest(unittest.TestCase):
+class LooksTest(ActingTest):
     """What the pictures show."""
 
     @override
@@ -158,8 +161,7 @@ class LooksTest(unittest.TestCase):
         )
         yellow: QColor = QColor(colors().handle)
         self.assertFalse(has_colour(image, yellow, middle))
-        self.top.circle_clicked(1)
-        qt_app.process_events()
+        self.act("tab_select", node=str(ROOT_PATH), on=True)
         chosen: DragCircle | None = self.top.tab_bar.frames[1].findChild(
             DragCircle
         )
@@ -172,8 +174,9 @@ class LooksTest(unittest.TestCase):
         (`T.g~6` #g47, #g54a)."""
         open_tab: QColor = QColor(colors().open_tab)
         focus_tab: QColor = QColor(colors().focus_tab)
-        for focused in (0, 1):
-            self.top.tab_name(focused)
+        for focused, node in enumerate((TREE, str(ROOT_PATH))):
+            if self.shown("window 0")["focus"] != node:
+                self.act("tab_name", node=node)
             frames: list[TabFrame] = self.top.tab_bar.frames
             for place, frame in enumerate(frames):
                 image: QImage = frame.grab().toImage()

@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 from unittest import mock
 
 from PySide6.QtCore import (
@@ -41,9 +42,9 @@ from PySide6.QtWidgets import (
 )
 
 from layeredtree import history
-from layeredtree.exposed import exposed
-from layeredtree.gui import measure, window, window_exposed
+from layeredtree.gui import measure, window
 from layeredtree.gui import tab_bar as tab_bar_module
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.doc_viewer import DocView
 from layeredtree.gui.drags import DROP_TAKEN, NODE_MIME
@@ -58,6 +59,7 @@ from layeredtree.gui.tab_bar import (
 from layeredtree.gui.theme import colors
 from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.gui.views import GripHandle, Panel
+from layeredtree.gui_states import Area
 from layeredtree.overrides import override
 from layeredtree.tabs import LAST_EYE, TREE
 from tests import qt_app
@@ -181,10 +183,6 @@ def pane_edges(top: window.Window, widget: QWidget) -> tuple[int, int]:
     return left, left + widget.width()
 
 
-# The MCP calls are registered when their module is imported.
-EXPOSED: object = window_exposed
-
-
 def open_last(top: window.Window, node: str) -> None:
     """Open a node's tab at the right end of a window's bar, focused,
     as a tree click did before new tabs went right of the tree tab
@@ -198,21 +196,25 @@ def open_last(top: window.Window, node: str) -> None:
     top.show_tabs()
 
 
-class TabsCase(unittest.TestCase):
+class TabsCase(ActingTest):
     """A window with tabs, for the tests below."""
+
+    # The two tabs opened, made up: no node of the tree.
+    NODES: tuple[str, str] = ("a", "b")
 
     @override
     def setUp(self) -> None:
-        """One window, its root tab closed, tabs `a` and `b` open."""
+        """One window, its root tab closed, the two tabs open."""
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.model: App = App(None)
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
-        self.top.tab_close(1)
-        open_last(self.top, "a")
-        open_last(self.top, "b")
+        self.act("tab_close", node=str(ROOT_PATH))
+        node: str
+        for node in self.NODES:
+            open_last(self.top, node)
         qt_app.process_events()
 
     def names(self) -> list[str]:
@@ -221,7 +223,31 @@ class TabsCase(unittest.TestCase):
         Returns:
         * (`list[str]`): Their nodes.
         """
-        return [tab.node for tab in self.top.tab_holder.tabs]
+        return cast(list[str], self.shown("window 0")["tabs"])
+
+    def toggle(self, node: str) -> None:
+        """Show or hide a tab's view by clicks on the tab, which first
+        focus it (`T.g~6` #g47).
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+        """
+        fields: Area = self.shown("window 0")
+        if node in cast(list[str], fields["open"]) and fields["focus"] != node:
+            self.act("tab_name", node=node)
+        self.act("tab_name", node=node)
+
+    def to_desktop(self, node: str) -> window.Window:
+        """Drop a tab on the desktop.
+
+        Arguments:
+        * `node` (`str`): The tab's node.
+
+        Returns:
+        * (`window.Window`): The new window.
+        """
+        self.act("tab_to_desktop", nodes=[node])
+        return window.WINDOWS[-1]
 
 
 class TabBarTest(TabsCase):
@@ -246,14 +272,14 @@ class TabBarTest(TabsCase):
         data.setData(NODE_MIME, QByteArray(b"c\nd"))
         drop(tab_bar, data, 0.0)
         self.assertEqual(self.names(), ["(workspace)", "c", "d", "a", "b"])
-        self.assertEqual(self.top.tab_holder.focus, 2)
+        self.assert_shown("window 0", focus="d")
 
     def test_nodes_off_every_window(self) -> None:
         """Tree nodes dropped outside every window: one new window with
         their tabs, the moved one's panel kept (#a98)."""
         panel: object = self.top.tab_panels["a"]
         self.top.nodes_left("c\na")
-        self.assertEqual(len(window.WINDOWS), 2)
+        self.assert_shown("gui", windows=2)
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertEqual(
@@ -285,7 +311,7 @@ class TabBarTest(TabsCase):
         panel: object = self.top.tab_panels["a"]
         self.drag_frame(1, fake)
         self.assertTrue(fake.data[0].hasFormat(TAB_MIME))
-        self.assertEqual(len(window.WINDOWS), 2)
+        self.assert_shown("gui", windows=2)
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertIs(second.tab_panels["a"], panel)
@@ -301,7 +327,7 @@ class TabBarTest(TabsCase):
             drop_on=self.top.tab_bar,
         )
         self.drag_frame(2, fake)
-        self.assertEqual(len(window.WINDOWS), 1)
+        self.assert_shown("gui", windows=1)
         self.assertEqual(self.names(), ["(workspace)", "b", "a"])
 
     def test_new_window_cursor(self) -> None:
@@ -325,8 +351,7 @@ class TabBarTest(TabsCase):
     def test_insertion_marker(self) -> None:
         """A tab dragged over a bar shows a marker where it would land;
         leaving or dropping takes it away (#b56)."""
-        self.top.resize(1200, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=1200, height=600)
         tab_bar: TabBar = self.top.tab_bar
         data: QMimeData = QMimeData()
         data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
@@ -402,17 +427,17 @@ class TabBarTest(TabsCase):
         back (#b08g)."""
         fake: FakeDrag = FakeDrag(inside=True, done=Qt.DropAction.IgnoreAction)
         self.drag_frame(1, fake)
-        self.assertEqual(len(window.WINDOWS), 1)
+        self.assert_shown("gui", windows=1)
         self.assertEqual(self.names(), ["(workspace)", "a", "b"])
 
     def test_press_and_release_clicks(self) -> None:
         """A press and release with no drag clicks the name (#b09)."""
-        self.top.tab_eye(1)
+        self.toggle("a")
         frame: TabFrame = self.top.tab_bar.frames[1]
         frame.mousePressEvent(mouse(QEvent.Type.MouseButtonPress, 5))
         frame.mouseReleaseEvent(mouse(QEvent.Type.MouseButtonRelease, 5))
         self.assertTrue(self.top.tab_holder.tabs[1].eye)
-        self.assertEqual(self.top.tab_holder.focus, 1)
+        self.assert_shown("window 0", focus="a")
 
     def test_watcher(self) -> None:
         """During a drag, entering a window is inside; leaving,
@@ -450,7 +475,7 @@ class TabBarTest(TabsCase):
         with mock.patch.object(tab_bar_module, "run_drag", fake):
             self.top.tree.startDrag(Qt.DropAction.CopyAction)
         self.assertTrue(fake.data[0].hasFormat(NODE_MIME))
-        self.assertEqual(len(window.WINDOWS), 2)
+        self.assert_shown("gui", windows=2)
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertIn(node, second.tab_panels)
@@ -500,11 +525,10 @@ class TabWindowTest(TabsCase):
     def test_widths_shared(self) -> None:
         """Shown panels share the width equally; hidden ones get none
         (#b10)."""
-        self.top.resize(1200, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=1200, height=600)
         self.top.fit_tree()
         self.assertLessEqual(abs(self.width_of("a") - self.width_of("b")), 2)
-        self.top.tab_eye(1)
+        self.toggle("a")
         self.top.fit_tree()
         self.assertEqual(self.width_of("a"), 0)
 
@@ -556,13 +580,13 @@ class TabWindowTest(TabsCase):
         #b18)."""
         second: window.Window = window.Window(self.model)
         self.addCleanup(second.close)
-        self.top.tab_eye(1)
+        self.toggle("a")
         with mock.patch.object(window.Window, "to_front") as front:
             second.click_node("a")
         front.assert_called_once_with(second)
-        self.assertEqual(self.model.latest().text, "Shown in window 1.")
+        self.assert_shown("gui", message="Shown in window 1.")
         self.assertTrue(self.top.tab_holder.tabs[1].eye)
-        self.assertEqual(self.top.tab_holder.focus, 1)
+        self.assert_shown("window 0", focus="a")
         self.assertEqual(
             [tab.node for tab in second.tab_holder.tabs], ["(workspace)"]
         )
@@ -573,8 +597,7 @@ class TabWindowTest(TabsCase):
         (`T.g~6` #g41); the window refuses to shrink below the sum of
         its tabs' least widths, and widens exactly to it when a new tab
         or a tab dropped in needs more (#b74-#b79)."""
-        self.top.resize(1000, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=1000, height=600)
         width: int = self.top.width()
         kept: int = self.width_of("a")
         pool: int = self.width_of("b") - self.top.splitter.handleWidth()
@@ -593,8 +616,7 @@ class TabWindowTest(TabsCase):
             tab_bar.least_width(place) for place in range(len(tab_bar.frames))
         )
         self.assertGreaterEqual(self.top.minimumWidth(), least)
-        self.top.resize(100, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=100, height=600)
         self.assertEqual(self.top.width(), self.top.minimumWidth())
 
         # New tabs at the least width: once the tabs need more than the
@@ -611,7 +633,7 @@ class TabWindowTest(TabsCase):
         self.assertEqual(self.top.width(), self.top.minimumWidth())
 
         # A tab dropped into a window at its least width widens it.
-        second: window.Window = self.top.tab_to_desktop(4)
+        second: window.Window = self.to_desktop("d")
         self.addCleanup(second.close)
         second.show()
         second.resize(100, 600)
@@ -626,7 +648,7 @@ class TabWindowTest(TabsCase):
     def test_close_window_drops_its_tabs(self) -> None:
         """Closing a window closes its tabs and panels; its items can
         open again elsewhere (#b08e, #b26)."""
-        second: window.Window = self.top.tab_to_desktop(2)
+        second: window.Window = self.to_desktop("b")
         panel: object = second.tab_panels["b"]
         second.close()
         qt_app.process_events()
@@ -641,7 +663,7 @@ class TabWindowTest(TabsCase):
         """A window holding only its tree tab redraws on every message
         without failing, so a drag over the tree is not broken (#b53).
         """
-        second: window.Window = self.top.tab_to_desktop(0)
+        second: window.Window = self.to_desktop(TREE)
         self.addCleanup(second.close)
         self.assertEqual(second.panels, [])
         self.model.say("Can not drop here: it is already in this shop.")
@@ -652,8 +674,7 @@ class TabWindowTest(TabsCase):
         """Each shown tab spans the top of its own pane, edges lined
         up, also after the splitter moves; a hidden tab sits at its
         own width at the tab_bar's right end (#b58)."""
-        self.top.resize(1200, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=1200, height=600)
         tab_bar: TabBar = self.top.tab_bar
         panes: list[QWidget] = [
             self.top.tree_pane,
@@ -680,8 +701,7 @@ class TabWindowTest(TabsCase):
         # Tab `a` closed between open views: nothing of its own below
         # the bar; its tab hangs over the border of its neighbours'
         # views (`T.g~6` #g42).
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle("a")
         closed: QRect = tab_bar.frames[1].geometry()
         border: int = pane_edges(self.top, self.top.tree_pane)[1]
         self.assertLess(closed.left(), border)
@@ -694,13 +714,13 @@ class TabWindowTest(TabsCase):
         widget that takes the press, focuses and highlights its tab
         (#b57)."""
         tab_bar: TabBar = self.top.tab_bar
-        self.assertEqual(self.top.tab_holder.focus, 2)
+        self.assert_shown("window 0", focus="b")
 
         # A press on a widget inside panel `a`.
         inner: QWidget | None = self.top.tab_panels["a"].tabs.row
         assert inner is not None
         QTest.mousePress(inner, Qt.MouseButton.LeftButton)
-        self.assertEqual(self.top.tab_holder.focus, 1)
+        self.assert_shown("window 0", focus="a")
         self.assertEqual(
             tab_bar.frames[1].property("fill"), colors().focus_tab
         )
@@ -708,14 +728,14 @@ class TabWindowTest(TabsCase):
 
         # A press on the tree's rows focuses the tree tab.
         QTest.mousePress(self.top.tree.viewport(), Qt.MouseButton.LeftButton)
-        self.assertEqual(self.top.tab_holder.focus, 0)
+        self.assert_shown("window 0", focus=TREE)
         self.assertEqual(
             tab_bar.frames[0].property("fill"), colors().focus_tab
         )
 
         # The window made active again focuses nothing new; the Tab
         # key moving into a pane does (#b57).
-        self.top.tab_name(2)
+        self.act("tab_name", node="b")
         viewport: QWidget = self.top.tree.viewport()
         QApplication.sendEvent(
             viewport,
@@ -723,16 +743,16 @@ class TabWindowTest(TabsCase):
                 QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason
             ),
         )
-        self.assertEqual(self.top.tab_holder.focus, 2)
+        self.assert_shown("window 0", focus="b")
         QApplication.sendEvent(
             viewport,
             QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason),
         )
-        self.assertEqual(self.top.tab_holder.focus, 0)
+        self.assert_shown("window 0", focus=TREE)
 
         # A press on the top line changes nothing.
         QTest.mousePress(self.top.message_label, Qt.MouseButton.LeftButton)
-        self.assertEqual(self.top.tab_holder.focus, 0)
+        self.assert_shown("window 0", focus=TREE)
 
     def test_tree_drag_tidy(self) -> None:
         """A tree drag's refusal is worked out once per place, and its
@@ -745,13 +765,13 @@ class TabWindowTest(TabsCase):
         fake: FakeDrag = FakeDrag(inside=True, done=Qt.DropAction.IgnoreAction)
         with mock.patch.object(tab_bar_module, "run_drag", fake):
             self.top.tree.startDrag(Qt.DropAction.CopyAction)
-        self.assertEqual(self.model.latest().text, "")
+        self.assert_shown("gui", message="")
         self.assertEqual(self.top.tree.drop_said, "")
 
     def test_tree_tab_to_desktop(self) -> None:
         """The tree tab dropped on the desktop: a new window with its
         own tree showing; this one keeps its own (#b08d, #b25)."""
-        second: window.Window = self.top.tab_to_desktop(0)
+        second: window.Window = self.to_desktop(TREE)
         self.addCleanup(second.close)
         self.assertEqual(self.names(), ["(workspace)", "a", "b"])
         self.assertEqual(
@@ -775,8 +795,8 @@ class TabWindowTest(TabsCase):
             self.assertIs(
                 shown.call_args.args[0], self.top.tab_panels[str(ROOT_PATH)]
             )
-            self.top.tab_eye(1)
-            self.top.tab_name(1)
+            self.toggle("a")
+            self.act("tab_name", node="a")
             self.assertEqual(shown.call_count, 2)
 
     def test_tab_follows_item_away_and_back(self) -> None:
@@ -831,8 +851,7 @@ class PanelTest(TabsCase):
         shown, the whole in its tooltip (#b42)."""
         # Wide enough for the top line's buttons, [Add Source] among
         # them (`T.d~8` #i57).
-        self.top.resize(800, 400)
-        qt_app.process_events()
+        self.act("window_resize", width=800, height=400)
         long: str = "The start. " + "x" * 300 + " The end."
         self.model.say(long)
         qt_app.process_events()
@@ -845,8 +864,7 @@ class PanelTest(TabsCase):
     def test_wide_panel_scrolls_inside(self) -> None:
         """A panel narrower than its content scrolls inside itself, so
         the panels still share the window's width (#b55)."""
-        self.top.resize(1000, 600)
-        qt_app.process_events()
+        self.act("window_resize", width=1000, height=600)
         panel: Panel = self.top.tab_panels["a"]
         wide: QWidget = QWidget()
         wide.setMinimumWidth(2000)
@@ -920,8 +938,7 @@ class RegionsTest(TabsCase):
     def test_closed_owns_nothing(self) -> None:
         """A closed tab's view hides and nothing takes its place; its
         neighbours share the room; opened, its view is back in place."""
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle("a")
         self.assertTrue(self.top.tab_panels["a"].isHidden())
         self.assertEqual(
             self.top.splitter.indexOf(self.top.tab_panels["a"]), 1
@@ -930,8 +947,7 @@ class RegionsTest(TabsCase):
         other: tuple[int, int] = pane_edges(self.top, self.top.tab_panels["b"])
         self.assertEqual(other[0] - tree[1], self.top.splitter.handleWidth())
         self.assertEqual(measure.problems(self.top), [])
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle("a")
         self.assertFalse(self.top.tab_panels["a"].isHidden())
         self.assertEqual(measure.problems(self.top), [])
 
@@ -947,16 +963,16 @@ class RegionsTest(TabsCase):
             return handle.movable
 
         # The tree alone open: no handle moves.
-        self.top.tab_eye(1)
-        self.top.tab_eye(2)
+        self.toggle("a")
+        self.toggle("b")
         self.assertEqual([movable(1), movable(2)], [False, False])
 
         # `b` open again, `a` closed between: the handle before `b`
         # moves, and dragged, the two open views change width.
-        self.top.tab_eye(2)
+        self.toggle("b")
         self.assertTrue(movable(2))
         before: list[int] = splitter.sizes()
-        told: object = exposed.call("handle_drag", {"handle": 2, "by": -20})
+        told: object = self.act("handle_drag", handle=2, by=-20).result
         assert isinstance(told, list)
         after: list[int] = splitter.sizes()
         self.assertEqual(
@@ -968,16 +984,14 @@ class RegionsTest(TabsCase):
         """The tree and `a` closed at the left: their tabs at the bar's
         left end, over `b`'s view, which reaches the window's left
         side (#g42)."""
-        self.top.tab_eye(0)
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle(TREE)
+        self.toggle("a")
         self.assertEqual(measure.problems(self.top), [])
         self.assertTrue(self.top.tree_pane.isHidden())
         tab_bar: TabBar = self.top.tab_bar
         self.assertEqual(tab_bar.frames[0].geometry().left(), 0)
         self.assertEqual(pane_edges(self.top, self.top.tab_panels["b"])[0], 0)
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle("a")
         self.assertEqual(measure.problems(self.top), [])
 
     def test_runs_of_closed_tabs(self) -> None:
@@ -985,18 +999,15 @@ class RegionsTest(TabsCase):
         hanging over the border between them (#g42)."""
         open_last(self.top, "c")
         open_last(self.top, "d")
-        self.top.resize(1400, 400)
-        qt_app.process_events()
-        self.top.tab_eye(1)
-        self.top.tab_eye(2)
-        qt_app.process_events()
+        self.act("window_resize", width=1400, height=400)
+        self.toggle("a")
+        self.toggle("b")
         self.assertEqual(measure.problems(self.top), [])
         frames: list[TabFrame] = self.top.tab_bar.frames
         self.assertEqual(
             frames[1].geometry().right() + 1, frames[2].geometry().left()
         )
-        self.top.tab_eye(3)
-        qt_app.process_events()
+        self.toggle("c")
         self.assertEqual(measure.problems(self.top), [])
 
     def test_leaving_tab_widens_its_neighbours(self) -> None:
@@ -1004,15 +1015,13 @@ class RegionsTest(TabsCase):
         it, half each; views further away keep theirs (#c32)."""
         open_last(self.top, "c")
         open_last(self.top, "d")
-        self.top.resize(1400, 400)
-        qt_app.process_events()
+        self.act("window_resize", width=1400, height=400)
         panes: list[QWidget] = [
             self.top.tree_pane,
             *(self.top.tab_panels[node] for node in ("a", "b", "c", "d")),
         ]
         before: list[int] = [pane.width() for pane in panes]
-        self.top.tab_close(2)
-        qt_app.process_events()
+        self.act("tab_close", node="b")
         after: list[int] = [pane.width() for pane in panes]
         self.assertEqual(after[0], before[0])
         self.assertEqual(after[4], before[4])
@@ -1026,8 +1035,7 @@ class RegionsTest(TabsCase):
         the tree's first."""
         open_last(self.top, "c")
         open_last(self.top, "d")
-        self.top.resize(1400, 400)
-        qt_app.process_events()
+        self.act("window_resize", width=1400, height=400)
         return [
             self.top.tree_pane,
             *(self.top.tab_panels[node] for node in ("a", "b", "c", "d")),
@@ -1039,8 +1047,7 @@ class RegionsTest(TabsCase):
         (`T.g~6` #g39)."""
         panes: list[QWidget] = self.five()
         before: list[int] = [pane.width() for pane in panes]
-        self.top.tab_eye(2)
-        qt_app.process_events()
+        self.toggle("b")
         after: list[int] = [pane.width() for pane in panes]
         gained: int = before[2] + self.top.splitter.handleWidth()
         self.assertEqual((after[0], after[4]), (before[0], before[4]))
@@ -1052,11 +1059,9 @@ class RegionsTest(TabsCase):
         """An eye opened between two open views takes a third of their
         widths, each keeping a third; others keep theirs (#g41)."""
         panes: list[QWidget] = self.five()
-        self.top.tab_eye(2)
-        qt_app.process_events()
+        self.toggle("b")
         before: list[int] = [pane.width() for pane in panes]
-        self.top.tab_eye(2)
-        qt_app.process_events()
+        self.toggle("b")
         after: list[int] = [pane.width() for pane in panes]
         pool: int = before[1] + before[3] - self.top.splitter.handleWidth()
         self.assertEqual(after[2], pool // 3)
@@ -1069,13 +1074,10 @@ class RegionsTest(TabsCase):
         """A border the user dragged stays put while a tab elsewhere
         closes and opens again (#g34b, #g39)."""
         panes: list[QWidget] = self.five()
-        exposed.call("handle_drag", {"handle": 1, "by": 60})
-        qt_app.process_events()
+        self.act("handle_drag", handle=1, by=60)
         tree: int = panes[0].width()
-        self.top.tab_eye(3)
-        qt_app.process_events()
-        self.top.tab_eye(3)
-        qt_app.process_events()
+        self.toggle("c")
+        self.toggle("c")
         self.assertEqual(panes[0].width(), tree)
         self.assertEqual(measure.problems(self.top), [])
 
@@ -1090,11 +1092,9 @@ class RegionsTest(TabsCase):
     def test_resize_keeps_proportions(self) -> None:
         """A wider window widens every view in proportion (#g40a)."""
         panes: list[QWidget] = self.five()
-        exposed.call("handle_drag", {"handle": 1, "by": 60})
-        qt_app.process_events()
+        self.act("handle_drag", handle=1, by=60)
         before: list[int] = [pane.width() for pane in panes]
-        self.top.resize(2800, 400)
-        qt_app.process_events()
+        self.act("window_resize", width=2800, height=400)
         after: list[int] = [pane.width() for pane in panes]
         ratio: float = sum(after) / sum(before)
         place: int
@@ -1105,9 +1105,8 @@ class RegionsTest(TabsCase):
         """The open tree, squeezed by its handle, stops at its tab's
         width plus half the closed tab hanging over it, like any open
         view; its contents always show (#c36, #g42)."""
-        self.top.resize(900, 400)
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.act("window_resize", width=900, height=400)
+        self.toggle("a")
         splitter: QSplitter = self.top.splitter
         sizes: list[int] = splitter.sizes()
         splitter.setSizes([0, sizes[1], sizes[0] + sizes[2]])
@@ -1122,8 +1121,7 @@ class RegionsTest(TabsCase):
         self.assertEqual(measure.problems(self.top), [])
 
         # `a` open again: the tree stops at its own tab's width.
-        self.top.tab_eye(1)
-        qt_app.process_events()
+        self.toggle("a")
         sizes = splitter.sizes()
         splitter.setSizes([0, sizes[0] + sizes[1], sizes[2]])
         qt_app.process_events()
@@ -1138,10 +1136,8 @@ class RegionsTest(TabsCase):
         """The tree closed has nothing below the bar, no green band; its
         tab at the left end, then moved between `a` and `b`, hanging
         over their border (#b92, #g42)."""
-        self.top.resize(900, 400)
-        self.top.tab_eye(0)
-        qt_app.process_events()
-        qt_app.process_events()
+        self.act("window_resize", width=900, height=400)
+        self.toggle(TREE)
         self.assertTrue(self.top.tree_pane.isHidden())
         tab_bar: TabBar = self.top.tab_bar
         self.assertEqual(tab_bar.frames[0].geometry().left(), 0)
@@ -1188,12 +1184,11 @@ class RegionsTest(TabsCase):
         after it, the tree being glued at the far left (#g88t), over
         the bar or the view below it, and takes half the width
         (`T.g~6` #g38, #g41)."""
-        second: window.Window = self.top.tab_to_desktop(1)
+        second: window.Window = self.to_desktop("a")
         self.addCleanup(second.close)
         second.show()
-        self.top.tab_close(1)
-        self.top.resize(1000, 600)
-        qt_app.process_events()
+        self.act("tab_close", node="b")
+        self.act("window_resize", width=1000, height=600)
         self.assertEqual(self.names(), [TREE])
         whole: int = self.top.tree_pane.width()
 
@@ -1248,9 +1243,8 @@ class RegionsTest(TabsCase):
         self.assertEqual(self.shade(other), colors().open_tab)
         self.assertEqual(self.shade(focus), colors().focus_tab)
         self.assertEqual(self.shade(0), colors().open_tab)
-        self.top.tab_eye(other)
-        self.top.tab_eye(0)
-        qt_app.process_events()
+        self.toggle(self.names()[other])
+        self.toggle(TREE)
         self.assertEqual(self.shade(other), colors().closed_tab)
         self.assertEqual(self.shade(0), colors().closed_tab)
 
@@ -1280,17 +1274,16 @@ class RegionsTest(TabsCase):
         """The tree alone open, focused, clicked: it stays open, the
         reason on the top line and as its tooltip, the pointer "not
         allowed" (#g48)."""
-        self.top.tab_eye(1)
-        self.top.tab_eye(2)
-        self.top.tab_name(0)
-        qt_app.process_events()
+        self.toggle("a")
+        self.toggle("b")
+        self.act("tab_name", node=TREE)
         name: ShortenedName = self.top.tab_bar.names[0]
         self.assertEqual(name.toolTip(), LAST_EYE)
         self.assertEqual(name.cursor().shape(), Qt.CursorShape.ForbiddenCursor)
         QTest.mouseClick(name, Qt.MouseButton.LeftButton)
         qt_app.process_events()
         self.assertFalse(self.top.tree_pane.isHidden())
-        self.assertEqual(self.model.latest().text, LAST_EYE)
+        self.assert_shown("gui", message=LAST_EYE)
 
     def test_tree_tab_special(self) -> None:
         """The tree tab says "WORKSPACE" in bold, outlined in dark blue; the
@@ -1298,7 +1291,7 @@ class RegionsTest(TabsCase):
         "WORKSPACE (NAME)", the active view's name (`T.g~6` #S5)."""
         tab_bar: TabBar = self.top.tab_bar
         self.assertEqual(tab_bar.names[0].text(), "WORKSPACE (Tidy)")
-        self.top.choose_view("Everything")
+        self.act("view_choose", name="Everything")
         self.assertEqual(tab_bar.names[0].text(), "WORKSPACE (Everything)")
         self.assertTrue(tab_bar.names[0].font().bold())
         self.assertIn(colors().tree_edge, tab_bar.frames[0].styleSheet())
@@ -1308,7 +1301,11 @@ class RegionsTest(TabsCase):
 
 
 class UndoTabsTest(TabsCase):
-    """[Undo] and [Redo] of tab and window changes (#b54)."""
+    """[Undo] and [Redo] of tab and window changes (#b54).  The button
+    reads the tree again, which closes a made up node's tab, but never
+    one named in parentheses (#G14)."""
+
+    NODES = ("(a)", "(b)")
 
     def nodes(self, top: window.Window | None = None) -> list[str]:
         """Return a window's tabs, eyes shown as " (hidden)".
@@ -1328,76 +1325,74 @@ class UndoTabsTest(TabsCase):
 
     def test_move_undone(self) -> None:
         """A tab moved, undone and redone; the Undo line says what."""
-        self.top.move_tab(2, self.top, 0)
-        self.assertEqual(self.nodes(), ["(workspace)", "b", "a"])
-        self.assertEqual(
-            self.model.history.undo_text(), "Undo: moved the b tab"
-        )
-        self.model.history.undo()
-        self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
-        self.model.history.redo()
-        self.assertEqual(self.nodes(), ["(workspace)", "b", "a"])
+        self.act("tab_drag", node="(b)", to_window=0, at=0)
+        self.assertEqual(self.nodes(), ["(workspace)", "(b)", "(a)"])
+        self.assert_shown("gui", undo="Undo: moved the (b) tab (MCP)")
+        self.act("history_button", label="Undo")
+        self.assertEqual(self.nodes(), ["(workspace)", "(a)", "(b)"])
+        self.act("history_button", label="Redo")
+        self.assertEqual(self.nodes(), ["(workspace)", "(b)", "(a)"])
 
     def test_runs_merge_edits_apart(self) -> None:
-        """Eye clicks on one tab are one entry; a file change between
-        them is its own (#b54b)."""
+        """A tab hidden again and again is one entry, showing it being
+        browsing (#b54a2); a file change between is its own (#b54b).
+        """
         depth: int = len(self.model.history.done)
-        self.top.tab_eye(1)
-        self.top.tab_eye(1)
-        self.top.tab_eye(1)
+        self.toggle("(a)")
+        self.toggle("(a)")
+        self.toggle("(a)")
         self.assertEqual(len(self.model.history.done), depth + 1)
         with tempfile.TemporaryDirectory() as temporary:
             notes: Path = Path(temporary) / "notes.txt"
             with self.model.history.action("wrote notes") as action:
                 action.touch(notes)
                 notes.write_text("x")
-            self.top.tab_eye(1)
+            self.toggle("(a)")
+            self.toggle("(a)")
             self.assertEqual(len(self.model.history.done), depth + 3)
-            self.model.history.undo()
-            self.assertEqual(self.nodes(), ["(workspace)", "a (hidden)", "b"])
-            self.model.history.undo()
+            self.act("history_button", label="Undo")
+            self.assertEqual(self.nodes(), ["(workspace)", "(a)", "(b)"])
+            self.act("history_button", label="Undo")
             self.assertFalse(notes.exists())
-            self.model.history.undo()
-            self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
+            self.act("history_button", label="Undo")
+            self.assertEqual(self.nodes(), ["(workspace)", "(a)", "(b)"])
 
     def test_desktop_undone(self) -> None:
         """A tab dropped on the desktop: undone, its window goes and
         the same panel comes back; redone, a window again."""
-        panel: Panel = self.top.tab_panels["b"]
-        self.top.tab_to_desktop(2)
-        self.assertEqual(len(window.WINDOWS), 2)
-        self.model.history.undo()
-        self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
-        self.assertIs(self.top.tab_panels["b"], panel)
-        self.model.history.redo()
-        self.assertEqual(len(window.WINDOWS), 2)
-        self.assertIs(window.WINDOWS[1].tab_panels["b"], panel)
+        panel: Panel = self.top.tab_panels["(b)"]
+        self.to_desktop("(b)")
+        self.assert_shown("gui", windows=2)
+        self.act("history_button", label="Undo")
+        self.assert_shown("gui", windows=1)
+        self.assertEqual(self.nodes(), ["(workspace)", "(a)", "(b)"])
+        self.assertIs(self.top.tab_panels["(b)"], panel)
+        self.act("history_button", label="Redo")
+        self.assert_shown("gui", windows=2)
+        self.assertIs(window.WINDOWS[1].tab_panels["(b)"], panel)
 
     def test_closed_window_undone(self) -> None:
         """A window closed by its X comes back with its tabs."""
-        second: window.Window = self.top.tab_to_desktop(2)
-        second.close()
-        self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(
-            self.model.history.undo_text(), "Undo: closed a window"
-        )
-        self.model.history.undo()
-        self.assertEqual(len(window.WINDOWS), 2)
-        self.assertIn("b", self.nodes(window.WINDOWS[1]))
+        self.to_desktop("(b)")
+        self.act("window_close", window_number=1)
+        self.assert_shown("gui", windows=1)
+        self.assert_shown("gui", undo="Undo: closed a window (MCP)")
+        self.act("history_button", label="Undo")
+        self.assert_shown("gui", windows=2)
+        self.assertIn("(b)", self.nodes(window.WINDOWS[1]))
 
     def test_browsing_not_recorded(self) -> None:
         """A tree click that opens or focuses a tab is browsing: not
         in the History (#b54a2)."""
         depth: int = len(self.model.history.done)
         self.top.click_node("c")
-        self.top.click_node("a")
-        self.top.tab_name(2)
+        self.top.click_node("(a)")
+        self.act("tab_name", node="(b)")
         self.assertEqual(len(self.model.history.done), depth)
 
     def test_not_kept_across_restarts(self) -> None:
         """Tab entries are not saved with the History (#b54c)."""
-        self.top.move_tab(2, self.top, 0)
+        self.act("tab_drag", node="(b)", to_window=0, at=0)
         with tempfile.TemporaryDirectory() as temporary:
             history.save_history(self.model.history, Path(temporary))
             kept: history.History = history.History()

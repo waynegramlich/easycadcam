@@ -7,6 +7,7 @@ import unittest
 from PySide6.QtWidgets import QWidget
 
 from layeredtree.gui import measure, window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
 from layeredtree.tabs import TabWindow
@@ -91,7 +92,7 @@ def misplaced() -> str:
     return ""
 
 
-class RandomGuiTest(unittest.TestCase):
+class RandomGuiTest(ActingTest):
     """Random tab actions keep the panels in step with the tabs."""
 
     @override
@@ -117,30 +118,39 @@ class RandomGuiTest(unittest.TestCase):
         place: int = chance.randrange(len(top.tab_holder.tabs))
         node: str = chance.choice(NODES)
         where: int = window.WINDOWS.index(top)
+        tab: str = top.tab_holder.tabs[place].node
         match kind:
             case "click":
                 top.click_node(node)
             case "name":
-                top.tab_name(place)
+                self.act("tab_name", node=tab, window_number=where)
             case "eye":
-                top.tab_eye(place)
+                # Focused by the first click, hidden by the second.
+                self.act("tab_name", node=tab, window_number=where)
+                self.act("tab_name", node=tab, window_number=where)
             case "close":
-                top.tab_close(place)
+                # The workspace tab has no X.
+                if place:
+                    self.act("tab_close", node=tab, window_number=where)
             case "move":
-                top.move_tab(
-                    place,
-                    other,
-                    chance.randrange(len(other.tab_holder.tabs) + 1),
+                self.act(
+                    "tab_drag",
+                    node=tab,
+                    to_window=window.WINDOWS.index(other),
+                    at=chance.randrange(len(other.tab_holder.tabs) + 1),
+                    window_number=where,
                 )
             case "desktop":
-                top.tab_to_desktop(place)
+                self.act("tab_to_desktop", nodes=[tab], window_number=where)
             case "node_tabs":
-                top.node_to_tabs(node, place)
+                self.act(
+                    "node_to_tabs", path=node, at=place, window_number=where
+                )
             case "node_desktop":
-                top.node_to_desktop(node)
+                self.act("node_to_desktop", path=node, window_number=where)
             case "close_window":
                 if len(window.WINDOWS) > 1:
-                    top.close()
+                    self.act("window_close", window_number=where)
             case _:
                 raise AssertionError(f"no step {kind!r}")
         qt_app.process_events()
