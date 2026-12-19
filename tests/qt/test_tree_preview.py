@@ -191,6 +191,8 @@ class PreviewTest(ActingTest):
         self.assertFalse(self.top.buttons[window.CLEAR_SELECTION].isHidden())
         self.act("tab_select", node="a", on=True)
         self.assertEqual(self.act("selection").result, [self.bare, "a"])
+        again: Acted = self.act("node_select", path=self.bare, on=True)
+        self.assertEqual(again.lines("gui"), [])  # Already so.
         self.act("node_select", path=self.bare, on=False)
         self.assertEqual(self.shown("gui")["selection"], ["a"])
         self.act("selection_clear")

@@ -92,7 +92,10 @@ where they act on the GUI or read its state (#y17).
   remains).
 * #y30 the same run: the `easycadcam` `qt` group crashed at exit, after
   its last test (`destroyQCoreApplication`); not in the 15:10 log.
-  Looked for again in long run 2.
+  Not seen again in long runs 2 (20:39, `46d3894`) and 3 (21:13,
+  `a23282c`): watched.  In both, `layeredtree` passes (91%) and
+  `easycadcam` (87%) fails only the two known ones of #y29, the frozen
+  guide and `solidcraft` (#q46); `lcnc` not run here.
 * #y31 choice (#S16): putting a recording's layout in a scratch home
   could not be run at all (`python3 -m layeredtree.gui.gui_recorder`
   fails, no application named): now `python3 -m APPLICATION recording

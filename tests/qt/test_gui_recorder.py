@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 from unittest import mock
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
 
 from layeredtree import replays
@@ -262,6 +262,67 @@ class ChangesTest(unittest.TestCase):
         for each in steps:
             self.assertLess(float(str(each["time"])), 60.0)
 
+    def test_between_unsaid(self) -> None:
+        """An action is taken as about to be made unless said done."""
+        self.take("Views")
+        gui_recorder.RECORDING[0].flush()
+        self.shown["window 0"]["n"] = 5
+        with gui_recorder.step(Call.TOP_BUTTON, lambda: {"label": "x"}):
+            pass
+        _, steps = self.ended()
+        self.assertEqual(
+            [each["call"] for each in steps],
+            ["workspace_tab", "observed", "top_button"],
+        )
+
+    def test_written_once_quiet(self) -> None:
+        """A step, an answer and a focus change each start the wait for
+        quiet; the end stops it.  The focus alone starts nothing."""
+        made = gui_recorder.RECORDING[0]
+        assert made.timer is not None
+        gui_recorder.focus_moved()
+        self.assertFalse(made.timer.isActive())
+        self.take("Views")
+        self.assertTrue(made.timer.isActive())
+        made.flush()
+        made.timer.stop()
+        gui_recorder.observe("note gone", {})
+        self.assertTrue(made.timer.isActive())
+        made.flush()
+        made.timer.stop()
+        gui_recorder.focus_moved()
+        self.assertTrue(made.timer.isActive())
+        gui_recorder.end()
+        self.assertFalse(made.timer.isActive())
+        gui_recorder.focus_moved()  # No recording: nothing to do.
+
+    def test_never_looked(self) -> None:
+        """A GUI that can not be looked at is recorded without states."""
+        with mock.patch.object(
+            gui_recorder.RECORDING[0], "look", side_effect=RuntimeError
+        ):
+            self.take("Views")
+            read, steps = self.ended()
+        self.assertEqual([each["call"] for each in steps], ["workspace_tab"])
+        self.assertNotIn("start", read)
+        self.assertNotIn("end", read)
+
+    def test_files(self) -> None:
+        """No sources named is an empty table; steps that are no list
+        are none; a plain key stays bare."""
+        place: Path = self.path.parent
+        made: Path = gui_recorder.begin("", list, shop=None, directory=place)
+        gui_recorder.end()
+        self.assertEqual(gui_recorder.load(made)["roots"], {})
+        made.write_text(
+            f"format = {gui_recorder.FORMAT}\nsteps = 3\n", encoding="utf-8"
+        )
+        self.assertEqual(gui_recorder.steps(made), [])
+        self.assertEqual(
+            gui_recorder.toml_value({"a_b": {}, "a b": 1}),
+            '{ a_b = {}, "a b" = 1 }',
+        )
+
     def test_observed_alone(self) -> None:
         """What the program did with no step pending is a step."""
         gui_recorder.observe("note gone", {})
@@ -438,6 +499,44 @@ class RecordedGuiTest(unittest.TestCase):
             ],
             [{"area": "window 0 > workspace", "to": rested}],
         )
+
+    def test_scrolled_only(self) -> None:
+        """Only what scrolls is recorded: not the wheel over the rest
+        of the tab, nor where nothing scrolls."""
+        watcher = recorded_actions.ActionWatcher(window.WINDOWS)
+        wheel: QEvent = QEvent(QEvent.Type.Wheel)
+        for widget in (self.top.tree, self.top.search.field, self.top):
+            watcher.scrolled(widget, wheel)
+        self.assertIsNone(gui_recorder.RECORDING[0].pending)
+        watcher.scrolled(self.top.tree.viewport(), wheel)
+        self.assertIsNotNone(gui_recorder.RECORDING[0].pending)
+
+    def test_tree_press_ends_step(self) -> None:
+        """A press in the tree writes the step before it."""
+        window_exposed.workspace_tab("Tree")
+        self.assertIsNotNone(gui_recorder.RECORDING[0].pending)
+        watcher = recorded_actions.ActionWatcher(window.WINDOWS)
+        watcher.eventFilter(
+            self.top.tree.viewport(), QEvent(QEvent.Type.MouseButtonPress)
+        )
+        self.assertIsNone(gui_recorder.RECORDING[0].pending)
+
+    def test_replay_waits(self) -> None:
+        """A replay passes over what the program did itself, and gives
+        a late change time to come."""
+        window_exposed.workspace_tab("Views")
+        gui_recorder.observe("note gone", {})
+        gui_recorder.end()
+        window_exposed.workspace_tab("Tree")
+        with mock.patch.object(
+            replays.Checker, "differs", side_effect=[["late"], []]
+        ):
+            told: list[str] = window_exposed.replay(str(self.path))
+        told = [each for each in told if each.startswith("step")]
+        self.assertTrue(told[0].startswith("step 1: workspace_tab"))
+        self.assertTrue(told[0].endswith("as recorded"), told[0])
+        self.assertTrue(told[1].startswith("step 2: observed"))
+        self.assertTrue(told[1].endswith("not replayed"), told[1])
 
     def test_editor_wheel(self) -> None:
         """The wheel over a drawing is the view it left in its editor,

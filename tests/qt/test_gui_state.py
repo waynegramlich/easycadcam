@@ -5,6 +5,8 @@ Run alone with `python3 -m unittest tests.qt.test_gui_state`.
 
 import unittest
 from pathlib import Path
+from typing import cast
+from unittest import mock
 
 from PySide6.QtWidgets import (
     QComboBox,
@@ -17,8 +19,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from layeredtree.doc_editor import BUILT_IN
 from layeredtree.exposed.exposed import ExposedError
-from layeredtree.gui import editor_exposed, state, window, window_exposed
+from layeredtree.gui import (
+    editor_exposed,
+    prompt,
+    state,
+    window,
+    window_exposed,
+)
 from layeredtree.gui.geometry_editor import GeometryEditor
 from layeredtree.gui_states import Change, State, changes
 from layeredtree.overrides import override
@@ -155,6 +164,11 @@ class GuiStateTest(unittest.TestCase):
         layout.addRow("Name:", name)
         layout.addRow("Place:", several)
         layout.addRow(QPushButton("No label"))
+        layout.addRow(QLineEdit("alone"))
+        hidden: QLabel = QLabel("hidden")
+        layout.addRow(hidden)
+        layout.addRow(QLabel(""))
+        hidden.hide()
         layout.addRow("Only said:", QLabel("text"))
         layout.addRow("Kind:", kind)
         self.assertEqual(
@@ -164,6 +178,10 @@ class GuiStateTest(unittest.TestCase):
         self.assertEqual(
             state.form_fields(dialog)["fields"],
             {"Name:": "mine", "Place:": "/tmp", "Kind:": "notes"},
+        )
+        self.assertEqual(
+            state.form_fields(dialog)["lines"],
+            ["Name:", "Place:", "Only said:", "text", "Kind:"],
         )
 
     def test_buttons_shown(self) -> None:
@@ -195,6 +213,73 @@ class GuiStateTest(unittest.TestCase):
         )
         self.assertIsNone(state.scroller("window 0 > tab /none"))
         self.assertIsNone(state.scroller("gui"))
+
+    def test_two_tabs_apart(self) -> None:
+        """Each tab has its own page to scroll, and its width only
+        while it is open."""
+        for name in ("fruit", "vegetables"):
+            self.top.open_path(str(self.place / name))
+        nodes: list[str] = list(self.top.tab_panels)
+        self.assertGreater(len(nodes), 1)
+        for node in nodes:
+            self.assertIs(
+                state.scroller(f"window 0 > tab {node}"),
+                state.shown_browser(self.top.tab_panels[node]),
+            )
+        for tab in self.top.tab_window().tabs:
+            shown: State = state.gather()
+            self.assertEqual(
+                list(cast(dict[str, int], shown["window 0"]["widths"])),
+                shown["window 0"]["open"],
+            )
+            if tab.node in nodes and tab.eye:
+                window_exposed.tab_close(tab.node)
+
+    def test_form_floats(self) -> None:
+        """A form floating in the window is an area, until it goes."""
+        self.assertNotIn("window 0 > form", state.gather())
+        window_exposed.workspace_tab("Sources")
+        window_exposed.top_button("Add Source")
+        self.assertIn("window 0 > form", state.gather())
+        box = self.top.findChildren(prompt.FloatingBox)[0]
+        self.assertEqual(state.area_of(box.dialog), "window 0 > form")
+        box.hide()
+        self.assertEqual(state.open_forms(self.top), [])
+
+    def test_no_window(self) -> None:
+        """With no window, the GUI says just that."""
+        with mock.patch.object(window, "WINDOWS", []):
+            self.assertEqual(state.gui_area(), {"windows": 0})
+
+    def test_page_edited(self) -> None:
+        """A tab says which page it shows, and the one edited with what
+        is typed."""
+        page: Path = self.place / "fruit" / "README.md"
+        with mock.patch.object(
+            self.top, "editor_command", return_value=BUILT_IN
+        ):
+            self.top.edit_page(page)
+        panel = self.top.panels[self.top.current]
+        shown = state.panel_fields(panel)
+        self.assertEqual(shown["page"], str(page))
+        self.assertEqual(shown["editing"], str(page))
+        self.assertEqual(
+            shown["typed"], page.read_text(encoding="utf-8").splitlines()
+        )
+
+    def test_editor_buttons(self) -> None:
+        """A drawing editor's buttons staying down, only while down,
+        and those greyed."""
+        editor: GeometryEditor = GeometryEditor()
+        self.addCleanup(editor.deleteLater)
+        editor.show()
+        shown = state.editor_fields(editor)
+        self.assertIn("Grid", cast(list[str], shown["down"]))
+        self.assertIn("Undo", cast(list[str], shown["greyed"]))
+        self.assertNotIn("Fit", cast(list[str], shown["greyed"]))
+        editor.button_actions["Grid"].trigger()
+        shown = state.editor_fields(editor)
+        self.assertNotIn("Grid", cast(list[str], shown["down"]))
 
     def test_no_row(self) -> None:
         """A part with no row of tabs has none open."""
