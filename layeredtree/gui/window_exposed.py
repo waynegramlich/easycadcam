@@ -36,10 +36,10 @@ from ..gui.note_edit import NoteEdit
 from ..gui.notes_manager import NoteRow, NotesManager
 from ..gui.page_edit import PageEdit
 from ..gui.page_find import Found
-from ..gui.prompt import FloatingBox
 from ..gui.tab_bar import TabBar
 from ..gui.tree import Box, Node
 from ..gui.tree_preview import PreviewPane
+from ..gui_states import StateError, pick
 from ..history import Source
 from ..home import SCREENSHOTS as SHOTS
 from ..notes import (
@@ -55,6 +55,7 @@ from ..page_states import PageState
 from ..tabs import Tab
 from ..tree_paths import tree_path
 from . import editor_exposed, window
+from . import state as showing
 from .app import App, Message
 from .views import (
     DOC_ROLE,
@@ -98,10 +99,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QComboBox,
     QDialog,
-    QFormLayout,
     QLabel,
-    QLayout,
-    QLayoutItem,
     QLineEdit,
     QMenu,
     QPlainTextEdit,
@@ -240,6 +238,31 @@ def status() -> dict[str, object]:
             for top in window.WINDOWS
         ],
     }
+
+
+# Function `gui_state()`:
+@exposed.reads
+def gui_state(area: str = "") -> dict[str, dict[str, object]]:
+    """Tell everything the GUI shows, or one area of it (`T.mi~2`
+    #S2): the one reader the others are views of.
+
+    Arguments:
+    * `area` (`str`): An area, with the parts inside it: `gui`,
+      `window 0`, `window 0 > workspace`, `window 0 > preview`,
+      `window 0 > tab NODE`, `window 0 > form`, `editor NAME`; "" for
+      everything.
+
+    Returns:
+    * (`dict[str, dict[str, object]]`): Each area's fields, by its
+      name (`gui/state.py` says what each holds).
+
+    Raises:
+    * `ExposedError`: If there is no such area, naming those there are.
+    """
+    try:
+        return pick(showing.gather(), area)
+    except StateError as error:
+        raise ExposedError(str(error)) from error
 
 
 # Function `tabs()`:
@@ -2896,24 +2919,6 @@ def panel_menu(label: str, choice: str, window_number: int = 0) -> str:
     raise ExposedError(f"no menu button `{label}`")
 
 
-# Function `_forms()`:
-def _forms(window_number: int) -> list[QDialog]:
-    """Return the forms floating in a window, oldest first.
-
-    Arguments:
-    * `window_number` (`int`): The window, from 0.
-
-    Returns:
-    * (`list[QDialog]`): Their forms.
-    """
-    top: window.Window = _window(window_number)
-    return [
-        box.dialog
-        for box in top.findChildren(FloatingBox)
-        if box.isVisible() or not box.isHidden()
-    ]
-
-
 # Function `_form()`:
 def _form(window_number: int) -> QDialog:
     """Return the newest form floating in a window.
@@ -2927,56 +2932,10 @@ def _form(window_number: int) -> QDialog:
     Raises:
     * `ExposedError`: If none is open.
     """
-    found: list[QDialog] = _forms(window_number)
+    found: list[QDialog] = showing.open_forms(_window(window_number))
     if not found:
         raise ExposedError("no form is open")
     return found[-1]
-
-
-# Function `_rows()`:
-def _rows(dialog: QDialog) -> list[tuple[str, QWidget]]:
-    """Return a form's labelled fields, by their labels' text.
-
-    Arguments:
-    * `dialog` (`QDialog`): The form.
-
-    Returns:
-    * (`list[tuple[str, QWidget]]`): Each label ("URL:") and its
-      field (a line edit or combo box).
-    """
-    found: list[tuple[str, QWidget]] = []
-    layout: object = dialog.layout()
-    if not isinstance(layout, QFormLayout):
-        return found
-    for row in range(layout.rowCount()):
-        label: QLayoutItem | None = layout.itemAt(
-            row, QFormLayout.ItemRole.LabelRole
-        )
-        field: QLayoutItem | None = layout.itemAt(
-            row, QFormLayout.ItemRole.FieldRole
-        )
-        if label is None or field is None:
-            continue
-        text: QWidget | None = label.widget()
-        if not isinstance(text, QLabel):
-            continue
-        widgets: list[QWidget] = []
-        if field.widget() is not None:
-            widgets.append(cast(QWidget, field.widget()))
-        inner: QLayout | None = field.layout()
-        if inner is not None:
-            for index in range(inner.count()):
-                item: QLayoutItem | None = inner.itemAt(index)
-                inside: QWidget | None = (
-                    None if item is None else item.widget()
-                )
-                if inside is not None:
-                    widgets.append(inside)
-        for widget in widgets:
-            if isinstance(widget, (QLineEdit, QComboBox)):
-                found.append((text.text(), widget))
-                break
-    return found
 
 
 # Function `form()`:
@@ -2991,29 +2950,7 @@ def form(window_number: int = 0) -> dict[str, object]:
     Returns:
     * (`dict[str, object]`): `title`, `fields`, `buttons`, `lines`.
     """
-    shown: QDialog = _form(window_number)
-    fields: dict[str, str] = {
-        label: (
-            widget.text()
-            if isinstance(widget, QLineEdit)
-            else cast(QComboBox, widget).currentText()
-        )
-        for label, widget in _rows(shown)
-    }
-    return {
-        "title": shown.windowTitle(),
-        "fields": fields,
-        "buttons": {
-            button.text(): button.isEnabled()
-            for button in shown.findChildren(QPushButton)
-            if button.isVisibleTo(shown)
-        },
-        "lines": [
-            label.text()
-            for label in shown.findChildren(QLabel)
-            if label.isVisibleTo(shown) and label.text()
-        ],
-    }
+    return showing.form_fields(_form(window_number))
 
 
 # Function `form_fill()`:
@@ -3032,14 +2969,16 @@ def form_fill(field: str, text: str, window_number: int = 0) -> str:
     Raises:
     * `ExposedError`: If the form has no such field.
     """
-    rows: list[tuple[str, QWidget]] = _rows(_form(window_number))
+    rows: list[tuple[str, QLineEdit | QComboBox]] = showing.form_rows(
+        _form(window_number)
+    )
     for label, widget in rows:
         if label.rstrip(":") == field.rstrip(":"):
             if isinstance(widget, QLineEdit):
                 widget.setText(text)
             else:
-                cast(QComboBox, widget).setEditText(text)
-                cast(QComboBox, widget).setCurrentText(text)
+                widget.setEditText(text)
+                widget.setCurrentText(text)
             return f"typed {text} in {label}"
     raise ExposedError(
         f"no field `{field}`; there are: "

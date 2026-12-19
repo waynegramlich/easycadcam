@@ -276,6 +276,7 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         tab: ModeTab
         for tab in self.tabs:
             self.row.removeWidget(tab)
+            tab.hide()  # At once: Qt deletes it only later.
             tab.deleteLater()
         self.tabs = []
         place: int

@@ -28,6 +28,7 @@ calls = [
     "layeredtree.gui.window_exposed.form",
     "layeredtree.gui.window_exposed.form_fill",
     "layeredtree.gui.window_exposed.form_press",
+    "layeredtree.gui.window_exposed.gui_state",
     "layeredtree.gui.window_exposed.handle_drag",
     "layeredtree.gui.window_exposed.history_button",
     "layeredtree.gui.window_exposed.important_switch",

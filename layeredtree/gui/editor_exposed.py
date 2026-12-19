@@ -41,6 +41,7 @@ from .mode_tabs import ModeTabs
 
 # pylint: disable=wrong-import-position,wrong-import-order
 require("PySide6")
+import shiboken6  # noqa: E402
 from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
@@ -76,7 +77,26 @@ MOUSE_KINDS: tuple[str, ...] = ("press", "move", "release")
 @exposed.reads
 def editors() -> list[str]:
     """List the open drawing editors."""
-    return sorted(editor_name(editor) for editor in {*OPEN, *EDITORS})
+    return sorted(editor_name(editor) for editor in live_editors())
+
+
+def live_editors() -> list[GeometryEditor]:
+    """Give the open drawing editors, without those Qt has deleted
+    while Python still holds them (`T.mi~2` #S2).
+
+    Returns:
+    * (`list[GeometryEditor]`): the editors, in the order of their
+      handles.
+    """
+    return sorted(
+        (
+            typing.cast("GeometryEditor", editor)
+            for editor in {*OPEN, *EDITORS}
+            # pylint: disable-next=no-member
+            if not isinstance(editor, QWidget) or shiboken6.isValid(editor)
+        ),
+        key=HANDLES.handle,
+    )
 
 
 def editor_name(editor: object) -> str:
@@ -117,17 +137,14 @@ def editor_of(handle: str) -> GeometryEditor:
     """
     # By its tree path: the first open on that file.
     if handle.startswith("/("):
-        named: list[object] = sorted(
-            (
-                editor
-                for editor in {*OPEN, *EDITORS}
-                if editor_name(editor) == handle
-            ),
-            key=HANDLES.handle,
-        )
+        named: list[GeometryEditor] = [
+            editor
+            for editor in live_editors()
+            if editor_name(editor) == handle
+        ]
         if not named:
             raise ExposedError(f"no drawing editor is open on `{handle}`")
-        return typing.cast("GeometryEditor", named[0])
+        return named[0]
 
     # The class may be `__main__`'s copy, so only membership counts.
     thing: object = HANDLES.find(handle)
