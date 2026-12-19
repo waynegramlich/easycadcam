@@ -36,5 +36,6 @@ identity.use(
         ),
         application="layeredtree.example.application:ExampleApplication",
         library=TREE / "tree.toml",
+        pages_port=8771,
     )
 )

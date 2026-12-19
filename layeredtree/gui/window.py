@@ -44,7 +44,14 @@ from typing import (
     cast,
 )
 
-from .. import GUIDE, application, filters, identity, launches
+from .. import (
+    GUIDE,
+    application,
+    doc_server,
+    filters,
+    identity,
+    launches,
+)
 from ..doc_editor import (
     BUILT_IN,
     BUILT_IN_NAME,
@@ -598,6 +605,25 @@ def open_mcp(mcp_port: int) -> bool:
     return True
 
 
+# Function `open_pages()`:
+def open_pages(*, headless: bool) -> None:
+    """Open the pages' port, so that a browser's bookmarks and open
+    tabs work as soon as the GUI runs (`T.d~3` #S4); without one the
+    GUI goes on.  Headless, no one watches: no editors are started, no
+    browser (#j92).
+
+    Arguments:
+    * `headless` (`bool`): True when it draws offscreen.
+    """
+    if headless:
+        launches.block()
+        return
+    try:
+        print(f"Pages on {doc_server.running().url}/", flush=True)
+    except OSError as error:
+        print(f"No pages in a browser: {error}", file=sys.stderr)
+
+
 # Function `layout_kept()`:
 def layout_kept(model: App) -> str:
     """Return the layout file's text the GUI starts from.
@@ -642,8 +668,7 @@ def run(
       not be opened.
     """
     qt_application: QApplication = make_application(headless=headless)
-    if headless:
-        launches.block()  # No one watches: no editors, no browser (#j92).
+    open_pages(headless=headless)
     CONNECT.clear()
     WAITING.clear()
     if makers is not None:

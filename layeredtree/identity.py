@@ -87,11 +87,15 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     * `marks` (`Path`):
       The directory of the marks the application ships (`T.g~6`
       #k59); `Path()` for none.
+    * `pages_port` (`int`):
+      The port its pages are served on to the user's browser, its
+      own, so that bookmarks go on working (`doc_server`, `T.d~3`
+      #S4); 0 for any free one.
 
     Constructor:
     * `Identity(name, guide, project, pins_file, version, main_module,
       shipped, documents, front_page, old_name, application, library,
-      views, filters, marks)`
+      views, filters, marks, pages_port)`
     """
 
     # Constructor arguments:
@@ -110,6 +114,7 @@ class Identity:  # pylint: disable=too-many-instance-attributes
     views: Path = field(init=True, default=Path())
     filters: Path = field(init=True, default=Path())
     marks: Path = field(init=True, default=Path())
+    pages_port: int = field(init=True, default=0)
 
     def __post_init__(self) -> None:
         """Refuse a name that can not name a directory."""

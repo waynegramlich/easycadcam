@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar
 
-from .. import application, copying, identity, sources
+from .. import application, copying, doc_server, identity, sources
 from .. import names as dir_names
 from ..application import SOURCES_DIRECTORY
 from ..books import PageRoots, package_roots
@@ -689,6 +689,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         )
         self.check_layers()
         self.lock_trees()
+        self.serve_sources()
 
         # Every layer a top node with its box, nothing mixed (`T.d~8`
         # #i49-#i55).
@@ -696,6 +697,16 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.tree_version += 1
         self.follow_tabs()
         self.changed()
+
+    def serve_sources(self) -> None:
+        """Serve the pages of the sources switched on to the user's
+        browser, and follow links between them (`T.d~3` #S4)."""
+        layers: list[Layer] = (
+            package_layers()
+            if self.workspace is None
+            else self.checked_layers(copies_home(self.workspace))
+        )
+        doc_server.show(layer for layer in layers if layer_shown(layer.name))
 
     def lock_trees(self) -> None:
         """Name the notes trees whose pages the GUI does not change,

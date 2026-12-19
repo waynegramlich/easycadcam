@@ -50,6 +50,7 @@ class DocServerTest(unittest.TestCase):
             f"# Page\n\n[a](../README.md#mine) [b](/LT/deep/views.md)\n"
             f"[c]({URL}/deep/views.md) [d](/GONE/x.md) [e](#page)\n"
             "[f](https://example.com/) [g](tool.toml) ![i](i.svg)\n"
+            "[h]() [j](../deep)\n"
         )
         (self.mine / "deep" / "tool.toml").write_text("a = 1\n")
         (self.mine / "deep" / "i.svg").write_text("<svg/>\n")
@@ -96,6 +97,8 @@ class DocServerTest(unittest.TestCase):
         self.assertIn('href="https://example.com/"', page)
         self.assertIn('href="/guide/deep/tool.toml"', page)
         self.assertIn('src="i.svg"', page)
+        self.assertIn('<a href="">h</a>', page)
+        self.assertIn('<a href="/guide/deep/">j</a>', page)
         self.assertIn('<nav class="bar">', page)
         self.assertEqual(self.text("/guide/deep/page.md?x=1"), page)
 

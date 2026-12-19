@@ -3,6 +3,7 @@
 import os
 import tempfile
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -10,8 +11,17 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtGui import QImage, QTextBlock, QTextCursor, QTextDocument
 
-from layeredtree import application, books, doc_check, notes, page_locks
+from layeredtree import (
+    application,
+    books,
+    doc_check,
+    doc_server,
+    launches,
+    notes,
+    page_locks,
+)
 from layeredtree.gui import doc_viewer, tree
+from layeredtree.layers import Layer, Mode, package_layers
 from layeredtree.overrides import override
 from tests import qt_app
 
@@ -416,26 +426,111 @@ class DocViewTest(unittest.TestCase):
 
 
 class OpenInBrowserTest(unittest.TestCase):
-    """[Open in Browser] on a page in a scratch directory."""
+    """[Open in Browser] on a page in a scratch directory (`T.d~3`
+    #S4)."""
 
-    def test_opened(self) -> None:
-        """The page's `.html` is opened (browsers are blocked in the
-        tests), the view saying so."""
+    @override
+    def setUp(self) -> None:
+        """A page, its source served or not."""
         # pylint: disable-next=consider-using-with
         top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        page: Path = top / "page.md"
-        page.write_text("# Page\n", encoding="utf-8")
-        page.with_suffix(".html").write_text("<p>Page</p>", encoding="utf-8")
-        view: doc_viewer.DocView = doc_viewer.DocView(page)
+        self.top: Path = top.resolve()
+        self.page: Path = self.top / "a b.md"
+        self.page.write_text("# Page\n", encoding="utf-8")
+        self.addCleanup(doc_server.show, package_layers())
+
+    def button(self) -> tuple[doc_viewer.BrowseButton, list[str]]:
+        """Return a new view's button, and what it goes on to say."""
+        view: doc_viewer.DocView = doc_viewer.DocView(self.page)
         self.addCleanup(view.deleteLater)
-        told: list[str] = []
-        view.told.connect(told.append)
-        browse: doc_viewer.BrowseButton = view.findChildren(
-            doc_viewer.BrowseButton
-        )[0]
+        said: list[str] = []
+        view.told.connect(said.append)
+        view.problem.connect(said.append)
+        return view.findChildren(doc_viewer.BrowseButton)[0], said
+
+    def test_opened(self) -> None:
+        """The page's address is opened (browsers are blocked in the
+        tests), the view saying so, and the page is there."""
+        doc_server.show([Layer("my src", self.top, "guide", Mode.READ_ONLY)])
+        browse: doc_viewer.BrowseButton
+        said: list[str]
+        browse, said = self.button()
+        self.assertTrue(browse.isEnabled())
+        browse.click()
+        address: str = f"{doc_server.running().url}/my%20src/a%20b.html"
+        self.assertEqual(said, [f"Opened {address} in your browser."])
+        self.assertEqual(launches.LAUNCHES[-1].what, ("open", address))
+        with urllib.request.urlopen(address, timeout=10) as got:
+            self.assertIn(b"Page</h1>", got.read())
+
+    def test_greyed(self) -> None:
+        """A page of no source served, or of one's notes: greyed, its
+        hover text saying why, and nothing opened."""
+        doc_server.show([Layer("n", self.top, "notes", Mode.READ_WRITE)])
+        browse: doc_viewer.BrowseButton
+        said: list[str]
+        browse, said = self.button()
+        self.assertFalse(browse.isEnabled())
+        self.assertIn("switched on", browse.toolTip())
         browse.open_page()
-        self.assertEqual(len(told), 1)
-        self.assertIn("page.html", told[0])
+        self.assertEqual(said, [browse.toolTip()])
+
+
+class NeighborLinksTest(unittest.TestCase):
+    """Links from one source's page to another's (`T.d~3` #S5)."""
+
+    @override
+    def setUp(self) -> None:
+        """`mine`, linking to `theirs` elsewhere."""
+        url: str = "https://example.com/lt"
+        # pylint: disable-next=consider-using-with
+        top: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.mine: Path = top.resolve() / "mine"
+        self.theirs: Path = top.resolve() / "far" / "theirs"
+        self.mine.mkdir()
+        self.theirs.mkdir(parents=True)
+        (self.mine / "SOURCE.toml").write_text(
+            f'flavor = "guide"\n[neighbors]\nLT = "{url}"\n'
+            'GONE = "https://example.com/gone"\n'
+        )
+        (self.theirs / "SOURCE.toml").write_text(
+            f'flavor = "guide"\nurl = "{url}"\n'
+        )
+        self.page: Path = self.mine / "a.md"
+        self.page.write_text(
+            f"[s](/LT/b.md#far) [l]({url}/b.md) [no](/LT/no.md) "
+            "[g](/GONE/x.md) `[c](/LT/b.md)`\n"
+        )
+        (self.theirs / "b.md").write_text("# B\n\n## Far\n")
+        doc_server.show([Layer("t", self.theirs, "guide", Mode.READ_ONLY)])
+        self.addCleanup(doc_server.show, package_layers())
+        self.browser: doc_viewer.DocBrowser = doc_viewer.DocBrowser()
+        self.addCleanup(self.browser.deleteLater)
+        self.browser.show_file(self.page)
+
+    def test_shown(self) -> None:
+        """Both forms lead to the page here, one whose source is not
+        here to the web; a missing page is said to be broken."""
+        there: str = QUrl.fromLocalFile(str(self.theirs / "b.md")).toString()
+        shown: str = self.browser.document().toHtml()
+        self.assertIn(f'href="{there}#far"', shown)
+        self.assertIn(f'href="{there}"', shown)
+        self.assertIn('href="https://example.com/gone/x.md"', shown)
+        self.assertIn("[c](/LT/b.md)", self.browser.document().toPlainText())
+        self.assertEqual(
+            [why for _start, _end, why in self.browser.broken_links()],
+            ["`/LT/no.md`: no such file"],
+        )
+
+    def test_followed(self) -> None:
+        """A click goes to the page and its heading."""
+        self.browser.setSource(
+            QUrl(doc_viewer.here("/LT/b.md#far", self.page))
+        )
+        self.assertEqual(
+            self.browser.page.toLocalFile(), str(self.theirs / "b.md")
+        )
+        self.assertEqual(self.browser.page.fragment(), "far")
 
 
 if __name__ == "__main__":

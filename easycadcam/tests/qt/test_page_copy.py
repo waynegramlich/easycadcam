@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from layeredtree import copies, launches
+from layeredtree import copies, doc_server, launches
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.app import App
 from layeredtree.gui.views import COPY_PAGE, Panel
@@ -89,26 +89,20 @@ class PageCopyTest(unittest.TestCase):
         self.assertEqual(node_page(self.drill, self.place), self.page)
 
     def test_open_in_browser(self) -> None:
-        """[Open in Browser] opens the page's `.html` where it is when
-        its path is not hidden (`T.d~8` #D13)."""
-        # A zipapp's copy is in the hidden `~/.easycadcam/` (`T.pr~6`
-        # #S6): copied out first, which other tests cover.
-        if any(part.startswith(".") for part in self.page.resolve().parts):
-            self.skipTest("the package is in a hidden directory")
+        """[Open in Browser] opens the page at the GUI's own address
+        (`T.d~3` #S4)."""
         window_exposed.select(str(self.drills))
         window_exposed.panel_tab("Page")
         with mock.patch(
             "PySide6.QtGui.QDesktopServices.openUrl", return_value=True
         ) as opened:
             said: str = window_exposed.panel_button("Open in Browser")
-        html: Path = self.page.with_suffix(".html").resolve()
-        self.assertIn(f"Opened {html} in your browser.", said)
+        address: str = doc_server.running().page_url(self.page)
+        self.assertIn("/example_shop/", address)
+        self.assertIn(f"Opened {address} in your browser.", said)
         # Blocked in tests (#j92): recorded, the browser not reached.
         opened.assert_not_called()
-        self.assertEqual(
-            launches.LAUNCHES[-1].what,
-            ("open", str(self.page.with_suffix(".html").resolve())),
-        )
+        self.assertEqual(launches.LAUNCHES[-1].what, ("open", address))
 
     def test_greyed_without_a_shop(self) -> None:
         """No shop of one's own: greyed, saying why."""

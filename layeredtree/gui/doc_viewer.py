@@ -74,20 +74,20 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from .. import application, launches  # noqa: E402
-from ..books import DOCS, Place, place  # noqa: E402
-from ..doc_browser import (  # noqa: E402
-    browser_file,
-    browser_problem,
-    tree_of,
+from .. import (  # noqa: E402
+    application,
+    doc_server,
+    launches,
+    neighbor_pages,
 )
-from ..doc_check import SCHEME, anchors, broken  # noqa: E402
+from ..books import Place, place  # noqa: E402
+from ..doc_check import anchors, broken  # noqa: E402
 from ..doc_links import one_line_images  # noqa: E402
 from ..doc_tutorials import is_tutorial  # noqa: E402
-from ..docs_html import refresh_shop  # noqa: E402
 from ..gui.flow_layout import FlowLayout  # noqa: E402
 from ..gui.theme import colors, dark  # noqa: E402
 from ..md_comments import no_comments  # noqa: E402
+from ..neighbor_links import change_targets  # noqa: E402
 from ..notes import (  # noqa: E402
     Note,
     notes_on,
@@ -132,6 +132,35 @@ NO_SOURCE: str = "No source to edit: {name} was not made by a drawing editor"
 # that a save an editor made by renaming is still shown (`T.ge~4`
 # #m89): inotify alone may lose the file then.
 POLL_MS: int = 1000
+
+
+# Function `here()`:
+def here(target: str, page: Path) -> str:
+    """Return a link between sources as one to the page on this
+    machine (`T.d~3` #S5).
+
+    Arguments:
+    * `target` (`str`): The link's target, as written, short or long.
+    * `page` (`Path`): The page it is on.
+
+    Returns:
+    * (`str`): The page's `file:` URL; its web address when its source
+      is not here; any other link, or a broken one, as written.
+    """
+    place_there: neighbor_pages.Place | None = neighbor_pages.find(
+        target, page
+    )
+    if place_there is None or place_there.problem:
+        return target
+    file: Path | None = place_there.file
+    if file is None:
+        return place_there.url
+    if not file.exists():
+        return target
+    url: QUrl = QUrl.fromLocalFile(str(file))
+    if place_there.anchor:
+        url.setFragment(place_there.anchor)
+    return url.toString(QUrl.ComponentFormattingOption.FullyEncoded)
 
 
 # Each attribute and method serves one of a browser's jobs: drawings,
@@ -338,7 +367,7 @@ class DocBrowser(QTextBrowser):
                 fragment: QTextFragment = fragments.fragment()
                 fragments += 1
                 href: str = fragment.charFormat().anchorHref()
-                if not href or SCHEME.match(href):
+                if not href:
                     continue
                 why: str = broken(page, href, cache)
                 start: int = fragment.position()
@@ -415,8 +444,10 @@ class DocBrowser(QTextBrowser):
                 followed: list[tuple[str, Note]] = shown_followed(page)
                 if found or followed:
                     text = with_notes(text, found, followed)
-            # A `<picture>` block as the desktop's scheme's image
+            # A link to another source's page leads to it (`T.d~3`
+            # #S5); a `<picture>` block is the desktop's scheme's image
             # (`T.ge~4` #s38).
+            text = change_targets(text, functools.partial(here, page=page))
             return one_line_images(no_comments(scheme_images(text, dark())))
 
         # Relative URLs are taken from the page's own directory.
@@ -1102,8 +1133,10 @@ class PathLabel(QLabel):
 
 
 class BrowseButton(QPushButton):
-    """[Open in Browser]: a page's `.html` in the user's own browser,
-    greyed with why when it has none (`T.d~8` #D13).
+    """[Open in Browser]: a page in the user's own browser, served by
+    the GUI (`doc_server`, `T.d~3` #S4), its links to every source's
+    pages working there; greyed with why when its source is not
+    served.
 
     Attributes:
     * `view` (`DocView`):
@@ -1131,34 +1164,31 @@ class BrowseButton(QPushButton):
         return Path(self.view.browser.page.toLocalFile())
 
     def show_state(self) -> None:
-        """Grey the button, saying why, when the page has no `.html`."""
-        problem: str = browser_problem(self.page())
+        """Grey the button, saying why, when the page is not served."""
+        problem: str = doc_server.page_problem(self.page())
         self.setEnabled(not problem)
         self.setToolTip(
-            problem or "Open this page's HTML copy in your own browser"
+            problem
+            or "Open this page in your own browser; it is served while "
+            "this program runs"
         )
 
     def open_page(self) -> None:
-        """Open the page's `.html`, made again first for a shop's page
-        that may change (#c65), and copied out of a hidden directory
-        first (#c78)."""
-        page: Path = self.page()
-        top: Path = tree_of(page, DOCS)
+        """Open the page at its address on the GUI's port."""
         try:
-            if application.is_root(top) and not (
-                application.current().read_only(top)
-            ):
-                refresh_shop(top)
-            opened: Path = browser_file(page, DOCS)
+            address: str = doc_server.running().page_url(self.page())
         except OSError as error:
             self.view.problem.emit(f"Not opened: {error}")
             return
-        if not launches.blocked(
-            ("open", str(opened))
-        ) and not QDesktopServices.openUrl(QUrl.fromLocalFile(str(opened))):
-            self.view.problem.emit(f"No browser opened {opened}.")
+        if not address:
+            self.view.problem.emit(doc_server.page_problem(self.page()))
             return
-        self.view.told.emit(f"Opened {opened} in your browser.")
+        if not launches.blocked(
+            ("open", address)
+        ) and not QDesktopServices.openUrl(QUrl(address)):
+            self.view.problem.emit(f"No browser opened {address}.")
+            return
+        self.view.told.emit(f"Opened {address} in your browser.")
 
 
 class PlayButton(QPushButton):

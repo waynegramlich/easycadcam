@@ -16,18 +16,19 @@ too: no page may run a script (`POLICY`).  No Qt here.
 import html
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-from . import identity, neighbor_pages
+from . import identity, launches, neighbor_pages
 from .doc_contents import first_heading
 from .doc_links import SCHEME
 from .doc_tutorials import is_tutorial, with_box
 from .docs_html import PAGE, README, navigation, reading_order, to_html
+from .layers import Layer
 from .overrides import override
 
 # Only this machine may connect.
@@ -80,7 +81,7 @@ class Site:
 
         Returns:
         * (`str`): Its path on the server, quoted, a page's ending
-          `.html`; "" when it is not served.
+          `.html`, a directory's `/`; "" when it is not served.
         """
         if self.front is not None:
             if file == self.front:
@@ -99,6 +100,8 @@ class Site:
                 if inside.suffix == ".md":
                     inside = inside.with_suffix(".html")
                 rest: str = "" if file == top else inside.as_posix()
+                if rest and file.is_dir():
+                    rest += "/"
                 return quote(f"/{name}/{rest}")
         return ""
 
@@ -188,7 +191,7 @@ def link_from(page: Path, site: Site) -> Callable[[str], str]:
             if not here:
                 return place.url or target
             return here + (f"#{place.anchor}" if place.anchor else "")
-        if SCHEME.match(target) or target.startswith("#"):
+        if not target or SCHEME.match(target) or target.startswith("#"):
             return target
 
         # A file of its own source, or beside the front page.
@@ -450,3 +453,62 @@ def serve(site: Site, port: int) -> DocServer:
         target=made.serve_forever, name="pages", daemon=True
     ).start()
     return made
+
+
+# What is served, and the server once it is open (lists, so that they
+# are set without `global`).
+SITE: list[Site] = [Site(())]
+RUNNING: list[DocServer] = []
+
+
+# Function `show()`:
+def show(layers: Iterable[Layer]) -> None:
+    """Serve these sources from now on, and follow the links between
+    them (`neighbor_pages`); one's notes are never served.
+
+    Arguments:
+    * `layers` (`Iterable[Layer]`): The sources switched on.
+    """
+    sources: tuple[tuple[str, Path], ...] = tuple(
+        (layer.name, layer.root.resolve())
+        for layer in layers
+        if not layer.notes
+    )
+    neighbor_pages.show_sources([top for _name, top in sources])
+    SITE[0] = Site(sources, front_page())
+    server: DocServer
+    for server in RUNNING:
+        server.site = SITE[0]
+
+
+# Function `running()`:
+def running() -> DocServer:
+    """Return the pages' server, opened the first time: on the
+    application's own port, but where no browser is started (the
+    tests, a headless run) on any free one.
+
+    Returns:
+    * (`DocServer`): The server.
+
+    Raises:
+    * `OSError`: When no port can be opened.
+    """
+    if not RUNNING:
+        port: int = identity.current().pages_port
+        RUNNING.append(serve(SITE[0], 0 if launches.BLOCKED[0] else port))
+    return RUNNING[0]
+
+
+# Function `page_problem()`:
+def page_problem(page: Path) -> str:
+    """Return why a page can not be opened in the browser.
+
+    Arguments:
+    * `page` (`Path`): The `.md` page.
+
+    Returns:
+    * (`str`): Why not, "" when it can.
+    """
+    if SITE[0].place_of(page.resolve()):
+        return ""
+    return "Only a page of a source that is switched on opens in a browser"

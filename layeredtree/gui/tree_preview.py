@@ -39,6 +39,7 @@ from .doc_viewer import (
     PathLabel,
     PlayButton,
     button_row,
+    here,
     home_shown,
 )
 from .theme import colors
@@ -231,7 +232,12 @@ class TreePreview(QStackedWidget):  # pylint: disable=too-many-instance-attribut
         * `url` (`QUrl`): The link as written, resolved here against
           the page.
         """
-        self.follow_link(self.page.page.resolved(url).toString())
+        # A link between sources leads to the page here (`T.d~3` #S5).
+        target: str = here(
+            url.toString(QUrl.ComponentFormattingOption.FullyEncoded),
+            Path(self.page.page.toLocalFile()),
+        )
+        self.follow_link(self.page.page.resolved(QUrl(target)).toString())
 
     def show_page(self, page: Path) -> None:
         """Show a page that is no node's (a link to one the view
@@ -469,7 +475,7 @@ class PreviewPane(QWidget):  # pylint: disable=too-many-instance-attributes
         else:
             self.book.show_book(Path())
             self.browse.setEnabled(False)
-            self.browse.setToolTip("Not a page: no HTML copy to open")
+            self.browse.setToolTip("Not a page: nothing to open in a browser")
         self.edit_button.show_state()
         self.show_missing(file if page else None)
 
