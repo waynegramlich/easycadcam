@@ -45,7 +45,6 @@ runs the steps forward and back, without Qt.
 
 from __future__ import annotations
 
-import difflib
 import inspect
 import json
 import re
@@ -56,6 +55,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import identity
+from ..replays import differing
 from . import exposed
 from .exposed import ExposedError
 
@@ -485,6 +485,8 @@ def _make_step(
     )
 
 
+# One pass over the text, its state in plain variables (R0914).
+# pylint: disable-next=too-many-locals
 def recording_from_markdown(text: str, source: str = "") -> Recording:
     """Read a recording from its Markdown text.
 
@@ -809,13 +811,14 @@ class Player:
         return f"step {index + 1}: {call_text(step)}\n  * {lines[0]}"
 
     def mismatches(self) -> list[str]:
-        """Run every step left, checking each step's state.
+        """Run every step left, checking each step's state, up to the
+        first that differs or fails: what comes after follows from it
+        (`T.mi~2` #y13).
 
         Returns:
-        * (`list[str]`): one message per step whose state differs
-          from the recording's, giving only the lines that changed
-          (`-` expected, `+` got, #552); a step that fails ends the
-          run with its error.  Empty when all match.
+        * (`list[str]`): a message naming that step, giving only the
+          lines that changed (`-` expected, `+` got, #552), or its
+          error.  Empty when all match.
         """
         # Each step's expected state against what it gave.
         found: list[str] = []
@@ -831,14 +834,9 @@ class Player:
                 continue
             changes: list[str] = [
                 f"  {line}"
-                for line in difflib.unified_diff(
-                    compared(step.state),
-                    compared(given),
-                    n=0,
-                    lineterm="",
-                )
-                if not line.startswith(("---", "+++", "@@"))
+                for line in differing(compared(step.state), compared(given))
             ]
             if changes:
                 found.append("\n".join([self.heading(index), *changes]))
+                break
         return found

@@ -131,23 +131,29 @@ class PlayerTest(unittest.TestCase):
             player.forward()
 
     def test_mismatch_and_failure(self) -> None:
-        """A state that differs is reported by its lines; a failing
-        step ends the run, named."""
+        """A state that differs is reported by its lines, and a failing
+        step by its error; either ends the run (`T.mi~2` #y13)."""
+        fails: Step = Step("add", {"a": 1})
         wrong: Recording = dataclasses.replace(
             SAMPLE,
             steps=(
                 dataclasses.replace(SAMPLE.steps[0], state="6"),
-                Step("add", {"a": 1}),
+                fails,
                 SAMPLE.steps[2],
             ),
         )
         found: list[str] = self.player(wrong).mismatches()
-        self.assertEqual(len(found), 2)
+        self.assertEqual(len(found), 1)
         self.assertIn("step 1: add 2, 3", found[0])
         self.assertIn("-6", found[0])
         self.assertIn("+5", found[0])
-        self.assertIn("step 2: add 1", found[1])
-        self.assertIn("failed:", found[1])
+        wrong = dataclasses.replace(
+            SAMPLE, steps=(SAMPLE.steps[0], fails, SAMPLE.steps[2])
+        )
+        found = self.player(wrong).mismatches()
+        self.assertEqual(len(found), 1)
+        self.assertIn("step 2: add 1", found[0])
+        self.assertIn("failed:", found[0])
 
     def test_backward(self) -> None:
         """Back over a step run; with none run, refused."""

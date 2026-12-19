@@ -23,7 +23,8 @@ step of its own, `observed`, which a replay does not make.
 
 To replay one: start the GUI with the recorded layout (`python3 -m
 layeredtree.gui.gui_recorder layout FILE HOME` puts it in a scratch
-home), then call `replay file=FILE` over MCP.
+home), then call `replay file=FILE` over MCP.  It checks each step's
+changes, and stops at the first difference (`replays.py`).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from pathlib import Path
 from ..exposed.exposed import ExposedError
 from ..gui_states import Change, State, change_tables, changes
 from ..packages import require
+from ..replays import BETWEEN
 
 # `PySide6` is put on `sys.path` before it is imported.
 require("PySide6")
@@ -65,9 +67,6 @@ NAME_FORMAT: str = f"{APP}_%Y-%m-%d_%H:%M.rec"
 # editor's tree path (`T.ge~4` #u38g-k, #u43b); 4 since each step says
 # what it changed (`T.mi~2` #S4).
 FORMAT: int = 4
-
-# What an `observed` step of changes between two actions is called.
-BETWEEN: str = "between"
 
 # How long Qt must be quiet before a step is written (a handle's or
 # a window edge's drag is one step, however many moves it takes).

@@ -12,6 +12,7 @@ from unittest import mock
 from PySide6.QtCore import QPoint
 from PySide6.QtTest import QTest
 
+from layeredtree import replays
 from layeredtree.exposed import exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import (
@@ -202,7 +203,7 @@ class ChangesTest(unittest.TestCase):
         )
         self.assertEqual(
             steps[1]["arguments"],
-            {"what": gui_recorder.BETWEEN, "details": "{}"},
+            {"what": replays.BETWEEN, "details": "{}"},
         )
         fields: list[object] = [
             [change["field"] for change in cast(list[Any], each["changes"])]
@@ -388,6 +389,38 @@ class RecordedGuiTest(unittest.TestCase):
                 }
             ],
         )
+
+    def test_replay_checked(self) -> None:
+        """Replayed from the same start, every step is as recorded;
+        from another, the first that differs ends it, shown with its
+        area (`T.mi~2` #y13)."""
+        row = self.top.sub_tabs
+        window_exposed.workspace_tab("Tree")
+        window_exposed.workspace_tab_choose("Views", True)
+        window_exposed.workspace_tab_move(["Views"], 0)
+        self.steps()
+
+        # Put back as it began.
+        window_exposed.workspace_tab_choose("Views", False)
+        window_exposed.workspace_tab_move(["Views"], 2)
+        told: list[str] = window_exposed.replay(str(self.path))
+        self.assertEqual(len(told), 3, told)
+        self.assertTrue(
+            all(line.endswith(": as recorded") for line in told), told
+        )
+
+        # Now [Views] is chosen already.
+        window_exposed.workspace_tab_move(["Views"], 2)
+        self.assertTrue(row.strip.chosen[1])
+        with mock.patch.object(window_exposed, "REPLAY_WAIT_MS", 0):
+            told = window_exposed.replay(str(self.path))
+        self.assertEqual(len(told), 3, told)
+        self.assertTrue(told[0].startswith("the start differs:"))
+        self.assertEqual(
+            told[2].splitlines()[1:],
+            ["  window 0 > workspace", "    -chosen: [] -> ['Views']"],
+        )
+        self.assertEqual(len(window_exposed.replay(str(self.path), upto=1)), 2)
 
 
 if __name__ == "__main__":

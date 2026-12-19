@@ -39,7 +39,7 @@ from ..gui.page_find import Found
 from ..gui.tab_bar import TabBar
 from ..gui.tree import Box, Node
 from ..gui.tree_preview import PreviewPane
-from ..gui_states import StateError, pick
+from ..gui_states import State, StateError, pick
 from ..history import Source
 from ..home import SCREENSHOTS as SHOTS
 from ..notes import (
@@ -52,6 +52,7 @@ from ..overlay.switches import REMOVE, RENAME, UPDATE
 from ..overlay.switches import shown as layer_shown
 from ..packages import require
 from ..page_states import PageState
+from ..replays import Checker, differing
 from ..tabs import Tab
 from ..tree_paths import tree_path
 from . import editor_exposed, window
@@ -75,6 +76,7 @@ from .views import (
 require("PySide6")
 # pylint: disable=wrong-import-position,wrong-import-order
 from PySide6.QtCore import (  # noqa: E402
+    QElapsedTimer,
     QEvent,
     QItemSelectionModel,
     QMimeData,
@@ -430,49 +432,103 @@ def recording_file() -> str:
     )
 
 
+# How long a replayed step may take to change what it did when
+# recorded, before it is said to differ.
+REPLAY_WAIT_MS: int = 1000
+
+
 # Function `replay()`:
 @exposed.changes
 def replay(file: str, upto: int = 0) -> list[str]:
     """Replay a recording's steps in this GUI, which should have
-    started from the recording's layout (`T.g~6` #b94).
+    started from the recording's layout (`T.g~6` #b94), comparing what
+    each changes with what it changed then; the first difference, or
+    refusal, ends it (`T.mi~2` #S6).
 
     Arguments:
     * `file` (`str`): The recording (`.rec`).
     * `upto` (`int`): How many steps to replay, 0 for all.
 
     Returns:
-    * (`list[str]`): Per step, its number and call, then what was
-      wrong after it when recorded and now (`tab_regions()`'s
-      problems), or what refused it.
+    * (`list[str]`): Where the start differs, if it does; then per
+      step, its number and call, and `as recorded`, what refused it, or
+      what differs, under its area (`-` recorded, `+` now).
 
     Raises:
     * `ExposedError`: When the recording is of another format.
     """
-    told: list[str] = []
     try:
-        steps: list[dict[str, object]] = gui_recorder.steps(Path(file))
+        recording: dict[str, object] = gui_recorder.load(Path(file))
     except ValueError as error:
         raise ExposedError(str(error)) from error
-    number: int
+    QApplication.processEvents()
+    before: State = showing.gather()
+    checker: Checker = Checker(
+        recording,
+        {
+            name: str(top)
+            for name, top in _window(0).model.layer_roots().items()
+        },
+        before,
+    )
+    told: list[str] = []
+    found: list[str] = checker.start_differs()
+    if found:
+        told.append("\n".join(["the start differs:", *found]))
+    index: int
     step: dict[str, object]
-    for number, step in enumerate(steps[: upto or None], start=1):
-        call: object = step.get("call", "")
-        arguments: object = step.get("arguments", {})
-        if not isinstance(arguments, dict):
-            arguments = {}
-        line: str = f"step {number}: {call} {arguments}"
+    for index, step in enumerate(checker.steps[: upto or None]):
+        call: str = str(step.get("call", ""))
+        arguments: dict[str, object] = checker.arguments(index)
+        line: str = f"step {index + 1}: {call} {arguments}"
+        if call == gui_recorder.Call.OBSERVED:
+            told.append(f"{line}: not replayed")
+            continue
         try:
-            exposed.call(str(call), arguments)
+            exposed.call(call, arguments)
         except ExposedError as error:
             told.append(f"{line}: refused: {error}")
-            if str(error).startswith(editor_exposed.STOPPED):
-                break  # It checked itself (`T.ge~4` #u38k).
-            continue
-        QApplication.processEvents()
-        now: list[str] = window.problems_now()
-        then: object = step.get("problems", [])
-        told.append(f"{line}: recorded {then}, now {now}")
+            break
+        found, before = _replayed(checker, index, before)
+        if found:
+            told.append("\n".join([f"{line}: differs:", *found]))
+            break
+        told.append(f"{line}: as recorded")
     return told
+
+
+# Function `_replayed()`:
+def _replayed(
+    checker: Checker, index: int, before: State
+) -> tuple[list[str], State]:
+    """Compare a step just replayed, giving what it started time to
+    finish.
+
+    Arguments:
+    * `checker` (`Checker`): What compares.
+    * `index` (`int`): The step, from 0.
+    * `before` (`State`): What the GUI showed before it.
+
+    Returns:
+    * (`tuple[list[str], State]`): What differs, and what the GUI shows
+      now.
+    """
+    waited: QElapsedTimer = QElapsedTimer()
+    waited.start()
+    while True:
+        QApplication.processEvents()
+        after: State = showing.gather()
+        found: list[str] = checker.differs(index, before, after)
+        then: object = checker.steps[index].get("problems", [])
+        wrong: list[str] = differing(
+            [str(each) for each in then] if isinstance(then, list) else [],
+            window.problems_now(),
+        )
+        if wrong:
+            found += ["  problems", *(f"    {each}" for each in wrong)]
+        if not found or waited.hasExpired(REPLAY_WAIT_MS):
+            return found, after
+        QTest.qWait(10)
 
 
 # Function `tab_view()`:
