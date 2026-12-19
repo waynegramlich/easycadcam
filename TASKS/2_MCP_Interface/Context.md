@@ -76,6 +76,19 @@ where they act on the GUI or read its state (#y17).
   from them, now use `ActingTest`.  Left as they were: tests of one
   widget with no window (no `gui_state` there), and those that must
   use the mouse or keys (recording a person, drags, typing).
+* #y28 choice (#S13): the one shipped recording,
+  `easycadcam/tests/steps/move_a_corner.steps.md`, is a tutorial, whose
+  own format (2) already keeps and checks every step's state: left as
+  it is.  No `.rec` is shipped.
+* #y29 long run 1 (20:23, `5771f88`): `layeredtree` passes, 91%;
+  `easycadcam` 76%, failing: `fast` `test_docs_html.test_up_to_date`
+  (the frozen guide's `.html`, the user's, #w70); `qt` one test, from
+  #S5, fixed at #S13; `solidcraft` could not start in a fresh clone
+  (`.gitignore`'s `solidcraft` hid its `__init__.py`, now added; #q46
+  remains).
+* #y30 the same run: the `easycadcam` `qt` group crashed at exit, after
+  its last test (`destroyQCoreApplication`); not in the 15:10 log.
+  Looked for again in long run 2.
 
 Sessions: 1 = #S2-#S7 (4.85 h); 2 = #S8-#S11 (5.05 h); 3 =
 #S12-#S14 (4.2 h); 4 = #S15-#S16 (3.0 h).  Long runs only at #S7,

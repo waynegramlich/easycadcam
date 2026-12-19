@@ -1,9 +1,11 @@
 """Every action in the GUI is recorded as its MCP call (`R.ldr`,
 `T.ge~4` #u34): each control shown is clicked while a run is recorded,
-and each must take a step; the drawing editors' own calls replay what
-a person does in a drawing."""
+and each must take a step, which says what the click really changed
+(`T.mi~2` #S13); the drawing editors' own calls replay what a person
+does in a drawing."""
 
 import re
+import tomllib
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
@@ -26,13 +28,16 @@ from layeredtree.gui import (
     editor_exposed,
     gui_recorder,
     recorded_actions,
+    state,
     window,
     window_exposed,
 )
 from layeredtree.gui.geometry_editor import GeometryEditor, spot_text
 from layeredtree.gui.mode_tabs import ModeTab
 from layeredtree.gui.views import new_diagram
+from layeredtree.gui_states import Change, State, change_tables, changes
 from layeredtree.overrides import override
+from layeredtree.replays import differing, merged, table_changes
 from tests import qt_app
 
 # The window's calls, registered by importing them.
@@ -71,10 +76,16 @@ class RecordedEverythingTest(unittest.TestCase):
         self.place, self.top = qt_app.example_window(self)
         self.top.resize(1400, 900)
         self.addCleanup(gui_recorder.end)
-        gui_recorder.begin(
-            "", window.problems_now, shop=None, directory=self.place.parent
+        self.file: Path = gui_recorder.begin(
+            "",
+            window.problems_now,
+            shop=None,
+            directory=self.place.parent,
+            look=state.gather,
+            focused=state.focused_area,
         )
         recorded_actions.watch(window.WINDOWS)
+        self.read: int = 0  # How much of the file was looked at.
         self.taken: list[str] = []
         real = gui_recorder.Recording.note
 
@@ -110,9 +121,30 @@ class RecordedEverythingTest(unittest.TestCase):
         launches.BLOCKED[0] = True
         self.addCleanup(launches.BLOCKED.__setitem__, 0, was)
 
+    def written(self) -> list[Change]:
+        """Return what the steps written since the last look say they
+        changed, all together.
+
+        Returns:
+        * (`list[Change]`): The net changes.
+        """
+        gui_recorder.RECORDING[0].flush()
+        text: str = self.file.read_text(encoding="utf-8")
+        steps: object = tomllib.loads(text[self.read :]).get("steps", [])
+        self.read = len(text)
+        assert isinstance(steps, list)
+        return merged(
+            [
+                change
+                for step in steps
+                for change in table_changes(step.get("changes", []))
+            ]
+        )
+
     def unrecorded(self, root: QWidget, *, tabs: bool = True) -> list[str]:
         """Click each control shown and enabled under `root`, once, and
-        return those whose click took no step.
+        return those whose click took no step, or whose steps do not
+        say what it changed.
 
         Arguments:
         * `root` (`QWidget`): Where to look.
@@ -143,6 +175,8 @@ class RecordedEverythingTest(unittest.TestCase):
             name: str = label(widget)
             if any(word in name for word in NOT_PRESSED):
                 continue
+            self.written()
+            before: State = state.gather()
             self.taken.clear()
             spot: QPoint = (
                 widget.name.geometry().center()
@@ -153,6 +187,19 @@ class RecordedEverythingTest(unittest.TestCase):
             qt_app.process_events()
             if not self.taken:
                 missed.append(name)
+            did: list[Change] = table_changes(
+                change_tables(changes(before, state.gather()))
+            )
+            said: list[str] = [each.text() for each in self.written()]
+            if sorted(said) != sorted(each.text() for each in did):
+                missed.append(
+                    "\n".join(
+                        [f"{name}:"]
+                        + differing(
+                            sorted(said), sorted(each.text() for each in did)
+                        )
+                    )
+                )
         return missed
 
     def test_window_preview_panel(self) -> None:

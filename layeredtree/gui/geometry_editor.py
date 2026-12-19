@@ -1548,6 +1548,23 @@ class GeometryView(QGraphicsView):
             return self.drawing.polygons[index].name
         return self.drawing.circles[index].name
 
+    # Method `GeometryView.thing_name()`:
+    def thing_name(self, kind: str, index: int) -> str:
+        """Return the name of a thing that can be chosen.
+
+        Arguments:
+        * `kind` (`str`): `POLYGON`, `CIRCLE`, `LABEL` or `ARROW`.
+        * `index` (`int`): Which one.
+
+        Returns:
+        * (`str`): Its name (e.g. `L1`).
+        """
+        if kind == LABEL:
+            return self.drawing.labels[index].name
+        if kind == ARROW:
+            return self.drawing.arrows[index].name
+        return self.shape_name(kind, index)
+
     # Method `GeometryView.container()`:
     def container(self, shape: str) -> str:
         """Return the smallest shape wholly holding another: what a

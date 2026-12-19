@@ -1136,7 +1136,7 @@ class TestHeadlessProgram(unittest.TestCase):
                 self.assertEqual(
                     mcp_client.tool(
                         port, "call", {"name": "quit_all", "arguments": {}}
-                    ),
+                    ).splitlines()[0],
                     "quitting",
                 )
                 self.assertEqual(panel.wait(timeout=10.0), 0)

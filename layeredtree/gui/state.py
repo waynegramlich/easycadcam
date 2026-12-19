@@ -427,7 +427,7 @@ def editor_fields(editor: GeometryEditor) -> Area:
         "read_only": editor.read_only,
         "status": editor.status.text(),
         "selected": [
-            view.shape_name(kind, index)
+            view.thing_name(kind, index)
             for kind, index in view.everything_chosen()
         ],
         "down": [

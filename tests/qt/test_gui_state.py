@@ -106,6 +106,29 @@ class GuiStateTest(unittest.TestCase):
         self.assertIn("drawing", self.changed(before)[area])
         self.assertEqual(state.area_of(editor.view.viewport()), area)
 
+    def test_chosen_named(self) -> None:
+        """Each kind of thing chosen in a drawing goes by its own name
+        (a label was taken for a circle, `T.mi~2` #S13)."""
+        editor: GeometryEditor = GeometryEditor()
+        self.addCleanup(editor.deleteLater)
+        editor.show()
+        handle: str = editor_exposed.HANDLES.handle(editor)
+        word: str
+        names: list[object] = []
+        for word in ("New Box", "New Circle", "New Label", "New Arrow"):
+            editor_exposed.button(handle, word)
+            names.append(state.editor_fields(editor)["selected"])
+        drawing = editor.drawing
+        self.assertEqual(
+            names,
+            [
+                [drawing.polygons[0].name],
+                [drawing.circles[0].name],
+                [drawing.labels[0].name],
+                [drawing.arrows[0].name],
+            ],
+        )
+
     def test_area_of(self) -> None:
         """A widget's area is the innermost it is in."""
         node: str = self.top.tab_window().tabs[-1].node
