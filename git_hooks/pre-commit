@@ -15,6 +15,8 @@
 # Only this clone's side may change (the Split Project Rules, #m29).
 top=$(git rev-parse --show-toplevel) || exit 1
 "$top/git_hooks/side_guard.sh" || exit 1
+# Links between sources are long in git (`T.d~3` #S6).
+(cd "$top" && python3 -m layeredtree.link_filter check) || exit 1
 base=$(cd "$top" && python3 -m layeredtree.example docs_html) || exit 1
 application=$(cd "$top/easycadcam" && python3 -m easycadcam docs_html) || exit 1
 written="$base$application"

@@ -3,8 +3,9 @@
 #     sh git_hooks/setup_clone.sh SIDE PORT
 # SIDE is `layeredtree` or `easycadcam`, PORT its GUI's MCP port
 # (8766, 8767).  Writes `.clone.toml` and `.mcp.json`, runs the hooks
-# in `git_hooks/`, and makes the `hg` repository Claude checkpoints
-# into.
+# in `git_hooks/`, makes links to other sources' pages short here and
+# long in git (`layeredtree.link_filter`, `T.d~3` #S6), and makes the
+# `hg` repository Claude checkpoints into.
 set -e
 side=$1
 port=$2
@@ -36,6 +37,13 @@ cat > .mcp.json <<END
 }
 END
 git config core.hooksPath git_hooks
+# Git runs these at the top, on each page `.gitattributes` names; then
+# the pages already here are made short.
+git config filter.links.clean "python3 -m layeredtree.link_filter clean %f"
+git config filter.links.smudge "python3 -m layeredtree.link_filter smudge %f"
+if [ -f layeredtree/link_filter.py ]; then
+    python3 -m layeredtree.link_filter shorten
+fi
 # The remote is called `github` here (the user's `remote.pushDefault`).
 if git remote | grep -qx origin && ! git remote | grep -qx github; then
     git remote rename origin github

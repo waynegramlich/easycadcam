@@ -6,3 +6,9 @@
 # Every text file has LF line endings in every checkout, Windows too,
 # so that hashes and sizes match on every platform (`T.cps~3.5` #g75).
 * text=auto eol=lf
+
+# Links to another source's pages (`/LT/page.md`) are long in git, so
+# that they work on GitHub, and short in one's files
+# (`layeredtree.link_filter`, `T.d~3` #S6; `git_hooks/setup_clone.sh`
+# turns it on).
+easycadcam/**/*.md filter=links

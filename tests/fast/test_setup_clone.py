@@ -74,6 +74,12 @@ class SetupCloneTest(unittest.TestCase):
             },
         )
         self.assertTrue((self.top / ".hg").is_dir())
+        way: str
+        for way in ("clean", "smudge"):
+            self.assertIn(
+                f"layeredtree.link_filter {way} %f",
+                (self.top / ".git" / "config").read_text(encoding="utf-8"),
+            )
 
     def test_refused(self) -> None:
         """An unknown side or a port not a number: nothing written."""
