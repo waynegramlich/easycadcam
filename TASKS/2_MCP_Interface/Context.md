@@ -101,6 +101,13 @@ where they act on the GUI or read its state (#y17).
   fails, no application named): now `python3 -m APPLICATION recording
   layout FILE HOME`.  `easycadcam`'s docs named `exposed.client`, which
   fails the same way: now `python3 -m easycadcam drive`.
+* Mutation checks (#S16), what still survives is equivalent (dataclass
+  flags, settling calls) or can not occur: `gui_states` 2 of 62,
+  `replays` 7 of 77, `gui/state` 9 of 103, `acting` 5 of 18,
+  `gui_recorder` 9 of 109, `recorded_actions` 0 of 31, `mode_tabs` 1 of
+  7, `window_exposed` 2 of the 35 sampled (of 66).  Not checked:
+  `editor_exposed`, `window.py`, `server.py`, `client.py`,
+  `exposed.py`, the example's `__main__.py`.
 
 Sessions: 1 = #S2-#S7 (4.85 h); 2 = #S8-#S11 (5.05 h); 3 =
 #S12-#S14 (4.2 h); 4 = #S15-#S16 (3.0 h).  Long runs only at #S7,

@@ -219,13 +219,23 @@ class GuiStateTest(unittest.TestCase):
         while it is open."""
         for name in ("fruit", "vegetables"):
             self.top.open_path(str(self.place / name))
+            window_exposed.panel_tab("Page")
         nodes: list[str] = list(self.top.tab_panels)
-        self.assertGreater(len(nodes), 1)
-        for node in nodes:
-            self.assertIs(
-                state.scroller(f"window 0 > tab {node}"),
-                state.shown_browser(self.top.tab_panels[node]),
-            )
+        found: list[object] = [
+            state.scroller(f"window 0 > tab {self.place / name!s}")
+            for name in ("fruit", "vegetables")
+        ]
+        self.assertNotIn(None, found)
+        self.assertIsNot(found[0], found[1])
+        self.assertEqual(
+            found,
+            [
+                state.shown_browser(
+                    self.top.tab_panels[str(self.place / name)]
+                )
+                for name in ("fruit", "vegetables")
+            ],
+        )
         for tab in self.top.tab_window().tabs:
             shown: State = state.gather()
             self.assertEqual(
@@ -234,6 +244,16 @@ class GuiStateTest(unittest.TestCase):
             )
             if tab.node in nodes and tab.eye:
                 window_exposed.tab_close(tab.node)
+
+    def test_no_page(self) -> None:
+        """A tab, and the Preview, with no page say ""."""
+        panel = self.top.tab_panels[self.top.tab_window().tabs[-1].node]
+        with mock.patch.object(type(panel), "shown_page", return_value=None):
+            self.assertEqual(state.panel_fields(panel)["page"], "")
+        with mock.patch.object(
+            type(self.top.preview_pane), "page_file", return_value=(None, "")
+        ):
+            self.assertEqual(state.preview_fields(self.top)["page"], "")
 
     def test_form_floats(self) -> None:
         """A form floating in the window is an area, until it goes."""
