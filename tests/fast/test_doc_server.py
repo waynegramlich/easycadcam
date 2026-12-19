@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from http import HTTPStatus
 from pathlib import Path
+from unittest import mock
 
-from layeredtree import doc_server, neighbor_pages
+from layeredtree import doc_server, identity, launches, neighbor_pages
 from layeredtree.doc_server import Answer, Site, answer
+from layeredtree.layers import Layer, Mode, package_layers
 from layeredtree.overrides import override
 
 URL: str = "https://example.com/lt"
@@ -124,6 +126,15 @@ class DocServerTest(unittest.TestCase):
             answer("/guide/deep/tool.toml", self.site).kind, doc_server.TEXT
         )
         self.assertIn("Theirs", self.text("/their%20guide/"))
+        # A drawing named as a page beside it is still the drawing.
+        (self.mine / "deep" / "page.svg").write_text("<svg/>\n")
+        self.assertEqual(
+            answer("/guide/deep/page.svg", self.site).body, b"<svg/>\n"
+        )
+        self.assertEqual(self.site.place_of(self.mine), "/guide/")
+        self.assertEqual(
+            self.site.place_of(self.mine / "LICENSE"), "/guide/LICENSE"
+        )
         moved: Answer = answer("/their%20guide", self.site)
         self.assertEqual(
             (moved.status, moved.location), (301, "/their%20guide/")
@@ -147,6 +158,34 @@ class DocServerTest(unittest.TestCase):
         (self.mine / "out.txt").symlink_to(self.mine.parent / "secret.txt")
         self.assertEqual(answer("/guide/out.txt", self.site).status, 404)
 
+    def test_odd_pages(self) -> None:
+        """A page that is not UTF-8 is said to be unreadable; a
+        tutorial says that the GUI plays it; a source without a first
+        page has no bar; a file named as the front page's, elsewhere,
+        is not served."""
+        (self.mine / "bad.md").write_bytes(b"# \xff\n")
+        bad: Answer = answer("/guide/bad.html", self.site)
+        self.assertEqual(bad.status, 404)
+        self.assertIn(b"can not be read", bad.body)
+        (self.mine / "play.steps.md").write_text("# Play\n\n* One.\n")
+        self.assertIn("play", self.text("/guide/play.steps.html"))
+        with mock.patch.object(
+            doc_server, "with_box", return_value="# Boxed\n"
+        ):
+            self.assertIn("Boxed", self.text("/guide/play.steps.html"))
+            self.assertNotIn("Boxed", self.text("/guide/README.html"))
+        (self.theirs / "README.md").unlink()
+        self.assertNotIn(
+            "nav class", self.text("/their%20guide/deep/views.html")
+        )
+        self.assertEqual(answer("/LICENSE/x", self.site).status, 404)
+        self.assertEqual(self.site.place_of(self.mine / ".git" / "x"), "")
+        self.assertEqual(
+            self.site.place_of(self.front.parent / "secret.txt"), ""
+        )
+        self.front.unlink()
+        self.assertIn("<h1>Sources</h1>", self.text("/"))
+
     def test_no_front(self) -> None:
         """Without a front page, `/` lists the sources."""
         page: str = answer("/", Site(self.site.sources)).body.decode()
@@ -165,25 +204,37 @@ class DocServerTest(unittest.TestCase):
         self.assertEqual(server.page_url(Path("/elsewhere/x.md")), "")
         self.assertEqual(server.page_url(self.front), f"{server.url}/")
 
-        def ask(method: str, host: str) -> tuple[int, str, bytes]:
-            """Ask for the front page."""
+        def ask(
+            method: str, host: str, path: str = "/"
+        ) -> tuple[int, dict[str, str], bytes]:
+            """Ask for a page, the front page unless said."""
             asked: http.client.HTTPConnection = http.client.HTTPConnection(
                 "127.0.0.1", server.server_port, timeout=10
             )
-            asked.request(method, "/", headers={"Host": host})
+            asked.request(method, path, headers={"Host": host})
             got: http.client.HTTPResponse = asked.getresponse()
             body: bytes = got.read()
             asked.close()
-            policy: str = got.getheader("Content-Security-Policy", "")
-            return got.status, policy, body
+            return got.status, dict(got.getheaders()), body
 
         own: str = f"127.0.0.1:{server.server_port}"
         status: int
-        policy: str
+        headers: dict[str, str]
         body: bytes
-        status, policy, body = ask("GET", own)
-        self.assertEqual((status, policy), (200, doc_server.POLICY))
+        status, headers, body = ask("GET", own)
+        self.assertEqual(status, 200)
         self.assertIn(b"Front", body)
+        self.assertNotIn("Location", headers)
+        for name, value in (
+            ("Content-Security-Policy", doc_server.POLICY),
+            ("Content-Type", doc_server.HTML),
+            ("Content-Length", str(len(body))),
+            ("Cache-Control", "no-store"),
+            ("X-Content-Type-Options", "nosniff"),
+        ):
+            self.assertEqual(headers.get(name), value)
+        status, headers, body = ask("GET", own, "/guide")
+        self.assertEqual((status, headers["Location"]), (301, "/guide/"))
         self.assertEqual(ask("HEAD", own)[::2], (200, b""))
         self.assertEqual(ask("GET", "evil.example")[0], 403)
         self.assertEqual(ask("POST", own)[0], 501)
@@ -193,6 +244,47 @@ class DocServerTest(unittest.TestCase):
         self.addCleanup(other.server_close)
         self.addCleanup(other.shutdown)
         self.assertNotEqual(other.server_port, server.server_port)
+
+    def test_shown(self) -> None:
+        """`show()` serves the sources but one's notes, an open server
+        too, and follows links to them; `running()` opens one server,
+        on the application's port unless browsers are blocked."""
+        self.addCleanup(doc_server.show, package_layers())
+        neighbor_pages.show_sources([])
+        asked: list[int] = []
+
+        def serve(site: Site, port: int) -> doc_server.DocServer:
+            """Note the port asked for, and take a free one."""
+            asked.append(port)
+            return doc_server.DocServer(0, site)
+
+        with (
+            mock.patch.object(doc_server, "RUNNING", []),
+            mock.patch.object(doc_server, "serve", side_effect=serve),
+        ):
+            server: doc_server.DocServer = doc_server.running()
+            self.addCleanup(server.server_close)
+            self.assertIs(doc_server.running(), server)
+            doc_server.show(
+                [
+                    Layer("a", self.theirs, "guide", Mode.READ_ONLY),
+                    Layer("n", self.mine, "notes", Mode.READ_WRITE),
+                ]
+            )
+            self.assertEqual(server.site.sources, (("a", self.theirs),))
+            self.assertEqual(neighbor_pages.SHOWN, [self.theirs])
+            self.assertEqual(server.site.front, doc_server.front_page())
+            self.assertIsNotNone(server.site.front)
+            doc_server.RUNNING.clear()
+            with mock.patch.object(launches, "BLOCKED", [False]):
+                self.addCleanup(doc_server.running().server_close)
+        self.assertEqual(asked, [0, identity.current().pages_port])
+        self.assertEqual(
+            doc_server.page_problem(self.theirs / "README.md"), ""
+        )
+        self.assertNotEqual(
+            doc_server.page_problem(self.mine / "README.md"), ""
+        )
 
 
 if __name__ == "__main__":

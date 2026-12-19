@@ -486,7 +486,7 @@ def broken(
     file: Path = (path.parent / name).resolve() if name else path.resolve()
     place: neighbor_pages.Place | None = neighbor_pages.find(target, path)
     if place is not None:
-        if place.problem or place.file is None:
+        if place.file is None:
             return place.problem
         file, anchor = place.file, place.anchor
     elif SCHEME.match(target):

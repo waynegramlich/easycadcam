@@ -37,10 +37,13 @@ cat > .mcp.json <<END
 }
 END
 git config core.hooksPath git_hooks
-# Git runs these at the top, on each page `.gitattributes` names; then
-# the pages already here are made short.
-git config filter.links.clean "python3 -m layeredtree.link_filter clean %f"
-git config filter.links.smudge "python3 -m layeredtree.link_filter smudge %f"
+# Git runs these on each page `.gitattributes` names, with this clone's
+# own code (`-P`: not that of the directory git is in, half written
+# while a new `git worktree` is made); then the pages already here are
+# made short.
+filter="PYTHONPATH='$top' python3 -P -m layeredtree.link_filter"
+git config filter.links.clean "$filter clean %f"
+git config filter.links.smudge "$filter smudge %f"
 if [ -f layeredtree/link_filter.py ]; then
     python3 -m layeredtree.link_filter shorten
 fi

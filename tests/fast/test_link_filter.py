@@ -1,6 +1,8 @@
 """Tests of `layeredtree.link_filter`: links between sources, short in
 one's files and long in git (`T.d~3` #S6)."""
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -88,6 +90,56 @@ class LinkFilterTest(unittest.TestCase):
         self.assertEqual(link_filter.short_in_git(self.top), ["guide/page.md"])
         self.turn_on()
         self.git("add", "--renormalize", "-A")
+        self.assertEqual(link_filter.short_in_git(self.top), [])
+
+    def run_here(self, *arguments: str) -> tuple[int, str, str]:
+        """Run the command at the repository's top; its status and
+        what it printed."""
+        out: io.StringIO = io.StringIO()
+        err: io.StringIO = io.StringIO()
+        with (
+            contextlib.chdir(self.top),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            return link_filter.main(arguments), out.getvalue(), err.getvalue()
+
+    def test_commands(self) -> None:
+        """`check` names the pages and what to do; `shorten` changes
+        only the pages with long links; anything else: the usage."""
+        self.git("add", "-A")
+        self.assertEqual(
+            self.run_here("check"),
+            (
+                1,
+                "guide/page.md: short links, broken on GitHub\n",
+                link_filter.TURN_ON + "\n",
+            ),
+        )
+        self.page.write_text(LONG)
+        self.git("add", "-A")
+        self.assertEqual(self.run_here("check"), (0, "", ""))
+        (self.top / "other.md").write_text(LONG)  # In no source.
+        self.assertEqual(self.run_here("shorten"), (0, "", ""))
+        self.assertEqual(self.page.read_text(), SHORT)
+        self.assertEqual((self.top / "other.md").read_text(), LONG)
+        status: int
+        err: str
+        status, _out, err = self.run_here("nothing")
+        self.assertEqual(status, 2)
+        self.assertIn("clean|smudge", err)
+
+    def test_gone_and_new(self) -> None:
+        """A page deleted but still staged, and one not in the commit
+        asked about, are passed over."""
+        self.page.write_text(LONG)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+        (self.top / "guide" / "new.md").write_text(SHORT)
+        self.git("add", "-A")
+        self.assertEqual(link_filter.short_in_git(self.top, "HEAD"), [])
+        self.assertEqual(link_filter.short_in_git(self.top), ["guide/new.md"])
+        (self.top / "guide" / "new.md").unlink()
         self.assertEqual(link_filter.short_in_git(self.top), [])
 
     def test_bytes_kept(self) -> None:

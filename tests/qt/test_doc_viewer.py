@@ -463,6 +463,32 @@ class OpenInBrowserTest(unittest.TestCase):
         with urllib.request.urlopen(address, timeout=10) as got:
             self.assertIn(b"Page</h1>", got.read())
 
+    def test_not_opened(self) -> None:
+        """No port, or no browser: said as a problem."""
+        doc_server.show([Layer("s", self.top, "guide", Mode.READ_ONLY)])
+        browse: doc_viewer.BrowseButton
+        said: list[str]
+        browse, said = self.button()
+        self.assertIn("your own browser", browse.toolTip())
+        with mock.patch.object(
+            doc_server, "running", side_effect=OSError("no port")
+        ):
+            browse.click()
+        self.assertEqual(said, ["Not opened: no port"])
+        opened: bool
+        for opened in (False, True):
+            with (
+                mock.patch.object(launches, "blocked", return_value=False),
+                mock.patch(
+                    "layeredtree.gui.doc_viewer.QDesktopServices.openUrl",
+                    return_value=opened,
+                ),
+            ):
+                browse.click()
+            self.assertTrue(
+                said[-1].startswith("Opened" if opened else "No browser")
+            )
+
     def test_greyed(self) -> None:
         """A page of no source served, or of one's notes: greyed, its
         hover text saying why, and nothing opened."""
@@ -499,7 +525,7 @@ class NeighborLinksTest(unittest.TestCase):
         self.page: Path = self.mine / "a.md"
         self.page.write_text(
             f"[s](/LT/b.md#far) [l]({url}/b.md) [no](/LT/no.md) "
-            "[g](/GONE/x.md) `[c](/LT/b.md)`\n"
+            "[g](/GONE/x.md) `[c](/LT/b.md)` [x](/XX/a.md)\n"
         )
         (self.theirs / "b.md").write_text("# B\n\n## Far\n")
         doc_server.show([Layer("t", self.theirs, "guide", Mode.READ_ONLY)])
@@ -519,7 +545,10 @@ class NeighborLinksTest(unittest.TestCase):
         self.assertIn("[c](/LT/b.md)", self.browser.document().toPlainText())
         self.assertEqual(
             [why for _start, _end, why in self.browser.broken_links()],
-            ["`/LT/no.md`: no such file"],
+            [
+                "`/LT/no.md`: no such file",
+                "`/XX/a.md`: no neighbor `XX` in its `SOURCE.toml`",
+            ],
         )
 
     def test_followed(self) -> None:

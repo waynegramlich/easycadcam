@@ -9,7 +9,40 @@ Issue numbers: this side's counter, `TASKS/Issue_Counter.md`.  How
 Claude works here: `T.g~1`'s `Context.md` (closed, still read),
 How Claude Works Here; the rules `R.ldr2`, `R.ltr`.
 
-## Resume Here (squeezed 2026-12-18 19:25)
+## Resume Here: Links Between Sources (2026-12-19)
+
+* The user's round #S1-#S9 (agreed 2026-12-19, commits `f57b52b` to
+  the end of the day's): a page writes `[views](/LT/using/views.md)`;
+  `LT` is named in its source's `SOURCE.toml` (`url`, `[neighbors]`,
+  format 1.2).  Short in one's files, the published address in git (a
+  git filter).  [Open in Browser] opens the page on a port of the GUI
+  (EZ 8770, the example 8771, else any free one).  The rules: `R.ldr2`,
+  "Links Between Sources"; for writers: the guide's `trees.md`.
+* Where the code is: `neighbor_links.py` (the two forms, no identity),
+  `neighbor_pages.py` (where a link leads here), `doc_server.py` (the
+  port; `show()` from `App.serve_sources()`), `link_filter.py` (the
+  filter, `check`, `shorten`), `doc_check.broken()`,
+  `gui/doc_viewer.py` (`here()`, `BrowseButton`).  `doc_browser.py` is
+  gone.
+* Decided by the user: the GUI's port (#y34), no full addresses written
+  by hand, reading in a browser only while the GUI runs.  Chosen by
+  Claude, to be confirmed: `/LT/` is the top of the guide, so EZ's
+  front page links to the guide's first page, not to "What are layered
+  trees?" (#y36, #y37); notes are never served (#y38); a fixed port
+  (#y40); no `serve_docs` command (#y41).  Replaced by what was built:
+  #y35, #y42-#y48.
+* Open:
+  * #y49 are the committed `.html` files still needed?  Their only use
+    is now reading without the GUI; Claude recommends dropping them
+    (and #w70 with them).
+  * At the split, `easycadcam`'s own repository has no `layeredtree/`
+    at its top: its filter must be run another way (`python3 -m
+    easycadcam ...`).
+  * Copies made by the old button in `~/easycadcam/pages/` and
+    `~/tree_example/pages/` are no longer used; the user may delete
+    them.
+
+## Before That (squeezed 2026-12-18 19:25)
 
 * Done since the last squeeze (the file before: `hg cat -r
   2c52b8366a5f TASKS/3_Documentation/Context.md`; the commits say

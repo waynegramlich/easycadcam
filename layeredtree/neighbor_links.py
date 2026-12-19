@@ -231,7 +231,7 @@ def below(target: str, url: str) -> str | None:
     * (`str | None`): The rest, with its first `/` or `#` ("" for the
       same address); `None` when it is not below.
     """
-    if not url or not target.startswith(url):
+    if not target.startswith(url):
         return None
     rest: str = target[len(url) :]
     return rest if rest[:1] in ("", "/", "#") else None

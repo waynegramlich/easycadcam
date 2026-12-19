@@ -225,16 +225,38 @@ def page_html(page: Path, site: Site) -> str:
     markdown: str = page.read_text(encoding="utf-8")
     if is_tutorial(page):
         markdown = with_box(markdown)
-    links: str = ""
+    return to_html(
+        markdown,
+        first_heading(page),
+        bar_html(page, site),
+        link_from(page, site),
+    )
+
+
+# Function `bar_html()`:
+def bar_html(page: Path, site: Site) -> str:
+    """Return a page's bar: its source's pages before and after it.
+
+    Arguments:
+    * `page` (`Path`): The `.md` page, resolved.
+    * `site` (`Site`): What is served.
+
+    Returns:
+    * (`str`): The bar's HTML; "" when its source has no first page, or
+      a page whose title can not be read (that page alone is wrong).
+    """
     top: Path
     for _name, top in site.sources:
         if page.is_relative_to(top) and (top / README).is_file():
-            order: list[tuple[Path, int]] = [
-                (top / README, 0),
-                *reading_order(top, top, 0, []),
-            ]
-            links = navigation(top, order).get(page, "")
-    return to_html(markdown, first_heading(page), links, link_from(page, site))
+            try:
+                order: list[tuple[Path, int]] = [
+                    (top / README, 0),
+                    *reading_order(top, top, 0, []),
+                ]
+                return navigation(top, order).get(page, "")
+            except (OSError, UnicodeDecodeError):
+                return ""
+    return ""
 
 
 # Function `list_html()`:

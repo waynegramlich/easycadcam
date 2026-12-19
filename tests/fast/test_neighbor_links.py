@@ -137,6 +137,17 @@ class PagesTest(unittest.TestCase):
         self.assertIsNone(neighbor_links.source_of(other))
         self.assertEqual(neighbor_links.neighbors_of(other), {})
 
+    def test_published(self) -> None:
+        """A source with no `SOURCE.toml`, or a bad one, says nothing;
+        a schema that is bad names no front page."""
+        nothing: neighbor_links.Published = neighbor_links.Published()
+        self.assertEqual(neighbor_links.published(self.top), nothing)
+        (self.theirs / "SOURCE.toml").write_text("url = ")
+        self.assertEqual(neighbor_links.published(self.theirs), nothing)
+        self.assertIsNone(neighbor_links.front_page(self.theirs))
+        (self.theirs / "SCHEMA.toml").write_text("sections = 3\n")
+        self.assertIsNone(neighbor_links.front_page(self.theirs))
+
     def test_find(self) -> None:
         """A link's place, in both forms, and why it has none."""
         for target in ("/LT/a%20b.md#far-away", f"{URL}/a%20b.md#far-away"):
