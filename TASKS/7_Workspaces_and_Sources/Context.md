@@ -10,7 +10,8 @@ Made 2026-12-18 from `T.d~3`'s discussion (#w10-#w64); squeezed
 * Both rounds done and committed: workspaces and sources (`feba09a`,
   `60b9d98`), the Workspace tab and its sub-tabs (`b72319e`).  Work
   goes on in `T.mi~2` (MCP for debugging, #w96-#w99 became its
-  round); #w95 done there too.
+  round); #w95 (chosen tabs: halo, stay chosen, let go) done there too
+  (`45a87b5`).
 * REMIND THE USER at the next GUI tour: #w79 (the make and follow
   buttons moved onto [Sources]: agreed?) and #w72 ("Add Tree" and
   "Add Source": [Add Tree] makes a tree of one's own, [Add Source]
