@@ -13,11 +13,12 @@ too.
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QGuiApplication, QResizeEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -46,6 +47,28 @@ class ShortLabel(QLabel):
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
         )
         self.setMinimumWidth(0)
+
+        # Selectable, to paste into a search; its menu's Copy takes the
+        # whole text, shortened or not (`T.was~7` #w73).
+        self.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(self.copy_menu)
+
+    def copy_menu(self, where: QPoint) -> None:
+        """Offer to copy the whole text (#w73).
+
+        Arguments:
+        * `where` (`QPoint`): Where it was asked for, in the label.
+        """
+        menu: QMenu = QMenu(self)
+        menu.addAction("Copy the whole message", self.copy_full)
+        menu.exec(self.mapToGlobal(where))
+
+    def copy_full(self) -> None:
+        """Put the whole text on the clipboard (#w73)."""
+        QGuiApplication.clipboard().setText(self.full)
 
     def show_text(self, text: str) -> None:
         """Show a line of text.

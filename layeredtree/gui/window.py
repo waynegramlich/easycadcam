@@ -670,10 +670,10 @@ def run(
     if model.fetch_at_start:
         fetcher.start()
 
-        # The shops one's shops list, not yet followed or refused:
-        # asked in the tree, at every start until answered
-        # (`T.was~7` #w69).
-        QTimer.singleShot(0, first.ask_undecided)
+    # The shops one's shops list, not yet followed or refused: asked
+    # in the tree, at every start until answered (`T.was~7` #w69,
+    # #w71: in every application).
+    QTimer.singleShot(0, first.ask_undecided)
 
     # Until the last window closes, with the trees watched.
     status: int = int(qt_application.exec())
@@ -4691,6 +4691,9 @@ class Window(QWidget):
         """Ask, in the tree, whether to follow each shop one's shops
         list but one has not yet chosen to follow or not (`T.was~7`
         #w69); one left unanswered is asked at the next start."""
+        # Called by a timer from `run()`: its window may be gone since.
+        if self not in WINDOWS:
+            return
         place: Path
         source: Source
         for place, source in self.model.undecided():

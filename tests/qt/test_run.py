@@ -84,8 +84,14 @@ class RunTest(unittest.TestCase):
         """A first panel that stops at once ends the run with its
         status, before Qt's loop."""
         first: FirstStop = FirstStop()
-        # Should it not stop, the run still ends, and the test fails.
-        QTimer.singleShot(2000, QApplication.closeAllWindows)
+        # Should it not stop, the run still ends, and the test fails;
+        # the timer is stopped after, never to close a later test's
+        # windows (it did, `T.was~7`).
+        guard: QTimer = QTimer()
+        guard.setSingleShot(True)
+        guard.timeout.connect(QApplication.closeAllWindows)
+        guard.start(2000)
+        self.addCleanup(guard.stop)
         status: int = window.run(
             self.model, headless=True, mcp_port=0, first_panel=first
         )

@@ -12,6 +12,7 @@ from layeredtree import application, books, notes, sources
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import views, window, window_exposed
 from layeredtree.gui.app import App
+from layeredtree.layers import SOURCE_FILE
 from layeredtree.overrides import override
 from tests import qt_app
 from tests.pat import NAME, NOTED_PAGE, ONLY_PAT
@@ -121,6 +122,22 @@ class FollowPatTest(unittest.TestCase):
         empty.mkdir()
         with self.assertRaises(sources.SourcesError):
             self.model.add_source(self.place, "", str(empty), "directory")
+
+    def test_sources_below(self) -> None:
+        """A directory holding sources, not one, names them, up to
+        three levels down (`T.was~7` #w74)."""
+        holder: Path = self.place.parent / "holder"
+        deep: Path = holder / "a" / "b" / "c" / "d"
+        deep.mkdir(parents=True)
+        for each in (holder / "a" / "b", deep):
+            (each / SOURCE_FILE).write_text(
+                'format = "1.0"\nflavor = "notes"\n', encoding="utf-8"
+            )
+        with self.assertRaises(sources.SourcesError) as caught:
+            self.model.add_source(None, "", str(holder), "directory")
+        said: str = str(caught.exception)
+        self.assertIn(f"sources below it: {holder / 'a' / 'b'}", said)
+        self.assertNotIn("/d", said)
 
 
 if __name__ == "__main__":

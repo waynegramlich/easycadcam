@@ -475,11 +475,69 @@ def fetch(
         fresh.rename(cache)
     found: tuple[Path, str, str] | None = layer_in(cache)
     if found is None:
-        raise SourcesError(
-            f"{url}: no {application.current().root_file()} or "
-            f"{LAYER_FILE} in it"
-        )
+        raise SourcesError(no_source(url, cache))
     return found[0]
+
+
+# Function `no_source()`:
+def no_source(url: str, cache: Path) -> str:
+    """Say that what was fetched is no source, naming the sources found
+    below it (`T.was~7` #w74).
+
+    Arguments:
+    * `url` (`str`): Where it was fetched from.
+    * `cache` (`Path`): Its copy.
+
+    Returns:
+    * (`str`): The message.
+    """
+    below: list[Path] = sources_below(cache)
+    hint: str = (
+        "; sources below it: "
+        + ", ".join(str(Path(url) / each) for each in below)
+        if below
+        else ""
+    )
+    return (
+        f"{url}: no {application.current().root_file()} or "
+        f"{LAYER_FILE} at its top{hint}"
+    )
+
+
+# Function `sources_below()`:
+def sources_below(top: Path, depth: int = 3) -> list[Path]:
+    """Return the sources under a directory that is none, breadth
+    first, at most `depth` levels down (`T.was~7` #w74), to suggest.
+
+    Arguments:
+    * `top` (`Path`): The directory.
+    * `depth` (`int`): How many levels down to look.
+
+    Returns:
+    * (`list[Path]`): Each source's directory, relative to `top`.
+    """
+    found: list[Path] = []
+    level: list[Path] = [top]
+    for _ in range(depth):
+        below: list[Path] = []
+        directory: Path
+        for directory in level:
+            try:
+                below += sorted(
+                    each
+                    for each in directory.iterdir()
+                    if each.is_dir() and not each.name.startswith(".")
+                )
+            except OSError:
+                continue  # Unreadable: nothing to suggest there.
+        found += [
+            each.relative_to(top)
+            for each in below
+            if (each / LAYER_FILE).is_file()
+            or (each / application.current().root_file()).is_file()
+        ]
+        level = below
+    return found
 
 
 # Function `missing()`:
