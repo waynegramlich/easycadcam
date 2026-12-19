@@ -135,6 +135,26 @@ class OptionsTest(unittest.TestCase):
                         ["--mcp", "9001"], headless=False, top=Path()
                     )
 
+    def test_layout_kept(self) -> None:
+        """Shown on the screen, the windows' layout is kept; drawn
+        offscreen, as by a test, it is not (`T.mi~2` #y11)."""
+        arguments: list[str]
+        kept: bool
+        for arguments, kept in ([], True), (["--headless"], False):
+            with (
+                self.subTest(arguments=arguments),
+                mock.patch.object(example, "convert"),
+                mock.patch.object(
+                    example, "open_port", return_value=(None, 0)
+                ),
+                mock.patch("layeredtree.gui.app.App"),
+                mock.patch(
+                    "layeredtree.gui.window.run", return_value=0
+                ) as run,
+            ):
+                self.assertEqual(example.main(arguments), 0)
+                self.assertIs(run.call_args.args[0].keep_layout, kept)
+
     def test_epilog(self) -> None:
         """The commands' line names an option's command with its
         value."""

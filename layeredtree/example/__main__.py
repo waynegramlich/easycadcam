@@ -223,6 +223,10 @@ def main(arguments: list[str]) -> int:
     model.workspace = home.HOME_DIRECTORY / WORKSPACES / f"{DEFAULT}.toml"
     convert(model.workspace)
     model.reload_tree()
+
+    # Its windows, tabs and sub-tabs come back the next time, and a
+    # recording says what it started from (`T.mi~2` #S7, #y11).
+    model.keep_layout = not options.headless
     return run(
         model,
         headless=bool(options.headless),
