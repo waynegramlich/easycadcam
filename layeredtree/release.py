@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from . import doc_links, identity, packages
+from .neighbor_links import lengthen, neighbors_of
 
 # The application, whose checkout is released.
 APP: identity.Identity = identity.current()
@@ -326,7 +327,10 @@ def release_commit(repository: Path, version: str) -> list[str]:
     paths: list[str]
     try:
         copy, paths = pypi_copy(
-            front.read_text(encoding="utf-8"), directory, homepage, version
+            lengthen(front.read_text(encoding="utf-8"), neighbors_of(front)),
+            directory,
+            homepage,
+            version,
         )
     except ValueError as error:
         return [f"`{readme}`: {error}"]

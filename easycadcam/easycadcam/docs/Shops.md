@@ -14,7 +14,7 @@ without knowing how the files were split.  The GUI
 (`python3 -m easycadcam`) writes these files; they may be edited
 by hand as well, and are best kept under version control.
 
-This document describes format version `1.1`, the format every
+This document describes format version `1.2`, the format every
 file carries in its `format` key.
 
 In the tables, a row whose first cell is empty continues the row

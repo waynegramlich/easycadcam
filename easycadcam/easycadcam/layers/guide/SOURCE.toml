@@ -1,5 +1,11 @@
 # What this source is (`layeredtree.layers`, `T.was~7`).
-format = "1.1"
+format = "1.2"
 flavor = "guide"
 flavor_format = "1.0"
 mode = "read/write"
+# Where it is published: a link to it is known by this (`T.d~3` #S1).
+url = "https://github.com/waynegramlich/easycadcam/blob/main/easycadcam/layers/guide"
+
+# The sources its pages link to: `/LT/using/views.md`.
+[neighbors]
+LT = "https://github.com/waynegramlich/layeredtree/blob/main/layeredtree/guide"

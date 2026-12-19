@@ -15,11 +15,17 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import assert_never
 
-from . import formats, identity
+from . import formats, identity, neighbor_links
+from .neighbor_links import (
+    NEIGHBORS,
+    URL,
+    Published,
+    published_in,
+)
 
 # A source's own file, at its top (#w42); `_layer.toml` is its old
 # name, still read (`T.d~8` #h61, #h79; #w65).
-SOURCE_FILE: str = "SOURCE.toml"
+SOURCE_FILE: str = neighbor_links.SOURCE_FILE
 OLD_SOURCE_FILE: str = "_layer.toml"
 
 
@@ -115,7 +121,7 @@ class SourceFile:
     """What a source's `SOURCE.toml` says (#w43).
 
     Constructor:
-    * `SourceFile(flavor, flavor_format, mode, name)`
+    * `SourceFile(flavor, flavor_format, mode, name, published)`
 
     Attributes:
     * `flavor` (`str`): What it is: a `Flavor`, or an application's.
@@ -123,6 +129,8 @@ class SourceFile:
     * `mode` (`Mode`): The most it allows.
     * `name` (`str`): The name suggested when it is followed, "" for
       none; the workspace's own name wins (#w65).
+    * `published` (`Published`): Where it is published, and the
+      neighbors its pages link to (`T.d~3` #S1).
     """
 
     # Constructor arguments:
@@ -132,6 +140,7 @@ class SourceFile:
     )
     mode: Mode = field(init=True, default=Mode.READ_WRITE)
     name: str = field(init=True, default="")
+    published: Published = field(init=True, default_factory=Published)
 
 
 # Function `read_source_file()`:
@@ -183,7 +192,11 @@ def read_source_file(root: Path) -> SourceFile | None:
         )
     except ValueError as error:
         raise SourceFileError(f"{path}: flavor_{error}") from error
-    return SourceFile(flavor, flavor_format, Mode(str(mode_text)), name)
+    try:
+        links: Published = published_in(data)
+    except ValueError as error:
+        raise SourceFileError(f"{path}: {error}") from error
+    return SourceFile(flavor, flavor_format, Mode(str(mode_text)), name, links)
 
 
 # Function `source_file_text()`:
@@ -206,6 +219,14 @@ def source_file_text(about: SourceFile, comment: str = "") -> str:
     ]
     if about.name:
         lines.append(f'name = "{about.name}"')
+    if about.published.url:
+        lines.append(f'{URL} = "{about.published.url}"')
+    if about.published.neighbors:
+        lines += ["", f"[{NEIGHBORS}]"]
+        lines += [
+            f'{name} = "{url}"'
+            for name, url in about.published.neighbors.items()
+        ]
     return "\n".join(lines) + "\n"
 
 

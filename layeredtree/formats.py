@@ -62,8 +62,9 @@ class Format:
 
 
 # The format every file written today has (#h56); 1.1 added an
-# item's own `attributes` (`T.g~6` #k64).
-CURRENT: Format = Format(1, 1)
+# item's own `attributes` (`T.g~6` #k64), 1.2 a source's `url` and
+# `[neighbors]` (`T.d~3` #S1).
+CURRENT: Format = Format(1, 2)
 
 
 # Function `parse()`:

@@ -22,6 +22,7 @@ from layeredtree.layers import (
     source_file_text,
     stricter,
 )
+from layeredtree.neighbor_links import Published
 from layeredtree.overrides import override
 
 
@@ -100,7 +101,11 @@ class SourceFileTest(unittest.TestCase):
     def test_round_trip(self) -> None:
         """What is written is read back, the name only when given."""
         about: SourceFile = SourceFile(
-            "notes", formats.Format(1, 2), Mode.READ_ONLY, "Pat"
+            "notes",
+            formats.Format(1, 2),
+            Mode.READ_ONLY,
+            "Pat",
+            Published("https://a.b/c", {"LT": "https://d.e/f"}),
         )
         text: str = source_file_text(about, "A comment.")
         self.assertTrue(text.startswith("# A comment.\n"))

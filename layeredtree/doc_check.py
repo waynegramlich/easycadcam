@@ -6,7 +6,8 @@ they keep to what both show.  The checks:
 
 * Links: a relative link names a file that exists, and its
   `#anchor`, if any, is a heading's anchor in that file (or this
-  one), made by GitHub's rule (`anchors()`).
+  one), made by GitHub's rule (`anchors()`); so does a link to a page
+  of another source that is on this machine (`neighbor_pages`).
 * Images: our own `.svg` drawings only, local, never `.png` (#935).
 * GitHub-only syntax (#937, #943): footnotes, alerts, math, mermaid
   and the like, and HTML blocks (comments are allowed: recordings
@@ -33,7 +34,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import identity, names
+from . import identity, names, neighbor_pages
 from .dir_order import ORDER_FILE, Order, editors_own, is_code, ordered, pages
 from .layers import SOURCE_FILE
 from .overrides import override
@@ -452,7 +453,7 @@ def link_problems(
                 problems.append(
                     Problem(path, link.line, f"`{target}`: not an `.svg`")
                 )
-        why: str = "" if external else broken(path, target, anchor_cache)
+        why: str = broken(path, target, anchor_cache)
         if why:
             problems.append(Problem(path, link.line, f"`{target}`: {why}"))
     return problems
@@ -475,13 +476,23 @@ def broken(
 
     Returns:
     * (`str`): `"no such file"`, `"no such heading"`, or `""` when it
-      is not broken.
+      is not broken, a web address, or in a source not on this
+      machine; or that the source names no such neighbor.
     """
-    # The file must exist.
+    # Another source's page, or one of this source.
     name: str
     anchor: str
     name, _, anchor = target.partition("#")
     file: Path = (path.parent / name).resolve() if name else path.resolve()
+    place: neighbor_pages.Place | None = neighbor_pages.find(target, path)
+    if place is not None:
+        if place.problem or place.file is None:
+            return place.problem
+        file, anchor = place.file, place.anchor
+    elif SCHEME.match(target):
+        return ""
+
+    # The file must exist.
     if not file.exists():
         return "no such file"
 
