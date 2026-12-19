@@ -22,8 +22,8 @@ between two actions (a search that finished, a file read again) is a
 step of its own, `observed`, which a replay does not make.
 
 To replay one: start the GUI with the recorded layout (`python3 -m
-layeredtree.gui.gui_recorder layout FILE HOME` puts it in a scratch
-home), then call `replay file=FILE` over MCP.  It checks each step's
+APPLICATION recording layout FILE HOME` puts it in a scratch home),
+then call `replay file=FILE` over MCP.  It checks each step's
 changes, and stops at the first difference (`replays.py`).
 """
 
@@ -726,7 +726,7 @@ def put_layout(path: Path, home: Path) -> Path | None:
 
 # Function `main()`:
 def main(arguments: list[str]) -> int:
-    """`python3 -m layeredtree.gui.gui_recorder layout FILE HOME`: put a
+    """`python3 -m APPLICATION recording layout FILE HOME`: put a
     recording's layout into a scratch home.
 
     Arguments:
@@ -737,7 +737,7 @@ def main(arguments: list[str]) -> int:
     """
     if len(arguments) != 3 or arguments[0] != "layout":
         print(
-            "usage: python3 -m layeredtree.gui.gui_recorder layout FILE HOME",
+            "usage: python3 -m APPLICATION recording layout FILE HOME",
             file=sys.stderr,
         )
         return 2

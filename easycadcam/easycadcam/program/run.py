@@ -16,8 +16,8 @@ serves MCP on that port of
 drives it):
 
 ```
-python3 -m layeredtree.exposed.client start --gui --port 8765
-python3 -m layeredtree.exposed.client call status --port 8765
+python3 -m easycadcam drive start --gui --port 8765
+python3 -m easycadcam drive call status --port 8765
 ```
 
 With `--outline FILE`, the first panel edits an outline file, saving

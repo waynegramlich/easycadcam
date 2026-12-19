@@ -5,11 +5,12 @@
 * [Making a Tree](trees.md)
 * [Schemas](schemas.md)
 * [Filters](filters.md)
+* [Recording and Replaying](recording.md)
 * [Design Rules](design_rules.md)
 * [Documentation Rules](documentation_rules.md)
 * [Testing Rules](testing_rules.md)
 
-<!-- Fingerprint: f5c38469 -->
+<!-- Fingerprint: d8e52e1b -->
 <!-- Auto generated table of contents ends here. -->
 
 (Drafted by Claude, 2026-12-11, `T.ge~4` #S6; the user's to rewrite.)

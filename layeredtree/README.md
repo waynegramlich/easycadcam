@@ -12,9 +12,9 @@ table of contents lists every page.
 <!-- Auto generated table of contents starts here. -->
 
 * [Layered Tree Concepts](guide/using/README.md) (3 pages)
-* [Building Trees](guide/building/README.md) (6 pages)
+* [Building Trees](guide/building/README.md) (7 pages)
 
-<!-- Fingerprint: aae5597d -->
+<!-- Fingerprint: 52690d92 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Wayne: 2026-12-14: I shortened it down to just 1 paragraph and a table

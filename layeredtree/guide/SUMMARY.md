@@ -12,6 +12,7 @@
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)
   * [Filters](building/filters.md)
+  * [Recording and Replaying](building/recording.md)
   * [Design Rules](building/design_rules.md)
   * [Documentation Rules](building/documentation_rules.md)
   * [Testing Rules](building/testing_rules.md)

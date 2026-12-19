@@ -6,6 +6,7 @@ order = [
     "trees.md",
     "schemas.md",
     "filters.md",
+    "recording.md",
     "design_rules.md",
     "documentation_rules.md",
     "testing_rules.md",

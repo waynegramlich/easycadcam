@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording and Replaying</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 50em; margin: 0 auto; padding: 0 1em;
+  font-family: sans-serif; line-height: 1.5; }
+img { max-width: 100%; background: white; }
+pre, code { font-size: 0.95em; }
+pre { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid gray; padding: 0.2em 0.5em; }
+nav.bar { margin: 1em 0; padding: 0.3em 0; border-top: 1px solid gray;
+  border-bottom: 1px solid gray; }
+nav.bar a, nav.bar .off { margin-right: 0.6em; }
+nav.bar .off { color: gray; }
+nav.bar .path { margin-left: 1em; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="filters.html">Prev</a> <a href="design_rules.html">Next</a> <span class="path"><a href="../README.html">The Guide</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Recording and Replaying</span></nav>
+<main>
+<h1 id="recording-and-replaying">Recording and Replaying</h1>
+<p>(Drafted by Claude, 2026-12-18, <code>T.mi~2</code> #S16; the user's to
+rewrite.)</p>
+<p>Every run of the GUI shown on the screen is recorded: each action as
+the MCP call that does the same, with what it changed.  A recording
+shows what happened when something went wrong, and can be replayed to
+see whether it still does.</p>
+<h2 id="what-a-recording-holds">What a Recording Holds</h2>
+<p>A recording is a TOML file, <code>/tmp/NAME_YYYY-MM-DD_HH:MM.rec</code>; the
+program prints its name when it starts, and the call <code>recording_file</code>
+tells it.  It holds:</p>
+<ul>
+<li><code>layout</code>: the windows and tabs kept from the run before, &quot;&quot; for
+none.</li>
+<li><code>[start]</code> and <code>[end]</code>: all that the GUI showed as the first action
+began, and when the recording ended.</li>
+<li>One <code>[[steps]]</code> for each action: its <code>call</code> and <code>arguments</code>, and its
+<code>changes</code>, or <code>no_change = true</code> when nothing changed.  When the
+input focus went to another area, <code>left</code> and <code>entered</code> say what both
+then showed.</li>
+</ul>
+<pre><code class="language-toml">[[steps]]
+time = 0.57
+call = &quot;workspace_tab&quot;
+arguments = { name = &quot;Views&quot;, window_number = 0 }
+no_change = true
+
+[[steps]]
+time = 0.84
+call = &quot;workspace_tab_choose&quot;
+arguments = { name = &quot;Views&quot;, on = true, window_number = 0 }
+changes = [{ area = &quot;window 0 &gt; workspace&quot;, field = &quot;chosen&quot;, from = [], to = [&quot;Views&quot;] }]
+</code></pre>
+<p>A step whose call is <code>observed</code> is something the program did by
+itself, such as a search that finished; a replay does not make it.</p>
+<h2 id="seeing-the-state">Seeing the State</h2>
+<p>What the GUI shows is told area by area: <code>gui</code>, <code>window 0</code>,
+<code>window 0 &gt; workspace</code>, <code>window 0 &gt; preview</code>, <code>window 0 &gt; tab NODE</code>,
+and <code>editor NAME</code> for a drawing editor.  The call <code>gui_state</code> gives
+them all, or one; from a shell, with the program serving MCP on a
+port:</p>
+<pre><code class="language-sh">python3 -m layeredtree.example --mcp 8871
+python3 -m layeredtree.example drive state &quot;window 0&quot; --port 8871
+python3 -m layeredtree.example drive call workspace_tab name=Views --port 8871
+</code></pre>
+<p>A call that may change something ends by telling what it changed.</p>
+<h2 id="replaying">Replaying</h2>
+<p>A replay should start where the recording did, so it is given a
+directory of its own to keep its state in, with the recording's layout
+put there first:</p>
+<pre><code class="language-sh">python3 -m layeredtree.example recording layout FILE.rec /tmp/replay
+python3 -m layeredtree.example --mcp 8871 --wait
+python3 -m layeredtree.example drive call start home=/tmp/replay --port 8871
+python3 -m layeredtree.example drive call replay file=FILE.rec --port 8871
+</code></pre>
+<p>The second command keeps running, so the last two go in another
+shell.  Copy the recording first: the new run is recorded too, and one
+started in the same minute takes the same name.</p>
+<p>Each step is made again, and what it changed is compared with the
+recording.  The answer says <code>as recorded</code> for each step that matches.
+The first that differs, or is refused, ends the replay, with the lines
+only recorded after <code>-</code>, and those only seen now after <code>+</code>.  Widths,
+heights and scrolling are compared only when the windows started as
+large as they were recorded.</p>
+<h2 id="in-tests">In Tests</h2>
+<p>A GUI test acts and checks the same way (the
+<a href="testing_rules.html">Testing Rules</a>): an <code>ActingTest</code>
+(<code>layeredtree/gui/acting.py</code>) makes a call, and checks what it changed
+and what the GUI then shows.</p>
+<pre><code class="language-python">class SubTabTest(ActingTest):
+    def test_views(self) -&gt; None:
+        self.act(&quot;workspace_tab&quot;, name=&quot;Views&quot;)
+        self.assert_shown(&quot;window 0 &gt; workspace&quot;, open=&quot;Views&quot;)
+</code></pre>
+</main>
+<nav class="bar"><a href="../README.html">Home</a> <a href="README.html">Up</a> <a href="filters.html">Prev</a> <a href="design_rules.html">Next</a> <span class="path"><a href="../README.html">The Guide</a> &rsaquo; <a href="README.html">Building Trees</a> &rsaquo; Recording and Replaying</span></nav>
+</body>
+</html>

@@ -89,6 +89,11 @@ where they act on the GUI or read its state (#y17).
 * #y30 the same run: the `easycadcam` `qt` group crashed at exit, after
   its last test (`destroyQCoreApplication`); not in the 15:10 log.
   Looked for again in long run 2.
+* #y31 choice (#S16): putting a recording's layout in a scratch home
+  could not be run at all (`python3 -m layeredtree.gui.gui_recorder`
+  fails, no application named): now `python3 -m APPLICATION recording
+  layout FILE HOME`.  `easycadcam`'s docs named `exposed.client`, which
+  fails the same way: now `python3 -m easycadcam drive`.
 
 Sessions: 1 = #S2-#S7 (4.85 h); 2 = #S8-#S11 (5.05 h); 3 =
 #S12-#S14 (4.2 h); 4 = #S15-#S16 (3.0 h).  Long runs only at #S7,

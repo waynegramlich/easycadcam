@@ -32,6 +32,7 @@ COMMANDS: dict[str, str] = {
     "doc_check": "layeredtree.doc_check",
     "docs_html": "layeredtree.docs_html",
     "drive": "layeredtree.exposed.client",
+    "recording": "layeredtree.gui.gui_recorder",
     "release": "layeredtree.release",
     "release_check": "layeredtree.release_check",
 }

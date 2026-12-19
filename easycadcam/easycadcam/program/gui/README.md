@@ -105,9 +105,9 @@ thread.  `layeredtree.exposed.client` starts one headless and calls it
 from the shell:
 
 ```
-python3 -m layeredtree.exposed.client start --gui [SHOP] --port 8765
-python3 -m layeredtree.exposed.client call status --port 8765
-python3 -m layeredtree.exposed.client stop --port 8765
+python3 -m easycadcam drive start --gui [SHOP] --port 8765
+python3 -m easycadcam drive call status --port 8765
+python3 -m easycadcam drive stop --port 8765
 ```
 
 The functions (`window_exposed.py`; a window is numbered from 0):

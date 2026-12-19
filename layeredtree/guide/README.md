@@ -7,7 +7,7 @@ Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
 * [Layered Tree Concepts](using/README.md) (3 pages)
-* [Building Trees](building/README.md) (6 pages)
+* [Building Trees](building/README.md) (7 pages)
 
-<!-- Fingerprint: c99cf8fb -->
+<!-- Fingerprint: 44ecfb37 -->
 <!-- Auto generated table of contents ends here. -->
