@@ -77,7 +77,7 @@ class NewCatalogTest(unittest.TestCase):
             (top / ".git").mkdir()
             pdf: Path = Path(temporary) / "catalog.pdf"
             pdf.write_bytes(b"%PDF-1.4\n")
-            model: App = ShopApp((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve())
             window: Window = Window(model)
             assert model.shop_root is not None
             window.panels[0].show_node(model.shop_root)
@@ -153,7 +153,7 @@ class OpenPagesTest(unittest.TestCase):
             )
             pdf: Path = Path(temporary) / "catalog.pdf"
             write_pdf(pdf)
-            model: App = ShopApp((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve())
             path: Path = model.new_catalog(
                 "Shars", "2026", pdf, link=False, pages=1
             )

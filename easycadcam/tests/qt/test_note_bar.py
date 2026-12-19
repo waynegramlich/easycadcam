@@ -49,7 +49,7 @@ class NoteBarTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
-        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         model.workspace = (
             self.top / ".easycadcam" / "workspaces" / "default.toml"
         )

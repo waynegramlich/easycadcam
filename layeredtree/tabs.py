@@ -31,8 +31,11 @@ Windows are named by their place in `Tabs.windows`, from 0, as
 
 from dataclasses import dataclass, field
 
-# The tree tab's node, which no real node uses.
-TREE: str = "(tree)"
+# The workspace tab's node, which no real node uses (`T.was~7`
+# #w13, #w85; the Python name keeps "tree", #w64b), and the name an
+# older layout gave it.
+TREE: str = "(workspace)"
+OLD_TREE: str = "(tree)"
 
 # The preview tab's node, which no real node uses (`T.d~8` #i42).
 PREVIEW: str = "(preview)"
@@ -525,10 +528,10 @@ class Tabs:
         * `TabsError`: for the tree tab, which has no X.  (The
           preview tab's X unticks Preview, `T.d~8` #i60.)
         """
-        # The tree tab has no X.
+        # The workspace tab has no X.
         holder: TabWindow = self._window(window)
         if self._tab(holder, place).is_tree():
-            raise TabsError("The tree tab can not be closed.")
+            raise TabsError("The workspace tab can not be closed.")
 
         # The focus stays on the tab it was on, or its neighbour; a
         # view still shows.
@@ -566,9 +569,9 @@ class Tabs:
         tab: Tab = self._tab(holder, place)
         target: TabWindow = self._window(to)
         if tab.is_tree():
-            raise TabsError("The tree tab stays at the far left.")
+            raise TabsError("The workspace tab stays at the far left.")
         if tab.is_preview():
-            raise TabsError("The preview tab stays beside the tree tab.")
+            raise TabsError("The preview tab stays beside the workspace tab.")
 
         # Out of its place, into the new one.
         focused: Tab = holder.tabs[holder.focus]
@@ -672,7 +675,7 @@ class Tabs:
     def to_desktop(self, window: int, place: int) -> int:
         """Drop a tab on the desktop: a new window (#b08d).
 
-        The tree tab stays in its window, and the new window has its
+        The workspace tab stays in its window, and the new window has its
         own, showing; another tab moves into the new window, showing
         and focused, beside a hidden tree tab.
 
@@ -691,7 +694,7 @@ class Tabs:
         if tab.is_tree():
             return self.new_window(tree_eye=True)
         if tab.is_preview():
-            raise TabsError("The preview tab stays beside the tree tab.")
+            raise TabsError("The preview tab stays beside the workspace tab.")
 
         # Another moves into a new window beside its hidden tree.
         new: int = self.new_window(tree_eye=False)

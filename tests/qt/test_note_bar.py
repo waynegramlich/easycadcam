@@ -63,7 +63,7 @@ class NoteBarTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
-        model: App = App(TREE / "tree.toml", None)
+        model: App = App(TREE / "tree.toml")
         model.workspace = self.top / f".{NAME}" / "workspaces" / "default.toml"
         model.reload_tree()
         self.top_window: window.Window = window.Window(model)

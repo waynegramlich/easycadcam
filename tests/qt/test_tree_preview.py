@@ -33,7 +33,7 @@ class PreviewTest(unittest.TestCase):
         """One window, 1000 wide: the tree, the root's tab, `a`."""
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(App(None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         window.SELECTION.clear()
@@ -77,7 +77,7 @@ class PreviewTest(unittest.TestCase):
         self.assertTrue(self.top.preview_pane.isHidden())
         self.top.preview_box.click()
         qt_app.process_events()
-        self.assertEqual(self.nodes()[:2], ["(tree)", "(preview)"])
+        self.assertEqual(self.nodes()[:2], ["(workspace)", "(preview)"])
         self.assertFalse(self.top.preview_pane.isHidden())
         self.assertEqual(measure.problems(self.top), [])
         self.assertEqual(self.top.tab_bar.names[1].text(), "Preview")
@@ -175,7 +175,7 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual(self.nodes(), before)
         self.top.tab_close(self.nodes().index(root))
         self.top.click_node(root)
-        self.assertEqual(self.nodes()[:3], ["(tree)", "(preview)", root])
+        self.assertEqual(self.nodes()[:3], ["(workspace)", "(preview)", root])
 
     def test_circle_selects(self) -> None:
         """A click on a row's circle selects its node, sticky, opening

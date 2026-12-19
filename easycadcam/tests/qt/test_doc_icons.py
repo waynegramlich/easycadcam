@@ -73,7 +73,7 @@ class DocIconTest(unittest.TestCase):
         self.odd: Path = tool(
             self.place / "tools" / "widget" / "instances", "odd"
         )
-        model: App = ShopApp(self.place / "shop.toml", None)
+        model: App = ShopApp(self.place / "shop.toml")
         self.top: window.Window = window.Window(model)
         # Room enough that the tree's rows are not under its scroll bar
         # (one more layer made the tree scroll, #S8).

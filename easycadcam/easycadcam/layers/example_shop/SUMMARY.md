@@ -6,6 +6,7 @@
 
 * [Controllers](controllers/README.md)
   * [LinuxCNC](controllers/linuxcnc/README.md)
+* [Designs](designs/README.md)
 * [Machines](machines/README.md)
   * [Shop mill](machines/shop_mill/README.md)
   * [Shop router](machines/shop_router/README.md)

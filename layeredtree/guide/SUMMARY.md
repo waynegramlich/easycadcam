@@ -8,7 +8,6 @@
   * [Trees: Hierarchical Data Collections](using/trees.md)
   * [Views: Present Selected Tree Portions](using/views.md)
   * [Node Structure:](using/pages.md)
-  * [Designs](using/designs.md)
 * [Building Trees](building/README.md)
   * [Making a Tree](building/trees.md)
   * [Schemas](building/schemas.md)

@@ -44,7 +44,7 @@ class ExposedTest(unittest.TestCase):
     def setUp(self) -> None:
         """One window, with no shop, and no Guide or library in the tree."""
         window.WINDOWS.clear()
-        self.model: App = App(None, None)
+        self.model: App = App(None)
         self.top: window.Window = window.Window(self.model, {"shop mill"})
         self.top.show()
         self.addCleanup(window.WINDOWS.clear)
@@ -64,14 +64,19 @@ class ExposedTest(unittest.TestCase):
         self.top.click_node("tools/a.toml")
         self.assertEqual(
             exposed.call("tabs", {}),
-            [{"tabs": ["(tree)", "tools/a.toml"], "focus": "tools/a.toml"}],
+            [
+                {
+                    "tabs": ["(workspace)", "tools/a.toml"],
+                    "focus": "tools/a.toml",
+                }
+            ],
         )
 
         # A click on the open tree focuses it; on the focused tree,
         # closes it (`T.g~6` #g47).
-        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
         self.assertFalse(self.top.tree_pane.isHidden())
-        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
         self.assertTrue(self.top.tree_pane.isHidden())
 
         # `a`, the last open tab, focused and clicked, closes: the tree
@@ -80,29 +85,34 @@ class ExposedTest(unittest.TestCase):
         exposed.call("tab_name", {"node": "tools/a.toml"})
         exposed.call("tab_name", {"node": "tools/a.toml"})
         self.assertFalse(self.top.tree_pane.isHidden())
-        exposed.call("tab_name", {"node": "(tree)"})
-        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
         self.assertFalse(self.top.tree_pane.isHidden())
         self.assertEqual(self.top.model.latest().text, LAST_EYE)
 
         # A name shows its tab; the X closes it; the tree has none.
         self.assertEqual(
             exposed.call("tab_name", {"node": "tools/a.toml"}),
-            [{"tabs": ["(tree)", "tools/a.toml"], "focus": "tools/a.toml"}],
+            [
+                {
+                    "tabs": ["(workspace)", "tools/a.toml"],
+                    "focus": "tools/a.toml",
+                }
+            ],
         )
         self.assertEqual(
             exposed.call("tab_close", {"node": "tools/a.toml"}),
-            [{"tabs": ["(tree)"], "focus": "(tree)"}],
+            [{"tabs": ["(workspace)"], "focus": "(workspace)"}],
         )
         with self.assertRaises(ExposedError):
-            exposed.call("tab_close", {"node": "(tree)"})
+            exposed.call("tab_close", {"node": "(workspace)"})
 
     def test_tab_view_and_picture(self) -> None:
         """`tab_view` tells a tab's eye as the model has it, its colour
         as drawn (`T.g~6` #g47), and what its view shows;
         `tab_picture` saves a PNG (#c35)."""
         self.top.click_node("tools/a.toml")
-        told: object = exposed.call("tab_view", {"node": "(tree)"})
+        told: object = exposed.call("tab_view", {"node": "(workspace)"})
         assert isinstance(told, dict)
         self.assertEqual(
             (told["model_eye"], told["tab_colour"]),
@@ -111,9 +121,9 @@ class ExposedTest(unittest.TestCase):
         shows: object = told["shows"]
         assert isinstance(shows, dict)
         self.assertIn("rows_in_sight", shows)
-        exposed.call("tab_name", {"node": "(tree)"})
-        exposed.call("tab_name", {"node": "(tree)"})
-        told = exposed.call("tab_view", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
+        told = exposed.call("tab_view", {"node": "(workspace)"})
         assert isinstance(told, dict)
         self.assertEqual(
             (told["model_eye"], told["tab_colour"]),
@@ -147,7 +157,7 @@ class ExposedTest(unittest.TestCase):
         exposed.call("tab_to_desktop", {"node": a})
         self.assertEqual(
             [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
-            ["(tree)", b, a],
+            ["(workspace)", b, a],
         )
         self.assertEqual(window.SELECTION, [])
 
@@ -202,7 +212,7 @@ class ExposedTest(unittest.TestCase):
             ),
             [
                 {
-                    "tabs": ["(tree)", root, "tools/a.toml"],
+                    "tabs": ["(workspace)", root, "tools/a.toml"],
                     "focus": "tools/a.toml",
                 }
             ],
@@ -218,7 +228,7 @@ class ExposedTest(unittest.TestCase):
         self.assertEqual(
             tabs_of(1),
             {
-                "tabs": ["(tree) (hidden)", "tools/a.toml"],
+                "tabs": ["(workspace) (hidden)", "tools/a.toml"],
                 "focus": "tools/a.toml",
             },
         )
@@ -236,11 +246,16 @@ class ExposedTest(unittest.TestCase):
         self.assertIs(self.top.tab_panels["tools/a.toml"], panel)
         self.assertEqual(
             tabs_of(1),
-            {"tabs": ["(tree)"], "focus": "(tree)"},
+            {"tabs": ["(workspace)"], "focus": "(workspace)"},
         )
         exposed.call(
             "tab_drag",
-            {"node": "(tree)", "to_window": 0, "at": 0, "window_number": 1},
+            {
+                "node": "(workspace)",
+                "to_window": 0,
+                "at": 0,
+                "window_number": 1,
+            },
         )
         self.assertIn("far left", self.model.latest().text)
 
@@ -251,7 +266,7 @@ class ExposedTest(unittest.TestCase):
         )
         self.assertEqual(
             tabs_of(1),
-            {"tabs": ["(tree)", "tools/b.toml"], "focus": "tools/b.toml"},
+            {"tabs": ["(workspace)", "tools/b.toml"], "focus": "tools/b.toml"},
         )
         exposed.call("node_to_desktop", {"path": "tools/a.toml"})
         third: window.Window = window.WINDOWS[2]
@@ -272,7 +287,7 @@ class ExposedTest(unittest.TestCase):
             told: object = exposed.call("tab_key", {"keys": keys})
             assert isinstance(told, list)
             steps.append(told[0]["focus"])
-        self.assertEqual(steps, ["(tree)", ROOT, "(tree)"])
+        self.assertEqual(steps, ["(workspace)", ROOT, "(workspace)"])
         exposed.call("tab_key", {"keys": "Ctrl+W"})
         self.assertIsNotNone(self.model.tabs.find("tools/a.toml"))
         exposed.call("tab_key", {"keys": "Ctrl+Shift+Tab"})
@@ -292,9 +307,9 @@ class ExposedTest(unittest.TestCase):
                 {
                     "buttons": [
                         "Stop All",
+                        "Exit",
                         "Add Tree",
                         "Add Source",
-                        "Exit",
                         "Prev New",
                         "Next New",
                         "Clear New",

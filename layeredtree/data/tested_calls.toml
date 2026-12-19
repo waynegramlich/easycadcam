@@ -56,6 +56,7 @@ calls = [
     "layeredtree.gui.window_exposed.panel_tab",
     "layeredtree.gui.window_exposed.panel_tab_choose",
     "layeredtree.gui.window_exposed.panel_tab_move",
+    "layeredtree.gui.window_exposed.preference_set",
     "layeredtree.gui.window_exposed.preview_back",
     "layeredtree.gui.window_exposed.preview_button",
     "layeredtree.gui.window_exposed.preview_edit",
@@ -100,4 +101,7 @@ calls = [
     "layeredtree.gui.window_exposed.views",
     "layeredtree.gui.window_exposed.window_close",
     "layeredtree.gui.window_exposed.window_resize",
+    "layeredtree.gui.window_exposed.workspace_tab",
+    "layeredtree.gui.window_exposed.workspace_tab_choose",
+    "layeredtree.gui.window_exposed.workspace_tab_move",
 ]

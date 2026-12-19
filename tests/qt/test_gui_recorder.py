@@ -40,7 +40,7 @@ class RecorderTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        top: window.Window = window.Window(App(None, None), {"shop mill"})
+        top: window.Window = window.Window(App(None), {"shop mill"})
         top.show()
         top.resize(900, 400)
         top.click_node("tools/a.toml")
@@ -58,7 +58,7 @@ class RecorderTest(unittest.TestCase):
         # A handle dragged, the tree's tab clicked, a tab moved (not the
         # tree's, glued far left, `T.g~6` #g88n), [Undo].
         exposed.call("handle_drag", {"handle": 1, "by": 30})
-        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
         exposed.call(
             "tab_drag", {"node": "tools/a.toml", "to_window": 0, "at": 3}
         )
@@ -84,7 +84,7 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(
             recorded[1]["arguments"],
             {
-                "node": "(tree)",
+                "node": "(workspace)",
                 "window_number": 0,
             },
         )
@@ -101,12 +101,12 @@ class RecorderTest(unittest.TestCase):
         """Nothing is recorded inside `quiet()`, nor without a
         recording."""
         self.fresh()
-        exposed.call("tab_name", {"node": "(tree)"})
+        exposed.call("tab_name", {"node": "(workspace)"})
         path: Path = gui_recorder.begin(
             "", window.problems_now, shop=None, directory=self.directory
         )
         with gui_recorder.quiet():
-            exposed.call("tab_name", {"node": "(tree)"})
+            exposed.call("tab_name", {"node": "(workspace)"})
         gui_recorder.end()
         self.assertEqual(gui_recorder.steps(path), [])
 

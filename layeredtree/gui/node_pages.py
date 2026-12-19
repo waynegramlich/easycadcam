@@ -9,7 +9,6 @@ from ..page_states import PageState, plain_page_state
 from ..schema import Section, front_page, package_top, section_page
 from .tree import (
     BOOK,
-    DESIGNS_PATH,
     DIRECTORY,
     DOCUMENT,
     LAYERS_PATH,
@@ -23,7 +22,6 @@ SECTIONS: dict[Path, Section] = {
     VIEWS_PATH: Section.VIEWS,
     LAYERS_PATH: Section.LAYERS,
     TREE_PATH: Section.TREE,
-    DESIGNS_PATH: Section.DESIGNS,
 }
 
 

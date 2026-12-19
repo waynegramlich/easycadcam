@@ -5,7 +5,7 @@ requirements, closed; the user's to rewrite.  The history and the
 issue numbers behind each rule: `T.d~3`'s `Details.md` and
 `History.md`.)
 
-How the pages, layers, notes and issues of every application built on
+How the pages, sources, notes and issues of every application built on
 `layeredtree` work.  This is the rules' only copy: `CLAUDE.md`
 loads this page itself, and notes and comments call it `R.ldr2`.
 
@@ -56,15 +56,29 @@ loads this page itself, and notes and comments call it `R.ldr2`.
   only a title).  Nags are Other issues, marked in the tree from the
   start, shown only to who can edit the collection.
 
-## Layers
+## Workspaces and Sources
 
-* Every tree is a layer with the same layout: the package's (guides,
-  examples), the user's own trees and notes, and sources followed.
-  Each is its own top node, nothing merged or mixed; each switched on
-  or off in the tree's Layers section.
-* Only the user's own trees and notes are written; the rest is read
-  only, the refused action greyed saying why; changing it means
-  copying it into one's own tree first, never silently.
+(Applied by Claude, 2026-12-18, `T.was~7` #w89.)
+
+* What the Workspace tab shows is a workspace: one file,
+  `~/.NAME/workspaces/NAME.toml` (`default` for most users), naming
+  its sources and their switches; the person's preferences are in
+  `~/.NAME/preferences.toml`.
+* A source is one directory tree with `SOURCE.toml` at its top
+  (`format`, `flavor`, `flavor_format`, `mode`, an optional suggested
+  `name`): the package's (guides, examples), the user's own trees and
+  notes, and sources followed.  Each is its own top node, nothing
+  merged or mixed; each switched on or off on the [Sources]
+  sub-tab.  One missing or incompatible is shown as such, never a
+  failure at start.
+* A source says the most it allows (`read-only` or `read/write`); a
+  workspace may ask for less, never more.  Only the user's own trees
+  and notes are written; the rest is read only, the refused action
+  greyed saying why; changing it means copying it into one's own
+  tree first, never silently.
+* A source one's tree lists but one has not chosen to follow is
+  asked about on the [Sources] sub-tab, at every start until
+  answered; nothing is fetched before [Follow].
 
 ## Names and Formats
 
@@ -81,12 +95,12 @@ loads this page itself, and notes and comments call it `R.ldr2`.
 ## Notes and Issues
 
 * Notes mirror the tree: a node's notes are at its path in a notes
-  tree, per layer, so they follow copies; never copied between trees.
+  tree, per source, so they follow copies; never copied between trees.
   Shown after their paragraph between `***` lines, never written into
-  the page; each followed layer in its colour, "Note (NAME):"; one's
+  the page; each followed source in its colour, "Note (NAME):"; one's
   own first, then the issues, Internal, then those followed.
-* A checker reports, never fixes (`check_layers`, a test, at start
+* A checker reports, never fixes (`check_sources`, a test, at start
   and after each change).  Its issues are notes on whole nodes in the
-  Important and Other layers (Claude's in Internal): a node, or its
+  Important and Other sources (Claude's in Internal): a node, or its
   nearest open ancestor, ends `(Important:N, Other:M)!`, and its
   panel and Preview list them at the top.

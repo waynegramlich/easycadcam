@@ -746,6 +746,19 @@ class ActionWatcher(QObject):
             arguments = {"editor": editor_name(editor), "name": label}
             if kind == "move":
                 arguments["to"] = at
+        elif any(
+            getattr(each, "sub_tabs", None) is row for each in self.windows
+        ):
+            # A window's workspace sub-tabs (`T.was~7` #w75).
+            call = {
+                "click": Call.WORKSPACE_TAB,
+                "choose": Call.WORKSPACE_TAB_CHOOSE,
+                "move": Call.WORKSPACE_TAB_MOVE,
+            }[kind]
+            arguments = {"name": label}
+            if kind == "move":
+                arguments["to"] = at
+            arguments["window_number"] = self.number(tab)
         elif isinstance(tabs, PanelTabs) and ancestor(tabs, Panel) is not None:
             call = {
                 "click": Call.PANEL_TAB,

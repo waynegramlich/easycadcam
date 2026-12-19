@@ -112,3 +112,57 @@ Made 2026-12-18 from `T.d~3`'s discussion (#w10-#w64).  Started
 * Done When, as it stands: met, except the user-visible words in the
   user's own `guide/using/README.md` and the `layers.svg` diagrams
   (the user's), and the rules' draft above (the user's to apply).
+
+## Sub-tabs (2026-12-18 evening, #w75-#w89)
+
+* Agreed: the tree tab becomes **Workspace** (#w13), its sub-tabs
+  [Sources] [Views] [Tree] [Preferences], one open (#w76); a source
+  chosen shows its top page (#w77); each window remembers its open
+  sub-tab, each page's scroll position and open nodes, across runs,
+  in the changing state beside the workspace, never the workspace
+  file (#w78, #w80, #w84); the first run opens [Tree], or [Sources]
+  when a [Follow] question waits or a source is missing (#w80).
+  Each page is today's tree widget showing its own section (#w82);
+  Search, [Prev New] [Next New] [Clear New] and Preview go with
+  [Tree] (#w83).  "Workspace" everywhere the user sees it, MCP and
+  recordings included; Python names stay (#w85).  Claude updates
+  the design rules itself (#w86, the user reads them once the design
+  settles).  `easycadcam` changed alongside (#w87).
+* Designs are an application's sub-directory, like Tools (#w75); no
+  hook for application sub-tabs until a customer needs one (#w81).
+* REMIND THE USER at the next GUI tour: #w79 (the make and follow
+  buttons moved into [Sources]: agreed?) and #w72 (their names).
+
+## Sub-tabs Done (2026-12-18, 17:39-18:10, #S10-#S19)
+
+* #S10-#S11: the Designs section, `DesignReader`, `design_tree()`,
+  `App.design*`, filters' `section` key and `hide_designs` are gone;
+  a `.py` anywhere is a design or python node (`tree.shop_children()`);
+  `App(shop)`.  EZ: `example_shop/designs/plate_with_holes.py`.
+* #S12-#S13: `tree.WorkspaceTab`, `tab_section()`;
+  `TreeView.section`, `show_section()`; `Window.sub_tabs` (a
+  `ModeTabs`), `sub_tab()`, `sub_tab_shown()`; the tree's controls
+  in `tree_controls`, shown only on [Tree].  MCP `workspace_tab`,
+  `workspace_tab_choose`, `workspace_tab_move`.
+* #S14: `Window.source_page()`: a source's row under [Sources] opens
+  its top node (matched by switch: two sources may share a label);
+  [Add Tree] [Add Source] in `sources_controls`.
+* #S15: [Preferences]: `make_preferences()`, `editor_field`,
+  `set_preference()` (recorded, MCP `preference_set`, [Undo]).
+* #S16: `snapshot()` keeps `sub_tab` and `scrolls`;
+  `restore_sub_tab()`, `open_sub_tab()`; `first_sub_tab()` opens
+  [Sources] when a source is missing or undecided.  Open nodes were
+  already kept (`opened`).
+* #S17: `tabs.TREE` is `"(workspace)"` (`OLD_TREE` read from old
+  layouts); the tab says "WORKSPACE"; messages say "workspace tab".
+  No recording named `(tree)`.
+* #S18: `design_rules.md` gains "The Workspace Tab"; the
+  documentation rules' "Workspaces and Sources" applied (#w89);
+  `using/trees.md` (the term renamed in the user's text too, #w85),
+  EZ's `basics.md`.
+* #S19: `tests/qt/test_workspace_tabs.py` (10 tests); 20 mutations,
+  4 survived at first, each given a check.  Affected tests only (the
+  user: the daily runs the long suites).
+* Left: the frozen guides' `.html` (`tests/guide/`,
+  `easycadcam/tests/layeredtree_guide/`) still name Designs, their
+  `.md` mended; #w79, #w72 at the next tour.

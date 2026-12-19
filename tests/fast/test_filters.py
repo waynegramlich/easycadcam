@@ -13,7 +13,6 @@ from layeredtree.filters import (
     Filtered,
     FilterError,
     NodeFacts,
-    Section,
     State,
     Verb,
     View,
@@ -159,9 +158,6 @@ HIDE_BOOKKEEPING: Filter = Filter(
 )
 HIDE_TOOLS_DIR: Filter = Filter("Hide tools", "", Verb.HIDE, glob=("tools",))
 HIDE_MILL: Filter = Filter("Hide mill", "", Verb.HIDE, glob=("mill.toml",))
-HIDE_DESIGNS: Filter = Filter(
-    "Hide Designs", "", Verb.HIDE, section=(Section.DESIGNS,)
-)
 SMALL: Filter = Filter(
     "Small", "", Verb.KEEP, type=("instance",), where="D < 5"
 )
@@ -310,11 +306,6 @@ class ApplyTest(unittest.TestCase):
                 ["tools", drill, *instances[:3]],
             ),
             (
-                "a section's filter picks no node",
-                [SHOW_TOOLS, HIDE_DESIGNS],
-                ["tools", drill, f"{drill}/drill.mechdraw.toml"],
-            ),
-            (
                 "a directory a Show picks stays, though emptied",
                 [
                     Filter("M", "", Verb.SHOW, glob=("machines",)),
@@ -450,48 +441,25 @@ class ReasonsTest(unittest.TestCase):
     def test_used(self) -> None:
         """The filters that picked a node (#k50)."""
         nothing: Filter = Filter("Nothing", "", Verb.HIDE, glob=("*.xyz",))
-        self.assertEqual(
-            apply([SHOW_TOOLS, nothing, HIDE_DESIGNS]).used, {"Show tools"}
-        )
+        self.assertEqual(apply([SHOW_TOOLS, nothing]).used, {"Show tools"})
 
 
 class IdleTest(unittest.TestCase):
     """Filters picking nothing (#k50)."""
 
     def test_idle(self) -> None:
-        """Only the filters picking none of the paths, sections left
-        out; the paths' own picks, not those under them."""
+        """Only the filters picking none of the paths; the paths' own
+        picks, not those under them."""
         paths: list[Path] = [node.path for node in [tree(), *tree().children]]
         nothing: Filter = Filter("Nothing", "", Verb.HIDE, glob=("*.xyz",))
         self.assertEqual(
             filters.idle_filters(
-                [SHOW_ALL, nothing, HIDE_DESIGNS, SHOW_TOOLS, HIDE_TOOLS_DIR],
+                [SHOW_ALL, nothing, SHOW_TOOLS, HIDE_TOOLS_DIR],
                 paths,
                 describe=described,
             ),
             ["Nothing", "Show tools"],
         )
-
-
-class SectionsTest(unittest.TestCase):
-    """Top sections hidden whole (#j57)."""
-
-    def test_table(self) -> None:
-        """Each list of filters, and the sections it hides."""
-        show: Filter = Filter("S", "", Verb.SHOW, section=(Section.DESIGNS,))
-        keep: Filter = Filter("K", "", Verb.KEEP, section=())
-        cases: list[tuple[list[Filter], set[Section]]] = [
-            ([], set()),
-            ([HIDE_DESIGNS], {Section.DESIGNS}),
-            ([HIDE_DESIGNS, show], set()),
-            ([show, HIDE_DESIGNS], {Section.DESIGNS}),
-            ([keep, SHOW_TOOLS], set()),
-        ]
-        chosen: list[Filter]
-        expected: set[Section]
-        for chosen, expected in cases:
-            with self.subTest([each.name for each in chosen]):
-                self.assertEqual(filters.hidden_sections(chosen), expected)
 
 
 class ReadTest(ScratchDirTest):
@@ -536,7 +504,7 @@ class ReadTest(ScratchDirTest):
             good + 'attribute = [""]\n': "`attribute` is not a name",
             good + 'role = "x"\n': "role 'x'",
             good + 'state = "old"\n': "state 'old'",
-            good + 'section = "x"\n': "section 'x'",
+            good + 'section = "x"\n': "unknown key `section`",
             good + 'where = "f()"\n': "where:",
             good.replace('"1.0"', '"2.0"'): "format 2.0",
             "name = \n": "",

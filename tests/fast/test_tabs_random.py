@@ -121,7 +121,7 @@ class Run:
             message: str = str(error)
             allowed: tuple[str, ...] = (
                 "always shows",
-                "tree tab",
+                "workspace tab",
                 "already has a tab",
             )
             if not any(reason in message for reason in allowed):

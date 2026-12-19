@@ -17,7 +17,6 @@ from layeredtree.filters import (
     Filter,
     Filtered,
     NodeFacts,
-    Section,
     State,
     Verb,
     View,
@@ -165,9 +164,6 @@ HIDE_BOOKKEEPING: Filter = Filter(
 )
 HIDE_TOOLS_DIR: Filter = Filter("Hide tools", "", Verb.HIDE, glob=("tools",))
 HIDE_MILL: Filter = Filter("Hide mill", "", Verb.HIDE, glob=("mill.toml",))
-HIDE_DESIGNS: Filter = Filter(
-    "Hide Designs", "", Verb.HIDE, section=(Section.DESIGNS,)
-)
 SMALL: Filter = Filter(
     "Small", "", Verb.KEEP, type=("instance",), where="D < 5"
 )
@@ -316,11 +312,6 @@ class ApplyTest(unittest.TestCase):
                 ["tools", drill, *instances[:3]],
             ),
             (
-                "a section's filter picks no node",
-                [SHOW_TOOLS, HIDE_DESIGNS],
-                ["tools", drill, f"{drill}/drill.mechdraw.toml"],
-            ),
-            (
                 "a directory a Show picks stays, though emptied",
                 [
                     Filter("M", "", Verb.SHOW, glob=("machines",)),
@@ -378,7 +369,6 @@ class ShippedTest(unittest.TestCase):
             {mark.name: mark.on_at_first for mark in catalog.marks},
             {"New and Changed": True, "Small End Mills": False},
         )
-        self.assertIn("Hide Designs", [each.name for each in catalog.filters])
 
     def test_application_wins(self) -> None:
         """`easycadcam`'s Hide Bookkeeping, hiding `.kind.toml` too,

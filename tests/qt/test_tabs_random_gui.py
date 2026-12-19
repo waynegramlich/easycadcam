@@ -153,7 +153,7 @@ class RandomGuiTest(unittest.TestCase):
             qt_app.close_every_window()
             window.WINDOWS.clear()
             chance: random.Random = random.Random(seed)
-            model: App = App(None, None)
+            model: App = App(None)
             window.Window(model).show()
             done: list[str] = []
             for _ in range(STEPS):

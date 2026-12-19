@@ -206,7 +206,7 @@ class TabsCase(unittest.TestCase):
         """One window, its root tab closed, tabs `a` and `b` open."""
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.model: App = App(None, None)
+        self.model: App = App(None)
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
@@ -234,7 +234,7 @@ class TabBarTest(TabsCase):
         data: QMimeData = QMimeData()
         data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 2".encode()))
         drop(tab_bar, data, 0.0)
-        self.assertEqual(self.names(), ["(tree)", "b", "a"])
+        self.assertEqual(self.names(), ["(workspace)", "b", "a"])
         self.assertEqual(
             self.top.splitter.indexOf(self.top.tab_panels["b"]), 1
         )
@@ -245,7 +245,7 @@ class TabBarTest(TabsCase):
         data: QMimeData = QMimeData()
         data.setData(NODE_MIME, QByteArray(b"c\nd"))
         drop(tab_bar, data, 0.0)
-        self.assertEqual(self.names(), ["(tree)", "c", "d", "a", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "c", "d", "a", "b"])
         self.assertEqual(self.top.tab_holder.focus, 2)
 
     def test_nodes_off_every_window(self) -> None:
@@ -257,10 +257,11 @@ class TabBarTest(TabsCase):
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertEqual(
-            [tab.node for tab in second.tab_holder.tabs], ["(tree)", "c", "a"]
+            [tab.node for tab in second.tab_holder.tabs],
+            ["(workspace)", "c", "a"],
         )
         self.assertIs(second.tab_panels["a"], panel)
-        self.assertEqual(self.names(), ["(tree)", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "b"])
 
     def drag_frame(self, place: int, fake: FakeDrag) -> None:
         """Press on a tab and move far enough to drag it.
@@ -288,7 +289,7 @@ class TabBarTest(TabsCase):
         second: window.Window = window.WINDOWS[1]
         self.addCleanup(second.close)
         self.assertIs(second.tab_panels["a"], panel)
-        self.assertEqual(self.names(), ["(tree)", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "b"])
 
     def test_drop_on_own_bar_reported_untaken(self) -> None:
         """A tab dropped on its own bar is reordered, and no window is
@@ -301,7 +302,7 @@ class TabBarTest(TabsCase):
         )
         self.drag_frame(2, fake)
         self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(self.names(), ["(tree)", "b", "a"])
+        self.assertEqual(self.names(), ["(workspace)", "b", "a"])
 
     def test_new_window_cursor(self) -> None:
         """Where nothing takes a drag, its cursor is a green "+": let go
@@ -402,7 +403,7 @@ class TabBarTest(TabsCase):
         fake: FakeDrag = FakeDrag(inside=True, done=Qt.DropAction.IgnoreAction)
         self.drag_frame(1, fake)
         self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "a", "b"])
 
     def test_press_and_release_clicks(self) -> None:
         """A press and release with no drag clicks the name (#b09)."""
@@ -470,7 +471,7 @@ class TabBarTest(TabsCase):
         )
         self.top.dropEvent(event)
         self.assertTrue(event.isAccepted())
-        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "a", "b"])
 
     def test_place_at(self) -> None:
         """A drop lands before the first tab whose middle is right,
@@ -522,7 +523,7 @@ class TabWindowTest(TabsCase):
             (docs / "one.md").write_text("# One\n")
             (docs / "two.md").write_text("# Two\n")
             window.WINDOWS.clear()
-            top: window.Window = window.Window(App(shop / "shop.toml", None))
+            top: window.Window = window.Window(App(shop / "shop.toml"))
             book: str = str(docs / "SUMMARY.md")
             name: str
             for name in ("one.md", "two.md"):
@@ -563,7 +564,7 @@ class TabWindowTest(TabsCase):
         self.assertTrue(self.top.tab_holder.tabs[1].eye)
         self.assertEqual(self.top.tab_holder.focus, 1)
         self.assertEqual(
-            [tab.node for tab in second.tab_holder.tabs], ["(tree)"]
+            [tab.node for tab in second.tab_holder.tabs], ["(workspace)"]
         )
 
     def test_window_least_width(self) -> None:
@@ -752,10 +753,10 @@ class TabWindowTest(TabsCase):
         own tree showing; this one keeps its own (#b08d, #b25)."""
         second: window.Window = self.top.tab_to_desktop(0)
         self.addCleanup(second.close)
-        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "a", "b"])
         self.assertEqual(
             [(tab.node, tab.eye) for tab in second.tab_holder.tabs],
-            [("(tree)", True)],
+            [("(workspace)", True)],
         )
         self.assertFalse(second.tree_pane.isHidden())
 
@@ -787,7 +788,7 @@ class TabWindowTest(TabsCase):
             shop.write_text('name = "Home"\n')
             notes: Path = Path(temporary) / "notes.md"
             notes.write_text("# Notes\n")
-            model: App = App(shop, None)
+            model: App = App(shop)
             top: window.Window = window.Window(model)
             top.click_node(str(notes))
             top.click_node(str(shop))
@@ -1176,10 +1177,10 @@ class RegionsTest(TabsCase):
             return event.isAccepted()
 
         self.assertTrue(drop_at(1.0, float(level)))
-        self.assertEqual(self.names(), ["(tree)", "b", "a"])
+        self.assertEqual(self.names(), ["(workspace)", "b", "a"])
         data.setData(TAB_MIME, QByteArray(f"{tab_bar.number} 1".encode()))
         self.assertTrue(drop_at(float(self.top.width() - 1), float(level)))
-        self.assertEqual(self.names(), ["(tree)", "a", "b"])
+        self.assertEqual(self.names(), ["(workspace)", "a", "b"])
         self.assertTrue(drop_at(5.0, 300.0))
 
     def test_drop_on_a_lone_tab(self) -> None:
@@ -1292,13 +1293,13 @@ class RegionsTest(TabsCase):
         self.assertEqual(self.model.latest().text, LAST_EYE)
 
     def test_tree_tab_special(self) -> None:
-        """The tree tab says "TREE" in bold, outlined in dark blue; the
+        """The tree tab says "WORKSPACE" in bold, outlined in dark blue; the
         tree's background is light blue; it has no X (#g52, #g54a);
-        "TREE (NAME)", the active view's name (`T.g~6` #S5)."""
+        "WORKSPACE (NAME)", the active view's name (`T.g~6` #S5)."""
         tab_bar: TabBar = self.top.tab_bar
-        self.assertEqual(tab_bar.names[0].text(), "TREE (Tidy)")
+        self.assertEqual(tab_bar.names[0].text(), "WORKSPACE (Tidy)")
         self.top.choose_view("Everything")
-        self.assertEqual(tab_bar.names[0].text(), "TREE (Everything)")
+        self.assertEqual(tab_bar.names[0].text(), "WORKSPACE (Everything)")
         self.assertTrue(tab_bar.names[0].font().bold())
         self.assertIn(colors().tree_edge, tab_bar.frames[0].styleSheet())
         self.assertNotIn(colors().tree_edge, tab_bar.frames[1].styleSheet())
@@ -1328,14 +1329,14 @@ class UndoTabsTest(TabsCase):
     def test_move_undone(self) -> None:
         """A tab moved, undone and redone; the Undo line says what."""
         self.top.move_tab(2, self.top, 0)
-        self.assertEqual(self.nodes(), ["(tree)", "b", "a"])
+        self.assertEqual(self.nodes(), ["(workspace)", "b", "a"])
         self.assertEqual(
             self.model.history.undo_text(), "Undo: moved the b tab"
         )
         self.model.history.undo()
-        self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+        self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
         self.model.history.redo()
-        self.assertEqual(self.nodes(), ["(tree)", "b", "a"])
+        self.assertEqual(self.nodes(), ["(workspace)", "b", "a"])
 
     def test_runs_merge_edits_apart(self) -> None:
         """Eye clicks on one tab are one entry; a file change between
@@ -1353,11 +1354,11 @@ class UndoTabsTest(TabsCase):
             self.top.tab_eye(1)
             self.assertEqual(len(self.model.history.done), depth + 3)
             self.model.history.undo()
-            self.assertEqual(self.nodes(), ["(tree)", "a (hidden)", "b"])
+            self.assertEqual(self.nodes(), ["(workspace)", "a (hidden)", "b"])
             self.model.history.undo()
             self.assertFalse(notes.exists())
             self.model.history.undo()
-            self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+            self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
 
     def test_desktop_undone(self) -> None:
         """A tab dropped on the desktop: undone, its window goes and
@@ -1367,7 +1368,7 @@ class UndoTabsTest(TabsCase):
         self.assertEqual(len(window.WINDOWS), 2)
         self.model.history.undo()
         self.assertEqual(len(window.WINDOWS), 1)
-        self.assertEqual(self.nodes(), ["(tree)", "a", "b"])
+        self.assertEqual(self.nodes(), ["(workspace)", "a", "b"])
         self.assertIs(self.top.tab_panels["b"], panel)
         self.model.history.redo()
         self.assertEqual(len(window.WINDOWS), 2)

@@ -14,4 +14,3 @@ order = [
 [sections]
 tree = "README.md"
 layers = "using/trees.md"
-designs = "using/designs.md"

@@ -14,7 +14,7 @@ class IssueLayersTest(unittest.TestCase):
 
     def test_no_settings_no_issues(self) -> None:
         """A test's App with no settings checks nothing."""
-        model: App = App(TREE / "tree.toml", None)
+        model: App = App(TREE / "tree.toml")
         model.reload_tree()
         self.assertIsNone(model.checker)
 

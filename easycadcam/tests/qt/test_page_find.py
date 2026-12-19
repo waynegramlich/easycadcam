@@ -111,7 +111,7 @@ class NotedSearchTest(ScratchDirTest):
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
-        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         model.workspace = (
             self.top / ".easycadcam" / "workspaces" / "default.toml"
         )

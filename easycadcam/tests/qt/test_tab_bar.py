@@ -194,7 +194,7 @@ class TabsCase(unittest.TestCase):
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.model: App = ShopApp(None, None)
+        self.model: App = ShopApp(None)
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
@@ -297,7 +297,7 @@ class TabWindowTest(TabsCase):
                 "[controller]\n"
                 'name = "Klipper"\nkeep_shown_while_running = false\n'
             )
-            model: App = ShopApp(shop, None)
+            model: App = ShopApp(shop)
             top: window.Window = window.Window(model)
             top.connect_machine(control("Printer", None, ["printing"]))
             top.open_machine("Printer")
@@ -385,7 +385,7 @@ class TabWindowTest(TabsCase):
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Home"\n')
-            model: App = ShopApp(shop, None)
+            model: App = ShopApp(shop)
             top: window.Window = window.Window(model)
             top.click_node(str(shop))
             place: int = 1
@@ -405,7 +405,7 @@ class PanelTest(TabsCase):
         same place (#b44)."""
         window.WINDOWS.clear()
         top: window.Window = window.Window(
-            ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+            ShopApp(EXAMPLE_SHOP / "shop.toml")
         )
         top.show()
         top.activateWindow()
@@ -438,7 +438,7 @@ class PanelTest(TabsCase):
         kind's outline says "Template", its tab name too (#b45)."""
         window.WINDOWS.clear()
         top: window.Window = window.Window(
-            ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+            ShopApp(EXAMPLE_SHOP / "shop.toml")
         )
         drill: str = next(
             path for path in top.tree.nodes if path.endswith("_drill.toml")
@@ -468,7 +468,7 @@ class PanelTest(TabsCase):
         """Ctrl+Tab and Ctrl+W work with the cursor in a field, in the
         outline editor's table, or in a document (#b06, #b32)."""
         window.WINDOWS.clear()
-        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         top: window.Window = window.Window(model)
         top.show()
         top.activateWindow()
@@ -514,7 +514,7 @@ class PanelTest(TabsCase):
         is opened, in that tab's place, or when it is asked for (#b22).
         """
         window.WINDOWS.clear()
-        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         top: window.Window = window.Window(model)
         drill: str = next(
             path

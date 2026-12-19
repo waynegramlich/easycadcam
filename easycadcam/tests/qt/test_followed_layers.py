@@ -30,7 +30,7 @@ class FollowedLayersTest(ScratchDirTest):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.addCleanup(notes.use_notes, None)
-        self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         self.model.workspace = (
             self.top / ".easycadcam" / "workspaces" / "default.toml"
         )

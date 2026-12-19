@@ -39,7 +39,7 @@ class ShopFilesTest(unittest.TestCase):
         self.outline: Path = drill / "drill.mechdraw.toml"
         self.drawing: Path = drill / svg.name
         self.top: window.Window = window.Window(
-            ShopApp(place / "shop.toml", None)
+            ShopApp(place / "shop.toml")
         )
         self.top.show()
         self.top.preview_toggle(True)

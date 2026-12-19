@@ -61,7 +61,7 @@ class RunTest(unittest.TestCase):
         scratch: str = self.enterContext(tempfile.TemporaryDirectory())
         place: Path = Path(scratch) / "tree"
         shutil.copytree(TREE, place)
-        self.model: App = App(place / "tree.toml", None)
+        self.model: App = App(place / "tree.toml")
 
     def test_until_closed(self) -> None:
         """A first window shown, its root's page open; Qt runs until

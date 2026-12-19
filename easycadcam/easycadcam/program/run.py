@@ -275,7 +275,7 @@ def main(arguments: list[str]) -> int:
 
     # The shop shown last, else the example shop (#704); another is
     # chosen in the GUI, or over MCP (`open_shop`, #705).
-    model: App = ShopApp(early_shop() or start_file(), None)
+    model: App = ShopApp(early_shop() or start_file())
     model.program = options.program or ""
     model.keep_layout = not options.headless
     # What was seen, at the notes tree's root (`T.d~8` #g06b).

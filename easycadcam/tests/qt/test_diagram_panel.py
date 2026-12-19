@@ -32,7 +32,7 @@ class DiagramPanelTest(unittest.TestCase):
                 encoding="utf-8",
             )
             top: window.Window = window.Window(
-                ShopApp(place / "shop.toml", None)
+                ShopApp(place / "shop.toml")
             )
             top.show()
             node: str = next(

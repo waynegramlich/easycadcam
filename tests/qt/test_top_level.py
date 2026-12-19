@@ -1,5 +1,5 @@
 """The tree's top level (`T.d~8` #S7, #i02, #i03, #i23): one's shops,
-Private Notes, the Guide when switched on, the design; no root.
+Private Notes, the Guide when switched on; no root.
 
 Run alone with `python3 -m unittest
 tests.qt.test_top_level`.
@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
 )
 
 from layeredtree import identity, notes
-from layeredtree.filters import Catalog, Filter, Section, Verb, View
 from layeredtree.gui import window, window_exposed
 from layeredtree.gui.tree import (
     LAYERS_PATH,
@@ -158,7 +157,7 @@ class TopLevelTest(unittest.TestCase):
         )
         # Each layer `NAME (source TYPE)` (`T.d~8` #j50).
         self.assertEqual(labels[0], "Example tree (source tree, editable)")
-        # The top sections: Views, a line, Sources, a line, Designs
+        # The top sections: Views, a line, Sources, a line, Tree
         # (`T.d~8` #j54-#j56, #j64); a line has no text and can not
         # be selected; Views closed at first, naming the active view
         # (`T.g~6` #S5).
@@ -168,10 +167,11 @@ class TopLevelTest(unittest.TestCase):
             if (item := self.top.tree.topLevelItem(index)) is not None
         ]
         # Views, Sources (a switch each, `T.g~6` #m06, #m10), Tree (the
-        # enabled layers' content, #m07, #m08), Designs; lines between.
+        # enabled layers' content, #m07, #m08); lines between (the
+        # Designs section gone, `T.was~7` #w88).
         self.assertEqual(
-            [tops[0], tops[1], tops[3], tops[5], tops[6]],
-            ["Views (Tidy)", "", "", "", "Designs (none)"],
+            [tops[0], tops[1], tops[3], len(tops)],
+            ["Views (Tidy)", "", "", 5],
         )
         self.assertRegex(tops[2], r"^Sources \(\d+ of 8 enabled\)$")
         self.assertRegex(
@@ -189,34 +189,6 @@ class TopLevelTest(unittest.TestCase):
             [False, False, True],
         )
 
-        # A view with Hide Designs: the Designs section and its line
-        # go (#j57); left out, they come back.
-        catalog: Catalog = self.top.catalog
-        self.top.use_catalog(
-            Catalog(
-                (
-                    *catalog.views,
-                    View("No Designs", "", ("Show all", "Hide Designs")),
-                ),
-                # An application's filter (`easycadcam` ships one).
-                (
-                    *catalog.filters,
-                    Filter(
-                        "Hide Designs",
-                        "",
-                        Verb.HIDE,
-                        section=(Section.DESIGNS,),
-                    ),
-                ),
-                catalog.marks,
-            )
-        )
-        window_exposed.view_choose("No Designs")
-        self.assertEqual(self.top.tree.topLevelItemCount(), 5)
-        window_exposed.filter_switch("Hide Designs", False)
-        self.assertEqual(self.top.tree.topLevelItemCount(), 7)
-        window_exposed.view_choose("Tidy")
-        self.top.use_catalog(catalog)
         self.assertEqual(
             len(window_exposed.top_boxes(self.top.tree)), len(labels)
         )
@@ -255,6 +227,8 @@ class TopLevelTest(unittest.TestCase):
         """A mouse click on a layer's box, where it is drawn, ticks it,
         and opens no tab (`T.d~8` #i76, #i77)."""
         tree = self.top.tree
+        # The boxes are on [Sources] (`T.was~7` #w75).
+        window_exposed.workspace_tab("Sources")
         # Sources is closed at first (`T.g~6` #m06): opened to click.
         layers: QTreeWidgetItem | None = tree.nodes_item(str(LAYERS_PATH))
         assert layers is not None

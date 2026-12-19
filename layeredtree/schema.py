@@ -95,13 +95,11 @@ class Section(StrEnum):
     * `VIEWS`: Views, the views, filters and marks.
     * `LAYERS`: Layers, a switch per layer.
     * `TREE`: Tree, the enabled layers' content.
-    * `DESIGNS`: Designs, the designs open.
     """
 
     VIEWS = "views"
     LAYERS = "layers"
     TREE = "tree"
-    DESIGNS = "designs"
 
 
 # The keys a schema and each of its rules may hold.

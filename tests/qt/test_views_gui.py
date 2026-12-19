@@ -466,7 +466,7 @@ class ShippedViewsTest(unittest.TestCase):
 
     def test_at_first(self) -> None:
         """Tidy active, its filters all running, the marks on at first
-        on, the Important switch on; "TREE (Tidy)" on the tree tab;
+        on, the Important switch on; "WORKSPACE (Tidy)" on the tree tab;
         what Tidy hides not shown, each node saying why."""
         found: dict[str, object] = window_exposed.views()
         self.assertEqual(found["view"], "Tidy")
@@ -490,7 +490,7 @@ class ShippedViewsTest(unittest.TestCase):
             ["New and Changed"],
         )
         self.assertTrue(found["important"])
-        self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (Tidy)")
+        self.assertEqual(self.top.tab_bar.names[0].text(), "WORKSPACE (Tidy)")
         self.assertEqual(
             self.top.tree.nodes[str(VIEWS_PATH)].label(), "Views (Tidy)"
         )
@@ -503,6 +503,8 @@ class ShippedViewsTest(unittest.TestCase):
         """Every view's box is a radio button, drawn as one, the active
         one taking no click; the filters' and marks' stay check boxes
         (#k77)."""
+        # The views are on [Views] (`T.was~7` #w75).
+        window_exposed.workspace_tab("Views")
         self.top.tree.expandAll()
         radios: dict[str, QTreeWidgetItem] = {}
         key: str
@@ -546,7 +548,9 @@ class ShippedViewsTest(unittest.TestCase):
         window_exposed.view_choose("Everything")
         self.assertTrue(self.shown(self.page))
         self.assertTrue(self.shown(self.order))
-        self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (Everything)")
+        self.assertEqual(
+            self.top.tab_bar.names[0].text(), "WORKSPACE (Everything)"
+        )
         window_exposed.view_choose("Tidy")
         self.assertFalse(self.shown(self.page))
         after: dict[str, object] = window_exposed.filter_switch(
@@ -828,7 +832,9 @@ class CopyToMineTest(unittest.TestCase):
         self.assertIn("yours to change", self.top.model.latest().text)
         self.assertIsNotNone(self.top.catalog.view("My Tidy"))
         window_exposed.view_choose("My Tidy")
-        self.assertEqual(self.top.tab_bar.names[0].text(), "TREE (My Tidy)")
+        self.assertEqual(
+            self.top.tab_bar.names[0].text(), "WORKSPACE (My Tidy)"
+        )
 
         # The copy's own panel offers no copy: it is the user's.
         self.top.click_node(str(copied))

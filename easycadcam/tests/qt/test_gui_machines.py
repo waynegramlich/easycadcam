@@ -189,7 +189,7 @@ class SummaryTest(unittest.TestCase):
 
     def test_summary(self) -> None:
         """The guide first; a machine shown only once it is clicked."""
-        model: App = ShopApp(SHOP.resolve() / "shop.toml", None)
+        model: App = ShopApp(SHOP.resolve() / "shop.toml")
         model.program = "/somewhere/demo.nc"
         top: Window = Window(model)
         panel: Panel = top.panels[0]
@@ -259,7 +259,7 @@ class NewMachineTest(unittest.TestCase):
             shutil.copytree(
                 SHOP, top, ignore=shutil.ignore_patterns("catalogs")
             )
-            model: App = ShopApp((top / "shop.toml").resolve(), None)
+            model: App = ShopApp((top / "shop.toml").resolve())
             window: Window = Window(model)
             machines_dir: tree.Node = window.tree.nodes[
                 str((top / "machines").resolve())

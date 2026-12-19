@@ -3,12 +3,13 @@
 <!-- Auto generated table of contents starts here. -->
 
 * [Controllers](controllers/README.md) (1 section)
+* [Designs](designs/README.md)
 * [Machines](machines/README.md) (2 sections)
 * [Stock](stock/README.md) (21 sections)
 * [Tooling](tooling/README.md) (5 sections)
 * [Tools](tools/README.md) (33 sections)
 
-<!-- Fingerprint: 282cd267 -->
+<!-- Fingerprint: 3ae60e54 -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Generated from the software starts here. -->

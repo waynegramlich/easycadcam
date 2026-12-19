@@ -27,9 +27,8 @@ single hierarchical tree
 
 * [Trees: Hierarchical Data Collections](trees.md)
 * [Node Structure:](pages.md)
-* [Designs](designs.md)
 
-<!-- Fingerprint: 4bde7e59 -->
+<!-- Fingerprint: dd01056e -->
 <!-- Auto generated table of contents ends here. -->
 
 <!-- Kept by Claude (2026-12-15): your edits inside the generated

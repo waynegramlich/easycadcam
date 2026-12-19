@@ -924,7 +924,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         name.setToolTip(DRAG)
         if tree:
-            # The tree tab is special: "TREE", bold (#g52).
+            # The workspace tab is special: "WORKSPACE", bold (#g52,
+            # `T.was~7` #w13).
             name.setStyleSheet("font-weight: bold")
         if running:
             name.setStyleSheet(f"color: {colors().problem}")

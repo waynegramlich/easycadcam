@@ -101,8 +101,12 @@ class Call(StrEnum):
     TAB_NAME = "tab_name"
     TAB_SELECT = "tab_select"
     TAB_TO_DESKTOP = "tab_to_desktop"
+    PREFERENCE_SET = "preference_set"
     WINDOW_CLOSE = "window_close"
     WINDOW_RESIZE = "window_resize"
+    WORKSPACE_TAB = "workspace_tab"
+    WORKSPACE_TAB_CHOOSE = "workspace_tab_choose"
+    WORKSPACE_TAB_MOVE = "workspace_tab_move"
 
 
 @dataclass(slots=True)

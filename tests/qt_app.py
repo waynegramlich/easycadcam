@@ -90,7 +90,7 @@ def example_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     scratch: str = test.enterContext(tempfile.TemporaryDirectory())
     place: Path = Path(scratch).resolve() / "tree"
     shutil.copytree(TREE, place)
-    top: window.Window = window.Window(App(place / TREE_FILE, None))
+    top: window.Window = window.Window(App(place / TREE_FILE))
     top.show()
     process_events()
     return place, top
@@ -178,4 +178,4 @@ def garage(temporary: str) -> tuple[Path, App]:
     place: Path = Path(temporary).resolve() / "garage"
     place.mkdir()
     (place / TREE_FILE).write_text('name = "Garage"\n', encoding="utf-8")
-    return place, App(place / TREE_FILE, None)
+    return place, App(place / TREE_FILE)

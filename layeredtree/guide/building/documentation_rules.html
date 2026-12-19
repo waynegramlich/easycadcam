@@ -28,7 +28,7 @@ nav.bar .path { margin-left: 1em; }
 requirements, closed; the user's to rewrite.  The history and the
 issue numbers behind each rule: <code>T.d~3</code>'s <code>Details.md</code> and
 <code>History.md</code>.)</p>
-<p>How the pages, layers, notes and issues of every application built on
+<p>How the pages, sources, notes and issues of every application built on
 <code>layeredtree</code> work.  This is the rules' only copy: <code>CLAUDE.md</code>
 loads this page itself, and notes and comments call it <code>R.ldr2</code>.</p>
 <h2 id="readers">Readers</h2>
@@ -78,15 +78,28 @@ page links to), and <code>nag_unlinked</code>, <code>nag_missing_readme</code>, 
 only a title).  Nags are Other issues, marked in the tree from the
 start, shown only to who can edit the collection.</li>
 </ul>
-<h2 id="layers">Layers</h2>
+<h2 id="workspaces-and-sources">Workspaces and Sources</h2>
+<p>(Applied by Claude, 2026-12-18, <code>T.was~7</code> #w89.)</p>
 <ul>
-<li>Every tree is a layer with the same layout: the package's (guides,
-examples), the user's own trees and notes, and sources followed.
-Each is its own top node, nothing merged or mixed; each switched on
-or off in the tree's Layers section.</li>
-<li>Only the user's own trees and notes are written; the rest is read
-only, the refused action greyed saying why; changing it means
-copying it into one's own tree first, never silently.</li>
+<li>What the Workspace tab shows is a workspace: one file,
+<code>~/.NAME/workspaces/NAME.toml</code> (<code>default</code> for most users), naming
+its sources and their switches; the person's preferences are in
+<code>~/.NAME/preferences.toml</code>.</li>
+<li>A source is one directory tree with <code>SOURCE.toml</code> at its top
+(<code>format</code>, <code>flavor</code>, <code>flavor_format</code>, <code>mode</code>, an optional suggested
+<code>name</code>): the package's (guides, examples), the user's own trees and
+notes, and sources followed.  Each is its own top node, nothing
+merged or mixed; each switched on or off on the [Sources]
+sub-tab.  One missing or incompatible is shown as such, never a
+failure at start.</li>
+<li>A source says the most it allows (<code>read-only</code> or <code>read/write</code>); a
+workspace may ask for less, never more.  Only the user's own trees
+and notes are written; the rest is read only, the refused action
+greyed saying why; changing it means copying it into one's own
+tree first, never silently.</li>
+<li>A source one's tree lists but one has not chosen to follow is
+asked about on the [Sources] sub-tab, at every start until
+answered; nothing is fetched before [Follow].</li>
 </ul>
 <h2 id="names-and-formats">Names and Formats</h2>
 <ul>
@@ -102,13 +115,13 @@ release is needed.</li>
 <h2 id="notes-and-issues">Notes and Issues</h2>
 <ul>
 <li>Notes mirror the tree: a node's notes are at its path in a notes
-tree, per layer, so they follow copies; never copied between trees.
+tree, per source, so they follow copies; never copied between trees.
 Shown after their paragraph between <code>***</code> lines, never written into
-the page; each followed layer in its colour, &quot;Note (NAME):&quot;; one's
+the page; each followed source in its colour, &quot;Note (NAME):&quot;; one's
 own first, then the issues, Internal, then those followed.</li>
-<li>A checker reports, never fixes (<code>check_layers</code>, a test, at start
+<li>A checker reports, never fixes (<code>check_sources</code>, a test, at start
 and after each change).  Its issues are notes on whole nodes in the
-Important and Other layers (Claude's in Internal): a node, or its
+Important and Other sources (Claude's in Internal): a node, or its
 nearest open ancestor, ends <code>(Important:N, Other:M)!</code>, and its
 panel and Preview list them at the top.</li>
 </ul>

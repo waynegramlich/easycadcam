@@ -75,7 +75,7 @@ class NewTreeTest(unittest.TestCase):
 
             UNITS_CHOICES = ("in", "mm")
 
-        model: App = Measured(self.model.shop, None)
+        model: App = Measured(self.model.shop)
         model.workspace = self.model.workspace
         with self.assertRaises(ValueError):
             model.new_shop("garden", "cm")

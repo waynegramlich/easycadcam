@@ -1,7 +1,7 @@
 """The views in a window: the tree, and the panels beside it.
 
-* `TreeView`: the one tree (`T.g~6` #121), the shop's and
-  the design's files, as `tree.py` reads them; an item that does not
+* `TreeView`: the one tree (`T.g~6` #121), the sources' files,
+  as `tree.py` reads them; an item that does not
   read cleanly is red, with the problem as its tooltip (#125).  The
   roots open one level (#128); when the tree is read again, what was
   open stays open.
@@ -2782,13 +2782,15 @@ def shown_lines(item: QTreeWidgetItem) -> int:
 
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class TreeView(QTreeWidget):
-    """The one tree: the shop's and the design's files.
+    """The one tree: the sources' files.
 
     Attributes:
     * `nodes` (`dict[str, Node]`): Each item's node, by its path.
     * `issues` (`dict[str, dict[str, int]]`): Each node's issues,
       counted by severity, by its path (`T.d~8` #S6).
     * `version` (`int`): The model's `tree_version` last shown.
+    * `section` (`Path | None`): The top section shown alone, its
+      sub-tab's (`T.was~7` #w75, #w82); `None` shows them all.
     * `active` (`set[str]`): The machines marked active (#610).
     * `machine_names` (`dict[str, str]`): Each machine file's machine
       name, by its path, read once per fill.
@@ -2832,6 +2834,7 @@ class TreeView(QTreeWidget):
         self.nodes: dict[str, Node] = {}
         self.issues: dict[str, dict[str, int]] = {}
         self.version: int = -1
+        self.section: Path | None = None
         self.active: set[str] = set()
         self.machine_names: dict[str, str] = {}
 
@@ -3114,7 +3117,7 @@ class TreeView(QTreeWidget):
         """Show the trees, keeping open what was open.
 
         Arguments:
-        * `roots` (`list[Node]`): The shop's and the design's roots.
+        * `roots` (`list[Node]`): The sources' roots.
         * `version` (`int`): The model's `tree_version`.
         """
         # Read again, and marked again, after this fill (#610).
@@ -3163,7 +3166,27 @@ class TreeView(QTreeWidget):
         self.restore_selection(selected, current)
         self.blockSignals(False)
         self.version = version
+        self.show_section(self.section)
         self.count_tree()
+
+    def show_section(self, section: Path | None) -> None:
+        """Show one top section alone, opened, the others and the lines
+        between them hidden: its sub-tab's page (`T.was~7` #w75,
+        #w82); `None` shows them all, as before.
+
+        Arguments:
+        * `section` (`Path | None`): The section's path.
+        """
+        self.section = section
+        place: int
+        for place in range(self.topLevelItemCount()):
+            item: QTreeWidgetItem | None = self.topLevelItem(place)
+            if item is None:
+                continue
+            mine: bool = str(item.data(0, PATH_ROLE)) == str(section)
+            item.setHidden(section is not None and not mine)
+            if mine and not item.isExpanded():
+                item.setExpanded(True)
 
     def count_tree(self, _item: QTreeWidgetItem | None = None) -> None:
         """Say again on the Tree's line how many of its lines show
@@ -3851,16 +3874,12 @@ class TreeWatcher(QFileSystemWatcher):
             for root in (
                 self.model.shop_root,
                 *self.model.other_roots,
-                self.model.design_root,
             )
             for path in node_paths(root)
         ]
         shop: Path | None = self.model.shop
         if shop is not None:
             paths.append(str(shop.parent))
-        design: Path | None = self.model.design
-        if design is not None and design.is_file():
-            paths.append(str(design.parent))
 
         # Each guide made again after a save (`T.ge~4` #s30): its
         # directories (an editor saving by renaming) and its pages.

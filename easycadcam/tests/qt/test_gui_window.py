@@ -76,10 +76,10 @@ class WindowTest(unittest.TestCase):
 
     def test_top_line(self) -> None:
         """The names, the message, and [Stop All] active while any runs."""
-        model: App = ShopApp(None, Path("plate.py"))
+        model: App = ShopApp(None)
         first: Window = Window(model)
         second: Window = Window(model)
-        self.assertEqual(first.windowTitle(), "easycadcam: (none) (plate)")
+        self.assertEqual(first.windowTitle(), "easycadcam: (none)")
         self.assertIn(colors().problem, first.message_label.styleSheet())
 
         # Both windows follow the model.
@@ -96,7 +96,7 @@ class WindowTest(unittest.TestCase):
 
     def test_machine_panel(self) -> None:
         """A machine's panel: never replaced, and busy refuses."""
-        top: Window = Window(ShopApp(None, None))
+        top: Window = Window(ShopApp(None))
         top.show()
         busy: list[str] = ["The mill is running"]
         stops: list[str] = []
@@ -152,16 +152,22 @@ class WindowTest(unittest.TestCase):
             shop: Path = top / "shop" / "shop.toml"
             shop.write_text('name = "Home"\n')
             (top / "shop" / "bad.toml").write_text("x = \n")
-            design: Path = top / "plate.py"
+            # A design is a file of the shop's `designs/` (`T.was~7`
+            # #w88, #w91).
+            design: Path = top / "shop" / "designs" / "plate.py"
+            design.parent.mkdir()
             design.write_text(
                 '"""A plate."""\n\ndef main() -> int:\n    return 0\n'
             )
-            window: Window = Window(ShopApp(shop, design))
+            window: Window = Window(ShopApp(shop))
             self.assertEqual(
                 qt_app.unwrapped(window.tree.labels()),
                 [
-                    ["Home (source shop, editable)", ["bad.toml (error)"]],
-                    ["plate (design)"],
+                    [
+                        "Home (source shop, editable)",
+                        ["designs (directory)", ["plate (design)"]],
+                        ["bad.toml (error)"],
+                    ],
                 ],
             )
 
@@ -190,11 +196,14 @@ class WindowTest(unittest.TestCase):
         """[Edit] for Python, in the editor chosen for pages (#c92a)."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
-            design: Path = top / "plate.py"
+            # A design is a file of a shop's `designs/` (`T.was~7` #w88).
+            (top / "shop.toml").write_text('name = "Home"\n')
+            design: Path = top / "designs" / "plate.py"
+            design.parent.mkdir()
             design.write_text("def main() -> int:\n    return 0\n")
             (top / "notes").mkdir()
             (top / "notes" / "a.py").write_text("")
-            model: App = ShopApp(None, design)
+            model: App = ShopApp(top / "shop.toml")
             window: Window = Window(model)
             # The root: [Add Shop] (#h71), no [Edit].
             self.assertTrue(
@@ -262,7 +271,7 @@ class WindowTest(unittest.TestCase):
 
     def test_read_only_shop(self) -> None:
         """A read only shop: nothing may be changed, nothing new (#683)."""
-        model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+        model: App = ShopApp(EXAMPLE_SHOP_FILE)
         window: Window = Window(model)
         drill: Path = EXAMPLE_SHOP / tool_at(
             "tools", "drill", "15_64_in_hss_jobber_drill"
@@ -301,7 +310,7 @@ class WindowTest(unittest.TestCase):
         """[Copy Shop]: red until the place is right, then copied."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary)
-            model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+            model: App = ShopApp(EXAMPLE_SHOP_FILE)
             model.workspace = workspace_file(top)
             window: Window = Window(model)
             item = window.item_at(EXAMPLE_SHOP_FILE)
@@ -337,7 +346,7 @@ class WindowTest(unittest.TestCase):
         drill: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
         locked: bool
         for locked in (True, False):
-            model: App = ShopApp(None, None)
+            model: App = ShopApp(None)
             window: Window = Window(model)
             opener: OutlinePanel = OutlinePanel(
                 drill, None, None, speech=False, headless=True
@@ -367,7 +376,7 @@ class WindowTest(unittest.TestCase):
 
     def test_outline_item(self) -> None:
         """A kind's outline in the tree opens its editor (#730, #733)."""
-        model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+        model: App = ShopApp(EXAMPLE_SHOP_FILE)
         window: Window = Window(model)
         outline: Path = EXAMPLE_SHOP / "tools/drill/drill.mechdraw.toml"
         item = window.item_at(outline)
@@ -393,7 +402,7 @@ class WindowTest(unittest.TestCase):
             top: Path = Path(temporary)
             shop: Path = top / "shop.toml"
             shop.write_text('name = "Home"\n')
-            model: App = ShopApp(shop, None)
+            model: App = ShopApp(shop)
             window: Window = Window(model)
             watcher: TreeWatcher = TreeWatcher(model)
             self.addCleanup(model.forget, watcher.follow)
@@ -600,7 +609,7 @@ class HideTest(unittest.TestCase):
         """A hidden drill goes into "1 hidden" at the end of its
         directory; [Unhide] brings it back; [Undo] hides it again."""
         with tempfile.TemporaryDirectory() as temporary:
-            model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+            model: App = ShopApp(EXAMPLE_SHOP_FILE)
             model.seen_directory = Path(temporary) / "seen"
             model.reload_tree()
             window: Window = Window(model)
@@ -661,7 +670,7 @@ class SourceButtonTest(unittest.TestCase):
                     cache,
                 ),
             ):
-                model: App = ShopApp(garage / "shop.toml", None)
+                model: App = ShopApp(garage / "shop.toml")
                 model.sources_directory = cache
                 window: Window = Window(model)
                 self.addCleanup(window.close)
@@ -781,7 +790,7 @@ class CompareTest(unittest.TestCase):
                 (places[name] / "shop.toml").write_text(f'name = "{name}"\n')
             original: Path = places["source"] / "tools" / "a.toml"
             original.write_text("x = 1\n")
-            model: App = ShopApp(places["garage"] / "shop.toml", None)
+            model: App = ShopApp(places["garage"] / "shop.toml")
             model.copy_item(original, places["garage"])
             copy: Path = places["garage"] / "tools" / "a.toml"
             copy.write_text("x = 9\n")
@@ -814,7 +823,7 @@ class NewShopTest(unittest.TestCase):
             for place in (mine, other):
                 place.mkdir()
                 (place / "shop.toml").write_text(f'name = "{place.name}"\n')
-            model: App = ShopApp(mine / "shop.toml", None)
+            model: App = ShopApp(mine / "shop.toml")
             model.workspace = workspace_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
@@ -840,7 +849,7 @@ class NewShopTest(unittest.TestCase):
                 (place / "shop.toml").write_text(
                     f'name = "{place.name}"\nkind = "shop"\n'
                 )
-            model: App = ShopApp(mine / "shop.toml", None)
+            model: App = ShopApp(mine / "shop.toml")
             model.workspace = workspace_file(top)
             model.add_shop(other)
             window: Window = Window(model)
@@ -858,7 +867,7 @@ class NewShopTest(unittest.TestCase):
     def test_add_shop_floats(self) -> None:
         """[Add Shop] floats inside the window, kept inside it, and
         goes on Cancel (#971)."""
-        model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+        model: App = ShopApp(EXAMPLE_SHOP_FILE)
         window: Window = Window(model)
         self.addCleanup(window.close)
         window.add_shop()
@@ -880,11 +889,13 @@ class NewShopTest(unittest.TestCase):
         library beside it; bad units and a used place are refused."""
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            model: App = ShopApp(EXAMPLE_SHOP_FILE, None)
+            model: App = ShopApp(EXAMPLE_SHOP_FILE)
             model.workspace = workspace_file(top)
             window: Window = Window(model)
             self.addCleanup(window.close)
-            # [Add Shop] on the top line (`T.d~8` #i03).
+            # [Add Shop] on the [Sources] sub-tab (`T.d~8` #i03,
+            # `T.was~7` #w79).
+            window.open_sub_tab("Sources")
             self.assertTrue(window.buttons["Add Shop"].isVisibleTo(window))
             dialog: AddShopDialog = AddShopDialog(window, model)
 

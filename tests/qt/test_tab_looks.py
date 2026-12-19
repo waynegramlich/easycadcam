@@ -109,7 +109,7 @@ class LooksTest(unittest.TestCase):
         alone: applying it here slowed every later test by half."""
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(App(None))
         self.top.show()
         self.addCleanup(qt_app.close_every_window)
         qt_app.process_events()

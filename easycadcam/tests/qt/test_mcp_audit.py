@@ -186,7 +186,7 @@ class AuditTest(unittest.TestCase):
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
         self.assertTrue(window_exposed.__name__)
-        self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        self.model: App = ShopApp(EXAMPLE_SHOP / "shop.toml")
         self.top: window.Window = window.Window(self.model)
         self.top.show()
         nodes: list[str] = list(self.top.tree.nodes)

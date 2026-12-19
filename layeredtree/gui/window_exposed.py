@@ -214,7 +214,7 @@ def status() -> dict[str, object]:
     """Tell what the windows show.
 
     Returns:
-    * (`dict[str, object]`): The title, shop, design, latest message
+    * (`dict[str, object]`): The title, shop, latest message
       (and whether it is a problem), the machines running, and per
       window its top line buttons showing, whether its tree shows,
       and its number of panels.
@@ -224,7 +224,6 @@ def status() -> dict[str, object]:
     return {
         "title": model.title(),
         "shop": model.shop_title,
-        "design": model.design_title(),
         "message": latest.text,
         "problem": latest.problem,
         "running": sorted(model.running),
@@ -250,7 +249,7 @@ def tabs() -> list[dict[str, object]]:
 
     Returns:
     * (`list[dict[str, object]]`): Per window, its tabs left to right
-      (each a node's path, `(tree)` for the tree tab, "(hidden)"
+      (each a node's path, `(workspace)` for the workspace tab, "(hidden)"
       after one whose eye is closed) and the focused tab's node.
     """
     return _model().tabs.state()
@@ -459,7 +458,7 @@ def tab_view(node: str, window_number: int = 0) -> dict[str, object]:
     debugging together (`T.g~6` #c35).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -553,7 +552,7 @@ def tab_picture(node: str, window_number: int = 0) -> str:
     look at while debugging (`T.g~6` #c35).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -583,7 +582,7 @@ def _tab_place(node: str, window_number: int) -> int:
     """Return the place of a node's tab in a window.
 
     Arguments:
-    * `node` (`str`): The node's path, or `(tree)` for the tree tab.
+    * `node` (`str`): The node's path, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -611,7 +610,7 @@ def tab_name(node: str, window_number: int = 0) -> list[dict[str, object]]:
     (refused when it may not, said on the top line, #g48).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -945,7 +944,7 @@ def tab_select(node: str, window_number: int = 0) -> list[dict[str, object]]:
     #c28).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window, from 0.
 
     Returns:
@@ -1043,7 +1042,7 @@ def tab_close(node: str, window_number: int = 0) -> list[dict[str, object]]:
     place: int = _tab_place(node, window_number)
     closer: QWidget | None = _window(window_number).tab_bar.closers[place]
     if closer is None:
-        raise ExposedError("The tree tab has no X.")
+        raise ExposedError("The workspace tab has no X.")
     cast(QAbstractButton, closer).click()
     return tabs()
 
@@ -1057,7 +1056,7 @@ def tab_drag(
     to another window (`T.g~6` #b08d, #b08f, #G13).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `to_window` (`int`): The window it is dropped on, from 0.
     * `at` (`int`): Where it lands on that bar, from 0.
     * `window_number` (`int`): The window it is dragged from.
@@ -1078,7 +1077,7 @@ def tab_to_desktop(
     """Drag a tab onto the desktop: a new window (`T.g~6` #b08d).
 
     Arguments:
-    * `node` (`str`): The tab's node, or `(tree)` for the tree tab.
+    * `node` (`str`): The tab's node, or `(workspace)` for the workspace tab.
     * `window_number` (`int`): The window it is dragged from.
 
     Returns:
@@ -1347,7 +1346,9 @@ def field_help(key: str, window_number: int = 0) -> bool:
 # Function `top_button()`:
 @exposed.changes
 def top_button(label: str, window_number: int = 0) -> str:
-    """Press the `label` button on window `window_number`'s top line.
+    """Press the `label` button on window `window_number`'s top line,
+    or [Add Tree] and [Add Source] on its [Sources] sub-tab (`T.was~7`
+    #w79).
 
     Arguments:
     * `label` (`str`): The button's label (e.g. "Exit").
@@ -2512,6 +2513,108 @@ def panel_tab_move(label: str, to: int, window_number: int = 0) -> str:
     with gui_recorder.step(
         gui_recorder.Call.PANEL_TAB_MOVE,
         lambda: {"label": label, "to": to, "window_number": window_number},
+    ):
+        row.drop(place, tab_at(row, to))
+    return ", ".join(row.strip.names)
+
+
+# Function `workspace_tab()`:
+@exposed.changes
+def workspace_tab(name: str, window_number: int = 0) -> str:
+    """Open a sub-tab of the workspace tab ([Sources], [Views], [Tree],
+    [Preferences], `T.was~7` #w75): its page shows; a click on the open
+    one does nothing, its hover text saying why.
+
+    Arguments:
+    * `name` (`str`): The sub-tab's name.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "showing NAME".
+
+    Raises:
+    * `ExposedError`: If there is no such sub-tab.
+    """
+    row: ModeTabs = _window(window_number).sub_tabs
+    place: int = tab_place(row, name)
+    with gui_recorder.step(
+        gui_recorder.Call.WORKSPACE_TAB,
+        lambda: {"name": name, "window_number": window_number},
+    ):
+        row.click(place)
+    return f"showing {row.focused()}"
+
+
+# Function `preference_set()`:
+@exposed.changes
+def preference_set(name: str, value: str, window_number: int = 0) -> str:
+    """Change a preference on the [Preferences] sub-tab (`T.was~7`
+    #w75): today only `editor`, the command that edits pages and files
+    (`{file}` stands for the file; "" asks at the next [Edit]).
+
+    Arguments:
+    * `name` (`str`): The preference's name.
+    * `value` (`str`): Its new value.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The top line's message after it.
+    """
+    top: window.Window = _window(window_number)
+    top.set_preference(name, value)
+    return top.model.latest().text
+
+
+# Function `workspace_tab_choose()`:
+@exposed.changes
+def workspace_tab_choose(name: str, window_number: int = 0) -> str:
+    """Click the circle of a workspace sub-tab: chosen, or let go
+    (`T.was~7` #w76).
+
+    Arguments:
+    * `name` (`str`): The sub-tab's name.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "chosen NAME" or "let go NAME".
+
+    Raises:
+    * `ExposedError`: If there is no such sub-tab.
+    """
+    row: ModeTabs = _window(window_number).sub_tabs
+    place: int = tab_place(row, name)
+    with gui_recorder.step(
+        gui_recorder.Call.WORKSPACE_TAB_CHOOSE,
+        lambda: {"name": name, "window_number": window_number},
+    ):
+        row.choose(place)
+    chosen: bool = row.strip.chosen[row.strip.place(name)]
+    return f"{'chosen' if chosen else 'let go'} {name}"
+
+
+# Function `workspace_tab_move()`:
+@exposed.changes
+def workspace_tab_move(name: str, to: int, window_number: int = 0) -> str:
+    """Drag a workspace sub-tab, with every chosen one when it is
+    chosen, to place `to` (`T.was~7` #w76).
+
+    Arguments:
+    * `name` (`str`): The sub-tab's name.
+    * `to` (`int`): The place, from 0, counted before it leaves.
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): The sub-tabs in their new order, by comma.
+
+    Raises:
+    * `ExposedError`: If there is no such sub-tab, or `to` is outside
+      the row.
+    """
+    row: ModeTabs = _window(window_number).sub_tabs
+    place: int = tab_place(row, name)
+    with gui_recorder.step(
+        gui_recorder.Call.WORKSPACE_TAB_MOVE,
+        lambda: {"name": name, "to": to, "window_number": window_number},
     ):
         row.drop(place, tab_at(row, to))
     return ", ".join(row.strip.names)

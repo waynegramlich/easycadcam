@@ -48,7 +48,7 @@ def check() -> int:
     # No one watches: no editor or browser starts (#j92, #j94).
     launches.block()
     qt_application: object = make_application(headless=True)
-    model: App = App(TREE / "tree.toml", None)
+    model: App = App(TREE / "tree.toml")
     top: Window = Window(model)
     top.show()
 
@@ -152,7 +152,7 @@ def main(arguments: list[str]) -> int:
     from layeredtree.gui.app import App
     from layeredtree.gui.window import run
 
-    model: App = App(start_tree(server), None)
+    model: App = App(start_tree(server))
 
     # Its own workspace, so that its sources are checked and what is
     # switched off is kept (`T.d~3` #w01): in its home, never a

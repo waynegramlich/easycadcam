@@ -6,8 +6,8 @@ The pages of *layeredtree*'s guide, in reading order.  What
 Table of Contents:
 <!-- Auto generated table of contents starts here. -->
 
-* [Layered Tree Concepts](using/README.md) (4 pages)
+* [Layered Tree Concepts](using/README.md) (3 pages)
 * [Building Trees](building/README.md) (6 pages)
 
-<!-- Fingerprint: a4731dec -->
+<!-- Fingerprint: c99cf8fb -->
 <!-- Auto generated table of contents ends here. -->

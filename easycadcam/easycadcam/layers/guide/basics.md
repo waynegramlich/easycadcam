@@ -65,13 +65,15 @@ goes away.
 
 *easycadcam*'s windows work much like a web browser's.  Each window has
 a row of tabs, and under it the views of the tabs that are open.
-* **The tree tab** is every window's first tab: its tree of shops and
-  documents.  Click a node to open its tab, or to go to its tab if it
-  already has one (a node has at most one tab, in one window).
+* **The Workspace tab** is every window's first tab, its sub-tabs
+  [Sources] [Views] [Tree] [Preferences]; [Tree] holds the tree of
+  shops and documents.  Click a node to open its tab, or to go to its
+  tab if it already has one (a node has at most one tab, in one
+  window).
 * **The eye** at the left of a tab shows or hides its view, so that
   several views sit side by side; drag the bars between them to share
   the width.  A window always shows at least one view.
-* **The X** at the right of a tab closes it.  The tree tab has none:
+* **The X** at the right of a tab closes it.  The Workspace tab has none:
   a window goes away only by its own close button.
 * **Yellow circles** mark what can be dragged:
   * a tab, left or right to reorder it, onto another window's tabs to

@@ -102,7 +102,7 @@ it shows the whole of it in a pop-up, the only one.</li>
 <ul>
 <li>The tree shows only real things.</li>
 <li>No surprises: every node that looks or acts differently says why in
-its label (a layer &quot;off&quot;, &quot;empty&quot; or &quot;all filtered out&quot;, an
+its label (a source &quot;off&quot;, &quot;empty&quot; or &quot;all filtered out&quot;, an
 orphaned note), and what to do in its hover text.</li>
 </ul>
 <h2 id="circles">Circles</h2>
@@ -152,11 +152,12 @@ one of very few ways, and within a way, every tab alike.</p>
 <li>There are two tab behaviours in the whole GUI (at most four, ever):
 <ul>
 <li>Window tabs, the special ones: several open side by side, the
-tree tab glued at the left, dragged between windows or onto the
-desktop.</li>
-<li>One open, every other row of tabs (a drawing editor's modes, a
-panel's [Fields] [Diagram]): exactly one tab is open, a click on
-another opens it instead, and a click on the open one (green)
+Workspace tab glued at the left, dragged between windows or onto
+the desktop.</li>
+<li>One open, every other row of tabs (the Workspace tab's
+[Sources] [Views] [Tree] [Preferences], a drawing editor's modes,
+a panel's [Fields] [Diagram]): exactly one tab is open, a click
+on another opens it instead, and a click on the open one (green)
 does nothing, quietly, its hover text saying why.</li>
 </ul>
 </li>
@@ -170,6 +171,23 @@ controls show and whether the drawing may change (a look only tab
 refuses a drag, saying why); never what the mouse does.  In every
 mode a press on a circle or a shape chooses and drags it, a press on
 empty space pans and lets everything go, and the wheel zooms.</li>
+</ul>
+<h2 id="the-workspace-tab">The Workspace Tab</h2>
+<p>(Added by Claude, 2026-12-18, <code>T.was~7</code> #w75-#w86.)</p>
+<ul>
+<li>Every window's leftmost tab is the Workspace tab: what the tree
+shows, one section to a sub-tab, [Sources] [Views] [Tree]
+[Preferences].  Each sub-tab carries only its own controls (Search
+and the new-node buttons with [Tree]; [Add Tree] and [Add Source]
+with [Sources]).</li>
+<li>Choosing a source under [Sources] shows its top page.</li>
+<li>Each window remembers its open sub-tab, and each sub-tab its
+scroll position and open nodes, across runs, in the changing state
+beside the workspace, never in the workspace file.  The first run
+opens [Tree], or [Sources] when a source waits to be followed or
+is missing.</li>
+<li>A sub-tab of an application's own comes only when an application
+needs one.</li>
 </ul>
 <h2 id="buttons">Buttons</h2>
 <ul>

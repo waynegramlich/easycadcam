@@ -8,11 +8,10 @@ no display.  It holds:
 * The shop: the one shown last (`~/.easycadcam/workspaces/default.toml`), else
   the example shop, or one opened with `open_shop()` (`T.toasl~6.8`
   #704, #705), and the shop's name (#100).
-* The design: a Python file, or a package directory, and its name.
 * The machines running, which decide when [Stop All] shows (#2) and
   when a window may not close (#67).
 * The messages, the latest one shown on the top line (#95).
-* The tree of the shop's and the design's files (`tree.py`), read
+* The tree of the sources' files (`tree.py`), read
   again by `reload_tree()` whenever they change.
 
 With no shop, a new one can be made from a few answers (#97, #98,
@@ -38,13 +37,11 @@ from ..copies import COPIES
 from ..copying import tree_title
 from ..docs_html import refresh_shop
 from ..gui.tree import (
-    DESIGN_LIMIT,
     README,
     ROOT_PATH,
     SHOP,
     Node,
     ShopRole,
-    design_tree,
     gather_hidden,
     guide_node,
     layer_node,
@@ -102,7 +99,7 @@ READ_ONLY: str = (
     "the example shop is read only: [Copy Shop] makes one of your own"
 )
 
-# What the top line shows for a shop or a design that is missing.
+# What the top line shows for a shop that is missing.
 NONE_NAME: str = "(none)"
 
 # The library: the shipped example shop, read only, the first shop
@@ -182,21 +179,6 @@ def shop_name(shop: Path) -> str:
     if isinstance(name, str) and name.strip():
         return name.strip()
     return shop.resolve().parent.name
-
-
-# Function `design_name()`:
-def design_name(design: Path) -> str:
-    """Return a design's name: its file's, less `.py`, or its package's.
-
-    Arguments:
-    * `design` (`Path`): A Python file, or a package directory.
-
-    Returns:
-    * (`str`): The name to show.
-    """
-    if design.is_dir():
-        return design.resolve().name
-    return design.stem
 
 
 # Function `in_repository()`:
@@ -367,7 +349,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
 
     Attributes:
     * `shop` (`Path | None`): The shop's `shop.toml`, if any.
-    * `design` (`Path | None`): The design, if any.
     * `listeners` (`list[Callable[[], None]]`): The functions called
       on each change.
     * `created` (`set[str]`): The paths of the items made this
@@ -384,7 +365,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     * `keep_layout` (`bool`): True to save the windows' layout in
       `~/.easycadcam/layouts/` (#186, #187); a GUI run's, never a
       test's or the headless show's.
-    * `design_root` (`Node | None`): The design's tree, if any.
     * `issue_places` (`list[tuple[Path, Issue]]`): The last check's
       issues, each with its file or directory (`T.d~8` #S6).
     * `checker` (`Checker | None`): Checks the layers and writes the
@@ -427,12 +407,11 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
       (`follow_tabs()`, #G14).
 
     Constructor:
-    * `App(shop, design)`
+    * `App(shop)`
     """
 
     # Constructor arguments:
     shop: Path | None = field(init=True)
-    design: Path | None = field(init=True)
 
     # Remaining attributes (alphabetized):
     created: set[str] = field(init=False, default_factory=set)
@@ -454,7 +433,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
     )
 
     # The trees (alphabetized):
-    design_root: Node | None = field(init=False, default=None)
     library_root: Node | None = field(init=False, default=None)
     missing: list[Node] = field(init=False, default_factory=list)
     other_roots: list[Node] = field(init=False, default_factory=list)
@@ -482,9 +460,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.history.listen(self.clear_problem)
         self.history.listen(self.changed)
 
-        # Absolute paths, so the tree's items are found by them.
-        if self.design is not None:
-            self.design = self.design.resolve()
         if self.shop is None:
             self.reload_tree()
             self.say(
@@ -657,7 +632,7 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         return file
 
     def reload_tree(self) -> None:
-        """Read the shop's and the design's trees again."""
+        """Read the sources' trees again."""
         # Their repositories asked again whether they push (`T.ge~4`
         # #o71).
         forget_pushes()
@@ -698,19 +673,6 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
             if self.shop is None or place != self.shop.parent
         ]
 
-        # The design's, or why there is none.
-        self.design_root = None
-        if self.design is not None and not self.design.exists():
-            self.say(f"No design at {self.design}.", problem=True)
-        elif self.design is not None:
-            clipped: bool
-            self.design_root, clipped = design_tree(self.design)
-            if clipped:
-                self.say(
-                    f"The design's directory has more than {DESIGN_LIMIT} "
-                    "Python files; only the first are shown.  Give the "
-                    "design a directory of its own."
-                )
         # Everything under the one root (#a53), its pages the user's
         # copies or the package's (`T.d~8` #S1).
         roots: PageRoots = self.page_roots()
@@ -729,8 +691,8 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         self.lock_trees()
 
         # Every layer a top node with its box, nothing mixed (`T.d~8`
-        # #i49-#i55); then the design.
-        self.root = whole_tree(self.top_layers(roots), self.design_root)
+        # #i49-#i55).
+        self.root = whole_tree(self.top_layers(roots))
         self.tree_version += 1
         self.follow_tabs()
         self.changed()
@@ -2119,21 +2081,13 @@ class App:  # pylint: disable=too-many-instance-attributes,too-many-public-metho
         """
         return self.messages[-1] if self.messages else Message("", False)
 
-    def design_title(self) -> str:
-        """Return the design's name for the top line.
-
-        Returns:
-        * (`str`): The design's name, or `NONE_NAME`.
-        """
-        return NONE_NAME if self.design is None else design_name(self.design)
-
     def title(self) -> str:
         """Return the window's title (#109).
 
         Returns:
-        * (`str`): "NAME: SHOP (DESIGN)", `NAME` the application's.
+        * (`str`): "NAME: SHOP", `NAME` the application's.
         """
-        return f"{APP}: {self.shop_title} ({self.design_title()})"
+        return f"{APP}: {self.shop_title}"
 
     def start_machine(self, name: str) -> None:
         """Note that a machine is running.

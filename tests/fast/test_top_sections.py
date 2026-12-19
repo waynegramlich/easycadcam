@@ -1,19 +1,17 @@
 """The tree's top sections (`T.d~8` #j54-#j56, `T.g~6` #m06-#m10):
 Sources (a switch per source), Tree (the enabled sources' content), the
-lines, Designs.
+lines.
 """
 
 import unittest
 from pathlib import Path
 
 from layeredtree.gui.tree import (
-    DESIGN,
     DIRECTORY,
     FILE,
     LAYERS_PATH,
     Kind,
     Node,
-    designs_node,
     rule_node,
     switches_node,
     tree_label,
@@ -64,14 +62,6 @@ class SectionsTest(unittest.TestCase):
         self.assertEqual(
             node.label(), "Tree (root) (2 modified; 0 visible; 4 total)"
         )
-
-    def test_designs(self) -> None:
-        """Designs says "(none)" with none open, "(designs)" else."""
-        self.assertEqual(designs_node([]).label(), "Designs (none)")
-        plate: Node = Node("plate", DESIGN, Path("/plate.py"))
-        node: Node = designs_node([plate])
-        self.assertEqual(node.label(), "Designs (designs)")
-        self.assertEqual(node.children, [plate])
 
     def test_rule(self) -> None:
         """A line: kind `RULE`, no words, a path of its own each."""

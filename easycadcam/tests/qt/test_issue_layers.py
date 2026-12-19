@@ -28,7 +28,7 @@ class IssueLayersTest(unittest.TestCase):
             top: Path = Path(temporary).resolve()
             shop: Path = top / "easycadcam" / "shops" / "garage"
             shutil.copytree(EXAMPLE_SHOP, shop)
-            model: App = ShopApp(shop / "shop.toml", None)
+            model: App = ShopApp(shop / "shop.toml")
             model.workspace = (
                 top / ".easycadcam" / "workspaces" / "default.toml"
             )

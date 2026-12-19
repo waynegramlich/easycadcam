@@ -90,7 +90,7 @@ class FollowUpTest(unittest.TestCase):
 
     def test_panel(self) -> None:
         """A change in the template's panel lists them, to update."""
-        model: App = ShopApp(self.top / "shop.toml", None)
+        model: App = ShopApp(self.top / "shop.toml")
         model.new_machine("Big mill", "mill", "LinuxCNC")
         big: Path = self.top / "machines" / "big_mill" / "big_mill.toml"
         panel: ShopPanel = ShopPanel(1)

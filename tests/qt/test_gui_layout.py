@@ -36,7 +36,7 @@ class LayoutTest(unittest.TestCase):
         window.WINDOWS.clear()
         self.addCleanup(window.WINDOWS.clear)
         self.addCleanup(qt_app.close_every_window)
-        self.top: window.Window = window.Window(App(None, None))
+        self.top: window.Window = window.Window(App(None))
         self.top.show()
         self.top.click_node(SHOPS)
         self.top.tab_eye(1)
@@ -50,7 +50,7 @@ class LayoutTest(unittest.TestCase):
         * (`window.Window`): The window, showing the root's tab.
         """
         window.WINDOWS.clear()
-        fresh: window.Window = window.Window(App(None, None))
+        fresh: window.Window = window.Window(App(None))
         fresh.show()
         qt_app.process_events()
         return fresh
@@ -62,7 +62,7 @@ class LayoutTest(unittest.TestCase):
         assert isinstance(tabs, list)
         self.assertEqual(
             [(tab["node"], tab["eye"]) for tab in tabs],
-            [("(tree)", True), (SHOPS, False), (ROOT, True)],
+            [("(workspace)", True), (SHOPS, False), (ROOT, True)],
         )
         self.assertGreater(tabs[2]["width"], 0)
         self.assertEqual(tabs[1]["width"], 0)
@@ -75,7 +75,12 @@ class LayoutTest(unittest.TestCase):
         fresh.restore(kept)
         self.assertEqual(
             fresh.model.tabs.state(),
-            [{"tabs": ["(tree)", f"{SHOPS} (hidden)", ROOT], "focus": ROOT}],
+            [
+                {
+                    "tabs": ["(workspace)", f"{SHOPS} (hidden)", ROOT],
+                    "focus": ROOT,
+                }
+            ],
         )
         self.assertEqual(sorted(fresh.tab_panels), sorted([ROOT, SHOPS]))
 
@@ -87,7 +92,8 @@ class LayoutTest(unittest.TestCase):
             {"tabs": [{"node": "/nowhere.toml", "eye": True}], "focus": 5}
         )
         self.assertEqual(
-            fresh.model.tabs.state(), [{"tabs": ["(tree)"], "focus": "(tree)"}]
+            fresh.model.tabs.state(),
+            [{"tabs": ["(workspace)"], "focus": "(workspace)"}],
         )
 
     def test_file_round_trip(self) -> None:
@@ -130,7 +136,7 @@ class StartUpTest(unittest.TestCase):
 
             # One run: two windows, the second's tree tab moved last.
             window.WINDOWS.clear()
-            first: window.Window = window.Window(App(shop, None))
+            first: window.Window = window.Window(App(shop))
             first.click_node(str(notes))
             first.click_node("(machine Mill)")
             second: window.Window = first.tab_to_desktop(
@@ -145,7 +151,7 @@ class StartUpTest(unittest.TestCase):
             # The next start.
             qt_app.close_every_window()
             window.WINDOWS.clear()
-            model: App = App(shop, None)
+            model: App = App(shop)
             model.keep_layout = True
             again: window.Window = window.Window(model)
             window.restore_layout(again)
@@ -154,7 +160,7 @@ class StartUpTest(unittest.TestCase):
             # (`T.g~6` #g88n, #g88t): the move did not stick.
             self.assertEqual(
                 [tab.node for tab in window.WINDOWS[1].tab_holder.tabs],
-                ["(tree)", str(notes)],
+                ["(workspace)", str(notes)],
             )
             self.assertNotIn(
                 "(machine Mill)",

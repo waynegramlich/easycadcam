@@ -82,7 +82,7 @@ def example_window(test: unittest.TestCase) -> window.Window:
     test.addCleanup(window.WINDOWS.clear)
     test.addCleanup(close_every_window)
     top: window.Window = window.Window(
-        shop_app.ShopApp(EXAMPLE_SHOP / "shop.toml", None)
+        shop_app.ShopApp(EXAMPLE_SHOP / "shop.toml")
     )
     top.show()
     return top
@@ -118,7 +118,7 @@ def garage(temporary: str) -> tuple[Path, app.App]:
     place: Path = Path(temporary).resolve() / "garage"
     place.mkdir()
     (place / "shop.toml").write_text('name = "Garage"\n')
-    return place, shop_app.ShopApp(place / "shop.toml", None)
+    return place, shop_app.ShopApp(place / "shop.toml")
 
 
 # Function `garage_window()`:
@@ -141,7 +141,7 @@ def garage_window(test: unittest.TestCase) -> tuple[Path, window.Window]:
     temporary: str = test.enterContext(tempfile.TemporaryDirectory())
     place: Path = garage(temporary)[0]
     top: window.Window = window.Window(
-        shop_app.ShopApp(place / "shop.toml", None)
+        shop_app.ShopApp(place / "shop.toml")
     )
     top.show()
     return place, top

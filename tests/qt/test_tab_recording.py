@@ -64,7 +64,7 @@ class TabRecordingTest(unittest.TestCase):
         """
         qt_app.close_every_window()
         window.WINDOWS.clear()
-        window.Window(App(None, None)).show()
+        window.Window(App(None)).show()
         return Player(recording, {}, functools.partial(int, 0), nothing)
 
     def test_replays(self) -> None:

@@ -1,18 +1,15 @@
-"""The GUI's tree: the shop's and the design's files, with no Qt in it.
+"""The GUI's tree: the sources' files, with no Qt in it.
 
-One tree with two roots (`T.g~6` #121):
-
-* The shop: its directory, `shop.toml` being the root itself.  Each
-  directory below is a branch, and each `.toml` file one item (#19),
-  shown by its `name` (else its file name) and "(file)"; S3 brings
-  the real kinds (#119).  A tool is shown by its function and sizes,
-  e.g. "End mill (1/2in 2-flute HSS)", and its directory's files sort
-  by function, then size (#21).
-* The design: a Python file, with the `.py` files and packages in its
-  directory and below; or a package directory, with what is in it.
-  A file with a top level `main()` is "(design)", any other
-  "(python)" (#120).  Files are parsed, never imported, so none of
-  the user's code runs.  At most `DESIGN_LIMIT` items (#126).
+* A shop (`T.g~6` #121): its directory, `shop.toml` being the root
+  itself.  Each directory below is a branch, and each `.toml` file
+  one item (#19), shown by its `name` (else its file name) and
+  "(file)"; S3 brings the real kinds (#119).  A tool is shown by its
+  function and sizes, e.g. "End mill (1/2in 2-flute HSS)", and its
+  directory's files sort by function, then size (#21).
+* A Python file anywhere in a source: "(design)" when it has a top
+  level `main()`, any other "(python)" (#120; designs are a shop's
+  sub-directory, `T.was~7` #w75, #w88).  Files are parsed, never
+  imported, so none of the user's code runs.
 
 A file that does not read cleanly stays in the tree as "(error)",
 with the problem and its line (#125).  Directories come first, then
@@ -42,9 +39,6 @@ from ..seen import Fresh
 
 # How wide a tooltip's lines are (characters).
 ABOUT_WIDTH: int = 60
-
-# The most items the design tree shows (#126).
-DESIGN_LIMIT: int = 100
 
 
 # Class `Kind`:
@@ -561,12 +555,53 @@ class Box(StrEnum):
 
 
 # The top sections (`T.d~8` #j54-#j57; `T.g~6` #m06-#m10): Layers,
-# a switch per layer; Tree, the enabled layers' content; Designs,
-# holding each open design; the lines between them.
+# a switch per layer; Tree, the enabled layers' content; the lines
+# between them.
 LAYERS_PATH: Path = Path("/(sources)")
 TREE_PATH: Path = Path("/(tree)")
-DESIGNS_PATH: Path = Path("/(designs)")
 RULE_PATH: Path = Path("/(rule)")
+
+
+# Class `WorkspaceTab`:
+class WorkspaceTab(StrEnum):
+    """The workspace tab's sub-tabs, in their first order (`T.was~7`
+    #w75); each but Preferences shows one top section alone.
+
+    Attributes:
+    * `SOURCES`: The sources, a switch each.
+    * `VIEWS`: The views, filters and marks.
+    * `TREE`: What the enabled sources hold.
+    * `PREFERENCES`: The person's preferences.
+    """
+
+    SOURCES = "Sources"
+    VIEWS = "Views"
+    TREE = "Tree"
+    PREFERENCES = "Preferences"
+
+
+# Function `tab_section()`:
+def tab_section(tab: WorkspaceTab) -> Path | None:
+    """Return the top section a sub-tab shows (`T.was~7` #w82).
+
+    Arguments:
+    * `tab` (`WorkspaceTab`): The sub-tab.
+
+    Returns:
+    * (`Path | None`): The section's path; `None` for Preferences,
+      which shows no section.
+    """
+    match tab:
+        case WorkspaceTab.SOURCES:
+            return LAYERS_PATH
+        case WorkspaceTab.VIEWS:
+            return VIEWS_PATH
+        case WorkspaceTab.TREE:
+            return TREE_PATH
+        case WorkspaceTab.PREFERENCES:
+            return None
+        case _:
+            assert_never(tab)
 
 
 # Function `switches_node()`:
@@ -657,24 +692,6 @@ def tree_total(node: Node) -> int:
     return sum(1 + tree_total(child) for child in node.children)
 
 
-# Function `designs_node()`:
-def designs_node(designs: list[Node]) -> Node:
-    """Return the "Designs" top node, holding each open design;
-    `Designs (none)` with none (`T.d~8` #j56).
-
-    Arguments:
-    * `designs` (`list[Node]`): The open designs' roots.
-
-    Returns:
-    * (`Node`): The node.
-    """
-    node: Node = Node("Designs", DIRECTORY, DESIGNS_PATH)
-    node.shown = "Designs (designs)" if designs else "Designs (none)"
-    node.about = "The designs open: Python files that make parts."
-    node.children = designs
-    return node
-
-
 # Function `rule_node()`:
 def rule_node(number: int) -> Node:
     """Return a line between two top sections (`T.d~8` #j55).
@@ -689,22 +706,19 @@ def rule_node(number: int) -> Node:
 
 
 # Function `whole_tree()`:
-def whole_tree(layers: list[Node], design: Node | None) -> Node:
+def whole_tree(layers: list[Node]) -> Node:
     """Return the holder of the top nodes (`T.d~8` #i49-#i55): every
-    layer's node, in order, each with its box, then the design when
-    there is one.  The holder is never shown.
+    source's node, in order, each with its box.  The holder is never
+    shown.
 
     Arguments:
-    * `layers` (`list[Node]`): The layers' top nodes, in order.
-    * `design` (`Node | None`): The design's root, if any.
+    * `layers` (`list[Node]`): The sources' top nodes, in order.
 
     Returns:
     * (`Node`): The holder.
     """
     top: Node = Node("(top)", DIRECTORY, TOP_PATH)
     top.children.extend(layers)
-    if design is not None:
-        top.children.append(design)
     return top
 
 
@@ -1321,6 +1335,10 @@ def shop_children(directory: Path, skip: Path | None = None) -> list[Node]:
             and path.name not in (SCHEMA_FILE, SOURCE_FILE)  # Framework's.
         ):
             children.append(toml_node(path))
+        elif path.suffix == ".py":
+            # A design, or other Python: designs are a directory of a
+            # source like any other (`T.was~7` #w75, #w88).
+            children.append(python_node(path))
         elif path.suffix == ".md":
             children.append(document_node(path))
         else:
@@ -1416,94 +1434,3 @@ def python_node(path: Path) -> Node:
     if module is None:
         return Node(path.stem, ERROR, path, problem)
     return Node(path.stem, DESIGN if has_main(module) else PYTHON, path)
-
-
-# Class `DesignReader`:
-@dataclass(slots=True)
-class DesignReader:
-    """Reads a design's tree, stopping at `limit` items (#126).
-
-    Attributes:
-    * `limit` (`int`): The most items read.
-    * `count` (`int`): How many have been read.
-    * `clipped` (`bool`): True when some were left out.
-
-    Constructor:
-    * `DesignReader(limit)`
-    """
-
-    # Constructor arguments:
-    limit: int = field(init=True)
-
-    # Remaining attributes (alphabetized):
-    clipped: bool = field(init=False, default=False)
-    count: int = field(init=False, default=0)
-
-    def room(self) -> bool:
-        """Count one more item, if there is room for it.
-
-        Returns:
-        * (`bool`): True when it may be added.
-        """
-        if self.count >= self.limit:
-            self.clipped = True
-            return False
-        self.count += 1
-        return True
-
-    def children(
-        self, directory: Path, skip: Path | None = None
-    ) -> list[Node]:
-        """Read the Python files and packages in a directory.
-
-        Arguments:
-        * `directory` (`Path`): The directory.
-        * `skip` (`Path | None`): A file not to list (the design).
-
-        Returns:
-        * (`list[Node]`): Its packages, directories holding Python,
-          and `.py` files.
-        """
-        found: list[Node] = []
-        path: Path
-        for path in entries(directory):
-            if path.is_dir():
-                kind: Kind = (
-                    PACKAGE if (path / "__init__.py").is_file() else DIRECTORY
-                )
-                if not self.room():
-                    break
-                branch: Node = Node(path.name, kind, path)
-                branch.children = self.children(path)
-                if branch.children or kind == PACKAGE:
-                    found.append(branch)
-                else:
-                    self.count -= 1
-            elif path.suffix == ".py" and path != skip:
-                if not self.room():
-                    break
-                found.append(python_node(path))
-        return found
-
-
-# Function `design_tree()`:
-def design_tree(design: Path, limit: int = DESIGN_LIMIT) -> tuple[Node, bool]:
-    """Read a design's tree.
-
-    Arguments:
-    * `design` (`Path`): A Python file, or a package directory.
-    * `limit` (`int`): The most items read (#126).
-
-    Returns:
-    * (`tuple[Node, bool]`): The root (the design itself), with the
-      Python under it; and True when items were left out.
-    """
-    reader: DesignReader = DesignReader(limit)
-    root: Node
-    if design.is_dir():
-        root = Node(design.name, PACKAGE, design)
-        root.children = reader.children(design)
-    else:
-        root = python_node(design)
-        root.children = reader.children(design.parent, skip=design)
-    return root, reader.clipped

@@ -11,7 +11,6 @@ from unittest import mock
 from layeredtree import identity, schema
 from layeredtree.gui import node_pages
 from layeredtree.gui.tree import (
-    DESIGNS_PATH,
     DIRECTORY,
     LAYERS_PATH,
     TREE_PATH,
@@ -107,7 +106,7 @@ class SectionPagesTest(unittest.TestCase):
             (
                 "[sections]: unknown section `shelf`",
                 "[sections]: `views` is not a page",
-                "[sections]: `designs` is not a page",
+                "[sections]: unknown section `designs`",
             ),
         )
 
@@ -126,9 +125,9 @@ class SectionPagesTest(unittest.TestCase):
         """A section no guide names has no page, and no document
         icon: never a red "?" for a page nobody can write (#q47)."""
         self.name(self.base, 'tree = "README.md"')
-        self.assertIsNone(self.page(DESIGNS_PATH))
+        self.assertIsNone(self.page(VIEWS_PATH))
         self.assertIsNone(
-            node_pages.node_state(Node("Designs", DIRECTORY, DESIGNS_PATH))
+            node_pages.node_state(Node("Views", DIRECTORY, VIEWS_PATH))
         )
 
     def test_given_page_wins(self) -> None:
@@ -188,7 +187,7 @@ class SectionPagesTest(unittest.TestCase):
             node_pages.section_about(TREE_PATH),
             "Its page: gui_guide's README.md.",
         )
-        self.assertEqual(node_pages.section_about(DESIGNS_PATH), "")
+        self.assertEqual(node_pages.section_about(VIEWS_PATH), "")
         self.assertEqual(node_pages.section_about(self.base), "")
 
 

@@ -21,7 +21,7 @@ It picks by `attribute` (a node carrying it), `type`, `role`, `glob`
 (the file name, case ignored; one with `/` the path's last names,
 `_diagrams/*.toml`), `state` (new, changed, important,
 issues), `where` (a read only expression over an item's values,
-`expressions`), `section` (a top section, `designs`), or `drawing`
+`expressions`), or `drawing`
 (`true`: a diagram's drawing, `NAME.svg` or `NAME.dark.svg` with its
 source in `_diagrams/`, `T.ge~4` #u32).  Each but `where` and
 `drawing` may be one name or a list (any of them); every selector given
@@ -80,7 +80,6 @@ LISTED: tuple[str, ...] = (
     "role",
     "glob",
     "state",
-    "section",
 )
 
 # The keys a filter and a view may hold.
@@ -99,7 +98,7 @@ FILTER_KEYS: frozenset[str] = frozenset(
 VIEW_KEYS: frozenset[str] = frozenset(
     {formats.KEY, "name", "description", "filters"}
 )
-MARK_KEYS: frozenset[str] = (FILTER_KEYS - {"verb", "lift", "section"}) | {
+MARK_KEYS: frozenset[str] = (FILTER_KEYS - {"verb", "lift"}) | {
     "on_at_first",
     "mark",
     "colour",
@@ -118,17 +117,6 @@ class Verb(StrEnum):
     SHOW = "show"
     HIDE = "hide"
     KEEP = "keep"
-
-
-class Section(StrEnum):
-    """A top section of the tree a filter may pick whole (`T.d~8`
-    #j57).
-
-    Attributes:
-    * `DESIGNS`: The Designs section, and the line above it.
-    """
-
-    DESIGNS = "designs"
 
 
 class State(StrEnum):
@@ -192,8 +180,6 @@ class Filter:  # pylint: disable=too-many-instance-attributes
       any.
     * `where` (`str`): An expression over an item's values; "" for
       any.
-    * `section` (`tuple[Section, ...]`): The top sections it picks
-      whole; none: it picks nodes.
     * `lift` (`tuple[str, ...]`): The names (globs) of framework
       directories lifted away.
     * `path` (`Path`): Its file.
@@ -202,7 +188,7 @@ class Filter:  # pylint: disable=too-many-instance-attributes
 
     Constructor:
     * `Filter(name, description, verb, attribute, type, role, glob,
-      state, where, section, lift, path, drawing)`
+      state, where, lift, path, drawing)`
     """
 
     # Constructor arguments:
@@ -215,7 +201,6 @@ class Filter:  # pylint: disable=too-many-instance-attributes
     glob: tuple[str, ...] = field(init=True, default=())
     state: tuple[State, ...] = field(init=True, default=())
     where: str = field(init=True, default="")
-    section: tuple[Section, ...] = field(init=True, default=())
     lift: tuple[str, ...] = field(init=True, default=())
     path: Path = field(init=True, default=Path())
     drawing: bool = field(init=True, default=False)
@@ -424,7 +409,6 @@ def _filter_of(data: dict[str, object], verb: Verb, path: Path) -> Filter:
         _names(data, "glob", path),
         _choices(_names(data, "state", path), State, "state", path),
         where,
-        _choices(_names(data, "section", path), Section, "section", path),
         _names(data, "lift", path),
         path,
         _flag(data, "drawing", path),
@@ -901,36 +885,6 @@ def resolve(view: View, filters: Sequence[Filter]) -> tuple[Filter, ...]:
     return tuple(by_name[name] for name in view.filters)
 
 
-# Function `hidden_sections()`:
-def hidden_sections(filters: Sequence[Filter]) -> set[Section]:
-    """Return the top sections the filters hide whole (#j57): in
-    order, a Show of a section shows it, a Hide hides it, a Keep hides
-    every other.
-
-    Arguments:
-    * `filters` (`Sequence[Filter]`): A view's filters, in order.
-
-    Returns:
-    * (`set[Section]`): The sections hidden.
-    """
-    hidden: set[Section] = set()
-    each: Filter
-    for each in filters:
-        if not each.section:
-            continue
-        named: set[Section] = set(each.section)
-        match each.verb:
-            case Verb.SHOW:
-                hidden -= named
-            case Verb.HIDE:
-                hidden |= named
-            case Verb.KEEP:
-                hidden |= set(Section) - named
-            case _:
-                assert_never(each.verb)
-    return hidden
-
-
 # Class `NodeFacts`:
 @dataclass(frozen=True, slots=True)
 class NodeFacts:
@@ -1305,7 +1259,7 @@ def layer_keeper(
     # (`_picks()` looks only at what a node is: a Keep by state or
     # file name picks every top.)
     keeps: tuple[Filter, ...] = tuple(
-        each for each in filters if each.verb == Verb.KEEP and not each.section
+        each for each in filters if each.verb == Verb.KEEP
     )
     if not keeps:
         return ""
@@ -1326,8 +1280,7 @@ def idle_filters(
     states: Callable[[Path], frozenset[State]] = no_states,
 ) -> list[str]:
     """Return the filters picking none of some paths (#k50): a hint,
-    since some pick only what a user's shop holds.  Filters picking
-    sections are left out.
+    since some pick only what a user's shop holds.
 
     Arguments:
     * `filters` (`Sequence[Filter]`): The filters.
@@ -1340,7 +1293,7 @@ def idle_filters(
     * (`list[str]`): Their names, in order.
     """
     run: _Run = _Run(
-        tuple(each for each in filters if not each.section),
+        tuple(filters),
         describe,
         states,
         {},
@@ -1417,8 +1370,7 @@ def apply[N: "FilterNode"](
     Arguments:
     * `root` (`N`): The tree; it is not changed, nor is its root ever
       hidden.
-    * `filters` (`Sequence[Filter]`): The view's filters, in order;
-      those picking sections are left to `hidden_sections()`.
+    * `filters` (`Sequence[Filter]`): The view's filters, in order.
     * `describe` (`Callable[[Path], NodeFacts]`): A node's facts
       (`described()`; tests give their own).
     * `states` (`Callable[[Path], frozenset[State]]`): A node's
@@ -1431,7 +1383,7 @@ def apply[N: "FilterNode"](
     * (`Filtered[N]`): The copy, and each node's fate and reason.
     """
     run: _Run = _Run(
-        tuple(each for each in filters if not each.section),
+        tuple(filters),
         describe,
         states,
         revealed or {},

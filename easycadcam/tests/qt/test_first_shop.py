@@ -30,7 +30,7 @@ class FirstShopTest(unittest.TestCase):
         self.addCleanup(qt_app.close_every_window)
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            model: App = ShopApp(LIBRARY, None)
+            model: App = ShopApp(LIBRARY)
             model.workspace = (
                 top / ".easycadcam" / "workspaces" / "default.toml"
             )
@@ -65,7 +65,7 @@ class FirstShopTest(unittest.TestCase):
         self.addCleanup(qt_app.close_every_window)
         with tempfile.TemporaryDirectory() as temporary:
             top: Path = Path(temporary).resolve()
-            model: App = ShopApp(LIBRARY, None)
+            model: App = ShopApp(LIBRARY)
             model.workspace = (
                 top / ".easycadcam" / "workspaces" / "default.toml"
             )

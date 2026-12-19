@@ -65,12 +65,10 @@ from ..filters import (
     FilterError,
     Look,
     Mark,
-    Section,
     State,
     Verb,
     apply,
     copy_to_mine,
-    hidden_sections,
     layer_keeper,
     looks,
     mine_place,
@@ -92,6 +90,7 @@ from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
 from ..gui.gui_recorder import Call
 from ..gui.layout import layout_path, read_layout, save_layout
 from ..gui.message_line import MessageLine
+from ..gui.mode_tabs import ModeTabs
 from ..gui.node_pages import SECTIONS, node_state, own_page
 from ..gui.note_bar import ELSEWHERE
 from ..gui.page_find import (
@@ -108,20 +107,23 @@ from ..gui.theme import colors
 from ..gui.tree import (
     BOOK,
     DOCUMENT,
+    LAYERS_PATH,
     OUTLINE,
     ROOT,
     ROOT_PATH,
     SHOP,
+    TREE_PATH,
     Box,
     Kind,
     LayerState,
     Node,
+    WorkspaceTab,
     carry_fresh,
-    designs_node,
     edit_path,
     mark_layer,
     rule_node,
     switches_node,
+    tab_section,
     tree_node,
     views_node,
 )
@@ -159,6 +161,7 @@ from ..sources import (
     missing_tool,
 )
 from ..tabs import (
+    OLD_TREE,
     PREVIEW,
     TREE,
     Snapshot,
@@ -317,6 +320,10 @@ ADD_SOURCE: str = "Add Source"
 PREV_NEW: str = "Prev New"
 NEXT_NEW: str = "Next New"
 CLEAR_NEW: str = "Clear New"
+
+# The one preference today: the command that edits pages (`T.was~7`
+# #w75).
+EDITOR_PREFERENCE: str = "editor"
 
 # The box that opens the preview tab (`T.d~8` #i42).
 PREVIEW_BOX: str = "Preview"
@@ -1133,10 +1140,8 @@ class Window(QWidget):
         self.message_label: MessageLine = MessageLine()
         hover_text.watch()
         top.addWidget(self.message_label, 2)
-        # [Add Shop], in the application's word (`T.d~8` #i03, #j90).
-        self.add_button(top, add_root_label(), self.add_shop)
-        # [Add Source] beside it (`T.d~8` #i57).
-        self.add_button(top, ADD_SOURCE, self.add_source_here)
+        # [Add Shop] and [Add Source] are on the [Sources] sub-tab
+        # (`T.was~7` #w79; `make_sub_tabs()`).
         # "N selected ✕", while anything is (`T.d~8` #i93).
         self.selection_label: QLabel = QLabel()
         top.addWidget(self.selection_label)
@@ -1152,6 +1157,10 @@ class Window(QWidget):
         self.anchor: str = ""
         self.walking: bool = False
         self.tree: TreeView = TreeView()
+        # Each sub-tab's scroll position, kept as it is left and in the
+        # layout, and the sub-tab shown (`T.was~7` #w78, #w84).
+        self.scrolls: dict[str, int] = {}
+        self.shown_tab: str = str(WorkspaceTab.TREE)
         self.preview: TreePreview = TreePreview()
         self.preview_pane: PreviewPane = PreviewPane(self.preview)
         # [Undo] [Redo] on the top line, after [Stop All], so that
@@ -1204,11 +1213,66 @@ class Window(QWidget):
         WINDOWS.append(self)
         if first_window:
             self.open_start_page()
+            self.first_sub_tab()
         self.show_tabs()
         tree_width: int = int(WIDTH * TREE_MOST)
         self.splitter.setSizes(
             [tree_width] + [WIDTH - tree_width] * len(self.panels)
         )
+
+    def sub_tab(self) -> WorkspaceTab:
+        """Return the workspace tab's open sub-tab (`T.was~7` #w75).
+
+        Returns:
+        * (`WorkspaceTab`): It.
+        """
+        return WorkspaceTab(self.sub_tabs.focused())
+
+    def sub_tab_shown(self, name: str, *, keep_left: bool = True) -> None:
+        """Show a sub-tab's page: its section of the tree alone, or the
+        preferences (`T.was~7` #w75, #w82).
+
+        Arguments:
+        * `name` (`str`): The sub-tab's name.
+        * `keep_left` (`bool`): True to keep the place of the page left
+          (#w78); False when a layout gave the places.
+        """
+        if keep_left:
+            self.scrolls[self.shown_tab] = (
+                self.tree.verticalScrollBar().value()
+            )
+        self.shown_tab = name
+        section: Path | None = tab_section(WorkspaceTab(name))
+        self.tree_controls.setVisible(name == WorkspaceTab.TREE)
+        self.sources_controls.setVisible(name == WorkspaceTab.SOURCES)
+        self.tree.setVisible(section is not None)
+        self.preferences_page.setVisible(section is None)
+        if section is None:
+            self.editor_field.setText(self.editor_command())
+        if section is not None:
+            self.tree.show_section(section)
+            self.tree.doItemsLayout()
+            self.tree.verticalScrollBar().setValue(self.scrolls.get(name, 0))
+
+    def open_sub_tab(self, name: str) -> None:
+        """Open a sub-tab as a layout or the start asks, not a click:
+        nothing recorded (`T.was~7` #w78, #w80).
+
+        Arguments:
+        * `name` (`str`): The sub-tab's name; an unknown one is
+          skipped quietly (an older layout's).
+        """
+        if name not in self.sub_tabs.strip.names:
+            return
+        self.sub_tabs.strip.focus = self.sub_tabs.strip.names.index(name)
+        self.sub_tabs.redraw()
+        self.sub_tab_shown(name, keep_left=False)
+
+    def first_sub_tab(self) -> None:
+        """With no layout kept, open [Sources] when a source waits for
+        [Follow] or is missing, else stay on [Tree] (`T.was~7` #w80)."""
+        if self.model.missing or self.model.undecided():
+            self.open_sub_tab(WorkspaceTab.SOURCES)
 
     def open_start_page(self) -> None:
         """Open the Guide's tab with the guide, at every start while the
@@ -1327,6 +1391,87 @@ class Window(QWidget):
         # The New buttons.
         self.show_new_buttons()
 
+    def make_sub_tabs(self, layout: QVBoxLayout) -> None:
+        """Make the workspace tab's sub-tabs, one open, [Tree] first
+        (`T.was~7` #w75, #w76, #w80), each showing its section of the
+        one tree alone, and the preferences' page.
+
+        Arguments:
+        * `layout` (`QVBoxLayout`): The tree's pane's layout.
+        """
+        self.sub_tabs: ModeTabs = ModeTabs(
+            [str(each) for each in WorkspaceTab]
+        )
+        self.sub_tabs.strip.focus = list(WorkspaceTab).index(WorkspaceTab.TREE)
+        self.sub_tabs.redraw()
+        self.sub_tabs.on_change = self.sub_tab_shown
+        layout.addWidget(self.sub_tabs)
+
+        # [Sources]'s own buttons: [Add Shop], in the application's
+        # word (`T.d~8` #i03, #j90), and [Add Source] (#i57), moved
+        # from the top line (`T.was~7` #w79).
+        self.sources_controls: QWidget = QWidget()
+        row: QHBoxLayout = QHBoxLayout(self.sources_controls)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.add_button(row, add_root_label(), self.add_shop)
+        self.add_button(row, ADD_SOURCE, self.add_source_here)
+        row.addStretch(1)
+        self.sources_controls.hide()
+        layout.addWidget(self.sources_controls)
+        self.preferences_page: QWidget = self.make_preferences()
+
+    def make_preferences(self) -> QWidget:
+        """Return [Preferences]'s page (`T.was~7` #w75): the person's
+        preferences, in every workspace, each written as it is left
+        (no [Save]).
+
+        Returns:
+        * (`QWidget`): The page, hidden until its sub-tab opens.
+        """
+        page: QWidget = QWidget()
+        form: QFormLayout = QFormLayout(page)
+        form.setContentsMargins(4, 4, 4, 4)
+        self.editor_field: QLineEdit = QLineEdit()
+        self.editor_field.setToolTip(
+            f"The command that edits pages and files; {FILE} stands for "
+            "the file.  Left empty, [Edit] asks."
+        )
+        self.editor_field.editingFinished.connect(self.editor_typed)
+        form.addRow("Editor:", self.editor_field)
+        page.hide()
+        return page
+
+    def editor_typed(self) -> None:
+        """Keep the editor command typed, when it changed (#w75)."""
+        typed: str = self.editor_field.text().strip()
+        if typed != self.editor_command():
+            self.set_preference(EDITOR_PREFERENCE, typed)
+
+    @recorded(Call.PREFERENCE_SET)
+    def set_preference(self, name: str, value: str) -> None:
+        """Change a preference, at once; [Undo] puts it back (`T.was~7`
+        #w75; MCP's `preference_set`).
+
+        Arguments:
+        * `name` (`str`): Its name; only `editor` today.
+        * `value` (`str`): Its new value.
+        """
+        if name != EDITOR_PREFERENCE or self.model.workspace is None:
+            self.model.say(f"No preference `{name}` here.", problem=True)
+            return
+        file: Path = preferences_file(self.model.workspace)
+        try:
+            with self.model.history.action(f"set the {name}") as action:
+                action.touch(file)
+                write_preferences(
+                    replace(read_preferences(file), editor=value), file
+                )
+        except (WorkspaceError, OSError) as error:
+            self.model.say(f"Not kept: {error}", problem=True)
+            return
+        self.editor_field.setText(value)
+        self.model.say(f"The {name} is now: {value or '(none: asked)'}")
+
     def make_tree_pane(self) -> QWidget:
         """Return the tree's pane, the tree's signals connected.
 
@@ -1348,6 +1493,14 @@ class Window(QWidget):
         layout: QVBoxLayout = QVBoxLayout(pane)
         layout.setContentsMargins(0, 0, 0, 0)
 
+        self.make_sub_tabs(layout)
+
+        # The [Tree] sub-tab's own controls, shown only with it
+        # (`T.was~7` #w83).
+        self.tree_controls: QWidget = QWidget()
+        controls: QVBoxLayout = QVBoxLayout(self.tree_controls)
+        controls.setContentsMargins(0, 0, 0, 0)
+
         # [Prev New] [Next New] [Clear New] (#G6, #997).
         line: QHBoxLayout = QHBoxLayout()
         self.add_button(line, PREV_NEW, functools.partial(self.step_new, -1))
@@ -1362,7 +1515,7 @@ class Window(QWidget):
         line.addWidget(self.preview_box)
 
         self.wire_preview_bar()
-        layout.addLayout(line)
+        controls.addLayout(line)
 
         # The search: one field, [Next Hit], the count (`T.d~8` #S4).
         found: QHBoxLayout = QHBoxLayout()
@@ -1370,14 +1523,17 @@ class Window(QWidget):
         self.add_button(found, PREV_HIT, self.prev_hit)
         self.add_button(found, NEXT_HIT, self.next_hit)
         found.addWidget(self.search.count)
-        layout.addLayout(found)
+        controls.addLayout(found)
         self.search.hidden.linkActivated.connect(self.untick_for_search)
-        layout.addWidget(self.search.hidden)
+        controls.addWidget(self.search.hidden)
         self.show_search()
+        layout.addWidget(self.tree_controls)
 
         # No legend above the tree: "☑ Show in Tree" (#i63) puzzled
         # more than it told; each box's tooltip says it (#j61).
         layout.addWidget(self.tree, 1)
+        layout.addWidget(self.preferences_page, 1)
+        self.tree.section = tab_section(WorkspaceTab.TREE)
         self.tree.on_switch = self.switch_layer
         self.tree.on_view = self.switch_box
         self.tree.on_rank = self.rank_filter
@@ -1991,11 +2147,47 @@ class Window(QWidget):
             self.tree.click_taken = False
             return
         node: Node | None = self.tree.node_of(item)
+
+        # A source's row under [Sources]: its top page, with its
+        # buttons (`T.was~7` #w77).
+        page: QTreeWidgetItem | None = self.source_page(node)
+        if page is not None:
+            item = page
+            node = self.tree.node_of(item)
         if node is not None and self.tab_holder.preview_place() >= 0:
             self.preview_click(str(node.path))
             return
         self.select_item(item)
         self.show_tabs()
+
+    def source_page(self, row: Node | None) -> QTreeWidgetItem | None:
+        """Return the top node a source's row under [Sources] stands for
+        (`T.was~7` #w77), shown or not.
+
+        Arguments:
+        * `row` (`Node | None`): The node clicked.
+
+        Returns:
+        * (`QTreeWidgetItem | None`): The source's top node's item;
+          `None` when the node is no source's row, or the source is
+          switched off.
+        """
+        if row is None or row.path.parent != LAYERS_PATH:
+            return None
+        tree: QTreeWidgetItem | None = self.tree.item_at_path(TREE_PATH)
+        place: int
+        for place in range(0 if tree is None else tree.childCount()):
+            child: QTreeWidgetItem | None = (
+                None if tree is None else tree.child(place)
+            )
+            top: Node | None = (
+                None if child is None else self.tree.node_of(child)
+            )
+            if top is not None and (top.switch or top.name) == (
+                row.switch or row.name
+            ):
+                return child
+        return None
 
     @recorded(Call.TAB_NAME)
     def named_tab(self, place: int) -> None:
@@ -2919,6 +3111,9 @@ class Window(QWidget):
                 Call.PANEL_TAB
                 | Call.PANEL_TAB_CHOOSE
                 | Call.PANEL_TAB_MOVE
+                | Call.WORKSPACE_TAB
+                | Call.WORKSPACE_TAB_CHOOSE
+                | Call.WORKSPACE_TAB_MOVE
                 | Call.PANEL_BUTTON
                 | Call.PANEL_COPY_NAME
                 | Call.FORM_FILL
@@ -2943,6 +3138,7 @@ class Window(QWidget):
                 return {"window_number": number}
             case (
                 Call.VIEW_CHOOSE
+                | Call.PREFERENCE_SET
                 | Call.FILTER_SWITCH
                 | Call.FILTER_RANK
                 | Call.MARK_SWITCH
@@ -2967,6 +3163,8 @@ class Window(QWidget):
                     if call is Call.VIEW_CHOOSE
                     else {"name": args[0], "before": args[1]}
                     if call is Call.FILTER_RANK
+                    else {"name": args[0], "value": args[1]}
+                    if call is Call.PREFERENCE_SET
                     else {}
                 )
                 return {**ticked, "window_number": number}
@@ -3294,7 +3492,7 @@ class Window(QWidget):
         for place, tab in enumerate(holder.tabs):
             node: Node | None = self.tree.nodes.get(tab.node)
             titles.append(
-                (f"TREE ({self.view})" if self.view else "TREE")
+                (f"WORKSPACE ({self.view})" if self.view else "WORKSPACE")
                 if tab.node == TREE
                 else self.preview_title()
                 if tab.node == PREVIEW
@@ -4157,16 +4355,13 @@ class Window(QWidget):
             each for each in self.catalog.marks if each.name in self.marks_on
         ]
         layers: list[Node] = []
-        designs: list[Node] = []
         states: Callable[[Path], frozenset[State]] = self.node_states()
         revealed: dict[Path, str] = self.revealed()
         used: set[str] = set()
         shops: bool = False
         node: Node
         for node in self.model.root.children:
-            if node is self.model.design_root:
-                designs.append(node)
-            elif node.kind != SHOP:
+            if node.kind != SHOP:
                 # Not filtered, but kept or hidden whole (#m92); the
                 # Guide's node by the Guide's directory (#o23a).
                 keeper: str = layer_keeper(
@@ -4185,9 +4380,7 @@ class Window(QWidget):
 
                 # Kept whole: each Keep picked it (`T.ge~4` #o07).
                 used |= {
-                    each.name
-                    for each in running
-                    if each.verb == Verb.KEEP and not each.section
+                    each.name for each in running if each.verb == Verb.KEEP
                 }
                 self.looks |= looks(node, marks, {}, states=states)
                 layers.append(node)
@@ -4219,10 +4412,7 @@ class Window(QWidget):
                         (
                             each,
                             on,
-                            on
-                            and shops
-                            and not each.section
-                            and each.name not in used,
+                            on and shops and each.name not in used,
                         )
                         for each, on in self.active_filters()
                     ],
@@ -4244,8 +4434,6 @@ class Window(QWidget):
                 [each for each, on in zip(layers, enabled, strict=True) if on]
             ),
         ]
-        if Section.DESIGNS not in hidden_sections(running):
-            roots += [rule_node(3), designs_node(designs)]
         return roots
 
     def active_filters(self) -> list[tuple[Filter, bool]]:
@@ -5346,6 +5534,8 @@ class Window(QWidget):
                 # opened from a link has no node (#187, as
                 # `App.follow_tabs()`).
                 node: object = entry.get("node")
+                if node == OLD_TREE:
+                    node = TREE  # An older layout's (`T.was~7` #w85).
                 if not isinstance(node, str) or not (
                     node in (TREE, PREVIEW)
                     or node in self.tree.nodes
@@ -5371,6 +5561,8 @@ class Window(QWidget):
         opened: object = row.get("opened")
         if isinstance(opened, list):
             self.tree.open_items([str(path) for path in opened])
+
+        self.restore_sub_tab(row)
         sizes: list[int] = []
         for tab in self.tab_holder.tabs:
             sizes.append(widths.get(tab.node, 0) if tab.eye else 0)
@@ -5382,6 +5574,24 @@ class Window(QWidget):
         if isinstance(width_kept, int) and isinstance(height, int):
             self.resize(width_kept, height)
 
+    def restore_sub_tab(self, row: dict[str, object]) -> None:
+        """Open the sub-tab a layout kept, each one at its place
+        (`T.was~7` #w78, #w84); anything not there is skipped quietly.
+
+        Arguments:
+        * `row` (`dict[str, object]`): The window's snapshot.
+        """
+        scrolls: object = row.get("scrolls")
+        if isinstance(scrolls, dict):
+            self.scrolls = {
+                str(name): value
+                for name, value in scrolls.items()
+                if isinstance(value, int)
+            }
+        sub_tab: object = row.get("sub_tab")
+        if isinstance(sub_tab, str):
+            self.open_sub_tab(sub_tab)
+
     def snapshot(self) -> dict[str, object]:
         """Return what the layout keeps of this window (#186, #b28).
 
@@ -5389,8 +5599,9 @@ class Window(QWidget):
         * (`dict[str, object]`): Its size; the tree's open paths; its
           view, filter order, filters left out, marks and Important
           switch (`T.g~6` #S5); its tabs, left to right,
-          each its `node`, `eye` and `width`; and `focus`, the
-          focused tab's place.
+          each its `node`, `eye` and `width`; `focus`, the focused
+          tab's place; `sub_tab`, the open sub-tab, and `scrolls`, each
+          sub-tab's scroll position (`T.was~7` #w78, #w84).
         """
         widths: dict[QWidget, int] = self.splitter_widths()
         tabs: list[dict[str, object]] = []
@@ -5421,6 +5632,11 @@ class Window(QWidget):
             "important": self.show_important,
             "tabs": tabs,
             "focus": self.tab_holder.focus,
+            "sub_tab": self.sub_tab().value,
+            "scrolls": {
+                **self.scrolls,
+                self.shown_tab: self.tree.verticalScrollBar().value(),
+            },
         }
 
     def show_stop_all(self) -> None:

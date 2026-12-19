@@ -75,14 +75,12 @@ class DrawingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             path: Path = Path(scratch) / "f.filter.toml"
             path.write_text(
-                'format = "1.1"\nname = "F"\nverb = "hide"\n'
-                "drawing = true\n",
+                'format = "1.1"\nname = "F"\nverb = "hide"\ndrawing = true\n',
                 encoding="utf-8",
             )
             self.assertTrue(filters.read_filter(path).drawing)
             path.write_text(
-                'format = "1.1"\nname = "F"\nverb = "hide"\n'
-                'drawing = "yes"\n',
+                'format = "1.1"\nname = "F"\nverb = "hide"\ndrawing = "yes"\n',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(filters.FilterError, "true or"):

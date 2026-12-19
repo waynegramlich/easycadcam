@@ -30,7 +30,7 @@ class NotesPlaceTest(ScratchDirTest):
         self.addCleanup(notes.use_notes, None)
         self.addCleanup(prompt.ANSWERS.clear)
         self.addCleanup(prompt.ASKED.clear)
-        self.model: App = App(TREE / "tree.toml", None)
+        self.model: App = App(TREE / "tree.toml")
         self.model.workspace = (
             self.top
             / f".{identity.current().name}"

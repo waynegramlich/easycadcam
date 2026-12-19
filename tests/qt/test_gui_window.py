@@ -44,7 +44,7 @@ class WindowTest(unittest.TestCase):
 
     def test_redraw_skips_closed_windows(self) -> None:
         """A light/dark switch redraws only open windows (#b59)."""
-        model: App = App(None, None)
+        model: App = App(None)
         first: Window = Window(model)
         second: Window = Window(model)
         first.show()
@@ -58,7 +58,7 @@ class WindowTest(unittest.TestCase):
 
     def test_tree_and_panels(self) -> None:
         """The tree tab's eye toggles the tree; a panel per tab (#G12)."""
-        top: Window = Window(App(None, None))
+        top: Window = Window(App(None))
         for gone in ("Tree", "+ Panel", "New Window"):
             self.assertNotIn(gone, top.buttons)
         self.assertFalse(top.tree_pane.isHidden())
@@ -80,7 +80,7 @@ class WindowTest(unittest.TestCase):
 
     def test_close_refused(self) -> None:
         """A window controlling a running machine refuses to close."""
-        model: App = App(None, None)
+        model: App = App(None)
         top: Window = Window(model, {"shop mill"})
         top.show()
         model.start_machine("shop mill")

@@ -11,10 +11,10 @@ from layeredtree.gui import app
 
 
 class FindShopTest(unittest.TestCase):
-    """Tests of `shop_name()` and `design_name()`."""
+    """Tests of `shop_name()`."""
 
     def test_names(self) -> None:
-        """A shop's `name`, else its directory; a design's file name."""
+        """A shop's `name`, else its directory."""
         with tempfile.TemporaryDirectory() as temporary:
             shop: Path = Path(temporary) / "garage" / "shop.toml"
             shop.parent.mkdir()
@@ -22,8 +22,6 @@ class FindShopTest(unittest.TestCase):
             self.assertEqual(app.shop_name(shop), "Home shop")
             shop.write_text("units = 'in'\n")
             self.assertEqual(app.shop_name(shop), "garage")
-            self.assertEqual(app.design_name(Path("x/plate.py")), "plate")
-            self.assertEqual(app.design_name(shop.parent), "garage")
 
 
 class VersionControlTest(unittest.TestCase):
@@ -75,7 +73,7 @@ class AppTest(unittest.TestCase):
 
     def test_listeners_and_messages(self) -> None:
         """Every listener hears every change, until it is forgotten."""
-        model: app.App = app.App(None, None)
+        model: app.App = app.App(None)
         heard: list[int] = []
 
         def redraw() -> None:
@@ -90,7 +88,7 @@ class AppTest(unittest.TestCase):
 
     def test_machines(self) -> None:
         """[Stop All] with any machine; closing refused while one runs."""
-        model: app.App = app.App(None, None)
+        model: app.App = app.App(None)
         self.assertFalse(model.any_running())
         model.start_machine("shop mill")
         self.assertTrue(model.any_running())

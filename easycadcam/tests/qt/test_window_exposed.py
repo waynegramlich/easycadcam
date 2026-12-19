@@ -85,7 +85,7 @@ class ExposedTest(unittest.TestCase):
         """One window, with no shop, and no Guide or library in the tree."""
         qt_app.shop_alone(self)
         window.WINDOWS.clear()
-        self.model: App = ShopApp(None, None)
+        self.model: App = ShopApp(None)
         self.top: window.Window = window.Window(self.model, {"shop mill"})
         self.top.show()
         self.addCleanup(window.WINDOWS.clear)
