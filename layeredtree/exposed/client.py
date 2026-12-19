@@ -11,6 +11,7 @@ python3 -m easycadcam drive start --gui --shown [SHOP]
 python3 -m easycadcam drive find TEXT
 python3 -m easycadcam drive describe NAME
 python3 -m easycadcam drive call NAME [KEY=VALUE ...]
+python3 -m easycadcam drive state [AREA]
 python3 -m easycadcam drive stop
 ```
 A `VALUE` is JSON when it reads as JSON (`3`, `-1.5`, `[1, 2]`),
@@ -24,6 +25,8 @@ instead (`SHOP` opened over MCP, never remembered), and gives its
 `status` (#577);
 with `--shown` the window is on the user's screen, not headless, so
 the user watches (and can take over) while Claude drives it.
+`state` tells everything the GUI shows, or one area of it (`window 0`,
+`window 0 > workspace`, ...), a field to a line (`T.mi~2` #S3).
 The process number is kept in `~/.NAME/drive/PORT.pid`,
 which `stop` uses (never `pkill`, which matched its own shell).  A
 tool's error prints to standard error, and the exit status is 1.
@@ -43,6 +46,7 @@ import urllib.request
 from pathlib import Path
 
 from .. import home, identity
+from ..gui_states import state_lines
 from .server import PATH
 
 # The application's name, in what this module writes or shows.
@@ -334,6 +338,27 @@ def stop(port: int) -> str:
     return f"stopped process {pid}"
 
 
+def state(port: int, area: str = "") -> str:
+    """Tell what the GUI shows (`gui_state`), for a person.
+
+    Arguments:
+    * `port` (`int`):
+        The port.
+    * `area` (`str`):
+        One area of it; "" for everything.
+
+    Returns:
+    * (`str`): each area, then its fields, a line each.
+
+    Raises:
+    * `ClientError`: when there is no such area, or no GUI answers.
+    """
+    text: str = tool(
+        port, "call", {"name": "gui_state", "arguments": {"area": area}}
+    )
+    return "\n".join(state_lines(json.loads(text)))
+
+
 def main() -> None:
     """Run one command from the command line."""
     # The commands and their words.
@@ -348,7 +373,8 @@ def main() -> None:
         "--shown", action="store_true", help="on the screen, not headless"
     )
     parser.add_argument(
-        "command", choices=("start", "stop", "find", "describe", "call")
+        "command",
+        choices=("start", "stop", "find", "describe", "call", "state"),
     )
     parser.add_argument("words", nargs="*")
     options: argparse.Namespace = parser.parse_intermixed_args()
@@ -369,6 +395,8 @@ def main() -> None:
             text = stop(port)
         elif options.command == "find":
             text = tool(port, "find", {"text": " ".join(words)})
+        elif options.command == "state":
+            text = state(port, " ".join(words))
         elif not words:
             raise ClientError(f"`{options.command}` needs a NAME")
         elif options.command == "describe":

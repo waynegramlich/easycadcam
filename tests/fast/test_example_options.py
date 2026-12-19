@@ -4,10 +4,12 @@ opened."""
 
 import contextlib
 import io
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from layeredtree import commands
+from layeredtree import commands, early
 from layeredtree.example import __main__ as example
 
 
@@ -64,6 +66,74 @@ class OptionsTest(unittest.TestCase):
     def test_check(self) -> None:
         """`--check` runs the check, not the GUI."""
         self.assertEqual(self.run_main(["--check"])[0], 7)
+
+    def test_clone_port(self) -> None:
+        """The clone's port, in `layeredtree`'s own clone only."""
+        cases: list[tuple[str, int]] = [
+            ("", 0),
+            ('side = "layeredtree"\nport = 8766\n', 8766),
+            ('side = "easycadcam"\nport = 8767\n', 0),
+            ('side = "layeredtree"\nport = 0\n', 0),
+            ('side = "layeredtree"\n', 0),
+        ]
+        text: str
+        port: int
+        for text, port in cases:
+            with self.subTest(text=text):
+                top: Path = Path(
+                    self.enterContext(tempfile.TemporaryDirectory())
+                )
+                if text:
+                    (top / ".clone.toml").write_text(text, encoding="utf-8")
+                self.assertEqual(example.clone_port(top), port)
+
+    def test_open_port(self) -> None:
+        """`--mcp` is used as asked; without it, the clone's port, only
+        when shown; a taken one is said, and the GUI goes on."""
+        server: early.EarlyServer = early.EarlyServer()
+        cases: list[tuple[list[str], bool, list[str] | None, int]] = [
+            (["--mcp", "9001"], False, ["--mcp", "9001"], 9001),
+            ([], False, ["--mcp", "8766"], 8766),
+            (["--headless"], True, ["--headless"], 0),
+            (["--mcp", "0"], False, ["--mcp", "0"], 0),
+        ]
+        arguments: list[str]
+        headless: bool
+        opened: list[str] | None
+        port: int
+        with mock.patch.object(example, "clone_port", return_value=8766):
+            for arguments, headless, opened, port in cases:
+                with (
+                    self.subTest(arguments=arguments),
+                    mock.patch.object(
+                        early,
+                        "open_early",
+                        return_value=server if port else None,
+                    ) as opens,
+                ):
+                    self.assertEqual(
+                        example.open_port(
+                            arguments, headless=headless, top=Path()
+                        ),
+                        (server if port else None, port),
+                    )
+                    opens.assert_called_once_with(opened)
+            said: io.StringIO = io.StringIO()
+            with (
+                mock.patch.object(
+                    early, "open_early", side_effect=SystemExit("taken")
+                ),
+                contextlib.redirect_stderr(said),
+            ):
+                self.assertEqual(
+                    example.open_port([], headless=False, top=Path()),
+                    (None, 0),
+                )
+                self.assertEqual(said.getvalue(), "taken; no MCP\n")
+                with self.assertRaises(SystemExit):
+                    example.open_port(
+                        ["--mcp", "9001"], headless=False, top=Path()
+                    )
 
     def test_epilog(self) -> None:
         """The commands' line names an option's command with its

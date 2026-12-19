@@ -7,6 +7,9 @@ python3 -m layeredtree.example -h
 `--mcp PORT` serves MCP, the port opened before Qt is imported (as
 `easycadcam`'s, `T.g~6` #a48); with `--wait`, start-up waits for
 MCP's `start`, which may name the tree to show (`T.t~5` #q09).
+Shown on the screen from `layeredtree`'s own clone, it serves MCP on
+the clone's port without being asked (`T.mi~2` #S3), so that what the
+user sees can be looked into; `--mcp 0` serves none.
 `--check` builds the window offscreen and prints, as JSON, its first
 view and the tree's labels in it, the labels in Everything, the
 window's text (#j90), any module of `easycadcam` loaded (none: the
@@ -21,7 +24,8 @@ import json
 import sys
 from pathlib import Path
 
-from layeredtree import commands, early, home, launches
+import layeredtree
+from layeredtree import clone, commands, early, home, identity, launches
 from layeredtree.example import TREE
 from layeredtree.workspace import DEFAULT, WORKSPACES, convert
 
@@ -95,7 +99,8 @@ def parser() -> argparse.ArgumentParser:
         "--mcp",
         metavar="PORT",
         type=int,
-        help="serve MCP on PORT, opened before Qt starts",
+        help="serve MCP on PORT, opened before Qt starts (0: none; a "
+        "clone's own port when shown from `layeredtree`'s clone)",
     )
     made.add_argument(
         "--wait",
@@ -127,6 +132,59 @@ def start_tree(server: early.EarlyServer | None) -> Path:
     return place if place.is_file() else place / "tree.toml"
 
 
+# Function `clone_port()`:
+def clone_port(top: Path) -> int:
+    """Return the port of `layeredtree`'s own clone (`T.mi~2` #S3).
+
+    Arguments:
+    * `top` (`Path`): The checkout's top.
+
+    Returns:
+    * (`int`): Its port; 0 when `top` is no clone, the other side's
+      (whose own GUI serves there), or its file is bad.
+    """
+    try:
+        found: clone.Clone | None = clone.read(top)
+    except (TypeError, ValueError):
+        return 0
+    if found is None or found.side != layeredtree.__name__:
+        return 0
+    return found.port
+
+
+# Function `open_port()`:
+def open_port(
+    arguments: list[str], *, headless: bool, top: Path
+) -> tuple[early.EarlyServer | None, int]:
+    """Open the MCP port: `--mcp`'s; else, shown on the screen, the
+    clone's own, going on without one when it is taken.
+
+    Arguments:
+    * `arguments` (`list[str]`): The command line, less the program.
+    * `headless` (`bool`): Whether it draws offscreen.
+    * `top` (`Path`): The checkout's top.
+
+    Returns:
+    * (`tuple[early.EarlyServer | None, int]`): The server and its
+      port; `None` and 0 for none.
+
+    Raises:
+    * `SystemExit`: When `--mcp`'s port can not be opened.
+    """
+    asked: str = early.option(arguments, "--mcp")
+    if asked or headless:
+        server: early.EarlyServer | None = early.open_early(arguments)
+        return server, 0 if server is None else int(asked)
+    port: int = clone_port(top)
+    if not port:
+        return None, 0
+    try:
+        return early.open_early([*arguments, "--mcp", str(port)]), port
+    except SystemExit as error:
+        print(f"{error}; no MCP", file=sys.stderr)
+        return None, 0
+
+
 # Function `main()`:
 def main(arguments: list[str]) -> int:
     """Show the example tree until the last window closes, or check it.
@@ -147,8 +205,13 @@ def main(arguments: list[str]) -> int:
         return check()
 
     # The port first (with `--wait`, until `start`); then Qt.
-    server: early.EarlyServer | None = early.open_early(arguments)
-    port: str = early.option(arguments, "--mcp")
+    server: early.EarlyServer | None
+    port: int
+    server, port = open_port(
+        arguments,
+        headless=bool(options.headless),
+        top=identity.current().checkout(),
+    )
     from layeredtree.gui.app import App
     from layeredtree.gui.window import run
 
@@ -163,7 +226,7 @@ def main(arguments: list[str]) -> int:
     return run(
         model,
         headless=bool(options.headless),
-        mcp_port=int(port) if server is not None else 0,
+        mcp_port=port,
     )
 
 

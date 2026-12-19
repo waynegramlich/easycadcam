@@ -51,6 +51,13 @@ class StartTest(ScratchDirTest):
                     "Example tree",
                     client.tool(port, "call", {"name": "status"}),
                 )
+                told: list[str] = client.state(
+                    port, "window 0 > workspace"
+                ).splitlines()
+                self.assertEqual(told[0], "window 0 > workspace")
+                self.assertIn("  open: Tree", told)
+                with self.assertRaisesRegex(client.ClientError, "no area `x`"):
+                    client.state(port, "x")
             finally:
                 client.stop(port)
         self.assertFalse((self.top / "drive" / f"{port}.pid").exists())
