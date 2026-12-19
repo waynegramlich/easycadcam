@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from layeredtree.gui import tree
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.controls import (
     Due,
@@ -184,7 +185,7 @@ class FetchListTest(unittest.TestCase):
         )
 
 
-class SummaryTest(unittest.TestCase):
+class SummaryTest(ActingTest):
     """Tests of the guide, `MachinesView`, and opening a machine."""
 
     def test_summary(self) -> None:
@@ -230,11 +231,11 @@ class SummaryTest(unittest.TestCase):
         mill_panel: Panel = top.tab_panels[mill_file]
         self.assertEqual(mill_panel.machines, [mill])
         self.assertIsNone(mill_panel.summary)
-        top.click_node(str(SHOP.resolve() / "machines"))
+        self.act("select", path=str(SHOP.resolve() / "machines"))
         top.open_machine("Shop mill")
         self.assertIs(top.panels[top.current], mill_panel)
         top.open_machine("Shop router")
-        self.assertIn("not connected", model.latest().text)
+        self.assertIn("not connected", self.message_shown())
 
         # A tree click on the mill's file opens it too.
         self.assertEqual(
@@ -249,7 +250,7 @@ class SummaryTest(unittest.TestCase):
         top.close()
 
 
-class NewMachineTest(unittest.TestCase):
+class NewMachineTest(ActingTest):
     """Tests of [New Machine] (#141)."""
 
     def test_new_machine(self) -> None:
@@ -302,7 +303,7 @@ class NewMachineTest(unittest.TestCase):
             again: NewMachineDialog = NewMachineDialog(window, model)
             again.name.setText("Big mill")
             again.make_machine()
-            self.assertIn("already exists", model.latest().text)
+            self.assertIn("already exists", self.message_shown())
 
             # No template: grey, saying why.
             shutil.rmtree(top / "controllers")

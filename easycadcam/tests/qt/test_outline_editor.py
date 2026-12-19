@@ -32,7 +32,12 @@ from layeredtree.drawing.geometry_file import Polygon
 from layeredtree.drawing.letters import Letter
 from layeredtree.drawing.looks import Arrow, Label
 from layeredtree.drawing.values import crossings
-from layeredtree.gui import dimension_items, geometry_editor, theme
+from layeredtree.gui import (
+    dimension_items,
+    editor_exposed,
+    geometry_editor,
+    theme,
+)
 from layeredtree.gui.geometry_editor import LOOK_ONLY_MESSAGE
 from layeredtree.overrides import override
 from layeredtree.tab_policy import TabStrip
@@ -106,6 +111,18 @@ def edge_of(view: outline_editor.OutlineView, edge: int) -> Edge:
     if edge in (X_AXIS, Y_AXIS):
         return edge, -1
     return edge, (edge + 1) % len(view.drawing.points)
+
+
+def press(editor: CADEditor, word: str) -> None:
+    """Press a drawing editor's button over MCP: a greyed one is
+    refused (`T.mi~2` #S15).
+
+    Arguments:
+    * `editor` (`CADEditor`): The editor.
+    * `word` (`str`): The button's word.
+    """
+    editor_exposed.EDITORS.add(editor)  # Most are never shown.
+    editor_exposed.button(editor_exposed.editor_name(editor), word)
 
 
 class GridTest(unittest.TestCase):
@@ -229,11 +246,11 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertAlmostEqual(view.zoom(), geometry_editor.ZOOM_LIMITS[0])
 
         buttons = self.editor.buttons
-        buttons["Fit"].click()
+        press(self.editor, "Fit")
         self.assertAlmostEqual(view.zoom(), before, places=3)
-        buttons["Grid"].click()
+        press(self.editor, "Grid")
         self.assertFalse(view.grid_shown)
-        buttons["Grid"].click()
+        press(self.editor, "Grid")
         self.assertTrue(view.grid_shown)
         self.assertEqual(buttons["Delete"].text(), "Delete")
 
@@ -273,7 +290,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_snap_off(self) -> None:
         """With [Snap] off, a square goes exactly where it is put."""
 
-        self.editor.buttons["Snap"].click()
+        press(self.editor, "Snap")
         self.assertFalse(self.editor.view.snap_on)
         square = self.editor.view.squares[1]
         square.setPos(QPointF(4.123, -3.0))
@@ -321,11 +338,10 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_delete_selected(self) -> None:
         """[Delete] removes the selection, letters too, as one change."""
         view = self.editor.view
-        buttons = self.editor.buttons
-        buttons["Delete"].click()
+        press(self.editor, "Delete")
         self.assertIn("Select corners", view.message)
         view.select_point(0)
-        buttons["Delete"].click()
+        press(self.editor, "Delete")
         self.assertIn("at least 3", view.message)
         view.add_after(2)
         view.dimension_between(-1, 1)
@@ -333,7 +349,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(len(view.drawing.letters), 2)
         view.select_dimension(0)
         view.select_point(3)
-        buttons["Delete"].click()
+        press(self.editor, "Delete")
         self.assertEqual(view.drawing.dimensions, [])
         self.assertEqual(view.drawing.letters, [])
         self.assertEqual(len(view.drawing.points), 3)
@@ -396,7 +412,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         qt_app.process_events()
         view.grab()
         self.assertEqual(view.chosen_dimensions, [0])
-        self.editor.buttons["Delete"].click()
+        press(self.editor, "Delete")
         self.assertEqual(view.drawing.dimensions, [])
         qt_app.process_events()
         self.assertFalse(view.grab().isNull())
@@ -431,7 +447,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.dimension_between(-1, 1)
         seen: list[str] = [view.drawing.dimensions[0].kind]
         for _ in range(4):
-            self.editor.buttons["Dim. Kind"].click()
+            press(self.editor, "Dim. Kind")
             seen.append(view.drawing.dimensions[0].kind)
         self.assertEqual(set(seen), {HORIZONTAL, DIAMETER, LENGTH, VERTICAL})
         self.assertEqual(seen[0], seen[4])
@@ -443,14 +459,14 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view = self.editor.view
         button = self.editor.buttons["Dim. Kind"]
         self.assertIn("\u21bb", button.text())
-        button.click()
+        press(self.editor, "Dim. Kind")
         self.assertIn("Select dimensions", view.message)
         view.dimension_between(-1, 1)
         self.assertEqual(view.chosen_dimensions, [0])
         kind: str = view.drawing.dimensions[0].kind
         seen: list[str] = [kind]
         for _ in range(3):
-            button.click()
+            press(self.editor, "Dim. Kind")
             seen.append(view.drawing.dimensions[0].kind)
             self.assertEqual(view.chosen_dimensions, [0])
             self.assertFalse(view.grab().isNull())
@@ -460,15 +476,15 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         # Each kind keeps its own place (#29).
         dimension = view.drawing.dimensions[0]
         dimension.offset, dimension.along = -7.0, 0.25
-        button.click()
+        press(self.editor, "Dim. Kind")
         dimension = view.drawing.dimensions[0]
         dimension.offset, dimension.along = 3.0, 0.75
         for _ in range(3):
-            button.click()
+            press(self.editor, "Dim. Kind")
         dimension = view.drawing.dimensions[0]
         self.assertEqual((dimension.offset, dimension.along), (3.0, 0.75))
         for _ in range(2):
-            button.click()
+            press(self.editor, "Dim. Kind")
         dimension = view.drawing.dimensions[0]
         self.assertEqual((dimension.offset, dimension.along), (-7.0, 0.25))
         for _ in range(6):
@@ -529,10 +545,9 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         refused for too few edges or parallel ones."""
 
         view = self.editor.view
-        button = self.editor.buttons["Dimension"]
         view.select_edge(edge_of(view, 0))
         view.select_edge(edge_of(view, 1))
-        button.click()
+        press(self.editor, "Dimension")
         self.assertEqual(len(view.drawing.dimensions), 1)
         self.assertEqual(view.drawing.dimensions[0].kind, ANGLE)
         self.assertTrue(view.drawing.letters[-1].default.endswith(" deg"))
@@ -542,13 +557,13 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         circle = view.circles[0]
         circle.drag_angle(view.drawing.dimensions[0], QPointF(9.0, 9.0))
         self.assertGreater(view.drawing.dimensions[0].offset, 0.0)
-        self.editor.buttons["Dim. Kind"].click()
+        press(self.editor, "Dim. Kind")
         self.assertEqual(view.drawing.dimensions[0].kind, ANGLE)
         view.drawing.reset_corners([(0, 0), (4, 0), (4, 2), (0, 2)])
         view.make_squares()
         view.select_edge(edge_of(view, 0))
         view.select_edge(edge_of(view, 2))
-        button.click()
+        press(self.editor, "Dimension")
         self.assertIn("parallel", view.message)
         self.assertFalse(view.grab().isNull())
         corners = [(0.0, 0.0), (4.0, 0.0), (0.0, 4.0)]
@@ -572,7 +587,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             view.make_squares()
             view.select_edge(edge_of(view, first))
             view.select_edge(edge_of(view, second))
-            self.editor.buttons["Dimension"].click()
+            press(self.editor, "Dimension")
             self.assertEqual(view.drawing.letters[-1].default, "118 deg")
 
         # A corner swung around (#68): the arc follows the drawing,
@@ -619,7 +634,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view = self.editor.view
         view.select_edge(edge_of(view, 0))
         view.select_edge(edge_of(view, 1))
-        self.editor.buttons["Dimension"].click()
+        press(self.editor, "Dimension")
         self.editor.values.check_letters()
         self.assertEqual(self.editor.values.letter_lines, [])
         view.drawing.letters[0].default = "2 in"
@@ -643,7 +658,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(view.chosen_edges, [(Y_AXIS, -1)])
         self.assertFalse(view.grab().isNull())
         view.select_edge(edge_of(view, 0))
-        self.editor.buttons["Dimension"].click()
+        press(self.editor, "Dimension")
         self.assertEqual(view.drawing.letters[-1].default, "59 deg")
         self.assertFalse(view.grab().isNull())
         dimension = view.drawing.dimensions[0]
@@ -652,7 +667,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertFalse(0.0 <= dimension.along <= 1.0)
         view.select_edge(edge_of(view, X_AXIS))
         view.select_edge(edge_of(view, Y_AXIS))
-        self.editor.buttons["Dimension"].click()
+        press(self.editor, "Dimension")
         self.assertIn("pick an edge", view.message)
         view.clear_selection()
         far: QPoint = view.mapFromScene(QPointF(5.0, 5.0))
@@ -664,7 +679,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view = self.editor.view
         view.select_edge(edge_of(view, X_AXIS))
         view.select_point(2)
-        self.editor.buttons["Dimension"].click()
+        press(self.editor, "Dimension")
         dimension = view.drawing.dimensions[-1]
         self.assertEqual(
             (dimension.kind, dimension.start, dimension.end),
@@ -673,7 +688,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.clear_selection()
         view.select_point(1)
         view.select_edge(edge_of(view, Y_AXIS))
-        self.editor.buttons["Dimension"].click()
+        press(self.editor, "Dimension")
         self.assertEqual(view.drawing.dimensions[-1].kind, HORIZONTAL)
 
     def test_revolve(self) -> None:
@@ -682,14 +697,14 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         view = self.editor.view
         button = self.editor.buttons["Revolve"]
-        button.click()
+        press(self.editor, "Revolve")
         self.assertFalse(view.drawing.revolve)
         self.assertIn("X >= 0", view.message)
         view.drawing.reset_corners(
             [(0.0, 0.0), (2.0, 1.2), (2.0, 8.0), (0, 8)]
         )
         view.make_squares()
-        button.click()
+        press(self.editor, "Revolve")
         self.assertTrue(view.drawing.revolve)
         self.assertTrue(button.isChecked())
         self.assertFalse(view.grab().isNull())
@@ -713,7 +728,6 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         view = self.editor.view
         view.add_dimension(Dimension("A", HORIZONTAL, ORIGIN, 1))
-        button = self.editor.buttons["Rotate Diagram"]
         label: list[Stroke] = [
             stroke
             for stroke in view.measures[0].strokes()
@@ -721,7 +735,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         ]
         self.assertTrue(label)
         upright: float = ratio(label)
-        button.click()
+        press(self.editor, "Rotate Diagram")
         self.assertEqual(view.drawing.turns, 1)
         self.assertGreater(view.zoom(), 0.0)
 
@@ -744,7 +758,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(view.drawing.turns, 0)
         self.assertAlmostEqual(view.transform().m12(), 0.0)
         for _press in range(4):
-            button.click()
+            press(self.editor, "Rotate Diagram")
         self.assertEqual(view.drawing.turns, 0)
 
     def test_labels_drawn(self) -> None:
@@ -782,7 +796,6 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         one change, the button following an undo."""
         view = self.editor.view
         view.add_dimension(Dimension("A", HORIZONTAL, ORIGIN, 1))
-        button = self.editor.buttons["Show Dimensions"]
         action = self.editor.button_actions["Show Dimensions"]
         self.assertTrue(action.isChecked())
 
@@ -794,7 +807,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
             )
 
         self.assertTrue(lettered())
-        button.click()
+        press(self.editor, "Show Dimensions")
         self.assertFalse(view.drawing.show_dimensions)
         self.assertFalse(action.isChecked())
         self.assertFalse(lettered())
@@ -812,15 +825,13 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         `FONT_STEPS`; each press one change (#273)."""
         view = self.editor.view
         view.add_dimension(Dimension("A", HORIZONTAL, ORIGIN, 1))
-        bigger = self.editor.buttons["Font +"]
-        smaller = self.editor.buttons["Font -"]
 
         # Nothing selected: the diagram's height, picked first.
         self.assertEqual(view.drawing.text_height, 0.0)
-        bigger.click()
+        press(self.editor, "Font +")
         first: float = view.drawing.text_height
         self.assertGreater(first, 0.0)
-        smaller.click()
+        press(self.editor, "Font -")
         self.assertAlmostEqual(view.drawing.text_height, first / 1.25)
         view.undo()
         self.assertAlmostEqual(view.drawing.text_height, first)
@@ -839,16 +850,16 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
         before: float = height()
         view.chosen_dimensions = [0]
-        bigger.click()
+        press(self.editor, "Font +")
         self.assertEqual(view.drawing.dimensions[0].font_step, 1)
         self.assertAlmostEqual(height(), before * 1.25, places=6)
         self.assertEqual(view.drawing.text_height, 0.0)
         for _press in range(geometry_editor.FONT_STEPS + 2):
-            bigger.click()
+            press(self.editor, "Font +")
         self.assertEqual(
             view.drawing.dimensions[0].font_step, geometry_editor.FONT_STEPS
         )
-        smaller.click()
+        press(self.editor, "Font -")
         self.assertEqual(
             view.drawing.dimensions[0].font_step,
             geometry_editor.FONT_STEPS - 1,
@@ -986,7 +997,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         # No fillet on corner 1: sharp again.
         view.set_fillets([1], "")
         self.assertEqual(sorted(radii_of(view.drawing)), [2])
-        self.editor.buttons["Dim. Kind"].click()
+        press(self.editor, "Dim. Kind")
         view.undo()
         view.undo()
         self.assertEqual(view.drawing.note_radius, "")
@@ -1035,7 +1046,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(editor.drawing.letters[-1].letter, "A")
         self.assertTrue(editor.drawing.letters[-1].fillet)
         self.assertFalse(hidden(3))
-        editor.buttons["New Letter"].click()
+        press(editor, "New Letter")
         self.assertTrue(editor.drawing.letters[-1].fillet)
         self.assertNotIn("No fillet", outline_text(editor.drawing))
         editor.values.tabs.setCurrentIndex(outline_values.DIMENSIONS_TAB)
@@ -1208,7 +1219,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(editor.buttons["Show Marks"].text(), "Show Marks")
         self.assertFalse(view.measures[0].isVisible())
         self.assertFalse(view.circles[0].isVisible())
-        editor.buttons["Show Marks"].click()
+        press(editor, "Show Marks")
         self.assertTrue(view.marks_shown)
         self.assertTrue(view.measures[0].isVisible())
         self.assertTrue(view.circles[0].isVisible())
@@ -1242,7 +1253,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         )
         view.drawing.dimensions.clear()
         view.make_squares()
-        self.editor.buttons["Revolve"].click()
+        press(self.editor, "Revolve")
         self.assertTrue(view.drawing.revolve)
         self.assertTrue(tip_on_origin(view.drawing.dimensions))
         qt_app.process_events()
@@ -1250,7 +1261,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.undo()
         view.drawing.points[0] = (0.0, 1.0)
         view.make_squares()
-        self.editor.buttons["Revolve"].click()
+        press(self.editor, "Revolve")
         qt_app.process_events()
         self.assertTrue(view.drawing.revolve)
         self.assertIn(
@@ -1298,8 +1309,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         editor.values.row_clicked(outline_values.LETTER_ROW, 1)
         view.clear_selection()
         editor.values.row_clicked(outline_values.LETTER_ROW, 1)
-        delete = editor.buttons["Delete"]
-        delete.click()
+        press(editor, "Delete")
         self.assertIn("R2 is used by 2 fillets", editor.status.text())
         self.assertEqual(len(view.drawing.letters), 2)
 
@@ -1314,7 +1324,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         editor.values.tabs.setCurrentIndex(outline_values.DIMENSIONS_TAB)
         editor.values.table.setCurrentCell(outline_values.LETTER_ROW + 1, 0)
         view.setFocus()
-        delete.click()
+        press(editor, "Delete")
         self.assertEqual(
             [each.letter for each in view.drawing.letters], ["R2"]
         )
@@ -1357,7 +1367,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.clear_selection()
         editor.values.table.setCurrentCell(outline_values.LETTER_ROW + 1, 0)
         view.setFocus()
-        editor.buttons["Delete"].click()
+        press(editor, "Delete")
         self.assertEqual(view.lit_letter, "R2")
 
     def test_crossings(self) -> None:
@@ -1472,7 +1482,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.clear_selection()
         view.measures[4].mousePressEvent(QGraphicsSceneMouseEvent())
         self.assertEqual(view.chosen_dimensions, [4])
-        editor.buttons["Delete"].click()
+        press(editor, "Delete")
         self.assertEqual(len(view.drawing.dimensions), 4)
         self.assertEqual(view.solution.extra, [])
 
@@ -1715,7 +1725,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         # Function `drag()`:
         def drag(start: QPointF, end: QPointF) -> None:
             """Drag from one scene point to another."""
-            editor.buttons["Hide"].click()
+            press(editor, "Hide")
             QTest.mousePress(
                 port, Qt.MouseButton.LeftButton, pos=view.mapFromScene(start)
             )
@@ -1941,16 +1951,16 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.delete(3)
         qt_app.process_events()
         self.assertTrue(buttons["Undo"].isEnabled())
-        buttons["Undo"].click()
+        press(self.editor, "Undo")
         self.assertEqual(view.drawing.points, added)
-        buttons["Undo"].click()
+        press(self.editor, "Undo")
         self.assertEqual(view.drawing.points, first)
         self.assertEqual(len(view.squares), 3)
         view.undo()
         self.assertEqual(view.drawing.points, first)
         qt_app.process_events()
         self.assertTrue(buttons["Redo"].isEnabled())
-        buttons["Redo"].click()
+        press(self.editor, "Redo")
         self.assertEqual(view.drawing.points, added)
         view.delete(1)
         self.assertEqual(view.history.undone, [])
@@ -2027,8 +2037,8 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         editor = self.editor
         self.assertEqual(editor.values.table.rowCount(), 1)
         self.assertEqual(editor.buttons["New Letter"].text(), "New Letter")
-        editor.buttons["New Letter"].click()
-        editor.buttons["New Letter"].click()
+        press(editor, "New Letter")
+        press(editor, "New Letter")
         self.assertEqual(editor.values.table.rowCount(), 3)
         self.assertEqual(cell(editor, 1, 0).text(), "B")
         cell(editor, 0, 1).setText("Overall width")
@@ -2049,7 +2059,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """The "Fillet" check box marks a fillet radius (#213)."""
 
         editor = self.editor
-        editor.buttons["New Letter"].click()
+        press(editor, "New Letter")
         box: QTableWidgetItem = cell(editor, 0, 3)
         self.assertEqual(box.text(), "")
         self.assertFalse(box.flags() & Qt.ItemFlag.ItemIsEditable)
@@ -2072,7 +2082,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """Each keystroke in a cell is kept and checked at once."""
 
         editor = self.editor
-        editor.buttons["New Letter"].click()
+        press(editor, "New Letter")
         # [New Letter] edits the Name cell; on to the Value cell.
         editor.values.table.setCurrentCell(1, 2)
         qt_app.process_events()
@@ -2093,21 +2103,20 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         gives its length (#231), one corner the angle there (#232),
         an axis and an edge an angle; [Angle] is gone."""
         view = self.editor.view
-        button = self.editor.buttons["Dimension"]
         self.assertNotIn("Angle", self.editor.buttons)
         view.select_edge(edge_of(view, 0))
-        button.click()
+        press(self.editor, "Dimension")
         made = view.drawing.dimensions[-1]
         self.assertEqual((made.kind, made.start, made.end), (LENGTH, 0, 1))
         view.clear_selection()
         view.select_point(1)
-        button.click()
+        press(self.editor, "Dimension")
         made = view.drawing.dimensions[-1]
         self.assertEqual((made.kind, {made.start, made.end}), (ANGLE, {0, 1}))
         view.clear_selection()
         view.select_edge(edge_of(view, X_AXIS))
         view.select_edge(edge_of(view, 1))
-        button.click()
+        press(self.editor, "Dimension")
         made = view.drawing.dimensions[-1]
         self.assertEqual(made.kind, ANGLE)
         self.assertIn(X_AXIS, (made.start, made.end))
@@ -2117,19 +2126,18 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """[Dimension] with two points clicked before, around or after."""
         editor = self.editor
         view = editor.view
-        dimension = editor.buttons["Dimension"]
 
         # C1, C2, D.
         view.select_point(0)
         view.select_point(1)
-        dimension.click()
+        press(editor, "Dimension")
         first = view.drawing.dimensions[0]
         self.assertEqual((first.letter, first.kind), ("A", "horizontal"))
         self.assertEqual(cell(editor, 0, 0).text(), "A")
         self.assertNotIn(1, view.solution.x)  # Not tied to the origin.
 
         # D, C1, C2.
-        dimension.click()
+        press(editor, "Dimension")
         qt_app.process_events()
         self.assertIn("two points", editor.status.text())
         view.select_point(-1)
@@ -2143,11 +2151,11 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         # C1, D, C2; then empty space stops the waiting.
         view.add_after(2)
         view.select_point(-1)
-        dimension.click()
+        press(editor, "Dimension")
         self.assertTrue(view.wanted)
         view.select_point(3)
         self.assertEqual(len(view.drawing.dimensions), 3)
-        dimension.click()
+        press(editor, "Dimension")
         view.clear_selection()
         view.select_point(0)
         self.assertEqual(len(view.drawing.dimensions), 3)
@@ -2156,7 +2164,7 @@ class EditorTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         view.drawing.points[1] = view.drawing.points[0]
         view.select_point(0)
         view.select_point(1)
-        dimension.click()
+        press(editor, "Dimension")
         self.assertIn("same place", view.message)
 
     def test_drag_dimension(self) -> None:
@@ -2697,11 +2705,11 @@ class PolygonsTest(unittest.TestCase):
         )
         view = editor.view
         view.chosen_points = [0, 2]
-        editor.buttons["New Polygon"].click()
+        press(editor, "New Polygon")
         self.assertIn("not an edge", view.message)
         self.assertEqual(len(editor.drawing.polygons), 1)
         view.chosen_points = [0, 1]
-        editor.buttons["New Polygon"].click()
+        press(editor, "New Polygon")
         self.assertEqual(view.message, "")
         self.assertEqual(
             editor.drawing.polygons[1],

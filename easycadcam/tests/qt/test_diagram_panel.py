@@ -7,13 +7,14 @@ import unittest
 from pathlib import Path
 
 from layeredtree.gui import editor_exposed, window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.views import Panel
 
 from easycadcam.program.gui.shop_app import ShopApp
 from tests import qt_app
 
 
-class DiagramPanelTest(unittest.TestCase):
+class DiagramPanelTest(ActingTest):
     """A diagram's file opens in its panel's [Diagram] tab."""
 
     def test_panel(self) -> None:
@@ -31,16 +32,14 @@ class DiagramPanelTest(unittest.TestCase):
                 'text = "Tree"\nat = [0.0, 0.0]\n',
                 encoding="utf-8",
             )
-            top: window.Window = window.Window(
-                ShopApp(place / "shop.toml")
-            )
+            top: window.Window = window.Window(ShopApp(place / "shop.toml"))
             top.show()
             node: str = next(
                 path
                 for path in top.tree.nodes
                 if path.endswith("layers.diagram.toml")
             )
-            top.click_node(node)
+            self.act("select", path=node)
             qt_app.process_events()
             panel: Panel = top.tab_panels[node]
             assert panel.diagram is not None

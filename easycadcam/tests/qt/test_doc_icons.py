@@ -10,6 +10,7 @@ from layeredtree.books import ROOT_PAGE
 from layeredtree.doc_editor import BUILT_IN, BUILT_IN_NAME
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import prompt, window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.page_edit import PageEdit
 from layeredtree.gui.tab_bar import (
@@ -39,7 +40,7 @@ from PySide6.QtWidgets import QTreeWidgetItem  # noqa: E402
 # pylint: enable=wrong-import-position,wrong-import-order
 
 
-class DocIconTest(unittest.TestCase):
+class DocIconTest(ActingTest):
     """A shop's items, their icons, and pressing them over MCP."""
 
     @override
@@ -77,7 +78,7 @@ class DocIconTest(unittest.TestCase):
         self.top: window.Window = window.Window(model)
         # Room enough that the tree's rows are not under its scroll bar
         # (one more layer made the tree scroll, #S8).
-        self.top.resize(1200, 800)
+        self.act("window_resize", width=1200, height=800)
         self.top.show()
 
     def state(self, path: Path) -> object:
@@ -99,7 +100,7 @@ class DocIconTest(unittest.TestCase):
         self.assertEqual(plain.page, SHIPPED_SHOP / "tools/drill/README.md")
         self.assertTrue(plain.ours)
 
-    def shown(self) -> str:
+    def page_text(self) -> str:
         """Return the title of the panel the window shows."""
         return self.top.panels[self.top.current].title.text()
 
@@ -245,7 +246,7 @@ class DocIconTest(unittest.TestCase):
             pos=QPoint(place.left() + ROW_ROOM + 4, place.center().y()),
         )
         qt_app.process_events()
-        self.assertEqual(self.shown(), plain)
+        self.assertEqual(self.page_text(), plain)
 
     def test_tab_page_icons(self) -> None:
         """A tab shows its node's page icon between its circle and its
@@ -255,7 +256,7 @@ class DocIconTest(unittest.TestCase):
         window_exposed.select(str(self.own))
         qt_app.process_events()
         tab_bar: TabBar = self.top.tab_bar
-        nodes: list[str] = [tab.node for tab in self.top.tab_holder.tabs]
+        nodes: list[str] = self.tabs_shown()
         place: int = next(
             index
             for index, node in enumerate(nodes)

@@ -14,6 +14,7 @@ from layeredtree.gui import (
     window,
     window_exposed,
 )
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.tree import ROOT_PATH, Node
 from PySide6.QtWidgets import QTreeWidgetItem
 
@@ -21,7 +22,7 @@ from easycadcam.program import places
 from tests import EXAMPLE_EDITABLE, qt_app
 
 
-class DocumentationTest(unittest.TestCase):
+class DocumentationTest(ActingTest):
     """The first start's view: only `layeredtree`'s guide, its front
     page open (`T.ge~4` #m92)."""
 
@@ -34,7 +35,7 @@ class DocumentationTest(unittest.TestCase):
         with mock.patch.object(window, "FIRST_VIEW", "Documentation"):
             top: window.Window = qt_app.example_window(self)
         qt_app.process_events()
-        self.assertEqual(top.view, "Documentation")
+        self.assert_shown("window 0 > workspace", view="Documentation")
         tree: list[object] = top.tree.labels()
         section: list[object] = next(
             each
@@ -71,8 +72,8 @@ class DocumentationTest(unittest.TestCase):
 
         # Preview ticked, the Guide's front page (the package's own,
         # `T.ge~4` #o08b) shown in it, no tab of its own.
-        self.assertTrue(top.preview_box.isChecked())
-        self.assertEqual(top.preview.node, str(ROOT_PATH))
+        self.assert_shown("window 0 > workspace", preview=True)
+        self.assert_shown("window 0 > preview", node=str(ROOT_PATH))
         self.assertIs(top.preview.currentWidget(), top.preview.page)
         self.assertEqual(
             top.preview_page(top.preview.node),
@@ -94,7 +95,7 @@ class DocumentationTest(unittest.TestCase):
             os.path.relpath(GUIDE / "README.md", front_page.parent)
         )
         qt_app.process_events()
-        self.assertEqual(top.preview.node, str(GUIDE))
+        self.assert_shown("window 0 > preview", node=str(GUIDE))
         current: QTreeWidgetItem | None = top.tree.currentItem()
         assert current is not None
         chosen: Node | None = top.tree.node_of(current)
@@ -120,9 +121,9 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual(followed["page"], str(GUIDE / "SUMMARY.md"))
 
         # Tidy, chosen: every layer whole again, the choice kept.
-        top.choose_view("Tidy")
+        self.act("view_choose", name="Tidy")
         self.assertIn(str(places.GUIDE / "introduction.md"), top.tree.nodes)
-        self.assertEqual(top.view, "Tidy")
+        self.assert_shown("window 0 > workspace", view="Tidy")
 
 
 if __name__ == "__main__":

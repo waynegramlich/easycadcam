@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from layeredtree.gui import prompt
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.views import Panel, ShopAction
 from layeredtree.gui.window import Window
@@ -64,7 +65,7 @@ class IgnoreTest(unittest.TestCase):
         )
 
 
-class NewCatalogTest(unittest.TestCase):
+class NewCatalogTest(ActingTest):
     """Tests of [New Catalog] (#61)."""
 
     def test_new_catalog(self) -> None:
@@ -128,11 +129,11 @@ class NewCatalogTest(unittest.TestCase):
                 return_value=456,
             ):
                 again.make_catalog()
-            self.assertIn("already exists", model.latest().text)
+            self.assertIn("already exists", self.message_shown())
             window.close()
 
 
-class OpenPagesTest(unittest.TestCase):
+class OpenPagesTest(ActingTest):
     """Tests of [Open Pages] (#68)."""
 
     def test_index_start(self) -> None:
@@ -182,7 +183,7 @@ class OpenPagesTest(unittest.TestCase):
             self.assertTrue(opened.closed)
             (path.parent / "pages" / "catalog.pdf").unlink()
             panel.pages_button.click()
-            self.assertIn("is missing", model.latest().text)
+            self.assertIn("is missing", self.message_shown())
             self.assertEqual(window_module.CATALOG_WINDOWS, {})
 
             # Not for another item, which closes the [Pages] tab.

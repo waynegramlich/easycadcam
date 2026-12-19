@@ -16,6 +16,8 @@ from unittest import mock
 from layeredtree import launches
 from layeredtree.doc_editor import BUILT_IN, OTHER_NAME
 from layeredtree.gui import prompt
+from layeredtree.gui import window as window_module
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.controls import Due, MachineControl
 from layeredtree.gui.theme import colors
@@ -66,13 +68,16 @@ def settle(window: Window, expected: list[object]) -> bool:
     return False
 
 
-class WindowTest(unittest.TestCase):
+class WindowTest(ActingTest):
     """Tests of `Window`."""
 
     @override
     def setUp(self) -> None:
         """Leave the Guide and the library out of the trees compared."""
         qt_app.shop_alone(self)
+        window_module.WINDOWS.clear()
+        self.addCleanup(window_module.WINDOWS.clear)
+        self.addCleanup(qt_app.close_every_window)
 
     def test_top_line(self) -> None:
         """The names, the message, and [Stop All] active while any runs."""
@@ -91,7 +96,9 @@ class WindowTest(unittest.TestCase):
         model.start_machine("shop mill")
         self.assertTrue(second.buttons["Stop All"].isEnabled())
         self.assertIn("bold", second.buttons["Stop All"].styleSheet())
-        second.buttons["Stop All"].click()
+        first.show()
+        second.show()
+        self.act("top_button", label="Stop All", window_number=1)
         self.assertFalse(first.buttons["Stop All"].isEnabled())
 
     def test_machine_panel(self) -> None:
@@ -133,8 +140,8 @@ class WindowTest(unittest.TestCase):
         top.show_active()
         self.assertFalse(top.tree_pane.isHidden())
         self.assertEqual(top.tree.active, {"Mill"})
-        top.buttons[EXIT].click()
-        self.assertIn("The mill is running", top.model.latest().text)
+        self.act("top_button", label=EXIT)
+        self.assertIn("The mill is running", self.message_shown())
         self.assertTrue(top.isVisible())
 
         # Stopped: it closes.
@@ -235,7 +242,7 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(popen.call_args.args[0][1:], ["-c", "pass"])
             self.assertEqual(launches.LAUNCHES[-1].what, ("kate", str(design)))
             self.assertEqual(
-                model.latest().text,
+                self.message_shown(),
                 "Opened plate.py in kate; if its window is behind this one,"
                 " switch to it.",
             )
@@ -267,7 +274,7 @@ class WindowTest(unittest.TestCase):
             # Blocked in tests (#j92): recorded, not opened.
             opened.assert_not_called()
             self.assertEqual(launches.LAUNCHES[-1].what, ("open", str(design)))
-            self.assertIn("desktop's editor", model.latest().text)
+            self.assertIn("desktop's editor", self.message_shown())
 
     def test_read_only_shop(self) -> None:
         """A read only shop: nothing may be changed, nothing new (#683)."""
@@ -371,7 +378,7 @@ class WindowTest(unittest.TestCase):
                 "read only" in window.panels[window.current].title.text(),
                 locked,
             )
-            self.assertEqual(model.latest().text == READ_ONLY_OUTLINE, locked)
+            self.assertEqual(self.message_shown() == READ_ONLY_OUTLINE, locked)
             window.close()
 
     def test_outline_item(self) -> None:
@@ -448,7 +455,7 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(run.start_file(), EXAMPLE_SHOP_FILE)
 
 
-class CopyToTest(unittest.TestCase):
+class CopyToTest(ActingTest):
     """[Copy to ▸] in a library item's panel (#G3)."""
 
     def test_copy_to(self) -> None:
@@ -539,11 +546,11 @@ class CopyToTest(unittest.TestCase):
                 Qt.KeyboardModifier.NoModifier,
             )
             window.tree.dragMoveEvent(moving)
-            self.assertIn("Can not drop here", model.latest().text)
-            self.assertTrue(model.latest().problem)
+            self.assertIn("Can not drop here", self.message_shown())
+            self.assertTrue(self.shown("gui")["problem"])
 
 
-class NextNewTest(unittest.TestCase):
+class NextNewTest(ActingTest):
     """New items in the library: [Next New], [Clear New] (#G6)."""
 
     def test_next_and_clear(self) -> None:
@@ -594,7 +601,7 @@ class NextNewTest(unittest.TestCase):
             window.select_item(root)
             window.clear_new()
             self.assertFalse(window.buttons["Clear New"].isEnabled())
-            model.history.undo()
+            self.act("history_button", label="Undo")
             model.reload_tree()
             window.redraw()
             root = window.item_at(EXAMPLE_SHOP / "shop.toml")
@@ -602,7 +609,7 @@ class NextNewTest(unittest.TestCase):
             self.assertIn(f"({fresh - 1} new)", root.text(0))
 
 
-class HideTest(unittest.TestCase):
+class HideTest(ActingTest):
     """[Hide] and [Unhide] on a library item (#G7)."""
 
     def test_hide_and_unhide(self) -> None:
@@ -620,7 +627,7 @@ class HideTest(unittest.TestCase):
             window.select_item(item)
             panel: Panel = window.panels[window.current]
             self.assertFalse(panel.hidden_box.isChecked())
-            panel.hidden_box.click()
+            self.act("panel_button", label="Hidden")
 
             # Under "1 hidden", the last item of its directory,
             # `instances/` (shown, `T.d~8` #i99).
@@ -635,9 +642,9 @@ class HideTest(unittest.TestCase):
             assert item is not None
             window.select_item(item)
             self.assertTrue(panel.hidden_box.isChecked())
-            panel.hidden_box.click()
+            self.act("panel_button", label="Hidden")
             self.assertIsNone(window.item_at(holder / "(hidden)"))
-            model.history.undo()
+            self.act("history_button", label="Undo")
             model.reload_tree()
             self.assertTrue(model.is_hidden(drill))
 
@@ -686,7 +693,7 @@ class SourceButtonTest(unittest.TestCase):
                 )
 
 
-class NewToolTest(unittest.TestCase):
+class NewToolTest(ActingTest):
     """[New KIND] on a kind's outline (#G9)."""
 
     def test_new_drill(self) -> None:
@@ -705,7 +712,7 @@ class NewToolTest(unittest.TestCase):
             panel: Panel = window.panels[window.current]
             self.assertEqual(panel.new_button.text(), "New drill")
             self.assertTrue(panel.new_button.isEnabled())
-            panel.new_button.click()
+            self.act("panel_button", label="New drill")
 
             # Made, with the defaults and a free id, and shown.
             made: Path = place / tool_at("tools", "drill", "new_drill")
@@ -716,14 +723,14 @@ class NewToolTest(unittest.TestCase):
             assert shown is not None
             self.assertEqual(shown.path, made)
             self.assertIsNotNone(model.tabs.find(str(made)))
-            model.history.undo()
+            self.act("history_button", label="Undo")
             self.assertFalse(made.exists())
 
             # [Undo] closed its tab once the tree was read again; [Redo]
             # brings it back (#b12, #G14).
             model.reload_tree()
             self.assertIsNone(model.tabs.find(str(made)))
-            model.history.redo()
+            self.act("history_button", label="Redo")
             model.reload_tree()
             self.assertIsNotNone(model.tabs.find(str(made)))
             self.assertIn(str(made), window.tab_panels)
@@ -775,7 +782,7 @@ class UndoShowsTest(unittest.TestCase):
             )
 
 
-class CompareTest(unittest.TestCase):
+class CompareTest(ActingTest):
     """A copy changed here and there, side by side (#a33)."""
 
     def test_compare_in_panel(self) -> None:
@@ -806,11 +813,11 @@ class CompareTest(unittest.TestCase):
             self.assertIn("│ x = 2", panel.compare_box.toPlainText())
             self.assertFalse(panel.take_button.isHidden())
             self.assertTrue(panel.keep_button.isEnabled())
-            panel.take_button.click()
+            self.act("panel_button", label="Take Theirs")
             self.assertEqual(copy.read_text(), "x = 2\n")
 
 
-class NewShopTest(unittest.TestCase):
+class NewShopTest(ActingTest):
     """[Add Shop] (#G2; was [New Shop], `T.d~8` #S11c)."""
 
     def test_remove_asks(self) -> None:
@@ -862,7 +869,7 @@ class NewShopTest(unittest.TestCase):
             panel.typed("name", "Garage")
             panel.write("name")
             self.assertEqual((other / "shop.toml").read_text(), before)
-            self.assertIn("already in the tree", model.latest().text)
+            self.assertIn("already in the tree", self.message_shown())
 
     def test_add_shop_floats(self) -> None:
         """[Add Shop] floats inside the window, kept inside it, and
@@ -943,7 +950,7 @@ class NewShopTest(unittest.TestCase):
             assert item is not None
             window.select_item(item)
             self.assertEqual(window.selected_shop(), other / "shop.toml")
-            model.history.undo()
+            self.act("history_button", label="Undo")
             model.reload_tree()
             self.assertEqual(model.other_roots, [])
 

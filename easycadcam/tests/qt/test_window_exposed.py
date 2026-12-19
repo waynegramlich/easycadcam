@@ -13,6 +13,7 @@ from unittest import mock
 from layeredtree.exposed import client, exposed
 from layeredtree.exposed.exposed import ExposedError
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.overrides import override
 from layeredtree.workspace import (
@@ -76,7 +77,7 @@ def free_port() -> int:
         return port
 
 
-class ExposedTest(unittest.TestCase):
+class ExposedTest(ActingTest):
     """Tests of the shop's own calls, called as the MCP server calls
     them; the generic calls' tests are `layeredtree`'s (`T.t~5` #S7)."""
 
@@ -112,10 +113,10 @@ class ExposedTest(unittest.TestCase):
             shown: object = exposed.call("form", {})
             assert isinstance(shown, dict)
             self.assertTrue(any("/no/such" in line for line in shown["lines"]))
-            self.assertTrue(self.model.latest().problem)
+            self.assertTrue(self.shown("gui")["problem"])
             exposed.call("form_press", {"label": "Cancel"})
-            self.model.history.undo()
-            self.assertFalse(self.model.latest().problem)
+            self.act("history_button", label="Undo")
+            self.assertFalse(self.shown("gui")["problem"])
 
     def test_select_many_and_drag(self) -> None:
         """Several items selected and dragged as one drop over MCP;

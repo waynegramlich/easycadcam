@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.overrides import override
 
 from easycadcam.program.gui.shop_app import ShopApp
@@ -16,7 +17,7 @@ from tests import qt_app
 EXPOSED: object = window_exposed
 
 
-class ShopFilesTest(unittest.TestCase):
+class ShopFilesTest(ActingTest):
     """A shop holding the drill's template directory, as the user's
     shops copied before the pages were written: no `README.md`."""
 
@@ -38,11 +39,9 @@ class ShopFilesTest(unittest.TestCase):
         (drill / svg.name).write_bytes(svg.read_bytes())
         self.outline: Path = drill / "drill.mechdraw.toml"
         self.drawing: Path = drill / svg.name
-        self.top: window.Window = window.Window(
-            ShopApp(place / "shop.toml")
-        )
+        self.top: window.Window = window.Window(ShopApp(place / "shop.toml"))
         self.top.show()
-        self.top.preview_toggle(True)
+        self.act("preview_toggle", on=True)
         qt_app.process_events()
 
     def test_files_show_themselves(self) -> None:
@@ -50,7 +49,7 @@ class ShopFilesTest(unittest.TestCase):
         drawing, not their kind's page (`T.g~6` #k05: every click
         in `tools/end_mill/` showed "End mills")."""
         # The outline: its own text.
-        self.top.preview_click(str(self.outline))
+        self.act("select", path=str(self.outline))
         self.assertIs(self.top.preview.currentWidget(), self.top.preview.text)
         self.assertEqual(
             self.top.preview.text.toPlainText(),
@@ -58,7 +57,7 @@ class ShopFilesTest(unittest.TestCase):
         )
 
         # The drawing: drawn, not its text.
-        self.top.preview_click(str(self.drawing))
+        self.act("select", path=str(self.drawing))
         self.assertIs(
             self.top.preview.currentWidget(), self.top.preview.drawing
         )

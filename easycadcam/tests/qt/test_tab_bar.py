@@ -12,6 +12,7 @@ from unittest import mock
 
 from layeredtree.gui import tab_bar as tab_bar_module
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.drags import DROP_TAKEN
 from layeredtree.gui.tab_bar import (
@@ -185,7 +186,7 @@ def open_last(top: window.Window, node: str) -> None:
     top.show_tabs()
 
 
-class TabsCase(unittest.TestCase):
+class TabsCase(ActingTest):
     """A window with tabs, for the tests below."""
 
     @override
@@ -209,7 +210,7 @@ class TabsCase(unittest.TestCase):
         Returns:
         * (`list[str]`): Their nodes.
         """
-        return [tab.node for tab in self.top.tab_holder.tabs]
+        return self.tabs_shown()
 
 
 class TabBarTest(TabsCase):
@@ -255,7 +256,7 @@ class TabWindowTest(TabsCase):
         self.top.connect_machine(mill)
         self.top.open_machine("Mill")
         node: str = "(machine Mill)"
-        place: int = [tab.node for tab in self.top.tab_holder.tabs].index(node)
+        place: int = self.tabs_shown().index(node)
         self.top.follow_machines()
         self.assertTrue(self.top.tab_bar.names[place].text().startswith("▶"))
         closer: QToolButton | None = self.top.tab_bar.closers[place]
@@ -267,12 +268,10 @@ class TabWindowTest(TabsCase):
         self.top.tab_name(place)
         self.top.named_tab(place)
         self.assertTrue(self.top.tab_holder.tabs[place].eye)
-        self.assertEqual(
-            self.model.latest().text, self.top.tab_problems[place]
-        )
+        self.assertEqual(self.message_shown(), self.top.tab_problems[place])
         self.top.tab_close(place)
         self.assertIn(node, self.top.tab_panels)
-        self.assertIn("stop it before closing", self.model.latest().text)
+        self.assertIn("stop it before closing", self.message_shown())
 
         # Stopped: the mark goes, the X and a closing click work again.
         busy.clear()
@@ -298,12 +297,12 @@ class TabWindowTest(TabsCase):
                 'name = "Klipper"\nkeep_shown_while_running = false\n'
             )
             model: App = ShopApp(shop)
+            window.WINDOWS.clear()
             top: window.Window = window.Window(model)
+            top.show()
             top.connect_machine(control("Printer", None, ["printing"]))
             top.open_machine("Printer")
-            place: int = [tab.node for tab in top.tab_holder.tabs].index(
-                str(printer)
-            )
+            place: int = self.tabs_shown().index(str(printer))
             top.follow_machines()
             self.assertTrue(top.tab_bar.names[place].text().startswith("▶"))
             self.assertEqual(top.tab_problems[place], "")
@@ -318,9 +317,7 @@ class TabWindowTest(TabsCase):
         busy: list[str] = ["running"]
         self.top.connect_machine(control("Mill", None, busy))
         self.top.open_machine("Mill")
-        place: int = [tab.node for tab in self.top.tab_holder.tabs].index(
-            "(machine Mill)"
-        )
+        place: int = self.tabs_shown().index("(machine Mill)")
         second: window.Window = self.top.tab_to_desktop(place)
         second.show()
         self.assertEqual(
@@ -357,15 +354,15 @@ class TabWindowTest(TabsCase):
             assert item is not None
             top.tree.setCurrentItem(item)
             top.select_item(item)
-            top.free_panel().new_button.click()
+            self.act("panel_button", label="New drill")
             made: str = str(place / tool_at("tools", "drill", "new_drill"))
-            before: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            before: list[str] = self.tabs_shown()
             self.assertIn(made, before)
 
             # [Undo]: the made drill's tab goes; nothing else opens; the
             # outline's tab has the focus, its item selected.
-            top.undo_bar.undo()
-            after: list[str] = [tab.node for tab in top.tab_holder.tabs]
+            self.act("history_button", label="Undo")
+            after: list[str] = self.tabs_shown()
             self.assertEqual(after, [node for node in before if node != made])
             focused: str = top.tab_holder.tabs[top.tab_holder.focus].node
             self.assertEqual(focused, str(outline))
@@ -376,8 +373,8 @@ class TabWindowTest(TabsCase):
             self.assertEqual(chosen.path, outline)
 
             # [Redo]: the drill's tab is back in its place, nothing more.
-            top.undo_bar.redo()
-            self.assertEqual([tab.node for tab in top.tab_holder.tabs], before)
+            self.act("history_button", label="Redo")
+            self.assertEqual(self.tabs_shown(), before)
 
     def test_tab_name_follows_item(self) -> None:
         """A tab's name follows its item when the tree is read again
@@ -386,8 +383,10 @@ class TabWindowTest(TabsCase):
             shop: Path = Path(temporary) / "shop.toml"
             shop.write_text('name = "Home"\n')
             model: App = ShopApp(shop)
+            window.WINDOWS.clear()
             top: window.Window = window.Window(model)
-            top.click_node(str(shop))
+            top.show()
+            self.act("select", path=str(shop))
             place: int = 1
             self.assertIn("Home", top.tab_bar.names[place].text())
             shop.write_text('name = "Garage"\n')
@@ -404,16 +403,14 @@ class PanelTest(TabsCase):
         """Up and Down move between one-line fields, the cursor at the
         same place (#b44)."""
         window.WINDOWS.clear()
-        top: window.Window = window.Window(
-            ShopApp(EXAMPLE_SHOP / "shop.toml")
-        )
+        top: window.Window = window.Window(ShopApp(EXAMPLE_SHOP / "shop.toml"))
         top.show()
         top.activateWindow()
         QTest.qWaitForWindowActive(top, 1000)
         drill: str = next(
             path for path in top.tree.nodes if path.endswith("_drill.toml")
         )
-        top.click_node(drill)
+        self.act("select", path=drill)
         panel: Panel = top.tab_panels[drill]
         lines: list[QLineEdit] = [
             entry
@@ -437,9 +434,7 @@ class PanelTest(TabsCase):
         """A tool's panel says "Tool" and what it is made from; its
         kind's outline says "Template", its tab name too (#b45)."""
         window.WINDOWS.clear()
-        top: window.Window = window.Window(
-            ShopApp(EXAMPLE_SHOP / "shop.toml")
-        )
+        top: window.Window = window.Window(ShopApp(EXAMPLE_SHOP / "shop.toml"))
         drill: str = next(
             path for path in top.tree.nodes if path.endswith("_drill.toml")
         )
@@ -448,15 +443,15 @@ class PanelTest(TabsCase):
             for path in top.tree.nodes
             if path.endswith("drill/drill.mechdraw.toml")
         )
-        top.click_node(drill)
+        self.act("select", path=drill)
         tool_line: str = top.tab_panels[drill].role_line.text()
         self.assertIn("Tool", tool_line)
         self.assertIn("made from the Drill outline", tool_line)
-        top.click_node(outline)
+        self.act("select", path=outline)
         template_line: str = top.tab_panels[outline].role_line.text()
         self.assertIn("Template", template_line)
         self.assertIn("every drill is made from it", template_line)
-        place: int = [tab.node for tab in top.tab_holder.tabs].index(outline)
+        place: int = self.tabs_shown().index(outline)
         self.assertTrue(top.tab_bar.names[place].text().endswith("(template)"))
         self.assertFalse(
             top.tab_panels[str(ROOT_PATH)].role_line.isVisibleTo(
@@ -478,7 +473,7 @@ class PanelTest(TabsCase):
             for path in top.tree.nodes
             if "/tools/drill/" in path and path.endswith("_drill.toml")
         )
-        top.click_node(drill)
+        self.act("select", path=drill)
         panel: Panel = top.tab_panels[drill]
         field: QLineEdit | None = panel.findChild(QLineEdit)
         editor: object = qt_app.shop_panel_of(panel).outline
@@ -498,9 +493,7 @@ class PanelTest(TabsCase):
                 target, Qt.Key.Key_Tab, Qt.KeyboardModifier.ControlModifier
             )
             self.assertNotEqual(top.tab_holder.focus, before, name)
-            top.tab_name(
-                [tab.node for tab in top.tab_holder.tabs].index(drill)
-            )
+            top.tab_name(self.tabs_shown().index(drill))
 
         # Ctrl+W from inside a field closes the tab.
         field.setFocus()
@@ -521,7 +514,7 @@ class PanelTest(TabsCase):
             for path in top.tree.nodes
             if "/tools/drill/" in path and path.endswith("_drill.toml")
         )
-        top.click_node(drill)
+        self.act("select", path=drill)
         panel: Panel = top.tab_panels[drill]
         waiting: QWidget | None = panel.outline_waiting
         assert waiting is not None
@@ -544,7 +537,7 @@ class PanelTest(TabsCase):
             and "outline" not in path
             and "kind" not in path
         )
-        top.click_node(mill)
+        self.act("select", path=mill)
         other: Panel = top.tab_panels[mill]
         self.assertIsNotNone(other.outline_waiting)
         self.assertIsNotNone(qt_app.shop_panel_of(other).outline)
@@ -564,7 +557,7 @@ class RegionsTest(TabsCase):
         the tree's first."""
         open_last(self.top, "c")
         open_last(self.top, "d")
-        self.top.resize(1400, 400)
+        self.act("window_resize", width=1400, height=400)
         qt_app.process_events()
         return [
             self.top.tree_pane,

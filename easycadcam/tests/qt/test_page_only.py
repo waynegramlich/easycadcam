@@ -4,18 +4,16 @@ import unittest
 from pathlib import Path
 
 from layeredtree.gui import window
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.tree import ROOT_PATH
 from layeredtree.gui.views import Panel
 from layeredtree.overrides import override
-from PySide6.QtWidgets import (
-    QTreeWidgetItem,
-)
 
 from easycadcam.program.shops import EXAMPLE_SHOP
 from tests import qt_app
 
 
-class PageOnlyTest(unittest.TestCase):
+class PageOnlyTest(ActingTest):
     """The root shows [Page] alone; a tool shows [Fields] again."""
 
     @override
@@ -32,10 +30,7 @@ class PageOnlyTest(unittest.TestCase):
         Returns:
         * (`Panel`): The panel showing it.
         """
-        item: QTreeWidgetItem | None = self.top.tree.item_at_path(path)
-        assert item is not None
-        self.top.select_item(item)
-        qt_app.process_events()
+        self.act("select", path=str(path))
         return self.top.panels[self.top.current]
 
     def test_root_page_alone(self) -> None:

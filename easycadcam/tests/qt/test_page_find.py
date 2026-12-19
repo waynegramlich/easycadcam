@@ -5,6 +5,7 @@ from pathlib import Path
 
 from layeredtree import notes
 from layeredtree.gui import window, window_exposed
+from layeredtree.gui.acting import ActingTest
 from layeredtree.gui.app import App
 from layeredtree.notes import Note
 from layeredtree.overrides import override
@@ -16,7 +17,7 @@ from tests import qt_app
 from tests.scratch_dir import ScratchDirTest
 
 
-class SearchTest(unittest.TestCase):
+class SearchTest(ActingTest):
     """The search field, the counts on the tree and [Next Hit]."""
 
     @override
@@ -44,7 +45,7 @@ class SearchTest(unittest.TestCase):
         # Every hit is the word, and the pages come in tree order.
         nodes: list[str] = []
         for _ in range(sum(counts.values()) + 1):
-            self.top.buttons[window.NEXT_HIT].click()
+            self.act("top_button", label=window.NEXT_HIT)
             hit: dict[str, object] = window_exposed.search_hit()
             self.assertEqual(str(hit["text"]).lower(), "drill")
             if not nodes or nodes[-1] != hit["node"]:
