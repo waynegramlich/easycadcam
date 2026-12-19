@@ -145,7 +145,7 @@ class ExposedTest(ActingTest):
 
     def test_selected_tabs_together(self) -> None:
         """Two selected tabs go to a new window together, in the order
-        chosen, beside its own tree tab; the selection clears; one
+        chosen, beside its own tree tab, and stay chosen; one
         [Undo] brings both back (#c19, #c20, `T.d~8` #i88, #i94)."""
         a: str = "tools/a.toml"
         b: str = "tools/b.toml"
@@ -161,7 +161,10 @@ class ExposedTest(ActingTest):
             self.tabs_shown(1),
             ["(workspace)", b, a],
         )
-        self.assert_shown("gui", selection=[])
+        # They stay chosen where they land (`T.was~7` #w95).
+        self.addCleanup(window.SELECTION.clear)
+        self.assert_shown("gui", selection=[b, a])
+        exposed.call("selection_clear", {})
 
         # One selection for every window: a tab here and one there.
         self.top.click_node("tools/c.toml")

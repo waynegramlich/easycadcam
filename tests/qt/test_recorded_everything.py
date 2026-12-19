@@ -474,6 +474,14 @@ class EditorGestureTest(unittest.TestCase):
         self.assertEqual(row.strip.names[0], last)
         self.assertTrue(row.mark.isHidden())
 
+        # It stays chosen; the row's empty space clicked lets it go
+        # (`T.was~7` #w95).
+        self.assertTrue(row.strip.chosen[0])
+        empty: QPoint = QPoint(row.width() - 2, row.height() // 2)
+        self.assertIsNone(row.childAt(empty))
+        QTest.mouseClick(row, Qt.MouseButton.LeftButton, pos=empty)
+        self.assertFalse(any(row.strip.chosen))
+
         # A barred tab's name clicked: refused, nothing recorded.
         barred: str = next(
             name for name in before if name not in (last, self.editor.mode())
@@ -499,12 +507,19 @@ class EditorGestureTest(unittest.TestCase):
                     "editor_tab_move",
                     {"editor": self.handle, "names": [last], "to": 0},
                 ),
+                ("editor_tabs_let_go", {"editor": self.handle}),
             ],
         )
 
-        # Back over MCP: let go, then moved last again.
+        # Back over MCP: chosen, let go either way, then moved last
+        # again.
+        editor_exposed.editor_tab_choose(self.handle, last, True)
+        self.assertTrue(row.strip.chosen[row.strip.place(last)])
         editor_exposed.editor_tab_choose(self.handle, last, False)
-        self.assertFalse(row.strip.chosen[row.strip.place(last)])
+        self.assertFalse(any(row.strip.chosen))
+        editor_exposed.editor_tab_choose(self.handle, last, True)
+        editor_exposed.editor_tabs_let_go(self.handle)
+        self.assertFalse(any(row.strip.chosen))
         editor_exposed.editor_tab_move(self.handle, [last], len(before))
         self.assertEqual(row.strip.names, before)
         with self.assertRaisesRegex(ExposedError, "no tab"):

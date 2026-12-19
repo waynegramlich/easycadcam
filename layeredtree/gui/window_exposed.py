@@ -1105,7 +1105,8 @@ def selection() -> list[str]:
 # Function `selection_clear()`:
 @exposed.changes
 def selection_clear(window_number: int = 0) -> list[str]:
-    """Press the top line's ✕: nothing is selected (`T.d~8` #i93).
+    """Let every chosen tab and node go, as the top line's ✕ does, or
+    a click on the tab bar's empty space (`T.d~8` #i93, `T.was~7` #w95).
 
     Arguments:
     * `window_number` (`int`): The window, from 0.
@@ -1113,11 +1114,7 @@ def selection_clear(window_number: int = 0) -> list[str]:
     Returns:
     * (`list[str]`): The selection, empty.
     """
-    button: QPushButton = _window(window_number).buttons[
-        window.CLEAR_SELECTION
-    ]
-    if button.isVisible():
-        button.click()
+    _window(window_number).let_go()
     return list(window.SELECTION)
 
 
@@ -2656,6 +2653,27 @@ def panel_tab_choose(label: str, on: bool, window_number: int = 0) -> str:
     return f"{'chosen' if chosen else 'let go'} {label}"
 
 
+# Function `panel_tabs_let_go()`:
+@exposed.changes
+def panel_tabs_let_go(window_number: int = 0) -> str:
+    """Click the empty space beside the current panel's tabs: every
+    chosen one is let go (`T.was~7` #w95).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "let go".
+    """
+    row: ModeTabs = panel_row(window_number)
+    with gui_recorder.step(
+        gui_recorder.Call.PANEL_TABS_LET_GO,
+        lambda: {"window_number": window_number},
+    ):
+        row.let_go()
+    return "let go"
+
+
 # Function `panel_tab_move()`:
 @exposed.changes
 def panel_tab_move(labels: list[str], to: int, window_number: int = 0) -> str:
@@ -2765,6 +2783,27 @@ def workspace_tab_choose(name: str, on: bool, window_number: int = 0) -> str:
         row.set_chosen(place, on=on)
     chosen: bool = row.strip.chosen[row.strip.place(name)]
     return f"{'chosen' if chosen else 'let go'} {name}"
+
+
+# Function `workspace_tabs_let_go()`:
+@exposed.changes
+def workspace_tabs_let_go(window_number: int = 0) -> str:
+    """Click the empty space beside the workspace's sub-tabs: every
+    chosen one is let go (`T.was~7` #w95).
+
+    Arguments:
+    * `window_number` (`int`): The window, from 0.
+
+    Returns:
+    * (`str`): "let go".
+    """
+    row: ModeTabs = _window(window_number).sub_tabs
+    with gui_recorder.step(
+        gui_recorder.Call.WORKSPACE_TABS_LET_GO,
+        lambda: {"window_number": window_number},
+    ):
+        row.let_go()
+    return "let go"
 
 
 # Function `workspace_tab_move()`:

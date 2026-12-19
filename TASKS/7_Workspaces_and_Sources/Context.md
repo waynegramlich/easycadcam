@@ -10,17 +10,13 @@ Made 2026-12-18 from `T.d~3`'s discussion (#w10-#w64); squeezed
 * Both rounds done and committed: workspaces and sources (`feba09a`,
   `60b9d98`), the Workspace tab and its sub-tabs (`b72319e`).  Work
   goes on in `T.mi~2` (MCP for debugging, #w96-#w99 became its
-  round); then #w95 (below).
+  round); #w95 done there too.
 * REMIND THE USER at the next GUI tour: #w79 (the make and follow
   buttons moved onto [Sources]: agreed?) and #w72 ("Add Tree" and
   "Add Source": [Add Tree] makes a tree of one's own, [Add Source]
   follows someone else's).
 * Open: #w92 (did the tour start without [Tree]? the recording can not
-  tell until `T.mi~2`); #w95 (a click on a tab row's empty space lets
-  every chosen tab go, chosen tabs keep their choice after a drop and
-  get the halo, as in the drawing editors; ~40 min after `T.mi~2`);
-  #S16's "remembered across runs" is not true in the example, which
-  keeps no layout (`T.mi~2` #S7).
+  tell; since `T.mi~2` they can).
 * The user's, for later (#w70): `layeredtree/guide/using/README.md`
   (their text: "Layers: ..."), the `layers.svg` diagrams; the frozen
   guides' `.html` (`tests/guide/`, `easycadcam/tests/layeredtree_guide/`)

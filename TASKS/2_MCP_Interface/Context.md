@@ -9,10 +9,21 @@ TASKS/2_MCP_Interface/Context.md`; older history `git show
 ## Resume Here
 
 * #S2-#S16 done 2026-12-18, unattended, each step committed and
-  pushed (`git log cd901ee^..`).  To review with the user: the list
-  "Logged while the user was away" below (#y23-#y31).
-* Next: #w95 (a click on a tab row's empty space lets every chosen tab
-  go; chosen tabs stay chosen after a drop and get the halo).
+  pushed (`git log cd901ee^..`).  Reviewed by the user the same day:
+  #y24, #y25, #y27, #y31 accepted; #y28 the tutorial will be deleted
+  anyway; #y30 deferred unless seen again.
+* #y26 fixed (a second recording in a minute ends `_2.rec`); #y23 fixed
+  (the open [Preferences] follows [Undo] and [Redo]).
+* #w95 done (2026-12-18): chosen tabs get the halo and stay chosen when
+  dropped (a selection copied into a tree still clears); a click on a
+  row's empty space lets them go, recorded as `selection_clear`,
+  `workspace_tabs_let_go`, `panel_tabs_let_go`, `editor_tabs_let_go`.
+  Left, for the user:
+  * #y32 a window's tabs fill their bar, leaving only a few pixels
+    between them: there [✕] and Escape are what let everything go.
+  * #y33 the one-open rows keep 24 pixels free at their end (`EMPTY`,
+    `gui/mode_tabs.py`); in a drawing editor the rest of the line,
+    right of the buttons always shown, does nothing.
 * How it works, for the user: the guide's `building/recording.md`.  For
   tests: `ActingTest` (`gui/acting.py`).
 

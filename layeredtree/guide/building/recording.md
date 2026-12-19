@@ -70,8 +70,8 @@ python3 -m layeredtree.example drive call replay file=FILE.rec --port 8871
 ```
 
 The second command keeps running, so the last two go in another
-shell.  Copy the recording first: the new run is recorded too, and one
-started in the same minute takes the same name.
+shell.  The new run is recorded too, in a file of its own: a second
+one in the same minute ends `_2.rec`.
 
 Each step is made again, and what it changed is compared with the
 recording.  The answer says `as recorded` for each step that matches.

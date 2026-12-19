@@ -314,6 +314,20 @@ class ChangesTest(unittest.TestCase):
         made: Path = gui_recorder.begin("", list, shop=None, directory=place)
         gui_recorder.end()
         self.assertEqual(gui_recorder.load(made)["roots"], {})
+
+        # The same minute again: every recording kept (`T.mi~2` #y26).
+        first: Path = place / "a.rec"
+        self.assertEqual(gui_recorder.free_path(first), first)
+        first.touch()
+        (place / "a_2.rec").touch()
+        self.assertEqual(gui_recorder.free_path(first), place / "a_3.rec")
+        with mock.patch.object(gui_recorder, "NAME_FORMAT", "a.rec"):
+            third: Path = gui_recorder.begin(
+                "", list, shop=None, directory=place
+            )
+        gui_recorder.end()
+        self.assertEqual(third.name, "a_3.rec")
+        self.assertEqual(first.read_text(encoding="utf-8"), "")
         made.write_text(
             f"format = {gui_recorder.FORMAT}\nsteps = 3\n", encoding="utf-8"
         )

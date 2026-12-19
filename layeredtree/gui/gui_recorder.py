@@ -4,7 +4,8 @@ as the MCP calls that do the same, so that it can be replayed
 
 Every run of the GUI shown on screen records into
 `/tmp/easycadcam_YYYY-MM-DD_HH:MM.rec` (the user's choice: a bug is
-seldom planned).  The file is TOML (format 4, `T.mi~2` #S4): the
+seldom planned); a second run in the same minute adds `_2`.  The file
+is TOML (format 4, `T.mi~2` #S4): the
 layout the GUI started from; `[start]`, all it showed as the first
 action began (`gui_states.py`); one `[[steps]]` table per action,
 written once Qt has settled, with:
@@ -86,6 +87,7 @@ class Call(StrEnum):
     EDITOR_TAB = "editor_tab"
     EDITOR_TAB_CHOOSE = "editor_tab_choose"
     EDITOR_TAB_MOVE = "editor_tab_move"
+    EDITOR_TABS_LET_GO = "editor_tabs_let_go"
     EDITOR_VIEW = "editor_view"
     EDITOR_WHEEL = "editor_wheel"
     PREVIEW_BUTTON = "preview_button"
@@ -113,8 +115,10 @@ class Call(StrEnum):
     PANEL_TAB = "panel_tab"
     PANEL_TAB_CHOOSE = "panel_tab_choose"
     PANEL_TAB_MOVE = "panel_tab_move"
+    PANEL_TABS_LET_GO = "panel_tabs_let_go"
     SCROLL = "scroll"
     SELECT = "select"
+    SELECTION_CLEAR = "selection_clear"
     TAB_CLOSE = "tab_close"
     TAB_DRAG = "tab_drag"
     TAB_NAME = "tab_name"
@@ -126,6 +130,7 @@ class Call(StrEnum):
     WORKSPACE_TAB = "workspace_tab"
     WORKSPACE_TAB_CHOOSE = "workspace_tab_choose"
     WORKSPACE_TAB_MOVE = "workspace_tab_move"
+    WORKSPACE_TABS_LET_GO = "workspace_tabs_let_go"
 
 
 @dataclass(slots=True)
@@ -519,7 +524,7 @@ def begin(  # pylint: disable=too-many-arguments
     Returns:
     * (`Path`): The recording's file.
     """
-    path: Path = directory / time.strftime(NAME_FORMAT)
+    path: Path = free_path(directory / time.strftime(NAME_FORMAT))
     header: list[str] = [
         "# A recording of the GUI (`T.g~6` #b94); see",
         "# `layeredtree/gui/gui_recorder.py`.",
@@ -533,6 +538,25 @@ def begin(  # pylint: disable=too-many-arguments
     end()
     RECORDING.append(Recording(path, problems, look, focused))
     return path
+
+
+# Function `free_path()`:
+def free_path(path: Path) -> Path:
+    """Return a recording's path that no file has yet, so that a run
+    started in the same minute as another keeps both (`T.mi~2` #y26).
+
+    Arguments:
+    * `path` (`Path`): The path wanted, `NAME.rec`.
+
+    Returns:
+    * (`Path`): It, else `NAME_2.rec`, `NAME_3.rec`, ....
+    """
+    free: Path = path
+    number: int = 1
+    while free.exists():
+        number += 1
+        free = path.with_name(f"{path.stem}_{number}{path.suffix}")
+    return free
 
 
 # Function `end()`:

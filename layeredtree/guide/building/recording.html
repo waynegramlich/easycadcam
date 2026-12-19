@@ -79,8 +79,8 @@ python3 -m layeredtree.example drive call start home=/tmp/replay --port 8871
 python3 -m layeredtree.example drive call replay file=FILE.rec --port 8871
 </code></pre>
 <p>The second command keeps running, so the last two go in another
-shell.  Copy the recording first: the new run is recorded too, and one
-started in the same minute takes the same name.</p>
+shell.  The new run is recorded too, in a file of its own: a second
+one in the same minute ends <code>_2.rec</code>.</p>
 <p>Each step is made again, and what it changed is compared with the
 recording.  The answer says <code>as recorded</code> for each step that matches.
 The first that differs, or is refused, ends the replay, with the lines

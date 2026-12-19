@@ -86,7 +86,7 @@ from ..gui import (
 )
 from ..gui.controls import MachineControl, is_active
 from ..gui.doc_viewer import DocBrowser, DocView
-from ..gui.drags import DROP_TAKEN, NODE_MIME, narrow
+from ..gui.drags import DROP_COPIED, DROP_TAKEN, NODE_MIME, narrow
 from ..gui.gui_recorder import Call
 from ..gui.layout import layout_path, read_layout, save_layout
 from ..gui.message_line import MessageLine
@@ -1366,6 +1366,7 @@ class Window(QWidget):
         latest: Message = model.latest()
         self.message_label.say(latest.text, problem=latest.problem)
         self.show_stop_all()
+        self.show_preferences()
         self.undo_bar.show_history()
 
         # The tree, when it was read again, and the panels' items;
@@ -1465,6 +1466,16 @@ class Window(QWidget):
         form.addRow("Editor:", self.editor_field)
         page.hide()
         return page
+
+    def show_preferences(self) -> None:
+        """Show the preferences as they are kept now, when their page is
+        open ([Undo] may have put one back, `T.mi~2` #y23); one being
+        typed is left alone."""
+        if (
+            not self.preferences_page.isHidden()
+            and not self.editor_field.hasFocus()
+        ):
+            self.editor_field.setText(self.editor_command())
 
     def editor_typed(self) -> None:
         """Keep the editor command typed, when it changed (#w75)."""
@@ -2948,6 +2959,7 @@ class Window(QWidget):
         made.on_node_drop = self.node_to_tabs
         made.on_desktop = self.tab_left
         made.on_circle = self.circle_clicked
+        made.on_empty = self.let_go
         made.on_page = self.paged_tab
         self.setAcceptDrops(True)
 
@@ -2990,22 +3002,15 @@ class Window(QWidget):
         carried: list[str] = (
             bytes(data.data(NODE_MIME).data()).decode().splitlines()
         )
-        done: Qt.DropAction = tab_bar.run_drag(
+        tab_bar.run_drag(
             drag,
             Qt.DropAction.CopyAction | Qt.DropAction.MoveAction,
             Qt.DropAction.CopyAction,
         )
 
-        # The selection, dropped, is cleared (`T.d~8` #i93).
-        if (
-            SELECTION
-            and carried == SELECTION
-            and (
-                done != Qt.DropAction.IgnoreAction
-                or DROP_TAKEN[0]
-                or tab_bar.left_outside()
-            )
-        ):
+        # The selection, copied into a tree, is cleared (`T.d~8` #i93);
+        # opened as tabs, it stays chosen (`T.was~7` #w95).
+        if SELECTION and carried == SELECTION and DROP_COPIED[0]:
             clear_selection()
         # The drop's refusal, said on the top line while dragging, goes
         # with the drag (#b52).
@@ -3161,9 +3166,11 @@ class Window(QWidget):
                 Call.PANEL_TAB
                 | Call.PANEL_TAB_CHOOSE
                 | Call.PANEL_TAB_MOVE
+                | Call.PANEL_TABS_LET_GO
                 | Call.WORKSPACE_TAB
                 | Call.WORKSPACE_TAB_CHOOSE
                 | Call.WORKSPACE_TAB_MOVE
+                | Call.WORKSPACE_TABS_LET_GO
                 | Call.PANEL_BUTTON
                 | Call.PANEL_COPY_NAME
                 | Call.FORM_FILL
@@ -3180,6 +3187,8 @@ class Window(QWidget):
                 | Call.EDITOR_TAB
                 | Call.EDITOR_TAB_CHOOSE
                 | Call.EDITOR_TAB_MOVE
+                | Call.EDITOR_TABS_LET_GO
+                | Call.SELECTION_CLEAR
                 | Call.EDITOR_VIEW
                 | Call.EDITOR_WHEEL
                 | Call.PREVIEW_BUTTON
@@ -3843,6 +3852,12 @@ class Window(QWidget):
             SELECTION.append(node)
         show_selection()
 
+    @recorded(Call.SELECTION_CLEAR)
+    def let_go(self) -> None:
+        """Let every chosen tab and node go: a click on the tab bar's
+        empty space (`T.was~7` #w95)."""
+        clear_selection()
+
     def drag_selection(self) -> None:
         """Drag every selected node, from a selected tab's circle: the
         tree's drag, which a tab bar, the desktop or a shop takes
@@ -4037,7 +4052,8 @@ class Window(QWidget):
     @recorded(Call.TAB_TO_DESKTOP)
     def tabs_to_desktop(self, wanted: list[str]) -> "Window":
         """Drop tabs on the desktop, just these: one new window, as one
-        [Undo] step (`T.d~8` #i94); a selection among them is cleared.
+        [Undo] step (`T.d~8` #i94); those chosen stay so (`T.was~7`
+        #w95).
 
         Arguments:
         * `wanted` (`list[str]`): The tabs' nodes, at least one; one
@@ -4046,8 +4062,6 @@ class Window(QWidget):
         Returns:
         * (`Window`): The new window.
         """
-        if any(node in SELECTION for node in wanted):
-            clear_selection()
         if len(wanted) > 1:
             gathered: Window | None = self.nodes_left("\n".join(wanted))
             assert gathered is not None

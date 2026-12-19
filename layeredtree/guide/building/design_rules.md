@@ -141,7 +141,9 @@ one of very few ways, and within a way, every tab alike.
     does nothing, quietly, its hover text saying why.
 * Every tab is coloured by its state (closed light red, open light
   yellow, open and focused green) and carries a yellow circle; tabs
-  are dragged to a new order, every chosen one together.
+  are dragged to a new order, every chosen one together, and stay
+  chosen where they are dropped.  A chosen tab has the halo; a click on
+  the row's empty space lets every chosen tab go.
 * A tab has rounded top corners and square bottom ones, so that it
   is never taken for a button.
 * A drawing editor's tabs are modes.  A mode changes only which

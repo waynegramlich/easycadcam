@@ -45,7 +45,7 @@ from ..filters import Look, shipped_kind
 from ..gui.controls import MachineControl, is_active
 from ..gui.diagram_editor import open_diagram
 from ..gui.doc_viewer import DocView, PathLabel
-from ..gui.drags import DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
+from ..gui.drags import DROP_COPIED, DROP_TAKEN, ITEM_MIME, NODE_MIME, narrow
 from ..gui.geometry_editor import GeometryEditor
 from ..gui.hover_text import line_of
 from ..gui.message_line import MessageLine
@@ -3671,6 +3671,7 @@ class TreeView(QTreeWidget):
             event.ignore()
             return
         event.acceptProposedAction()
+        DROP_COPIED[0] = True
         self.drop(*found)
 
     def node_of(self, item: QTreeWidgetItem) -> Node | None:

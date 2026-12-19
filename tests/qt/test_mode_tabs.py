@@ -3,7 +3,8 @@ clicked and dragged with the mouse (`T.ge~4` #q57-#q62)."""
 
 import unittest
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 
 from layeredtree.gui.mode_tabs import OPEN_TAB, ModeTab, ModeTabs
@@ -16,6 +17,8 @@ from tests import qt_app
 NAMES: list[str] = ["Choose", "Draw", "Arrows", "Text"]
 
 
+# One test per thing a row does (R0904).
+# pylint: disable-next=too-many-public-methods
 class ModeTabsTest(unittest.TestCase):
     """A row of mode tabs on the screen (offscreen)."""
 
@@ -141,6 +144,42 @@ class ModeTabsTest(unittest.TestCase):
         self.assertEqual(
             self.row.strip.names, ["Draw", "Text", "Choose", "Arrows"]
         )
+
+        # They stay chosen (`T.was~7` #w95).
+        self.assertEqual(self.row.strip.chosen, [False, False, True, True])
+
+    def test_empty_space(self) -> None:
+        """A left click beside the tabs lets every chosen one go, the
+        open one staying open (`T.was~7` #w95)."""
+        self.press_circle("Draw")
+        self.press_circle("Text")
+        spot: QPoint = QPoint(self.row.width() - 3, 10)
+        self.assertIsNone(self.row.childAt(spot))
+        QTest.mouseClick(self.row, Qt.MouseButton.RightButton, pos=spot)
+        self.assertEqual(sum(self.row.strip.chosen), 2)
+        QTest.mouseClick(self.row, Qt.MouseButton.LeftButton, pos=spot)
+        self.assertEqual(sum(self.row.strip.chosen), 0)
+        self.assertFalse(self.tab("Draw").circle.chosen)
+        self.assertEqual(self.row.focused(), "Choose")
+
+    def test_halo(self) -> None:
+        """A chosen tab has a band in the circles' yellow along its
+        edge; its size stays (`T.was~7` #w95)."""
+
+        def yellow() -> int:
+            """Count the circles' yellow along the tab's lower edge."""
+            image: QImage = self.tab("Draw").grab().toImage()
+            return sum(
+                image.pixelColor(x, image.height() - 1).name()
+                == colors().handle
+                for x in range(image.width())
+            )
+
+        size: QSize = self.tab("Draw").size()
+        self.assertEqual(yellow(), 0)
+        self.press_circle("Draw")
+        self.assertGreater(yellow(), size.width() // 2)
+        self.assertEqual(self.tab("Draw").size(), size)
 
     def test_drop_by_middles(self) -> None:
         """A drop just left of a tab's middle lands before it."""

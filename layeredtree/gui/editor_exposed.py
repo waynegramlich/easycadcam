@@ -559,6 +559,19 @@ def editor_tab_move(editor: str, names: list[str], to: int) -> str:
     return state(editor)
 
 
+@exposed.changes
+def editor_tabs_let_go(editor: str) -> str:
+    """Click the empty space beside {editor}'s mode tabs: every chosen
+    one is let go (`T.was~7` #w95)."""
+    row: ModeTabs = editor_of(editor).mode_tabs
+    with gui_recorder.step(
+        Call.EDITOR_TABS_LET_GO, lambda: {"editor": editor}
+    ):
+        row.let_go()
+    QTest.qWait(1)
+    return state(editor)
+
+
 # Function `tab_place()`:
 def tab_place(row: ModeTabs, name: str) -> int:
     """Give a tab's place in a row of one-open tabs.

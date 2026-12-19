@@ -102,6 +102,49 @@ class RecordedPressesTest(unittest.TestCase):
             {"label": "Edit", "window_number": 0},
         )
 
+    def test_empty_space(self) -> None:
+        """A click on the empty space of each row of tabs is recorded
+        as its own call, which lets every chosen tab go (`T.was~7`
+        #w95)."""
+        path: Path = gui_recorder.begin(
+            "", window.problems_now, shop=None, directory=self.place.parent
+        )
+        recorded_actions.watch(window.WINDOWS)
+        self.addCleanup(window.SELECTION.clear)
+        exposed.call("select", {"path": str(self.fruit)})
+        panel_row: ModeTabs | None = self.panel().tabs.row
+        assert panel_row is not None
+        row: ModeTabs
+        for row in (panel_row, self.top.sub_tabs):
+            row.set_chosen(0, on=True)
+            qt_app.process_events()  # Laid out.
+            empty: QPoint = QPoint(row.width() - 2, row.height() // 2)
+            self.assertIsNone(row.childAt(empty))
+            QTest.mouseClick(row, Qt.MouseButton.LeftButton, pos=empty)
+            self.assertFalse(any(row.strip.chosen))
+
+        # The window's own tabs.
+        window.SELECTION.append(str(self.fruit))
+        QTest.mouseClick(self.top.tab_bar, Qt.MouseButton.LeftButton)
+        self.assertEqual(window.SELECTION, [])
+        gui_recorder.end()
+        self.assertEqual(
+            [
+                (step["call"], step["arguments"])
+                for step in gui_recorder.steps(path)[1:]
+            ],
+            [
+                ("panel_tabs_let_go", {"window_number": 0}),
+                ("workspace_tabs_let_go", {"window_number": 0}),
+                ("selection_clear", {"window_number": 0}),
+            ],
+        )
+
+        # Over MCP.
+        panel_row.set_chosen(0, on=True)
+        self.assertEqual(window_exposed.panel_tabs_let_go(), "let go")
+        self.assertFalse(any(panel_row.strip.chosen))
+
     def test_tab_dragged(self) -> None:
         """An inner tab dragged first is recorded as `panel_tab_move`,
         which does the same over MCP, refusing a tab or place not

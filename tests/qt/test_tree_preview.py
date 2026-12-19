@@ -8,15 +8,17 @@ from unittest import mock
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QDrag, QImage, QTextDocument, QWheelEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QToolButton, QTreeWidgetItem
 
 from layeredtree import GUIDE
 from layeredtree.filters import Kind, places, shipped_page
-from layeredtree.gui import measure, window
+from layeredtree.gui import drags, measure, window
 from layeredtree.gui.acting import Acted, ActingTest
 from layeredtree.gui.app import App
 from layeredtree.gui.doc_viewer import DocBrowser
 from layeredtree.gui.drags import NODE_MIME
+from layeredtree.gui.tab_bar import TabBar
 from layeredtree.gui.tree import LAYERS_PATH, ROOT_PATH, VIEWS_PATH
 from layeredtree.gui.tree_preview import NO_PAGE, PreviewPage
 from layeredtree.overrides import override
@@ -201,8 +203,8 @@ class PreviewTest(ActingTest):
 
     def test_selection_dragged(self) -> None:
         """A selected tab's drag carries the whole selection, in order,
-        as the tree's does; taken, the selection clears (`T.d~8`
-        #i88, #i93)."""
+        as the tree's does; opened as tabs, it stays chosen (`T.was~7`
+        #w95), copied into a tree, it clears (`T.d~8` #i88, #i93)."""
         self.act("node_select", path=self.bare, on=True)
         self.act("tab_select", node="a", on=True)
         carried: list[str] = []
@@ -215,14 +217,44 @@ class PreviewTest(ActingTest):
             carried.extend(
                 bytes(data.data(NODE_MIME).data()).decode().splitlines()
             )
+            drags.DROP_TAKEN[0] = True  # By a tab bar.
             return Qt.DropAction.CopyAction
+
+        self.addCleanup(drags.DROP_TAKEN.__setitem__, 0, False)
 
         with mock.patch(
             "layeredtree.gui.tab_bar.run_drag", side_effect=dropped
         ):
             self.top.tab_bar.drag_tab(self.nodes().index("a"))
         self.assertEqual(carried, [self.bare, "a"])
+        self.assertEqual(self.shown("gui")["selection"], [self.bare, "a"])
+
+        # Copied into a tree.
+        def copied(
+            _drag: QDrag, _actions: object, _default: object
+        ) -> Qt.DropAction:
+            """Take the drop as a tree does."""
+            drags.DROP_COPIED[0] = True
+            return Qt.DropAction.CopyAction
+
+        self.addCleanup(drags.DROP_COPIED.__setitem__, 0, False)
+        with mock.patch(
+            "layeredtree.gui.tab_bar.run_drag", side_effect=copied
+        ):
+            self.top.tab_bar.drag_tab(self.nodes().index("a"))
         self.assertEqual(self.shown("gui")["selection"], [])
+
+    def test_bar_empty_space(self) -> None:
+        """A click on the tab bar's empty space lets every chosen tab
+        and node go (`T.was~7` #w95)."""
+        self.act("tab_select", node="a", on=True)
+        tabs: TabBar = self.top.tab_bar
+        self.assertTrue(tabs.frames[self.nodes().index("a")].chosen)
+        QTest.mouseClick(tabs, Qt.MouseButton.RightButton)
+        self.assertEqual(self.shown("gui")["selection"], ["a"])
+        QTest.mouseClick(tabs, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.shown("gui")["selection"], [])
+        self.assertFalse(tabs.frames[self.nodes().index("a")].chosen)
 
     def test_tree_drag_to_bar(self) -> None:
         """A drag from a selected row carries the selection, in order;

@@ -37,6 +37,7 @@ from .tab_bar import (  # noqa: E402
     ShortenedName,
     paint_circle,
     paint_tab,
+    paint_tab_halo,
     show_mark_at,
 )
 from .theme import colors  # noqa: E402
@@ -50,6 +51,10 @@ CHOOSE_TAB: str = (
     "chosen tab takes every chosen tab"
 )
 OPEN_TAB: str = "Click to change to this mode; drag to move the tab"
+
+# The space always left beside a row's tabs, in pixels, so that there is
+# somewhere to click to let the chosen ones go (`T.was~7` #w95).
+EMPTY: int = 24
 
 
 # Class `ModeCircle`:
@@ -146,6 +151,18 @@ class ModeTab(QFrame):
         if strip.barred[place]:
             self.name.setStyleSheet(f"color: {colors().quiet}")
         layout.addWidget(self.name)
+
+    # Method `ModeTab.paintEvent()`:
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Draw the tab, its halo when chosen (Qt's override).
+
+        Arguments:
+        * `event` (`QPaintEvent`): The paint.
+        """
+        super().paintEvent(event)
+        if self.circle.chosen:
+            paint_tab_halo(self)
 
     # Method `ModeTab.on_circle()`:
     def on_circle(self, spot: QPoint) -> bool:
@@ -261,6 +278,7 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         self.row: QHBoxLayout = QHBoxLayout(self)
         self.row.setContentsMargins(0, 0, 0, 0)
         self.row.setSpacing(2)
+        self.row.addSpacing(EMPTY)
         self.row.addStretch(1)
         self.mark: QWidget = QWidget(self)
         self.mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -396,6 +414,25 @@ class ModeTabs(QWidget):  # pylint: disable=too-many-instance-attributes
         """
         if self.strip.chosen[place] != on:
             self.choose(place)
+
+    # Method `ModeTabs.let_go()`:
+    def let_go(self) -> None:
+        """Let every chosen tab go (`T.was~7` #w95)."""
+        if any(self.strip.chosen):
+            self.strip.chosen = [False] * len(self.strip.names)
+            self.redraw()
+
+    # Method `ModeTabs.mouseReleaseEvent()`:
+    @override
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """A click on the row's empty space lets every chosen tab go;
+        the tabs take their own clicks (Qt's override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The release.
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.let_go()
 
     # Method `ModeTabs.dragged()`:
     def dragged(self, place: int) -> list[str]:

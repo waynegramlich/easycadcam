@@ -12,7 +12,7 @@ import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from ..gui.drags import DROP_TAKEN, NODE_MIME
+from ..gui.drags import DROP_COPIED, DROP_TAKEN, NODE_MIME
 from ..gui.theme import Colors, colors
 from ..overrides import override
 from ..packages import require
@@ -73,6 +73,9 @@ APP: str = identity.current().name
 # The drag circle's diameter, in pixels; the page icon is as high
 # (the user, `T.d~8` #g26).
 CIRCLE: int = 9
+
+# How wide a chosen tab's halo is, in pixels (`T.was~7` #w95).
+HALO: float = 3.0
 
 # The page icon's size on a tab, in pixels: as high as the circle
 # (#g26; the tree's is `views.DOC_ICON`).
@@ -165,6 +168,25 @@ def paint_circle(
     painter.setPen(QPen(QColor(colors().ink) if filled else fill, 1.5))
     painter.setBrush(QBrush(fill) if filled else Qt.BrushStyle.NoBrush)
     painter.drawEllipse(rect)
+
+
+# Function `paint_tab_halo()`:
+def paint_tab_halo(tab: QWidget) -> None:
+    """Draw a chosen tab's halo: a band in the circles' yellow with a
+    dashed outline, as on what is chosen in a drawing (`R.ldr` Circles,
+    `T.was~7` #w95); inside its edge, so that no tab changes size.
+
+    Arguments:
+    * `tab` (`QWidget`): The tab, drawn but for this.
+    """
+    painter: QPainter = QPainter(tab)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    inset: float = HALO / 2.0
+    band: QRectF = QRectF(tab.rect()).adjusted(inset, inset, -inset, -inset)
+    painter.setPen(QPen(QColor(colors().handle), HALO))
+    painter.drawRect(band)
+    painter.setPen(QPen(QColor(colors().ink), 1.0, Qt.PenStyle.DashLine))
+    painter.drawRect(band)
 
 
 # Function `show_mark_at()`:
@@ -530,6 +552,7 @@ class TabFrame(QFrame):
     * `place` (`int`): Its place on the bar.
     * `pressed` (`QPoint | None`): Where the left button went down,
       until it is released or a drag starts.
+    * `chosen` (`bool`): Whether it is chosen, with a halo.
     """
 
     def __init__(self, owner: "TabBar", place: int) -> None:
@@ -543,6 +566,18 @@ class TabFrame(QFrame):
         self.owner: TabBar = owner
         self.place: int = place
         self.pressed: QPoint | None = None
+        self.chosen: bool = owner.selected[place]
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Draw the tab, its halo when chosen (Qt's override).
+
+        Arguments:
+        * `event` (`QPaintEvent`): The paint.
+        """
+        super().paintEvent(event)
+        if self.chosen:
+            paint_tab_halo(self)
 
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -713,6 +748,8 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
       it lands here (#G13).
     * `on_node_drop` (`Callable[[str, int], None]`): Called with a
       tree node dropped here and where it lands (#a98).
+    * `on_empty` (`Callable[[], None]`): Called when the space beside
+      the tabs is clicked (`T.was~7` #w95).
     * `on_desktop` (`Callable[[int], None]`): Called with a tab's
       place when it is dropped on the desktop (#b08d).
     * `frames` (`list[TabFrame]`): The tabs drawn, left to right.
@@ -760,6 +797,7 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
         self.on_node_drop: Callable[[str, int], None] = _nothing2
         self.on_desktop: Callable[[int], None] = _nothing1
         self.on_circle: Callable[[int], None] = _nothing1
+        self.on_empty: Callable[[], None] = _nothing0
         self.on_page: Callable[[int], None] = _nothing1
         self.pages: list[PageButton | None] = []
         self.selected: list[bool] = []
@@ -1133,6 +1171,17 @@ class TabBar(QWidget):  # pylint: disable=too-many-instance-attributes
             frame.setGeometry(places[place][0], 0, places[place][1], height)
 
     @override
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """A click beside the tabs, which take their own (Qt's
+        override).
+
+        Arguments:
+        * `event` (`QMouseEvent`): The release.
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.on_empty()
+
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Place the tabs again for the new width (Qt's override).
 
@@ -1298,6 +1347,7 @@ def run_drag(
     """
     DRAG_INSIDE[0] = True
     DROP_TAKEN[0] = False
+    DROP_COPIED[0] = False
     drag.setDragCursor(new_window_cursor(), Qt.DropAction.IgnoreAction)
     with watching():
         done: Qt.DropAction = drag.exec(actions, default)

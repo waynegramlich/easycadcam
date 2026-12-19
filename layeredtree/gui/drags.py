@@ -25,6 +25,10 @@ NODE_MIME: str = f"application/x-{current().name}-node"
 # not taken).
 DROP_TAKEN: list[bool] = [False]
 
+# Whether a tree took the latest drop, copying what was dropped
+# (`T.was~7` #w95).
+DROP_COPIED: list[bool] = [False]
+
 
 # Function `narrow()`:
 def narrow(button: QPushButton, longest: str = "") -> None:

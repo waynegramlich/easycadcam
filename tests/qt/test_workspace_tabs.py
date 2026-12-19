@@ -169,8 +169,12 @@ class WorkspaceTabsTest(ActingTest):
         self.act("history_button", label="Undo")
         self.assertEqual(read_preferences(file).editor, "kate {file}")
 
-        # Over MCP; an unknown one refused.  (The field still shows
-        # what was undone, `T.mi~2` #y23.)
+        # The open page follows [Undo] and [Redo] (`T.mi~2` #y23).
+        self.assert_shown(AREA, editor="kate {file}")
+        self.act("history_button", label="Redo")
+        self.assert_shown(AREA, editor="emacs {file}")
+
+        # Over MCP; an unknown one refused.
         did: Acted = self.act(
             "preference_set", name="editor", value="ed {file}"
         )
@@ -181,6 +185,22 @@ class WorkspaceTabsTest(ActingTest):
         did = self.act("preference_set", name="colour", value="red")
         self.assertIn("No preference", str(did.result))
         self.assertEqual(did.lines(AREA), [])
+
+    def test_let_go(self) -> None:
+        """Chosen sub-tabs stay chosen where they are dropped; the empty
+        space beside them lets them go (`#w95`)."""
+        self.act("workspace_tab_choose", name="Sources", on=True)
+        self.act("workspace_tab_choose", name="Views", on=True)
+        self.act("workspace_tab_move", names=["Sources", "Views"], to=4)
+        self.assert_shown(
+            AREA,
+            tabs=["Tree", "Preferences", "Sources", "Views"],
+            chosen=["Sources", "Views"],
+        )
+        self.act("workspace_tabs_let_go")
+        self.assert_shown(AREA, chosen=[])
+        again: Acted = self.act("workspace_tabs_let_go")
+        self.assertEqual(again.lines(AREA), [])
 
     def test_kept(self) -> None:
         """The layout keeps the open sub-tab and each one's place;

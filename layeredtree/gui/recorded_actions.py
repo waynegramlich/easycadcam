@@ -246,9 +246,13 @@ class ActionWatcher(QObject):
             case QEvent.Type.MouseButtonPress if isinstance(watched, QTabBar):
                 made = self.tab(watched, event)
             case QEvent.Type.MouseButtonRelease if isinstance(
-                watched, ModeTab
+                watched, (ModeTab, ModeTabs)
             ):
-                made = self.mode_tab(watched, event)
+                made = (
+                    self.mode_tab(watched, event)
+                    if isinstance(watched, ModeTab)
+                    else self.row_empty(watched, event)
+                )
             case QEvent.Type.FocusOut if isinstance(
                 watched, (QLineEdit, QComboBox)
             ):
@@ -794,42 +798,17 @@ class ActionWatcher(QObject):
         if kind == "click" and row.policy.click_problem(row.strip, tab.place):
             return False
 
-        # A drawing editor's mode tab (`T.ge~4` #u34), else a panel's
-        # inner tab.
-        editor: GeometryEditor | None = ancestor(tab, GeometryEditor)
-        tabs: QWidget | None = row.parentWidget()
+        # Which row it is says which call; one of another kind is left
+        # to itself.
+        found: tuple[Call, dict[str, object], str] | None = self.row_call(
+            row, kind
+        )
+        if found is None:
+            return False
         call: Call
         arguments: dict[str, object]
         word: str
-        if editor is not None and row is editor.mode_tabs:
-            call = {
-                "click": Call.EDITOR_TAB,
-                "choose": Call.EDITOR_TAB_CHOOSE,
-                "move": Call.EDITOR_TAB_MOVE,
-            }[kind]
-            arguments = {"editor": editor_name(editor)}
-            word = "name"
-        elif any(
-            getattr(each, "sub_tabs", None) is row for each in self.windows
-        ):
-            # A window's workspace sub-tabs (`T.was~7` #w75).
-            call = {
-                "click": Call.WORKSPACE_TAB,
-                "choose": Call.WORKSPACE_TAB_CHOOSE,
-                "move": Call.WORKSPACE_TAB_MOVE,
-            }[kind]
-            arguments = {"window_number": self.number(tab)}
-            word = "name"
-        elif isinstance(tabs, PanelTabs) and ancestor(tabs, Panel) is not None:
-            call = {
-                "click": Call.PANEL_TAB,
-                "choose": Call.PANEL_TAB_CHOOSE,
-                "move": Call.PANEL_TAB_MOVE,
-            }[kind]
-            arguments = {"window_number": self.number(tab)}
-            word = "label"
-        else:
-            return False
+        call, arguments, word = found
 
         # A choice says which way, a move names every tab it takes
         # (`T.mi~2` #y07, #y08).
@@ -855,6 +834,89 @@ class ActionWatcher(QObject):
                     row.choose(tab.place)
                 case _:
                     row.click(tab.place)
+        return True
+
+    def row_call(
+        self, row: ModeTabs, kind: str
+    ) -> tuple[Call, dict[str, object], str] | None:
+        """Return the call for a click on a row of one-open tabs: a
+        drawing editor's modes (`T.ge~4` #u34), a window's workspace
+        sub-tabs (`T.was~7` #w75) or a panel's inner tabs.
+
+        Arguments:
+        * `row` (`ModeTabs`): The row.
+        * `kind` (`str`): "click", "choose", "move", or "let go" for its
+          empty space.
+
+        Returns:
+        * (`tuple[Call, dict[str, object], str] | None`): The call, its
+          arguments but for the tab, and what it calls a tab; `None`
+          for any other row.
+        """
+        editor: GeometryEditor | None = ancestor(row, GeometryEditor)
+        tabs: QWidget | None = row.parentWidget()
+        if editor is not None and row is editor.mode_tabs:
+            return (
+                {
+                    "click": Call.EDITOR_TAB,
+                    "choose": Call.EDITOR_TAB_CHOOSE,
+                    "move": Call.EDITOR_TAB_MOVE,
+                    "let go": Call.EDITOR_TABS_LET_GO,
+                }[kind],
+                {"editor": editor_name(editor)},
+                "name",
+            )
+        where: dict[str, object] = {"window_number": self.number(row)}
+        if any(
+            getattr(each, "sub_tabs", None) is row for each in self.windows
+        ):
+            return (
+                {
+                    "click": Call.WORKSPACE_TAB,
+                    "choose": Call.WORKSPACE_TAB_CHOOSE,
+                    "move": Call.WORKSPACE_TAB_MOVE,
+                    "let go": Call.WORKSPACE_TABS_LET_GO,
+                }[kind],
+                where,
+                "name",
+            )
+        if isinstance(tabs, PanelTabs) and ancestor(tabs, Panel) is not None:
+            return (
+                {
+                    "click": Call.PANEL_TAB,
+                    "choose": Call.PANEL_TAB_CHOOSE,
+                    "move": Call.PANEL_TAB_MOVE,
+                    "let go": Call.PANEL_TABS_LET_GO,
+                }[kind],
+                where,
+                "label",
+            )
+        return None
+
+    def row_empty(self, row: ModeTabs, event: QEvent) -> bool:
+        """Record and make a click on a row's empty space (`T.was~7`
+        #w95).
+
+        Arguments:
+        * `row` (`ModeTabs`): The row released on.
+        * `event` (`QEvent`): The release.
+
+        Returns:
+        * (`bool`): True when the click was made here.
+        """
+        found: tuple[Call, dict[str, object], str] | None = self.row_call(
+            row, "let go"
+        )
+        if (
+            found is None
+            or not isinstance(event, QMouseEvent)
+            or event.button() != Qt.MouseButton.LeftButton
+        ):
+            return False
+        call: Call = found[0]
+        arguments: dict[str, object] = found[1]
+        with gui_recorder.step(call, lambda: arguments):
+            row.let_go()
         return True
 
     def typed(self, field: QWidget) -> None:
